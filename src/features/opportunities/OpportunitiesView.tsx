@@ -17,6 +17,8 @@ import type {
   ReferenceDataBundle,
 } from '../../types/crm';
 import { useToast } from '../../components/feedback/ToastContext';
+import { KanbanBoard } from './KanbanBoard';
+import { parseBoardGrouping, type BoardGrouping } from './boardGrouping';
 import {
   ActiveFilterBar,
   ActiveFilterItem,
@@ -63,6 +65,21 @@ export function OpportunitiesView({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'kanban' | 'table'>('kanban');
+
+  // Board grouping lives in the URL so a reload or a shared link keeps the swimlanes
+  // the user was looking at.
+  const [grouping, setGrouping] = useState<BoardGrouping>(() => {
+    if (typeof window === 'undefined') return 'none';
+    return parseBoardGrouping(new URL(window.location.href).searchParams.get('group'));
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (grouping === 'none') url.searchParams.delete('group');
+    else url.searchParams.set('group', grouping);
+    window.history.replaceState({}, '', url);
+  }, [grouping]);
 
   const [search, setSearch] = useState('');
   const [sectorFilter, setSectorFilter] = useState('');
@@ -415,6 +432,19 @@ export function OpportunitiesView({
             ))}
           </Select>
 
+          {viewMode === 'kanban' && (
+            <Select
+              className="w-44 text-xs"
+              value={grouping}
+              onChange={(e) => setGrouping(e.target.value as BoardGrouping)}
+              aria-label={t('opportunities.groupBy')}
+            >
+              <option value="none">{t('opportunities.groupNone')}</option>
+              <option value="sector">{t('opportunities.groupSector')}</option>
+              <option value="priority">{t('opportunities.groupPriority')}</option>
+            </Select>
+          )}
+
           <div className="flex items-center gap-1.5">
             <Select
               className="w-40 text-xs"
@@ -468,119 +498,19 @@ export function OpportunitiesView({
           }
         />
       ) : viewMode === 'kanban' ? (
-        <div className="flex gap-3 overflow-x-auto pb-3">
-          {activeStages.map((stage) => {
-            const stageOpps = filteredSortedOpps.filter((o) => o.stageCode === stage.code);
-            const stageValueSum = stageOpps.reduce((sum, o) => sum + (o.estimatedValue ?? 0), 0);
-            const isDropTarget = dragOverStage === stage.code;
+        <KanbanBoard
+          stages={activeStages}
+          allStages={refs.pipelineStages}
+          opportunities={filteredSortedOpps}
+          grouping={grouping}
+          sectors={refs.sectors}
+          locale={locale}
+          t={t}
+          onSelectCompany={onSelectCompany}
+          onMoveStage={(opp, stage) => void moveOpportunityToStage(opp, stage)}
+          onGroupingNotice={(message) => showToast(message, 'info')}
+        />
 
-            return (
-              <div
-                key={stage.code}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  if (dragOverStage !== stage.code) setDragOverStage(stage.code);
-                }}
-                onDragLeave={() => {
-                  if (dragOverStage === stage.code) setDragOverStage(null);
-                }}
-                onDrop={() => {
-                  setDragOverStage(null);
-                  if (!draggedOppId) return;
-                  const opp = filteredSortedOpps.find((o) => o.id === draggedOppId);
-                  setDraggedOppId(null);
-                  if (opp) void moveOpportunityToStage(opp, stage);
-                }}
-                className={`w-76 shrink-0 rounded-xl border bg-[var(--surface)] shadow-[var(--shadow-card)] flex flex-col max-h-[72vh] transition-colors duration-150 ${
-                  isDropTarget
-                    ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]/25 bg-[var(--accent)]/5'
-                    : 'border-[var(--border)]'
-                }`}
-              >
-                <div className="border-b border-[var(--border)] px-3.5 py-2.5 space-y-0.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[var(--foreground)] truncate">
-                      {locale === 'ar' ? stage.nameAr : stage.nameEn}
-                    </span>
-                    <span className="text-xs font-mono-tech tabular-nums font-semibold text-[var(--foreground)] shrink-0">
-                      {formatNumber(stageOpps.length)}
-                    </span>
-                  </div>
-                  {stageValueSum > 0 && (
-                    <div className="text-[11px] font-mono-tech tabular-nums text-[var(--accent)]">
-                      {formatNumber(Math.round(stageValueSum))} {stageOpps[0]?.currency || 'EGP'}
-                    </div>
-                  )}
-                </div>
-
-                <div className="p-2.5 space-y-2 overflow-y-auto flex-1">
-                  {stageOpps.length === 0 ? (
-                    <div className="py-8 text-center text-[11px] text-[var(--muted-foreground)]">
-                      {t('common.noData')}
-                    </div>
-                  ) : (
-                    stageOpps.map((opp) => {
-                      const oppStages = refs.pipelineStages
-                        .filter((s) => s.sectorId === opp.sectorId)
-                        .sort((a, b) => a.position - b.position);
-                      const selectStages = oppStages.length > 0 ? oppStages : activeStages;
-
-                      return (
-                        <div
-                          key={opp.id}
-                          draggable
-                          onDragStart={() => setDraggedOppId(opp.id)}
-                          onDragEnd={() => {
-                            setDraggedOppId(null);
-                            setDragOverStage(null);
-                          }}
-                          className="rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-3 space-y-2 cursor-grab active:cursor-grabbing hover:border-[var(--accent)]/50 transition-colors duration-150"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => onSelectCompany(opp.companyId)}
-                            className="text-start text-xs font-semibold text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer block truncate w-full"
-                          >
-                            {opp.companyName}
-                          </button>
-                          <div className="text-xs text-[var(--muted-foreground)] truncate">
-                            {opp.title}
-                          </div>
-                          <div className="flex items-center justify-between gap-2 text-xs font-mono-tech tabular-nums">
-                            <span className="text-[var(--accent)] font-medium">
-                              {opp.estimatedValue !== null
-                                ? `${formatNumber(opp.estimatedValue)} ${opp.currency || 'EGP'}`
-                                : '—'}
-                            </span>
-                            {opp.probability !== null && (
-                              <span className="text-[11px] text-[var(--muted-foreground)]">
-                                {formatNumber(opp.probability)}%
-                              </span>
-                            )}
-                          </div>
-                          <Select
-                            className="h-8 text-[11px]"
-                            value={opp.stageCode}
-                            onChange={(e) => {
-                              const next = selectStages.find((s) => s.code === e.target.value);
-                              if (next) void moveOpportunityToStage(opp, next);
-                            }}
-                          >
-                            {selectStages.map((s) => (
-                              <option key={s.id} value={s.code}>
-                                {locale === 'ar' ? s.nameAr : s.nameEn}
-                              </option>
-                            ))}
-                          </Select>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
       ) : (
         <>
           <Card className="overflow-x-auto">
@@ -758,3 +688,4 @@ export function OpportunitiesView({
     </div>
   );
 }
+

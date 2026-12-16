@@ -4,6 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
 import { HEALTH_BODY, handleEmailSend, handleSheetsFetch } from './api/_lib/apiHandlers';
+import { handleResendWebhook } from './api/_lib/webhooks';
 import { OPENAPI_SPEC } from './api/_lib/openapiSpec';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -14,6 +15,14 @@ async function startServer() {
   const app = express();
   const httpServer = createHttpServer(app);
   const PORT = 3000;
+
+  // Resend webhooks are signed over the exact raw bytes, so this route must run
+  // before the JSON body parser touches the request.
+  app.post('/api/webhooks/resend', express.raw({ type: '*/*' }), (req, res) => {
+    const raw = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : '';
+    const result = handleResendWebhook(raw, req.headers);
+    res.status(result.status).json(result.body);
+  });
 
   app.use(express.json({ limit: '2mb' }));
 

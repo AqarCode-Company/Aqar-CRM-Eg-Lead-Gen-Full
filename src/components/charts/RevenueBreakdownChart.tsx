@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -26,6 +26,41 @@ import {
   SegmentedControl,
 } from '../ui/Primitives';
 
+/**
+ * Recharts needs concrete colour strings, so the chart reads the live theme
+ * tokens instead of carrying its own dark-only hex values. The observer keeps
+ * it in step when the header toggle flips the `dark` class on <html>.
+ */
+function useChartPalette() {
+  const [isDark, setIsDark] = useState(
+    () => typeof document !== 'undefined' && document.documentElement.classList.contains('dark'),
+  );
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const sync = () => setIsDark(root.classList.contains('dark'));
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+    sync();
+    return () => observer.disconnect();
+  }, []);
+
+  return useMemo(() => {
+    const styles = getComputedStyle(document.documentElement);
+    const read = (name: string, fallback: string) => styles.getPropertyValue(name).trim() || fallback;
+    return {
+      grid: read('--border', '#25221d'),
+      axis: read('--muted-foreground', '#948e85'),
+      tooltipBackground: read('--surface', '#15120e'),
+      tooltipBorder: read('--border', '#25221d'),
+      tooltipText: read('--foreground', '#f6f3ee'),
+      revenue: read('--accent', '#4ec983'),
+      profit: read('--info', '#5ca2d6'),
+    };
+    // isDark is the dependency: it is what forces a re-read after a theme flip.
+  }, [isDark]);
+}
+
 interface RevenueBreakdownChartProps {
   metrics: DashboardMetrics;
   refs: ReferenceDataBundle;
@@ -41,6 +76,7 @@ export function RevenueBreakdownChart({
 }: RevenueBreakdownChartProps) {
   const { t, locale } = useI18n();
   const [mode, setMode] = useState<BreakdownMode>('stage');
+  const palette = useChartPalette();
 
   const stageLabelMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -137,16 +173,16 @@ export function RevenueBreakdownChart({
             <ResponsiveContainer width="100%" height="100%">
               {mode === 'stage' ? (
                 <BarChart data={stageData} margin={{ top: 10, right: 16, left: 4, bottom: 8 }}>
-                  <CartesianGrid stroke="#25221d" strokeDasharray="3 3" vertical={false} />
+                  <CartesianGrid stroke={palette.grid} strokeDasharray="3 3" vertical={false} />
                   <XAxis
                     dataKey="name"
-                    stroke="#948e85"
+                    stroke={palette.axis}
                     fontSize={11}
                     tickLine={false}
-                    axisLine={{ stroke: '#25221d' }}
+                    axisLine={{ stroke: palette.grid }}
                   />
                   <YAxis
-                    stroke="#948e85"
+                    stroke={palette.axis}
                     fontSize={11}
                     tickLine={false}
                     axisLine={false}
@@ -155,44 +191,44 @@ export function RevenueBreakdownChart({
                   <Tooltip
                     cursor={{ fill: 'rgba(255,255,255,0.03)' }}
                     contentStyle={{
-                      backgroundColor: '#15120e',
-                      borderColor: '#25221d',
+                      backgroundColor: palette.tooltipBackground,
+                      borderColor: palette.tooltipBorder,
                       borderRadius: '8px',
-                      color: '#f6f3ee',
+                      color: palette.tooltipText,
                       fontSize: '12px',
                     }}
                     formatter={(value: unknown) => [
                       `${formatNumber(typeof value === 'number' ? value : Number(value) || 0)} ${metrics.primaryCurrency}`,
                     ]}
                   />
-                  <Legend wrapperStyle={{ fontSize: '12px', color: '#948e85' }} />
+                  <Legend wrapperStyle={{ fontSize: '12px', color: palette.axis }} />
                   <Bar
                     dataKey="estimatedValue"
                     name={t('opportunities.estimatedValue')}
-                    fill="#4ec983"
+                    fill={palette.revenue}
                     radius={[4, 4, 0, 0]}
                     maxBarSize={44}
                   />
                   <Bar
                     dataKey="weightedValue"
                     name={t('dashboard.weightedValue')}
-                    fill="#5ca2d6"
+                    fill={palette.profit}
                     radius={[4, 4, 0, 0]}
                     maxBarSize={44}
                   />
                 </BarChart>
               ) : (
                 <BarChart data={sectorData} margin={{ top: 10, right: 16, left: 4, bottom: 8 }}>
-                  <CartesianGrid stroke="#25221d" strokeDasharray="3 3" vertical={false} />
+                  <CartesianGrid stroke={palette.grid} strokeDasharray="3 3" vertical={false} />
                   <XAxis
                     dataKey="name"
-                    stroke="#948e85"
+                    stroke={palette.axis}
                     fontSize={11}
                     tickLine={false}
-                    axisLine={{ stroke: '#25221d' }}
+                    axisLine={{ stroke: palette.grid }}
                   />
                   <YAxis
-                    stroke="#948e85"
+                    stroke={palette.axis}
                     fontSize={11}
                     tickLine={false}
                     axisLine={false}
@@ -201,28 +237,28 @@ export function RevenueBreakdownChart({
                   <Tooltip
                     cursor={{ fill: 'rgba(255,255,255,0.03)' }}
                     contentStyle={{
-                      backgroundColor: '#15120e',
-                      borderColor: '#25221d',
+                      backgroundColor: palette.tooltipBackground,
+                      borderColor: palette.tooltipBorder,
                       borderRadius: '8px',
-                      color: '#f6f3ee',
+                      color: palette.tooltipText,
                       fontSize: '12px',
                     }}
                     formatter={(value: unknown) => [
                       `${formatNumber(typeof value === 'number' ? value : Number(value) || 0)} ${metrics.primaryCurrency}`,
                     ]}
                   />
-                  <Legend wrapperStyle={{ fontSize: '12px', color: '#948e85' }} />
+                  <Legend wrapperStyle={{ fontSize: '12px', color: palette.axis }} />
                   <Bar
                     dataKey="openValue"
                     name={t('dashboard.pipelineValue')}
-                    fill="#5ca2d6"
+                    fill={palette.profit}
                     radius={[4, 4, 0, 0]}
                     maxBarSize={44}
                   />
                   <Bar
                     dataKey="wonValue"
                     name={t('dashboard.wonRevenue')}
-                    fill="#4ec983"
+                    fill={palette.revenue}
                     radius={[4, 4, 0, 0]}
                     maxBarSize={44}
                   />

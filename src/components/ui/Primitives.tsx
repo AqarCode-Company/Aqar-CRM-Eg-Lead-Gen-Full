@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
+import { IconButton } from './Controls';
 
 // =============================================================================
 // Button (shadcn rounded-lg style)
@@ -847,7 +848,8 @@ export function DatePicker({
               onChange('');
             }}
             aria-label={isArabic ? 'مسح التاريخ' : 'Clear date'}
-            className="absolute end-2 p-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-secondary)] cursor-pointer"
+            title={isArabic ? 'مسح التاريخ' : 'Clear date'}
+            className="absolute end-2 p-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-secondary)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -875,25 +877,25 @@ export function DatePicker({
             className="rounded-xl border border-[var(--border)] bg-[var(--popover)] p-3 text-[var(--popover-foreground)] shadow-[var(--shadow-popover)] backdrop-blur-md"
           >
             <div className="flex items-center justify-between gap-2 pb-2.5 mb-2 border-b border-[var(--border)]">
-              <button
-                type="button"
+              <IconButton
+                label={isArabic ? 'الشهر السابق' : 'Previous month'}
+                variant="outline"
+                size="sm"
                 onClick={prevMonth}
-                className="h-7 w-7 inline-flex items-center justify-center rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-secondary)] cursor-pointer"
-                aria-label="Previous month"
               >
                 {isArabic ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
-              </button>
+              </IconButton>
               <span className="text-xs font-semibold text-[var(--foreground)] tabular-nums">
                 {(isArabic ? MONTH_NAMES_AR : MONTH_NAMES_EN)[viewMonth]} {viewYear}
               </span>
-              <button
-                type="button"
+              <IconButton
+                label={isArabic ? 'الشهر التالي' : 'Next month'}
+                variant="outline"
+                size="sm"
                 onClick={nextMonth}
-                className="h-7 w-7 inline-flex items-center justify-center rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-secondary)] cursor-pointer"
-                aria-label="Next month"
               >
                 {isArabic ? <ChevronLeft className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-              </button>
+              </IconButton>
             </div>
 
             <div className="grid grid-cols-7 gap-1 mb-1">
@@ -1008,7 +1010,8 @@ export function SearchInput({
           type="button"
           onClick={() => onChange('')}
           aria-label="Clear search"
-          className="absolute end-2 p-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-secondary)] cursor-pointer"
+          title="Clear search"
+          className="absolute end-2 p-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-secondary)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
         >
           <X className="w-3.5 h-3.5" />
         </button>
@@ -1434,11 +1437,13 @@ export function Dialog({
   children,
   footer,
   maxWidthClass = 'max-w-xl',
+  closeLabel = 'Close',
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   subtitle?: string;
+  closeLabel?: string;
   children: React.ReactNode;
   /** Action row pinned under the scroll area, so the buttons never scroll away. */
   footer?: React.ReactNode;
@@ -1500,14 +1505,9 @@ export function Dialog({
               <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">{subtitle}</p>
             )}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="p-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-secondary)] transition-colors duration-150 cursor-pointer"
-          >
+          <IconButton label={closeLabel} size="sm" onClick={onClose}>
             <X className="w-4 h-4" />
-          </button>
+          </IconButton>
         </div>
         <div className="dialog-body min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5">
           {children}

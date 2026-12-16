@@ -17,6 +17,7 @@ import {
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { Button } from '../ui/Primitives';
+import { IconButton } from '../ui/Controls';
 
 export type NavRoute =
   | 'dashboard'
@@ -90,14 +91,14 @@ export function AppShell({
               {t('app.name')}
             </span>
           </div>
-          <button
-            type="button"
+          <IconButton
+            label={t('app.closeNavigation')}
+            size="sm"
             onClick={() => setMobileMenuOpen(false)}
-            className="lg:hidden p-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-secondary)] cursor-pointer"
-            aria-label="Close navigation"
+            className="lg:hidden"
           >
             <X className="w-4 h-4" />
-          </button>
+          </IconButton>
         </div>
 
         <nav className="p-2.5 space-y-1" aria-label="Main navigation">
@@ -136,22 +137,22 @@ export function AppShell({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
-            className="flex-1 h-8 rounded-lg border border-[var(--border)] bg-[var(--canvas)] text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-secondary)] transition-colors duration-150 cursor-pointer"
+            className="flex-1"
           >
             {locale === 'ar' ? 'English' : 'العربية'}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <IconButton
+            label={t('app.signOut')}
+            variant="danger"
+            size="sm"
             onClick={() => void signOut()}
-            title={t('app.signOut')}
-            aria-label={t('app.signOut')}
-            className="h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--canvas)] text-[var(--muted-foreground)] hover:text-[var(--error)] hover:bg-[var(--error-muted)] transition-colors duration-150 cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
-          </button>
+          </IconButton>
         </div>
       </div>
     </div>
@@ -181,14 +182,13 @@ export function AppShell({
       <div className="flex-1 min-w-0 flex flex-col">
         <header className="sticky top-0 z-30 h-14 border-b border-[var(--border)] bg-[var(--surface)]/90 backdrop-blur-md px-4 lg:px-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
+            <IconButton
+              label={t('app.openNavigation')}
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 -ms-2 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-secondary)] cursor-pointer"
-              aria-label="Open navigation"
+              className="lg:hidden -ms-2"
             >
               <Menu className="w-5 h-5" />
-            </button>
+            </IconButton>
             <span className="text-sm font-semibold tracking-tight text-[var(--foreground)] truncate">
               {t(`nav.${activeRoute === 'follow-ups' ? 'followUps' : activeRoute}`)}
             </span>

@@ -46,7 +46,7 @@
     "create": "Create",
     "add": "Add",
     "search": "Search",
-    "searchPlaceholder": "Search by company name, region, phone, or contact...",
+    "searchPlaceholder": "Search name, region or phone",
     "filter": "Filter",
     "resetFilters": "Reset",
     "all": "All",

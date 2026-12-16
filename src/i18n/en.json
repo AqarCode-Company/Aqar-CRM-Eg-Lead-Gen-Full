@@ -242,6 +242,28 @@
       "won": "Won",
       "lost": "Lost",
       "deferred": "Deferred"
+    },
+    "groupBy": "Group by",
+    "groupNone": "No grouping",
+    "groupSector": "Sector",
+    "groupPriority": "Priority",
+    "collapseLane": "Collapse lane",
+    "expandLane": "Expand lane",
+    "laneDropSameStage": "Same stage. The lane comes from the opportunity's own data, so the card stays in its lane.",
+    "laneDropRegrouped": "Stage moved. The lane comes from the opportunity's own data, so the card returns to its own lane.",
+    "quickOpenCompany": "Open company",
+    "quickAdvanceStage": "Advance to next stage",
+    "priorityBands": {
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low",
+      "unscored": "Not scored"
+    },
+    "priorityHints": {
+      "high": "≥ {amount}K weighted",
+      "medium": "{min}K–{max}K weighted",
+      "low": "< {amount}K weighted",
+      "unscored": "No estimated value"
     }
   },
   "activities": {

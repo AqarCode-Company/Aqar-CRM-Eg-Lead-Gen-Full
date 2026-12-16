@@ -1,3 +1,4 @@
+import { createServer as createHttpServer } from 'node:http';
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -169,6 +170,7 @@ function parseGoogleSheetsUrl(rawUrl: string): { spreadsheetId: string; gid: str
 
 async function startServer() {
   const app = express();
+  const httpServer = createHttpServer(app);
   const PORT = 3000;
 
   app.use(express.json({ limit: '2mb' }));
@@ -316,7 +318,7 @@ async function startServer() {
 
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: { server: httpServer } },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -328,7 +330,7 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`AqarCode CRM server listening on http://0.0.0.0:${PORT}`);
   });
 }

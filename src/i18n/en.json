@@ -13,7 +13,9 @@
     "seedBannerTitle": "Initialize Reference Data",
     "seedBannerDesc": "Seeds sectors (Hotels, Real Estate, Travel, Services, Decoration, Maintenance), Egypt & Saudi Arabia locations, and pipeline stages without fabricating companies.",
     "openNavigation": "Open navigation",
-    "closeNavigation": "Close navigation"
+    "closeNavigation": "Close navigation",
+    "switchToLight": "Switch to light theme",
+    "switchToDark": "Switch to dark theme"
   },
   "nav": {
     "dashboard": "Dashboard",

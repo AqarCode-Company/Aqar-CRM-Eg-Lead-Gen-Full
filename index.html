@@ -27,6 +27,17 @@
       rel="stylesheet"
     />
   </head>
+    <script>
+      // Apply the saved theme before first paint so a reload never flashes the wrong surface.
+      (function () {
+        try {
+          if (localStorage.getItem('aqar.theme') === 'light') {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.style.colorScheme = 'light';
+          }
+        } catch (e) {}
+      })();
+    </script>
   <body class="bg-[#0e0c08] text-[#f6f3ee] antialiased selection:bg-[#4ec983]/25 selection:text-[#f6f3ee]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>

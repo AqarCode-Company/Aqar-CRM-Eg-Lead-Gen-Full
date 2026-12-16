@@ -12,7 +12,9 @@ import {
   LogOut,
   Menu,
   Plus,
+  Moon,
   Settings,
+  Sun,
   Users,
   X,
 } from 'lucide-react';
@@ -21,6 +23,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { Button } from '../ui/Primitives';
 import { IconButton } from '../ui/Controls';
 import { Tooltip } from '../ui/Tooltip';
+import { applyTheme, readTheme, type ThemeMode } from '../../lib/theme';
 
 export type NavRoute =
   | 'dashboard'
@@ -92,6 +95,13 @@ export function AppShell({
   const { t, locale, setLocale } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<boolean>(readCollapsed);
+  const [theme, setTheme] = useState<ThemeMode>(readTheme);
+
+  const toggleTheme = () => {
+    const next: ThemeMode = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    applyTheme(next);
+  };
 
   useEffect(() => {
     try {
@@ -264,6 +274,12 @@ export function AppShell({
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            <IconButton
+              label={theme === 'dark' ? t('app.switchToLight') : t('app.switchToDark')}
+              onClick={toggleTheme}
+            >
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </IconButton>
             <Button size="sm" onClick={onOpenQuickAdd} className="h-8">
               <Plus className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">{t('nav.quickAdd')}</span>

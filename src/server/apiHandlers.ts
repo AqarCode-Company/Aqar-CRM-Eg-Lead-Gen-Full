@@ -1,0 +1,169 @@
+/**
+ * The CRM's server-side API, written once and used by both hosts.
+ *
+ * The Express server (server.ts, used by `npm run dev` and any node host) and the
+ * Vercel function (api/[...path].ts) both call these handlers, so there is a single
+ * implementation of the Google Sheets proxy and the email relay. Each handler takes
+ * the parsed request body and returns a status plus a JSON body; it never touches a
+ * request or response object, which is what lets both hosts share it.
+ */
+
+export interface ApiResult {
+  status: number;
+  body: unknown;
+}
+
+export const HEALTH_BODY = { status: 'ok', service: 'aqarcode-crm' };
+
+export function parseGoogleSheetsUrl(
+  rawUrl: string,
+): { spreadsheetId: string; gid: string } | null {
+  if (!rawUrl) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+  if (parsed.hostname !== 'docs.google.com') return null;
+  const match = parsed.pathname.match(/^\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+  if (!match) return null;
+  const gid = parsed.searchParams.get('gid') ?? '0';
+  return { spreadsheetId: match[1], gid };
+}
+
+/** Safe public Google Sheets CSV proxy: avoids browser CORS and blocks SSRF. */
+export async function handleSheetsFetch(rawBody: unknown): Promise<ApiResult> {
+  try {
+    const body = (rawBody ?? {}) as { url?: unknown };
+    const rawUrl = typeof body.url === 'string' ? body.url : '';
+    const parsed = parseGoogleSheetsUrl(rawUrl);
+    if (!parsed) {
+      return {
+        status: 400,
+        body: {
+          error: 'Invalid Google Sheets URL. Expected https://docs.google.com/spreadsheets/d/...',
+        },
+      };
+    }
+
+    const exportUrl = `https://docs.google.com/spreadsheets/d/${parsed.spreadsheetId}/export?format=csv&gid=${parsed.gid}`;
+    const response = await fetch(exportUrl, {
+      headers: { 'User-Agent': 'AqarCode-CRM/1.0' },
+      redirect: 'follow',
+    });
+
+    if (!response.ok) {
+      return {
+        status: 422,
+        body: {
+          error: `Could not read public Google Sheet (HTTP ${response.status}). Make sure sharing is set to "Anyone with the link can view".`,
+        },
+      };
+    }
+
+    const contentType = response.headers.get('content-type') || '';
+    const text = await response.text();
+    if (contentType.includes('text/html') || text.trim().startsWith('<!DOCTYPE html')) {
+      return {
+        status: 422,
+        body: {
+          error:
+            'The Google Sheet appears private or requires sign-in. Set sharing to "Anyone with the link" as Viewer.',
+        },
+      };
+    }
+
+    return {
+      status: 200,
+      body: { title: `GoogleSheet_${parsed.spreadsheetId.slice(0, 8)}`, csv: text },
+    };
+  } catch (err) {
+    return {
+      status: 500,
+      body: { error: err instanceof Error ? err.message : 'Failed to fetch Google Sheet' },
+    };
+  }
+}
+
+/** Direct CRM email delivery via Resend when configured, or explicit client handoff. */
+export async function handleEmailSend(rawBody: unknown): Promise<ApiResult> {
+  try {
+    const body = (rawBody ?? {}) as {
+      to?: unknown;
+      subject?: unknown;
+      body?: unknown;
+      replyTo?: unknown;
+    };
+    const to = typeof body.to === 'string' ? body.to.trim() : '';
+    const subject = typeof body.subject === 'string' ? body.subject.trim() : '';
+    const text = typeof body.body === 'string' ? body.body.trim() : '';
+    const replyTo = typeof body.replyTo === 'string' ? body.replyTo.trim() : '';
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(to)) {
+      return { status: 400, body: { error: 'A valid recipient email address is required.' } };
+    }
+    if (!subject || subject.length > 250) {
+      return { status: 400, body: { error: 'Email subject is required (max 250 characters).' } };
+    }
+    if (!text || text.length > 10000) {
+      return { status: 400, body: { error: 'Email body is required (max 10000 characters).' } };
+    }
+    if (replyTo && !emailRegex.test(replyTo)) {
+      return { status: 400, body: { error: 'Invalid reply-to email address.' } };
+    }
+
+    const apiKey = process.env.RESEND_API_KEY?.trim();
+    if (!apiKey) {
+      return {
+        status: 200,
+        body: {
+          sent: false,
+          mode: 'client_handoff',
+          message:
+            'Server email relay (RESEND_API_KEY) is not configured. Using mailto client handoff + CRM activity logging.',
+        },
+      };
+    }
+
+    const fromAddress = process.env.EMAIL_FROM?.trim() || 'AqarCode CRM <onboarding@resend.dev>';
+
+    const resendResp = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: fromAddress,
+        to: [to],
+        subject,
+        text,
+        ...(replyTo ? { reply_to: replyTo } : {}),
+      }),
+    });
+
+    const resendPayload = (await resendResp.json().catch(() => ({}))) as {
+      id?: string;
+      message?: string;
+    };
+
+    if (!resendResp.ok) {
+      return {
+        status: 502,
+        body: {
+          error:
+            resendPayload.message || `Email provider rejected delivery (HTTP ${resendResp.status}).`,
+        },
+      };
+    }
+
+    return { status: 200, body: { sent: true, mode: 'resend', id: resendPayload.id ?? null } };
+  } catch (err) {
+    return {
+      status: 500,
+      body: { error: err instanceof Error ? err.message : 'Failed to send email' },
+    };
+  }
+}

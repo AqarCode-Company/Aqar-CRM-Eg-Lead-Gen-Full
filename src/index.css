@@ -64,6 +64,39 @@
   --sidebar-ring: var(--accent);
 }
 
+/* Light theme, ported from Dev-Studio-Full. It applies only when the html element
+   loses its dark class, so nothing changes today; it exists so a theme toggle can
+   flip the app without another token pass. */
+html:not(.dark) {
+  --canvas: oklch(0.978 0.016 88);
+  --surface: oklch(0.995 0.007 88);
+  --surface-secondary: oklch(0.94 0.022 86);
+  --surface-muted: oklch(0.945 0.018 88);
+  --border: oklch(0.895 0.02 86);
+  --foreground: oklch(0.18 0.02 82);
+  --muted-foreground: oklch(0.48 0.024 82);
+
+  --accent: oklch(0.62 0.165 155);
+  --accent-foreground: oklch(0.995 0.005 88);
+
+  --success: oklch(0.62 0.165 155);
+  --success-muted: oklch(0.62 0.165 155 / 0.12);
+  --warning: oklch(0.66 0.165 72);
+  --warning-muted: oklch(0.66 0.165 72 / 0.12);
+  --error: oklch(0.58 0.22 25);
+  --error-muted: oklch(0.58 0.22 25 / 0.12);
+  --info: oklch(0.64 0.15 220);
+  --info-muted: oklch(0.64 0.15 220 / 0.12);
+
+  --popover: oklch(0.996 0.006 88);
+  --input: oklch(0.915 0.018 86);
+
+  --sidebar: oklch(0.965 0.018 88);
+  --sidebar-foreground: oklch(0.18 0.02 82);
+  --sidebar-accent: oklch(0.925 0.026 86);
+  --sidebar-border: oklch(0.89 0.02 86);
+}
+
 @layer base {
   html {
     background-color: var(--canvas);

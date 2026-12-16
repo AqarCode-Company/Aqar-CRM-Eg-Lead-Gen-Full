@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import { HEALTH_BODY, handleEmailSend, handleSheetsFetch } from '../src/server/apiHandlers';
-import { OPENAPI_SPEC } from '../src/server/openapiSpec';
+import { HEALTH_BODY, handleEmailSend, handleSheetsFetch } from './_lib/apiHandlers';
+import { OPENAPI_SPEC } from './_lib/openapiSpec';
 
 /**
  * Vercel function behind /api/*.

@@ -3,8 +3,8 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
-import { HEALTH_BODY, handleEmailSend, handleSheetsFetch } from './src/server/apiHandlers';
-import { OPENAPI_SPEC } from './src/server/openapiSpec';
+import { HEALTH_BODY, handleEmailSend, handleSheetsFetch } from './api/_lib/apiHandlers';
+import { OPENAPI_SPEC } from './api/_lib/openapiSpec';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

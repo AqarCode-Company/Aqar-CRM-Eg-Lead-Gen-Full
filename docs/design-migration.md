@@ -118,13 +118,30 @@ sortable headers, filter chips, pagination), `components/ui/Tooltip.tsx` (160), 
   bug in light mode.
 - **Stage 6 started** (285597e). Dashboard breakdown rows and detail links take the shared hover tint and
   focus ring.
+- **Stage 5 adoption — landed** (856b2fb, 069ef22, 1f754af, 2ceade9). Companies and company detail were the
+  first two pages through: the last raw buttons carry the shared control styling and focus ring, the detail
+  tab row is a real tablist with `aria-selected`, and the opportunity board moved its cards and lane headers
+  onto the shared card chrome. Inter for Latin and numerals, IBM Plex Sans Arabic kept for Arabic.
+- **Stage 6, second pass** (b1d61d4, 4f3eb6f, 0200abf). Activities, follow-ups, reports and settings needed no
+  structural work: their filters, tables and empty states were already on the shared tokens and chrome.
+  Three real defects fixed instead:
+  - the revenue chart carried dark-only hex values for grid, axis, tooltip and series, so light mode would
+    have drawn a dark tooltip on a light card. It now reads the theme tokens and re-reads them when the
+    header toggle flips. The chart renders its empty state today because no opportunity has an estimated
+    value, so the recoloured series is unphotographed.
+  - settings rendered the literal word `null` in the owner-name field, from a stringified null coming back
+    for an owner name that was never set. The field normalises that to empty.
+  - the settings tab strip is a real tablist, matching company detail.
+- **Responsive and RTL evidence gathered** at 390 in both languages: mobile drawer (Arabic, mirrored),
+  quick-add dialog (Arabic), activities and reports at 390 in English.
 
 ### Open work, in order
 
 1. Stage 5 adoption: the 44 raw buttons across the views, the 5 ad-hoc tables, the status chips.
-2. Stage 6 page by page, each with screenshots in both themes at 1440 and 390: companies, company detail,
-   contacts, opportunities (board + table), activities, follow-ups, imports, reports, settings, login,
-   quick add.
+2. Stage 6 page by page, each with screenshots in both themes at 1440 and 390. Done: companies, company
+   detail, contacts, opportunities (board + table), activities, follow-ups, imports, reports, settings,
+   quick add. Remaining: the login screen, which needs a signed-out browser because the lease holds the
+   signed-in session.
 3. Stage 7 dialogs and forms; Stage 8 responsive and RTL sweep at 390/768/1024/1440 in both languages.
 4. Stage 9 motion, Stage 10 side-by-side QA against the reference, Stage 11 regression, Stage 12 cleanup
    and the final report the brief requires.

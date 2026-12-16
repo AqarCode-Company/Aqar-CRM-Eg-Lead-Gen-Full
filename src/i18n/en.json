@@ -15,7 +15,8 @@
     "openNavigation": "Open navigation",
     "closeNavigation": "Close navigation",
     "switchToLight": "Switch to light theme",
-    "switchToDark": "Switch to dark theme"
+    "switchToDark": "Switch to dark theme",
+    "footer": "AqarCode CRM · Firebase Auth & Postgres data layer"
   },
   "nav": {
     "dashboard": "Dashboard",

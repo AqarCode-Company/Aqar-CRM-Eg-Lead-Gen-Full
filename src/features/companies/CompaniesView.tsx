@@ -570,7 +570,7 @@ export function CompaniesView({
             value={searchInput}
             onChange={setSearchInput}
             placeholder={t('common.searchPlaceholder')}
-            className="flex-1 min-w-[220px]"
+            className="w-full min-w-0 sm:w-auto sm:flex-1 sm:min-w-[220px]"
           />
 
           <div className="flex items-center gap-1.5">

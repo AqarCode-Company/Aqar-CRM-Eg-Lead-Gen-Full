@@ -262,7 +262,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
             value={search}
             onChange={setSearch}
             placeholder={t('common.search')}
-            className="flex-1 min-w-[220px]"
+            className="w-full min-w-0 sm:w-auto sm:flex-1 sm:min-w-[220px]"
           />
 
           <Select

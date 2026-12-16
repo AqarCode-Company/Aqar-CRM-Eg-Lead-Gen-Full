@@ -61,7 +61,7 @@ export function LoginScreen() {
       </div>
 
       <footer className="max-w-5xl w-full mx-auto text-center text-xs text-[var(--muted-foreground)]">
-        AqarCode CRM · Firebase Firestore & Auth
+        {t('app.footer')}
       </footer>
     </div>
   );

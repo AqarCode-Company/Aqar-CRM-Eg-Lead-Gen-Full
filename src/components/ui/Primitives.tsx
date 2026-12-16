@@ -1432,6 +1432,7 @@ export function Dialog({
   title,
   subtitle,
   children,
+  footer,
   maxWidthClass = 'max-w-xl',
 }: {
   open: boolean;
@@ -1439,6 +1440,8 @@ export function Dialog({
   title: string;
   subtitle?: string;
   children: React.ReactNode;
+  /** Action row pinned under the scroll area, so the buttons never scroll away. */
+  footer?: React.ReactNode;
   maxWidthClass?: string;
 }) {
   useEffect(() => {
@@ -1452,6 +1455,22 @@ export function Dialog({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
+
+  // Lock the page behind the dialog and pay back the width of its scrollbar, so the
+  // document cannot scroll underneath and nothing jumps sideways when the modal opens.
+  useEffect(() => {
+    if (!open) return;
+    const { body, documentElement } = document;
+    const previousOverflow = body.style.overflow;
+    const previousPadding = body.style.paddingInlineEnd;
+    const scrollbarWidth = window.innerWidth - documentElement.clientWidth;
+    body.style.overflow = 'hidden';
+    if (scrollbarWidth > 0) body.style.paddingInlineEnd = `${scrollbarWidth}px`;
+    return () => {
+      body.style.overflow = previousOverflow;
+      body.style.paddingInlineEnd = previousPadding;
+    };
+  }, [open]);
 
   if (!open) return null;
   return (
@@ -1468,11 +1487,11 @@ export function Dialog({
     >
       <div
         className={cn(
-          'w-full max-h-[90vh] flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[0_24px_60px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.04)]',
+          'w-full max-h-[90vh] flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[0_24px_60px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.04)]',
           maxWidthClass,
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] px-6 py-4">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[var(--border)] px-6 py-4">
           <div className="min-w-0">
             <h2 id="dialog-title" className="text-base font-semibold tracking-tight text-[var(--foreground)]">
               {title}
@@ -1490,7 +1509,14 @@ export function Dialog({
             <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="overflow-y-auto p-6">{children}</div>
+        <div className="dialog-body min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5">
+          {children}
+        </div>
+        {footer ? (
+          <div className="shrink-0 border-t border-[var(--border)] bg-[var(--surface)] px-6 py-3">
+            {footer}
+          </div>
+        ) : null}
       </div>
     </div>
   );

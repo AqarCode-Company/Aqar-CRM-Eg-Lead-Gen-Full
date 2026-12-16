@@ -114,3 +114,20 @@
   background: var(--muted-foreground);
 }
 
+/* Firefox: same thin, themed bar as Chromium. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+/* A modal's scroll area keeps a gutter so the content does not shift when the bar
+   appears, and it is clipped by the panel's rounded corners instead of drawing over
+   them. */
+.dialog-body {
+  scrollbar-gutter: stable;
+}
+
+.dialog-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+

@@ -134,8 +134,27 @@ export function QuickAddDialog({
       title={t('quickAdd.title')}
       subtitle={t('quickAdd.subtitle')}
       maxWidthClass="max-w-lg"
+      footer={
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button variant="secondary" size="sm" type="button" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            type="button"
+            loading={submitting}
+            onClick={(e) => void handleSubmit(e, true)}
+          >
+            {t('quickAdd.saveAndOpen')}
+          </Button>
+          <Button size="sm" type="submit" form="quick-add-form" loading={submitting}>
+            {t('quickAdd.saveAndClose')}
+          </Button>
+        </div>
+      }
     >
-      <form onSubmit={(e) => void handleSubmit(e, false)} className="space-y-4">
+      <form id="quick-add-form" onSubmit={(e) => void handleSubmit(e, false)} className="space-y-4">
         {errorMsg && (
           <div className="rounded-lg border border-[var(--error)]/40 bg-[var(--error-muted)] p-3 text-xs text-[var(--error)]">
             {errorMsg}
@@ -293,23 +312,6 @@ export function QuickAddDialog({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
-          <Button variant="secondary" size="sm" type="button" onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            type="button"
-            loading={submitting}
-            onClick={(e) => void handleSubmit(e, true)}
-          >
-            {t('quickAdd.saveAndOpen')}
-          </Button>
-          <Button size="sm" type="submit" loading={submitting}>
-            {t('quickAdd.saveAndClose')}
-          </Button>
-        </div>
       </form>
     </Dialog>
   );

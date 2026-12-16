@@ -226,8 +226,18 @@ export function CompanyFormDialog({
       onClose={onClose}
       title={editingCompany ? t('companies.editCompany') : t('companies.addCompany')}
       maxWidthClass="max-w-2xl"
+      footer={
+        <div className="flex items-center justify-end gap-2">
+          <Button variant="secondary" size="sm" type="button" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button size="sm" type="submit" form="company-form" loading={submitting}>
+            {t('common.save')}
+          </Button>
+        </div>
+      }
     >
-      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+      <form id="company-form" onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
         {errorMsg && (
           <div className="rounded-lg border border-[var(--error)]/40 bg-[var(--error-muted)] p-3 text-xs text-[var(--error)]">
             {errorMsg}
@@ -488,14 +498,6 @@ export function CompanyFormDialog({
           </div>
         )}
 
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--border)]">
-          <Button variant="secondary" size="sm" type="button" onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
-          <Button size="sm" type="submit" loading={submitting}>
-            {t('common.save')}
-          </Button>
-        </div>
       </form>
     </Dialog>
   );

@@ -114,6 +114,18 @@
   background: var(--muted-foreground);
 }
 
+/* Chromium draws little arrow buttons at the ends of a scrollbar. This app never wants
+   them: hide the buttons and keep the thin themed bar. */
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 /* Firefox: same thin, themed bar as Chromium. */
 * {
   scrollbar-width: thin;

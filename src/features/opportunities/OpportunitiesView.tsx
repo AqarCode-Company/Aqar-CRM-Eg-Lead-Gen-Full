@@ -40,6 +40,7 @@ import {
   Select,
   Textarea,
 } from '../../components/ui/Primitives';
+import { IconButton } from '../../components/ui/Controls';
 
 interface OpportunitiesViewProps {
   refs: ReferenceDataBundle;
@@ -469,19 +470,17 @@ export function OpportunitiesView({
               <option value="companyName">{t('opportunities.sortOptions.companyName')}</option>
               <option value="stage">{t('opportunities.sortOptions.stage')}</option>
             </Select>
-            <Button
+            <IconButton
               variant="secondary"
-              size="icon"
+              label={sortDir === 'asc' ? t('common.ascending') : t('common.descending')}
               onClick={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
-              title={sortDir === 'asc' ? t('common.ascending') : t('common.descending')}
-              aria-label={sortDir === 'asc' ? t('common.ascending') : t('common.descending')}
             >
               {sortDir === 'asc' ? (
                 <ArrowUpNarrowWide className="w-4 h-4 text-[var(--accent)]" />
               ) : (
                 <ArrowDownWideNarrow className="w-4 h-4 text-[var(--accent)]" />
               )}
-            </Button>
+            </IconButton>
           </div>
         </div>
 

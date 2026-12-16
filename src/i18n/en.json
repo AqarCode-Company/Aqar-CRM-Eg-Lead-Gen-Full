@@ -11,7 +11,9 @@
     "accessNote": "Public registration is disabled. Access is restricted to the authorized owner account.",
     "loadingWorkspace": "Initializing workspace...",
     "seedBannerTitle": "Initialize Reference Data",
-    "seedBannerDesc": "Seeds sectors (Hotels, Real Estate, Travel, Services, Decoration, Maintenance), Egypt & Saudi Arabia locations, and pipeline stages without fabricating companies."
+    "seedBannerDesc": "Seeds sectors (Hotels, Real Estate, Travel, Services, Decoration, Maintenance), Egypt & Saudi Arabia locations, and pipeline stages without fabricating companies.",
+    "openNavigation": "Open navigation",
+    "closeNavigation": "Close navigation"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -247,8 +249,8 @@
     "groupNone": "No grouping",
     "groupSector": "Sector",
     "groupPriority": "Priority",
-      "groupGovernorate": "Governorate",
-      "groupUnspecified": "Unspecified",
+    "groupGovernorate": "Governorate",
+    "groupUnspecified": "Unspecified",
     "collapseLane": "Collapse lane",
     "expandLane": "Expand lane",
     "laneDropSameStage": "Same stage. The lane comes from the opportunity's own data, so the card stays in its lane.",

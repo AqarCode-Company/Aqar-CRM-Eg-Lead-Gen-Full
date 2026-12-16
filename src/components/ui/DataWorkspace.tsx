@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
+import { FilterChip } from './Controls';
 import { formatNumber } from '../../lib/formatting';
 import { Button, Select } from './Primitives';
 
@@ -52,7 +53,7 @@ export function SortableTableHead({
         type="button"
         onClick={onSort}
         className={cn(
-          'inline-flex items-center gap-1.5 w-full text-xs font-medium transition-colors duration-150 cursor-pointer group',
+          'inline-flex items-center gap-1.5 w-full rounded-md text-xs font-medium transition-colors duration-150 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]',
           alignCls,
           active
             ? 'text-[var(--accent)]'
@@ -95,21 +96,18 @@ export function ActiveFilterBar({
   return (
     <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--border)]">
       {items.map((item) => (
-        <button
+        <FilterChip
           key={item.key}
-          type="button"
-          onClick={item.onClear}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--accent)]/35 bg-[var(--accent)]/10 px-2.5 py-1 text-xs text-[var(--foreground)] hover:border-[var(--accent)] hover:bg-[var(--accent)]/15 transition-colors cursor-pointer"
-        >
-          <span className="text-[var(--muted-foreground)]">{item.label}:</span>
-          <span className="font-medium text-[var(--accent)] max-w-[180px] truncate">{item.value}</span>
-          <X className="w-3 h-3 text-[var(--muted-foreground)] hover:text-[var(--foreground)] shrink-0" />
-        </button>
+          label={`${item.label}: ${item.value}`}
+          active
+          onClear={item.onClear}
+          clearLabel={`${item.label}: ${item.value}`}
+        />
       ))}
       <button
         type="button"
         onClick={onClearAll}
-        className="px-2 py-1 text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--error)] transition-colors cursor-pointer"
+        className="px-2 py-1 rounded-md text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--error)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
       >
         {clearAllLabel}
       </button>

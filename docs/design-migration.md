@@ -107,4 +107,32 @@ sortable headers, filter chips, pagination), `components/ui/Tooltip.tsx` (160), 
   palette added behind `html:not(.dark)`, sidebar tokens introduced, radii and shadows re-derived.
 - **Stage 5 (partial) — landed.** `Controls.tsx` added and adopted in the shell, the data workspace and the
   opportunity sort control; icon-only actions now carry a tooltip plus `aria-label`.
-- Next: Stage 4 (shell), then the remaining Stage 5 conversions, then the pages.
+- **Stage 4 (shell) — landed** (2d7f568). Root is `h-dvh` with the sidebar and main column as siblings
+  (`gap-2 p-2`); sidebar 228px/72px with a 300ms width transition, fixed drawer under `lg`, collapsed items
+  named by tooltip, preference in `localStorage`; grouped nav with uppercase section labels; header is the
+  rounded blurred bar; the content area is its own `rounded-2xl` card that scrolls internally. RTL uses
+  logical properties and direction-aware transforms.
+- **Stage 4b (themes) — landed** (bd5f9b2, 145e216). Sun/Moon toggle in the header with a pre-paint
+  bootstrap in `index.html`, choice persisted, both palettes verified on the dashboard and the companies
+  directory. The body surface moved off the hardcoded `#0e0c08` onto tokens; that was a real mixed-surface
+  bug in light mode.
+- **Stage 6 started** (285597e). Dashboard breakdown rows and detail links take the shared hover tint and
+  focus ring.
+
+### Open work, in order
+
+1. Stage 5 adoption: the 44 raw buttons across the views, the 5 ad-hoc tables, the status chips.
+2. Stage 6 page by page, each with screenshots in both themes at 1440 and 390: companies, company detail,
+   contacts, opportunities (board + table), activities, follow-ups, imports, reports, settings, login,
+   quick add.
+3. Stage 7 dialogs and forms; Stage 8 responsive and RTL sweep at 390/768/1024/1440 in both languages.
+4. Stage 9 motion, Stage 10 side-by-side QA against the reference, Stage 11 regression, Stage 12 cleanup
+   and the final report the brief requires.
+
+### Verification notes
+
+- The active nav item measures `oklab(... / 0.12)` with a 1px 30% ring on the live element, confirmed by
+  reading computed styles; it reads bolder in a downscaled screenshot than the value suggests, so Stage 10
+  compares it against the reference render rather than against a screenshot of our own.
+- The cloud browser cannot complete Google's popup sign-in on a Firebase Hosting channel origin, so
+  branch previews are screenshot-able only as the login screen. Production carries the signed-in session.

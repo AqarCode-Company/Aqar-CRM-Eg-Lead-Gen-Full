@@ -60,7 +60,12 @@ export function SettingsView({
   const [busy, setBusy] = useState(false);
 
   // General prefs
-  const [ownerName, setOwnerName] = useState(workspace.ownerName);
+  // The workspace row can come back with a stringified null for an owner name that
+  // was never set, which used to render the literal word "null" in the field.
+  const [ownerName, setOwnerName] = useState(() => {
+    const value = workspace.ownerName;
+    return value && value !== 'null' && value !== 'undefined' ? value : '';
+  });
   const [prefLocale, setPrefLocale] = useState<'ar' | 'en'>(workspace.locale);
   const [timezone, setTimezone] = useState(workspace.timezone);
   const [pageSize, setPageSize] = useState(workspace.pageSize);
@@ -205,6 +210,10 @@ export function SettingsView({
           <button
             key={key}
             type="button"
+            role="tab"
+            id={`settings-tab-${key}`}
+            aria-selected={tab === key}
+            aria-controls="settings-tabpanel"
             onClick={() => setTab(key)}
             className={`px-3.5 py-2.5 text-xs font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors duration-150 cursor-pointer ${
               tab === key

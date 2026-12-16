@@ -105,6 +105,9 @@ export function OpportunitiesView({
   const [companyGovernorate, setCompanyGovernorate] = useState<
     Map<string, string | null>
   >(() => new Map());
+  const [companyCountry, setCompanyCountry] = useState<Map<string, string | null>>(
+    () => new Map(),
+  );
 
   const load = async () => {
     if (!user) return;
@@ -121,6 +124,7 @@ export function OpportunitiesView({
       setCompanyGovernorate(
         new Map(companies.map((c) => [c.id, c.governorateId ?? null])),
       );
+      setCompanyCountry(new Map(companies.map((c) => [c.id, c.countryId ?? null])));
     } catch (err) {
       setError(formatAppError(err, locale));
     } finally {
@@ -519,6 +523,8 @@ export function OpportunitiesView({
           sectors={refs.sectors}
           governorates={refs.regions.filter((region) => region.level === 'governorate')}
           companyGovernorate={companyGovernorate}
+          countries={refs.countries}
+          companyCountry={companyCountry}
           locale={locale}
           t={t}
           onSelectCompany={onSelectCompany}

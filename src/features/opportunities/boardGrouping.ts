@@ -1,4 +1,4 @@
-import type { Opportunity, Region, Sector } from '../../types/crm';
+import type { Country, Opportunity, Region, Sector } from '../../types/crm';
 
 /**
  * Swimlane grouping for the pipeline board.
@@ -64,6 +64,10 @@ export interface BoardLaneContext {
   governorates?: Region[];
   /** Company id -> its governorate region id. Opportunities carry no governorate of their own. */
   companyGovernorate?: Map<string, string | null>;
+  /** Countries, so a governorate lane can name the country it belongs to. */
+  countries?: Country[];
+  /** Company id -> its country id, used to keep governorate lanes inside the countries on screen. */
+  companyCountry?: Map<string, string | null>;
 }
 
 export function buildBoardLanes(
@@ -116,14 +120,32 @@ export function buildBoardLanes(
   }
 
   if (grouping === 'governorate') {
-    const governorates = [...(context.governorates ?? [])].sort((a, b) =>
+    // Governorates belong to a country, so the lanes are scoped to the countries that
+    // are actually on the board. An Egyptian governorate and a Saudi region never
+    // share a lane list just because both happen to be governorate-level regions.
+    const presentCountries = new Set(
+      [...(context.companyCountry?.values() ?? [])].filter((id): id is string => Boolean(id)),
+    );
+    const countryById = new Map((context.countries ?? []).map((c) => [c.id, c]));
+    const scoped =
+      presentCountries.size > 0
+        ? (context.governorates ?? []).filter((g) => presentCountries.has(g.countryId))
+        : (context.governorates ?? []);
+    const governorates = [...scoped].sort((a, b) =>
       (locale === 'ar' ? a.nameAr : a.nameEn).localeCompare(locale === 'ar' ? b.nameAr : b.nameEn, 'ar'),
     );
+    const labelFor = (gov: Region) => {
+      const name = locale === 'ar' ? gov.nameAr : gov.nameEn;
+      if (presentCountries.size < 2) return name;
+      const country = countryById.get(gov.countryId);
+      if (!country) return name;
+      return `${name} · ${locale === 'ar' ? country.nameAr : country.nameEn}`;
+    };
     const known = new Set(governorates.map((g) => g.id));
     const companyGovernorate = context.companyGovernorate;
     const lanes: BoardLane[] = governorates.map((gov) => ({
       key: `governorate:${gov.id}`,
-      label: locale === 'ar' ? gov.nameAr : gov.nameEn,
+      label: labelFor(gov),
       hint: null,
       matches: (opp: Opportunity) => (companyGovernorate?.get(opp.companyId) ?? null) === gov.id,
     }));

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, Building2, ChevronDown } from 'lucide-react';
-import type { Opportunity, PipelineStage, Region, Sector } from '../../types/crm';
+import type { Country, Opportunity, PipelineStage, Region, Sector } from '../../types/crm';
 import { cn } from '../../lib/cn';
 import { formatNumber } from '../../lib/formatting';
 import {
@@ -31,6 +31,8 @@ interface KanbanBoardProps {
   sectors: Sector[];
   governorates: Region[];
   companyGovernorate: Map<string, string | null>;
+  countries: Country[];
+  companyCountry: Map<string, string | null>;
   locale: 'ar' | 'en';
   t: (path: string) => string;
   onSelectCompany: (companyId: string) => void;
@@ -68,6 +70,8 @@ export function KanbanBoard({
   sectors,
   governorates,
   companyGovernorate,
+  countries,
+  companyCountry,
   locale,
   t,
   onSelectCompany,
@@ -80,8 +84,10 @@ export function KanbanBoard({
       buildBoardLanes(grouping, sectors, locale, t, {
         governorates,
         companyGovernorate,
+        countries,
+        companyCountry,
       }),
-    [grouping, sectors, locale, t, governorates, companyGovernorate],
+    [grouping, sectors, locale, t, governorates, companyGovernorate, countries, companyCountry],
   );
 
   const [drag, setDrag] = useState<DragState | null>(null);

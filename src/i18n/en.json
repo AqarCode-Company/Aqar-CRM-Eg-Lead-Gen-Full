@@ -247,6 +247,8 @@
     "groupNone": "No grouping",
     "groupSector": "Sector",
     "groupPriority": "Priority",
+      "groupGovernorate": "Governorate",
+      "groupUnspecified": "Unspecified",
     "collapseLane": "Collapse lane",
     "expandLane": "Expand lane",
     "laneDropSameStage": "Same stage. The lane comes from the opportunity's own data, so the card stays in its lane.",

@@ -1,4 +1,4 @@
-import type { Opportunity, Sector } from '../../types/crm';
+import type { Opportunity, Region, Sector } from '../../types/crm';
 
 /**
  * Swimlane grouping for the pipeline board.
@@ -13,9 +13,9 @@ import type { Opportunity, Sector } from '../../types/crm';
  *   how much money a deal is worth once weighted by how likely it is.
  */
 
-export type BoardGrouping = 'none' | 'sector' | 'priority';
+export type BoardGrouping = 'none' | 'sector' | 'priority' | 'governorate';
 
-export const BOARD_GROUPINGS: BoardGrouping[] = ['none', 'sector', 'priority'];
+export const BOARD_GROUPINGS: BoardGrouping[] = ['none', 'sector', 'priority', 'governorate'];
 
 /**
  * Priority band edges, in the workspace's default currency (EGP). Weighted value is
@@ -47,7 +47,7 @@ export interface BoardLane {
 }
 
 export function isBoardGrouping(value: string | null | undefined): value is Exclude<BoardGrouping, 'none'> {
-  return value === 'sector' || value === 'priority';
+  return value === 'sector' || value === 'priority' || value === 'governorate';
 }
 
 export function parseBoardGrouping(value: string | null | undefined): BoardGrouping {
@@ -59,11 +59,19 @@ export function parseBoardGrouping(value: string | null | undefined): BoardGroup
  * on screen. That is what keeps an empty lane visible instead of vanishing when its
  * last card moves out.
  */
+export interface BoardLaneContext {
+  /** Governorate-level regions, used by the governorate grouping. */
+  governorates?: Region[];
+  /** Company id -> its governorate region id. Opportunities carry no governorate of their own. */
+  companyGovernorate?: Map<string, string | null>;
+}
+
 export function buildBoardLanes(
   grouping: BoardGrouping,
   sectors: Sector[],
   locale: 'ar' | 'en',
   t: (path: string) => string,
+  context: BoardLaneContext = {},
 ): BoardLane[] {
   if (grouping === 'sector') {
     const ordered = [...sectors].sort((a, b) => a.sortOrder - b.sortOrder);
@@ -105,6 +113,32 @@ export function buildBoardLanes(
       hint,
       matches: (opp: Opportunity) => priorityBand(opp) === band,
     }));
+  }
+
+  if (grouping === 'governorate') {
+    const governorates = [...(context.governorates ?? [])].sort((a, b) =>
+      (locale === 'ar' ? a.nameAr : a.nameEn).localeCompare(locale === 'ar' ? b.nameAr : b.nameEn, 'ar'),
+    );
+    const known = new Set(governorates.map((g) => g.id));
+    const companyGovernorate = context.companyGovernorate;
+    const lanes: BoardLane[] = governorates.map((gov) => ({
+      key: `governorate:${gov.id}`,
+      label: locale === 'ar' ? gov.nameAr : gov.nameEn,
+      hint: null,
+      matches: (opp: Opportunity) => (companyGovernorate?.get(opp.companyId) ?? null) === gov.id,
+    }));
+    // Every company whose governorate is missing or unknown still needs a home, so
+    // the board never hides a card just because reference data has no lane for it.
+    lanes.push({
+      key: 'governorate:__unspecified__',
+      label: t('opportunities.groupUnspecified'),
+      hint: null,
+      matches: (opp: Opportunity) => {
+        const gov = companyGovernorate?.get(opp.companyId) ?? null;
+        return gov === null || !known.has(gov);
+      },
+    });
+    return lanes;
   }
 
   return [

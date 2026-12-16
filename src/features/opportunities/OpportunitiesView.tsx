@@ -9,7 +9,11 @@ import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
 import { formatNumber } from '../../lib/formatting';
 import { matchesNormalizedQuery } from '../../lib/normalization';
-import { listOpportunities, transitionOpportunityStage } from '../../services/crmService';
+import {
+  listAllCompanies,
+  listOpportunities,
+  transitionOpportunityStage,
+} from '../../services/crmService';
 import type {
   Opportunity,
   OpportunityStatus,
@@ -98,14 +102,25 @@ export function OpportunitiesView({
   const [lostReason, setLostReason] = useState('');
   const [deferredUntil, setDeferredUntil] = useState('');
   const [busy, setBusy] = useState(false);
+  const [companyGovernorate, setCompanyGovernorate] = useState<
+    Map<string, string | null>
+  >(() => new Map());
 
   const load = async () => {
     if (!user) return;
     setLoading(true);
     setError(null);
     try {
-      const items = await listOpportunities(user.uid, 500);
+      // No cap: the board must reach every opportunity. Rendering is windowed per
+      // column, so a large pipeline costs one query, not one DOM node per card.
+      const [items, companies] = await Promise.all([
+        listOpportunities(user.uid, 5000),
+        listAllCompanies(user.uid, false, 5000),
+      ]);
       setOpportunities(items);
+      setCompanyGovernorate(
+        new Map(companies.map((c) => [c.id, c.governorateId ?? null])),
+      );
     } catch (err) {
       setError(formatAppError(err, locale));
     } finally {
@@ -439,6 +454,7 @@ export function OpportunitiesView({
               <option value="none">{t('opportunities.groupNone')}</option>
               <option value="sector">{t('opportunities.groupSector')}</option>
               <option value="priority">{t('opportunities.groupPriority')}</option>
+              <option value="governorate">{t('opportunities.groupGovernorate')}</option>
             </Select>
           )}
 
@@ -501,6 +517,8 @@ export function OpportunitiesView({
           opportunities={filteredSortedOpps}
           grouping={grouping}
           sectors={refs.sectors}
+          governorates={refs.regions.filter((region) => region.level === 'governorate')}
+          companyGovernorate={companyGovernorate}
           locale={locale}
           t={t}
           onSelectCompany={onSelectCompany}

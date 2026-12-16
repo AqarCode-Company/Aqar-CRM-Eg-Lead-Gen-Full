@@ -1,7 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, Building2, ChevronDown } from 'lucide-react';
-import type { Opportunity, PipelineStage, Sector } from '../../types/crm';
+import type { Opportunity, PipelineStage, Region, Sector } from '../../types/crm';
 import { cn } from '../../lib/cn';
 import { formatNumber } from '../../lib/formatting';
 import {
@@ -29,6 +29,8 @@ interface KanbanBoardProps {
   allStages: PipelineStage[];
   grouping: BoardGrouping;
   sectors: Sector[];
+  governorates: Region[];
+  companyGovernorate: Map<string, string | null>;
   locale: 'ar' | 'en';
   t: (path: string) => string;
   onSelectCompany: (companyId: string) => void;
@@ -64,6 +66,8 @@ export function KanbanBoard({
   allStages,
   grouping,
   sectors,
+  governorates,
+  companyGovernorate,
   locale,
   t,
   onSelectCompany,
@@ -72,8 +76,12 @@ export function KanbanBoard({
 }: KanbanBoardProps) {
   const { reduce, hoverEnabled } = useMotionPrefs();
   const lanes = useMemo(
-    () => buildBoardLanes(grouping, sectors, locale, t),
-    [grouping, sectors, locale, t],
+    () =>
+      buildBoardLanes(grouping, sectors, locale, t, {
+        governorates,
+        companyGovernorate,
+      }),
+    [grouping, sectors, locale, t, governorates, companyGovernorate],
   );
 
   const [drag, setDrag] = useState<DragState | null>(null);
@@ -298,28 +306,31 @@ export function KanbanBoard({
                                 {t('common.noData')}
                               </div>
                             ) : (
-                              stageOpps.map((opp) => (
-                                <OpportunityCard
-                                  key={opp.id}
-                                  opp={opp}
-                                  stages={stages}
-                                  allStages={allStages}
-                                  locale={locale}
-                                  t={t}
-                                  reduce={reduce}
-                                  hoverEnabled={hoverEnabled}
-                                  dragging={drag?.opportunityId === opp.id}
-                                  onSelectCompany={onSelectCompany}
-                                  onMoveStage={onMoveStage}
-                                  onDragStart={() =>
-                                    setDrag({ opportunityId: opp.id, laneKey: lane.key })
-                                  }
-                                  onDragEnd={() => {
-                                    setDrag(null);
-                                    setOverColumn(null);
-                                  }}
-                                />
-                              ))
+                              <ColumnCards
+                                opps={stageOpps}
+                                render={(opp) => (
+                                  <OpportunityCard
+                                    key={opp.id}
+                                    opp={opp}
+                                    stages={stages}
+                                    allStages={allStages}
+                                    locale={locale}
+                                    t={t}
+                                    reduce={reduce}
+                                    hoverEnabled={hoverEnabled}
+                                    dragging={drag?.opportunityId === opp.id}
+                                    onSelectCompany={onSelectCompany}
+                                    onMoveStage={onMoveStage}
+                                    onDragStart={() =>
+                                      setDrag({ opportunityId: opp.id, laneKey: lane.key })
+                                    }
+                                    onDragEnd={() => {
+                                      setDrag(null);
+                                      setOverColumn(null);
+                                    }}
+                                  />
+                                )}
+                              />
                             )}
                           </div>
                         </div>
@@ -333,6 +344,70 @@ export function KanbanBoard({
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * A column's cards, revealed as the reader scrolls.
+ *
+ * A pipeline of a few thousand deals would otherwise put every card of a column in
+ * the DOM at once. Only the cards the reader has reached (plus a screen ahead) are
+ * rendered; a sentinel at the end of the list pulls in the next page when it comes
+ * into view. Cards stay real cards, so drag-and-drop and the card's own controls keep
+ * working exactly as before, and the column's count and totals are computed from the
+ * full list, not from what is rendered.
+ */
+const CARD_PAGE = 25;
+
+function ColumnCards({
+  opps,
+  render,
+}: {
+  opps: Opportunity[];
+  render: (opp: Opportunity) => React.ReactNode;
+}) {
+  const [shown, setShown] = useState(CARD_PAGE);
+  const sentinel = useRef<HTMLDivElement | null>(null);
+  const total = opps.length;
+
+  useEffect(() => {
+    setShown(CARD_PAGE);
+  }, [total]);
+
+  const observe = useCallback(
+    (node: HTMLDivElement | null) => {
+      sentinel.current = node;
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const node = sentinel.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShown((current) => Math.min(current + CARD_PAGE, total));
+        }
+      },
+      { rootMargin: '400px 0px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [total, shown]);
+
+  return (
+    <>
+      {opps.slice(0, shown).map(render)}
+      {shown < total && (
+        <div
+          ref={observe}
+          className="py-2 text-center text-[11px] text-[var(--muted-foreground)]"
+        >
+          {formatNumber(total - shown)}+
+        </div>
+      )}
+    </>
   );
 }
 

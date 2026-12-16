@@ -204,7 +204,7 @@ export function KanbanBoard({
                 className="px-3 pt-3"
               >
                 {showLaneChrome && (
-                  <div className="mb-2 rounded-lg border border-[var(--border)] bg-[var(--surface-secondary)]/55 px-2.5 py-1.5">
+                  <div className="mb-2 rounded-xl border border-[var(--border)] bg-[color-mix(in_oklab,var(--surface-secondary)_55%,transparent)] px-2.5 py-1.5">
                     <div className="sticky start-0 z-10 flex w-fit items-center gap-2">
                     <button
                       type="button"
@@ -472,7 +472,7 @@ function OpportunityCard({
       whileHover={hoverEnabled ? { y: -2, scale: 1.004, transition: SPRING_LIFT } : undefined}
       whileTap={reduce ? undefined : { scale: 0.995, transition: { duration: DURATION.press } }}
       className={cn(
-        'group relative rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-3 space-y-2',
+        'group relative rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 space-y-2 shadow-[var(--shadow-card)]',
         'cursor-grab active:cursor-grabbing',
         dragging && 'opacity-60',
       )}
@@ -482,7 +482,7 @@ function OpportunityCard({
         variants={shadowLayer}
         animate={active && hoverEnabled ? 'hover' : 'rest'}
         initial="rest"
-        className="pointer-events-none absolute inset-0 rounded-lg shadow-[var(--shadow-popover)]"
+        className="pointer-events-none absolute inset-0 rounded-xl shadow-[var(--shadow-popover)]"
       />
 
       <div className="relative flex items-start justify-between gap-2">

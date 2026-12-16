@@ -264,7 +264,9 @@
       "medium": "{min}–{max} ألف مرجّحة",
       "low": "< {amount} ألف مرجّحة",
       "unscored": "مفيش قيمة تقديرية"
-    }
+    },
+    "shortProbability": "الاحتمالية",
+    "shortValue": "القيمة"
   },
   "activities": {
     "title": "الأنشطة والمتابعات",

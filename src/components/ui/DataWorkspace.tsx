@@ -22,6 +22,8 @@ export interface SortableTableHeadProps {
   onSort: () => void;
   align?: 'start' | 'end' | 'center';
   className?: string;
+  /** Full label for the native tooltip when the column is too narrow to show it. */
+  title?: string;
 }
 
 export function SortableTableHead({
@@ -31,6 +33,7 @@ export function SortableTableHead({
   onSort,
   align = 'start',
   className = '',
+  title,
 }: SortableTableHeadProps) {
   const alignCls =
     align === 'end'
@@ -42,6 +45,7 @@ export function SortableTableHead({
   return (
     <th
       aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+      title={title}
       className={cn('py-2.5 px-3 font-medium whitespace-nowrap select-none', className)}
     >
       <button

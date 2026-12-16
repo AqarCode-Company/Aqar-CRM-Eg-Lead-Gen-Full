@@ -1,7 +1,13 @@
 import { initializeApp, type FirebaseOptions } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import type { DbHandle } from '../services/pgClient';
 
+/**
+ * Firebase Auth is the only Firebase product this app uses: it signs people in
+ * with Google and gives us an ID token. All CRM data lives in PostgreSQL and is
+ * reached through the app's own API (see src/services/pgClient.ts), which
+ * verifies that token on every call.
+ */
 const env = import.meta.env;
 
 const firebaseConfig: FirebaseOptions = {
@@ -15,29 +21,15 @@ const firebaseConfig: FirebaseOptions = {
 
 if (!firebaseConfig.apiKey || !firebaseConfig.projectId || !firebaseConfig.appId) {
   throw new Error(
-    'Firebase is not configured. Copy .env.example to .env and fill in the VITE_FIREBASE_* values from Firebase console > Project settings > Your apps.',
+    'Firebase Auth is not configured. Copy .env.example to .env and fill in the VITE_FIREBASE_* values from Firebase console > Project settings > Your apps.',
   );
 }
 
 const app = initializeApp(firebaseConfig);
 
-// Named databases are supported; "(default)" is used when none is set.
-export const db = getFirestore(app, env.VITE_FIREBASE_FIRESTORE_DATABASE_ID || '(default)');
+/** Handle the data client passes around; the API itself is stateless. */
+export const db: DbHandle = { kind: 'postgres-api' };
+
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
-
-export async function testConnection(): Promise<boolean> {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-    return true;
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration: the client is offline.');
-      return false;
-    }
-    return true;
-  }
-}
-
-void testConnection();

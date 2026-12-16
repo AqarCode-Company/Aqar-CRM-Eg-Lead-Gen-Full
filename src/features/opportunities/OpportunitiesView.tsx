@@ -9,11 +9,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
 import { formatNumber } from '../../lib/formatting';
 import { matchesNormalizedQuery } from '../../lib/normalization';
-import {
-  listAllCompanies,
-  listOpportunities,
-  transitionOpportunityStage,
-} from '../../services/crmService';
+import { fetchBoardData, transitionOpportunityStage } from '../../services/crmService';
 import type {
   Opportunity,
   OpportunityStatus,
@@ -114,17 +110,15 @@ export function OpportunitiesView({
     setLoading(true);
     setError(null);
     try {
-      // No cap: the board must reach every opportunity. Rendering is windowed per
-      // column, so a large pipeline costs one query, not one DOM node per card.
-      const [items, companies] = await Promise.all([
-        listOpportunities(user.uid, 5000),
-        listAllCompanies(user.uid, false, 5000),
-      ]);
-      setOpportunities(items);
+      // One request: every opportunity, the company fields the board groups by,
+      // and the counts. Rendering is windowed per column, so a large pipeline
+      // costs one query, not one DOM node per card.
+      const bundle = await fetchBoardData(user.uid);
+      setOpportunities(bundle.opportunities);
       setCompanyGovernorate(
-        new Map(companies.map((c) => [c.id, c.governorateId ?? null])),
+        new Map(bundle.companies.map((c) => [c.id, c.governorateId])),
       );
-      setCompanyCountry(new Map(companies.map((c) => [c.id, c.countryId ?? null])));
+      setCompanyCountry(new Map(bundle.companies.map((c) => [c.id, c.countryId])));
     } catch (err) {
       setError(formatAppError(err, locale));
     } finally {

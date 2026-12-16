@@ -19,11 +19,11 @@ export type ControlTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info' 
 const TONE_CLASSES: Record<ControlTone, string> = {
   neutral:
     'bg-[var(--surface-secondary)] text-[var(--muted-foreground)] border-[var(--border)]',
-  success: 'bg-[var(--success-muted)] text-[var(--success)] border-[var(--success)]/35',
-  warning: 'bg-[var(--warning-muted)] text-[var(--warning)] border-[var(--warning)]/35',
-  danger: 'bg-[var(--error-muted)] text-[var(--error)] border-[var(--error)]/35',
-  info: 'bg-[var(--info-muted)] text-[var(--info)] border-[var(--info)]/35',
-  accent: 'bg-[var(--accent)]/15 text-[var(--accent)] border-[var(--accent)]/35',
+  success: 'bg-[var(--success-muted)] text-[var(--success)] border-[color-mix(in_oklab,var(--success)_35%,transparent)]',
+  warning: 'bg-[var(--warning-muted)] text-[var(--warning)] border-[color-mix(in_oklab,var(--warning)_35%,transparent)]',
+  danger: 'bg-[var(--error-muted)] text-[var(--error)] border-[color-mix(in_oklab,var(--error)_35%,transparent)]',
+  info: 'bg-[var(--info-muted)] text-[var(--info)] border-[color-mix(in_oklab,var(--info)_35%,transparent)]',
+  accent: 'bg-[color-mix(in_oklab,var(--accent)_15%,transparent)] text-[var(--accent)] border-[color-mix(in_oklab,var(--accent)_35%,transparent)]',
 };
 
 // =============================================================================
@@ -274,7 +274,7 @@ export function FilterChip({
       className={cn(
         'inline-flex items-center gap-1 rounded-full border px-2.5 h-7 text-xs transition-colors',
         active
-          ? 'border-[var(--accent)]/40 bg-[var(--accent)]/12 text-[var(--accent)]'
+          ? 'border-[color-mix(in_oklab,var(--accent)_40%,transparent)] bg-[color-mix(in_oklab,var(--accent)_12%,transparent)] text-[var(--accent)]'
           : 'border-[var(--border)] bg-[var(--surface-secondary)]/60 text-[var(--muted-foreground)]',
         className,
       )}

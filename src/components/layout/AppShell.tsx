@@ -111,8 +111,8 @@ export function AppShell({
                 onClick={() => handleNav(route)}
                 className={`w-full flex items-center gap-2.5 rounded-xl px-3 h-9 text-sm font-medium transition-all duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sidebar)] ${
                   active
-                    ? 'bg-[var(--primary)]/10 text-[var(--primary)] ring-1 ring-[var(--primary)]/20'
-                    : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-muted)]/60'
+                    ? 'bg-[color-mix(in_oklab,var(--primary)_12%,transparent)] text-[var(--primary)] ring-1 ring-[color-mix(in_oklab,var(--primary)_30%,transparent)]'
+                    : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[color-mix(in_oklab,var(--surface-muted)_60%,transparent)]'
                 }`}
               >
                 <Icon

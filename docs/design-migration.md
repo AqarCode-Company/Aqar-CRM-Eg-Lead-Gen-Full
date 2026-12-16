@@ -133,7 +133,11 @@ sortable headers, filter chips, pagination), `components/ui/Tooltip.tsx` (160), 
     for an owner name that was never set. The field normalises that to empty.
   - the settings tab strip is a real tablist, matching company detail.
 - **Responsive and RTL evidence gathered** at 390 in both languages: mobile drawer (Arabic, mirrored),
-  quick-add dialog (Arabic), activities and reports at 390 in English.
+  quick-add dialog (Arabic), activities and reports at 390 in English, the company form dialog at 390 in both
+  themes, and the imports workspace at 390 in dark.
+- **Note on the import flow:** it is not a dialog. The imports workspace is an inline page of step cards
+  (upload, Google Sheets link, paste a table, dedupe check, run and report), so it needs no modal treatment
+  and the stage 7 dialog sweep does not apply to it.
 
 ### Open work, in order
 

@@ -7,7 +7,7 @@ import {
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
-import { formatDateOnly, formatNumber } from '../../lib/formatting';
+import { formatNumber } from '../../lib/formatting';
 import { matchesNormalizedQuery } from '../../lib/normalization';
 import { listOpportunities, transitionOpportunityStage } from '../../services/crmService';
 import type {
@@ -18,12 +18,12 @@ import type {
 } from '../../types/crm';
 import { useToast } from '../../components/feedback/ToastContext';
 import { KanbanBoard } from './KanbanBoard';
+import { OpportunitiesTable, type OppSortField } from './OpportunitiesTable';
 import { parseBoardGrouping, type BoardGrouping } from './boardGrouping';
 import {
   ActiveFilterBar,
   ActiveFilterItem,
   DataPagination,
-  SortableTableHead,
   SortDir,
 } from '../../components/ui/DataWorkspace';
 import {
@@ -38,7 +38,6 @@ import {
   SearchInput,
   SegmentedControl,
   Select,
-  StatusText,
   Textarea,
 } from '../../components/ui/Primitives';
 
@@ -48,8 +47,6 @@ interface OpportunitiesViewProps {
   onDataChanged: () => void;
   refreshTick: number;
 }
-
-type OppSortField = 'updatedAt' | 'estimatedValue' | 'probability' | 'companyName' | 'stage';
 
 export function OpportunitiesView({
   refs,
@@ -513,124 +510,18 @@ export function OpportunitiesView({
 
       ) : (
         <>
-          <Card className="overflow-x-auto">
-            <table className="w-full text-start border-collapse text-xs">
-              <thead className="bg-[var(--surface-secondary)]/70">
-                <tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                  <SortableTableHead
-                    label={locale === 'ar' ? 'الشركة' : 'Company'}
-                    active={sortBy === 'companyName'}
-                    dir={sortDir}
-                    onSort={() => handleSort('companyName')}
-                  />
-                  <th className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
-                    {t('opportunities.opportunityTitle')}
-                  </th>
-                  <SortableTableHead
-                    label={t('opportunities.stage')}
-                    active={sortBy === 'stage'}
-                    dir={sortDir}
-                    onSort={() => handleSort('stage')}
-                  />
-                  <th className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
-                    {t('opportunities.status')}
-                  </th>
-                  <SortableTableHead
-                    label={t('opportunities.probability')}
-                    active={sortBy === 'probability'}
-                    dir={sortDir}
-                    onSort={() => handleSort('probability')}
-                    align="end"
-                  />
-                  <SortableTableHead
-                    label={t('opportunities.estimatedValue')}
-                    active={sortBy === 'estimatedValue'}
-                    dir={sortDir}
-                    onSort={() => handleSort('estimatedValue')}
-                    align="end"
-                  />
-                  <SortableTableHead
-                    label={t('common.updatedAt')}
-                    active={sortBy === 'updatedAt'}
-                    dir={sortDir}
-                    onSort={() => handleSort('updatedAt')}
-                  />
-                  <th className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
-                    {t('opportunities.moveStage')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border)]">
-                {pagedOpps.map((opp) => {
-                  const st = resolveTargetStageForOpp(opp, opp.stageCode);
-                  const oppStages = refs.pipelineStages
-                    .filter((s) => s.sectorId === opp.sectorId)
-                    .sort((a, b) => a.position - b.position);
-                  const selectStages = oppStages.length > 0 ? oppStages : activeStages;
-
-                  return (
-                    <tr key={opp.id} className="hover:bg-[var(--surface-muted)]/70 transition-colors">
-                      <td className="py-2.5 px-3 font-medium">
-                        <button
-                          type="button"
-                          onClick={() => onSelectCompany(opp.companyId)}
-                          className="hover:text-[var(--accent)] cursor-pointer text-start"
-                        >
-                          {opp.companyName}
-                        </button>
-                      </td>
-                      <td className="py-2.5 px-3 text-[var(--muted-foreground)]">{opp.title}</td>
-                      <td className="py-2.5 px-3 whitespace-nowrap">
-                        {st ? (locale === 'ar' ? st.nameAr : st.nameEn) : opp.stageCode}
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <StatusText
-                          tone={
-                            opp.status === 'won'
-                              ? 'success'
-                              : opp.status === 'lost'
-                                ? 'error'
-                                : opp.status === 'deferred'
-                                  ? 'warning'
-                                  : 'info'
-                          }
-                        >
-                          {t(`opportunities.statuses.${opp.status}`)}
-                        </StatusText>
-                      </td>
-                      <td className="py-2.5 px-3 text-end font-mono-tech tabular-nums text-[var(--muted-foreground)]">
-                        {opp.probability !== null ? `${formatNumber(opp.probability)}%` : '—'}
-                      </td>
-                      <td className="py-2.5 px-3 text-end font-mono-tech tabular-nums">
-                        {opp.estimatedValue !== null
-                          ? `${formatNumber(opp.estimatedValue)} ${opp.currency || ''}`
-                          : '—'}
-                      </td>
-                      <td className="py-2.5 px-3 font-mono-tech tabular-nums text-[var(--muted-foreground)] whitespace-nowrap">
-                        {formatDateOnly(opp.updatedAt, locale)}
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <Select
-                          className="h-8 w-40 text-xs"
-                          value={opp.stageCode}
-                          onChange={(e) => {
-                            const next = selectStages.find((s) => s.code === e.target.value);
-                            if (next) void moveOpportunityToStage(opp, next);
-                          }}
-                        >
-                          {selectStages.map((s) => (
-                            <option key={s.id} value={s.code}>
-                              {locale === 'ar' ? s.nameAr : s.nameEn}
-                            </option>
-                          ))}
-                        </Select>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </Card>
+          <OpportunitiesTable
+            rows={pagedOpps}
+            stages={activeStages}
+            allStages={refs.pipelineStages}
+            locale={locale}
+            t={t}
+            sortBy={sortBy}
+            sortDir={sortDir}
+            onSort={handleSort}
+            onSelectCompany={onSelectCompany}
+            onMoveStage={(opp, stage) => void moveOpportunityToStage(opp, stage)}
+          />
 
           <DataPagination
             page={currentPage}

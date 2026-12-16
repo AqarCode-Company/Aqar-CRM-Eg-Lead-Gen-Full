@@ -6,7 +6,6 @@ import { cn } from '../../lib/cn';
 import { formatNumber } from '../../lib/formatting';
 import {
   DURATION,
-  EASE_IN_OUT,
   EASE_OUT,
   SPRING_LIFT,
   enterFrom,
@@ -43,9 +42,21 @@ interface DragState {
 }
 
 /**
+ * One column width for the whole board, shared by the sticky stage header and every
+ * lane row so a column sits at the same offset all the way down. On a phone it is
+ * most of the viewport, which leaves the next column peeking instead of slicing one
+ * in half.
+ */
+const COLUMN_WIDTH = 'clamp(15rem, calc(100vw - 5.5rem), 19rem)';
+
+/**
  * The pipeline board. Without grouping it is the flat stage board; with grouping it
  * becomes swimlanes, one row per sector or priority band, each row keeping the same
  * stage columns so the columns line up down the page.
+ *
+ * The stage header and every lane share one scroll container, so the header cannot
+ * drift away from the columns it labels: it sticks to the top of the board while the
+ * lanes scroll under it, and it scrolls sideways with them.
  */
 export function KanbanBoard({
   stages,
@@ -79,6 +90,21 @@ export function KanbanBoard({
     return grouped;
   }, [lanes, opportunities]);
 
+  // Per-stage totals across the whole board, so the sticky header stays meaningful
+  // while a lane scrolls under it.
+  const stageTotals = useMemo(() => {
+    const totals = new Map<string, { count: number; value: number; currency: string }>();
+    for (const stage of stages) {
+      const items = opportunities.filter((o) => o.stageCode === stage.code);
+      totals.set(stage.code, {
+        count: items.length,
+        value: items.reduce((sum, o) => sum + (o.estimatedValue ?? 0), 0),
+        currency: items[0]?.currency || 'EGP',
+      });
+    }
+    return totals;
+  }, [stages, opportunities]);
+
   const toggleLane = (laneKey: string) => {
     setCollapsedLanes((prev) =>
       prev.includes(laneKey) ? prev.filter((k) => k !== laneKey) : [...prev, laneKey],
@@ -108,163 +134,203 @@ export function KanbanBoard({
     }
   };
 
-  const boardClass = 'min-w-max space-y-4';
+  const showLaneChrome = grouping !== 'none';
 
   return (
-    <div className="overflow-x-auto pb-3">
-      <div className={boardClass}>
-        {lanes.map((lane, laneIndex) => {
-          const laneOpps = laneRows.get(lane.key) ?? [];
-          const isCollapsed = collapsedLanes.includes(lane.key);
-          const laneValue = laneOpps.reduce((sum, o) => sum + (o.estimatedValue ?? 0), 0);
-          const showLaneChrome = grouping !== 'none';
-
-          return (
-            <motion.section
-              key={lane.key}
-              initial="hidden"
-              animate="visible"
-              variants={reduce ? enterFromReduced : enterFrom}
-              transition={{ delay: reduce ? 0 : Math.min(laneIndex, 6) * 0.03 }}
-              aria-label={showLaneChrome ? lane.label : undefined}
-              className="space-y-2"
-            >
-              {showLaneChrome && (
-                <div className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-secondary)]/55 px-2.5 py-1.5">
-                  <button
-                    type="button"
-                    onClick={() => toggleLane(lane.key)}
-                    aria-expanded={!isCollapsed}
-                    aria-label={
-                      isCollapsed ? t('opportunities.expandLane') : t('opportunities.collapseLane')
-                    }
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-muted)] cursor-pointer"
-                  >
-                    <motion.span
-                      animate={{ rotate: isCollapsed ? -90 : 0 }}
-                      transition={{ duration: reduce ? 0 : DURATION.ui, ease: EASE_OUT }}
-                      className="inline-flex"
+    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)]/25">
+      <div
+        className="max-h-[calc(100dvh-19rem)] min-h-[22rem] overflow-auto overscroll-contain snap-x snap-proximity [scroll-padding-inline:0.75rem]"
+        style={{ ['--kanban-col' as string]: COLUMN_WIDTH }}
+      >
+        <div className="min-w-max">
+          {/* Sticky stage header: one row, the same width and gaps as every lane below. */}
+          <div className="sticky top-0 z-30 flex gap-3 border-b border-[var(--border)] bg-[var(--canvas)] px-3 py-2">
+            {stages.map((stage) => {
+              const total = stageTotals.get(stage.code);
+              return (
+                <div
+                  key={stage.code}
+                  className="shrink-0 snap-start rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 shadow-[var(--shadow-card)]"
+                  style={{ width: 'var(--kanban-col)' }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className="truncate text-xs font-semibold text-[var(--foreground)]"
+                      title={locale === 'ar' ? stage.nameAr : stage.nameEn}
                     >
-                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                    </motion.span>
-                  </button>
-                  <span className="text-xs font-semibold text-[var(--foreground)]">{lane.label}</span>
-                  <span className="rounded-md bg-[var(--surface-muted)] px-1.5 py-0.5 text-[11px] font-mono-tech tabular-nums text-[var(--muted-foreground)]">
-                    {formatNumber(laneOpps.length)}
-                  </span>
-                  {lane.hint && (
-                    <span className="text-[11px] text-[var(--muted-foreground)]">{lane.hint}</span>
-                  )}
-                  {laneValue > 0 && (
-                    <span className="ms-auto text-[11px] font-mono-tech tabular-nums text-[var(--accent)]">
-                      {formatNumber(Math.round(laneValue))} {laneOpps[0]?.currency || 'EGP'}
+                      {locale === 'ar' ? stage.nameAr : stage.nameEn}
                     </span>
-                  )}
+                    <span className="shrink-0 text-xs font-mono-tech tabular-nums font-semibold text-[var(--foreground)]">
+                      {formatNumber(total?.count ?? 0)}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 truncate text-[11px] font-mono-tech tabular-nums text-[var(--accent)]">
+                    {(total?.value ?? 0) > 0
+                      ? `${formatNumber(Math.round(total?.value ?? 0))} ${total?.currency ?? 'EGP'}`
+                      : '\u00a0'}
+                  </div>
                 </div>
-              )}
+              );
+            })}
+          </div>
 
-              <motion.div
-                initial={false}
-                animate={isCollapsed ? 'closed' : 'open'}
-                variants={
-                  reduce
-                    ? {
-                        open: { height: 'auto', opacity: 1, transition: { duration: 0 } },
-                        closed: { height: 0, opacity: 0, transition: { duration: 0 } },
-                      }
-                    : laneBody
-                }
-                className="overflow-hidden"
-                aria-hidden={isCollapsed || undefined}
+          {lanes.map((lane, laneIndex) => {
+            const laneOpps = laneRows.get(lane.key) ?? [];
+            const isCollapsed = collapsedLanes.includes(lane.key);
+            const laneValue = laneOpps.reduce((sum, o) => sum + (o.estimatedValue ?? 0), 0);
+
+            return (
+              <motion.section
+                key={lane.key}
+                initial="hidden"
+                animate="visible"
+                variants={reduce ? enterFromReduced : enterFrom}
+                transition={{ delay: reduce ? 0 : Math.min(laneIndex, 6) * 0.03 }}
+                aria-label={showLaneChrome ? lane.label : undefined}
+                className="px-3 pt-3"
               >
-                <div className="flex items-start gap-3">
-                  {stages.map((stage) => {
-                    const stageOpps = laneOpps.filter((o) => o.stageCode === stage.code);
-                    const stageValueSum = stageOpps.reduce(
-                      (sum, o) => sum + (o.estimatedValue ?? 0),
-                      0,
-                    );
-                    const columnKey = `${lane.key}::${stage.code}`;
-                    const isDropTarget = overColumn === columnKey;
-                    const isForeignLane =
-                      drag !== null && drag.laneKey !== lane.key && showLaneChrome;
-
-                    return (
-                      <div
-                        key={columnKey}
-                        onDragOver={(event) => {
-                          event.preventDefault();
-                          if (overColumn !== columnKey) setOverColumn(columnKey);
-                        }}
-                        onDragLeave={() => {
-                          if (overColumn === columnKey) setOverColumn(null);
-                        }}
-                        onDrop={(event) => {
-                          event.preventDefault();
-                          handleDrop(lane, stage);
-                        }}
-                        className={cn(
-                          'w-76 shrink-0 rounded-xl border bg-[var(--surface)] shadow-[var(--shadow-card)] flex flex-col max-h-[72vh]',
-                          'transition-colors duration-150',
-                          isDropTarget
-                            ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]/25 bg-[var(--accent)]/5'
-                            : 'border-[var(--border)]',
-                          isForeignLane && !isDropTarget && 'opacity-70',
-                        )}
+                {showLaneChrome && (
+                  <div className="mb-2 rounded-lg border border-[var(--border)] bg-[var(--surface-secondary)]/55 px-2.5 py-1.5">
+                    <div className="sticky start-0 z-10 flex w-fit items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleLane(lane.key)}
+                      aria-expanded={!isCollapsed}
+                      aria-label={
+                        isCollapsed ? t('opportunities.expandLane') : t('opportunities.collapseLane')
+                      }
+                      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-muted)] cursor-pointer"
+                    >
+                      <motion.span
+                        animate={{ rotate: isCollapsed ? -90 : 0 }}
+                        transition={{ duration: reduce ? 0 : DURATION.ui, ease: EASE_OUT }}
+                        className="inline-flex"
                       >
-                        <div className="border-b border-[var(--border)] px-3.5 py-2.5 space-y-0.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold text-[var(--foreground)] truncate">
-                              {locale === 'ar' ? stage.nameAr : stage.nameEn}
-                            </span>
-                            <span className="text-xs font-mono-tech tabular-nums font-semibold text-[var(--foreground)] shrink-0">
-                              {formatNumber(stageOpps.length)}
-                            </span>
-                          </div>
-                          {stageValueSum > 0 && (
-                            <div className="text-[11px] font-mono-tech tabular-nums text-[var(--accent)]">
-                              {formatNumber(Math.round(stageValueSum))}{' '}
-                              {stageOpps[0]?.currency || 'EGP'}
-                            </div>
-                          )}
-                        </div>
+                        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                      </motion.span>
+                    </button>
+                    <span className="truncate text-xs font-semibold text-[var(--foreground)]">
+                      {lane.label}
+                    </span>
+                    <span className="shrink-0 rounded-md bg-[var(--surface-muted)] px-1.5 py-0.5 text-[11px] font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                      {formatNumber(laneOpps.length)}
+                    </span>
+                    {lane.hint && (
+                      <span className="hidden truncate text-[11px] text-[var(--muted-foreground)] sm:inline">
+                        {lane.hint}
+                      </span>
+                    )}
+                    {laneValue > 0 && (
+                      <span className="shrink-0 text-[11px] font-mono-tech tabular-nums text-[var(--accent)]">
+                        {formatNumber(Math.round(laneValue))} {laneOpps[0]?.currency || 'EGP'}
+                      </span>
+                    )}
+                    </div>
+                  </div>
+                )}
 
-                        <div className="p-2.5 space-y-2 overflow-y-auto flex-1">
-                          {stageOpps.length === 0 ? (
-                            <div className="py-8 text-center text-[11px] text-[var(--muted-foreground)]">
-                              {t('common.noData')}
-                            </div>
-                          ) : (
-                            stageOpps.map((opp) => (
-                              <OpportunityCard
-                                key={opp.id}
-                                opp={opp}
-                                stages={stages}
-                                allStages={allStages}
-                                locale={locale}
-                                t={t}
-                                reduce={reduce}
-                                hoverEnabled={hoverEnabled}
-                                dragging={drag?.opportunityId === opp.id}
-                                onSelectCompany={onSelectCompany}
-                                onMoveStage={onMoveStage}
-                                onDragStart={() => setDrag({ opportunityId: opp.id, laneKey: lane.key })}
-                                onDragEnd={() => {
-                                  setDrag(null);
-                                  setOverColumn(null);
-                                }}
-                              />
-                            ))
+                <motion.div
+                  initial={false}
+                  animate={isCollapsed ? 'closed' : 'open'}
+                  variants={
+                    reduce
+                      ? {
+                          open: { height: 'auto', opacity: 1, transition: { duration: 0 } },
+                          closed: { height: 0, opacity: 0, transition: { duration: 0 } },
+                        }
+                      : laneBody
+                  }
+                  className="overflow-hidden"
+                  aria-hidden={isCollapsed || undefined}
+                >
+                  <div className="flex items-stretch gap-3">
+                    {stages.map((stage) => {
+                      const stageOpps = laneOpps.filter((o) => o.stageCode === stage.code);
+                      const stageValueSum = stageOpps.reduce(
+                        (sum, o) => sum + (o.estimatedValue ?? 0),
+                        0,
+                      );
+                      const columnKey = `${lane.key}::${stage.code}`;
+                      const isDropTarget = overColumn === columnKey;
+                      const isForeignLane =
+                        drag !== null && drag.laneKey !== lane.key && showLaneChrome;
+
+                      return (
+                        <div
+                          key={columnKey}
+                          onDragOver={(event) => {
+                            event.preventDefault();
+                            if (overColumn !== columnKey) setOverColumn(columnKey);
+                          }}
+                          onDragLeave={() => {
+                            if (overColumn === columnKey) setOverColumn(null);
+                          }}
+                          onDrop={(event) => {
+                            event.preventDefault();
+                            handleDrop(lane, stage);
+                          }}
+                          style={{ width: 'var(--kanban-col)' }}
+                          className={cn(
+                            'flex shrink-0 flex-col rounded-xl border bg-[var(--surface)] shadow-[var(--shadow-card)]',
+                            'transition-colors duration-150',
+                            isDropTarget
+                              ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]/25 bg-[var(--accent)]/5'
+                              : 'border-[var(--border)]',
+                            isForeignLane && !isDropTarget && 'opacity-70',
                           )}
+                        >
+                          {showLaneChrome && (
+                            <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-3 py-1.5">
+                              <span className="truncate text-[11px] font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                                {formatNumber(stageOpps.length)}
+                              </span>
+                              <span className="truncate text-[11px] font-mono-tech tabular-nums text-[var(--accent)]">
+                                {stageValueSum > 0
+                                  ? `${formatNumber(Math.round(stageValueSum))} ${stageOpps[0]?.currency || 'EGP'}`
+                                  : ''}
+                              </span>
+                            </div>
+                          )}
+
+                          <div className="flex-1 space-y-2 p-2.5">
+                            {stageOpps.length === 0 ? (
+                              <div className="py-6 text-center text-[11px] text-[var(--muted-foreground)]">
+                                {t('common.noData')}
+                              </div>
+                            ) : (
+                              stageOpps.map((opp) => (
+                                <OpportunityCard
+                                  key={opp.id}
+                                  opp={opp}
+                                  stages={stages}
+                                  allStages={allStages}
+                                  locale={locale}
+                                  t={t}
+                                  reduce={reduce}
+                                  hoverEnabled={hoverEnabled}
+                                  dragging={drag?.opportunityId === opp.id}
+                                  onSelectCompany={onSelectCompany}
+                                  onMoveStage={onMoveStage}
+                                  onDragStart={() =>
+                                    setDrag({ opportunityId: opp.id, laneKey: lane.key })
+                                  }
+                                  onDragEnd={() => {
+                                    setDrag(null);
+                                    setOverColumn(null);
+                                  }}
+                                />
+                              ))
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </motion.div>
-            </motion.section>
-          );
-        })}
+                      );
+                    })}
+                  </div>
+                </motion.div>
+              </motion.section>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -343,11 +409,14 @@ function OpportunityCard({
           <button
             type="button"
             onClick={() => onSelectCompany(opp.companyId)}
-            className="text-start text-xs font-semibold text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer block truncate w-full"
+            title={opp.companyName}
+            className="text-start text-xs font-semibold text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer block w-full truncate"
           >
             {opp.companyName}
           </button>
-          <div className="text-xs text-[var(--muted-foreground)] truncate">{opp.title}</div>
+          <div className="truncate text-xs text-[var(--muted-foreground)]" title={opp.title}>
+            {opp.title}
+          </div>
         </div>
 
         <motion.div
@@ -355,7 +424,7 @@ function OpportunityCard({
           initial={false}
           transition={{ duration: reduce ? 0 : DURATION.ui, ease: EASE_OUT }}
           className={cn(
-            'flex items-center gap-1 shrink-0',
+            'flex shrink-0 items-center gap-1',
             active ? 'pointer-events-auto' : 'pointer-events-none',
           )}
         >
@@ -385,20 +454,20 @@ function OpportunityCard({
       </div>
 
       <div className="flex items-center justify-between gap-2 text-xs font-mono-tech tabular-nums">
-        <span className="text-[var(--accent)] font-medium">
+        <span className="truncate text-[var(--accent)] font-medium">
           {opp.estimatedValue !== null
             ? `${formatNumber(opp.estimatedValue)} ${opp.currency || 'EGP'}`
             : '—'}
         </span>
         {opp.probability !== null && (
-          <span className="text-[11px] text-[var(--muted-foreground)]">
+          <span className="shrink-0 text-[11px] text-[var(--muted-foreground)]">
             {formatNumber(opp.probability)}%
           </span>
         )}
       </div>
 
       <Select
-        className="h-8 text-[11px]"
+        className="h-8 w-full text-[11px]"
         value={opp.stageCode}
         onChange={(event) => {
           const next = selectStages.find((s) => s.code === event.target.value);

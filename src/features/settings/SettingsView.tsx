@@ -196,7 +196,11 @@ export function SettingsView({
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-1 overflow-x-auto border-b border-[var(--border)]">
+      <div
+        role="tablist"
+        aria-label={t('settings.title')}
+        className="flex items-center gap-1 overflow-x-auto border-b border-[var(--border)]"
+      >
         {(
           [
             ['general', t('settings.tabs.general')],
@@ -213,7 +217,6 @@ export function SettingsView({
             role="tab"
             id={`settings-tab-${key}`}
             aria-selected={tab === key}
-            aria-controls="settings-tabpanel"
             onClick={() => setTab(key)}
             className={`px-3.5 py-2.5 text-xs font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors duration-150 cursor-pointer ${
               tab === key

@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { motion, useReducedMotion } from 'motion/react';
+import { DURATION, EASE_OUT } from '../../lib/motion';
 import {
   Calendar,
   Check,
@@ -1449,6 +1451,9 @@ export function Dialog({
   footer?: React.ReactNode;
   maxWidthClass?: string;
 }) {
+  // Dialogs fade and lift in on the shared UI curve; reduced motion keeps the fade
+  // but drops the transform, so nothing moves on screen.
+  const reduce = useReducedMotion();
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -1479,7 +1484,10 @@ export function Dialog({
 
   if (!open) return null;
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: reduce ? 0 : DURATION.ui, ease: EASE_OUT }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
       role="dialog"
       aria-modal="true"
@@ -1490,7 +1498,10 @@ export function Dialog({
         }
       }}
     >
-      <div
+      <motion.div
+        initial={{ opacity: 0, scale: reduce ? 1 : 0.96, y: reduce ? 0 : 8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: reduce ? 0 : DURATION.ui, ease: EASE_OUT }}
         className={cn(
           'w-full max-h-[90vh] flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[0_24px_60px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.04)]',
           maxWidthClass,
@@ -1517,8 +1528,8 @@ export function Dialog({
             {footer}
           </div>
         ) : null}
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
 

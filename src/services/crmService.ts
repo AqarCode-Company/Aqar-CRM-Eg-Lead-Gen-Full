@@ -653,7 +653,7 @@ export async function fetchDashboardMetrics(
 
     return {
       totalCompanies: companiesCountSnap.data().count,
-      openOpportunitiesCount: openOppsSnap.empty ? openOppCountSnap.data().count : openOnlyOpps.length,
+      openOpportunitiesCount: openOppCountSnap.data().count,
       addedThisWeekCount,
       dueTodayCount,
       overdueCount,
@@ -696,7 +696,7 @@ export interface PaginatedCompaniesResult {
 export async function listAllCompanies(
   ownerId: string,
   includeDeleted = false,
-  maxRows = 1500,
+  maxRows = 5000,
 ): Promise<Company[]> {
   try {
     const snap = await getDocs(

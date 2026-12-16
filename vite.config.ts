@@ -40,6 +40,7 @@ export default defineConfig(() => {
       },
     },
     server: {
+      allowedHosts: ['sb-18n9bcvm7yjf.vercel.run', '.vercel.run', '.vercel.app'],
       // Set DISABLE_HMR=true to turn off hot module reloading.
       hmr: process.env.DISABLE_HMR !== 'true',
       // File watching follows the same switch to save CPU.

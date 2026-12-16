@@ -82,7 +82,7 @@ export function AppShell({
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between">
       <div>
-        <div className="flex items-center justify-between border-b border-[var(--border)] px-4 h-14">
+        <div className="flex items-center justify-between border-b border-[var(--sidebar-border)] px-4 h-14">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="h-8 w-8 rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] shadow-xs flex items-center justify-center text-[var(--accent)] font-mono-tech text-xs font-semibold shrink-0">
               AC
@@ -109,15 +109,15 @@ export function AppShell({
                 key={route}
                 type="button"
                 onClick={() => handleNav(route)}
-                className={`w-full flex items-center gap-2.5 rounded-lg px-3 h-9 text-sm font-medium transition-all duration-150 cursor-pointer whitespace-nowrap ${
+                className={`w-full flex items-center gap-2.5 rounded-xl px-3 h-9 text-sm font-medium transition-all duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sidebar)] ${
                   active
-                    ? 'bg-[var(--surface-secondary)] text-[var(--foreground)] border border-[var(--border)] shadow-xs'
-                    : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-muted)]/80 border border-transparent'
+                    ? 'bg-[var(--primary)]/10 text-[var(--primary)] ring-1 ring-[var(--primary)]/20'
+                    : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-muted)]/60'
                 }`}
               >
                 <Icon
                   className={`w-4 h-4 shrink-0 ${
-                    active ? 'text-[var(--accent)]' : 'text-[var(--muted-foreground)]'
+                    active ? 'text-[var(--primary)]' : 'text-[var(--muted-foreground)]'
                   }`}
                 />
                 <span className="truncate">{t(labelKey)}</span>
@@ -127,7 +127,7 @@ export function AppShell({
         </nav>
       </div>
 
-      <div className="border-t border-[var(--border)] p-3 space-y-2.5">
+      <div className="border-t border-[var(--sidebar-border)] p-3 space-y-2.5">
         <div className="px-1">
           <div className="text-xs font-medium text-[var(--foreground)] truncate">
             {user?.displayName || 'Owner'}
@@ -161,7 +161,7 @@ export function AppShell({
   return (
     <div className="min-h-screen bg-[var(--canvas)] text-[var(--foreground)] flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-60 shrink-0 border-e border-[var(--border)] bg-[var(--surface)] sticky top-0 h-screen">
+      <aside className="hidden lg:block w-60 shrink-0 border-e border-[var(--sidebar-border)] bg-[var(--sidebar)] sticky top-0 h-screen">
         {sidebarContent}
       </aside>
 
@@ -172,7 +172,7 @@ export function AppShell({
             className="fixed inset-0 bg-black/75 backdrop-blur-sm"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-10 w-64 max-w-[80vw] h-full border-e border-[var(--border)] bg-[var(--surface)] shadow-2xl">
+          <aside className="relative z-10 w-64 max-w-[80vw] h-full border-e border-[var(--sidebar-border)] bg-[var(--sidebar)] shadow-2xl">
             {sidebarContent}
           </aside>
         </div>
@@ -180,7 +180,7 @@ export function AppShell({
 
       {/* Main Content Column */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 h-14 border-b border-[var(--border)] bg-[var(--surface)]/90 backdrop-blur-md px-4 lg:px-6 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 h-14 border-b border-[var(--border)]/70 bg-[var(--canvas)]/80 backdrop-blur-md px-4 lg:px-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <IconButton
               label={t('app.openNavigation')}

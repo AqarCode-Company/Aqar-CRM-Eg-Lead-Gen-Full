@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { DocumentSnapshot } from 'firebase/firestore';
 import {
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
   BookmarkPlus,
   Building2,
   ChevronDown,
@@ -8,11 +9,19 @@ import {
   ExternalLink,
   FileSpreadsheet,
   Filter,
+  Globe,
+  MessageSquare,
+  Phone,
   Plus,
   Trash2,
 } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
+import {
+  CompanySortField,
+  filterCompaniesList,
+  sortCompaniesList,
+} from '../../lib/company-query';
 import { formatAppError } from '../../lib/errors';
 import {
   buildCompanyExportRows,
@@ -21,13 +30,14 @@ import {
 } from '../../lib/export-utils';
 import { formatDateOnly, formatNumber } from '../../lib/formatting';
 import { resolveCompanyLocation } from '../../lib/location';
+import { buildTelUrl, buildWhatsAppUrl } from '../../lib/phone';
 import {
   bulkArchiveCompanies,
   bulkUpdateCompanyStage,
   createSavedView,
   deleteSavedView,
+  listAllCompanies,
   listSavedViews,
-  queryCompanies,
 } from '../../services/crmService';
 import type {
   Company,
@@ -37,6 +47,13 @@ import type {
   WebsiteStatus,
 } from '../../types/crm';
 import { useToast } from '../../components/feedback/ToastContext';
+import {
+  ActiveFilterBar,
+  ActiveFilterItem,
+  DataPagination,
+  SortableTableHead,
+  SortDir,
+} from '../../components/ui/DataWorkspace';
 import {
   Button,
   Card,
@@ -55,6 +72,7 @@ import {
   Input,
   LoadingState,
   SearchInput,
+  SegmentedControl,
   Select,
   StatusText,
 } from '../../components/ui/Primitives';
@@ -70,9 +88,13 @@ interface CompaniesViewProps {
   refreshTick: number;
 }
 
+function normalizeHttpUrl(raw: string): string {
+  return raw.startsWith('http://') || raw.startsWith('https://') ? raw : `https://${raw}`;
+}
+
 export function CompaniesView({
   refs,
-  pageSize,
+  pageSize: defaultPageSize,
   timezone,
   initialFilters,
   onSelectCompany,
@@ -83,21 +105,27 @@ export function CompaniesView({
   const { t, locale } = useI18n();
   const { showToast } = useToast();
 
+  const [viewMode, setViewMode] = useState<'table' | 'kanban'>('table');
   const [searchInput, setSearchInput] = useState(initialFilters.search ?? '');
   const [filters, setFilters] = useState<CompanyFilterParams>(initialFilters);
   const [showFilters, setShowFilters] = useState(false);
 
-  const [companies, setCompanies] = useState<Company[]>([]);
+  const [sortBy, setSortBy] = useState<CompanySortField>('updatedAt');
+  const [sortDir, setSortDir] = useState<SortDir>('desc');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(defaultPageSize || 25);
+
+  const [allCompanies, setAllCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [cursorStack, setCursorStack] = useState<Array<DocumentSnapshot | null>>([null]);
-  const [pageIndex, setPageIndex] = useState(0);
-  const [hasMore, setHasMore] = useState(false);
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [savedViews, setSavedViews] = useState<SavedView[]>([]);
   const [saveViewOpen, setSaveViewOpen] = useState(false);
   const [viewName, setViewName] = useState('');
+
+  const [draggedCompanyId, setDraggedCompanyId] = useState<string | null>(null);
+  const [dragOverStage, setDragOverStage] = useState<string | null>(null);
 
   const [formOpen, setFormOpen] = useState(false);
   const [bulkArchiveConfirm, setBulkArchiveConfirm] = useState(false);
@@ -106,34 +134,22 @@ export function CompaniesView({
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
+    setPageSize(defaultPageSize || 25);
+  }, [defaultPageSize]);
+
+  useEffect(() => {
     setFilters(initialFilters);
     setSearchInput(initialFilters.search ?? '');
-    setCursorStack([null]);
-    setPageIndex(0);
+    setPage(1);
   }, [initialFilters]);
 
-  // 250ms debounced search
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setFilters((prev) => ({ ...prev, search: searchInput }));
-      setCursorStack([null]);
-      setPageIndex(0);
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [searchInput]);
-
-  const loadCompanies = async (targetPage = pageIndex, stack = cursorStack) => {
+  const loadCompanies = async () => {
     if (!user) return;
     setLoading(true);
     setError(null);
     try {
-      const cursor = stack[targetPage] ?? null;
-      const res = await queryCompanies(user.uid, filters, pageSize, cursor, refs);
-      setCompanies(res.items);
-      setHasMore(res.hasMore);
-      if (res.lastCursor && stack.length <= targetPage + 1) {
-        setCursorStack([...stack, res.lastCursor]);
-      }
+      const items = await listAllCompanies(user.uid, Boolean(filters.includeDeleted));
+      setAllCompanies(items);
       setSelectedIds([]);
     } catch (err) {
       setError(formatAppError(err, locale));
@@ -143,13 +159,53 @@ export function CompaniesView({
   };
 
   useEffect(() => {
-    void loadCompanies(pageIndex, cursorStack);
-  }, [user?.uid, filters, pageSize, pageIndex, refreshTick]);
+    void loadCompanies();
+  }, [user?.uid, refreshTick, filters.includeDeleted]);
 
   useEffect(() => {
     if (!user) return;
     void listSavedViews(user.uid).then(setSavedViews).catch(() => {});
   }, [user?.uid]);
+
+  const effectiveFilters = useMemo<CompanyFilterParams>(
+    () => ({ ...filters, search: searchInput }),
+    [filters, searchInput],
+  );
+
+  const filteredSortedCompanies = useMemo(() => {
+    const filtered = filterCompaniesList(allCompanies, effectiveFilters, refs);
+    return sortCompaniesList(filtered, sortBy, sortDir, refs, locale);
+  }, [allCompanies, effectiveFilters, refs, sortBy, sortDir, locale]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredSortedCompanies.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+
+  useEffect(() => {
+    setPage(1);
+    setSelectedIds([]);
+  }, [
+    searchInput,
+    filters.sectorId,
+    filters.countryId,
+    filters.governorateId,
+    filters.cityId,
+    filters.websiteStatus,
+    filters.demoFilter,
+    filters.stageCode,
+    filters.tagId,
+    filters.sourceId,
+    filters.missingWebsite,
+    filters.missingPhone,
+    filters.noContactDays,
+    sortBy,
+    sortDir,
+    pageSize,
+  ]);
+
+  const pagedCompanies = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredSortedCompanies.slice(start, start + pageSize);
+  }, [filteredSortedCompanies, currentPage, pageSize]);
 
   const sectorMap = useMemo(() => new Map(refs.sectors.map((s) => [s.id, s])), [refs.sectors]);
 
@@ -163,11 +219,41 @@ export function CompaniesView({
       (!filters.governorateId || r.parentId === filters.governorateId),
   );
 
-  const toggleSelectAll = () => {
-    if (selectedIds.length === companies.length) {
-      setSelectedIds([]);
+  const uniqueStageOptions = useMemo(() => {
+    const seen = new Map<string, { code: string; label: string; position: number }>();
+    const relevantStages = filters.sectorId
+      ? refs.pipelineStages.filter((st) => st.sectorId === filters.sectorId)
+      : refs.pipelineStages;
+    const sorted = [...relevantStages].sort((a, b) => a.position - b.position);
+
+    for (const st of sorted) {
+      if (!seen.has(st.code)) {
+        seen.set(st.code, {
+          code: st.code,
+          label: locale === 'ar' ? st.nameAr : st.nameEn,
+          position: st.position,
+        });
+      }
+    }
+    return Array.from(seen.values());
+  }, [refs.pipelineStages, filters.sectorId, locale]);
+
+  const handleSort = (field: CompanySortField) => {
+    if (sortBy === field) {
+      setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
     } else {
-      setSelectedIds(companies.map((c) => c.id));
+      setSortBy(field);
+      setSortDir(field === 'updatedAt' || field === 'roomCount' || field === 'lastContactAt' ? 'desc' : 'asc');
+    }
+  };
+
+  const toggleSelectAllPage = () => {
+    const pageIds = pagedCompanies.map((c) => c.id);
+    const allPageSelected = pageIds.length > 0 && pageIds.every((id) => selectedIds.includes(id));
+    if (allPageSelected) {
+      setSelectedIds((prev) => prev.filter((id) => !pageIds.includes(id)));
+    } else {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...pageIds])));
     }
   };
 
@@ -177,10 +263,145 @@ export function CompaniesView({
     );
   };
 
+  const updateFilterPatch = (patch: Partial<CompanyFilterParams>) => {
+    setFilters((prev) => ({ ...prev, ...patch }));
+  };
+
+  const resetAllFilters = () => {
+    setFilters({});
+    setSearchInput('');
+    setPage(1);
+  };
+
+  const activeFilterItems = useMemo<ActiveFilterItem[]>(() => {
+    const items: ActiveFilterItem[] = [];
+    if (searchInput.trim()) {
+      items.push({
+        key: 'search',
+        label: t('common.search'),
+        value: searchInput.trim(),
+        onClear: () => setSearchInput(''),
+      });
+    }
+    if (filters.sectorId) {
+      const s = sectorMap.get(filters.sectorId);
+      items.push({
+        key: 'sectorId',
+        label: t('companies.sector'),
+        value: s ? (locale === 'ar' ? s.nameAr : s.nameEn) : filters.sectorId,
+        onClear: () => updateFilterPatch({ sectorId: undefined }),
+      });
+    }
+    if (filters.countryId) {
+      const c = refs.countries.find((x) => x.id === filters.countryId);
+      items.push({
+        key: 'countryId',
+        label: t('companies.country'),
+        value: c ? (locale === 'ar' ? c.nameAr : c.nameEn) : filters.countryId,
+        onClear: () =>
+          updateFilterPatch({ countryId: undefined, governorateId: undefined, cityId: undefined }),
+      });
+    }
+    if (filters.governorateId) {
+      const g = refs.regions.find((x) => x.id === filters.governorateId);
+      items.push({
+        key: 'governorateId',
+        label: t('companies.governorate'),
+        value: g ? (locale === 'ar' ? g.nameAr : g.nameEn) : filters.governorateId,
+        onClear: () => updateFilterPatch({ governorateId: undefined, cityId: undefined }),
+      });
+    }
+    if (filters.cityId) {
+      const ct = refs.regions.find((x) => x.id === filters.cityId);
+      items.push({
+        key: 'cityId',
+        label: t('companies.city'),
+        value: ct ? (locale === 'ar' ? ct.nameAr : ct.nameEn) : filters.cityId,
+        onClear: () => updateFilterPatch({ cityId: undefined }),
+      });
+    }
+    if (filters.websiteStatus) {
+      items.push({
+        key: 'websiteStatus',
+        label: t('companies.websiteStatus'),
+        value: t(`companies.websiteStatuses.${filters.websiteStatus}`),
+        onClear: () => updateFilterPatch({ websiteStatus: '' }),
+      });
+    }
+    if (filters.demoFilter && filters.demoFilter !== 'all') {
+      items.push({
+        key: 'demoFilter',
+        label: t('companies.demoFilter'),
+        value:
+          filters.demoFilter === 'with_demo'
+            ? t('companies.hasDemoOnly')
+            : t('companies.noDemoOnly'),
+        onClear: () => updateFilterPatch({ demoFilter: 'all' }),
+      });
+    }
+    if (filters.stageCode) {
+      const st = uniqueStageOptions.find((x) => x.code === filters.stageCode);
+      items.push({
+        key: 'stageCode',
+        label: t('companies.stage'),
+        value: st ? st.label : filters.stageCode,
+        onClear: () => updateFilterPatch({ stageCode: undefined }),
+      });
+    }
+    if (filters.tagId) {
+      const tg = refs.tags.find((x) => x.id === filters.tagId);
+      items.push({
+        key: 'tagId',
+        label: t('companies.tags'),
+        value: tg ? (locale === 'ar' ? tg.nameAr : tg.nameEn) : filters.tagId,
+        onClear: () => updateFilterPatch({ tagId: undefined }),
+      });
+    }
+    if (filters.sourceId) {
+      const src = refs.sources.find((x) => x.id === filters.sourceId);
+      items.push({
+        key: 'sourceId',
+        label: t('companies.source'),
+        value: src ? (locale === 'ar' ? src.nameAr : src.nameEn) : filters.sourceId,
+        onClear: () => updateFilterPatch({ sourceId: undefined }),
+      });
+    }
+    if (filters.noContactDays && filters.noContactDays > 0) {
+      items.push({
+        key: 'noContactDays',
+        label: t('companies.noContactDays'),
+        value: `≥ ${filters.noContactDays}`,
+        onClear: () => updateFilterPatch({ noContactDays: null }),
+      });
+    }
+    if (filters.missingWebsite) {
+      items.push({
+        key: 'missingWebsite',
+        label: t('companies.websiteStatus'),
+        value: t('companies.missingWebsite'),
+        onClear: () => updateFilterPatch({ missingWebsite: false }),
+      });
+    }
+    if (filters.missingPhone) {
+      items.push({
+        key: 'missingPhone',
+        label: t('companies.phone'),
+        value: t('companies.missingPhone'),
+        onClear: () => updateFilterPatch({ missingPhone: false }),
+      });
+    }
+    return items;
+  }, [searchInput, filters, refs, sectorMap, uniqueStageOptions, locale, t]);
+
   const handleSaveView = async () => {
     if (!user || !viewName.trim()) return;
     try {
-      await createSavedView(user.uid, viewName.trim(), 'companies', filters as Record<string, unknown>);
+      await createSavedView(
+        user.uid,
+        viewName.trim(),
+        'companies',
+        effectiveFilters as Record<string, unknown>,
+      );
       const next = await listSavedViews(user.uid);
       setSavedViews(next);
       setViewName('');
@@ -199,7 +420,7 @@ export function CompaniesView({
       showToast(locale === 'ar' ? 'تمت أرشفة الشركات المحددة' : 'Selected companies archived');
       setBulkArchiveConfirm(false);
       onDataChanged();
-      void loadCompanies(0, [null]);
+      await loadCompanies();
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
@@ -215,7 +436,7 @@ export function CompaniesView({
       showToast(locale === 'ar' ? 'تم تحديث المرحلة للمحدد' : 'Stage updated for selection');
       setBulkStageCode('');
       onDataChanged();
-      void loadCompanies(pageIndex, cursorStack);
+      await loadCompanies();
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
@@ -223,19 +444,33 @@ export function CompaniesView({
     }
   };
 
-  const handleExport = async (format: 'csv' | 'xlsx') => {
-    if (!user) return;
+  const handleKanbanStageChange = async (company: Company, nextStageCode: string) => {
+    if (!user || (company.currentStageCode || 'new') === nextStageCode) return;
+    const prevStage = company.currentStageCode;
+    // Optimistic update for snappy Kanban UX
+    setAllCompanies((prev) =>
+      prev.map((c) => (c.id === company.id ? { ...c, currentStageCode: nextStageCode } : c)),
+    );
+    try {
+      await bulkUpdateCompanyStage(user.uid, user.email || user.uid, [company.id], nextStageCode);
+      showToast(locale === 'ar' ? 'تم نقل الشركة للمرحلة الجديدة' : 'Company stage updated');
+      onDataChanged();
+    } catch (err) {
+      setAllCompanies((prev) =>
+        prev.map((c) => (c.id === company.id ? { ...c, currentStageCode: prevStage } : c)),
+      );
+      showToast(formatAppError(err, locale), 'error');
+    }
+  };
+
+  const handleExport = (format: 'csv' | 'xlsx') => {
     setExporting(true);
     try {
-      let target: Company[];
-      if (selectedIds.length > 0) {
-        target = companies.filter((c) => selectedIds.includes(c.id));
-      } else if (hasMore) {
-        const allFiltered = await queryCompanies(user.uid, filters, 1000, null, refs);
-        target = allFiltered.items;
-      } else {
-        target = companies;
-      }
+      const target =
+        selectedIds.length > 0
+          ? filteredSortedCompanies.filter((c) => selectedIds.includes(c.id))
+          : filteredSortedCompanies;
+
       if (target.length === 0) {
         showToast(t('common.noData'), 'error');
         return;
@@ -255,37 +490,46 @@ export function CompaniesView({
     }
   };
 
-  const uniqueStageOptions = useMemo(() => {
-    const seen = new Map<string, string>();
-    for (const st of refs.pipelineStages) {
-      if (!seen.has(st.code)) {
-        seen.set(st.code, locale === 'ar' ? st.nameAr : st.nameEn);
-      }
-    }
-    return Array.from(seen.entries()).map(([code, label]) => ({ code, label }));
-  }, [refs.pipelineStages, locale]);
+  const pageSelectedCount = pagedCompanies.filter((c) => selectedIds.includes(c.id)).length;
+  const allPageSelected = pagedCompanies.length > 0 && pageSelectedCount === pagedCompanies.length;
 
   return (
     <div className="space-y-4">
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-[var(--foreground)]">
-            {t('companies.title')}
-          </h1>
+          <div className="flex flex-wrap items-baseline gap-2.5">
+            <h1 className="text-xl font-semibold text-[var(--foreground)]">
+              {t('companies.title')}
+            </h1>
+            {!loading && (
+              <span className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                ({formatNumber(filteredSortedCompanies.length)} / {formatNumber(allCompanies.length)})
+              </span>
+            )}
+          </div>
           <p className="mt-1 text-sm text-[var(--muted-foreground)]">
             {t('companies.subtitle')}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <SegmentedControl
+            value={viewMode}
+            onChange={setViewMode}
+            options={[
+              { value: 'table', label: t('common.viewTable') },
+              { value: 'kanban', label: t('common.viewKanban') },
+            ]}
+          />
+
           <DropdownMenu>
             <DropdownMenuTrigger>
               <Button
                 variant="secondary"
                 size="sm"
                 loading={exporting}
-                disabled={loading || companies.length === 0}
+                disabled={loading || filteredSortedCompanies.length === 0}
               >
                 <Download className="w-4 h-4" />
                 <span>{locale === 'ar' ? 'تصدير' : 'Export'}</span>
@@ -295,17 +539,17 @@ export function CompaniesView({
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>
                 {selectedIds.length > 0
-                  ? `${selectedIds.length} ${t('common.selected')}`
-                  : locale === 'ar'
-                    ? 'تصدير النتائج المصفاة'
-                    : 'Export filtered rows'}
+                  ? `${formatNumber(selectedIds.length)} ${t('common.selected')}`
+                  : `${formatNumber(filteredSortedCompanies.length)} ${
+                      locale === 'ar' ? 'سجل مصفى' : 'filtered rows'
+                    }`}
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => void handleExport('csv')}>
+              <DropdownMenuItem onClick={() => handleExport('csv')}>
                 <Download className="w-3.5 h-3.5 text-[var(--accent)]" />
                 <span>{t('common.exportCsv')}</span>
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => void handleExport('xlsx')}>
+              <DropdownMenuItem onClick={() => handleExport('xlsx')}>
                 <FileSpreadsheet className="w-3.5 h-3.5 text-[var(--info)]" />
                 <span>{t('common.exportXlsx')}</span>
               </DropdownMenuItem>
@@ -319,7 +563,7 @@ export function CompaniesView({
         </div>
       </div>
 
-      {/* Search, Saved Views & Filter Toolbar */}
+      {/* Search, Sort, Saved Views & Filter Toolbar */}
       <Card className="p-3.5 space-y-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <SearchInput
@@ -329,9 +573,38 @@ export function CompaniesView({
             className="flex-1 min-w-[220px]"
           />
 
+          <div className="flex items-center gap-1.5">
+            <Select
+              className="w-40 text-xs"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as CompanySortField)}
+              aria-label={t('common.sortBy')}
+            >
+              <option value="updatedAt">{t('companies.sortOptions.updatedAt')}</option>
+              <option value="name">{t('companies.sortOptions.name')}</option>
+              <option value="stage">{t('companies.sortOptions.stage')}</option>
+              <option value="location">{t('companies.sortOptions.location')}</option>
+              <option value="roomCount">{t('companies.sortOptions.roomCount')}</option>
+              <option value="lastContactAt">{t('companies.sortOptions.lastContactAt')}</option>
+            </Select>
+            <Button
+              variant="secondary"
+              size="icon"
+              onClick={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
+              title={sortDir === 'asc' ? t('common.ascending') : t('common.descending')}
+              aria-label={sortDir === 'asc' ? t('common.ascending') : t('common.descending')}
+            >
+              {sortDir === 'asc' ? (
+                <ArrowUpNarrowWide className="w-4 h-4 text-[var(--accent)]" />
+              ) : (
+                <ArrowDownWideNarrow className="w-4 h-4 text-[var(--accent)]" />
+              )}
+            </Button>
+          </div>
+
           {savedViews.length > 0 && (
             <Select
-              className="w-auto min-w-[160px]"
+              className="w-auto min-w-[150px]"
               value=""
               onChange={(e) => {
                 const view = savedViews.find((v) => v.id === e.target.value);
@@ -352,12 +625,17 @@ export function CompaniesView({
           )}
 
           <Button
-            variant="secondary"
+            variant={showFilters ? 'primary' : 'secondary'}
             size="sm"
             onClick={() => setShowFilters((v) => !v)}
           >
             <Filter className="w-4 h-4" />
             <span>{t('common.filter')}</span>
+            {activeFilterItems.length > 0 && (
+              <span className="font-mono-tech tabular-nums text-[11px] opacity-85">
+                ({activeFilterItems.length})
+              </span>
+            )}
           </Button>
 
           <Button
@@ -376,7 +654,7 @@ export function CompaniesView({
             <FormField label={t('companies.sector')}>
               <Select
                 value={filters.sectorId ?? ''}
-                onChange={(e) => setFilters({ ...filters, sectorId: e.target.value || undefined })}
+                onChange={(e) => updateFilterPatch({ sectorId: e.target.value || undefined })}
               >
                 <option value="">{t('common.all')}</option>
                 {refs.sectors.map((s) => (
@@ -391,8 +669,7 @@ export function CompaniesView({
               <Select
                 value={filters.countryId ?? ''}
                 onChange={(e) =>
-                  setFilters({
-                    ...filters,
+                  updateFilterPatch({
                     countryId: e.target.value || undefined,
                     governorateId: undefined,
                     cityId: undefined,
@@ -412,8 +689,7 @@ export function CompaniesView({
               <Select
                 value={filters.governorateId ?? ''}
                 onChange={(e) =>
-                  setFilters({
-                    ...filters,
+                  updateFilterPatch({
                     governorateId: e.target.value || undefined,
                     cityId: undefined,
                   })
@@ -431,7 +707,7 @@ export function CompaniesView({
             <FormField label={t('companies.city')}>
               <Select
                 value={filters.cityId ?? ''}
-                onChange={(e) => setFilters({ ...filters, cityId: e.target.value || undefined })}
+                onChange={(e) => updateFilterPatch({ cityId: e.target.value || undefined })}
               >
                 <option value="">{t('common.all')}</option>
                 {cities.map((c) => (
@@ -446,8 +722,7 @@ export function CompaniesView({
               <Select
                 value={filters.websiteStatus ?? ''}
                 onChange={(e) =>
-                  setFilters({
-                    ...filters,
+                  updateFilterPatch({
                     websiteStatus: (e.target.value as WebsiteStatus) || '',
                   })
                 }
@@ -463,12 +738,25 @@ export function CompaniesView({
               </Select>
             </FormField>
 
+            <FormField label={t('companies.demoFilter')}>
+              <Select
+                value={filters.demoFilter ?? 'all'}
+                onChange={(e) =>
+                  updateFilterPatch({
+                    demoFilter: (e.target.value as 'all' | 'with_demo' | 'without_demo') || 'all',
+                  })
+                }
+              >
+                <option value="all">{t('common.all')}</option>
+                <option value="with_demo">{t('companies.hasDemoOnly')}</option>
+                <option value="without_demo">{t('companies.noDemoOnly')}</option>
+              </Select>
+            </FormField>
+
             <FormField label={t('companies.stage')}>
               <Select
                 value={filters.stageCode ?? ''}
-                onChange={(e) =>
-                  setFilters({ ...filters, stageCode: e.target.value || undefined })
-                }
+                onChange={(e) => updateFilterPatch({ stageCode: e.target.value || undefined })}
               >
                 <option value="">{t('common.all')}</option>
                 {uniqueStageOptions.map((st) => (
@@ -482,7 +770,7 @@ export function CompaniesView({
             <FormField label={t('companies.tags')}>
               <Select
                 value={filters.tagId ?? ''}
-                onChange={(e) => setFilters({ ...filters, tagId: e.target.value || undefined })}
+                onChange={(e) => updateFilterPatch({ tagId: e.target.value || undefined })}
               >
                 <option value="">{t('common.all')}</option>
                 {refs.tags.map((tg) => (
@@ -496,7 +784,7 @@ export function CompaniesView({
             <FormField label={t('companies.source')}>
               <Select
                 value={filters.sourceId ?? ''}
-                onChange={(e) => setFilters({ ...filters, sourceId: e.target.value || undefined })}
+                onChange={(e) => updateFilterPatch({ sourceId: e.target.value || undefined })}
               >
                 <option value="">{t('common.all')}</option>
                 {refs.sources.map((src) => (
@@ -514,8 +802,7 @@ export function CompaniesView({
                 min={0}
                 value={filters.noContactDays ?? ''}
                 onChange={(e) =>
-                  setFilters({
-                    ...filters,
+                  updateFilterPatch({
                     noContactDays: e.target.value ? Number(e.target.value) : null,
                   })
                 }
@@ -523,13 +810,11 @@ export function CompaniesView({
               />
             </FormField>
 
-            <div className="flex flex-wrap items-center gap-4 sm:col-span-2 lg:col-span-3 pt-4">
+            <div className="flex flex-wrap items-center gap-4 sm:col-span-2 pt-4">
               <label className="flex items-center gap-2 text-xs text-[var(--foreground)] cursor-pointer">
                 <Checkbox
                   checked={Boolean(filters.missingWebsite)}
-                  onCheckedChange={(checked) =>
-                    setFilters({ ...filters, missingWebsite: checked })
-                  }
+                  onCheckedChange={(checked) => updateFilterPatch({ missingWebsite: checked })}
                 />
                 <span>{t('companies.missingWebsite')}</span>
               </label>
@@ -537,28 +822,25 @@ export function CompaniesView({
               <label className="flex items-center gap-2 text-xs text-[var(--foreground)] cursor-pointer">
                 <Checkbox
                   checked={Boolean(filters.missingPhone)}
-                  onCheckedChange={(checked) =>
-                    setFilters({ ...filters, missingPhone: checked })
-                  }
+                  onCheckedChange={(checked) => updateFilterPatch({ missingPhone: checked })}
                 />
                 <span>{t('companies.missingPhone')}</span>
               </label>
 
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setFilters({});
-                  setSearchInput('');
-                }}
-              >
+              <Button variant="ghost" size="sm" onClick={resetAllFilters}>
                 {t('common.resetFilters')}
               </Button>
             </div>
           </div>
         )}
 
-        {/* Saved view quick chips */}
+        <ActiveFilterBar
+          items={activeFilterItems}
+          onClearAll={resetAllFilters}
+          clearAllLabel={t('common.clearAll')}
+        />
+
+        {/* Saved view quick buttons */}
         {savedViews.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
             {savedViews.map((sv) => (
@@ -598,9 +880,29 @@ export function CompaniesView({
       {/* Bulk Action Bar */}
       {selectedIds.length > 0 && (
         <div className="rounded-xl border border-[var(--accent)]/40 bg-[var(--surface-secondary)] px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-3">
-          <span className="text-xs font-medium font-mono-tech tabular-nums text-[var(--foreground)]">
-            {selectedIds.length} {t('common.selected')}
-          </span>
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <span className="font-medium font-mono-tech tabular-nums text-[var(--foreground)]">
+              {formatNumber(selectedIds.length)} {t('common.selected')}
+            </span>
+            {selectedIds.length < filteredSortedCompanies.length && (
+              <button
+                type="button"
+                onClick={() => setSelectedIds(filteredSortedCompanies.map((c) => c.id))}
+                className="text-[var(--accent)] hover:underline cursor-pointer"
+              >
+                {locale === 'ar'
+                  ? `تحديد كل النتائج (${formatNumber(filteredSortedCompanies.length)})`
+                  : `Select all ${formatNumber(filteredSortedCompanies.length)} matching`}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setSelectedIds([])}
+              className="text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer"
+            >
+              {t('common.clearAll')}
+            </button>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <Select
               className="w-auto min-w-[160px]"
@@ -631,54 +933,267 @@ export function CompaniesView({
         </div>
       )}
 
-      {/* List / Table */}
+      {/* List / Table / Kanban */}
       {loading ? (
         <LoadingState rows={8} />
       ) : error ? (
         <ErrorState
           message={error}
-          onRetry={() => void loadCompanies(pageIndex, cursorStack)}
+          onRetry={() => void loadCompanies()}
           retryLabel={t('common.retry')}
         />
-      ) : companies.length === 0 ? (
+      ) : filteredSortedCompanies.length === 0 ? (
         <EmptyState
           icon={Building2}
           title={t('common.noData')}
           action={
-            <Button size="sm" onClick={() => setFormOpen(true)}>
-              <Plus className="w-4 h-4" />
-              <span>{t('companies.addCompany')}</span>
-            </Button>
+            activeFilterItems.length > 0 ? (
+              <Button variant="secondary" size="sm" onClick={resetAllFilters}>
+                {t('common.resetFilters')}
+              </Button>
+            ) : (
+              <Button size="sm" onClick={() => setFormOpen(true)}>
+                <Plus className="w-4 h-4" />
+                <span>{t('companies.addCompany')}</span>
+              </Button>
+            )
           }
         />
+      ) : viewMode === 'kanban' ? (
+        /* Kanban Board grouped by Company Pipeline Stage */
+        <div className="flex gap-3 overflow-x-auto pb-3">
+          {uniqueStageOptions.map((stage) => {
+            const stageCompanies = filteredSortedCompanies.filter(
+              (c) => (c.currentStageCode || 'new') === stage.code,
+            );
+            const totalRooms = stageCompanies.reduce((sum, c) => sum + (c.roomCount ?? 0), 0);
+            const isDropTarget = dragOverStage === stage.code;
+
+            return (
+              <div
+                key={stage.code}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (dragOverStage !== stage.code) setDragOverStage(stage.code);
+                }}
+                onDragLeave={() => {
+                  if (dragOverStage === stage.code) setDragOverStage(null);
+                }}
+                onDrop={() => {
+                  setDragOverStage(null);
+                  if (!draggedCompanyId) return;
+                  const target = filteredSortedCompanies.find((c) => c.id === draggedCompanyId);
+                  setDraggedCompanyId(null);
+                  if (target) void handleKanbanStageChange(target, stage.code);
+                }}
+                className={`w-76 shrink-0 rounded-xl border bg-[var(--surface)] shadow-[var(--shadow-card)] flex flex-col max-h-[72vh] transition-colors duration-150 ${
+                  isDropTarget
+                    ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]/25 bg-[var(--accent)]/5'
+                    : 'border-[var(--border)]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-3.5 py-2.5">
+                  <span className="text-xs font-semibold text-[var(--foreground)] truncate">
+                    {stage.label}
+                  </span>
+                  <div className="flex items-center gap-2 text-[11px] font-mono-tech tabular-nums text-[var(--muted-foreground)] shrink-0">
+                    {totalRooms > 0 && (
+                      <span>
+                        {formatNumber(totalRooms)} {t('companies.roomsUnit')}
+                      </span>
+                    )}
+                    <span className="font-semibold text-[var(--foreground)]">
+                      {formatNumber(stageCompanies.length)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-2.5 space-y-2 overflow-y-auto flex-1">
+                  {stageCompanies.length === 0 ? (
+                    <div className="py-8 text-center text-[11px] text-[var(--muted-foreground)]">
+                      {t('common.noData')}
+                    </div>
+                  ) : (
+                    stageCompanies.map((c) => {
+                      const sector = sectorMap.get(c.sectorId);
+                      const loc = resolveCompanyLocation(c, refs, locale);
+                      const telUrl = buildTelUrl(c.phoneE164, c.phone);
+                      const waUrl = buildWhatsAppUrl(c.phoneE164);
+
+                      return (
+                        <div
+                          key={c.id}
+                          draggable
+                          onDragStart={() => setDraggedCompanyId(c.id)}
+                          onDragEnd={() => {
+                            setDraggedCompanyId(null);
+                            setDragOverStage(null);
+                          }}
+                          className="rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-3 space-y-2 cursor-grab active:cursor-grabbing hover:border-[var(--accent)]/50 transition-colors duration-150"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => onSelectCompany(c.id)}
+                            className="text-start text-xs font-semibold text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer block truncate w-full"
+                          >
+                            {c.nameAr || c.nameEn}
+                          </button>
+
+                          <div className="text-[11px] text-[var(--muted-foreground)] flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                            <span>{sector ? (locale === 'ar' ? sector.nameAr : sector.nameEn) : ''}</span>
+                            <span>·</span>
+                            <span className="truncate max-w-[140px]">{loc.hierarchyLabel}</span>
+                            {c.roomCount !== null && (
+                              <>
+                                <span>·</span>
+                                <span className="font-mono-tech tabular-nums">
+                                  {formatNumber(c.roomCount)} {t('companies.roomsUnit')}
+                                </span>
+                              </>
+                            )}
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border)]/70">
+                            <div className="flex items-center gap-2 text-[11px]">
+                              {telUrl && (
+                                <a
+                                  href={telUrl}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="text-[var(--muted-foreground)] hover:text-[var(--accent)]"
+                                  title={t('companies.quickCall')}
+                                >
+                                  <Phone className="w-3.5 h-3.5" />
+                                </a>
+                              )}
+                              {waUrl && (
+                                <a
+                                  href={waUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="text-[var(--muted-foreground)] hover:text-[var(--accent)]"
+                                  title={t('companies.quickWhatsApp')}
+                                >
+                                  <MessageSquare className="w-3.5 h-3.5" />
+                                </a>
+                              )}
+                              {c.website && (
+                                <a
+                                  href={normalizeHttpUrl(c.website)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+                                  title={t('companies.website')}
+                                >
+                                  <Globe className="w-3.5 h-3.5" />
+                                </a>
+                              )}
+                              {c.demoUrl && (
+                                <a
+                                  href={normalizeHttpUrl(c.demoUrl)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="inline-flex items-center gap-1 font-medium text-[var(--accent)] hover:underline"
+                                >
+                                  <span>{t('companies.openDemo')}</span>
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                              )}
+                            </div>
+
+                            <Select
+                              className="h-7 w-28 text-[11px]"
+                              value={c.currentStageCode || 'new'}
+                              onChange={(e) => void handleKanbanStageChange(c, e.target.value)}
+                            >
+                              {uniqueStageOptions.map((st) => (
+                                <option key={st.code} value={st.code}>
+                                  {st.label}
+                                </option>
+                              ))}
+                            </Select>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
       ) : (
         <>
-          {/* Desktop Table */}
+          {/* Desktop Sortable Data Grid */}
           <div className="hidden lg:block rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)] overflow-x-auto">
             <table className="w-full text-start border-collapse text-xs">
-              <thead>
+              <thead className="bg-[var(--surface-secondary)]/70">
                 <tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                   <th className="p-3 w-10 text-center">
                     <Checkbox
-                      checked={selectedIds.length === companies.length && companies.length > 0}
-                      onCheckedChange={toggleSelectAll}
-                      aria-label="Select all"
+                      checked={allPageSelected}
+                      onCheckedChange={toggleSelectAllPage}
+                      aria-label="Select all on page"
                     />
                   </th>
-                  <th className="py-2.5 px-3 text-start font-medium">{locale === 'ar' ? 'الشركة' : 'Company'}</th>
-                  <th className="py-2.5 px-3 text-start font-medium">{t('companies.sector')}</th>
-                  <th className="py-2.5 px-3 text-start font-medium">{t('companies.governorate')} · {t('companies.city')}</th>
-                  <th className="py-2.5 px-3 text-start font-medium">{t('companies.propertyType')}</th>
-                  <th className="py-2.5 px-3 text-end font-medium">{t('companies.roomCount')}</th>
-                  <th className="py-2.5 px-3 text-start font-medium">{t('companies.phone')}</th>
-                  <th className="py-2.5 px-3 text-start font-medium">{t('companies.websiteStatus')}</th>
-                  <th className="py-2.5 px-3 text-start font-medium">{t('companies.stage')}</th>
-                  <th className="py-2.5 px-3 text-start font-medium">{t('companies.lastContact')}</th>
-                  <th className="py-2.5 px-3 text-start font-medium">{t('companies.nextAction')}</th>
+                  <SortableTableHead
+                    label={locale === 'ar' ? 'الشركة' : 'Company'}
+                    active={sortBy === 'name'}
+                    dir={sortDir}
+                    onSort={() => handleSort('name')}
+                  />
+                  <SortableTableHead
+                    label={t('companies.sector')}
+                    active={sortBy === 'sector'}
+                    dir={sortDir}
+                    onSort={() => handleSort('sector')}
+                  />
+                  <SortableTableHead
+                    label={`${t('companies.governorate')} · ${t('companies.city')}`}
+                    active={sortBy === 'location'}
+                    dir={sortDir}
+                    onSort={() => handleSort('location')}
+                  />
+                  <th className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
+                    {t('companies.propertyType')}
+                  </th>
+                  <SortableTableHead
+                    label={t('companies.roomCount')}
+                    active={sortBy === 'roomCount'}
+                    dir={sortDir}
+                    onSort={() => handleSort('roomCount')}
+                    align="end"
+                  />
+                  <th className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
+                    {t('companies.phone')}
+                  </th>
+                  <SortableTableHead
+                    label={t('companies.websiteStatus')}
+                    active={sortBy === 'websiteStatus'}
+                    dir={sortDir}
+                    onSort={() => handleSort('websiteStatus')}
+                  />
+                  <SortableTableHead
+                    label={t('companies.stage')}
+                    active={sortBy === 'stage'}
+                    dir={sortDir}
+                    onSort={() => handleSort('stage')}
+                  />
+                  <SortableTableHead
+                    label={t('companies.lastContact')}
+                    active={sortBy === 'lastContactAt'}
+                    dir={sortDir}
+                    onSort={() => handleSort('lastContactAt')}
+                  />
+                  <th className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
+                    {t('companies.nextAction')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
-                {companies.map((c) => {
+                {pagedCompanies.map((c) => {
                   const sector = sectorMap.get(c.sectorId);
                   const loc = resolveCompanyLocation(c, refs, locale);
                   const stageObj = refs.pipelineStages.find(
@@ -728,39 +1243,49 @@ export function CompaniesView({
                       <td className="py-2.5 px-3 text-end font-mono-tech tabular-nums text-[var(--muted-foreground)]">
                         {formatNumber(c.roomCount)}
                       </td>
-                      <td className="py-2.5 px-3 font-mono-tech tabular-nums" dir="ltr">
+                      <td className="py-2.5 px-3 font-mono-tech tabular-nums whitespace-nowrap" dir="ltr">
                         {c.phoneE164 || c.phone || '—'}
                       </td>
                       <td className="py-2.5 px-3">
-                        <StatusText
-                          tone={
-                            c.websiteStatus === 'active'
-                              ? 'success'
-                              : c.websiteStatus === 'none'
-                                ? 'warning'
-                                : 'neutral'
-                          }
-                        >
-                          {t(`companies.websiteStatuses.${c.websiteStatus}`)}
-                        </StatusText>
-                        {c.demoUrl && (
-                          <div>
-                            <a
-                              href={
-                                c.demoUrl.startsWith('http://') || c.demoUrl.startsWith('https://')
-                                  ? c.demoUrl
-                                  : `https://${c.demoUrl}`
+                        <div className="flex flex-col gap-0.5">
+                          <div className="flex items-center gap-1.5">
+                            <StatusText
+                              tone={
+                                c.websiteStatus === 'active'
+                                  ? 'success'
+                                  : c.websiteStatus === 'none'
+                                    ? 'warning'
+                                    : 'neutral'
                               }
+                            >
+                              {t(`companies.websiteStatuses.${c.websiteStatus}`)}
+                            </StatusText>
+                            {c.website && (
+                              <a
+                                href={normalizeHttpUrl(c.website)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                title={c.website}
+                                className="text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+                              >
+                                <Globe className="w-3 h-3" />
+                              </a>
+                            )}
+                          </div>
+                          {c.demoUrl && (
+                            <a
+                              href={normalizeHttpUrl(c.demoUrl)}
                               target="_blank"
                               rel="noopener noreferrer"
                               onClick={(e) => e.stopPropagation()}
-                              className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-[var(--accent)] hover:underline whitespace-nowrap"
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--accent)] hover:underline whitespace-nowrap"
                             >
                               <span>{t('companies.openDemo')}</span>
                               <ExternalLink className="w-3 h-3" />
                             </a>
-                          </div>
-                        )}
+                          )}
+                        </div>
                       </td>
                       <td className="py-2.5 px-3 text-[var(--foreground)] whitespace-nowrap">
                         {stageObj
@@ -784,7 +1309,7 @@ export function CompaniesView({
 
           {/* Mobile Vertical Cards (No horizontal scrolling) */}
           <div className="lg:hidden space-y-2.5">
-            {companies.map((c) => {
+            {pagedCompanies.map((c) => {
               const sector = sectorMap.get(c.sectorId);
               const loc = resolveCompanyLocation(c, refs, locale);
               return (
@@ -810,7 +1335,13 @@ export function CompaniesView({
                     <span>{loc.fullLabel}</span>
                     <span>·</span>
                     <StatusText
-                      tone={c.websiteStatus === 'active' ? 'success' : c.websiteStatus === 'none' ? 'warning' : 'neutral'}
+                      tone={
+                        c.websiteStatus === 'active'
+                          ? 'success'
+                          : c.websiteStatus === 'none'
+                            ? 'warning'
+                            : 'neutral'
+                      }
                     >
                       {t(`companies.websiteStatuses.${c.websiteStatus}`)}
                     </StatusText>
@@ -818,11 +1349,7 @@ export function CompaniesView({
                       <>
                         <span>·</span>
                         <a
-                          href={
-                            c.demoUrl.startsWith('http://') || c.demoUrl.startsWith('https://')
-                              ? c.demoUrl
-                              : `https://${c.demoUrl}`
-                          }
+                          href={normalizeHttpUrl(c.demoUrl)}
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
@@ -847,30 +1374,14 @@ export function CompaniesView({
             })}
           </div>
 
-          {/* Pagination */}
-          <div className="flex items-center justify-between pt-2 text-xs text-[var(--muted-foreground)]">
-            <span className="font-mono-tech tabular-nums">
-              {t('common.page')} {pageIndex + 1} · {companies.length} {t('common.total')}
-            </span>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={pageIndex === 0}
-                onClick={() => setPageIndex((p) => Math.max(0, p - 1))}
-              >
-                {t('common.previous')}
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={!hasMore}
-                onClick={() => setPageIndex((p) => p + 1)}
-              >
-                {t('common.next')}
-              </Button>
-            </div>
-          </div>
+          <DataPagination
+            page={currentPage}
+            pageSize={pageSize}
+            totalItems={filteredSortedCompanies.length}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+            locale={locale}
+          />
         </>
       )}
 

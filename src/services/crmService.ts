@@ -20,12 +20,12 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { handleFirestoreError, OperationType } from '../firebase/errors';
+import { filterCompaniesList } from '../lib/company-query';
 import { ConflictAppError, ValidationAppError } from '../lib/errors';
 import { inferLocationHierarchy, resolveCompanyLocation } from '../lib/location';
 import {
   buildSearchText,
   buildSearchTokens,
-  matchesNormalizedQuery,
   normalizeArabicText,
 } from '../lib/normalization';
 import { normalizePhoneNumber } from '../lib/phone';
@@ -692,6 +692,22 @@ export interface PaginatedCompaniesResult {
   hasMore: boolean;
 }
 
+export async function listAllCompanies(
+  ownerId: string,
+  includeDeleted = false,
+  maxRows = 1500,
+): Promise<Company[]> {
+  try {
+    const snap = await getDocs(
+      query(col(ownerId, 'companies'), orderBy('updatedAt', 'desc'), limit(maxRows)),
+    );
+    const items = snap.docs.map((d) => mapCompany(d.id, d.data()));
+    return includeDeleted ? items : items.filter((c) => !c.isDeleted);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, `workspaces/${ownerId}/companies`);
+  }
+}
+
 export async function queryCompanies(
   ownerId: string,
   filters: CompanyFilterParams,
@@ -709,6 +725,7 @@ export async function queryCompanies(
         filters.areaId ||
         filters.propertyType ||
         filters.websiteStatus ||
+        (filters.demoFilter && filters.demoFilter !== 'all') ||
         filters.stageCode ||
         filters.tagId ||
         filters.sourceId ||
@@ -718,21 +735,10 @@ export async function queryCompanies(
         filters.includeDeleted,
     );
 
-    const fetchLimit = hasClientFilters || searchNorm ? 250 : pageSize + 1;
+    const fetchLimit = hasClientFilters || searchNorm ? 1000 : pageSize + 1;
 
     let q;
-    if (searchNorm) {
-      const firstWord = searchNorm.split(' ').filter((w) => w.length >= 2)[0];
-      if (firstWord) {
-        q = query(
-          col(ownerId, 'companies'),
-          where('searchTokens', 'array-contains', firstWord.slice(0, 8)),
-          limit(fetchLimit),
-        );
-      } else {
-        q = query(col(ownerId, 'companies'), orderBy('updatedAt', 'desc'), limit(fetchLimit));
-      }
-    } else if (cursor) {
+    if (!hasClientFilters && !searchNorm && cursor) {
       q = query(
         col(ownerId, 'companies'),
         orderBy('updatedAt', 'desc'),
@@ -744,41 +750,12 @@ export async function queryCompanies(
     }
 
     const snap = await getDocs(q);
-    let docs = snap.docs;
-    let items = docs.map((d) => mapCompany(d.id, d.data()));
-
-    items = items.filter((c) => {
-      if (!filters.includeDeleted && c.isDeleted) return false;
-      if (searchNorm && !matchesNormalizedQuery(c.searchText, searchNorm)) return false;
-      if (filters.sectorId && c.sectorId !== filters.sectorId) return false;
-      if (filters.countryId && c.countryId !== filters.countryId) return false;
-      if (filters.governorateId || filters.cityId || filters.areaId) {
-        const inferred = inferLocationHierarchy(c, refs?.regions ?? []);
-        const effectiveGovId = c.governorateId ?? inferred.governorateId;
-        const effectiveCityId = c.cityId ?? inferred.cityId;
-        const effectiveAreaId = c.areaId ?? inferred.areaId;
-        if (filters.governorateId && effectiveGovId !== filters.governorateId) return false;
-        if (filters.cityId && effectiveCityId !== filters.cityId) return false;
-        if (filters.areaId && effectiveAreaId !== filters.areaId) return false;
-      }
-      if (
-        filters.propertyType &&
-        !normalizeArabicText(c.propertyType).includes(normalizeArabicText(filters.propertyType))
-      ) {
-        return false;
-      }
-      if (filters.websiteStatus && c.websiteStatus !== filters.websiteStatus) return false;
-      if (filters.stageCode && c.currentStageCode !== filters.stageCode) return false;
-      if (filters.tagId && !c.tagIds.includes(filters.tagId)) return false;
-      if (filters.sourceId && c.sourceId !== filters.sourceId) return false;
-      if (filters.missingWebsite && c.websiteStatus !== 'none' && Boolean(c.website)) return false;
-      if (filters.missingPhone && Boolean(c.phoneE164 || c.phone)) return false;
-      if (filters.noContactDays && filters.noContactDays > 0) {
-        const cutoff = new Date(Date.now() - filters.noContactDays * 24 * 60 * 60 * 1000);
-        if (c.lastContactAt && c.lastContactAt > cutoff) return false;
-      }
-      return true;
-    });
+    const docs = snap.docs;
+    let items = filterCompaniesList(
+      docs.map((d) => mapCompany(d.id, d.data())),
+      filters,
+      refs,
+    );
 
     items.sort((a, b) => (b.updatedAt?.getTime() ?? 0) - (a.updatedAt?.getTime() ?? 0));
 
@@ -940,6 +917,7 @@ export async function createCompany(
   const searchParts = [
     parsed.data.nameAr,
     parsed.data.nameEn,
+    parsed.data.propertyType,
     parsed.data.address,
     regionLabel,
     gov?.nameAr,
@@ -948,6 +926,9 @@ export async function createCompany(
     city?.nameEn,
     parsed.data.phone,
     phoneRes.e164,
+    parsed.data.email,
+    parsed.data.website,
+    parsed.data.demoUrl,
     ...tagNames,
   ];
 
@@ -1262,6 +1243,7 @@ export async function updateCompany(
   const searchParts = [
     parsed.data.nameAr,
     parsed.data.nameEn,
+    parsed.data.propertyType,
     parsed.data.address,
     regionLabel,
     gov?.nameAr,
@@ -1270,6 +1252,9 @@ export async function updateCompany(
     city?.nameEn,
     phoneRes.raw,
     phoneRes.e164,
+    parsed.data.email,
+    parsed.data.website,
+    parsed.data.demoUrl,
     ...tagNames,
   ];
 

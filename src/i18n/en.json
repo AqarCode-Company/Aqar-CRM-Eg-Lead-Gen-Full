@@ -73,7 +73,17 @@
     "back": "Back",
     "copied": "Copied",
     "copy": "Copy",
-    "exportedRows": "Exported rows"
+    "exportedRows": "Exported rows",
+    "sortBy": "Sort by",
+    "ascending": "Ascending",
+    "descending": "Descending",
+    "clearAll": "Clear all",
+    "viewTable": "Table",
+    "viewKanban": "Kanban",
+    "viewCards": "Cards",
+    "allStatuses": "All Statuses",
+    "allTypes": "All Types",
+    "allLanguages": "All Languages"
   },
   "dashboard": {
     "title": "Operations Dashboard",
@@ -157,6 +167,18 @@
     "bulkChangeStage": "Update Stage for Selected",
     "duplicateWarning": "Potential duplicate company detected:",
     "confirmDeleteTitle": "Archive Company",
+    "demoFilter": "Demo Link",
+    "hasDemoOnly": "Has Demo URL",
+    "noDemoOnly": "Missing Demo URL",
+    "roomsUnit": "rooms",
+    "sortOptions": {
+      "updatedAt": "Last Updated",
+      "name": "Name",
+      "roomCount": "Room Count",
+      "lastContactAt": "Last Contact",
+      "stage": "Stage",
+      "location": "Location"
+    },
     "confirmDeleteDesc": "This company will be soft-deleted while preserving full audit history. You can restore it anytime.",
     "websiteStatuses": {
       "none": "No Website",
@@ -206,6 +228,15 @@
     "lostReason": "Lost Reason (Required)",
     "deferredUntil": "Return Date (Required)",
     "moveStage": "Move Stage",
+    "allSectors": "All Sectors",
+    "totalValue": "Total Value",
+    "sortOptions": {
+      "updatedAt": "Last Updated",
+      "estimatedValue": "Estimated Value",
+      "probability": "Probability",
+      "companyName": "Company",
+      "stage": "Stage"
+    },
     "statuses": {
       "open": "Open",
       "won": "Won",

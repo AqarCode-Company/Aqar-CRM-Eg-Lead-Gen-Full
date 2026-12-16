@@ -1,12 +1,24 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CalendarClock, CheckCircle2 } from 'lucide-react';
+import {
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
+  CalendarClock,
+  CheckCircle2,
+} from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
-import { formatDateOnly, formatDateTime } from '../../lib/formatting';
+import { formatDateOnly, formatDateTime, formatNumber } from '../../lib/formatting';
+import { matchesNormalizedQuery } from '../../lib/normalization';
 import { completeFollowUpAndScheduleNext, listActivities } from '../../services/crmService';
-import type { Activity } from '../../types/crm';
+import type { Activity, ActivityType } from '../../types/crm';
 import { useToast } from '../../components/feedback/ToastContext';
+import {
+  ActiveFilterBar,
+  ActiveFilterItem,
+  DataPagination,
+  SortDir,
+} from '../../components/ui/DataWorkspace';
 import {
   Button,
   Card,
@@ -17,6 +29,7 @@ import {
   FormField,
   Input,
   LoadingState,
+  SearchInput,
   SegmentedControl,
   Select,
   StatusText,
@@ -32,6 +45,18 @@ interface ActivitiesViewProps {
 }
 
 type FollowUpBucket = 'overdue' | 'today' | 'tomorrow' | 'week';
+type ActivitySortField = 'occurredAt' | 'dueAt' | 'companyName';
+
+const ACTIVITY_TYPES: ActivityType[] = [
+  'call',
+  'whatsapp',
+  'email',
+  'meeting',
+  'visit',
+  'note',
+  'task',
+  'stage_change',
+];
 
 export function ActivitiesView({
   mode,
@@ -49,6 +74,16 @@ export function ActivitiesView({
   const [error, setError] = useState<string | null>(null);
   const [bucket, setBucket] = useState<FollowUpBucket>('today');
 
+  const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState<ActivityType | ''>('');
+  const [statusFilter, setStatusFilter] = useState<'' | 'open' | 'completed'>('');
+  const [sortBy, setSortBy] = useState<ActivitySortField>(
+    mode === 'follow-ups' ? 'dueAt' : 'occurredAt',
+  );
+  const [sortDir, setSortDir] = useState<SortDir>(mode === 'follow-ups' ? 'asc' : 'desc');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+
   const [completing, setCompleting] = useState<Activity | null>(null);
   const [outcome, setOutcome] = useState('');
   const [nextSummary, setNextSummary] = useState('');
@@ -56,12 +91,18 @@ export function ActivitiesView({
   const [nextType, setNextType] = useState<Activity['type']>('call');
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    setSortBy(mode === 'follow-ups' ? 'dueAt' : 'occurredAt');
+    setSortDir(mode === 'follow-ups' ? 'asc' : 'desc');
+    setPage(1);
+  }, [mode]);
+
   const load = async () => {
     if (!user) return;
     setLoading(true);
     setError(null);
     try {
-      const items = await listActivities(user.uid, 200);
+      const items = await listActivities(user.uid, 500);
       setActivities(items);
     } catch (err) {
       setError(formatAppError(err, locale));
@@ -91,7 +132,91 @@ export function ActivitiesView({
     };
   }, [activities]);
 
-  const displayedList = mode === 'follow-ups' ? followUpsByBucket[bucket] : activities;
+  const baseList = mode === 'follow-ups' ? followUpsByBucket[bucket] : activities;
+
+  const filteredSorted = useMemo(() => {
+    const filtered = baseList.filter((a) => {
+      if (typeFilter && a.type !== typeFilter) return false;
+      if (mode === 'activities' && statusFilter === 'open' && a.isCompleted) return false;
+      if (mode === 'activities' && statusFilter === 'completed' && !a.isCompleted) return false;
+      if (search.trim()) {
+        const hay = `${a.companyName} ${a.summary} ${a.outcome ?? ''} ${a.nextStep ?? ''}`;
+        if (!matchesNormalizedQuery(hay, search)) return false;
+      }
+      return true;
+    });
+
+    const dirMul = sortDir === 'asc' ? 1 : -1;
+    const collator = new Intl.Collator(locale === 'ar' ? 'ar' : 'en', {
+      sensitivity: 'base',
+      numeric: true,
+    });
+
+    return [...filtered].sort((a, b) => {
+      switch (sortBy) {
+        case 'companyName':
+          return collator.compare(a.companyName, b.companyName) * dirMul;
+        case 'dueAt': {
+          const da = a.dueAt?.getTime() ?? null;
+          const db = b.dueAt?.getTime() ?? null;
+          if (da === null && db === null) return 0;
+          if (da === null) return 1;
+          if (db === null) return -1;
+          return (da - db) * dirMul;
+        }
+        case 'occurredAt':
+        default:
+          return (a.occurredAt.getTime() - b.occurredAt.getTime()) * dirMul;
+      }
+    });
+  }, [baseList, typeFilter, statusFilter, mode, search, sortBy, sortDir, locale]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, typeFilter, statusFilter, bucket, sortBy, sortDir, pageSize]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredSorted.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pagedList = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredSorted.slice(start, start + pageSize);
+  }, [filteredSorted, currentPage, pageSize]);
+
+  const resetFilters = () => {
+    setSearch('');
+    setTypeFilter('');
+    setStatusFilter('');
+    setPage(1);
+  };
+
+  const activeFilterItems = useMemo<ActiveFilterItem[]>(() => {
+    const items: ActiveFilterItem[] = [];
+    if (search.trim()) {
+      items.push({
+        key: 'search',
+        label: t('common.search'),
+        value: search.trim(),
+        onClear: () => setSearch(''),
+      });
+    }
+    if (typeFilter) {
+      items.push({
+        key: 'type',
+        label: t('activities.type'),
+        value: t(`activities.types.${typeFilter}`),
+        onClear: () => setTypeFilter(''),
+      });
+    }
+    if (mode === 'activities' && statusFilter) {
+      items.push({
+        key: 'status',
+        label: t('opportunities.status'),
+        value: statusFilter === 'completed' ? t('common.completed') : t('common.open'),
+        onClear: () => setStatusFilter(''),
+      });
+    }
+    return items;
+  }, [search, typeFilter, statusFilter, mode, t]);
 
   const handleCompleteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -132,9 +257,16 @@ export function ActivitiesView({
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-[var(--foreground)]">
-            {mode === 'follow-ups' ? t('activities.followUpsTitle') : t('activities.title')}
-          </h1>
+          <div className="flex flex-wrap items-baseline gap-2.5">
+            <h1 className="text-xl font-semibold text-[var(--foreground)]">
+              {mode === 'follow-ups' ? t('activities.followUpsTitle') : t('activities.title')}
+            </h1>
+            {!loading && (
+              <span className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                ({formatNumber(filteredSorted.length)})
+              </span>
+            )}
+          </div>
           <p className="mt-1 text-sm text-[var(--muted-foreground)]">
             {t('activities.subtitle')}
           </p>
@@ -154,64 +286,159 @@ export function ActivitiesView({
         )}
       </div>
 
+      {/* Search, Type, Status & Sort Toolbar */}
+      <Card className="p-3.5 space-y-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder={
+              locale === 'ar'
+                ? 'ابحث باسم الشركة أو ملخص النشاط...'
+                : 'Search by company name or activity summary...'
+            }
+            className="flex-1 min-w-[220px]"
+          />
+
+          <Select
+            className="w-40 text-xs"
+            value={typeFilter}
+            onChange={(e) => setTypeFilter((e.target.value as ActivityType) || '')}
+            aria-label={t('activities.type')}
+          >
+            <option value="">{t('common.allTypes')}</option>
+            {ACTIVITY_TYPES.map((tp) => (
+              <option key={tp} value={tp}>
+                {t(`activities.types.${tp}`)}
+              </option>
+            ))}
+          </Select>
+
+          {mode === 'activities' && (
+            <Select
+              className="w-36 text-xs"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter((e.target.value as 'open' | 'completed') || '')}
+              aria-label={t('opportunities.status')}
+            >
+              <option value="">{t('common.allStatuses')}</option>
+              <option value="open">{t('common.open')}</option>
+              <option value="completed">{t('common.completed')}</option>
+            </Select>
+          )}
+
+          <div className="flex items-center gap-1.5">
+            <Select
+              className="w-40 text-xs"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as ActivitySortField)}
+              aria-label={t('common.sortBy')}
+            >
+              <option value="occurredAt">{t('activities.occurredAt')}</option>
+              <option value="dueAt">{t('activities.dueAt')}</option>
+              <option value="companyName">{locale === 'ar' ? 'الشركة' : 'Company'}</option>
+            </Select>
+            <Button
+              variant="secondary"
+              size="icon"
+              onClick={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
+              title={sortDir === 'asc' ? t('common.ascending') : t('common.descending')}
+            >
+              {sortDir === 'asc' ? (
+                <ArrowUpNarrowWide className="w-4 h-4 text-[var(--accent)]" />
+              ) : (
+                <ArrowDownWideNarrow className="w-4 h-4 text-[var(--accent)]" />
+              )}
+            </Button>
+          </div>
+        </div>
+
+        <ActiveFilterBar
+          items={activeFilterItems}
+          onClearAll={resetFilters}
+          clearAllLabel={t('common.clearAll')}
+        />
+      </Card>
+
       {loading ? (
         <LoadingState rows={6} />
       ) : error ? (
         <ErrorState message={error} onRetry={() => void load()} retryLabel={t('common.retry')} />
-      ) : displayedList.length === 0 ? (
-        <EmptyState icon={CalendarClock} title={t('common.noData')} />
+      ) : filteredSorted.length === 0 ? (
+        <EmptyState
+          icon={CalendarClock}
+          title={t('common.noData')}
+          action={
+            activeFilterItems.length > 0 ? (
+              <Button variant="secondary" size="sm" onClick={resetFilters}>
+                {t('common.resetFilters')}
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
-        <Card className="divide-y divide-[var(--border)]">
-          {displayedList.map((act) => (
-            <div
-              key={act.id}
-              className="p-4 flex flex-wrap items-center justify-between gap-4 hover:bg-[var(--surface-muted)] transition-colors duration-150"
-            >
-              <div className="space-y-1 min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => onSelectCompany(act.companyId)}
-                    className="font-semibold text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
-                  >
-                    {act.companyName}
-                  </button>
-                  <span className="text-[var(--muted-foreground)]">·</span>
-                  <span className="text-[var(--accent)]">{t(`activities.types.${act.type}`)}</span>
-                  <span className="text-[var(--muted-foreground)]">·</span>
-                  <StatusText tone={act.isCompleted ? 'success' : 'warning'}>
-                    {act.isCompleted ? t('common.completed') : t('common.open')}
-                  </StatusText>
+        <>
+          <Card className="divide-y divide-[var(--border)]">
+            {pagedList.map((act) => (
+              <div
+                key={act.id}
+                className="p-4 flex flex-wrap items-center justify-between gap-4 hover:bg-[var(--surface-muted)]/70 transition-colors duration-150"
+              >
+                <div className="space-y-1 min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => onSelectCompany(act.companyId)}
+                      className="font-semibold text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                    >
+                      {act.companyName}
+                    </button>
+                    <span className="text-[var(--muted-foreground)]">·</span>
+                    <span className="text-[var(--accent)]">{t(`activities.types.${act.type}`)}</span>
+                    <span className="text-[var(--muted-foreground)]">·</span>
+                    <StatusText tone={act.isCompleted ? 'success' : 'warning'}>
+                      {act.isCompleted ? t('common.completed') : t('common.open')}
+                    </StatusText>
+                  </div>
+                  <div className="text-sm text-[var(--foreground)]">{act.summary}</div>
+                  <div className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)] flex flex-wrap gap-3">
+                    <span>{formatDateTime(act.occurredAt, locale, timezone)}</span>
+                    {act.dueAt && (
+                      <span className="text-[var(--warning)]">
+                        {t('activities.dueAt')}: {formatDateOnly(act.dueAt, locale, timezone)}
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <div className="text-sm text-[var(--foreground)]">{act.summary}</div>
-                <div className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)] flex flex-wrap gap-3">
-                  <span>{formatDateTime(act.occurredAt, locale, timezone)}</span>
-                  {act.dueAt && (
-                    <span className="text-[var(--warning)]">
-                      {t('activities.dueAt')}: {formatDateOnly(act.dueAt, locale, timezone)}
-                    </span>
-                  )}
-                </div>
-              </div>
 
-              {!act.isCompleted && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    setCompleting(act);
-                    setOutcome(act.outcome ?? '');
-                    setNextSummary('');
-                    setNextDue('');
-                  }}
-                >
-                  <CheckCircle2 className="w-4 h-4 text-[var(--accent)]" />
-                  <span>{t('activities.completeAction')}</span>
-                </Button>
-              )}
-            </div>
-          ))}
-        </Card>
+                {!act.isCompleted && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setCompleting(act);
+                      setOutcome(act.outcome ?? '');
+                      setNextSummary('');
+                      setNextDue('');
+                    }}
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-[var(--accent)]" />
+                    <span>{t('activities.completeAction')}</span>
+                  </Button>
+                )}
+              </div>
+            ))}
+          </Card>
+
+          <DataPagination
+            page={currentPage}
+            pageSize={pageSize}
+            totalItems={filteredSorted.length}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+            locale={locale}
+          />
+        </>
       )}
 
       <Dialog

@@ -316,6 +316,7 @@ export interface CompanyFilterParams {
   areaId?: string;
   propertyType?: string;
   websiteStatus?: WebsiteStatus | '';
+  demoFilter?: 'all' | 'with_demo' | 'without_demo';
   stageCode?: string;
   tagId?: string;
   sourceId?: string;

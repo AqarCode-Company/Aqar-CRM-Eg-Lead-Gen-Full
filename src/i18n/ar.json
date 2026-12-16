@@ -73,7 +73,17 @@
     "back": "رجوع",
     "copied": "تم النسخ",
     "copy": "نسخ",
-    "exportedRows": "تم تصدير السجلات"
+    "exportedRows": "تم تصدير السجلات",
+    "sortBy": "ترتيب حسب",
+    "ascending": "تصاعدي",
+    "descending": "تنازلي",
+    "clearAll": "مسح الكل",
+    "viewTable": "جدول",
+    "viewKanban": "كانبان",
+    "viewCards": "بطاقات",
+    "allStatuses": "كل الحالات",
+    "allTypes": "كل الأنواع",
+    "allLanguages": "كل اللغات"
   },
   "dashboard": {
     "title": "لوحة العمليات",
@@ -157,6 +167,18 @@
     "bulkChangeStage": "تغيير المرحلة للمحدد",
     "duplicateWarning": "تم اكتشاف شركة مشابهة محتملة في قاعدة البيانات:",
     "confirmDeleteTitle": "أرشفة الشركة",
+    "demoFilter": "حالة الديمو",
+    "hasDemoOnly": "يوجد رابط ديمو",
+    "noDemoOnly": "بدون رابط ديمو",
+    "roomsUnit": "غرفة",
+    "sortOptions": {
+      "updatedAt": "آخر تحديث",
+      "name": "الاسم",
+      "roomCount": "عدد الغرف",
+      "lastContactAt": "آخر تواصل",
+      "stage": "المرحلة",
+      "location": "الموقع"
+    },
     "confirmDeleteDesc": "سيتم أرشفة الشركة (حذف ناعم) مع الاحتفاظ بسجل التدقيق الكامل. يمكنك استعادتها لاحقاً.",
     "websiteStatuses": {
       "none": "لا يوجد موقع",
@@ -206,6 +228,15 @@
     "lostReason": "سبب الخسارة (إلزامي)",
     "deferredUntil": "تاريخ العودة للمتابعة (إلزامي)",
     "moveStage": "نقل المرحلة",
+    "allSectors": "كل القطاعات",
+    "totalValue": "إجمالي القيمة",
+    "sortOptions": {
+      "updatedAt": "آخر تحديث",
+      "estimatedValue": "القيمة التقديرية",
+      "probability": "الاحتمالية",
+      "companyName": "الشركة",
+      "stage": "المرحلة"
+    },
     "statuses": {
       "open": "مفتوحة",
       "won": "ناجحة",

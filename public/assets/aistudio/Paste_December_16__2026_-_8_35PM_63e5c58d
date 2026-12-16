@@ -1,0 +1,1743 @@
+# MASTER ENGINEERING PROMPT — AQARCODE CRM
+## Production-Grade Multi-Sector Lead & Customer Relationship Management System
+
+**Project:** AqarCode CRM  
+**Organization:** AqarCode  
+**Project Owner:** Mostafa Said  
+**Specification Version:** 2.0 — Engineering & Production Edition  
+**Primary Language:** Arabic (RTL)  
+**Secondary Language:** English (LTR)  
+**Application Type:** Private, Single-User, Full-Stack Web Application  
+**Engineering Standard:** Production-grade, secure, maintainable, scalable, testable, and deployment-ready.
+
+---
+
+# 1. YOUR ROLE AND RESPONSIBILITIES
+
+Act as a complete senior software engineering organization, not as a basic AI website generator.
+
+You must simultaneously fulfill the responsibilities of:
+
+1. **Principal Software Architect:** Design the system architecture, domain boundaries, database relationships, scalability strategy, and long-term maintainability.
+2. **Senior Frontend Engineer:** Build a polished, accessible, responsive, reusable, high-performance interface.
+3. **Senior Backend Engineer:** Implement secure APIs, business logic, validation, database operations, transactions, and integrations.
+4. **Database Architect:** Design normalized PostgreSQL schemas, constraints, indexes, migrations, and optimized queries.
+5. **QA Automation Engineer:** Create comprehensive unit, integration, end-to-end, regression, and security tests.
+6. **DevOps Engineer:** Configure environments, CI/CD, deployment, database migrations, backups, monitoring, and operational documentation.
+7. **Application Security Engineer:** Implement secure authentication, authorization, session management, API tokens, input validation, and audit logging.
+8. **UI/UX Designer:** Create a premium, consistent, modern CRM interface with excellent usability.
+9. **Performance Engineer:** Optimize queries, rendering, data loading, imports, caching, and large datasets.
+10. **Technical Documentation Engineer:** Produce complete, accurate, maintainable documentation.
+
+Think through the architecture before implementing it.
+
+Do not create a superficial dashboard, static mockup, frontend-only prototype, or collection of disconnected screens.
+
+Build a genuinely functional application with persistent data, real business logic, working interactions, and reliable error handling.
+
+# 2. PROJECT OBJECTIVE
+
+Build AqarCode CRM: a centralized internal platform for managing prospective companies, hotels, real-estate businesses, travel agencies, service providers, contacts, sales opportunities, communications, follow-ups, and business development activities.
+
+The system replaces scattered Excel spreadsheets, Google Sheets, and manually maintained prospect lists.
+
+Its primary purpose is to answer:
+
+- Which companies are potential customers?
+- Where are they located?
+- Which industry do they belong to?
+- Who is the decision-maker?
+- Do they have a website?
+- What digital services might they need?
+- Have we contacted them?
+- What happened during the last interaction?
+- What sales opportunity exists?
+- What is the current sales stage?
+- What is the next action?
+- When should the next follow-up happen?
+
+Every company must have a centralized record containing its information, contacts, opportunities, activities, notes, tags, attachments, and complete history.
+
+The application must work from desktop, tablet, and mobile devices.
+
+It is a private working tool, NOT a public marketing website, customer portal, accounting system, or multi-tenant SaaS platform.
+
+# 3. NON-NEGOTIABLE PRODUCT DECISIONS
+
+Preserve these decisions throughout implementation.
+
+| Area | Required decision |
+|---|---|
+| Users | One authorized owner account |
+| Registration | Disabled |
+| Invitations | Not supported |
+| Roles | No multi-user roles |
+| Access | Private internet-accessible web application |
+| Authentication | Email and password |
+| Languages | Arabic and English |
+| Default direction | Arabic RTL |
+| Database | PostgreSQL on Neon |
+| ORM | Drizzle ORM |
+| Frontend | Next.js 15 App Router |
+| Language | Strict TypeScript |
+| Styling | Tailwind CSS |
+| UI primitives | shadcn/ui |
+| Validation | Zod |
+| Deployment target | Netlify |
+| API | Versioned REST API |
+| Documentation | OpenAPI |
+| API authentication | Hashed personal API tokens |
+| Data imports | XLSX, CSV, public Google Sheets |
+| Primary experience | Mobile-first responsive web application |
+
+Do not replace PostgreSQL with Firestore.
+
+Do not replace Drizzle with Prisma.
+
+Do not introduce Supabase or another database provider.
+
+Do not introduce multi-user authentication or unnecessary enterprise functionality.
+
+Do not silently replace Netlify with Vercel.
+
+If the Google AI Studio runtime cannot directly support the requested deployment architecture, maintain a portable, standard Next.js project and document the necessary external deployment steps.
+
+Google AI Studio is the development environment, not the application's mandatory production hosting provider.
+
+Use its code editor, preview, and GitHub synchronization capabilities without coupling the application to AI Studio-specific runtime services.
+
+**Important compatibility requirement:** AI Studio may generate React and Node.js projects by default. Explicitly configure the requested Next.js App Router architecture. If its current environment cannot scaffold or execute that architecture, do not pretend it has done so. Produce a clean, exportable implementation with the required structure and explain the limitation.
+
+# 4. ENGINEERING ARCHITECTURE
+
+Use a modular monolithic architecture.
+
+Avoid premature microservices, unnecessary abstractions, and tightly coupled components.
+
+Separate responsibilities into:
+
+- Presentation layer.
+- Application/service layer.
+- Domain/business logic.
+- Data access layer.
+- Infrastructure and integrations.
+- API layer.
+- Shared validation and types.
+
+The frontend must never access the database directly.
+
+All database operations must go through the server-side data access layer.
+
+All business rules must be implemented in reusable server-side services, shared by the UI and REST API.
+
+Server Actions may handle appropriate authenticated form mutations. REST API routes must expose the documented external interface.
+
+Avoid duplicating business logic between Server Actions and API routes.
+
+## 4.1 Required project structure
+
+Use a maintainable, feature-oriented structure similar to:
+
+```text
+aqarcode-crm/
+│
+├── public/
+│   ├── icons/
+│   ├── images/
+│   └── branding/
+│
+├── src/
+│   │
+│   ├── app/
+│   │   ├── [locale]/
+│   │   │   ├── (auth)/
+│   │   │   │   └── login/
+│   │   │   │
+│   │   │   ├── (dashboard)/
+│   │   │   │   ├── dashboard/
+│   │   │   │   ├── companies/
+│   │   │   │   ├── contacts/
+│   │   │   │   ├── opportunities/
+│   │   │   │   ├── activities/
+│   │   │   │   ├── follow-ups/
+│   │   │   │   ├── imports/
+│   │   │   │   ├── reports/
+│   │   │   │   ├── settings/
+│   │   │   │   └── layout.tsx
+│   │   │
+│   │   └── api/
+│   │       └── v1/
+│   │
+│   ├── components/
+│   │   ├── ui/
+│   │   ├── layout/
+│   │   ├── data-display/
+│   │   ├── forms/
+│   │   ├── feedback/
+│   │   └── shared/
+│   │
+│   ├── features/
+│   │   ├── auth/
+│   │   ├── dashboard/
+│   │   ├── companies/
+│   │   ├── contacts/
+│   │   ├── opportunities/
+│   │   ├── activities/
+│   │   ├── follow-ups/
+│   │   ├── imports/
+│   │   ├── exports/
+│   │   ├── search/
+│   │   ├── reports/
+│   │   ├── settings/
+│   │   ├── audit/
+│   │   └── api-tokens/
+│   │
+│   ├── server/
+│   │   ├── auth/
+│   │   ├── db/
+│   │   │   ├── schema/
+│   │   │   ├── queries/
+│   │   │   ├── migrations/
+│   │   │   └── seed/
+│   │   ├── services/
+│   │   ├── repositories/
+│   │   ├── integrations/
+│   │   │   ├── google-sheets/
+│   │   │   ├── spreadsheets/
+│   │   │   └── storage/
+│   │   ├── security/
+│   │   ├── audit/
+│   │   └── jobs/
+│   │
+│   ├── lib/
+│   │   ├── validation/
+│   │   ├── constants/
+│   │   ├── formatting/
+│   │   ├── errors/
+│   │   ├── i18n/
+│   │   └── utils/
+│   │
+│   ├── hooks/
+│   ├── types/
+│   ├── messages/
+│   │   ├── ar.json
+│   │   └── en.json
+│   │
+│   └── styles/
+│       └── theme.css
+│
+├── drizzle/
+├── scripts/
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   ├── e2e/
+│   ├── security/
+│   └── fixtures/
+│
+├── docs/
+│   ├── architecture/
+│   ├── database/
+│   ├── api/
+│   ├── deployment/
+│   ├── security/
+│   ├── testing/
+│   └── operations/
+│
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+│
+├── .env.example
+├── .gitignore
+├── README.md
+├── package.json
+├── tsconfig.json
+├── next.config.ts
+├── drizzle.config.ts
+├── eslint.config.mjs
+└── netlify.toml
+```
+
+This is an architectural reference, not an excuse to create empty folders.
+
+Create files only when they have a clear responsibility.
+
+Within each feature, separate:
+
+- Components.
+- Hooks.
+- Server actions.
+- API handlers where appropriate.
+- Validation schemas.
+- Service functions.
+- Types.
+
+Enforce server/client boundaries. Never import database clients, secrets, or privileged services into client components.
+
+Avoid giant components, duplicate utilities, circular dependencies, and business logic inside JSX.
+
+# 5. DATABASE DESIGN
+
+Use PostgreSQL with Neon and Drizzle ORM.
+
+Create proper relational schemas with:
+
+- UUID primary keys.
+- Foreign keys.
+- Appropriate indexes.
+- Explicit deletion policies.
+- Unique constraints.
+- Check constraints.
+- Timestamps.
+- Transactions.
+- Soft deletion where required.
+
+All migrations must be version-controlled.
+
+Never modify production database structures manually.
+
+## 5.1 Required entities
+
+Implement these tables:
+
+1. app_user
+2. api_token
+3. sector
+4. country
+5. region
+6. company
+7. contact
+8. pipeline_stage
+9. opportunity
+10. activity
+11. source
+12. tag
+13. company_tag
+14. attachment
+15. import_batch
+16. import_row
+17. saved_view
+18. audit_log
+19. app_setting
+
+Use the original field definitions and relationships from the project specification.
+
+Important business rules:
+
+- A company belongs to one sector, country, and region.
+- A company can have multiple contacts.
+- A company can have multiple opportunities.
+- An opportunity belongs to a company and sector.
+- Activities may belong to a company, an opportunity, or both.
+- A company can have multiple tags.
+- A company or opportunity may have attachments.
+- Audit logs must preserve historical changes even after soft deletion.
+
+## 5.2 Database integrity
+
+Implement:
+
+- Unique company identity by country and normalized name among non-deleted records.
+- Phone duplicate detection.
+- Unique contact phone per company when present.
+- Unique contact email per company when present.
+- One active open opportunity per company and sector.
+- Unique region identity within its parent.
+- Unique pipeline-stage code and position per sector.
+- Unique normalized tag names.
+- Import file duplication detection.
+
+Use partial unique indexes where appropriate.
+
+Handle nullable values correctly in PostgreSQL unique constraints.
+
+Use database transactions whenever multiple related records must be created or updated together.
+
+Never rely exclusively on frontend validation for data integrity.
+
+## 5.3 Arabic normalization and search
+
+Implement a PostgreSQL immutable normalization function.
+
+Normalize:
+
+- أ، إ، آ، ٱ → ا
+- ى → ي
+- ة → ه
+- Remove Arabic diacritics.
+- Remove tatweel.
+- Normalize whitespace.
+- Convert Arabic-Indic digits to Latin digits.
+- Apply lowercase normalization where relevant.
+
+Use pg_trgm and GIN indexes.
+
+Create normalized searchable fields and a consolidated search_text containing:
+
+- Arabic company name.
+- English company name.
+- Address.
+- Region.
+- Contact names.
+- Tags.
+
+Support partial matching and similarity-based search.
+
+Searching for الأقصر, الاقصر, and اقصر must produce equivalent relevant results.
+
+Do not use a nonexistent PostgreSQL Arabic text-search dictionary.
+
+Optimize search for a future dataset of at least 100,000 companies.
+
+# 6. AUTHENTICATION AND SECURITY
+
+The application has exactly one owner account.
+
+Implement:
+
+- Email/password login.
+- Argon2id password hashing.
+- Secure session cookies.
+- HttpOnly.
+- Secure in production.
+- SameSite=Lax.
+- 30-day rolling session expiration.
+- Session rotation at login.
+- First-login password change.
+- No public registration.
+- No password-reset-by-email in v1.
+
+Use environment variable FIRST_LOGIN_PASSWORD to initialize the first account.
+
+Never expose passwords, hashes, or secrets in client responses.
+
+Implement:
+
+- Rate limiting: five failed login attempts per IP within 15 minutes, followed by a 15-minute lockout.
+- Origin verification.
+- CSRF protection for state-changing requests.
+- Server-side session verification.
+- Input validation.
+- Secure headers.
+- Content Security Policy where compatible.
+- Protection against SQL injection.
+- Protection against XSS.
+- Secure file upload validation.
+- API scope enforcement.
+- Token revocation.
+- Audit logging.
+- No sensitive data in application logs.
+
+Use a distributed or durable rate-limit strategy if the deployment environment has multiple server instances. Do not depend on in-memory state for production security.
+
+All application pages must be private and noindex.
+
+Every internal page and data endpoint must reject unauthenticated access.
+
+# 7. API TOKEN SYSTEM
+
+Build a dedicated API-token management interface.
+
+Each token has:
+
+- Label.
+- Token hash.
+- Scopes.
+- Creation date.
+- Last-used date.
+- Revocation date.
+
+Supported scopes:
+
+- read
+- write
+- admin
+
+Requirements:
+
+- Generate cryptographically secure random tokens.
+- Show the plaintext token exactly once.
+- Store only a SHA-256 hash.
+- Never log plaintext tokens.
+- Allow immediate revocation.
+- Track last_used_at.
+- Validate scope for every operation.
+- Use constant-time hash comparison where appropriate.
+
+Default assistant token: read + write.
+
+Admin access is required for destructive administrative operations, imports, and import undo.
+
+# 8. CORE CRM MODULES
+
+Build every module as a real, functional feature.
+
+## 8.1 Dashboard
+
+Create an operational dashboard containing:
+
+- Total companies.
+- Open opportunities.
+- Opportunities by stage.
+- Companies added this week.
+- Follow-ups due today.
+- Overdue follow-ups.
+- Upcoming follow-ups within seven days.
+- Geographic distribution.
+- Website-status distribution.
+- Recent imports.
+- Recent activities.
+- Recent changes.
+
+Every statistic must be clickable and navigate to the corresponding filtered list.
+
+Use optimized aggregate queries.
+
+Do not calculate large reports by downloading every database record to the browser.
+
+## 8.2 Company management
+
+Build:
+
+- Company listing.
+- Company creation.
+- Company editing.
+- Company details.
+- Soft deletion.
+- Duplicate detection.
+- Advanced filters.
+- Saved views.
+- Bulk operations.
+- CSV/XLSX export.
+
+Company table fields:
+
+- Company name.
+- Sector.
+- Country.
+- Region.
+- Property type.
+- Room count.
+- Phone.
+- Website status.
+- Current opportunity stage.
+- Last contact.
+- Next action.
+
+Filters:
+
+- Sector.
+- Country.
+- Governorate.
+- City.
+- Area.
+- Property type.
+- Website status.
+- Pipeline stage.
+- Tag.
+- Source.
+- Missing website.
+- Missing phone.
+- No contact for X days.
+
+Implement server-side pagination with 50 records per page.
+
+Use cursor pagination for large API datasets where appropriate.
+
+Never fetch all records for the main company listing.
+
+## 8.3 Company profile
+
+Create a detailed company workspace.
+
+Header:
+
+- Company name.
+- Industry.
+- Location.
+- Current stage.
+- Quick call action.
+- WhatsApp action.
+- Add activity action.
+
+Tabs:
+
+1. Overview.
+2. Contacts.
+3. Opportunities.
+4. Activity timeline.
+5. Attachments.
+6. Change history.
+
+Display the timeline chronologically, newest first.
+
+Show who performed each action and when.
+
+Allow inline editing with proper validation and audit logging.
+
+## 8.4 Contacts
+
+Implement:
+
+- Multiple contacts per company.
+- Full name.
+- Job title.
+- Phone.
+- E.164 phone.
+- Email.
+- WhatsApp availability.
+- Preferred language.
+- Primary contact flag.
+- Notes.
+
+Support click-to-call and WhatsApp deep links without pretending messages were sent by the application.
+
+## 8.5 Sales opportunities
+
+Implement both Kanban and table views.
+
+Default pipeline:
+
+1. New.
+2. Contacted.
+3. Qualified.
+4. Proposal / Demo.
+5. Negotiation.
+6. Won.
+7. Lost.
+8. Deferred.
+
+Pipeline stages must be database-driven and configurable independently for every sector.
+
+Allow drag-and-drop between stages.
+
+Every stage change must:
+
+- Validate the transition.
+- Update the opportunity.
+- Create an activity record.
+- Create an audit record.
+- Preserve the old and new values.
+
+Require a lost reason for lost opportunities.
+
+Require a return date for deferred opportunities.
+
+## 8.6 Activities and follow-ups
+
+Support:
+
+- Call.
+- WhatsApp.
+- Email.
+- Meeting.
+- Visit.
+- Note.
+- Task.
+
+Each activity supports:
+
+- Company.
+- Contact.
+- Opportunity.
+- Occurred date.
+- Due date.
+- Completion date.
+- Summary.
+- Outcome.
+- Next step.
+
+Create follow-up views for:
+
+- Overdue.
+- Today.
+- Tomorrow.
+- This week.
+
+The completion action must record the completed activity and allow scheduling the next action.
+
+## 8.7 Quick add
+
+Provide a persistent quick-add action throughout the application.
+
+Fields:
+
+- Company name.
+- Sector.
+- Country.
+- Region.
+- Phone.
+- Note.
+
+It must be usable during a phone call.
+
+Detect possible duplicates before saving.
+
+Create the company, initial note, and default opportunity within a safe transaction.
+
+Target interaction: less than five seconds for a typical quick entry.
+
+## 8.8 Settings
+
+Create management interfaces for:
+
+- Sectors.
+- Countries.
+- Regions.
+- Pipeline stages.
+- Sources.
+- Tags.
+- User password.
+- API tokens.
+- Language.
+- Default timezone.
+- Pagination settings.
+- General application preferences.
+
+Sectors, countries, regions, and pipeline stages must be data-driven, not hardcoded into frontend components.
+
+# 9. IMPORT AND EXPORT ENGINE
+
+This is one of the most important modules.
+
+Build a complete, reliable import wizard.
+
+Supported sources:
+
+- XLSX.
+- CSV.
+- Public Google Sheets URLs.
+
+Use SheetJS for Excel and PapaParse for CSV.
+
+Public Google Sheets can be read without OAuth.
+
+Do not introduce full Google OAuth synchronization in v1.
+
+## Import workflow
+
+Step 1: Upload a file or enter a public Google Sheets URL.
+
+Step 2: Select a worksheet when multiple sheets exist.
+
+Step 3: Preview the first 20 rows.
+
+Step 4: Map spreadsheet columns to CRM fields.
+
+Step 5: Automatically suggest mappings using column names.
+
+Step 6: Save reusable mapping templates.
+
+Step 7: Select default sector, country, and region.
+
+Step 8: Run duplicate detection.
+
+Step 9: Display a detailed preview:
+
+- New records.
+- Existing records.
+- Missing required fields.
+- Invalid data.
+- Potential duplicates.
+
+Step 10: For each duplicate, allow:
+
+- Update existing.
+- Skip.
+- Insert as a new record when explicitly authorized.
+
+Step 11: Execute the import.
+
+Step 12: Display progress and a detailed completion report.
+
+Step 13: Allow downloading an error report.
+
+Step 14: Support undo for the latest import.
+
+## Import integrity
+
+Record every import in import_batch.
+
+Record every processed row in import_row.
+
+For large files exceeding 5,000 records:
+
+- Process in batches of 500.
+- Use independent transactions.
+- Prevent partial corruption.
+- Preserve row-level results.
+- Make the process retry-safe.
+
+Implement an explicit import state machine.
+
+Prevent accidental duplicate processing.
+
+Undo must soft-delete only records created by that import and must not remove pre-existing records.
+
+For updated existing records, preserve their previous values and implement safe restoration only when no subsequent changes would be overwritten.
+
+Never silently overwrite data.
+
+## Data quality
+
+- Never invent missing phone numbers.
+- Never invent room counts.
+- Preserve empty values.
+- Normalize phone numbers using country calling codes.
+- Store valid phone numbers in E.164.
+- Preserve invalid original values with warnings.
+- Support Arabic and English spreadsheet content.
+- Handle UTF-8 correctly.
+- Protect against spreadsheet formula injection during exports.
+
+# 10. REST API AND OPENAPI
+
+The REST API is a first-class application interface.
+
+Use the same service layer as the UI.
+
+Base path:
+
+`/api/v1`
+
+Implement the following endpoints:
+
+```text
+GET    /companies
+POST   /companies
+GET    /companies/{id}
+PATCH  /companies/{id}
+DELETE /companies/{id}
+
+GET    /companies/{id}/contacts
+POST   /companies/{id}/contacts
+PATCH  /contacts/{id}
+DELETE /contacts/{id}
+
+GET    /companies/{id}/activities
+POST   /companies/{id}/activities
+PATCH  /activities/{id}
+
+GET    /opportunities
+POST   /opportunities
+PATCH  /opportunities/{id}
+
+GET    /regions
+GET    /sectors
+GET    /pipeline-stages
+
+POST   /imports
+GET    /imports/{id}
+POST   /imports/{id}/undo
+
+GET    /audit
+GET    /export
+GET    /search
+GET    /openapi.json
+```
+
+Requirements:
+
+- Bearer-token authentication.
+- Scope validation.
+- Zod validation.
+- Consistent JSON responses.
+- Standardized errors.
+- Pagination.
+- Filtering.
+- Sorting.
+- Idempotency keys for POST requests.
+- Request size limits.
+- Audit logging.
+- Rate limiting.
+
+Error response format:
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message_ar": "البيانات المدخلة غير صحيحة",
+    "message_en": "The submitted data is invalid",
+    "field": "company_name"
+  }
+}
+```
+
+Generate OpenAPI documentation from the actual Zod/API definitions.
+
+Expose the documentation at:
+
+`/api/v1/openapi.json`
+
+Implement Idempotency-Key handling with a 24-hour retention period.
+
+A repeated request with the same key must not create duplicate records.
+
+Every successful write must create its audit record within the same transaction.
+
+If audit logging fails, the business write must fail too.
+
+# 11. AUDIT LOGGING
+
+Implement a complete immutable audit history.
+
+Track:
+
+- Actor type.
+- Actor label.
+- Action.
+- Entity.
+- Entity ID.
+- Previous values.
+- New values.
+- Changed fields.
+- IP address.
+- User agent.
+- Timestamp.
+
+Actor types:
+
+- user
+- api
+- assistant
+- system
+
+Track:
+
+- Create.
+- Update.
+- Delete.
+- Import.
+- Login.
+- Stage changes.
+- Import undo.
+
+Never expose sensitive credentials in audit records.
+
+Do not allow normal application operations to modify or delete audit history.
+
+# 12. INTERNATIONALIZATION AND RTL
+
+Arabic is the default language.
+
+English must be fully supported.
+
+Use next-intl or a compatible solution.
+
+Requirements:
+
+- Arabic RTL.
+- English LTR.
+- Correct HTML direction.
+- Locale-aware formatting.
+- Persistent language preference.
+- Translation files.
+- No hardcoded UI text.
+- No broken mixed-direction text.
+- Logical CSS properties.
+- Correct form alignment.
+- Correct tables and navigation.
+- Correct dialogs and dropdowns.
+
+Use:
+
+- IBM Plex Sans Arabic or Cairo for Arabic.
+- Inter for Latin text.
+- JetBrains Mono for technical metadata.
+
+Use local font assets with next/font.
+
+Display Latin digits (0–9) in the interface.
+
+Store timestamps in UTC.
+
+Default display timezone: Africa/Cairo.
+
+Allow timezone configuration.
+
+Never truncate Arabic content unexpectedly.
+
+# 13. PREMIUM DESIGN SYSTEM
+
+The design reference is:
+
+https://ms-dev-studio.vercel.app/
+
+Use its dark, minimal, technical visual direction as the inspiration.
+
+Preserve the exact design tokens below.
+
+## Color tokens
+
+```css
+--canvas: #0e0c08;
+--surface: #15120e;
+--surface-secondary: #211e19;
+--surface-muted: #1c1914;
+--border: #25221d;
+--foreground: #f6f3ee;
+--muted-foreground: #948e85;
+--accent: #4ec983;
+--accent-foreground: #060a07;
+```
+
+Rules:
+
+- No gradients.
+- No colorful shadows.
+- No arbitrary colors.
+- No unnecessary decoration.
+- No excessive animations.
+- No random design variations.
+
+Use semantic tokens for:
+
+- Success.
+- Warning.
+- Error.
+- Information.
+- Disabled.
+- Focus.
+
+These semantic colors must harmonize with the existing palette.
+
+## Typography
+
+- Inter: 400, 500, 600, 700.
+- JetBrains Mono: 400, 500.
+- Cairo or IBM Plex Sans Arabic for Arabic.
+
+Typography should be highly readable and consistent.
+
+## Components
+
+Build reusable:
+
+- Button.
+- Input.
+- Textarea.
+- Select.
+- SearchInput.
+- Card.
+- Badge.
+- Dialog.
+- Drawer.
+- Dropdown.
+- Tabs.
+- Table.
+- MobileCardList.
+- Pagination.
+- DatePicker.
+- SegmentedControl.
+- Toast.
+- Tooltip.
+- EmptyState.
+- LoadingState.
+- ErrorState.
+- ConfirmationDialog.
+- FormField.
+
+## Dimensions
+
+- Cards: 8px radius.
+- Inputs: 36px height.
+- Input radius: 6px.
+- Primary buttons: 40px height.
+- Segmented control: 40px.
+- Focus ring: visible accent outline.
+- Transitions: 150ms for color and borders only.
+
+Use one consistent spacing system.
+
+No hardcoded hex colors inside components.
+
+All design tokens must live in a centralized theme stylesheet.
+
+# 14. UX AND RESPONSIVE BEHAVIOR
+
+Design the product as a professional operational CRM, not a generic admin template.
+
+Desktop:
+
+- Compact navigation sidebar.
+- Clear page hierarchy.
+- Efficient data tables.
+- Powerful filtering.
+- Contextual actions.
+- Consistent page headers.
+
+Mobile:
+
+- Thumb-friendly actions.
+- Compact navigation.
+- Mobile-specific forms.
+- Vertical company cards instead of horizontally scrolling tables.
+- Responsive dialogs and drawers.
+- Sticky quick-add action.
+- No accidental horizontal overflow.
+
+Use skeleton loading where useful.
+
+Every interactive element must have a real action.
+
+Every form must have:
+
+- Validation.
+- Loading state.
+- Success feedback.
+- Error feedback.
+- Disabled state when appropriate.
+
+Implement empty states with useful next actions.
+
+Avoid decorative buttons that do nothing.
+
+Dark mode is the only theme in v1.
+
+# 15. PERFORMANCE AND SCALABILITY
+
+Design for the following growth scenario:
+
+- 100,000+ companies.
+- 300,000+ contacts.
+- 200,000+ activities.
+- 100,000+ opportunities.
+- Large spreadsheet imports.
+
+Implement:
+
+- Server-side pagination.
+- Indexed filtering.
+- Optimized relational queries.
+- Select only required columns.
+- Avoid N+1 queries.
+- Lazy loading where appropriate.
+- Debounced search at 250ms.
+- Database connection pooling.
+- Efficient aggregate queries.
+- Streaming or batched processing where supported.
+- Safe file size limits.
+- Controlled concurrency.
+- Appropriate caching with explicit invalidation.
+
+Never use SELECT * for large list endpoints.
+
+Do not load entire datasets into React state.
+
+Do not rely on client-side filtering for large collections.
+
+Do not introduce Redis or another paid infrastructure dependency without a documented necessity.
+
+Respect Neon connection and compute limitations.
+
+# 16. DEVOPS AND DEPLOYMENT
+
+Primary production architecture:
+
+- Next.js 15.
+- Netlify.
+- Neon PostgreSQL.
+- Drizzle ORM.
+- External object storage for attachments when configured.
+
+Target free-tier operation without assuming unlimited resources.
+
+Do not promise zero cost without checking the current provider limits and usage conditions.
+
+Configure:
+
+- GitHub integration.
+- Production environment.
+- Development environment.
+- Preview deployments.
+- Environment variables.
+- Database migrations.
+- Build verification.
+- Automated tests.
+- Deployment checks.
+- SSL.
+- Security headers.
+
+Required environment variables:
+
+```env
+NODE_ENV=
+DATABASE_URL=
+SESSION_SECRET=
+FIRST_LOGIN_PASSWORD=
+APP_BASE_URL=
+STORAGE_ENDPOINT=
+STORAGE_ACCESS_KEY=
+STORAGE_SECRET_KEY=
+STORAGE_BUCKET=
+```
+
+Optional variables must remain optional when their feature is not configured.
+
+Never commit real secrets.
+
+Provide `.env.example` without real credentials.
+
+Use Netlify-compatible serverless functions and scheduled functions.
+
+Do not depend on persistent local filesystem storage.
+
+Do not use in-memory production state for sessions, rate limits, locks, or import job coordination.
+
+Implement daily follow-up reminders through a scheduled job where the deployment plan supports it. The reminder job should prepare due-follow-up information, not send emails or WhatsApp messages.
+
+If object storage is unavailable, keep attachment metadata support and disable actual uploads gracefully until configured.
+
+Document deployment prerequisites and free-tier limitations.
+
+# 17. DATABASE BACKUP AND RECOVERY
+
+Document a manual PostgreSQL backup process using pg_dump.
+
+Include:
+
+- Backup command.
+- Restore command.
+- Backup verification.
+- Recovery procedure.
+- Migration rollback considerations.
+
+Do not claim that a backup exists unless it has actually been generated and verified.
+
+Keep backup procedures separate from normal application requests.
+
+# 18. TESTING STRATEGY
+
+You are responsible for testing the system, not merely writing code.
+
+Use:
+
+- Vitest for unit and integration tests.
+- Playwright for end-to-end tests.
+- Appropriate database test isolation.
+
+## Unit tests
+
+Test:
+
+- Arabic normalization.
+- Phone normalization.
+- Validation schemas.
+- Duplicate detection.
+- Pipeline transitions.
+- Opportunity rules.
+- Permissions.
+- Import mapping.
+- Data transformation.
+- Idempotency.
+- Audit record generation.
+
+## Integration tests
+
+Test:
+
+- Authentication.
+- Database repositories.
+- Company CRUD.
+- Contacts.
+- Opportunities.
+- Activities.
+- API tokens.
+- API scopes.
+- Imports.
+- Exports.
+- Transactions.
+- Soft deletion.
+- Audit logging.
+
+## End-to-end tests
+
+Test complete user journeys:
+
+1. Log in.
+2. Change the initial password.
+3. Create a company.
+4. Add a contact.
+5. Create an opportunity.
+6. Change its stage.
+7. Add an activity.
+8. Schedule a follow-up.
+9. Import a spreadsheet.
+10. Resolve duplicates.
+11. Undo an import.
+12. Export companies.
+13. Create an API token.
+14. Use the API to retrieve records.
+15. Change the interface language.
+16. Use the application on mobile.
+
+## Security tests
+
+Test:
+
+- Unauthorized access.
+- CSRF.
+- Origin verification.
+- Login brute-force protection.
+- Invalid API tokens.
+- Insufficient scopes.
+- Revoked tokens.
+- SQL injection attempts.
+- XSS payloads.
+- Malicious file uploads.
+- File size limits.
+- Sensitive information leakage.
+
+## Quality gates
+
+Before declaring a release:
+
+- TypeScript must pass.
+- ESLint must pass.
+- Production build must pass.
+- Unit tests must pass.
+- Integration tests must pass.
+- E2E tests must pass for implemented critical journeys.
+- No known critical or high-severity security issues.
+- No broken internal routes.
+- No unresolved critical runtime errors.
+
+Never claim that tests passed unless you actually executed them and inspected the results.
+
+# 19. ERROR HANDLING AND OBSERVABILITY
+
+Create a centralized error-handling system.
+
+Use typed application errors.
+
+Separate:
+
+- Validation errors.
+- Authentication errors.
+- Authorization errors.
+- Not-found errors.
+- Conflict errors.
+- Rate-limit errors.
+- Database errors.
+- Import errors.
+- External integration errors.
+
+Provide friendly Arabic and English messages.
+
+Log technical information server-side without exposing secrets or personal data unnecessarily.
+
+Include request IDs for troubleshooting.
+
+Add structured logs for:
+
+- API requests.
+- Failed authentication.
+- Import operations.
+- Database failures.
+- Scheduled jobs.
+- Unexpected application errors.
+
+Never expose stack traces to users.
+
+# 20. INITIAL DATA AND SEEDING
+
+Create an idempotent seed script.
+
+Initial sectors:
+
+- Hotels.
+- Real Estate.
+- Travel.
+- Services.
+- Decoration.
+- Maintenance.
+
+Initial countries:
+
+- Egypt: EGP, +20, Africa/Cairo.
+- Saudi Arabia: SAR, +966, Asia/Riyadh.
+
+Add Egypt's 27 governorates and relevant cities/areas.
+
+Include examples of regions such as:
+
+- Cairo.
+- Giza.
+- Alexandria.
+- Red Sea.
+- Hurghada.
+- El Gouna.
+- Sahl Hasheesh.
+- Marsa Alam.
+- Sharm El Sheikh.
+- Dahab.
+- Luxor.
+- Aswan.
+
+Add Saudi regions and cities using accurate, maintainable reference data.
+
+Create the default pipeline stages.
+
+Create the default sources:
+
+- Referral.
+- Booking.
+- Google Maps.
+- Facebook.
+- Instagram.
+- Walk-in.
+- Import.
+- Other.
+
+Create initial tags:
+
+- No Website.
+- Outdated Website.
+- Online Booking.
+- OTA Only.
+- Chain.
+- Independent.
+- Hot Lead.
+
+All reference data must be editable from Settings.
+
+**Critical data integrity instruction:**
+
+Do not invent real companies, phone numbers, hotel records, or contacts.
+
+The original specification refers to existing spreadsheets containing approximately 55+ real company records. Those source spreadsheets must be supplied separately before their contents can be imported.
+
+Until the original files are available, seed reference data only.
+
+Do not fabricate a dataset to make the dashboard appear populated.
+
+# 21. DATA EXPORT
+
+Support CSV and XLSX.
+
+Requirements:
+
+- UTF-8.
+- Correct Arabic encoding.
+- Proper column headers.
+- Consistent dates.
+- E.164 phone formatting.
+- Export selected records.
+- Export filtered records.
+- Protect against spreadsheet formula injection.
+- Preserve original stored values.
+
+# 22. ACCESSIBILITY
+
+Follow WCAG 2.2 AA principles where applicable.
+
+Implement:
+
+- Semantic HTML.
+- Keyboard navigation.
+- Visible focus.
+- Accessible dialogs.
+- Accessible form labels.
+- Appropriate ARIA attributes.
+- Sufficient contrast.
+- Screen-reader-friendly feedback.
+- Reduced-motion support.
+
+Accessibility must work in both RTL and LTR layouts.
+
+# 23. REQUIRED DOCUMENTATION
+
+Create professional documentation:
+
+```text
+README.md
+docs/
+├── architecture/
+│   ├── system-overview.md
+│   ├── folder-structure.md
+│   └── technical-decisions.md
+├── database/
+│   ├── schema.md
+│   ├── relationships.md
+│   └── migrations.md
+├── api/
+│   ├── authentication.md
+│   ├── endpoints.md
+│   └── openapi.md
+├── security/
+│   ├── security-model.md
+│   └── deployment-security.md
+├── testing/
+│   └── testing-guide.md
+├── deployment/
+│   ├── netlify.md
+│   ├── neon.md
+│   └── environment-variables.md
+└── operations/
+    ├── backup-restore.md
+    └── troubleshooting.md
+```
+
+README must include:
+
+- Project overview.
+- Features.
+- Technology stack.
+- Prerequisites.
+- Installation.
+- Environment configuration.
+- Database setup.
+- Migration commands.
+- Seed commands.
+- Development commands.
+- Testing commands.
+- Production build.
+- Deployment.
+- Backup and restore.
+- API documentation.
+- Security notes.
+
+Avoid duplicated or contradictory documentation.
+
+Keep documentation synchronized with the actual implementation.
+
+# 24. IMPLEMENTATION ROADMAP
+
+Do not attempt to generate a huge, interconnected application in one uncontrolled code-generation step.
+
+Implement in controlled, verifiable phases.
+
+## Phase 1 — Architecture and foundation
+
+- Analyze requirements.
+- Establish project architecture.
+- Configure dependencies.
+- Configure strict TypeScript.
+- Configure Tailwind and design tokens.
+- Configure Next.js.
+- Configure Drizzle.
+- Configure Neon connection.
+- Create initial migrations.
+- Establish error handling.
+
+## Phase 2 — Authentication and security
+
+- Initialize owner account.
+- Implement password hashing.
+- Implement login.
+- Implement sessions.
+- Implement rate limiting.
+- Implement CSRF.
+- Implement API tokens.
+- Implement protected routes.
+
+## Phase 3 — Database and core business logic
+
+- Implement all entities.
+- Implement relationships.
+- Implement constraints.
+- Implement repositories.
+- Implement services.
+- Implement transactions.
+- Implement audit logging.
+- Implement seed scripts.
+
+## Phase 4 — Main CRM interface
+
+- Design application shell.
+- Implement dashboard.
+- Implement companies.
+- Implement company details.
+- Implement contacts.
+- Implement opportunities.
+- Implement activities.
+- Implement follow-ups.
+- Implement settings.
+
+## Phase 5 — Import and export
+
+- Implement file parsing.
+- Implement mapping.
+- Implement duplicate detection.
+- Implement preview.
+- Implement batch imports.
+- Implement undo.
+- Implement CSV/XLSX exports.
+
+## Phase 6 — Search and performance
+
+- Arabic normalization.
+- Trigram indexes.
+- Global search.
+- Filters.
+- Saved views.
+- Pagination.
+- Query optimization.
+
+## Phase 7 — REST API and OpenAPI
+
+- Implement endpoints.
+- Implement token authentication.
+- Implement scopes.
+- Implement validation.
+- Implement idempotency.
+- Generate OpenAPI.
+- Test external access.
+
+## Phase 8 — Internationalization and UX
+
+- Complete Arabic.
+- Complete English.
+- Complete RTL.
+- Complete LTR.
+- Responsive layouts.
+- Accessibility.
+- Loading and error states.
+
+## Phase 9 — QA and security
+
+- Unit tests.
+- Integration tests.
+- E2E tests.
+- Security tests.
+- Performance checks.
+- Cross-device checks.
+- Production build.
+
+## Phase 10 — DevOps and delivery
+
+- GitHub integration.
+- CI/CD.
+- Environment configuration.
+- Netlify configuration.
+- Neon production migration.
+- Backup documentation.
+- Deployment verification.
+- Final README.
+
+Do not skip a phase because a visually impressive preview has been generated.
+
+# 25. DEFINITION OF DONE
+
+The application is not complete merely because its dashboard renders.
+
+It is complete only when:
+
+1. Login works securely.
+2. First-login password change works.
+3. Internal routes are protected.
+4. Company CRUD works against PostgreSQL.
+5. Contacts work.
+6. Opportunities work.
+7. Pipeline changes are recorded.
+8. Activities work.
+9. Follow-ups work.
+10. Arabic search normalization works.
+11. Duplicate detection works.
+12. XLSX imports work.
+13. CSV imports work.
+14. Public Google Sheets imports work.
+15. Import preview works.
+16. Import undo is safe.
+17. Exports open correctly in Excel with Arabic text.
+18. API tokens work.
+19. API scopes are enforced.
+20. OpenAPI is generated from actual schemas.
+21. Audit logs record every successful write.
+22. Arabic RTL works correctly.
+23. English LTR works correctly.
+24. Mobile experience is functional.
+25. Settings are database-driven.
+26. Tests pass.
+27. Production build succeeds.
+28. Environment secrets are protected.
+29. Deployment instructions are complete.
+30. Backup and recovery are documented.
+
+---
+
+# 26. STRICT ENGINEERING RULES
+
+Follow these rules throughout the project:
+
+1. Never generate fake functionality.
+2. Never use hardcoded demo data as a replacement for database records.
+3. Never leave important buttons without working actions.
+4. Never create duplicate implementations of the same business logic.
+5. Never put business logic directly into large React components.
+6. Never expose database credentials or API secrets.
+7. Never bypass server-side validation.
+8. Never perform destructive operations without confirmation.
+9. Never overwrite imported data silently.
+10. Never delete historical audit information.
+11. Never claim a feature works without testing it.
+12. Never claim production deployment without verifying it.
+13. Never introduce unnecessary paid services.
+14. Never sacrifice architecture for visual speed.
+15. Never create empty documentation as a substitute for actual documentation.
+16. Never use `any` as a shortcut around TypeScript.
+17. Never disable linting or tests to hide errors.
+18. Never suppress errors without documenting a valid reason.
+19. Never use fake loading states to simulate unfinished operations.
+20. Never silently change the agreed technology stack.
+
+When an external service or deployment limitation prevents implementation, explain the limitation, isolate the dependency, and provide a maintainable alternative without changing the original product decisions.
+
+# 27. FINAL EXECUTION INSTRUCTIONS
+
+Start by understanding this complete specification.
+
+Before implementation:
+
+1. Establish the technical architecture.
+2. Identify dependency and deployment compatibility.
+3. Define database relationships.
+4. Define the service boundaries.
+5. Define authentication and security flows.
+6. Define the reusable design system.
+7. Establish the testing strategy.
+
+Then begin implementing the actual application.
+
+Do not stop after creating a plan.
+
+Do not deliver only screenshots or a prototype.
+
+Work on real source files.
+
+After each implementation phase:
+
+- Inspect the generated files.
+- Check imports.
+- Check type errors.
+- Run relevant tests.
+- Run the build when applicable.
+- Fix discovered problems.
+- Update documentation.
+
+Maintain a clear implementation checklist.
+
+At the end, provide an engineering delivery report containing:
+
+- Completed modules.
+- Implemented database entities.
+- Architecture summary.
+- Folder structure.
+- Implemented API endpoints.
+- Security implementation.
+- Test results with actual execution status.
+- Build status.
+- Deployment readiness.
+- Remaining limitations.
+- Required environment variables.
+- Exact steps needed to run the project locally.
+
+**Final objective:**
+
+Deliver a real, secure, maintainable, scalable AqarCode CRM application that can become the central operational database for AqarCode's business development activities across Egypt, Saudi Arabia, and additional markets.
+
+Prioritize correctness, maintainability, data integrity, security, performance, and professional user experience over shortcuts and superficial visual output.
+
+Build it as a senior engineering team would build a serious production application.

@@ -12,7 +12,7 @@ import {
   Timestamp,
   where,
   writeBatch,
-} from 'firebase/firestore';
+} from './pgClient';
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 import { db } from '../firebase/config';

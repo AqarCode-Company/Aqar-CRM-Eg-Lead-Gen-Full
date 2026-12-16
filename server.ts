@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { createServer as createHttpServer } from 'node:http';
 import express from 'express';
 import path from 'path';
@@ -6,6 +7,7 @@ import { createServer as createViteServer } from 'vite';
 import { HEALTH_BODY, handleEmailSend, handleSheetsFetch } from './api/_lib/apiHandlers';
 import { handleResendWebhook } from './api/_lib/webhooks';
 import { OPENAPI_SPEC } from './api/_lib/openapiSpec';
+import { closeDbPool, handleDbAction } from './api/_lib/db';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -45,6 +47,15 @@ async function startServer() {
     res.status(result.status).json(result.body);
   });
 
+  // PostgreSQL data API. The browser never touches the database directly; every
+  // read and write is authenticated here and scoped to the caller's workspace.
+  for (const action of ['query', 'get', 'count', 'write', 'board']) {
+    app.post(`/api/db/${action}`, async (req, res) => {
+      const result = await handleDbAction(action, req.body, req.headers);
+      res.status(result.status).json(result.body);
+    });
+  }
+
   app.post('/api/email/send', async (req, res) => {
     const result = await handleEmailSend(req.body);
     res.status(result.status).json(result.body);
@@ -63,6 +74,13 @@ async function startServer() {
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
+
+  const shutdown = async () => {
+    await closeDbPool().catch(() => undefined);
+    process.exit(0);
+  };
+  process.on('SIGTERM', () => void shutdown());
+  process.on('SIGINT', () => void shutdown());
 
   httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`AqarCode CRM server listening on http://0.0.0.0:${PORT}`);

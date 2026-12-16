@@ -1,4 +1,4 @@
-import { collection, doc, serverTimestamp, WriteBatch } from 'firebase/firestore';
+import { collection, doc, serverTimestamp, WriteBatch } from './pgClient';
 import { db } from '../firebase/config';
 import type { ActorType } from '../types/crm';
 import { makeId, sanitizeMapForFirestore } from './firestoreHelpers';

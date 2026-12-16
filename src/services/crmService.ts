@@ -17,7 +17,7 @@ import {
   updateDoc,
   where,
   writeBatch,
-} from 'firebase/firestore';
+} from './pgClient';
 import { db } from '../firebase/config';
 import { handleFirestoreError, OperationType } from '../firebase/errors';
 import { filterCompaniesList } from '../lib/company-query';
@@ -65,6 +65,7 @@ import type {
   WebsiteStatus,
 } from '../types/crm';
 import { enqueueAuditLog } from './auditService';
+import { callApi } from './pgClient';
 import { makeId, sha256Hex, toDate } from './firestoreHelpers';
 
 function col(ownerId: string, name: string) {
@@ -1658,6 +1659,43 @@ export async function softDeleteContact(
 // =============================================================================
 // Opportunities CRUD & Stage Transitions
 // =============================================================================
+export interface BoardBundle {
+  opportunities: Opportunity[];
+  companies: Array<{ id: string; governorateId: string | null; countryId: string | null }>;
+  counts: {
+    companies: number;
+    openOpportunities: number;
+    activitiesDue: number;
+    pipelineValue: number;
+  };
+}
+
+/**
+ * Everything the board needs in one request: the opportunities, the company
+ * fields it groups by, and the headline counts computed as SQL aggregates on
+ * the server instead of shipping rows the browser would only count.
+ */
+export async function fetchBoardData(ownerId: string): Promise<BoardBundle> {
+  try {
+    const response = await callApi<{
+      opportunities: Array<{ id: string; data: DocumentData }>;
+      companies: Array<{ id: string; data: DocumentData }>;
+      counts: BoardBundle['counts'];
+    }>('board', {});
+    return {
+      opportunities: response.opportunities.map((doc) => mapOpportunity(doc.id, doc.data)),
+      companies: response.companies.map((doc) => ({
+        id: doc.id,
+        governorateId: (doc.data.governorateId as string | null) ?? null,
+        countryId: (doc.data.countryId as string | null) ?? null,
+      })),
+      counts: response.counts,
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, `workspaces/${ownerId}/board`);
+  }
+}
+
 export async function listOpportunities(ownerId: string, maxRows = 150): Promise<Opportunity[]> {
   try {
     const snap = await getDocs(

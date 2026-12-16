@@ -25,7 +25,13 @@
     "imports": "Import & Export",
     "reports": "Reports & Audit",
     "settings": "Settings",
-    "quickAdd": "Quick Add"
+    "quickAdd": "Quick Add",
+    "groupWorkspace": "Workspace",
+    "groupData": "Data",
+    "mainNavigation": "Main navigation",
+    "expandSidebar": "Expand sidebar",
+    "collapseSidebar": "Collapse sidebar",
+    "ownerFallback": "Owner"
   },
   "common": {
     "save": "Save",

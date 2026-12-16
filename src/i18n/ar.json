@@ -25,7 +25,13 @@
     "imports": "الاستيراد والتصدير",
     "reports": "التقارير والسجل",
     "settings": "الإعدادات",
-    "quickAdd": "إضافة سريعة"
+    "quickAdd": "إضافة سريعة",
+    "groupWorkspace": "مساحة العمل",
+    "groupData": "البيانات",
+    "mainNavigation": "التنقل الرئيسي",
+    "expandSidebar": "توسيع القائمة",
+    "collapseSidebar": "طي القائمة",
+    "ownerFallback": "المالك"
   },
   "common": {
     "save": "حفظ",

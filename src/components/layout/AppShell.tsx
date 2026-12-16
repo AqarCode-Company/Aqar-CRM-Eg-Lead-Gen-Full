@@ -4,6 +4,8 @@ import {
   BarChart3,
   Building2,
   CalendarClock,
+  ChevronsLeft,
+  ChevronsRight,
   FileSpreadsheet,
   GitBranch,
   LayoutDashboard,
@@ -18,6 +20,7 @@ import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { Button } from '../ui/Primitives';
 import { IconButton } from '../ui/Controls';
+import { Tooltip } from '../ui/Tooltip';
 
 export type NavRoute =
   | 'dashboard'
@@ -37,21 +40,47 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
-const NAV_ITEMS: Array<{
+interface NavEntry {
   route: NavRoute;
   labelKey: string;
   icon: React.ComponentType<{ className?: string }>;
-}> = [
-  { route: 'dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
-  { route: 'companies', labelKey: 'nav.companies', icon: Building2 },
-  { route: 'contacts', labelKey: 'nav.contacts', icon: Users },
-  { route: 'opportunities', labelKey: 'nav.opportunities', icon: GitBranch },
-  { route: 'follow-ups', labelKey: 'nav.followUps', icon: CalendarClock },
-  { route: 'activities', labelKey: 'nav.activities', icon: ActivityIcon },
-  { route: 'imports', labelKey: 'nav.imports', icon: FileSpreadsheet },
-  { route: 'reports', labelKey: 'nav.reports', icon: BarChart3 },
-  { route: 'settings', labelKey: 'nav.settings', icon: Settings },
+}
+
+/**
+ * Navigation is grouped the way the reference app groups its own: one labelled
+ * workspace group for the pipeline surfaces and a second for the data tools.
+ */
+const NAV_GROUPS: Array<{ titleKey: string; items: NavEntry[] }> = [
+  {
+    titleKey: 'nav.groupWorkspace',
+    items: [
+      { route: 'dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
+      { route: 'companies', labelKey: 'nav.companies', icon: Building2 },
+      { route: 'contacts', labelKey: 'nav.contacts', icon: Users },
+      { route: 'opportunities', labelKey: 'nav.opportunities', icon: GitBranch },
+      { route: 'follow-ups', labelKey: 'nav.followUps', icon: CalendarClock },
+      { route: 'activities', labelKey: 'nav.activities', icon: ActivityIcon },
+    ],
+  },
+  {
+    titleKey: 'nav.groupData',
+    items: [
+      { route: 'imports', labelKey: 'nav.imports', icon: FileSpreadsheet },
+      { route: 'reports', labelKey: 'nav.reports', icon: BarChart3 },
+      { route: 'settings', labelKey: 'nav.settings', icon: Settings },
+    ],
+  },
 ];
+
+const COLLAPSE_KEY = 'aqar.sidebar.collapsed';
+
+function readCollapsed(): boolean {
+  try {
+    return localStorage.getItem(COLLAPSE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
 
 export function AppShell({
   activeRoute,
@@ -62,96 +91,130 @@ export function AppShell({
   const { user, signOut } = useAuth();
   const { t, locale, setLocale } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState<boolean>(readCollapsed);
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        onOpenQuickAdd();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onOpenQuickAdd]);
+    try {
+      localStorage.setItem(COLLAPSE_KEY, String(collapsed));
+    } catch {
+      /* a blocked storage API must not break the shell */
+    }
+  }, [collapsed]);
+
+  // The drawer closes on navigation, like the reference app.
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [activeRoute]);
 
   const handleNav = (route: NavRoute) => {
     onNavigate(route);
     setMobileMenuOpen(false);
   };
 
-  const sidebarContent = (
-    <div className="flex h-full flex-col justify-between">
-      <div>
-        <div className="flex items-center justify-between border-b border-[var(--sidebar-border)] px-4 h-14">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="h-8 w-8 rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] shadow-xs flex items-center justify-center text-[var(--accent)] font-mono-tech text-xs font-semibold shrink-0">
-              AC
-            </div>
-            <span className="text-sm font-semibold tracking-tight text-[var(--foreground)] truncate">
+  const currentTitle = t(`nav.${activeRoute === 'follow-ups' ? 'followUps' : activeRoute}`);
+
+  const sidebarContent = (isCollapsed: boolean) => (
+    <div className="flex h-full min-h-0 flex-col justify-between">
+      <div className="min-h-0 flex flex-col">
+        {/* Brand */}
+        <div
+          className={`flex h-14 shrink-0 items-center gap-2.5 border-b border-[var(--sidebar-border)] ${
+            isCollapsed ? 'justify-center px-2' : 'px-4'
+          }`}
+        >
+          <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] font-mono-tech text-xs font-semibold text-[var(--accent)]">
+            AC
+          </div>
+          {!isCollapsed && (
+            <span className="truncate text-sm font-semibold tracking-tight text-[var(--foreground)]">
               {t('app.name')}
             </span>
-          </div>
-          <IconButton
-            label={t('app.closeNavigation')}
-            size="sm"
-            onClick={() => setMobileMenuOpen(false)}
-            className="lg:hidden"
-          >
-            <X className="w-4 h-4" />
-          </IconButton>
+          )}
+          {!isCollapsed && (
+            <IconButton
+              label={t('app.closeNavigation')}
+              size="sm"
+              className="ms-auto lg:hidden"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              <X className="h-4 w-4" />
+            </IconButton>
+          )}
         </div>
 
-        <nav className="p-2.5 space-y-1" aria-label="Main navigation">
-          {NAV_ITEMS.map(({ route, labelKey, icon: Icon }) => {
-            const active = activeRoute === route;
-            return (
-              <button
-                key={route}
-                type="button"
-                onClick={() => handleNav(route)}
-                className={`w-full flex items-center gap-2.5 rounded-xl px-3 h-9 text-sm font-medium transition-all duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sidebar)] ${
-                  active
-                    ? 'bg-[color-mix(in_oklab,var(--primary)_12%,transparent)] text-[var(--primary)] ring-1 ring-[color-mix(in_oklab,var(--primary)_30%,transparent)]'
-                    : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[color-mix(in_oklab,var(--surface-muted)_60%,transparent)]'
-                }`}
-              >
-                <Icon
-                  className={`w-4 h-4 shrink-0 ${
-                    active ? 'text-[var(--primary)]' : 'text-[var(--muted-foreground)]'
-                  }`}
-                />
-                <span className="truncate">{t(labelKey)}</span>
-              </button>
-            );
-          })}
+        {/* Navigation */}
+        <nav className="flex-1 overflow-y-auto p-2" aria-label={t('nav.mainNavigation')}>
+          {NAV_GROUPS.map((group) => (
+            <div key={group.titleKey} className="mb-2 last:mb-0">
+              {isCollapsed ? (
+                <div className="mx-2 my-2 h-px bg-[var(--sidebar-border)]" />
+              ) : (
+                <div className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--muted-foreground)]/70">
+                  {t(group.titleKey)}
+                </div>
+              )}
+              <ul className="space-y-1">
+                {group.items.map(({ route, labelKey, icon: Icon }) => {
+                  const active = activeRoute === route;
+                  const item = (
+                    <button
+                      type="button"
+                      onClick={() => handleNav(route)}
+                      aria-current={active ? 'page' : undefined}
+                      className={`flex w-full items-center rounded-xl transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sidebar)] ${
+                        isCollapsed ? 'mx-auto h-9 w-9 justify-center' : 'gap-2.5 px-3 py-2'
+                      } ${
+                        active
+                          ? 'bg-[color-mix(in_oklab,var(--primary)_12%,transparent)] text-[var(--primary)] ring-1 ring-[color-mix(in_oklab,var(--primary)_30%,transparent)]'
+                          : 'text-[var(--muted-foreground)] hover:bg-[color-mix(in_oklab,var(--surface-muted)_60%,transparent)] hover:text-[var(--foreground)]'
+                      }`}
+                    >
+                      <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[var(--primary)]' : ''}`} />
+                      {!isCollapsed && <span className="truncate text-sm font-medium">{t(labelKey)}</span>}
+                    </button>
+                  );
+                  return (
+                    <li key={route}>
+                      {isCollapsed ? <Tooltip label={t(labelKey)}>{item}</Tooltip> : item}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
         </nav>
       </div>
 
-      <div className="border-t border-[var(--sidebar-border)] p-3 space-y-2.5">
-        <div className="px-1">
-          <div className="text-xs font-medium text-[var(--foreground)] truncate">
-            {user?.displayName || 'Owner'}
+      {/* Footer */}
+      <div className="shrink-0 space-y-2 border-t border-[var(--sidebar-border)] p-3">
+        {!isCollapsed && (
+          <div className="px-1">
+            <div className="truncate text-xs font-medium text-[var(--foreground)]">
+              {user?.displayName || t('app.ownerFallback')}
+            </div>
+            <div className="truncate font-mono-tech text-xs text-[var(--muted-foreground)]">
+              {user?.email}
+            </div>
           </div>
-          <div className="text-xs text-[var(--muted-foreground)] truncate font-mono-tech">
-            {user?.email}
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
-            className="flex-1"
-          >
-            {locale === 'ar' ? 'English' : 'العربية'}
-          </Button>
+        )}
+        <div className={`flex items-center gap-2 ${isCollapsed ? 'flex-col' : ''}`}>
+          {!isCollapsed && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
+              className="flex-1"
+            >
+              {locale === 'ar' ? 'English' : 'العربية'}
+            </Button>
+          )}
           <IconButton
             label={t('app.signOut')}
             variant="danger"
             size="sm"
             onClick={() => void signOut()}
           >
-            <LogOut className="w-3.5 h-3.5" />
+            <LogOut className="h-3.5 w-3.5" />
           </IconButton>
         </div>
       </div>
@@ -159,59 +222,57 @@ export function AppShell({
   );
 
   return (
-    <div className="min-h-screen bg-[var(--canvas)] text-[var(--foreground)] flex">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-60 shrink-0 border-e border-[var(--sidebar-border)] bg-[var(--sidebar)] sticky top-0 h-screen">
-        {sidebarContent}
-      </aside>
-
-      {/* Mobile Drawer */}
+    <div className="flex h-dvh w-full overflow-hidden bg-[color-mix(in_oklab,var(--surface-muted)_45%,var(--canvas))] text-[var(--foreground)]">
+      {/* Mobile backdrop */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div
-            className="fixed inset-0 bg-black/75 backdrop-blur-sm"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-          <aside className="relative z-10 w-64 max-w-[80vw] h-full border-e border-[var(--sidebar-border)] bg-[var(--sidebar)] shadow-2xl">
-            {sidebarContent}
-          </aside>
-        </div>
+        <div
+          className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm lg:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        />
       )}
 
-      {/* Main Content Column */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 h-14 border-b border-[var(--border)]/70 bg-[var(--canvas)]/80 backdrop-blur-md px-4 lg:px-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+      {/* Sidebar: fixed drawer on phones, in-flow column from lg up */}
+      <aside
+        className={`fixed inset-y-0 start-0 z-[110] flex shrink-0 flex-col border-e border-[var(--sidebar-border)] bg-[var(--sidebar)] p-2 transition-[width,transform] duration-300 ease-in-out lg:relative lg:translate-x-0 ${
+          collapsed ? 'lg:w-[72px]' : 'lg:w-[228px]'
+        } ${mobileMenuOpen ? 'w-64 translate-x-0' : '-translate-x-full rtl:translate-x-full lg:translate-x-0 rtl:lg:translate-x-0'}`}
+      >
+        {sidebarContent(collapsed)}
+      </aside>
+
+      {/* Main column */}
+      <div className="flex min-w-0 flex-1 flex-col gap-2 p-2">
+        <header className="relative z-30 flex shrink-0 items-center justify-between gap-2 rounded-2xl border border-[var(--border)]/60 bg-[var(--canvas)]/80 px-3 py-2 shadow-sm backdrop-blur-sm">
+          <div className="flex min-w-0 items-center gap-2">
             <IconButton
               label={t('app.openNavigation')}
+              className="lg:hidden"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden -ms-2"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="h-4 w-4" />
             </IconButton>
-            <span className="text-sm font-semibold tracking-tight text-[var(--foreground)] truncate">
-              {t(`nav.${activeRoute === 'follow-ups' ? 'followUps' : activeRoute}`)}
+            <IconButton
+              label={collapsed ? t('app.expandSidebar') : t('app.collapseSidebar')}
+              className="hidden lg:inline-flex"
+              onClick={() => setCollapsed((c) => !c)}
+            >
+              {collapsed ? <ChevronsRight className="h-4 w-4 rtl:rotate-180" /> : <ChevronsLeft className="h-4 w-4 rtl:rotate-180" />}
+            </IconButton>
+            <span className="truncate text-sm font-semibold tracking-tight text-[var(--foreground)]">
+              {currentTitle}
             </span>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <Button
-              size="sm"
-              onClick={onOpenQuickAdd}
-              className="h-9"
-              title="Ctrl+K / Cmd+K"
-            >
-              <Plus className="w-4 h-4 shrink-0" />
-              <span>{t('nav.quickAdd')}</span>
-              <span className="hidden sm:inline text-[11px] font-mono-tech opacity-75" dir="ltr">
-                ⌘K
-              </span>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button size="sm" onClick={onOpenQuickAdd} className="h-8">
+              <Plus className="h-4 w-4 shrink-0" />
+              <span className="hidden sm:inline">{t('nav.quickAdd')}</span>
             </Button>
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-6 max-w-[1380px] w-full mx-auto">
-          {children}
+        <main className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--border)]/60 bg-[var(--canvas)] shadow-sm">
+          <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6">{children}</div>
         </main>
       </div>
     </div>

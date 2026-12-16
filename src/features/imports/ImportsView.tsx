@@ -1,0 +1,905 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  AlertCircle,
+  ClipboardPaste,
+  Download,
+  FileSpreadsheet,
+  Link2,
+  RotateCcw,
+  Upload,
+} from 'lucide-react';
+import { CAIRO_HOSPITALITY_LEADS_TSV } from '../../data/cairoHospitalityLeads';
+import { useAuth } from '../../firebase/AuthProvider';
+import { useI18n } from '../../i18n/I18nContext';
+import { formatAppError } from '../../lib/errors';
+import { exportRowsToCsv, sanitizeSpreadsheetCell } from '../../lib/export-utils';
+import { formatDateTime, formatNumber } from '../../lib/formatting';
+import {
+  AnalyzedImportRow,
+  analyzeImportRows,
+  CrmImportField,
+  DuplicateResolution,
+  executeImportBatch,
+  fetchPublicGoogleSheet,
+  listImportBatches,
+  listMappingTemplates,
+  ParsedSpreadsheetData,
+  parsePastedTableText,
+  parseSpreadsheetFile,
+  saveMappingTemplate,
+  suggestColumnMapping,
+  switchWorkbookSheet,
+  undoImportBatch,
+} from '../../services/importService';
+import type { ImportBatch, MappingTemplate, ReferenceDataBundle } from '../../types/crm';
+import { useToast } from '../../components/feedback/ToastContext';
+import {
+  Button,
+  Card,
+  ConfirmationDialog,
+  Dialog,
+  FormField,
+  Input,
+  LoadingState,
+  Select,
+  StatusText,
+  Textarea,
+} from '../../components/ui/Primitives';
+
+interface ImportsViewProps {
+  refs: ReferenceDataBundle;
+  timezone: string;
+  onDataChanged: () => void;
+}
+
+const CRM_FIELD_OPTIONS: Array<{ value: CrmImportField; labelAr: string; labelEn: string }> = [
+  { value: 'ignore', labelAr: 'تجاهل العمود', labelEn: 'Ignore Column' },
+  { value: 'nameAr', labelAr: 'اسم الشركة / الفندق', labelEn: 'Company Name' },
+  { value: 'nameEn', labelAr: 'اسم الشركة (إنجليزي)', labelEn: 'Company Name (EN)' },
+  { value: 'phone', labelAr: 'التليفون الأساسي', labelEn: 'Primary Phone' },
+  { value: 'mobileWhatsapp', labelAr: 'موبايل / واتساب', labelEn: 'Mobile / WhatsApp' },
+  { value: 'email', labelAr: 'البريد الإلكتروني', labelEn: 'Email' },
+  { value: 'website', labelAr: 'الموقع الإلكتروني', labelEn: 'Website' },
+  { value: 'demoUrl', labelAr: 'رابط الديمو (Demo URL)', labelEn: 'Demo URL' },
+  { value: 'websiteStatus', labelAr: 'حالة الموقع', labelEn: 'Website Status' },
+  { value: 'regionLabel', labelAr: 'المنطقة / المدينة', labelEn: 'Region / City' },
+  { value: 'address', labelAr: 'العنوان', labelEn: 'Address' },
+  { value: 'propertyType', labelAr: 'نوع المنشأة', labelEn: 'Property Type' },
+  { value: 'roomCount', labelAr: 'عدد الغرف', labelEn: 'Room Count' },
+  { value: 'otaPlatforms', labelAr: 'منصات الحجز (OTA)', labelEn: 'OTA / Booking Platforms' },
+  { value: 'googleRating', labelAr: 'تقييم Google', labelEn: 'Google Rating' },
+  { value: 'reviewCount', labelAr: 'عدد المراجعات', labelEn: 'Review Count' },
+  { value: 'sourceLabel', labelAr: 'المصدر', labelEn: 'Source' },
+  { value: 'notes', labelAr: 'ملاحظات / الزاوية', labelEn: 'Notes / Angle' },
+  { value: 'contactName', labelAr: 'اسم المسؤول', labelEn: 'Contact Name' },
+  { value: 'contactTitle', labelAr: 'المسمى الوظيفي', labelEn: 'Contact Title' },
+];
+
+export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps) {
+  const { user } = useAuth();
+  const { t, locale } = useI18n();
+  const { showToast } = useToast();
+
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [parsed, setParsed] = useState<ParsedSpreadsheetData | null>(null);
+  const [sheetUrl, setSheetUrl] = useState('');
+  const [pastedText, setPastedText] = useState('');
+  const [mapping, setMapping] = useState<Record<string, CrmImportField>>({});
+  const [templates, setTemplates] = useState<MappingTemplate[]>([]);
+  const [saveTplOpen, setSaveTplOpen] = useState(false);
+  const [tplName, setTplName] = useState('');
+
+  const [defaultSectorId, setDefaultSectorId] = useState(refs.sectors[0]?.id ?? '');
+  const [defaultCountryId, setDefaultCountryId] = useState(refs.countries[0]?.id ?? '');
+  const [defaultRegionId, setDefaultRegionId] = useState('');
+
+  const [analyzed, setAnalyzed] = useState<AnalyzedImportRow[]>([]);
+  const [progress, setProgress] = useState<{ done: number; total: number }>({ done: 0, total: 0 });
+  const [lastBatch, setLastBatch] = useState<ImportBatch | null>(null);
+
+  const [history, setHistory] = useState<ImportBatch[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(true);
+  const [undoTarget, setUndoTarget] = useState<ImportBatch | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const loadMeta = async () => {
+    if (!user) return;
+    setLoadingHistory(true);
+    try {
+      const [batches, tpls] = await Promise.all([
+        listImportBatches(user.uid),
+        listMappingTemplates(user.uid),
+      ]);
+      setHistory(batches);
+      setTemplates(tpls);
+    } catch {
+      // handled gracefully
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadMeta();
+  }, [user?.uid]);
+
+  useEffect(() => {
+    if (!defaultSectorId && refs.sectors[0]) setDefaultSectorId(refs.sectors[0].id);
+    if (!defaultCountryId && refs.countries[0]) setDefaultCountryId(refs.countries[0].id);
+  }, [refs, defaultSectorId, defaultCountryId]);
+
+  const governorates = useMemo(
+    () =>
+      refs.regions.filter(
+        (r) => r.countryId === defaultCountryId && r.level === 'governorate',
+      ),
+    [refs.regions, defaultCountryId],
+  );
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBusy(true);
+    try {
+      const data = await parseSpreadsheetFile(file);
+      setParsed(data);
+      setMapping(suggestColumnMapping(data.headers));
+      setStep(2);
+    } catch (err) {
+      showToast(formatAppError(err, locale), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleGoogleSheetFetch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!sheetUrl.trim()) return;
+    setBusy(true);
+    try {
+      const data = await fetchPublicGoogleSheet(sheetUrl.trim());
+      setParsed(data);
+      setMapping(suggestColumnMapping(data.headers));
+      setStep(2);
+    } catch (err) {
+      showToast(formatAppError(err, locale), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSwitchSheet = (sheetName: string) => {
+    if (!parsed) return;
+    const next = switchWorkbookSheet(parsed, sheetName);
+    setParsed(next);
+    setMapping(suggestColumnMapping(next.headers));
+  };
+
+  const handlePasteParse = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pastedText.trim()) return;
+    setBusy(true);
+    try {
+      const data = await parsePastedTableText(pastedText, 'Pasted Table Data');
+      setParsed(data);
+      setMapping(suggestColumnMapping(data.headers));
+      setStep(2);
+    } catch (err) {
+      showToast(formatAppError(err, locale), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleLoadCairoPreset = async () => {
+    setBusy(true);
+    try {
+      const data = await parsePastedTableText(
+        CAIRO_HOSPITALITY_LEADS_TSV,
+        'Cairo & Giza Hotels Lead List (78)',
+      );
+      setParsed(data);
+      setMapping(suggestColumnMapping(data.headers));
+      const hotelSector = refs.sectors.find((s) => s.code === 'hotels' || s.id === 'sec_hotels');
+      const egyptCountry = refs.countries.find((c) => c.code === 'EG' || c.id === 'ctr_eg');
+      if (hotelSector) setDefaultSectorId(hotelSector.id);
+      if (egyptCountry) setDefaultCountryId(egyptCountry.id);
+      setDefaultRegionId('');
+      setStep(2);
+    } catch (err) {
+      showToast(formatAppError(err, locale), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRunDuplicateCheck = async () => {
+    if (!user || !parsed) return;
+    setBusy(true);
+    try {
+      const results = await analyzeImportRows(
+        user.uid,
+        parsed.rows,
+        mapping,
+        { sectorId: defaultSectorId, countryId: defaultCountryId },
+        refs,
+      );
+      setAnalyzed(results);
+      setStep(4);
+    } catch (err) {
+      showToast(formatAppError(err, locale), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleExecuteImport = async () => {
+    if (!user || !parsed) return;
+    setBusy(true);
+    setProgress({ done: 0, total: analyzed.length });
+    setStep(5);
+    try {
+      const batch = await executeImportBatch(
+        user.uid,
+        user.email || user.uid,
+        {
+          sourceType: parsed.sourceType,
+          fileName: parsed.fileName,
+          fileHash: parsed.fileHash,
+          sheetName: parsed.activeSheet,
+          defaultSectorId,
+          defaultCountryId,
+          defaultRegionId: defaultRegionId || null,
+        },
+        analyzed,
+        refs,
+        (done, total) => setProgress({ done, total }),
+      );
+      setLastBatch(batch);
+      onDataChanged();
+      await loadMeta();
+      showToast(locale === 'ar' ? 'اكتمل الاستيراد بنجاح' : 'Import completed');
+    } catch (err) {
+      showToast(formatAppError(err, locale), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDownloadErrorReport = () => {
+    const issueRows = analyzed
+      .filter((r) => r.errors.length > 0 || r.warnings.length > 0)
+      .map((r) => ({
+        Row: r.rowIndex,
+        Company: sanitizeSpreadsheetCell(r.companyName),
+        Category: r.category,
+        Errors: sanitizeSpreadsheetCell(r.errors.join(' | ')),
+        Warnings: sanitizeSpreadsheetCell(r.warnings.join(' | ')),
+      }));
+    exportRowsToCsv(issueRows, 'aqarcode_import_issues.csv');
+  };
+
+  const handleUndoConfirm = async () => {
+    if (!user || !undoTarget) return;
+    setBusy(true);
+    try {
+      const res = await undoImportBatch(user.uid, user.email || user.uid, undoTarget);
+      showToast(
+        locale === 'ar'
+          ? `تم التراجع: أرشفة ${res.softDeleted} واستعادة ${res.restored}`
+          : `Undone: archived ${res.softDeleted}, restored ${res.restored}`,
+      );
+      setUndoTarget(null);
+      onDataChanged();
+      await loadMeta();
+    } catch (err) {
+      showToast(formatAppError(err, locale), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const counts = useMemo(() => {
+    return {
+      newCount: analyzed.filter((r) => r.category === 'new').length,
+      dupCount: analyzed.filter((r) => r.category === 'duplicate').length,
+      invalidCount: analyzed.filter((r) => r.category === 'invalid').length,
+    };
+  }, [analyzed]);
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('imports.title')}</h1>
+        <p className="mt-1 text-sm text-[var(--muted-foreground)]">{t('imports.subtitle')}</p>
+      </div>
+
+      {/* Wizard Step Indicator */}
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+        {(
+          [
+            [1, t('imports.step1')],
+            [2, t('imports.step2')],
+            [3, t('imports.step3')],
+            [4, t('imports.step4')],
+            [5, t('imports.step5')],
+          ] as Array<[1 | 2 | 3 | 4 | 5, string]>
+        ).map(([num, label]) => {
+          const active = step === num;
+          const completed = step > num;
+          return (
+            <div
+              key={num}
+              className={`rounded-lg border px-3 py-2 text-xs font-medium truncate ${
+                active
+                  ? 'border-[var(--accent)] bg-[var(--surface-secondary)] text-[var(--foreground)]'
+                  : completed
+                    ? 'border-[var(--border)] bg-[var(--surface)] text-[var(--accent)]'
+                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted-foreground)]'
+              }`}
+            >
+              {label}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Step 1: Source */}
+      {step === 1 && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <Card className="p-5 space-y-4">
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <Upload className="w-4 h-4 text-[var(--accent)]" />
+                <span>{t('imports.uploadFile')}</span>
+              </div>
+              <label className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[var(--border)] bg-[var(--canvas)] p-8 text-center cursor-pointer hover:border-[var(--accent)] transition-colors duration-150">
+                <FileSpreadsheet className="w-7 h-7 text-[var(--muted-foreground)] mb-2" />
+                <span className="text-xs text-[var(--foreground)]">
+                  {locale === 'ar'
+                    ? 'اختر ملف .xlsx أو .xls أو .csv'
+                    : 'Select .xlsx, .xls, or .csv file'}
+                </span>
+                <input
+                  type="file"
+                  accept=".xlsx,.xls,.csv"
+                  onChange={(e) => void handleFileUpload(e)}
+                  className="hidden"
+                  disabled={busy}
+                />
+              </label>
+            </Card>
+
+            <Card className="p-5 space-y-4">
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <Link2 className="w-4 h-4 text-[var(--accent)]" />
+                <span>{t('imports.googleSheetsUrl')}</span>
+              </div>
+              <form onSubmit={(e) => void handleGoogleSheetFetch(e)} className="space-y-3">
+                <FormField label="URL">
+                  <Input
+                    dir="ltr"
+                    value={sheetUrl}
+                    onChange={(e) => setSheetUrl(e.target.value)}
+                    placeholder="https://docs.google.com/spreadsheets/d/..."
+                    required
+                  />
+                </FormField>
+                <p className="text-xs text-[var(--muted-foreground)]">
+                  {locale === 'ar'
+                    ? 'يعمل مع أي جدول Google Sheets عام (Anyone with the link can view) بدون الحاجة لربط OAuth.'
+                    : 'Works with any public Google Sheets link ("Anyone with the link can view") without OAuth.'}
+                </p>
+                <Button size="sm" type="submit" loading={busy}>
+                  {t('imports.fetchSheet')}
+                </Button>
+              </form>
+            </Card>
+          </div>
+
+          <Card className="p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <ClipboardPaste className="w-4 h-4 text-[var(--accent)]" />
+                <span>{t('imports.pasteTable')}</span>
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={busy}
+                onClick={() => void handleLoadCairoPreset()}
+              >
+                <FileSpreadsheet className="w-4 h-4 text-[var(--accent)]" />
+                <span>{t('imports.loadCairoPreset')}</span>
+              </Button>
+            </div>
+            <form onSubmit={(e) => void handlePasteParse(e)} className="space-y-3">
+              <Textarea
+                rows={6}
+                value={pastedText}
+                onChange={(e) => setPastedText(e.target.value)}
+                placeholder={t('imports.pastePlaceholder')}
+                className="font-mono-tech text-xs"
+              />
+              <div className="flex justify-end">
+                <Button size="sm" type="submit" loading={busy} disabled={!pastedText.trim()}>
+                  {t('imports.parsePasted')}
+                </Button>
+              </div>
+            </form>
+          </Card>
+        </div>
+      )}
+
+      {/* Step 2: Sheet Selection & 20-Row Preview */}
+      {step === 2 && parsed && (
+        <Card className="p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-[var(--foreground)]">
+                {parsed.fileName} · {formatNumber(parsed.rows.length)} {locale === 'ar' ? 'صف' : 'rows'}
+              </h2>
+              <p className="text-xs text-[var(--muted-foreground)]">{t('imports.previewRows')}</p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {parsed.sheetNames.length > 1 && (
+                <Select
+                  className="w-48"
+                  value={parsed.activeSheet}
+                  onChange={(e) => handleSwitchSheet(e.target.value)}
+                >
+                  {parsed.sheetNames.map((sn) => (
+                    <option key={sn} value={sn}>
+                      {sn}
+                    </option>
+                  ))}
+                </Select>
+              )}
+              <Button variant="secondary" size="sm" onClick={() => setStep(1)}>
+                {t('common.back')}
+              </Button>
+              <Button size="sm" onClick={() => setStep(3)}>
+                {t('common.next')}
+              </Button>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-lg border border-[var(--border)]">
+            <table className="w-full text-start border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-[var(--border)] bg-[var(--canvas)] text-[var(--muted-foreground)]">
+                  {parsed.headers.map((h) => (
+                    <th key={h} className="py-2 px-3 text-start font-medium whitespace-nowrap">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {parsed.rows.slice(0, 20).map((row, idx) => (
+                  <tr key={idx}>
+                    {parsed.headers.map((h) => (
+                      <td key={h} className="py-2 px-3 max-w-[200px] truncate">
+                        {row[h] || '—'}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
+      {/* Step 3: Column Mapping + Templates + Defaults */}
+      {step === 3 && parsed && (
+        <div className="space-y-4">
+          <Card className="p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold">{t('imports.step3')}</h2>
+              <div className="flex flex-wrap items-center gap-2">
+                {templates.length > 0 && (
+                  <Select
+                    className="w-44"
+                    value=""
+                    onChange={(e) => {
+                      const tpl = templates.find((item) => item.id === e.target.value);
+                      if (tpl) {
+                        setMapping((prev) => ({
+                          ...prev,
+                          ...(tpl.mapping as Record<string, CrmImportField>),
+                        }));
+                      }
+                    }}
+                  >
+                    <option value="">{t('imports.loadTemplate')}</option>
+                    {templates.map((tpl) => (
+                      <option key={tpl.id} value={tpl.id}>
+                        {tpl.name}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setMapping(suggestColumnMapping(parsed.headers))}
+                >
+                  {t('imports.autoMap')}
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => setSaveTplOpen(true)}>
+                  {t('imports.saveTemplate')}
+                </Button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {parsed.headers.map((header) => (
+                <FormField key={header} label={header}>
+                  <Select
+                    value={mapping[header] ?? 'ignore'}
+                    onChange={(e) =>
+                      setMapping({ ...mapping, [header]: e.target.value as CrmImportField })
+                    }
+                  >
+                    {CRM_FIELD_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {locale === 'ar' ? opt.labelAr : opt.labelEn}
+                      </option>
+                    ))}
+                  </Select>
+                </FormField>
+              ))}
+            </div>
+          </Card>
+
+          <Card className="p-5 space-y-4">
+            <h3 className="text-sm font-semibold">{t('imports.defaults')}</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <FormField label={t('companies.sector')} required>
+                <Select
+                  value={defaultSectorId}
+                  onChange={(e) => setDefaultSectorId(e.target.value)}
+                >
+                  {refs.sectors.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {locale === 'ar' ? s.nameAr : s.nameEn}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+
+              <FormField label={t('companies.country')} required>
+                <Select
+                  value={defaultCountryId}
+                  onChange={(e) => {
+                    setDefaultCountryId(e.target.value);
+                    setDefaultRegionId('');
+                  }}
+                >
+                  {refs.countries.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {locale === 'ar' ? c.nameAr : c.nameEn}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+
+              <FormField label={t('companies.governorate')}>
+                <Select
+                  value={defaultRegionId}
+                  onChange={(e) => setDefaultRegionId(e.target.value)}
+                >
+                  <option value="">{t('common.none')}</option>
+                  {governorates.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {locale === 'ar' ? g.nameAr : g.nameEn}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="secondary" size="sm" onClick={() => setStep(2)}>
+                {t('common.back')}
+              </Button>
+              <Button size="sm" loading={busy} onClick={() => void handleRunDuplicateCheck()}>
+                {t('imports.runDuplicateCheck')}
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* Step 4: Duplicate Resolution Preview */}
+      {step === 4 && (
+        <Card className="p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-4 text-xs font-mono-tech tabular-nums">
+              <span className="text-[var(--accent)]">
+                {t('imports.newRecords')}: {counts.newCount}
+              </span>
+              <span className="text-[var(--warning)]">
+                {t('imports.duplicatesFound')}: {counts.dupCount}
+              </span>
+              <span className="text-[var(--error)]">
+                {t('imports.invalidRows')}: {counts.invalidCount}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" size="sm" onClick={() => setStep(3)}>
+                {t('common.back')}
+              </Button>
+              <Button size="sm" loading={busy} onClick={() => void handleExecuteImport()}>
+                {t('imports.executeImport')}
+              </Button>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto max-h-[55vh] rounded-lg border border-[var(--border)]">
+            <table className="w-full text-start border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-[var(--border)] bg-[var(--canvas)] text-[var(--muted-foreground)]">
+                  <th className="py-2 px-3 text-start">#</th>
+                  <th className="py-2 px-3 text-start">{locale === 'ar' ? 'الشركة' : 'Company'}</th>
+                  <th className="py-2 px-3 text-start">{t('companies.phone')}</th>
+                  <th className="py-2 px-3 text-start">{locale === 'ar' ? 'الحالة' : 'Status'}</th>
+                  <th className="py-2 px-3 text-start">{t('imports.duplicateAction')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {analyzed.slice(0, 200).map((row) => (
+                  <tr key={row.rowIndex}>
+                    <td className="py-2 px-3 font-mono-tech tabular-nums">{row.rowIndex}</td>
+                    <td className="py-2 px-3">
+                      <div className="font-medium">{row.companyName || '—'}</div>
+                      <div className="text-[11px] text-[var(--muted-foreground)]">
+                        {[
+                          row.regionLabel,
+                          row.propertyType,
+                          t(`companies.websiteStatuses.${row.websiteStatus}`),
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </div>
+                      {row.matchedCompanyName && (
+                        <div className="text-[11px] text-[var(--warning)]">
+                          ↔ {row.matchedCompanyName}
+                        </div>
+                      )}
+                      {row.warnings.map((w, idx) => (
+                        <div key={idx} className="text-[11px] text-[var(--warning)] flex items-center gap-1">
+                          <AlertCircle className="w-3 h-3 shrink-0" />
+                          <span>{w}</span>
+                        </div>
+                      ))}
+                      {row.errors.map((err, idx) => (
+                        <div key={idx} className="text-[11px] text-[var(--error)]">
+                          {err}
+                        </div>
+                      ))}
+                    </td>
+                    <td className="py-2 px-3 font-mono-tech tabular-nums" dir="ltr">
+                      <div>{row.phoneE164 || row.phoneRaw || '—'}</div>
+                      {row.mobileE164 && row.mobileE164 !== row.phoneE164 && (
+                        <div className="text-[11px] text-[var(--accent)]">
+                          WA: {row.mobileE164}
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-2 px-3">
+                      <StatusText
+                        tone={
+                          row.category === 'new'
+                            ? 'success'
+                            : row.category === 'duplicate'
+                              ? 'warning'
+                              : 'error'
+                        }
+                      >
+                        {row.category}
+                      </StatusText>
+                    </td>
+                    <td className="py-2 px-3">
+                      {row.category === 'duplicate' ? (
+                        <Select
+                          className="h-8 w-44 text-xs"
+                          value={row.resolution}
+                          onChange={(e) => {
+                            const val = e.target.value as DuplicateResolution;
+                            setAnalyzed((prev) =>
+                              prev.map((item) =>
+                                item.rowIndex === row.rowIndex
+                                  ? { ...item, resolution: val }
+                                  : item,
+                              ),
+                            );
+                          }}
+                        >
+                          <option value="skip">{t('imports.actions.skip')}</option>
+                          {row.matchedCompanyId && (
+                            <option value="update">{t('imports.actions.update')}</option>
+                          )}
+                          <option value="insert_new">{t('imports.actions.insert_new')}</option>
+                        </Select>
+                      ) : (
+                        <span className="text-[var(--muted-foreground)]">{row.resolution}</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
+      {/* Step 5: Execution & Completion Report */}
+      {step === 5 && (
+        <Card className="p-5 space-y-4">
+          {busy ? (
+            <div className="space-y-2">
+              <div className="text-sm font-medium">{t('imports.importing')}</div>
+              <div className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                {progress.done} / {progress.total}
+              </div>
+            </div>
+          ) : lastBatch ? (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-base font-semibold text-[var(--accent)]">
+                  {lastBatch.fileName} · {t(`imports.statuses.${lastBatch.status}`)}
+                </h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button variant="secondary" size="sm" onClick={handleDownloadErrorReport}>
+                    <Download className="w-4 h-4" />
+                    <span>{t('imports.downloadErrors')}</span>
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setStep(1);
+                      setParsed(null);
+                      setAnalyzed([]);
+                      setLastBatch(null);
+                    }}
+                  >
+                    {locale === 'ar' ? 'استيراد جديد' : 'New Import'}
+                  </Button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div className="rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-3">
+                  <div className="text-[var(--muted-foreground)]">{t('imports.newRecords')}</div>
+                  <div className="mt-1 text-lg font-mono-tech tabular-nums text-[var(--accent)]">
+                    {lastBatch.createdCount}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-3">
+                  <div className="text-[var(--muted-foreground)]">{t('imports.actions.update')}</div>
+                  <div className="mt-1 text-lg font-mono-tech tabular-nums">
+                    {lastBatch.updatedCount}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-3">
+                  <div className="text-[var(--muted-foreground)]">{t('imports.actions.skip')}</div>
+                  <div className="mt-1 text-lg font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                    {lastBatch.skippedCount}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-3">
+                  <div className="text-[var(--muted-foreground)]">{t('imports.invalidRows')}</div>
+                  <div className="mt-1 text-lg font-mono-tech tabular-nums text-[var(--error)]">
+                    {lastBatch.errorCount}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </Card>
+      )}
+
+      {/* Import Batch History & Safe Undo */}
+      <Card className="p-5 space-y-3">
+        <h2 className="text-sm font-semibold text-[var(--foreground)]">
+          {t('imports.historyTitle')}
+        </h2>
+        {loadingHistory ? (
+          <LoadingState rows={3} />
+        ) : history.length === 0 ? (
+          <p className="text-xs text-[var(--muted-foreground)]">{t('common.noData')}</p>
+        ) : (
+          <div className="divide-y divide-[var(--border)]">
+            {history.map((batch) => (
+              <div
+                key={batch.id}
+                className="py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+              >
+                <div className="space-y-0.5">
+                  <div className="font-medium text-[var(--foreground)]">
+                    {batch.fileName} · {batch.sourceType}
+                  </div>
+                  <div className="font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                    +{batch.createdCount} / ~{batch.updatedCount} / skip {batch.skippedCount} / err{' '}
+                    {batch.errorCount} · {formatDateTime(batch.createdAt, locale, timezone)}
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <StatusText
+                    tone={
+                      batch.status === 'completed'
+                        ? 'success'
+                        : batch.status === 'undone'
+                          ? 'warning'
+                          : 'neutral'
+                    }
+                  >
+                    {t(`imports.statuses.${batch.status}`)}
+                  </StatusText>
+                  {batch.status === 'completed' && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setUndoTarget(batch)}
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>{t('imports.undoLatest')}</span>
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <Dialog
+        open={saveTplOpen}
+        onClose={() => setSaveTplOpen(false)}
+        title={t('imports.saveTemplate')}
+        maxWidthClass="max-w-sm"
+      >
+        <div className="space-y-4">
+          <FormField label={t('imports.templateName')} required>
+            <Input value={tplName} onChange={(e) => setTplName(e.target.value)} autoFocus />
+          </FormField>
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" size="sm" onClick={() => setSaveTplOpen(false)}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              size="sm"
+              onClick={async () => {
+                if (!user || !tplName.trim()) return;
+                await saveMappingTemplate(user.uid, tplName.trim(), mapping);
+                setTemplates(await listMappingTemplates(user.uid));
+                setTplName('');
+                setSaveTplOpen(false);
+                showToast(locale === 'ar' ? 'تم حفظ القالب' : 'Template saved');
+              }}
+            >
+              {t('common.save')}
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+
+      <ConfirmationDialog
+        open={Boolean(undoTarget)}
+        onClose={() => setUndoTarget(null)}
+        onConfirm={() => void handleUndoConfirm()}
+        title={t('imports.undoLatest')}
+        description={t('imports.confirmUndo')}
+        confirmLabel={t('common.confirm')}
+        cancelLabel={t('common.cancel')}
+        loading={busy}
+      />
+    </div>
+  );
+}

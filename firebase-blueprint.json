@@ -1,0 +1,431 @@
+{
+  "entities": {
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Private CRM workspace configuration and owner profile",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerEmail": { "type": "string", "format": "email", "maxLength": 254 },
+        "ownerName": { "type": "string", "maxLength": 120 },
+        "locale": { "type": "string", "enum": ["ar", "en"], "maxLength": 5 },
+        "timezone": { "type": "string", "maxLength": 64 },
+        "pageSize": { "type": "integer" },
+        "seededVersion": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "ownerEmail", "ownerName", "locale", "timezone", "pageSize", "seededVersion", "createdAt", "updatedAt"]
+    },
+    "Sector": {
+      "title": "Sector",
+      "description": "Business sector classification (e.g., Hotels, Real Estate)",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "maxLength": 40, "pattern": "^[a-z0-9_\\-]+$" },
+        "nameAr": { "type": "string", "maxLength": 100 },
+        "nameEn": { "type": "string", "maxLength": 100 },
+        "sortOrder": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "code", "nameAr", "nameEn", "sortOrder", "isActive", "createdAt", "updatedAt"]
+    },
+    "Country": {
+      "title": "Country",
+      "description": "Supported country metadata with calling code and currency",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "maxLength": 8, "pattern": "^[A-Z]{2,4}$" },
+        "nameAr": { "type": "string", "maxLength": 100 },
+        "nameEn": { "type": "string", "maxLength": 100 },
+        "currency": { "type": "string", "maxLength": 10 },
+        "callingCode": { "type": "string", "maxLength": 10 },
+        "timezone": { "type": "string", "maxLength": 64 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "code", "nameAr", "nameEn", "currency", "callingCode", "timezone", "isActive", "createdAt", "updatedAt"]
+    },
+    "Region": {
+      "title": "Region",
+      "description": "Hierarchical geographic region (governorate, city, area)",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "countryId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "parentId": { "type": "string", "maxLength": 128 },
+        "level": { "type": "string", "enum": ["governorate", "city", "area"], "maxLength": 20 },
+        "nameAr": { "type": "string", "maxLength": 120 },
+        "nameEn": { "type": "string", "maxLength": 120 },
+        "normalizedName": { "type": "string", "maxLength": 140 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "countryId", "level", "nameAr", "nameEn", "normalizedName", "isActive", "createdAt", "updatedAt"]
+    },
+    "PipelineStage": {
+      "title": "PipelineStage",
+      "description": "Configurable sales pipeline stage per sector",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sectorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "maxLength": 40, "pattern": "^[a-z0-9_\\-]+$" },
+        "nameAr": { "type": "string", "maxLength": 100 },
+        "nameEn": { "type": "string", "maxLength": 100 },
+        "position": { "type": "integer" },
+        "outcomeType": { "type": "string", "enum": ["open", "won", "lost", "deferred"], "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "sectorId", "code", "nameAr", "nameEn", "position", "outcomeType", "createdAt", "updatedAt"]
+    },
+    "Source": {
+      "title": "Source",
+      "description": "Lead acquisition source",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "maxLength": 40, "pattern": "^[a-z0-9_\\-]+$" },
+        "nameAr": { "type": "string", "maxLength": 100 },
+        "nameEn": { "type": "string", "maxLength": 100 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "code", "nameAr", "nameEn", "isActive", "createdAt", "updatedAt"]
+    },
+    "Tag": {
+      "title": "Tag",
+      "description": "Categorization tag for companies",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nameAr": { "type": "string", "maxLength": 80 },
+        "nameEn": { "type": "string", "maxLength": 80 },
+        "normalizedName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "nameAr", "nameEn", "normalizedName", "createdAt", "updatedAt"]
+    },
+    "Company": {
+      "title": "Company",
+      "description": "Prospective customer or partner company record",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nameAr": { "type": "string", "maxLength": 200 },
+        "nameEn": { "type": "string", "maxLength": 200 },
+        "normalizedName": { "type": "string", "maxLength": 220 },
+        "sectorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "countryId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "governorateId": { "type": "string", "maxLength": 128 },
+        "cityId": { "type": "string", "maxLength": 128 },
+        "areaId": { "type": "string", "maxLength": 128 },
+        "regionLabel": { "type": "string", "maxLength": 180 },
+        "propertyType": { "type": "string", "maxLength": 100 },
+        "roomCount": { "type": "integer" },
+        "address": { "type": "string", "maxLength": 400 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "phoneE164": { "type": "string", "maxLength": 24 },
+        "email": { "type": "string", "maxLength": 254 },
+        "website": { "type": "string", "maxLength": 400 },
+        "demoUrl": { "type": "string", "maxLength": 500 },
+        "websiteStatus": { "type": "string", "enum": ["none", "outdated", "active", "ota_only", "unknown"], "maxLength": 20 },
+        "sourceId": { "type": "string", "maxLength": 128 },
+        "tagIds": { "type": "array" },
+        "currentStageCode": { "type": "string", "maxLength": 40 },
+        "lastContactAt": { "type": "string", "format": "date-time" },
+        "nextAction": { "type": "string", "maxLength": 300 },
+        "nextActionDueAt": { "type": "string", "format": "date-time" },
+        "notes": { "type": "string", "maxLength": 4000 },
+        "searchTokens": { "type": "array" },
+        "searchText": { "type": "string", "maxLength": 1200 },
+        "importBatchId": { "type": "string", "maxLength": 128 },
+        "isDeleted": { "type": "boolean" },
+        "deletedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "normalizedName", "sectorId", "countryId", "websiteStatus", "tagIds", "searchTokens", "searchText", "isDeleted", "createdAt", "updatedAt"]
+    },
+    "Contact": {
+      "title": "Contact",
+      "description": "Decision maker or point of contact belonging to a company",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "maxLength": 160 },
+        "jobTitle": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "phoneE164": { "type": "string", "maxLength": 24 },
+        "email": { "type": "string", "maxLength": 254 },
+        "hasWhatsapp": { "type": "boolean" },
+        "preferredLanguage": { "type": "string", "enum": ["ar", "en"], "maxLength": 5 },
+        "isPrimary": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "isDeleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "companyId", "fullName", "hasWhatsapp", "preferredLanguage", "isPrimary", "isDeleted", "createdAt", "updatedAt"]
+    },
+    "Opportunity": {
+      "title": "Opportunity",
+      "description": "Sales opportunity linked to a company and sector",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyName": { "type": "string", "maxLength": 200 },
+        "sectorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 200 },
+        "stageCode": { "type": "string", "maxLength": 40 },
+        "stageId": { "type": "string", "maxLength": 128 },
+        "estimatedValue": { "type": "number" },
+        "currency": { "type": "string", "maxLength": 10 },
+        "probability": { "type": "integer" },
+        "lostReason": { "type": "string", "maxLength": 500 },
+        "deferredUntil": { "type": "string", "format": "date-time" },
+        "nextAction": { "type": "string", "maxLength": 300 },
+        "nextActionDueAt": { "type": "string", "format": "date-time" },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["open", "won", "lost", "deferred"], "maxLength": 20 },
+        "importBatchId": { "type": "string", "maxLength": 128 },
+        "isDeleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "companyId", "companyName", "sectorId", "title", "stageCode", "status", "isDeleted", "createdAt", "updatedAt"]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "Interaction, follow-up task, or stage change event",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyName": { "type": "string", "maxLength": 200 },
+        "contactId": { "type": "string", "maxLength": 128 },
+        "opportunityId": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "enum": ["call", "whatsapp", "email", "meeting", "visit", "note", "task", "stage_change"], "maxLength": 24 },
+        "summary": { "type": "string", "maxLength": 1000 },
+        "outcome": { "type": "string", "maxLength": 1000 },
+        "nextStep": { "type": "string", "maxLength": 500 },
+        "occurredAt": { "type": "string", "format": "date-time" },
+        "dueAt": { "type": "string", "format": "date-time" },
+        "completedAt": { "type": "string", "format": "date-time" },
+        "isCompleted": { "type": "boolean" },
+        "importBatchId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "companyId", "companyName", "type", "summary", "occurredAt", "isCompleted", "createdAt", "updatedAt"]
+    },
+    "Attachment": {
+      "title": "Attachment",
+      "description": "Attachment metadata linked to a company or opportunity",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "opportunityId": { "type": "string", "maxLength": 128 },
+        "fileName": { "type": "string", "maxLength": 255 },
+        "mimeType": { "type": "string", "maxLength": 120 },
+        "sizeBytes": { "type": "integer" },
+        "externalUrl": { "type": "string", "maxLength": 500 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "companyId", "fileName", "mimeType", "sizeBytes", "createdAt"]
+    },
+    "ImportBatch": {
+      "title": "ImportBatch",
+      "description": "Spreadsheet or Google Sheets import batch header",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sourceType": { "type": "string", "enum": ["xlsx", "csv", "google_sheets"], "maxLength": 24 },
+        "fileName": { "type": "string", "maxLength": 260 },
+        "fileHash": { "type": "string", "maxLength": 128 },
+        "sheetName": { "type": "string", "maxLength": 120 },
+        "defaultSectorId": { "type": "string", "maxLength": 128 },
+        "defaultCountryId": { "type": "string", "maxLength": 128 },
+        "defaultRegionId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["pending", "processing", "completed", "failed", "undone"], "maxLength": 20 },
+        "totalRows": { "type": "integer" },
+        "createdCount": { "type": "integer" },
+        "updatedCount": { "type": "integer" },
+        "skippedCount": { "type": "integer" },
+        "errorCount": { "type": "integer" },
+        "undoneAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "sourceType", "fileName", "fileHash", "status", "totalRows", "createdCount", "updatedCount", "skippedCount", "errorCount", "createdAt", "updatedAt"]
+    },
+    "ImportRow": {
+      "title": "ImportRow",
+      "description": "Per-row result and snapshot for safe import undo",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "batchId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "rowIndex": { "type": "integer" },
+        "status": { "type": "string", "enum": ["created", "updated", "skipped", "error", "undone"], "maxLength": 20 },
+        "companyId": { "type": "string", "maxLength": 128 },
+        "companyName": { "type": "string", "maxLength": 200 },
+        "actionTaken": { "type": "string", "maxLength": 30 },
+        "previousSnapshot": { "type": "object" },
+        "errorMessage": { "type": "string", "maxLength": 500 },
+        "warningMessage": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "batchId", "rowIndex", "status", "actionTaken", "createdAt"]
+    },
+    "MappingTemplate": {
+      "title": "MappingTemplate",
+      "description": "Reusable column mapping template for imports",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "mapping": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "mapping", "createdAt", "updatedAt"]
+    },
+    "SavedView": {
+      "title": "SavedView",
+      "description": "Saved filter preset for CRM views",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "entity": { "type": "string", "enum": ["companies", "opportunities", "activities"], "maxLength": 30 },
+        "filters": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "entity", "filters", "createdAt", "updatedAt"]
+    },
+    "ApiToken": {
+      "title": "ApiToken",
+      "description": "SHA-256 hashed personal API access token metadata",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "maxLength": 120 },
+        "tokenPrefix": { "type": "string", "maxLength": 20 },
+        "tokenHash": { "type": "string", "maxLength": 128 },
+        "scopes": { "type": "array" },
+        "lastUsedAt": { "type": "string", "format": "date-time" },
+        "revokedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "label", "tokenPrefix", "tokenHash", "scopes", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable audit trail record for every write operation",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorType": { "type": "string", "enum": ["user", "api", "assistant", "system"], "maxLength": 20 },
+        "actorLabel": { "type": "string", "maxLength": 160 },
+        "action": { "type": "string", "maxLength": 40 },
+        "entity": { "type": "string", "maxLength": 60 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "previousValues": { "type": "object" },
+        "newValues": { "type": "object" },
+        "changedFields": { "type": "array" },
+        "userAgent": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "actorType", "actorLabel", "action", "entity", "entityId", "changedFields", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/workspaces/{ownerId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Private workspace document keyed by owner UID"
+    },
+    "/workspaces/{ownerId}/sectors/{sectorId}": {
+      "schema": { "$ref": "#/entities/Sector" },
+      "description": "Business sectors configured in workspace"
+    },
+    "/workspaces/{ownerId}/countries/{countryId}": {
+      "schema": { "$ref": "#/entities/Country" },
+      "description": "Countries configured in workspace"
+    },
+    "/workspaces/{ownerId}/regions/{regionId}": {
+      "schema": { "$ref": "#/entities/Region" },
+      "description": "Regions, governorates, cities, and areas"
+    },
+    "/workspaces/{ownerId}/pipelineStages/{stageId}": {
+      "schema": { "$ref": "#/entities/PipelineStage" },
+      "description": "Sector-specific sales pipeline stages"
+    },
+    "/workspaces/{ownerId}/sources/{sourceId}": {
+      "schema": { "$ref": "#/entities/Source" },
+      "description": "Lead acquisition sources"
+    },
+    "/workspaces/{ownerId}/tags/{tagId}": {
+      "schema": { "$ref": "#/entities/Tag" },
+      "description": "Company tags"
+    },
+    "/workspaces/{ownerId}/companies/{companyId}": {
+      "schema": { "$ref": "#/entities/Company" },
+      "description": "Company master records"
+    },
+    "/workspaces/{ownerId}/contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/Contact" },
+      "description": "Company contacts"
+    },
+    "/workspaces/{ownerId}/opportunities/{opportunityId}": {
+      "schema": { "$ref": "#/entities/Opportunity" },
+      "description": "Sales opportunities"
+    },
+    "/workspaces/{ownerId}/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/Activity" },
+      "description": "Activities and scheduled follow-ups"
+    },
+    "/workspaces/{ownerId}/attachments/{attachmentId}": {
+      "schema": { "$ref": "#/entities/Attachment" },
+      "description": "Attachment metadata records"
+    },
+    "/workspaces/{ownerId}/importBatches/{batchId}": {
+      "schema": { "$ref": "#/entities/ImportBatch" },
+      "description": "Spreadsheet import batches"
+    },
+    "/workspaces/{ownerId}/importRows/{rowId}": {
+      "schema": { "$ref": "#/entities/ImportRow" },
+      "description": "Per-row import execution and undo snapshots"
+    },
+    "/workspaces/{ownerId}/mappingTemplates/{templateId}": {
+      "schema": { "$ref": "#/entities/MappingTemplate" },
+      "description": "Saved import column mapping templates"
+    },
+    "/workspaces/{ownerId}/savedViews/{viewId}": {
+      "schema": { "$ref": "#/entities/SavedView" },
+      "description": "Saved filter views"
+    },
+    "/workspaces/{ownerId}/apiTokens/{tokenId}": {
+      "schema": { "$ref": "#/entities/ApiToken" },
+      "description": "Hashed API tokens"
+    },
+    "/workspaces/{ownerId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable audit trail"
+    }
+  }
+}

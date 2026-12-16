@@ -1,0 +1,391 @@
+import { useEffect, useState } from 'react';
+import { Building2, Plus, Upload } from 'lucide-react';
+import { useAuth } from '../../firebase/AuthProvider';
+import { useI18n } from '../../i18n/I18nContext';
+import { formatDateTime, formatNumber } from '../../lib/formatting';
+import { DashboardMetrics, fetchDashboardMetrics } from '../../services/crmService';
+import type { CompanyFilterParams, ReferenceDataBundle } from '../../types/crm';
+import type { NavRoute } from '../../components/layout/AppShell';
+import { RevenueBreakdownChart } from '../../components/charts/RevenueBreakdownChart';
+import { RevenueForecastWidget } from '../../components/charts/RevenueForecastWidget';
+import { Button, Card, EmptyState, ErrorState, LoadingState, StatusText } from '../../components/ui/Primitives';
+
+interface DashboardViewProps {
+  refs: ReferenceDataBundle;
+  timezone: string;
+  onNavigate: (route: NavRoute) => void;
+  onNavigateCompaniesWithFilter: (filters: CompanyFilterParams) => void;
+  onSelectCompany: (companyId: string) => void;
+  onOpenQuickAdd: () => void;
+  refreshTick: number;
+}
+
+export function DashboardView({
+  refs,
+  timezone,
+  onNavigate,
+  onNavigateCompaniesWithFilter,
+  onSelectCompany,
+  onOpenQuickAdd,
+  refreshTick,
+}: DashboardViewProps) {
+  const { user } = useAuth();
+  const { t, locale } = useI18n();
+  const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = async () => {
+    if (!user) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await fetchDashboardMetrics(user.uid, refs, locale);
+      setMetrics(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('common.error'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void load();
+  }, [user?.uid, refreshTick, locale]);
+
+  if (loading) return <LoadingState rows={6} />;
+  if (error || !metrics) {
+    return (
+      <ErrorState
+        message={error || t('common.error')}
+        onRetry={() => void load()}
+        retryLabel={t('common.retry')}
+      />
+    );
+  }
+
+  const stageNameMap = new Map(
+    refs.pipelineStages.map((s) => [s.code, locale === 'ar' ? s.nameAr : s.nameEn]),
+  );
+
+  const kpis: Array<{
+    label: string;
+    value: number;
+    tone?: 'accent' | 'warning' | 'error' | 'neutral';
+    onClick: () => void;
+  }> = [
+    {
+      label: t('dashboard.totalCompanies'),
+      value: metrics.totalCompanies,
+      tone: 'accent',
+      onClick: () => onNavigateCompaniesWithFilter({}),
+    },
+    {
+      label: t('dashboard.openOpportunities'),
+      value: metrics.openOpportunitiesCount,
+      tone: 'neutral',
+      onClick: () => onNavigate('opportunities'),
+    },
+    {
+      label: t('dashboard.addedThisWeek'),
+      value: metrics.addedThisWeekCount,
+      tone: 'neutral',
+      onClick: () => onNavigateCompaniesWithFilter({}),
+    },
+    {
+      label: t('dashboard.dueToday'),
+      value: metrics.dueTodayCount,
+      tone: metrics.dueTodayCount > 0 ? 'warning' : 'neutral',
+      onClick: () => onNavigate('follow-ups'),
+    },
+    {
+      label: t('dashboard.overdueFollowUps'),
+      value: metrics.overdueCount,
+      tone: metrics.overdueCount > 0 ? 'error' : 'neutral',
+      onClick: () => onNavigate('follow-ups'),
+    },
+    {
+      label: t('dashboard.upcoming7Days'),
+      value: metrics.upcoming7DaysCount,
+      tone: 'neutral',
+      onClick: () => onNavigate('follow-ups'),
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold text-[var(--foreground)]">
+            {t('dashboard.title')}
+          </h1>
+          <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+            {t('dashboard.subtitle')}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={() => onNavigate('imports')}>
+            <Upload className="w-4 h-4" />
+            <span>{t('nav.imports')}</span>
+          </Button>
+          <Button size="sm" onClick={onOpenQuickAdd}>
+            <Plus className="w-4 h-4" />
+            <span>{t('companies.addCompany')}</span>
+          </Button>
+        </div>
+      </div>
+
+      {/* Clickable KPI Strip */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        {kpis.map((kpi) => {
+          const valColor =
+            kpi.tone === 'accent'
+              ? 'text-[var(--accent)]'
+              : kpi.tone === 'error'
+                ? 'text-[var(--error)]'
+                : kpi.tone === 'warning'
+                  ? 'text-[var(--warning)]'
+                  : 'text-[var(--foreground)]';
+          return (
+            <Card key={kpi.label} onClick={kpi.onClick} className="p-4">
+              <div className="text-xs text-[var(--muted-foreground)] truncate">{kpi.label}</div>
+              <div className={`mt-2 text-2xl font-semibold tabular-nums font-mono-tech ${valColor}`}>
+                {formatNumber(kpi.value)}
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+
+      {/* Revenue Breakdown Visualization (Recharts) */}
+      <RevenueBreakdownChart
+        metrics={metrics}
+        refs={refs}
+        onNavigateOpportunities={() => onNavigate('opportunities')}
+      />
+
+      {/* Revenue Forecasting Widget */}
+      <RevenueForecastWidget
+        metrics={metrics}
+        refs={refs}
+        onNavigateOpportunities={() => onNavigate('opportunities')}
+        onSelectCompany={onSelectCompany}
+      />
+
+      {metrics.totalCompanies === 0 ? (
+        <EmptyState
+          icon={Building2}
+          title={t('dashboard.noCompaniesYet')}
+          description={t('dashboard.noCompaniesHint')}
+          action={
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button size="sm" onClick={onOpenQuickAdd}>
+                <Plus className="w-4 h-4" />
+                <span>{t('nav.quickAdd')}</span>
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => onNavigate('imports')}>
+                <Upload className="w-4 h-4" />
+                <span>{t('nav.imports')}</span>
+              </Button>
+            </div>
+          }
+        />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          {/* Opportunities by Stage */}
+          <Card className="p-5 space-y-3">
+            <h2 className="text-sm font-semibold text-[var(--foreground)]">
+              {t('dashboard.opportunitiesByStage')}
+            </h2>
+            {metrics.stageCounts.length === 0 ? (
+              <p className="text-xs text-[var(--muted-foreground)]">{t('common.noData')}</p>
+            ) : (
+              <div className="divide-y divide-[var(--border)]">
+                {metrics.stageCounts.map((item) => (
+                  <button
+                    key={item.stageCode}
+                    type="button"
+                    onClick={() => onNavigateCompaniesWithFilter({ stageCode: item.stageCode })}
+                    className="w-full py-2.5 flex items-center justify-between text-sm hover:text-[var(--accent)] transition-colors duration-150 cursor-pointer"
+                  >
+                    <span>{stageNameMap.get(item.stageCode) || item.stageCode}</span>
+                    <span className="font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                      {formatNumber(item.count)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </Card>
+
+          {/* Website Status Distribution */}
+          <Card className="p-5 space-y-3">
+            <h2 className="text-sm font-semibold text-[var(--foreground)]">
+              {t('dashboard.websiteDistribution')}
+            </h2>
+            {metrics.websiteCounts.length === 0 ? (
+              <p className="text-xs text-[var(--muted-foreground)]">{t('common.noData')}</p>
+            ) : (
+              <div className="divide-y divide-[var(--border)]">
+                {metrics.websiteCounts.map((item) => (
+                  <button
+                    key={item.status}
+                    type="button"
+                    onClick={() => onNavigateCompaniesWithFilter({ websiteStatus: item.status })}
+                    className="w-full py-2.5 flex items-center justify-between text-sm hover:text-[var(--accent)] transition-colors duration-150 cursor-pointer"
+                  >
+                    <span>{t(`companies.websiteStatuses.${item.status}`)}</span>
+                    <span className="font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                      {formatNumber(item.count)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </Card>
+
+          {/* Geographic Distribution */}
+          <Card className="p-5 space-y-3">
+            <h2 className="text-sm font-semibold text-[var(--foreground)]">
+              {t('dashboard.geographicDistribution')}
+            </h2>
+            {metrics.regionCounts.length === 0 ? (
+              <p className="text-xs text-[var(--muted-foreground)]">{t('common.noData')}</p>
+            ) : (
+              <div className="divide-y divide-[var(--border)]">
+                {metrics.regionCounts.map((item) => (
+                  <button
+                    key={item.regionLabel}
+                    type="button"
+                    onClick={() => onNavigateCompaniesWithFilter(item.filter)}
+                    className="w-full py-2.5 flex items-center justify-between text-sm hover:text-[var(--accent)] transition-colors duration-150 cursor-pointer"
+                  >
+                    <span className="truncate">{item.regionLabel}</span>
+                    <span className="font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                      {formatNumber(item.count)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </Card>
+        </div>
+      )}
+
+      {/* Operational Feeds */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* Recent Activities */}
+        <Card className="p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-[var(--foreground)]">
+              {t('dashboard.recentActivities')}
+            </h2>
+            <button
+              type="button"
+              onClick={() => onNavigate('activities')}
+              className="text-xs text-[var(--accent)] hover:underline cursor-pointer"
+            >
+              {t('common.viewDetails')}
+            </button>
+          </div>
+          {metrics.recentActivities.length === 0 ? (
+            <p className="text-xs text-[var(--muted-foreground)]">{t('common.noData')}</p>
+          ) : (
+            <div className="divide-y divide-[var(--border)]">
+              {metrics.recentActivities.slice(0, 5).map((act) => (
+                <div key={act.id} className="py-2.5 space-y-0.5">
+                  <div className="text-xs font-medium text-[var(--foreground)] truncate">
+                    {act.companyName} · {t(`activities.types.${act.type}`)}
+                  </div>
+                  <div className="text-xs text-[var(--muted-foreground)] truncate">
+                    {act.summary}
+                  </div>
+                  <div className="text-[11px] font-mono-tech text-[var(--muted-foreground)]">
+                    {formatDateTime(act.occurredAt, locale, timezone)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+
+        {/* Recent Imports */}
+        <Card className="p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-[var(--foreground)]">
+              {t('dashboard.recentImports')}
+            </h2>
+            <button
+              type="button"
+              onClick={() => onNavigate('imports')}
+              className="text-xs text-[var(--accent)] hover:underline cursor-pointer"
+            >
+              {t('common.viewDetails')}
+            </button>
+          </div>
+          {metrics.recentImports.length === 0 ? (
+            <p className="text-xs text-[var(--muted-foreground)]">{t('common.noData')}</p>
+          ) : (
+            <div className="divide-y divide-[var(--border)]">
+              {metrics.recentImports.map((imp) => (
+                <div key={imp.id} className="py-2.5 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-xs font-medium text-[var(--foreground)] truncate">
+                      {imp.fileName}
+                    </div>
+                    <div className="text-[11px] font-mono-tech text-[var(--muted-foreground)]">
+                      +{imp.createdCount} / ~{imp.updatedCount} · {formatDateTime(imp.createdAt, locale, timezone)}
+                    </div>
+                  </div>
+                  <StatusText
+                    tone={
+                      imp.status === 'completed'
+                        ? 'success'
+                        : imp.status === 'undone'
+                          ? 'warning'
+                          : 'neutral'
+                    }
+                  >
+                    {t(`imports.statuses.${imp.status}`)}
+                  </StatusText>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+
+        {/* Recent Audit Changes */}
+        <Card className="p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-[var(--foreground)]">
+              {t('dashboard.recentChanges')}
+            </h2>
+            <button
+              type="button"
+              onClick={() => onNavigate('reports')}
+              className="text-xs text-[var(--accent)] hover:underline cursor-pointer"
+            >
+              {t('common.viewDetails')}
+            </button>
+          </div>
+          {metrics.recentAuditLogs.length === 0 ? (
+            <p className="text-xs text-[var(--muted-foreground)]">{t('common.noData')}</p>
+          ) : (
+            <div className="divide-y divide-[var(--border)]">
+              {metrics.recentAuditLogs.slice(0, 5).map((log) => (
+                <div key={log.id} className="py-2.5 space-y-0.5">
+                  <div className="text-xs font-medium text-[var(--foreground)]">
+                    {log.action} · {log.entity}
+                  </div>
+                  <div className="text-[11px] font-mono-tech text-[var(--muted-foreground)] truncate">
+                    {log.actorLabel} · {formatDateTime(log.createdAt, locale, timezone)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}

@@ -1,1 +1,108 @@
 @import "tailwindcss";
+
+:root {
+  --canvas: #0e0c08;
+  --surface: #15120e;
+  --surface-secondary: #211e19;
+  --surface-muted: #1c1914;
+  --border: #2a2620;
+  --foreground: #f6f3ee;
+  --muted-foreground: #9b948a;
+  --accent: #4ec983;
+  --accent-foreground: #060a07;
+
+  /* Harmonized semantic tokens */
+  --success: #4ec983;
+  --success-muted: rgba(78, 201, 131, 0.14);
+  --warning: #d99b38;
+  --warning-muted: rgba(217, 155, 56, 0.14);
+  --error: #df5b57;
+  --error-muted: rgba(223, 91, 87, 0.14);
+  --info: #5ca2d6;
+  --info-muted: rgba(92, 162, 214, 0.14);
+
+  /* Modern rounded shadcn radius & shadow tokens */
+  --radius: 0.625rem;
+  --radius-card: 0.75rem;
+  --radius-input: 0.5rem;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  --shadow-popover: 0 16px 40px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.04);
+
+  /* Reusable shadcn-compatible semantic token aliases */
+  --background: var(--canvas);
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: #191611;
+  --popover-foreground: var(--foreground);
+  --primary: var(--accent);
+  --primary-foreground: var(--accent-foreground);
+  --secondary: var(--surface-secondary);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--surface-muted);
+  --destructive: var(--error);
+  --destructive-foreground: var(--foreground);
+  --input: var(--border);
+  --ring: var(--accent);
+}
+
+@layer base {
+  html {
+    background-color: var(--canvas);
+    color: var(--foreground);
+    font-family: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html[lang="en"] {
+    font-family: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    background-color: var(--canvas);
+    color: var(--foreground);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .font-mono-tech {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Custom minimal scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-foreground);
+}

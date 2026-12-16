@@ -1,0 +1,1263 @@
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import Papa from 'papaparse';
+import * as XLSX from 'xlsx';
+import { db } from '../firebase/config';
+import { handleFirestoreError, OperationType } from '../firebase/errors';
+import { inferLocationHierarchy } from '../lib/location';
+import { buildSearchText, buildSearchTokens, normalizeArabicText } from '../lib/normalization';
+import { extractPhoneCandidates } from '../lib/phone';
+import type {
+  Company,
+  ImportBatch,
+  ImportRow,
+  ImportSourceType,
+  MappingTemplate,
+  ReferenceDataBundle,
+  WebsiteStatus,
+} from '../types/crm';
+import { enqueueAuditLog } from './auditService';
+import { makeId, sha256Hex, toDate } from './firestoreHelpers';
+
+export type CrmImportField =
+  | 'ignore'
+  | 'nameAr'
+  | 'nameEn'
+  | 'phone'
+  | 'mobileWhatsapp'
+  | 'email'
+  | 'website'
+  | 'demoUrl'
+  | 'websiteStatus'
+  | 'address'
+  | 'regionLabel'
+  | 'propertyType'
+  | 'roomCount'
+  | 'otaPlatforms'
+  | 'googleRating'
+  | 'reviewCount'
+  | 'sourceLabel'
+  | 'notes'
+  | 'contactName'
+  | 'contactTitle';
+
+export interface ParsedSpreadsheetData {
+  sourceType: ImportSourceType;
+  fileName: string;
+  fileHash: string;
+  sheetNames: string[];
+  activeSheet: string;
+  headers: string[];
+  rows: Array<Record<string, string>>;
+  workbook?: XLSX.WorkBook;
+}
+
+export type DuplicateResolution = 'update' | 'skip' | 'insert_new';
+
+export interface AnalyzedImportRow {
+  rowIndex: number;
+  raw: Record<string, string>;
+  companyName: string;
+  nameAr: string | null;
+  nameEn: string | null;
+  phoneRaw: string | null;
+  phoneE164: string | null;
+  mobileRaw: string | null;
+  mobileE164: string | null;
+  hasWhatsapp: boolean;
+  whatsappUrl: string | null;
+  email: string | null;
+  website: string | null;
+  demoUrl: string | null;
+  websiteStatus: WebsiteStatus;
+  address: string | null;
+  regionLabel: string | null;
+  inferredGovernorateId: string | null;
+  inferredCityId: string | null;
+  propertyType: string | null;
+  roomCount: number | null;
+  sourceId: string | null;
+  tagIds: string[];
+  notes: string | null;
+  contactName: string | null;
+  contactTitle: string | null;
+  category: 'new' | 'duplicate' | 'invalid';
+  matchedCompanyId: string | null;
+  matchedCompanyName: string | null;
+  resolution: DuplicateResolution;
+  warnings: string[];
+  errors: string[];
+}
+
+const HEADER_SYNONYMS: Record<CrmImportField, string[]> = {
+  ignore: [],
+  nameAr: ['name_ar', 'arabic_name', 'company_name', 'company', 'name', 'hotel', 'اسم الشركة', 'الاسم', 'اسم الفندق', 'المنشأة', 'الشركة'],
+  nameEn: ['name_en', 'english_name', 'company_en', 'الاسم بالانجليزية', 'الاسم بالإنجليزية'],
+  mobileWhatsapp: ['موبايل / واتساب', 'موبايل/واتساب', 'mobile / whatsapp', 'whatsapp', 'mobile_whatsapp', 'واتساب', 'الموبايل', 'موبايل', 'جوال'],
+  phone: ['التليفون', 'الهاتف', 'رقم الهاتف', 'phone', 'tel', 'telephone'],
+  email: ['إيميل', 'ايميل', 'email', 'e-mail', 'mail', 'البريد', 'البريد الإلكتروني'],
+  websiteStatus: ['حالة الموقع', 'website_status', 'web_status'],
+  demoUrl: ['رابط الديمو', 'لينك الديمو', 'ديمو', 'demo_url', 'demo url', 'demo link', 'demo'],
+  website: ['الموقع الإلكتروني', 'رابط الموقع', 'website', 'url', 'web', 'site', 'الموقع'],
+  address: ['العنوان', 'الموقع الجغرافي', 'address', 'location', 'street'],
+  regionLabel: ['المنطقة', 'المحافظة', 'المدينة', 'الحي', 'region', 'city', 'governorate', 'area'],
+  propertyType: ['النوع', 'نوع المنشأة', 'التصنيف', 'property_type', 'type', 'category'],
+  roomCount: ['عدد الغرف', 'الغرف', 'rooms', 'room_count', 'keys'],
+  otaPlatforms: ['ota / منصات الحجز', 'منصات الحجز', 'ota', 'booking platforms'],
+  googleRating: ['التقييم (google)', 'تقييم جوجل', 'التقييم', 'google rating', 'rating'],
+  reviewCount: ['عدد المراجعات', 'المراجعات', 'review count', 'reviews'],
+  sourceLabel: ['المصدر', 'source', 'lead source'],
+  notes: ['ملاحظات / الزاوية', 'ملاحظات', 'وصف', 'notes', 'note', 'comment', 'comments'],
+  contactName: ['contact', 'contact_name', 'manager', 'owner', 'اسم المسؤول', 'جهة الاتصال', 'المدير'],
+  contactTitle: ['title', 'job_title', 'role', 'المسمى الوظيفي', 'الوظيفة'],
+};
+
+const MAPPING_PRIORITY: CrmImportField[] = [
+  'nameAr',
+  'nameEn',
+  'websiteStatus',
+  'mobileWhatsapp',
+  'phone',
+  'email',
+  'demoUrl',
+  'website',
+  'otaPlatforms',
+  'googleRating',
+  'reviewCount',
+  'sourceLabel',
+  'propertyType',
+  'roomCount',
+  'regionLabel',
+  'address',
+  'notes',
+  'contactName',
+  'contactTitle',
+];
+
+export function suggestColumnMapping(headers: string[]): Record<string, CrmImportField> {
+  const mapping: Record<string, CrmImportField> = {};
+  const usedFields = new Set<CrmImportField>();
+
+  // Pass 1: exact normalized matches first to avoid substring collisions (e.g. حالة الموقع vs الموقع)
+  for (const header of headers) {
+    const norm = normalizeArabicText(header);
+    let matched: CrmImportField = 'ignore';
+    for (const field of MAPPING_PRIORITY) {
+      if (usedFields.has(field)) continue;
+      if (HEADER_SYNONYMS[field].some((syn) => norm === normalizeArabicText(syn))) {
+        matched = field;
+        usedFields.add(field);
+        break;
+      }
+    }
+    mapping[header] = matched;
+  }
+
+  // Pass 2: substring matches for unmapped headers
+  for (const header of headers) {
+    if (mapping[header] !== 'ignore') continue;
+    const norm = normalizeArabicText(header);
+    for (const field of MAPPING_PRIORITY) {
+      if (usedFields.has(field)) continue;
+      if (HEADER_SYNONYMS[field].some((syn) => norm.includes(normalizeArabicText(syn)))) {
+        mapping[header] = field;
+        usedFields.add(field);
+        break;
+      }
+    }
+  }
+
+  return mapping;
+}
+
+export async function parseSpreadsheetFile(file: File): Promise<ParsedSpreadsheetData> {
+  const ext = file.name.split('.').pop()?.toLowerCase();
+  const buffer = await file.arrayBuffer();
+  const hashArr = await crypto.subtle.digest('SHA-256', buffer);
+  const fileHash = Array.from(new Uint8Array(hashArr))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+
+  if (ext === 'csv') {
+    const text = new TextDecoder('utf-8').decode(buffer);
+    const parsed = Papa.parse<Record<string, string>>(text, {
+      header: true,
+      skipEmptyLines: true,
+    });
+    const headers = parsed.meta.fields ?? [];
+    const rows = parsed.data.map((r) => cleanRowObject(r));
+    return {
+      sourceType: 'csv',
+      fileName: file.name,
+      fileHash,
+      sheetNames: ['Sheet1'],
+      activeSheet: 'Sheet1',
+      headers,
+      rows,
+    };
+  }
+
+  const workbook = XLSX.read(buffer, { type: 'array' });
+  const sheetNames = workbook.SheetNames;
+  const firstSheet = sheetNames[0] || 'Sheet1';
+  const { headers, rows } = extractSheetData(workbook, firstSheet);
+
+  return {
+    sourceType: 'xlsx',
+    fileName: file.name,
+    fileHash,
+    sheetNames,
+    activeSheet: firstSheet,
+    headers,
+    rows,
+    workbook,
+  };
+}
+
+export function switchWorkbookSheet(
+  data: ParsedSpreadsheetData,
+  sheetName: string,
+): ParsedSpreadsheetData {
+  if (!data.workbook || !data.sheetNames.includes(sheetName)) return data;
+  const { headers, rows } = extractSheetData(data.workbook, sheetName);
+  return {
+    ...data,
+    activeSheet: sheetName,
+    headers,
+    rows,
+  };
+}
+
+function extractSheetData(
+  workbook: XLSX.WorkBook,
+  sheetName: string,
+): { headers: string[]; rows: Array<Record<string, string>> } {
+  const sheet = workbook.Sheets[sheetName];
+  if (!sheet) return { headers: [], rows: [] };
+  const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: '' });
+  const headersSet = new Set<string>();
+  for (const r of rawRows.slice(0, 10)) {
+    for (const k of Object.keys(r)) {
+      headersSet.add(k);
+    }
+  }
+  const headers = Array.from(headersSet);
+  const rows = rawRows.map((r) => cleanRowObject(r));
+  return { headers, rows };
+}
+
+function cleanRowObject(row: Record<string, unknown>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(row)) {
+    out[k] = v === null || v === undefined ? '' : String(v).trim();
+  }
+  return out;
+}
+
+export async function fetchPublicGoogleSheet(url: string): Promise<ParsedSpreadsheetData> {
+  const resp = await fetch('/api/sheets/fetch', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url }),
+  });
+
+  if (!resp.ok) {
+    const errBody = (await resp.json().catch(() => ({}))) as { error?: string };
+    throw new Error(errBody.error || `Failed to fetch Google Sheet (${resp.status})`);
+  }
+
+  const payload = (await resp.json()) as { csv: string; title: string };
+  const fileHash = await sha256Hex(payload.csv);
+  const parsed = Papa.parse<Record<string, string>>(payload.csv, {
+    header: true,
+    skipEmptyLines: true,
+  });
+
+  return {
+    sourceType: 'google_sheets',
+    fileName: payload.title || 'Google Sheet',
+    fileHash,
+    sheetNames: ['Sheet1'],
+    activeSheet: 'Sheet1',
+    headers: parsed.meta.fields ?? [],
+    rows: parsed.data.map((r) => cleanRowObject(r)),
+  };
+}
+
+export async function parsePastedTableText(
+  rawText: string,
+  fileName = 'Pasted Table Data',
+): Promise<ParsedSpreadsheetData> {
+  const trimmed = rawText.trim();
+  if (!trimmed) {
+    throw new Error('Pasted table text is empty.');
+  }
+
+  const fileHash = await sha256Hex(trimmed);
+  const parsed = Papa.parse<Record<string, string>>(trimmed, {
+    header: true,
+    skipEmptyLines: 'greedy',
+    delimitersToGuess: ['\t', ',', ';', '|'],
+  });
+
+  const headers = (parsed.meta.fields ?? []).map((h) => h.trim()).filter(Boolean);
+  const firstHeader = headers[0];
+  const rows = parsed.data
+    .map((r) => cleanRowObject(r))
+    .filter((r) => {
+      const nonEmptyValues = Object.values(r).filter((v) => v.length > 0);
+      if (nonEmptyValues.length === 0) return false;
+      // Skip malformed trailing fragments where primary identifier + key contact fields are all blank
+      if (firstHeader && !r[firstHeader] && nonEmptyValues.length <= 1) {
+        return false;
+      }
+      return true;
+    });
+
+  if (headers.length === 0 || rows.length === 0) {
+    throw new Error('Could not detect table columns and rows in pasted text.');
+  }
+
+  return {
+    sourceType: 'csv',
+    fileName,
+    fileHash,
+    sheetNames: ['Pasted'],
+    activeSheet: 'Pasted',
+    headers,
+    rows,
+  };
+}
+
+function inferWebsiteStatus(
+  website: string | null,
+  explicitStatus: string | null,
+  otaPlatforms: string | null,
+): WebsiteStatus {
+  if (explicitStatus) {
+    const norm = normalizeArabicText(explicitStatus);
+    if (
+      norm.includes('من غير موقع') ||
+      norm.includes('بدون موقع') ||
+      norm.includes('دومين فاضي') ||
+      norm.includes('دومين باركيد') ||
+      norm.includes('انستجرام بس') ||
+      norm === 'none' ||
+      norm === 'no' ||
+      norm.includes('لا يوجد')
+    ) {
+      return 'none';
+    }
+    if (
+      norm.includes('شركه حجوزات') ||
+      norm.includes('بورتال') ||
+      norm.includes('افيليت') ||
+      norm.includes('affiliate') ||
+      norm.includes('بوكينج انجن') ||
+      norm.includes('ota') ||
+      norm.includes('airbnb') ||
+      norm.includes('booking pulse') ||
+      norm.includes('براسبل') ||
+      norm.includes('brassbell') ||
+      norm.includes('دليل')
+    ) {
+      return 'ota_only';
+    }
+    if (
+      norm.includes('الموقع واقع') ||
+      norm.includes('موقعهم واقع') ||
+      norm.includes('مخترق') ||
+      norm.includes('قالب ضعيف') ||
+      norm.includes('موقع قديم') ||
+      norm.includes('موقع ضعيف') ||
+      norm.includes('google sites') ||
+      norm.includes('بسيط') ||
+      norm.includes('محتاج فحص') ||
+      norm.includes('مهمل') ||
+      norm.includes('outdated') ||
+      norm.includes('قديم')
+    ) {
+      return 'outdated';
+    }
+    if (norm.includes('موقع شغال') || norm.includes('موقع براند شغال') || norm === 'active' || norm.includes('نشط')) {
+      return 'active';
+    }
+  }
+  if (!website) {
+    return otaPlatforms ? 'ota_only' : 'none';
+  }
+  const low = website.toLowerCase();
+  if (low.includes('booking.com') || low.includes('airbnb') || low.includes('expedia')) {
+    return 'ota_only';
+  }
+  return 'active';
+}
+
+function splitBilingualName(rawName: string): { nameAr: string | null; nameEn: string | null; display: string } {
+  const cleaned = rawName.trim().replace(/\.$/, '').trim();
+  if (!cleaned) return { nameAr: null, nameEn: null, display: '' };
+
+  const parenMatch = cleaned.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
+  if (parenMatch) {
+    const partA = parenMatch[1].trim();
+    const partB = parenMatch[2].trim();
+    const aHasAr = /[\u0600-\u06FF]/.test(partA);
+    const bHasAr = /[\u0600-\u06FF]/.test(partB);
+    if (aHasAr !== bHasAr) {
+      return {
+        nameAr: aHasAr ? partA : partB,
+        nameEn: aHasAr ? partB : partA,
+        display: aHasAr ? partA : partB,
+      };
+    }
+  }
+
+  // Handle "Elzaeem Hotel فندق الزعيم" pattern
+  const mixedMatch = cleaned.match(/^([A-Za-z0-9\s\-&'./]+?)\s+([\u0600-\u06FF][\u0600-\u06FF\s0-9\-]+)$/);
+  if (mixedMatch) {
+    return {
+      nameEn: mixedMatch[1].trim(),
+      nameAr: mixedMatch[2].trim(),
+      display: mixedMatch[2].trim(),
+    };
+  }
+
+  const hasAr = /[\u0600-\u06FF]/.test(cleaned);
+  return {
+    nameAr: hasAr ? cleaned : null,
+    nameEn: hasAr ? null : cleaned,
+    display: cleaned,
+  };
+}
+
+function extractDomainFromNotes(notes: string | null): string | null {
+  if (!notes) return null;
+  const matches = notes.match(/\b(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s),;]*)?/gi);
+  if (!matches) return null;
+  const skipHosts = ['booking.com', 'wa.me', 'airbnb.com', 'facebook.com', 'instagram.com', 'google.com', 'maps.google'];
+  for (const candidate of matches) {
+    const lower = candidate.toLowerCase();
+    if (skipHosts.some((host) => lower.includes(host))) continue;
+    if (lower.includes('@') || lower.endsWith('.png') || lower.endsWith('.php') || lower.endsWith('.txt')) continue;
+    const normalized = lower.startsWith('http://') || lower.startsWith('https://') ? candidate : `https://${candidate}`;
+    return normalized.slice(0, 400);
+  }
+  return null;
+}
+
+// Location inference is delegated to src/lib/location.ts -> inferLocationHierarchy
+
+function resolveImportSourceId(sourceLabel: string | null): string {
+  if (!sourceLabel) return 'src_import';
+  const norm = normalizeArabicText(sourceLabel);
+  if (norm.includes('google maps') || norm.includes('خرائط جوجل') || norm.includes('جوجل مابس')) {
+    return 'src_google_maps';
+  }
+  if (norm.includes('booking') || norm.includes('بوكينج')) {
+    return 'src_booking';
+  }
+  if (norm.includes('facebook') || norm.includes('فيسبوك')) {
+    return 'src_facebook';
+  }
+  if (norm.includes('instagram') || norm.includes('انستجرام')) {
+    return 'src_instagram';
+  }
+  return 'src_import';
+}
+
+function inferTagIds(
+  websiteStatus: WebsiteStatus,
+  explicitStatus: string | null,
+  notes: string | null,
+): string[] {
+  const tags = new Set<string>();
+  if (websiteStatus === 'none') tags.add('tag_no_website');
+  if (websiteStatus === 'outdated') tags.add('tag_outdated_website');
+  if (websiteStatus === 'ota_only') tags.add('tag_ota_only');
+  const combined = normalizeArabicText(`${explicitStatus ?? ''} ${notes ?? ''}`);
+  if (combined.includes('براند') || combined.includes('سلسله') || combined.includes('hilton') || combined.includes('sofitel') || combined.includes('kempinski') || combined.includes('steigenberger')) {
+    tags.add('tag_chain');
+  }
+  return Array.from(tags).slice(0, 20);
+}
+
+export async function analyzeImportRows(
+  ownerId: string,
+  rows: Array<Record<string, string>>,
+  mapping: Record<string, CrmImportField>,
+  defaults: { sectorId: string; countryId: string },
+  refs: ReferenceDataBundle,
+): Promise<AnalyzedImportRow[]> {
+  // Fetch existing non-deleted companies (bounded to 1000 for duplicate comparison)
+  const existingSnap = await getDocs(
+    query(collection(db, 'workspaces', ownerId, 'companies'), limit(1000)),
+  );
+  const byNormName = new Map<string, { id: string; name: string; countryId: string }>();
+  const byPhone = new Map<string, { id: string; name: string }>();
+
+  for (const docSnap of existingSnap.docs) {
+    const d = docSnap.data();
+    if (d.isDeleted) continue;
+    const displayName = String(d.nameAr || d.nameEn || '');
+    const key = `${d.countryId}::${String(d.normalizedName)}`;
+    byNormName.set(key, { id: docSnap.id, name: displayName, countryId: String(d.countryId) });
+    if (d.phoneE164) {
+      byPhone.set(String(d.phoneE164), { id: docSnap.id, name: displayName });
+    }
+  }
+
+  const country = refs.countries.find((c) => c.id === defaults.countryId);
+  const callingCode = country?.callingCode ?? '+20';
+  const seenInBatch = new Set<string>();
+
+  return rows.map((raw, idx) => {
+    const pick = (field: CrmImportField): string | null => {
+      for (const [header, mappedField] of Object.entries(mapping)) {
+        if (mappedField === field && raw[header]) {
+          return raw[header].trim();
+        }
+      }
+      return null;
+    };
+
+    const rawNameAr = pick('nameAr');
+    const rawNameEn = pick('nameEn');
+    let nameAr = rawNameAr;
+    let nameEn = rawNameEn;
+
+    if (rawNameAr && !rawNameEn) {
+      const split = splitBilingualName(rawNameAr);
+      nameAr = split.nameAr;
+      nameEn = split.nameEn;
+    }
+
+    const companyName = (nameAr || nameEn || '').trim().slice(0, 200);
+    if (nameAr) nameAr = nameAr.slice(0, 200);
+    if (nameEn) nameEn = nameEn.slice(0, 200);
+
+    const rawPhoneCell = pick('phone');
+    const rawMobileCell = pick('mobileWhatsapp');
+
+    const phoneParsed = extractPhoneCandidates(rawPhoneCell, callingCode);
+    const mobileParsed = extractPhoneCandidates(rawMobileCell, callingCode);
+
+    // Prefer dedicated landline/primary phone if present, else fall back to mobile/WhatsApp
+    const primaryPhoneRaw = phoneParsed.primaryRaw || mobileParsed.primaryRaw;
+    const primaryPhoneE164 = phoneParsed.primaryE164 || mobileParsed.primaryE164;
+
+    const mobileRaw = mobileParsed.primaryRaw;
+    const mobileE164 = mobileParsed.primaryE164;
+    const hasWhatsapp =
+      mobileParsed.hasWhatsapp ||
+      phoneParsed.hasWhatsapp ||
+      Boolean(mobileE164 && mobileE164.startsWith('+201'));
+    const whatsappUrl = mobileParsed.whatsappUrl ?? phoneParsed.whatsappUrl;
+
+    const email = pick('email');
+    const explicitWebsiteStatus = pick('websiteStatus');
+    const otaPlatforms = pick('otaPlatforms');
+    const rawNotes = pick('notes');
+    const googleRating = pick('googleRating');
+    const reviewCount = pick('reviewCount');
+    const sourceLabel = pick('sourceLabel');
+
+    const website = pick('website') || extractDomainFromNotes(rawNotes);
+    const demoUrl = pick('demoUrl');
+    const websiteStatus = inferWebsiteStatus(website, explicitWebsiteStatus, otaPlatforms);
+    const address = pick('address')?.slice(0, 400) ?? null;
+    const regionLabel = pick('regionLabel')?.slice(0, 180) ?? null;
+    const { governorateId: inferredGovernorateId, cityId: inferredCityId } = inferLocationHierarchy(
+      {
+        countryId: defaults.countryId,
+        regionLabel,
+        address,
+      },
+      refs.regions,
+    );
+    const propertyType = pick('propertyType')?.slice(0, 100) ?? null;
+    const roomStr = pick('roomCount');
+    const contactName = pick('contactName')?.slice(0, 160) ?? null;
+    const contactTitle = pick('contactTitle')?.slice(0, 120) ?? null;
+
+    // Compose rich audit notes keeping Google Rating, Reviews, OTA, Mobile/WhatsApp details, and Source
+    const noteParts: string[] = [];
+    if (explicitWebsiteStatus) {
+      noteParts.push(`حالة الموقع: ${explicitWebsiteStatus}`);
+    }
+    if (googleRating || reviewCount) {
+      const rPart = googleRating ? `التقييم ${googleRating}` : '';
+      const revPart = reviewCount ? `(${reviewCount} مراجعة)` : '';
+      noteParts.push(`Google: ${[rPart, revPart].filter(Boolean).join(' ')}`);
+    }
+    if (otaPlatforms) {
+      noteParts.push(`منصات الحجز (OTA): ${otaPlatforms}`);
+    }
+    if (rawMobileCell && rawMobileCell !== primaryPhoneRaw) {
+      noteParts.push(`موبايل / واتساب: ${rawMobileCell}`);
+    }
+    if (rawPhoneCell && phoneParsed.allE164.length > 1) {
+      noteParts.push(`أرقام إضافية: ${rawPhoneCell}`);
+    }
+    if (rawNotes) {
+      noteParts.push(rawNotes);
+    }
+    if (sourceLabel) {
+      noteParts.push(`المصدر: ${sourceLabel}`);
+    }
+    const notes = noteParts.length > 0 ? noteParts.join('\n').slice(0, 4000) : null;
+
+    const sourceId = resolveImportSourceId(sourceLabel);
+    const tagIds = inferTagIds(websiteStatus, explicitWebsiteStatus, rawNotes);
+
+    const warnings: string[] = [];
+    const errors: string[] = [];
+
+    if (!companyName) {
+      errors.push('Missing company name');
+    }
+    if (phoneParsed.warning && !primaryPhoneE164) {
+      warnings.push(phoneParsed.warning);
+    }
+    if (mobileParsed.warning && !mobileE164) {
+      warnings.push(mobileParsed.warning);
+    }
+
+    let roomCount: number | null = null;
+    if (roomStr) {
+      const parsedRoom = Number.parseInt(roomStr.replace(/[^\d]/g, ''), 10);
+      if (!Number.isNaN(parsedRoom) && parsedRoom >= 0 && parsedRoom <= 50000) {
+        roomCount = parsedRoom;
+      } else {
+        warnings.push(`Invalid room count "${roomStr}" ignored`);
+      }
+    }
+
+    const normName = normalizeArabicText(companyName) || 'company';
+    const nameKey = `${defaults.countryId}::${normName}`;
+    const existingMatch =
+      byNormName.get(nameKey) ??
+      (primaryPhoneE164 ? byPhone.get(primaryPhoneE164) : undefined) ??
+      (mobileE164 ? byPhone.get(mobileE164) : undefined);
+
+    let category: AnalyzedImportRow['category'] = 'new';
+    let matchedCompanyId: string | null = null;
+    let matchedCompanyName: string | null = null;
+    let resolution: DuplicateResolution = 'insert_new';
+
+    if (errors.length > 0) {
+      category = 'invalid';
+      resolution = 'skip';
+    } else if (existingMatch) {
+      category = 'duplicate';
+      matchedCompanyId = existingMatch.id;
+      matchedCompanyName = existingMatch.name;
+      resolution = 'skip';
+    } else if (normName && seenInBatch.has(nameKey)) {
+      category = 'duplicate';
+      matchedCompanyName = `${companyName} (in same file)`;
+      resolution = 'skip';
+    } else if (normName) {
+      seenInBatch.add(nameKey);
+    }
+
+    return {
+      rowIndex: idx + 1,
+      raw,
+      companyName,
+      nameAr,
+      nameEn,
+      phoneRaw: primaryPhoneRaw,
+      phoneE164: primaryPhoneE164,
+      mobileRaw,
+      mobileE164,
+      hasWhatsapp,
+      whatsappUrl,
+      email: email ? email.slice(0, 254) : null,
+      website: website ? website.slice(0, 400) : null,
+      demoUrl: demoUrl ? demoUrl.slice(0, 500) : null,
+      websiteStatus,
+      address,
+      regionLabel,
+      inferredGovernorateId,
+      inferredCityId,
+      propertyType,
+      roomCount,
+      sourceId,
+      tagIds,
+      notes,
+      contactName,
+      contactTitle,
+      category,
+      matchedCompanyId,
+      matchedCompanyName,
+      resolution,
+      warnings,
+      errors,
+    };
+  });
+}
+
+export async function executeImportBatch(
+  ownerId: string,
+  actorLabel: string,
+  meta: {
+    sourceType: ImportSourceType;
+    fileName: string;
+    fileHash: string;
+    sheetName: string | null;
+    defaultSectorId: string;
+    defaultCountryId: string;
+    defaultRegionId: string | null;
+  },
+  analyzedRows: AnalyzedImportRow[],
+  refs: ReferenceDataBundle,
+  onProgress?: (processed: number, total: number) => void,
+): Promise<ImportBatch> {
+  const batchId = makeId();
+  const batchRef = doc(collection(db, 'workspaces', ownerId, 'importBatches'), batchId);
+
+  try {
+    await setDoc(batchRef, {
+      ownerId,
+      sourceType: meta.sourceType,
+      fileName: meta.fileName.slice(0, 260),
+      fileHash: meta.fileHash.slice(0, 128),
+      sheetName: meta.sheetName ? meta.sheetName.slice(0, 120) : null,
+      defaultSectorId: meta.defaultSectorId,
+      defaultCountryId: meta.defaultCountryId,
+      defaultRegionId: meta.defaultRegionId,
+      status: 'processing',
+      totalRows: analyzedRows.length,
+      createdCount: 0,
+      updatedCount: 0,
+      skippedCount: 0,
+      errorCount: 0,
+      undoneAt: null,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    const gov = refs.regions.find((r) => r.id === meta.defaultRegionId);
+    let createdCount = 0;
+    let updatedCount = 0;
+    let skippedCount = 0;
+    let errorCount = 0;
+
+    // Process in safe chunks of 100 rows (max ~220 writes per batch < 500 Firestore limit)
+    const CHUNK_SIZE = 100;
+    for (let i = 0; i < analyzedRows.length; i += CHUNK_SIZE) {
+      const chunk = analyzedRows.slice(i, i + CHUNK_SIZE);
+      const batch = writeBatch(db);
+
+      for (const row of chunk) {
+        const importRowId = makeId();
+        const importRowRef = doc(collection(db, 'workspaces', ownerId, 'importRows'), importRowId);
+
+        if (row.category === 'invalid' || row.errors.length > 0) {
+          errorCount++;
+          batch.set(importRowRef, {
+            ownerId,
+            batchId,
+            rowIndex: row.rowIndex,
+            status: 'error',
+            companyId: null,
+            companyName: row.companyName || null,
+            actionTaken: 'error',
+            previousSnapshot: null,
+            errorMessage: row.errors.join('; ').slice(0, 500),
+            warningMessage: row.warnings.join('; ').slice(0, 500) || null,
+            createdAt: serverTimestamp(),
+          });
+          continue;
+        }
+
+        if (row.category === 'duplicate' && row.resolution === 'skip') {
+          skippedCount++;
+          batch.set(importRowRef, {
+            ownerId,
+            batchId,
+            rowIndex: row.rowIndex,
+            status: 'skipped',
+            companyId: row.matchedCompanyId,
+            companyName: row.companyName || null,
+            actionTaken: 'skip',
+            previousSnapshot: null,
+            errorMessage: null,
+            warningMessage: row.warnings.join('; ').slice(0, 500) || null,
+            createdAt: serverTimestamp(),
+          });
+          continue;
+        }
+
+        if (row.category === 'duplicate' && row.resolution === 'update' && row.matchedCompanyId) {
+          const existingRef = doc(
+            collection(db, 'workspaces', ownerId, 'companies'),
+            row.matchedCompanyId,
+          );
+          const existingSnap = await getDoc(existingRef);
+          if (existingSnap.exists()) {
+            const prev = existingSnap.data();
+            const previousSnapshot: Record<string, unknown> = {
+              nameAr: prev.nameAr ?? null,
+              nameEn: prev.nameEn ?? null,
+              phone: prev.phone ?? null,
+              phoneE164: prev.phoneE164 ?? null,
+              email: prev.email ?? null,
+              website: prev.website ?? null,
+              demoUrl: prev.demoUrl ?? null,
+              websiteStatus: prev.websiteStatus ?? 'unknown',
+              address: prev.address ?? null,
+              regionLabel: prev.regionLabel ?? null,
+              propertyType: prev.propertyType ?? null,
+              roomCount: prev.roomCount ?? null,
+              notes: prev.notes ?? null,
+              updatedAtMs: toDate(prev.updatedAt)?.getTime() ?? 0,
+            };
+
+            const nextNameAr = row.nameAr ?? prev.nameAr ?? null;
+            const nextNameEn = row.nameEn ?? prev.nameEn ?? null;
+            const nextRegionLabel = row.regionLabel ?? prev.regionLabel ?? gov?.nameAr ?? null;
+            const nextLoc = inferLocationHierarchy(
+              {
+                countryId: String(prev.countryId || meta.defaultCountryId),
+                governorateId: (prev.governorateId as string | null) ?? meta.defaultRegionId ?? row.inferredGovernorateId,
+                cityId: (prev.cityId as string | null) ?? row.inferredCityId,
+                regionLabel: nextRegionLabel,
+                address: row.address ?? (prev.address as string | null),
+              },
+              refs.regions,
+            );
+            const resolvedGovObj = refs.regions.find((r) => r.id === nextLoc.governorateId);
+            const resolvedCityObj = refs.regions.find((r) => r.id === nextLoc.cityId);
+            const searchParts = [
+              nextNameAr,
+              nextNameEn,
+              row.address ?? prev.address,
+              nextRegionLabel,
+              resolvedGovObj?.nameAr,
+              resolvedGovObj?.nameEn,
+              resolvedCityObj?.nameAr,
+              resolvedCityObj?.nameEn,
+              row.phoneRaw ?? prev.phone,
+              row.phoneE164 ?? prev.phoneE164,
+            ];
+
+            batch.update(existingRef, {
+              nameAr: nextNameAr,
+              nameEn: nextNameEn,
+              normalizedName: normalizeArabicText(nextNameAr || nextNameEn || ''),
+              governorateId: nextLoc.governorateId,
+              cityId: nextLoc.cityId,
+              areaId: nextLoc.areaId,
+              phone: row.phoneRaw ?? prev.phone ?? null,
+              phoneE164: row.phoneE164 ?? prev.phoneE164 ?? null,
+              email: row.email ?? prev.email ?? null,
+              website: row.website ?? prev.website ?? null,
+              demoUrl: row.demoUrl ?? prev.demoUrl ?? null,
+              websiteStatus: row.website ? row.websiteStatus : (prev.websiteStatus ?? 'unknown'),
+              address: row.address ?? prev.address ?? null,
+              regionLabel: nextRegionLabel,
+              propertyType: row.propertyType ?? prev.propertyType ?? null,
+              roomCount: row.roomCount ?? prev.roomCount ?? null,
+              notes: row.notes ?? prev.notes ?? null,
+              searchTokens: buildSearchTokens(searchParts),
+              searchText: buildSearchText(searchParts),
+              updatedAt: serverTimestamp(),
+            });
+
+            updatedCount++;
+            batch.set(importRowRef, {
+              ownerId,
+              batchId,
+              rowIndex: row.rowIndex,
+              status: 'updated',
+              companyId: row.matchedCompanyId,
+              companyName: row.companyName,
+              actionTaken: 'update',
+              previousSnapshot,
+              errorMessage: null,
+              warningMessage: row.warnings.join('; ').slice(0, 500) || null,
+              createdAt: serverTimestamp(),
+            });
+            continue;
+          }
+        }
+
+        // Insert new record
+        const companyId = makeId();
+        const regionLabel = row.regionLabel || gov?.nameAr || null;
+        const resolvedLoc = inferLocationHierarchy(
+          {
+            countryId: meta.defaultCountryId,
+            governorateId: row.inferredGovernorateId ?? meta.defaultRegionId,
+            cityId: row.inferredCityId,
+            regionLabel,
+            address: row.address,
+          },
+          refs.regions,
+        );
+        const resolvedGovernorateId = resolvedLoc.governorateId;
+        const resolvedCityId = resolvedLoc.cityId;
+        const govObj = refs.regions.find((r) => r.id === resolvedGovernorateId) ?? gov;
+        const cityObj = refs.regions.find((r) => r.id === resolvedCityId);
+        const searchParts = [
+          row.nameAr,
+          row.nameEn,
+          row.address,
+          regionLabel,
+          govObj?.nameAr,
+          govObj?.nameEn,
+          cityObj?.nameAr,
+          cityObj?.nameEn,
+          row.phoneRaw,
+          row.phoneE164,
+          row.mobileRaw,
+          row.mobileE164,
+        ];
+
+        batch.set(doc(collection(db, 'workspaces', ownerId, 'companies'), companyId), {
+          ownerId,
+          nameAr: row.nameAr,
+          nameEn: row.nameEn,
+          normalizedName: normalizeArabicText(row.companyName) || 'company',
+          sectorId: meta.defaultSectorId,
+          countryId: meta.defaultCountryId,
+          governorateId: resolvedGovernorateId,
+          cityId: resolvedCityId,
+          areaId: resolvedLoc.areaId,
+          regionLabel,
+          propertyType: row.propertyType,
+          roomCount: row.roomCount,
+          address: row.address,
+          phone: row.phoneRaw,
+          phoneE164: row.phoneE164,
+          email: row.email,
+          website: row.website,
+          demoUrl: row.demoUrl,
+          websiteStatus: row.websiteStatus,
+          sourceId: row.sourceId || 'src_import',
+          tagIds: row.tagIds,
+          currentStageCode: 'new',
+          lastContactAt: null,
+          nextAction: null,
+          nextActionDueAt: null,
+          notes: row.notes,
+          searchTokens: buildSearchTokens(searchParts),
+          searchText: buildSearchText(searchParts),
+          importBatchId: batchId,
+          isDeleted: false,
+          deletedAt: null,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+
+        // Create a dedicated primary WhatsApp/Mobile contact if distinct mobile/WhatsApp or explicit contactName exists
+        if (
+          row.contactName ||
+          (row.mobileE164 && (row.mobileE164 !== row.phoneE164 || row.hasWhatsapp))
+        ) {
+          const contactId = makeId();
+          batch.set(doc(collection(db, 'workspaces', ownerId, 'contacts'), contactId), {
+            ownerId,
+            companyId,
+            fullName: row.contactName || (row.hasWhatsapp ? 'واتساب / الحجوزات' : 'مسؤول الحجوزات'),
+            jobTitle: row.contactTitle || (row.hasWhatsapp ? 'WhatsApp / Mobile' : null),
+            phone: row.mobileRaw || row.phoneRaw,
+            phoneE164: row.mobileE164 || row.phoneE164,
+            email: row.email,
+            hasWhatsapp: row.hasWhatsapp,
+            preferredLanguage: row.nameAr ? 'ar' : 'en',
+            isPrimary: true,
+            notes: row.whatsappUrl ? `WhatsApp: ${row.whatsappUrl}` : null,
+            isDeleted: false,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+
+        createdCount++;
+        batch.set(importRowRef, {
+          ownerId,
+          batchId,
+          rowIndex: row.rowIndex,
+          status: 'created',
+          companyId,
+          companyName: row.companyName.slice(0, 200),
+          actionTaken: 'create',
+          previousSnapshot: null,
+          errorMessage: null,
+          warningMessage: row.warnings.join('; ').slice(0, 500) || null,
+          createdAt: serverTimestamp(),
+        });
+      }
+
+      await batch.commit();
+      onProgress?.(Math.min(i + chunk.length, analyzedRows.length), analyzedRows.length);
+    }
+
+    const finalBatch = writeBatch(db);
+    finalBatch.update(batchRef, {
+      status: 'completed',
+      createdCount,
+      updatedCount,
+      skippedCount,
+      errorCount,
+      updatedAt: serverTimestamp(),
+    });
+    enqueueAuditLog(finalBatch, ownerId, {
+      actorLabel,
+      action: 'import',
+      entity: 'import_batch',
+      entityId: batchId,
+      previousValues: null,
+      newValues: {
+        fileName: meta.fileName,
+        totalRows: analyzedRows.length,
+        createdCount,
+        updatedCount,
+        skippedCount,
+        errorCount,
+      },
+      changedFields: ['status', 'createdCount', 'updatedCount'],
+    });
+    await finalBatch.commit();
+
+    return {
+      id: batchId,
+      ownerId,
+      ...meta,
+      status: 'completed',
+      totalRows: analyzedRows.length,
+      createdCount,
+      updatedCount,
+      skippedCount,
+      errorCount,
+      undoneAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `workspaces/${ownerId}/importBatches/${batchId}`);
+  }
+}
+
+export async function undoImportBatch(
+  ownerId: string,
+  actorLabel: string,
+  batchRecord: ImportBatch,
+): Promise<{ softDeleted: number; restored: number; skippedModified: number }> {
+  try {
+    const rowsSnap = await getDocs(
+      query(
+        collection(db, 'workspaces', ownerId, 'importRows'),
+        where('batchId', '==', batchRecord.id),
+        limit(1000),
+      ),
+    );
+
+    const rows: ImportRow[] = rowsSnap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        ownerId: String(data.ownerId),
+        batchId: String(data.batchId),
+        rowIndex: Number(data.rowIndex),
+        status: data.status,
+        companyId: data.companyId ?? null,
+        companyName: data.companyName ?? null,
+        actionTaken: String(data.actionTaken),
+        previousSnapshot: (data.previousSnapshot as Record<string, unknown>) ?? null,
+        errorMessage: data.errorMessage ?? null,
+        warningMessage: data.warningMessage ?? null,
+        createdAt: toDate(data.createdAt),
+      };
+    });
+
+    let softDeleted = 0;
+    let restored = 0;
+    let skippedModified = 0;
+    const batchCompletedMs = batchRecord.updatedAt?.getTime() ?? Date.now();
+
+    for (let i = 0; i < rows.length; i += 100) {
+      const chunk = rows.slice(i, i + 100);
+      const batch = writeBatch(db);
+
+      for (const row of chunk) {
+        if (!row.companyId || row.status === 'undone' || row.status === 'skipped' || row.status === 'error') {
+          continue;
+        }
+        const companyRef = doc(collection(db, 'workspaces', ownerId, 'companies'), row.companyId);
+
+        if (row.status === 'created') {
+          batch.update(companyRef, {
+            isDeleted: true,
+            deletedAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          batch.update(doc(collection(db, 'workspaces', ownerId, 'importRows'), row.id), {
+            status: 'undone',
+          });
+          softDeleted++;
+        } else if (row.status === 'updated' && row.previousSnapshot) {
+          const currentSnap = await getDoc(companyRef);
+          if (currentSnap.exists()) {
+            const currentUpdated = toDate(currentSnap.data().updatedAt)?.getTime() ?? 0;
+            // Safe restoration: only restore if not subsequently edited after batch completion (+10s tolerance)
+            if (currentUpdated <= batchCompletedMs + 15000) {
+              const snap = row.previousSnapshot;
+              const nameAr = (snap.nameAr as string | null) ?? null;
+              const nameEn = (snap.nameEn as string | null) ?? null;
+              const regionLabel = (snap.regionLabel as string | null) ?? null;
+              const phone = (snap.phone as string | null) ?? null;
+              const phoneE164 = (snap.phoneE164 as string | null) ?? null;
+              const searchParts = [nameAr, nameEn, snap.address as string | null, regionLabel, phone, phoneE164];
+
+              batch.update(companyRef, {
+                nameAr,
+                nameEn,
+                normalizedName: normalizeArabicText(nameAr || nameEn || ''),
+                phone,
+                phoneE164,
+                email: (snap.email as string | null) ?? null,
+                website: (snap.website as string | null) ?? null,
+                demoUrl: (snap.demoUrl as string | null) ?? null,
+                websiteStatus: (snap.websiteStatus as WebsiteStatus) ?? 'unknown',
+                address: (snap.address as string | null) ?? null,
+                regionLabel,
+                propertyType: (snap.propertyType as string | null) ?? null,
+                roomCount: typeof snap.roomCount === 'number' ? snap.roomCount : null,
+                notes: (snap.notes as string | null) ?? null,
+                searchTokens: buildSearchTokens(searchParts),
+                searchText: buildSearchText(searchParts),
+                updatedAt: serverTimestamp(),
+              });
+              restored++;
+            } else {
+              skippedModified++;
+            }
+          }
+          batch.update(doc(collection(db, 'workspaces', ownerId, 'importRows'), row.id), {
+            status: 'undone',
+          });
+        }
+      }
+
+      await batch.commit();
+    }
+
+    const finalBatch = writeBatch(db);
+    finalBatch.update(doc(collection(db, 'workspaces', ownerId, 'importBatches'), batchRecord.id), {
+      status: 'undone',
+      undoneAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    enqueueAuditLog(finalBatch, ownerId, {
+      actorLabel,
+      action: 'import_undo',
+      entity: 'import_batch',
+      entityId: batchRecord.id,
+      previousValues: { status: batchRecord.status },
+      newValues: { status: 'undone', softDeleted, restored, skippedModified },
+      changedFields: ['status', 'undoneAt'],
+    });
+    await finalBatch.commit();
+
+    return { softDeleted, restored, skippedModified };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `workspaces/${ownerId}/importBatches/${batchRecord.id}/undo`);
+  }
+}
+
+export async function listImportBatches(ownerId: string): Promise<ImportBatch[]> {
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'workspaces', ownerId, 'importBatches'), orderBy('createdAt', 'desc'), limit(25)),
+    );
+    return snap.docs.map((b) => {
+      const d = b.data();
+      return {
+        id: b.id,
+        ownerId: String(d.ownerId),
+        sourceType: d.sourceType,
+        fileName: String(d.fileName),
+        fileHash: String(d.fileHash),
+        sheetName: d.sheetName ?? null,
+        defaultSectorId: d.defaultSectorId ?? null,
+        defaultCountryId: d.defaultCountryId ?? null,
+        defaultRegionId: d.defaultRegionId ?? null,
+        status: d.status,
+        totalRows: Number(d.totalRows ?? 0),
+        createdCount: Number(d.createdCount ?? 0),
+        updatedCount: Number(d.updatedCount ?? 0),
+        skippedCount: Number(d.skippedCount ?? 0),
+        errorCount: Number(d.errorCount ?? 0),
+        undoneAt: toDate(d.undoneAt),
+        createdAt: toDate(d.createdAt),
+        updatedAt: toDate(d.updatedAt),
+      };
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, `workspaces/${ownerId}/importBatches`);
+  }
+}
+
+export async function listMappingTemplates(ownerId: string): Promise<MappingTemplate[]> {
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'workspaces', ownerId, 'mappingTemplates'), limit(30)),
+    );
+    return snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        ownerId: String(data.ownerId),
+        name: String(data.name),
+        mapping: (data.mapping as Record<string, string>) ?? {},
+        createdAt: toDate(data.createdAt),
+        updatedAt: toDate(data.updatedAt),
+      };
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, `workspaces/${ownerId}/mappingTemplates`);
+  }
+}
+
+export async function saveMappingTemplate(
+  ownerId: string,
+  name: string,
+  mapping: Record<string, CrmImportField>,
+): Promise<void> {
+  const id = makeId();
+  try {
+    await setDoc(doc(collection(db, 'workspaces', ownerId, 'mappingTemplates'), id), {
+      ownerId,
+      name: name.trim().slice(0, 120),
+      mapping,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `workspaces/${ownerId}/mappingTemplates/${id}`);
+  }
+}
+
+export async function deleteMappingTemplate(ownerId: string, id: string): Promise<void> {
+  try {
+    await deleteDoc(doc(collection(db, 'workspaces', ownerId, 'mappingTemplates'), id));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `workspaces/${ownerId}/mappingTemplates/${id}`);
+  }
+}

@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "AqarCode CRM",
+  "description": "Multi-sector B2B lead, company, pipeline, activity, and spreadsheet import CRM powered by Firebase.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }

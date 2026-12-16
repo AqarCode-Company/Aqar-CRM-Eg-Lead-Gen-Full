@@ -1,0 +1,742 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection test helper document (authenticated ping only, zero PII)
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, write: if false;
+    }
+
+    // =========================================================================
+    // Global Hardened Primitives
+    // =========================================================================
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(ownerId) {
+      return isVerifiedUser() && isValidId(ownerId) && request.auth.uid == ownerId;
+    }
+
+    function isOptString(val, maxLen) {
+      return val == null || (val is string && val.size() <= maxLen);
+    }
+
+    function isReqString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptInt(val) {
+      return val == null || val is int;
+    }
+
+    function isOptNumber(val) {
+      return val == null || val is number;
+    }
+
+    function isOptTimestamp(val) {
+      return val == null || val is timestamp;
+    }
+
+    function isOptMap(val, maxKeys) {
+      return val == null || (val is map && val.keys().size() <= maxKeys);
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints
+    // =========================================================================
+    function isValidWorkspace(data, ownerId) {
+      return data.keys().hasAll(['ownerId', 'ownerEmail', 'ownerName', 'locale', 'timezone', 'pageSize', 'seededVersion', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'ownerEmail', 'ownerName', 'locale', 'timezone', 'pageSize', 'seededVersion', 'createdAt', 'updatedAt'])
+        && data.ownerId == request.auth.uid
+        && data.ownerId == ownerId
+        && isReqString(data.ownerEmail, 3, 254)
+        && isReqString(data.ownerName, 1, 120)
+        && data.locale in ['ar', 'en']
+        && isReqString(data.timezone, 1, 64)
+        && data.pageSize is int && data.pageSize >= 10 && data.pageSize <= 100
+        && data.seededVersion is int && data.seededVersion >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidSector(data, ownerId) {
+      return data.keys().hasAll(['ownerId', 'code', 'nameAr', 'nameEn', 'sortOrder', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'code', 'nameAr', 'nameEn', 'sortOrder', 'isActive', 'createdAt', 'updatedAt'])
+        && data.ownerId == request.auth.uid && data.ownerId == ownerId
+        && isReqString(data.code, 1, 40) && data.code.matches('^[a-z0-9_\\-]+$')
+        && isReqString(data.nameAr, 1, 100)
+        && isReqString(data.nameEn, 1, 100)
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidCountry(data, ownerId) {
+      return data.keys().hasAll(['ownerId', 'code', 'nameAr', 'nameEn', 'currency', 'callingCode', 'timezone', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'code', 'nameAr', 'nameEn', 'currency', 'callingCode', 'timezone', 'isActive', 'createdAt', 'updatedAt'])
+        && data.ownerId == request.auth.uid && data.ownerId == ownerId
+        && isReqString(data.code, 2, 8) && data.code.matches('^[A-Z]{2,4}$')
+        && isReqString(data.nameAr, 1, 100)
+        && isReqString(data.nameEn, 1, 100)
+        && isReqString(data.currency, 2, 10)
+        && isReqString(data.callingCode, 2, 10)
+        && isReqString(data.timezone, 1, 64)
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidRegion(data, ownerId) {
+      return data.keys().hasAll(['ownerId', 'countryId', 'parentId', 'level', 'nameAr', 'nameEn', 'normalizedName', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'countryId', 'parentId', 'level', 'nameAr', 'nameEn', 'normalizedName', 'isActive', 'createdAt', 'updatedAt'])
+        && data.ownerId == request.auth.uid && data.ownerId == ownerId
+        && isValidId(data.countryId)
+        && (data.parentId == null || isValidId(data.parentId))
+        && data.level in ['governorate', 'city', 'area']
+        && isReqString(data.nameAr, 1, 120)
+        && isReqString(data.nameEn, 1, 120)
+        && isReqString(data.normalizedName, 1, 140)
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPipelineStage(data, ownerId) {
+      return data.keys().hasAll(['ownerId', 'sectorId', 'code', 'nameAr', 'nameEn', 'position', 'outcomeType', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'sectorId', 'code', 'nameAr', 'nameEn', 'position', 'outcomeType', 'createdAt', 'updatedAt'])
+        && data.ownerId == request.auth.uid && data.ownerId == ownerId
+        && isValidId(data.sectorId)
+        && isReqString(data.code, 1, 40) && data.code.matches('^[a-z0-9_\\-]+$')
+        && isReqString(data.nameAr, 1, 100)
+        && isReqString(data.nameEn, 1, 100)
+        && data.position is int && data.position >= 0 && data.position <= 100
+        && data.outcomeType in ['open', 'won', 'lost', 'deferred']
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidSource(data, ownerId) {
+      return data.keys().hasAll(['ownerId', 'code', 'nameAr', 'nameEn', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'code', 'nameAr', 'nameEn', 'isActive', 'createdAt', 'updatedAt'])
+        && data.ownerId == request.auth.uid && data.ownerId == ownerId
+        && isReqString(data.code, 1, 40) && data.code.matches('^[a-z0-9_\\-]+$')
+        && isReqString(data.nameAr, 1, 100)
+        && isReqString(data.nameEn, 1, 100)
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidTag(data, ownerId) {
+      return data.keys().hasAll(['ownerId', 'nameAr', 'nameEn', 'normalizedName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'nameAr', 'nameEn', 'normalizedName', 'createdAt', 'updatedAt'])
+        && data.ownerId == request.auth.uid && data.ownerId == ownerId
+        && isReqString(data.nameAr, 1, 80)
+        && isReqString(data.nameEn, 1, 80)
+        && isReqString(data.normalizedName, 1, 100)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidCompany(data, ownerId) {
+      return data.keys().hasAll([
+          'ownerId', 'nameAr', 'nameEn', 'normalizedName', 'sectorId', 'countryId',
+          'governorateId', 'cityId', 'areaId', 'regionLabel', 'propertyType', 'roomCount',
+          'address', 'phone', 'phoneE164', 'email', 'website', 'websiteStatus',
+          'sourceId', 'tagIds', 'currentStageCode', 'lastContactAt', 'nextAction',
+          'nextActionDueAt', 'notes', 'searchTokens', 'searchText', 'importBatchId',
+          'isDeleted', 'deletedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'nameAr', 'nameEn', 'normalizedName', 'sectorId', 'countryId',
+          'governorateId', 'cityId', 'areaId', 'regionLabel', 'propertyType', 'roomCount',
+          'address', 'phone', 'phoneE164', 'email', 'website', 'demoUrl', 'websiteStatus',
+          'sourceId', 'tagIds', 'currentStageCode', 'lastContactAt', 'nextAction',
+          'nextActionDueAt', 'notes', 'searchTokens', 'searchText', 'importBatchId',
+          'isDeleted', 'deletedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid && data.ownerId == ownerId
+        && isOptString(data.nameAr, 200)
+        && isOptString(data.nameEn, 200)
+        && (data.nameAr != null || data.nameEn != null)
+        && isReqString(data.normalizedName, 1, 220)
+        && isValidId(data.sectorId)
+        && isValidId(data.countryId)
+        && (data.governorateId == null || isValidId(data.governorateId))
+        && (data.cityId == null || isValidId(data.cityId))
+        && (data.areaId == null || isValidId(data.areaId))
+        && isOptString(data.regionLabel, 180)
+        && isOptString(data.propertyType, 100)
+        && isOptInt(data.roomCount)
+        && isOptString(data.address, 400)
+        && isOptString(data.phone, 40)
+        && isOptString(data.phoneE164, 24)
+        && isOptString(data.email, 254)
+        && isOptString(data.website, 400)
+        && (!('demoUrl' in data) || isOptString(data.demoUrl, 500))
+        && data.websiteStatus in ['none', 'outdated', 'active', 'ota_only', 'unknown']
+        && (data.sourceId == null || isValidId(data.sourceId))
+        && data.tagIds is list && data.tagIds.size() <= 20 && (data.tagIds.size() == 0 || data.tagIds[0] is string)
+        && isOptString(data.currentStageCode, 40)
+        && isOptTimestamp(data.lastContactAt)
+        && isOptString(data.nextAction, 300)
+        && isOptTimestamp(data.nextActionDueAt)
+        && isOptString(data.notes, 4000)
+        && data.searchTokens is list && data.searchTokens.size() <= 60 && (data.searchTokens.size() == 0 || data.searchTokens[0] is string)
+        && isReqString(data.searchText, 1, 1200)
+        && (data.importBatchId == null || isValidId(data.importBatchId))
+        && data.isDeleted is bool
+        && isOptTimestamp(data.deletedAt)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidContact(data, ownerId) {
+      return data.keys().hasAll([
+          'ownerId', 'companyId', 'fullName', 'jobTitle', 'phone', 'phoneE164',
+          'email', 'hasWhatsapp', 'preferredLanguage', 'isPrimary', 'notes',
+          'isDeleted', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'companyId', 'fullName', 'jobTitle', 'phone', 'phoneE164',
+          'email', 'hasWhatsapp', 'preferredLanguage', 'isPrimary', 'notes',
+          'isDeleted', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid && data.ownerId == ownerId
+        && isValidId(data.companyId)
+        && isReqString(data.fullName, 1, 160)
+        && isOptString(data.jobTitle, 120)
+        && isOptString(data.phone, 40)
+        && isOptString(data.phoneE164, 24)
+        && isOptString(data.email, 254)
+        && data.hasWhatsapp is bool
+        && data.preferredLanguage in ['ar', 'en']
+        && data.isPrimary is bool
+        && isOptString(data.notes, 2000)
+        && data.isDeleted is bool
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidOpportunity(data, ownerId) {
+      return data.keys().hasAll([
+          'ownerId', 'companyId', 'companyName', 'sectorId', 'title', 'stageCode',
+          'stageId', 'estimatedValue', 'currency', 'probability', 'lostReason',
+          'deferredUntil', 'nextAction', 'nextActionDueAt', 'notes', 'status',
+          'importBatchId', 'isDeleted', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'companyId', 'companyName', 'sectorId', 'title', 'stageCode',
+          'stageId', 'estimatedValue', 'currency', 'probability', 'lostReason',
+          'deferredUntil', 'nextAction', 'nextActionDueAt', 'notes', 'status',
+          'importBatchId', 'isDeleted', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid && data.ownerId == ownerId
+        && isValidId(data.companyId)
+        && isReqString(data.companyName, 1, 200)
+        && isValidId(data.sectorId)
+        && isReqString(data.title, 1, 200)
+        && isReqString(data.stageCode, 1, 40)
+        && (data.stageId == null || isValidId(data.stageId))
+        && isOptNumber(data.estimatedValue)
+        && isOptString(data.currency, 10)
+        && isOptInt(data.probability)
+        && isOptString(data.lostReason, 500)
+        && isOptTimestamp(data.deferredUntil)
+        && isOptString(data.nextAction, 300)
+        && isOptTimestamp(data.nextActionDueAt)
+        && isOptString(data.notes, 2000)
+        && data.status in ['open', 'won', 'lost', 'deferred']
+        && (data.status != 'lost' || isReqString(data.lostReason, 1, 500))
+        && (data.status != 'deferred' || data.deferredUntil is timestamp)
+        && (data.importBatchId == null || isValidId(data.importBatchId))
+        && data.isDeleted is bool
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidActivity(data, ownerId) {
+      return data.keys().hasAll([
+          'ownerId', 'companyId', 'companyName', 'contactId', 'opportunityId',
+          'type', 'summary', 'outcome', 'nextStep', 'occurredAt', 'dueAt',
+          'completedAt', 'isCompleted', 'importBatchId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'companyId', 'companyName', 'contactId', 'opportunityId',
+          'type', 'summary', 'outcome', 'nextStep', 'occurredAt', 'dueAt',
+          'completedAt', 'isCompleted', 'importBatchId', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid && data.ownerId == ownerId
+        && isValidId(data.companyId)
+        && isReqString(data.companyName, 1, 200)
+        && (data.contactId == null || isValidId(data.contactId))
+        && (data.opportunityId == null || isValidId(data.opportunityId))
+        && data.type in ['call', 'whatsapp', 'email', 'meeting', 'visit', 'note', 'task', 'stage_change']
+        && isReqString(data.summary, 1, 1000)
+        && isOptString(data.outcome, 1000)
+        && isOptString(data.nextStep, 500)
+        && data.occurredAt is timestamp
+        && isOptTimestamp(data.dueAt)
+        && isOptTimestamp(data.completedAt)
+        && data.isCompleted is bool
+        && (data.importBatchId == null || isValidId(data.importBatchId))
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAttachment(data, ownerId) {
+      return data.keys().hasAll([
+          'ownerId', 'companyId', 'opportunityId', 'fileName', 'mimeType',
+          'sizeBytes', 'externalUrl', 'notes', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'companyId', 'opportunityId', 'fileName', 'mimeType',
+          'sizeBytes', 'externalUrl', 'notes', 'createdAt'
+        ])
+        && data.ownerId == request.auth.uid && data.ownerId == ownerId
+        && isValidId(data.companyId)
+        && (data.opportunityId == null || isValidId(data.opportunityId))
+        && isReqString(data.fileName, 1, 255)
+        && isReqString(data.mimeType, 1, 120)
+        && data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 52428800
+        && isOptString(data.externalUrl, 500)
+        && isOptString(data.notes, 500)
+        && data.createdAt == request.time;
+    }
+
+    function isValidImportBatch(data, ownerId) {
+      return data.keys().hasAll([
+          'ownerId', 'sourceType', 'fileName', 'fileHash', 'sheetName',
+          'defaultSectorId', 'defaultCountryId', 'defaultRegionId', 'status',
+          'totalRows', 'createdCount', 'updatedCount', 'skippedCount', 'errorCount',
+          'undoneAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'sourceType', 'fileName', 'fileHash', 'sheetName',
+          'defaultSectorId', 'defaultCountryId', 'defaultRegionId', 'status',
+          'totalRows', 'createdCount', 'updatedCount', 'skippedCount', 'errorCount',
+          'undoneAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid && data.ownerId == ownerId
+        && data.sourceType in ['xlsx', 'csv', 'google_sheets']
+        && isReqString(data.fileName, 1, 260)
+        && isReqString(data.fileHash, 1, 128)
+        && isOptString(data.sheetName, 120)
+        && (data.defaultSectorId == null || isValidId(data.defaultSectorId))
+        && (data.defaultCountryId == null || isValidId(data.defaultCountryId))
+        && (data.defaultRegionId == null || isValidId(data.defaultRegionId))
+        && data.status in ['pending', 'processing', 'completed', 'failed', 'undone']
+        && data.totalRows is int && data.totalRows >= 0
+        && data.createdCount is int && data.createdCount >= 0
+        && data.updatedCount is int && data.updatedCount >= 0
+        && data.skippedCount is int && data.skippedCount >= 0
+        && data.errorCount is int && data.errorCount >= 0
+        && isOptTimestamp(data.undoneAt)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidImportRow(data, ownerId) {
+      return data.keys().hasAll([
+          'ownerId', 'batchId', 'rowIndex', 'status', 'companyId', 'companyName',
+          'actionTaken', 'previousSnapshot', 'errorMessage', 'warningMessage', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'batchId', 'rowIndex', 'status', 'companyId', 'companyName',
+          'actionTaken', 'previousSnapshot', 'errorMessage', 'warningMessage', 'createdAt'
+        ])
+        && data.ownerId == request.auth.uid && data.ownerId == ownerId
+        && isValidId(data.batchId)
+        && data.rowIndex is int && data.rowIndex >= 0
+        && data.status in ['created', 'updated', 'skipped', 'error', 'undone']
+        && (data.companyId == null || isValidId(data.companyId))
+        && isOptString(data.companyName, 200)
+        && isReqString(data.actionTaken, 1, 30)
+        && isOptMap(data.previousSnapshot, 40)
+        && isOptString(data.errorMessage, 500)
+        && isOptString(data.warningMessage, 500)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMappingTemplate(data, ownerId) {
+      return data.keys().hasAll(['ownerId', 'name', 'mapping', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'mapping', 'createdAt', 'updatedAt'])
+        && data.ownerId == request.auth.uid && data.ownerId == ownerId
+        && isReqString(data.name, 1, 120)
+        && data.mapping is map && data.mapping.keys().size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidSavedView(data, ownerId) {
+      return data.keys().hasAll(['ownerId', 'name', 'entity', 'filters', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'entity', 'filters', 'createdAt', 'updatedAt'])
+        && data.ownerId == request.auth.uid && data.ownerId == ownerId
+        && isReqString(data.name, 1, 120)
+        && data.entity in ['companies', 'opportunities', 'activities']
+        && data.filters is map && data.filters.keys().size() <= 30
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidApiToken(data, ownerId) {
+      return data.keys().hasAll(['ownerId', 'label', 'tokenPrefix', 'tokenHash', 'scopes', 'lastUsedAt', 'revokedAt', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'label', 'tokenPrefix', 'tokenHash', 'scopes', 'lastUsedAt', 'revokedAt', 'createdAt'])
+        && data.ownerId == request.auth.uid && data.ownerId == ownerId
+        && isReqString(data.label, 1, 120)
+        && isReqString(data.tokenPrefix, 4, 20)
+        && isReqString(data.tokenHash, 64, 128)
+        && data.scopes is list && data.scopes.size() >= 1 && data.scopes.size() <= 3 && data.scopes.hasOnly(['read', 'write', 'admin'])
+        && isOptTimestamp(data.lastUsedAt)
+        && isOptTimestamp(data.revokedAt)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuditLog(data, ownerId) {
+      return data.keys().hasAll([
+          'ownerId', 'actorType', 'actorLabel', 'action', 'entity', 'entityId',
+          'previousValues', 'newValues', 'changedFields', 'userAgent', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'actorType', 'actorLabel', 'action', 'entity', 'entityId',
+          'previousValues', 'newValues', 'changedFields', 'userAgent', 'createdAt'
+        ])
+        && data.ownerId == request.auth.uid && data.ownerId == ownerId
+        && data.actorType in ['user', 'api', 'assistant', 'system']
+        && isReqString(data.actorLabel, 1, 160)
+        && isReqString(data.action, 1, 40)
+        && isReqString(data.entity, 1, 60)
+        && isReqString(data.entityId, 1, 128)
+        && isOptMap(data.previousValues, 40)
+        && isOptMap(data.newValues, 40)
+        && data.changedFields is list && data.changedFields.size() <= 40 && (data.changedFields.size() == 0 || data.changedFields[0] is string)
+        && isOptString(data.userAgent, 300)
+        && data.createdAt == request.time;
+    }
+
+    // =========================================================================
+    // Workspace Root & Subcollections
+    // =========================================================================
+    match /workspaces/{ownerId} {
+      allow get: if isOwner(ownerId);
+      allow list: if isOwner(ownerId);
+      allow create: if isOwner(ownerId)
+        && isValidWorkspace(incoming(), ownerId)
+        && incoming().createdAt == request.time;
+      allow update: if isOwner(ownerId)
+        && isValidWorkspace(incoming(), ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['locale', 'timezone', 'pageSize', 'ownerName', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['seededVersion', 'updatedAt'])
+        );
+      allow delete: if false;
+
+      match /sectors/{sectorId} {
+        allow get: if isOwner(ownerId) && isValidId(sectorId);
+        allow list: if isOwner(ownerId);
+        allow create: if isOwner(ownerId) && isValidId(sectorId)
+          && isValidSector(incoming(), ownerId)
+          && incoming().createdAt == request.time;
+        allow update: if isOwner(ownerId) && isValidId(sectorId)
+          && isValidSector(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['code', 'nameAr', 'nameEn', 'sortOrder', 'isActive', 'updatedAt']);
+        allow delete: if isOwner(ownerId) && isValidId(sectorId);
+      }
+
+      match /countries/{countryId} {
+        allow get: if isOwner(ownerId) && isValidId(countryId);
+        allow list: if isOwner(ownerId);
+        allow create: if isOwner(ownerId) && isValidId(countryId)
+          && isValidCountry(incoming(), ownerId)
+          && incoming().createdAt == request.time;
+        allow update: if isOwner(ownerId) && isValidId(countryId)
+          && isValidCountry(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['code', 'nameAr', 'nameEn', 'currency', 'callingCode', 'timezone', 'isActive', 'updatedAt']);
+        allow delete: if isOwner(ownerId) && isValidId(countryId);
+      }
+
+      match /regions/{regionId} {
+        allow get: if isOwner(ownerId) && isValidId(regionId);
+        allow list: if isOwner(ownerId);
+        allow create: if isOwner(ownerId) && isValidId(regionId)
+          && isValidRegion(incoming(), ownerId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/workspaces/$(ownerId)/countries/$(incoming().countryId));
+        allow update: if isOwner(ownerId) && isValidId(regionId)
+          && isValidRegion(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['countryId', 'parentId', 'level', 'nameAr', 'nameEn', 'normalizedName', 'isActive', 'updatedAt']);
+        allow delete: if isOwner(ownerId) && isValidId(regionId);
+      }
+
+      match /pipelineStages/{stageId} {
+        allow get: if isOwner(ownerId) && isValidId(stageId);
+        allow list: if isOwner(ownerId);
+        allow create: if isOwner(ownerId) && isValidId(stageId)
+          && isValidPipelineStage(incoming(), ownerId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/workspaces/$(ownerId)/sectors/$(incoming().sectorId));
+        allow update: if isOwner(ownerId) && isValidId(stageId)
+          && isValidPipelineStage(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['code', 'nameAr', 'nameEn', 'position', 'outcomeType', 'updatedAt']);
+        allow delete: if isOwner(ownerId) && isValidId(stageId);
+      }
+
+      match /sources/{sourceId} {
+        allow get: if isOwner(ownerId) && isValidId(sourceId);
+        allow list: if isOwner(ownerId);
+        allow create: if isOwner(ownerId) && isValidId(sourceId)
+          && isValidSource(incoming(), ownerId)
+          && incoming().createdAt == request.time;
+        allow update: if isOwner(ownerId) && isValidId(sourceId)
+          && isValidSource(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['code', 'nameAr', 'nameEn', 'isActive', 'updatedAt']);
+        allow delete: if isOwner(ownerId) && isValidId(sourceId);
+      }
+
+      match /tags/{tagId} {
+        allow get: if isOwner(ownerId) && isValidId(tagId);
+        allow list: if isOwner(ownerId);
+        allow create: if isOwner(ownerId) && isValidId(tagId)
+          && isValidTag(incoming(), ownerId)
+          && incoming().createdAt == request.time;
+        allow update: if isOwner(ownerId) && isValidId(tagId)
+          && isValidTag(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['nameAr', 'nameEn', 'normalizedName', 'updatedAt']);
+        allow delete: if isOwner(ownerId) && isValidId(tagId);
+      }
+
+      match /companies/{companyId} {
+        allow get: if isOwner(ownerId) && isValidId(companyId);
+        allow list: if isOwner(ownerId);
+        allow create: if isOwner(ownerId) && isValidId(companyId)
+          && isValidCompany(incoming(), ownerId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/workspaces/$(ownerId)/sectors/$(incoming().sectorId))
+          && existsAfter(/databases/$(database)/documents/workspaces/$(ownerId)/countries/$(incoming().countryId));
+        allow update: if isOwner(ownerId) && isValidId(companyId)
+          && isValidCompany(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'nameAr', 'nameEn', 'normalizedName', 'sectorId', 'countryId',
+              'governorateId', 'cityId', 'areaId', 'regionLabel', 'propertyType', 'roomCount',
+              'address', 'phone', 'phoneE164', 'email', 'website', 'demoUrl', 'websiteStatus',
+              'sourceId', 'tagIds', 'currentStageCode', 'lastContactAt', 'nextAction',
+              'nextActionDueAt', 'notes', 'searchTokens', 'searchText', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'demoUrl', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'currentStageCode', 'lastContactAt', 'nextAction', 'nextActionDueAt', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['isDeleted', 'deletedAt', 'updatedAt'])
+          );
+        allow delete: if false;
+      }
+
+      match /contacts/{contactId} {
+        allow get: if isOwner(ownerId) && isValidId(contactId);
+        allow list: if isOwner(ownerId);
+        allow create: if isOwner(ownerId) && isValidId(contactId)
+          && isValidContact(incoming(), ownerId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/workspaces/$(ownerId)/companies/$(incoming().companyId));
+        allow update: if isOwner(ownerId) && isValidId(contactId)
+          && isValidContact(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().companyId == existing().companyId
+          && incoming().createdAt == existing().createdAt
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'jobTitle', 'phone', 'phoneE164', 'email',
+              'hasWhatsapp', 'preferredLanguage', 'isPrimary', 'notes', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['isDeleted', 'updatedAt'])
+          );
+        allow delete: if false;
+      }
+
+      match /opportunities/{opportunityId} {
+        allow get: if isOwner(ownerId) && isValidId(opportunityId);
+        allow list: if isOwner(ownerId);
+        allow create: if isOwner(ownerId) && isValidId(opportunityId)
+          && isValidOpportunity(incoming(), ownerId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/workspaces/$(ownerId)/companies/$(incoming().companyId));
+        allow update: if isOwner(ownerId) && isValidId(opportunityId)
+          && isValidOpportunity(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().companyId == existing().companyId
+          && incoming().createdAt == existing().createdAt
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'stageCode', 'stageId', 'status', 'lostReason', 'deferredUntil', 'probability', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'sectorId', 'companyName', 'stageCode', 'stageId', 'estimatedValue',
+              'currency', 'probability', 'lostReason', 'deferredUntil', 'nextAction',
+              'nextActionDueAt', 'notes', 'status', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['isDeleted', 'updatedAt'])
+          );
+        allow delete: if false;
+      }
+
+      match /activities/{activityId} {
+        allow get: if isOwner(ownerId) && isValidId(activityId);
+        allow list: if isOwner(ownerId);
+        allow create: if isOwner(ownerId) && isValidId(activityId)
+          && isValidActivity(incoming(), ownerId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/workspaces/$(ownerId)/companies/$(incoming().companyId));
+        allow update: if isOwner(ownerId) && isValidId(activityId)
+          && isValidActivity(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().companyId == existing().companyId
+          && incoming().createdAt == existing().createdAt
+          && (
+            (existing().isCompleted == false && incoming().diff(existing()).affectedKeys().hasOnly(['isCompleted', 'completedAt', 'outcome', 'nextStep', 'updatedAt'])) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['type', 'contactId', 'opportunityId', 'summary', 'outcome', 'nextStep', 'occurredAt', 'dueAt', 'updatedAt'])
+          );
+        allow delete: if isOwner(ownerId) && isValidId(activityId);
+      }
+
+      match /attachments/{attachmentId} {
+        allow get: if isOwner(ownerId) && isValidId(attachmentId);
+        allow list: if isOwner(ownerId);
+        allow create: if isOwner(ownerId) && isValidId(attachmentId)
+          && isValidAttachment(incoming(), ownerId)
+          && existsAfter(/databases/$(database)/documents/workspaces/$(ownerId)/companies/$(incoming().companyId));
+        allow update: if false;
+        allow delete: if isOwner(ownerId) && isValidId(attachmentId);
+      }
+
+      match /importBatches/{batchId} {
+        allow get: if isOwner(ownerId) && isValidId(batchId);
+        allow list: if isOwner(ownerId);
+        allow create: if isOwner(ownerId) && isValidId(batchId)
+          && isValidImportBatch(incoming(), ownerId)
+          && incoming().createdAt == request.time;
+        allow update: if isOwner(ownerId) && isValidId(batchId)
+          && existing().status != 'undone'
+          && isValidImportBatch(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'createdCount', 'updatedCount', 'skippedCount', 'errorCount', 'updatedAt']) ||
+            (incoming().status == 'undone' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'undoneAt', 'updatedAt']))
+          );
+        allow delete: if false;
+      }
+
+      match /importRows/{rowId} {
+        allow get: if isOwner(ownerId) && isValidId(rowId);
+        allow list: if isOwner(ownerId);
+        allow create: if isOwner(ownerId) && isValidId(rowId)
+          && isValidImportRow(incoming(), ownerId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/workspaces/$(ownerId)/importBatches/$(incoming().batchId));
+        allow update: if isOwner(ownerId) && isValidId(rowId)
+          && existing().status != 'undone'
+          && isValidImportRow(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().batchId == existing().batchId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+        allow delete: if false;
+      }
+
+      match /mappingTemplates/{templateId} {
+        allow get: if isOwner(ownerId) && isValidId(templateId);
+        allow list: if isOwner(ownerId);
+        allow create: if isOwner(ownerId) && isValidId(templateId)
+          && isValidMappingTemplate(incoming(), ownerId)
+          && incoming().createdAt == request.time;
+        allow update: if isOwner(ownerId) && isValidId(templateId)
+          && isValidMappingTemplate(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'mapping', 'updatedAt']);
+        allow delete: if isOwner(ownerId) && isValidId(templateId);
+      }
+
+      match /savedViews/{viewId} {
+        allow get: if isOwner(ownerId) && isValidId(viewId);
+        allow list: if isOwner(ownerId);
+        allow create: if isOwner(ownerId) && isValidId(viewId)
+          && isValidSavedView(incoming(), ownerId)
+          && incoming().createdAt == request.time;
+        allow update: if isOwner(ownerId) && isValidId(viewId)
+          && isValidSavedView(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'filters', 'updatedAt']);
+        allow delete: if isOwner(ownerId) && isValidId(viewId);
+      }
+
+      match /apiTokens/{tokenId} {
+        allow get: if isOwner(ownerId) && isValidId(tokenId);
+        allow list: if isOwner(ownerId);
+        allow create: if isOwner(ownerId) && isValidId(tokenId)
+          && isValidApiToken(incoming(), ownerId)
+          && incoming().createdAt == request.time
+          && incoming().revokedAt == null;
+        allow update: if isOwner(ownerId) && isValidId(tokenId)
+          && existing().revokedAt == null
+          && isValidApiToken(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().tokenHash == existing().tokenHash
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['revokedAt']);
+        allow delete: if isOwner(ownerId) && isValidId(tokenId);
+      }
+
+      match /auditLogs/{logId} {
+        allow get: if isOwner(ownerId) && isValidId(logId);
+        allow list: if isOwner(ownerId);
+        allow create: if isOwner(ownerId) && isValidId(logId)
+          && isValidAuditLog(incoming(), ownerId);
+        allow update, delete: if false;
+      }
+    }
+  }
+}

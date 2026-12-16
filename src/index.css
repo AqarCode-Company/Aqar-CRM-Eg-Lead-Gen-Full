@@ -28,6 +28,13 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.03);
   --shadow-popover: 0 16px 40px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.04);
 
+  /* Motion tokens: the same curves and durations src/lib/motion.ts uses, so CSS
+     transitions and Motion variants cannot drift apart. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --duration-press: 120ms;
+  --duration-ui: 180ms;
+
   /* Reusable shadcn-compatible semantic token aliases */
   --background: var(--canvas);
   --card: var(--surface);
@@ -106,3 +113,4 @@
 ::-webkit-scrollbar-thumb:hover {
   background: var(--muted-foreground);
 }
+

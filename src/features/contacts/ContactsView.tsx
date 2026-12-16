@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
@@ -18,6 +19,15 @@ import { buildTelUrl, buildWhatsAppUrl } from '../../lib/phone';
 import { listAllCompanies, listContacts } from '../../services/crmService';
 import type { Contact } from '../../types/crm';
 import { useToast } from '../../components/feedback/ToastContext';
+import { Tooltip } from '../../components/ui/Tooltip';
+import {
+  DURATION,
+  SPRING_LIFT,
+  enterFrom,
+  enterFromReduced,
+  shadowLayer,
+  useMotionPrefs,
+} from '../../lib/motion';
 import {
   ActiveFilterBar,
   ActiveFilterItem,
@@ -449,54 +459,16 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              {pagedContacts.map((ct) => {
-                const telUrl = buildTelUrl(ct.phoneE164, ct.phone);
-                const waUrl = ct.hasWhatsapp ? buildWhatsAppUrl(ct.phoneE164) : null;
-                const companyLabel = companyNameMap.get(ct.companyId);
-                return (
-                  <Card key={ct.id} className="p-4 flex items-start justify-between gap-3">
-                    <div className="space-y-1 min-w-0">
-                      <button
-                        type="button"
-                        onClick={() => onSelectCompany(ct.companyId)}
-                        className="text-sm font-semibold text-[var(--foreground)] hover:text-[var(--accent)] text-start truncate block cursor-pointer"
-                      >
-                        {ct.fullName}
-                      </button>
-                      <div className="text-xs text-[var(--muted-foreground)] truncate">
-                        {ct.jobTitle || '—'}
-                        {companyLabel ? ` · ${companyLabel}` : ''}
-                        {ct.isPrimary ? ` · ${t('contacts.isPrimary')}` : ''}
-                      </div>
-                      <div className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]" dir="ltr">
-                        {ct.phoneE164 || ct.phone || '—'}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {telUrl && (
-                        <a
-                          href={telUrl}
-                          className="p-2 rounded-lg border border-[var(--border)] hover:border-[var(--accent)]"
-                          title={t('contacts.callNow')}
-                        >
-                          <Phone className="w-3.5 h-3.5 text-[var(--accent)]" />
-                        </a>
-                      )}
-                      {waUrl && (
-                        <a
-                          href={waUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="p-2 rounded-lg border border-[var(--border)] hover:border-[var(--accent)]"
-                          title={t('contacts.whatsappOpen')}
-                        >
-                          <MessageSquare className="w-3.5 h-3.5 text-[var(--accent)]" />
-                        </a>
-                      )}
-                    </div>
-                  </Card>
-                );
-              })}
+              {pagedContacts.map((ct) => (
+                <ContactGridCard
+                  key={ct.id}
+                  contact={ct}
+                  companyLabel={companyNameMap.get(ct.companyId)}
+                  locale={locale}
+                  t={t}
+                  onSelectCompany={onSelectCompany}
+                />
+              ))}
             </div>
           )}
 
@@ -511,5 +483,99 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * A contact in the card grid. The card lifts slightly on hover (spring, hover-capable
+ * pointers only), its shadow fades in rather than jumping, and the call/WhatsApp
+ * actions name themselves in a tooltip on hover and on keyboard focus.
+ */
+export function ContactGridCard({
+  contact,
+  companyLabel,
+  locale,
+  t,
+  onSelectCompany,
+}: {
+  contact: Contact;
+  companyLabel: string | undefined;
+  locale: 'ar' | 'en';
+  t: (path: string) => string;
+  onSelectCompany: (companyId: string) => void;
+}) {
+  const { reduce, hoverEnabled } = useMotionPrefs();
+  const [active, setActive] = useState(false);
+  const telUrl = buildTelUrl(contact.phoneE164, contact.phone);
+  const waUrl = contact.hasWhatsapp ? buildWhatsAppUrl(contact.phoneE164) : null;
+
+  return (
+    <motion.div
+      initial="hidden"
+      animate="visible"
+      variants={reduce ? enterFromReduced : enterFrom}
+      whileHover={hoverEnabled ? { y: -2, scale: 1.004, transition: SPRING_LIFT } : undefined}
+      onPointerEnter={() => setActive(true)}
+      onPointerLeave={() => setActive(false)}
+      onFocusCapture={() => setActive(true)}
+      onBlurCapture={() => setActive(false)}
+      className="relative"
+    >
+      <motion.span
+        aria-hidden="true"
+        initial="rest"
+        animate={active && hoverEnabled ? 'hover' : 'rest'}
+        variants={shadowLayer}
+        className="pointer-events-none absolute inset-0 rounded-xl shadow-[var(--shadow-popover)]"
+      />
+      <Card className="relative p-4 flex items-start justify-between gap-3 h-full">
+        <div className="space-y-1 min-w-0">
+          <button
+            type="button"
+            onClick={() => onSelectCompany(contact.companyId)}
+            className="text-sm font-semibold text-[var(--foreground)] hover:text-[var(--accent)] text-start truncate block cursor-pointer"
+          >
+            {contact.fullName}
+          </button>
+          <div className="text-xs text-[var(--muted-foreground)] truncate">
+            {contact.jobTitle || '—'}
+            {companyLabel ? ` · ${companyLabel}` : ''}
+            {contact.isPrimary ? ` · ${t('contacts.isPrimary')}` : ''}
+          </div>
+          <div
+            className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]"
+            dir="ltr"
+          >
+            {contact.phoneE164 || contact.phone || '—'}
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {telUrl && (
+            <Tooltip label={t('contacts.callNow')}>
+              <a
+                href={telUrl}
+                aria-label={t('contacts.callNow')}
+                className="p-2 rounded-lg border border-[var(--border)] hover:border-[var(--accent)] inline-flex"
+              >
+                <Phone className="w-3.5 h-3.5 text-[var(--accent)]" aria-hidden="true" />
+              </a>
+            </Tooltip>
+          )}
+          {waUrl && (
+            <Tooltip label={t('contacts.whatsappOpen')}>
+              <a
+                href={waUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={t('contacts.whatsappOpen')}
+                className="p-2 rounded-lg border border-[var(--border)] hover:border-[var(--accent)] inline-flex"
+              >
+                <MessageSquare className="w-3.5 h-3.5 text-[var(--accent)]" aria-hidden="true" />
+              </a>
+            </Tooltip>
+          )}
+        </div>
+      </Card>
+    </motion.div>
   );
 }

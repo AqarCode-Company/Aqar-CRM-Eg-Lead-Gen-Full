@@ -498,7 +498,11 @@ export function CompanyDetailView({
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-1 overflow-x-auto border-b border-[var(--border)]">
+      <div
+        role="tablist"
+        aria-label={t('companies.tabs.overview')}
+        className="flex items-center gap-1 overflow-x-auto border-b border-[var(--border)]"
+      >
         {(
           [
             ['overview', t('companies.tabs.overview')],
@@ -515,7 +519,9 @@ export function CompanyDetailView({
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`px-3.5 py-2.5 text-xs font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors duration-150 cursor-pointer ${
+              role="tab"
+              aria-selected={active}
+              className={`px-3.5 py-2.5 text-xs font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)] ${
                 active
                   ? 'border-[var(--accent)] text-[var(--foreground)]'
                   : 'border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]'

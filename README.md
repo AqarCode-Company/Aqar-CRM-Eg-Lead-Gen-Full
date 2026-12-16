@@ -45,4 +45,4 @@ npx eslint firestore.rules
 
 ## Environment Variables
 
-See `.env.example` for optional AI Studio runtime variables (`GEMINI_API_KEY`, `APP_URL`). Firebase client configuration is stored in `firebase-applet-config.json`.
+Copy `.env.example` to `.env` and fill in the Firebase web app values (`VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`). `.env` is git-ignored. Set `VITE_FIREBASE_FIRESTORE_DATABASE_ID` only when the app should use a named Firestore database instead of `(default)`. Server-side options: `GEMINI_API_KEY`, `APP_URL`, `RESEND_API_KEY`, `EMAIL_FROM`.

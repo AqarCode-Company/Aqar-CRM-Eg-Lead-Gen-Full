@@ -6,3 +6,9 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Firebase CLI deploy cache
+.firebase/
+
+# npm lockfile is not used; this repo installs with bun (bun.lock)
+package-lock.json

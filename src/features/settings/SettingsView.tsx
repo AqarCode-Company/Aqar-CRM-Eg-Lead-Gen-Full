@@ -768,7 +768,7 @@ export function SettingsView({
       >
         <div className="space-y-4">
           <p className="text-xs text-[var(--warning)]">{t('settings.tokenOnceWarning')}</p>
-          <div className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-3">
+          <div className="crm-inset">
             <code className="flex-1 text-xs font-mono-tech break-all" dir="ltr">
               {createdPlaintextToken}
             </code>

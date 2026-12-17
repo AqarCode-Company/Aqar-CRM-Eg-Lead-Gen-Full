@@ -20,6 +20,7 @@ import { TabNav } from '../../components/ui/TabNav';
 import { Form } from '../../components/ui/Form';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
+import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import { formatDateOnly, formatDateTime, formatNumber } from '../../lib/formatting';
 import { resolveCompanyLocation } from '../../lib/location';
 import { buildTelUrl, buildWhatsAppUrl } from '../../lib/phone';
@@ -131,24 +132,32 @@ export function CompanyDetailView({
   const [demoCopied, setDemoCopied] = useState(false);
 
   const [busy, setBusy] = useState(false);
+  const [requestGuard] = useState(createRequestSequenceGuard);
 
   const load = async () => {
-    if (!user) return;
+    if (!user) {
+      setBundle(null);
+      setLoading(false);
+      return;
+    }
+    const requestId = requestGuard.begin();
     setLoading(true);
     setError(null);
     try {
       const res = await fetchCompanyDetailBundle(user.uid, companyId);
+      if (!requestGuard.isCurrent(requestId)) return;
       setBundle(res);
       setDemoUrlDraft(res?.company.demoUrl ?? '');
     } catch (err) {
-      setError(formatAppError(err, locale));
+      if (requestGuard.isCurrent(requestId)) setError(formatAppError(err, locale));
     } finally {
-      setLoading(false);
+      if (requestGuard.isCurrent(requestId)) setLoading(false);
     }
   };
 
   useEffect(() => {
     void load();
+    return () => requestGuard.invalidate();
   }, [user?.uid, companyId]);
 
   // A link to a company that is not there lands on the list rather than on an empty

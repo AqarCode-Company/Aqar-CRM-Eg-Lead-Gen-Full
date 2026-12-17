@@ -67,6 +67,27 @@ function AuthenticatedWorkspace() {
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
 
+  // Keep the address bar in step with the screen, without adding a history entry for a
+  // render that did not change the address.
+  useEffect(() => {
+    const next = locationPath(route, selectedCompanyId);
+    if (window.location.pathname !== next) {
+      window.history.pushState({ route, companyId: selectedCompanyId }, '', next);
+    }
+  }, [route, selectedCompanyId]);
+
+  // The back and forward buttons re-read the address instead of keeping private state.
+  useEffect(() => {
+    const onPopState = () => {
+      const next = readLocation();
+      setRoute(next.route);
+      setSelectedCompanyId(next.companyId);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+
   const refreshRefs = useCallback(async () => {
     if (!user) return;
     const bundle = await fetchReferenceData(user.uid);
@@ -144,26 +165,6 @@ function AuthenticatedWorkspace() {
       </div>
     );
   }
-
-  // Keep the address bar in step with the screen, without adding a history entry for a
-  // render that did not change the address.
-  useEffect(() => {
-    const next = locationPath(route, selectedCompanyId);
-    if (window.location.pathname !== next) {
-      window.history.pushState({ route, companyId: selectedCompanyId }, '', next);
-    }
-  }, [route, selectedCompanyId]);
-
-  // The back and forward buttons re-read the address instead of keeping private state.
-  useEffect(() => {
-    const onPopState = () => {
-      const next = readLocation();
-      setRoute(next.route);
-      setSelectedCompanyId(next.companyId);
-    };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, []);
 
   const handleNavigate = (next: NavRoute) => {
     setRoute(next);

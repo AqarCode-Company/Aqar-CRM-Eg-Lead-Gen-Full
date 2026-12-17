@@ -965,10 +965,19 @@ async function runCompaniesPage(user: AuthUser, body: CompaniesPageBody): Promis
     if (typeof cursor.id !== 'string' || !cursor.id || !Object.prototype.hasOwnProperty.call(cursor, 'sortValue')) {
       throw new DbError(400, 'Invalid companies page cursor.');
     }
-    pageParams.push(cursor.sortValue ?? null);
-    const valueParam = pageParams.length;
-    pageParams.push(cursor.id);
-    const idParam = pageParams.length;
+    let valueParam: number;
+    let idParam: number;
+    if (cursor.sortValue === null || cursor.sortValue === undefined) {
+      // A NULL sort value needs only the ID tie-breaker parameter.
+      pageParams.push(cursor.id);
+      idParam = pageParams.length;
+      valueParam = idParam;
+    } else {
+      pageParams.push(cursor.sortValue);
+      valueParam = pageParams.length;
+      pageParams.push(cursor.id);
+      idParam = pageParams.length;
+    }
     cursorSql = ' and ' + buildCompanyCursorPredicate(sortColumn, sortDirection, valueParam, idParam, cursor.sortValue);
   }
   pageParams.push(pageSize + 1);
@@ -1079,10 +1088,21 @@ async function runContactsPage(user: AuthUser, body: ContactsPageBody): Promise<
     if (typeof cursor.id !== 'string' || !cursor.id || !Object.prototype.hasOwnProperty.call(cursor, 'sortValue')) {
       throw new DbError(400, 'Invalid contacts page cursor.');
     }
-    pageParams.push(cursor.sortValue ?? null);
-    const sortParam = pageParams.length;
-    pageParams.push(cursor.id);
-    const idParam = pageParams.length;
+    let sortParam: number;
+    let idParam: number;
+    if (cursor.sortValue === null || cursor.sortValue === undefined) {
+      // NULL cursors only compare the stable ID. Do not leave an unused
+      // positional placeholder before the next parameter (PostgreSQL rejects
+      // an untyped gap such as $1 followed only by $2).
+      pageParams.push(cursor.id);
+      idParam = pageParams.length;
+      sortParam = idParam;
+    } else {
+      pageParams.push(cursor.sortValue);
+      sortParam = pageParams.length;
+      pageParams.push(cursor.id);
+      idParam = pageParams.length;
+    }
     cursorFilter = ' and ' + buildContactsCursorPredicate(
       sortColumn, sortDirection, sortParam, idParam, cursor.sortValue,
     );

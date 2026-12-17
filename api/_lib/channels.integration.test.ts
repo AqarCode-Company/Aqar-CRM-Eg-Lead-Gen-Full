@@ -13,10 +13,12 @@ integration('crm.inbox_items against crm.social_replies', () => {
     const { getDbPool } = await import('./db');
     const pool = getDbPool();
     const direct = await pool.query<{ n: string }>(
-      'select count(*)::text as n from crm.social_replies',
+      `select count(*)::text as n from crm.social_replies r
+        where not exists (select 1 from crm.channel_accounts ca where ca.social_account_id = r.account_id)`,
     );
     const viaView = await pool.query<{ n: string }>(
-      `select count(*)::text as n from crm.inbox_items where channel in ('facebook', 'instagram')`,
+      `select count(*)::text as n from crm.inbox_items i join crm.social_replies r on (i.workspace_id, i.id) = (r.workspace_id, r.id)
+        where not exists (select 1 from crm.channel_accounts ca where ca.social_account_id = r.account_id)`,
     );
     expect(viaView.rows[0].n).toBe(direct.rows[0].n);
 
@@ -39,7 +41,8 @@ integration('crm.inbox_items against crm.social_replies', () => {
       `select count(*)::text as n from crm.inbox_items where channel in ('whatsapp', 'telegram')`,
     );
     const messages = await pool.query<{ n: string }>(
-      'select count(*)::text as n from crm.channel_messages',
+      `select count(*)::text as n from crm.channel_messages m join crm.channel_accounts a on a.id = m.channel_account_id
+        where a.channel in ('whatsapp', 'telegram')`,
     );
     expect(channelRows.rows[0].n).toBe(messages.rows[0].n);
   });

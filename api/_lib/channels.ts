@@ -8,14 +8,13 @@
  *
  * Nothing here sends anything.
  */
-import { randomUUID } from 'node:crypto';
 import { getDbPool } from './db.js';
 import { openSecret } from './secretBox.js';
 import { storeWhatsappMedia } from './mediaStore.js';
 import { graphBase } from './socialGraph.js';
 
-import { handoffReason, windowExpiry } from './channelPolicy.js';
-import { chatbotTransaction, dispatchChatbotReply, handToTeam, recordChatbotInbound, type ConversationState } from './chatbotRuntime.js';
+import { chatbotTransaction, dispatchChatbotReply } from './chatbotRuntime.js';
+import { storeRoutedInbound } from './channelInbound.js';
 export * from './channelPolicy.js';
 
 export interface WhatsAppMessage {
@@ -150,46 +149,9 @@ export async function storeWhatsappEvents(payload: unknown, fetcher: typeof fetc
         where workspace_id = $1 and id = $2 and status = 'pending' and settings->>'onboarding_state' = 'awaiting_webhook'
           and settings->>'waba_id' = $3 and $4::timestamptz >= date_trunc('second', (settings->>'verified_at')::timestamptz)`,
       [account.workspace_id, account.id, message.wabaId, message.timestamp]);
-      const { id: accountId, workspace_id: workspaceId } = account;
-      const conversation = (await client.query<ConversationState>(
-        `insert into crm.channel_conversations as cv
-           (id, workspace_id, channel_account_id, external_contact, display_name, last_inbound_at, window_expires_at)
-         values ($1, $2, $3, $4, $5, $6, $7)
-         on conflict (channel_account_id, external_contact) do update
-           set last_inbound_at = greatest(cv.last_inbound_at, excluded.last_inbound_at),
-               window_expires_at = greatest(cv.window_expires_at, excluded.window_expires_at),
-               display_name = coalesce(excluded.display_name, cv.display_name), updated_at = now()
-         returning *`,
-        [randomUUID(), workspaceId, accountId, message.from, message.profileName, message.timestamp, windowExpiry(message.timestamp)],
-      )).rows[0];
-      if (conversation.workspace_id !== workspaceId) throw new Error('Channel conversation workspace mismatch.');
-      const messageId = randomUUID();
-      const inserted = await client.query(
-        `insert into crm.channel_messages
-           (id, workspace_id, channel_account_id, conversation_id, direction, external_id, external_contact,
-            author_name, kind, body, media_id, media_mime, received_at, status, raw)
-         values ($1, $2, $3, $4, 'in', $5, $6, $7, $8, $9, $10, $11, $12, 'new', $13::jsonb)
-         on conflict (channel_account_id, external_id) do nothing`,
-        [messageId, workspaceId, accountId, conversation.id, message.waMessageId, message.from,
-          message.profileName, message.type, message.text.slice(0, 4000) || `[${message.type}]`,
-          message.mediaId, message.mediaMime, message.timestamp, JSON.stringify(message.raw)],
-      );
-      if (!inserted.rowCount) {
-        const pending = (await client.query<{ id: string }>(
-          `select m.id from crm.channel_messages m join crm.chatbot_decisions d on d.inbound_message_id = m.id
-           where m.workspace_id = $1 and m.channel_account_id = $2 and m.external_id = $3 and d.delivery = 'pending'`,
-          [workspaceId, accountId, message.waMessageId],
-        )).rows[0];
-        return { duplicate: true, pendingId: pending?.id } as const;
-      }
-      const bot = await recordChatbotInbound(client, { conversation, messageId, text: message.text.slice(0, 4000), timestamp: message.timestamp, now });
-      let handoffCount = bot.handoffs;
-      if (!bot.active) {
-        const reason = handoffReason({ text: message.text, lowConfidenceStreak: conversation.low_confidence_streak,
-          draftHasForbiddenClaim: false, now });
-        if (reason) handoffCount += await handToTeam(client, conversation, reason, message.text);
-      }
-      return { duplicate: false, messageId, account, pending: bot.pending, handoffs: handoffCount } as const;
+      return storeRoutedInbound(client, account, { providerId: message.waMessageId, externalContact: message.from,
+        displayName: message.profileName, kind: message.type, text: message.text,
+        timestamp: message.timestamp, mediaId: message.mediaId, mediaMime: message.mediaMime, raw: message.raw }, now);
     });
     if (!inbound) { unknown += 1; continue; }
     if (inbound.duplicate) {

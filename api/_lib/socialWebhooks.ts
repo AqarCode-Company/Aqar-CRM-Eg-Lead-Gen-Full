@@ -14,6 +14,7 @@ import { getDbPool } from './db.js';
 import { completeOAuth, oauthRetryUrl } from './socialAccounts.js';
 import { verifyWebhookSignature } from './socialGraph.js';
 import { storeWhatsappEvents } from './channels.js';
+import { storeLinkedMetaDm, type MetaDmEvent } from './metaChatbotChannel.js';
 
 export async function handleMetaOauth(query: Record<string, string | string[] | undefined>): Promise<{
   status: number;
@@ -67,12 +68,7 @@ interface MetaEntry {
   id?: string;
   time?: number;
   changes?: MetaChange[];
-  messaging?: Array<{
-    sender?: { id?: string };
-    recipient?: { id?: string };
-    timestamp?: number;
-    message?: { mid?: string; text?: string };
-  }>;
+  messaging?: MetaDmEvent[];
 }
 
 export interface MetaWebhookBody {
@@ -85,22 +81,27 @@ export interface MetaWebhookBody {
  * is whichever one connected that page or account; an event for an account nobody connected is
  * acknowledged and dropped, because Meta must not retry it forever.
  */
-export async function storeMetaEvents(body: MetaWebhookBody): Promise<{ stored: number; unknown: number }> {
+export async function storeMetaEvents(body: MetaWebhookBody, fetcher: typeof fetch = fetch): Promise<{ stored: number; unknown: number }> {
   const pool = getDbPool();
   let stored = 0;
   let unknown = 0;
   for (const entry of body.entry ?? []) {
-    const account = entry.id
-      ? (
-          await pool.query<{ id: string; workspace_id: string; platform: string; external_id: string | null }>(
-            `select id, workspace_id, platform, external_id from crm.social_accounts
-              where external_id = $1 or page_id = $1
-              order by (platform = 'instagram_business') desc
-              limit 1`,
-            [entry.id],
-          )
-        ).rows[0]
-      : undefined;
+    const channel = body.object === 'page' ? 'messenger' : body.object === 'instagram' ? 'instagram' : null;
+    const legacyMessages: MetaDmEvent[] = [];
+    for (const event of entry.messaging ?? []) {
+      const linked = channel && entry.id ? await storeLinkedMetaDm(channel, entry.id, event, fetcher) : null;
+      if (linked?.owned) stored += linked.stored;
+      else legacyMessages.push(event);
+    }
+    if (!(entry.changes?.length) && !legacyMessages.length) continue;
+    const candidates = entry.id ? (await pool.query<{ id: string; workspace_id: string; platform: string; external_id: string | null }>(
+      `select id, workspace_id, platform, external_id from crm.social_accounts
+        where ($2::text is not null and platform = $2 and external_id = $1)
+           or ($2::text is null and (external_id = $1 or page_id = $1))
+        limit 2`, [entry.id, channel === 'messenger' ? 'facebook_page' : channel === 'instagram' ? 'instagram_business' : null],
+    )).rows : [];
+    // An ambiguous provider identity must never fall through to somebody else's workspace.
+    const account = candidates.length === 1 ? candidates[0] : undefined;
     if (!account) {
       unknown += 1;
       continue;
@@ -135,11 +136,11 @@ export async function storeMetaEvents(body: MetaWebhookBody): Promise<{ stored: 
       stored += result.rowCount ?? 0;
     }
 
-    for (const event of entry.messaging ?? []) {
+    for (const event of legacyMessages) {
       const mid = event.message?.mid;
       const text = event.message?.text;
       const sender = event.sender?.id;
-      if (!mid || !text || !sender) continue;
+      if (!text || !sender || event.message?.is_echo || event.message?.is_self) continue;
       // The account's own echo is not inbound mail.
       if (account.external_id && sender === account.external_id) continue;
       const result = await pool.query(
@@ -194,6 +195,6 @@ export async function handleMetaWebhook(input: {
     const result = await storeWhatsappEvents(parsed, fetcher);
     return { status: 200, body: { received: true, channel: 'whatsapp', ...result } };
   }
-  const result = await storeMetaEvents(parsed);
+  const result = await storeMetaEvents(parsed, fetcher);
   return { status: 200, body: { received: true, ...result } };
 }

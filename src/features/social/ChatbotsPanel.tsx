@@ -4,8 +4,8 @@ import { Form } from '../../components/ui/Form';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatDateTime } from '../../lib/formatting';
 import { chatbotAnswerDelete, chatbotAnswerSave, chatbotDetails, chatbotList, chatbotResume,
-  chatbotSave, chatbotStaffSend, chatbotTest, chatbotThread, chatbotWhatsappConnect,
-  type Bot, type BotAccount, type BotAnswer, type BotConversation, type BotMessage, type Channel, type TestDecision } from '../../services/chatbotService';
+  chatbotSave, chatbotStaffSend, chatbotTest, chatbotThread, chatbotWhatsappConnect, chatbotLinkMeta, chatbotTelegramConnect,
+  type Bot, type BotAccount, type BotAnswer, type BotConversation, type BotMessage, type Channel, type MetaChatbotAccount, type TestDecision } from '../../services/chatbotService';
 import { SocialNotice } from './SocialNotice';
 import { chatbotCopy } from './chatbotCopy';
 
@@ -25,6 +25,9 @@ export function ChatbotsPanel() {
   const [reload, setReload] = useState(0);
   const [creating, setCreating] = useState(false);
   const [connecting, setConnecting] = useState(false);
+  const [linking, setLinking] = useState(false);
+  const [connectingTelegram, setConnectingTelegram] = useState(false);
+  const [social, setSocial] = useState<MetaChatbotAccount[]>([]);
   const [newName, setNewName] = useState('');
   const [newChannel, setNewChannel] = useState<Channel>('whatsapp');
   const bot = bots?.find((item) => item.id === selected);
@@ -33,7 +36,7 @@ export function ChatbotsPanel() {
     const controller = new AbortController();
     chatbotList(controller.signal).then((result) => {
       if (controller.signal.aborted) return;
-      setBots(result.bots); setAccounts(result.accounts);
+      setBots(result.bots); setAccounts(result.accounts); setSocial(result.socialAccounts ?? []);
       setSelected((current) => result.bots.some((item) => item.id === current) ? current : (result.bots[0]?.id ?? ''));
     }).catch((err) => { if (!controller.signal.aborted) { setBots((old) => old ?? []); fail(err); } });
     return () => controller.abort();
@@ -59,6 +62,8 @@ export function ChatbotsPanel() {
             </label>}
             <Button variant="secondary" disabled={busy} onClick={() => setCreating((value) => !value)}>{creating ? c.cancel : c.newBot}</Button>
             <Button variant="secondary" disabled={busy} aria-expanded={connecting} onClick={() => setConnecting((v) => !v)}>{c.waTitle}</Button>
+            <Button variant="secondary" disabled={busy} aria-expanded={linking} onClick={() => setLinking((v) => !v)}>{c.metaTitle}</Button>
+            <Button variant="secondary" disabled={busy} aria-expanded={connectingTelegram} onClick={() => setConnectingTelegram((v) => !v)}>{c.tgTitle}</Button>
             <Button variant="ghost" disabled={busy} onClick={() => { setError(''); refresh(); }}>{c.reload}</Button>
           </div>
           {creating && <Form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onSubmit={(event) => {
@@ -78,6 +83,8 @@ export function ChatbotsPanel() {
         </CardContent>
       </Card>
       {connecting && <WhatsappSetup c={c} busy={busy} accounts={accounts} run={run} refresh={refresh} />}
+      {linking && <MetaSetup c={c} busy={busy} social={social} accounts={accounts} run={run} refresh={refresh} />}
+      {connectingTelegram && <TelegramSetup c={c} busy={busy} accounts={accounts} run={run} refresh={refresh} />}
       {bot && <BotDetails key={bot.id} bot={bot} accounts={accounts} c={c} locale={locale} busy={busy}
         reload={reload} refresh={refresh} run={run} fail={fail} setNotice={setNotice} />}
     </section>
@@ -121,6 +128,47 @@ function WhatsappSetup({ c, busy, accounts, run, refresh }: {
   </Card>;
 }
 
+function MetaSetup({ c, busy, social, accounts, run, refresh }: {
+  c: Copy; busy: boolean; social: MetaChatbotAccount[]; accounts: BotAccount[];
+  run: (action: () => Promise<void>) => Promise<void>; refresh: () => void;
+}) {
+  const [selected, setSelected] = useState('');
+  const choice = social.find((item) => item.id === selected);
+  return <Card className="card-anatomy"><CardHeader><CardTitle>{c.metaTitle}</CardTitle></CardHeader><CardContent className="space-y-4">
+    <p className="text-sm text-[var(--muted-foreground)]">{c.metaIntro}</p>
+    {social.length ? <Form className="flex flex-wrap items-end gap-3" onSubmit={(event) => {
+      event.preventDefault(); if (choice) void run(async () => { await chatbotLinkMeta(choice.channel, choice.id); refresh(); });
+    }}><label className="min-w-0 grow text-sm">{c.metaPick}<Select aria-label={c.metaPick} value={selected} onValueChange={setSelected}>
+      <option value="">{c.metaPick}</option>{social.map((item) => <option key={item.id} value={item.id}>{item.display_name ?? c.channels[item.channel]} · {c.channels[item.channel]}</option>)}
+    </Select></label><Button type="submit" disabled={busy || !choice}>{c.metaLink}</Button></Form> : <p className="text-sm">{c.metaNo}</p>}
+    <ul className="divide-y divide-[var(--border)]">{accounts.filter((item) => item.channel === 'messenger' || item.channel === 'instagram').map((item) => <li key={item.id} className="space-y-2 py-3 text-sm">
+      <p>{item.display_name ?? c.channels[item.channel]} · {c.channels[item.channel]} · {item.status === 'connected' ? c.waConnected : item.status === 'pending' ? c.waPending : c.off}</p>
+      {item.status === 'pending' && <p className="text-[var(--muted-foreground)]">{c.metaAwait}</p>}
+    </li>)}</ul>
+  </CardContent></Card>;
+}
+
+function TelegramSetup({ c, busy, accounts, run, refresh }: {
+  c: Copy; busy: boolean; accounts: BotAccount[]; run: (action: () => Promise<void>) => Promise<void>; refresh: () => void;
+}) {
+  return <Card className="card-anatomy"><CardHeader><CardTitle>{c.tgTitle}</CardTitle></CardHeader><CardContent className="space-y-4">
+    <p className="text-sm text-[var(--muted-foreground)]">{c.tgIntro}</p>
+    <Form className="flex flex-wrap items-end gap-3" onSubmit={(event) => {
+      event.preventDefault(); const field = event.currentTarget.elements.namedItem('token') as HTMLInputElement | null;
+      const token = field?.value ?? '';
+      if (field) field.value = '';
+      void run(async () => { await chatbotTelegramConnect(token); refresh(); });
+    }}>
+      <label className="min-w-0 grow text-sm">{c.tgToken}<Input name="token" aria-label={c.tgToken} dir="ltr" autoComplete="off" spellCheck={false} type="password" required maxLength={145} /></label>
+      <Button type="submit" loading={busy}>{c.tgConnect}</Button>
+    </Form>
+    <ul className="divide-y divide-[var(--border)]">{accounts.filter((item) => item.channel === 'telegram').map((item) => <li key={item.id} className="space-y-2 py-3 text-sm">
+      <p><bdi>{item.display_name ?? c.channels.telegram}</bdi> · {item.status === 'connected' ? c.waConnected : item.status === 'pending' ? c.waPending : c.off}</p>
+      {item.status === 'pending' && <p className="text-[var(--muted-foreground)]">{c.tgAwait}</p>}
+    </li>)}</ul>
+  </CardContent></Card>;
+}
+
 function BotDetails({ bot, accounts, c, locale, busy, reload, refresh, run, fail, setNotice }: {
   bot: Bot; accounts: BotAccount[]; c: Copy; locale: string; busy: boolean; reload: number;
   refresh: () => void; run: (action: () => Promise<void>) => Promise<void>; fail: (err: unknown) => void; setNotice: (s: string) => void;
@@ -134,7 +182,7 @@ function BotDetails({ bot, accounts, c, locale, busy, reload, refresh, run, fail
   const [result, setResult] = useState<TestDecision | null>(null);
   const [conversationId, setConversationId] = useState('');
   const thread = detail?.conversations.find((cv) => cv.id === conversationId);
-  const accountReady = accounts.some((a) => a.id === account && a.channel === 'whatsapp' && a.status === 'connected');
+  const accountReady = accounts.some((a) => a.id === account && a.channel === bot.channel && a.status === 'connected');
   useEffect(() => {
     const controller = new AbortController();
     chatbotDetails(bot.id, controller.signal).then((data) => { if (!controller.signal.aborted) setDetail(data); })
@@ -217,7 +265,7 @@ function ConversationLog({ bot, thread, c, locale, busy, reload, refresh, run, f
   const [items, setItems] = useState<BotMessage[] | null>(null);
   const [reply, setReply] = useState('');
   const [requestId, setRequestId] = useState('');
-  const open = bot.channel === 'whatsapp' && thread.window_expires_at && new Date(thread.window_expires_at).getTime() > Date.now();
+  const open = bot.channel === 'telegram' || thread.window_expires_at && new Date(thread.window_expires_at).getTime() > Date.now();
   useEffect(() => {
     const controller = new AbortController();
     chatbotThread(bot.id, thread.id, controller.signal).then((response) => { if (!controller.signal.aborted) setItems(response.messages); })
@@ -231,7 +279,7 @@ function ConversationLog({ bot, thread, c, locale, busy, reload, refresh, run, f
       <ol className="max-h-96 space-y-2 overflow-auto">{items.map((message) => <li key={message.id} className="rounded-lg bg-[var(--surface-muted)] p-3 text-sm">
         <p className="text-xs text-[var(--muted-foreground)]">{message.direction === 'in' ? c.inbound : c.outbound} · {formatDateTime(new Date(message.received_at), locale === 'ar' ? 'ar' : 'en')}</p>
         <p className="whitespace-pre-wrap break-words" dir="auto">{message.body ?? ''}</p>
-        {[lookup(c.status, message.decision), lookup(c.reasons, message.reason), lookup(c.status, message.delivery ?? message.delivery_status)].filter(Boolean).join(' · ')}
+        {[message.provider_identity_missing ? c.missingId : null, lookup(c.status, message.decision), lookup(c.reasons, message.reason), lookup(c.status, message.delivery ?? message.delivery_status)].filter(Boolean).join(' · ')}
       </li>)}</ol>}
     {open && <Form className="space-y-2" onSubmit={(event) => {
       event.preventDefault(); const key = requestId || crypto.randomUUID(); setRequestId(key); void run(async () => {
@@ -241,7 +289,7 @@ function ConversationLog({ bot, thread, c, locale, busy, reload, refresh, run, f
       <label className="block text-sm">{c.reply}<Textarea dir="auto" required maxLength={1000} value={reply} onChange={(event) => { setReply(event.target.value); setRequestId(''); }} /></label>
       <Button type="submit" disabled={busy || !reply.trim()}>{c.send}</Button>
     </Form>}
-    {!open && bot.channel === 'whatsapp' && <p className="text-sm text-[var(--muted-foreground)]">{c.sendWarning}</p>}
+    {!open && bot.channel !== 'telegram' && <p className="text-sm text-[var(--muted-foreground)]">{c.sendWarning}</p>}
     {(thread.bot_paused || thread.needs_human) && <Button variant="secondary" disabled={busy} onClick={() => {
       if (window.confirm(c.confirmResume)) void run(async () => { await chatbotResume(bot.id, thread.id); refresh(); });
     }}>{c.resume}</Button>}

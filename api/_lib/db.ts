@@ -1978,6 +1978,8 @@ export async function handleDbAction(
         return await websitePricingAdmin(getPool, auth, tokenId, 'history', payload);
       case 'chatbot-list':
       case 'chatbot-whatsapp-connect':
+      case 'chatbot-telegram-connect':
+      case 'chatbot-meta-link':
       case 'chatbot-save':
       case 'chatbot-details':
       case 'chatbot-answer-save':
@@ -1987,7 +1989,7 @@ export async function handleDbAction(
       case 'chatbot-resume':
       case 'chatbot-staff-send':
         if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
-        if (action === 'chatbot-save' || action === 'chatbot-whatsapp-connect') await ensureWorkspace(getDbPool(), auth);
+        if (action === 'chatbot-save' || action === 'chatbot-whatsapp-connect' || action === 'chatbot-telegram-connect') await ensureWorkspace(getDbPool(), auth);
         return await handleChatbotAction(auth, action, payload);
       case 'assistant-propose':
         return tokenId

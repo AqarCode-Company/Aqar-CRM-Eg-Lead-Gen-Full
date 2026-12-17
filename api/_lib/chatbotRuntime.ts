@@ -3,8 +3,7 @@ import type { PoolClient } from 'pg';
 import { getDbPool } from './db.js';
 import { matchChatbot, type FaqAnswer } from './chatbotMatcher.js';
 import { replyMode } from './channelPolicy.js';
-import { openSecret } from './secretBox.js';
-import { graphBase } from './socialGraph.js';
+import { channelSendTarget, sendChannelText, type ChannelCredential } from './chatbotTransport.js';
 
 export interface ConversationState {
   id: string;
@@ -59,8 +58,8 @@ export async function recordChatbotInbound(client: PoolClient, input: {
   conversation: ConversationState; messageId: string; text: string; timestamp: Date; now: Date;
 }): Promise<{ active: boolean; pending: boolean; handoffs: number }> {
   const cv = input.conversation;
-  const bot = (await client.query<{ id: string }>(
-    `select b.id from crm.chatbots b join crm.channel_accounts a
+  const bot = (await client.query<{ id: string; channel: string }>(
+    `select b.id, a.channel from crm.chatbots b join crm.channel_accounts a
        on (a.workspace_id, a.id) = (b.workspace_id, b.channel_account_id)
       where b.workspace_id = $1 and b.channel_account_id = $2 and b.enabled and a.status = 'connected'`,
     [cv.workspace_id, cv.channel_account_id],
@@ -75,7 +74,7 @@ export async function recordChatbotInbound(client: PoolClient, input: {
     await insert('hold', 'older_inbound', null);
     return { active: true, pending: false, handoffs: 0 };
   }
-  if (replyMode(cv.last_inbound_at, input.now) !== 'free_form') {
+  if (bot.channel !== 'telegram' && replyMode(cv.last_inbound_at, input.now) !== 'free_form') {
     await insert('handoff', 'window_closed', null);
     return { active: true, pending: false, handoffs: await handToTeam(client, cv, 'window_closed', input.text) };
   }
@@ -99,30 +98,7 @@ export async function recordChatbotInbound(client: PoolClient, input: {
   return { active: true, pending: false, handoffs };
 }
 
-export type SendResult = { kind: 'sent'; providerId: string } | { kind: 'failed' | 'uncertain' };
-
-/** Sends only with the connected client's credentials, never with an app-wide fallback. */
-export async function sendWhatsappText(input: {
-  phoneNumberId: string; contact: string; credentials: string | null; body: string;
-}, fetcher: typeof fetch = fetch): Promise<SendResult> {
-  if (!input.credentials || !/^\d+$/.test(input.phoneNumberId) || !/^\d+$/.test(input.contact)) return { kind: 'failed' };
-  let token: string;
-  try { token = openSecret(input.credentials); } catch { return { kind: 'failed' }; }
-  if (!token) return { kind: 'failed' };
-  try {
-    const response = await fetcher(`${graphBase()}/${input.phoneNumberId}/messages`, {
-      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(5000),
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: input.contact, type: 'text', text: { body: input.body, preview_url: false } }),
-    });
-    if (!response.ok) return { kind: response.status >= 500 ? 'uncertain' : 'failed' };
-    const result = await response.json() as { messages?: { id?: unknown }[] };
-    const id = result.messages?.[0]?.id;
-    return typeof id === 'string' && id ? { kind: 'sent', providerId: id } : { kind: 'uncertain' };
-  } catch { return { kind: 'uncertain' }; }
-}
-
-export async function logWhatsappOutbound(client: PoolClient, cv: ConversationState, input: {
+export async function logChannelOutbound(client: PoolClient, cv: ConversationState, input: {
   providerId: string; body: string; human: boolean;
 }) {
   await client.query(
@@ -145,36 +121,35 @@ export async function dispatchChatbotReply(messageId: string, fetcher: typeof fe
   );
   if (!claimed.rowCount) return 0;
   return chatbotTransaction(async (client) => {
-    type Dispatch = ConversationState & { bot_enabled: boolean; account_status: string; external_key: string;
-      credentials_ciphertext: string | null; reply: string; message_body: string; received_at: Date };
+    type Dispatch = ConversationState & ChannelCredential & { bot_enabled: boolean; reply: string; message_body: string; received_at: Date };
     const row = (await client.query<Dispatch>(
-      `select cv.*, b.enabled bot_enabled, a.status account_status, a.external_key, a.credentials_ciphertext,
+      `select cv.*, b.enabled bot_enabled, a.status, a.external_key, a.channel, a.credentials_ciphertext, a.social_account_id,
               d.reply, m.body message_body, m.received_at
          from crm.chatbot_decisions d
          join crm.chatbots b on (b.workspace_id, b.channel_account_id, b.id) = (d.workspace_id, d.channel_account_id, d.bot_id)
          join crm.channel_accounts a on (a.workspace_id, a.id) = (b.workspace_id, b.channel_account_id)
          join crm.channel_messages m on (m.workspace_id, m.channel_account_id, m.id) = (d.workspace_id, d.channel_account_id, d.inbound_message_id)
          join crm.channel_conversations cv on (cv.workspace_id, cv.channel_account_id, cv.id) = (m.workspace_id, m.channel_account_id, m.conversation_id)
-        where d.inbound_message_id = $1 and a.channel = 'whatsapp'
+        where d.inbound_message_id = $1
         for no key update of cv, b, a`, [messageId],
     )).rows[0];
     if (!row) return 0;
     const setDelivery = (delivery: string, reason: string | null = null) => client.query(
       `update crm.chatbot_decisions set delivery = $2, reason = $3 where inbound_message_id = $1`, [messageId, delivery, reason],
     );
-    if (!row.bot_enabled || row.account_status !== 'connected' || row.bot_paused || row.needs_human ||
+    if (!row.bot_enabled || row.status !== 'connected' || row.bot_paused || row.needs_human ||
         (row.last_inbound_at && row.received_at < row.last_inbound_at)) {
       await setDelivery('none', 'suppressed_before_send');
       return 0;
     }
-    if (replyMode(row.last_inbound_at, clock()) !== 'free_form') {
+    if (row.channel !== 'telegram' && replyMode(row.last_inbound_at, clock()) !== 'free_form') {
       await setDelivery('none', 'window_closed');
       return handToTeam(client, row, 'window_closed', row.message_body);
     }
-    const result = await sendWhatsappText({ phoneNumberId: row.external_key, contact: row.external_contact,
-      credentials: row.credentials_ciphertext, body: row.reply }, fetcher);
+    const target = await channelSendTarget(client, row.workspace_id, row, true);
+    const result = target ? await sendChannelText({ ...target, contact: row.external_contact, body: row.reply }, fetcher) : { kind: 'failed' } as const;
     if (result.kind === 'sent') {
-      await logWhatsappOutbound(client, row, { providerId: result.providerId, body: row.reply, human: false });
+      await logChannelOutbound(client, row, { providerId: result.providerId, body: row.reply, human: false });
       await setDelivery('sent');
       // The inbound message remains in the shared inbox, but no longer needs a staff reply.
       await client.query(`update crm.channel_messages set status = 'sent', sent_at = now(), updated_at = now()

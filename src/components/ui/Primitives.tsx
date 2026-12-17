@@ -203,13 +203,26 @@ export function FormField({
   children: React.ReactNode;
   className?: string;
 }) {
+  // The visible label has to reach the control itself: a bare <label> next to an input is not a
+  // name for it, so a screen reader announced these fields by their placeholder or not at all.
+  const labelId = React.useId();
+  const child = React.isValidElement(children)
+    ? React.cloneElement(children as React.ReactElement<{ 'aria-labelledby'?: string }>, {
+        'aria-labelledby': [
+          (children.props as { 'aria-labelledby'?: string })['aria-labelledby'],
+          labelId,
+        ]
+          .filter(Boolean)
+          .join(' '),
+      })
+    : children;
   return (
     <div className={cn('flex flex-col gap-1.5', className)} data-field-label={label}>
-      <label className="text-xs font-medium text-[var(--muted-foreground)]">
+      <label id={labelId} className="text-xs font-medium text-[var(--muted-foreground)]">
         {label}
         {required && <span className="text-[var(--error)] ms-1">*</span>}
       </label>
-      {children}
+      {child}
       {error && <span className="text-xs text-[var(--error)]">{error}</span>}
     </div>
   );
@@ -1030,6 +1043,7 @@ export function SearchInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
+        aria-label={placeholder}
         className="h-9 w-full rounded-lg border border-[var(--input)] bg-[var(--canvas)] ps-9 pe-8 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/60 transition-all duration-150 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20 focus:outline-none"
       />
       {value && (
@@ -1079,7 +1093,10 @@ export function Checkbox({
         onCheckedChange(!checked);
       }}
       className={cn(
-        'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] disabled:opacity-45 disabled:pointer-events-none',
+        'relative inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] disabled:opacity-45 disabled:pointer-events-none',
+        // A 16px box is a hard tap target on a phone. The extra hit area is invisible and
+        // belongs to the control, so the visual size stays the same.
+        'before:absolute before:-inset-1 before:content-[""]',
         checked
           ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)] shadow-xs'
           : 'border-[var(--muted-foreground)]/50 bg-[var(--canvas)] hover:border-[var(--accent)]/80',

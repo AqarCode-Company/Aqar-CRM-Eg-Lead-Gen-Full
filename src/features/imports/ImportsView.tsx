@@ -443,6 +443,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 value={pastedText}
                 onChange={(e) => setPastedText(e.target.value)}
                 placeholder={t('imports.pastePlaceholder')}
+                aria-label={t('imports.pastePlaceholder')}
                 className="font-mono-tech text-xs"
               />
               <div className="flex justify-end">

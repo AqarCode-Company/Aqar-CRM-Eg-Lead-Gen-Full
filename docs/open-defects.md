@@ -8,6 +8,20 @@ Status values: **fixed**, **open**, **needs his call**.
 
 ## Fixed
 
+### 41. Form fields and search boxes had no accessible name
+- Symptom: a screen reader announced the labelled fields on every screen by their placeholder,
+  or as an unnamed edit box, and the two filter checkboxes on contacts were unnamed buttons.
+- Root cause: `FormField` rendered a bare `<label>` next to the control with no `for`/`id` and no
+  `aria-labelledby`, so nothing tied the visible text to the input; the search inputs carried only
+  a placeholder; the contacts checkboxes passed no `aria-label`.
+- Fix: `FormField` now generates an id, labels the control with `aria-labelledby`, and keeps
+  `data-field-label` for the submit message; the search input takes its prompt as its name; the
+  imports paste box and the two contacts filters are named. Two touch targets were also too small:
+  the checkbox keeps its 16px box but gets a 24px hit area, and the sortable column headers get
+  `py-1` so the whole header cell is tappable.
+- Verified: a route-by-route audit in the local render (nine routes at 1440 and 390) now reports
+  no unnamed controls and no page overflow anywhere; clicking 6px outside the checkbox toggles it.
+
 ### 40. "The header scrolls away and the scrollbar sits under all the rows"
 - Symptom: on the companies grid the column headers left the screen with the rows, and the
   horizontal scrollbar was only reachable at the bottom of the whole data set.

@@ -279,12 +279,20 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
           </Select>
 
           <label className="inline-flex items-center gap-2 text-xs text-[var(--foreground)] cursor-pointer px-2">
-            <Checkbox checked={whatsappOnly} onCheckedChange={setWhatsappOnly} />
+            <Checkbox
+              checked={whatsappOnly}
+              onCheckedChange={setWhatsappOnly}
+              aria-label={t('contacts.hasWhatsapp')}
+            />
             <span>{t('contacts.hasWhatsapp')}</span>
           </label>
 
           <label className="inline-flex items-center gap-2 text-xs text-[var(--foreground)] cursor-pointer px-2">
-            <Checkbox checked={primaryOnly} onCheckedChange={setPrimaryOnly} />
+            <Checkbox
+              checked={primaryOnly}
+              onCheckedChange={setPrimaryOnly}
+              aria-label={t('contacts.isPrimary')}
+            />
             <span>{t('contacts.isPrimary')}</span>
           </label>
 

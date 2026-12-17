@@ -57,7 +57,7 @@ export function SortableTableHead({
           type="button"
           onClick={onSort}
           className={cn(
-            'inline-flex items-center gap-1.5 w-full rounded-md text-xs font-medium transition-colors duration-150 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]',
+            'inline-flex items-center gap-1.5 w-full rounded-md py-1 text-xs font-medium transition-colors duration-150 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]',
             alignCls,
             active
               ? 'text-[var(--accent)]'
@@ -81,7 +81,7 @@ export function SortableTableHead({
           type="button"
           onClick={onSort}
           className={cn(
-            'inline-flex items-center gap-1.5 w-full rounded-md text-xs font-medium transition-colors duration-150 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]',
+            'inline-flex items-center gap-1.5 w-full rounded-md py-1 text-xs font-medium transition-colors duration-150 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]',
             alignCls,
             active
               ? 'text-[var(--accent)]'

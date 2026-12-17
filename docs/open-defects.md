@@ -78,7 +78,7 @@ Status values: **fixed**, **open**, **needs his call**.
 
 | # | Control | Where | Status |
 |---|---|---|---|
-| 8 | native `<select>`: the OS dropdown and its arrow | all filters and forms via `Select` | **open** — the reference uses `@radix-ui/react-select`, a custom listbox in a portal; replacing ours is real work (keyboard model, type-ahead, RTL) |
+| 8 | native `<select>`: the OS dropdown and its arrow | all filters and forms via `Select` | **open, needs his call on the dependency** — the reference uses `@radix-ui/react-select`, a custom listbox in a portal. This repo has no listbox library installed, so the choice is adding that dependency and re-implementing against the reference's shape, or hand-writing the listbox. Hand-writing means owning keyboard navigation, Arabic type-ahead, portal placement near the viewport edge in RTL, and form value reads; it cannot be verified inside a short run and shipping it half-done breaks every filter. Recommendation: add `@radix-ui/react-select`, the one the reference uses, and rebuild `Select` on it in one branch with a preview check. |
 | 9 | raw file input | imports page | **fixed** in `42219e4` (`FilePicker` primitive; focus ring, Enter/Space, drag and drop) |
 | 10 | scrollbars inside our own surfaces | tables, boards, panels | **fixed** in `a3f1a44` (thin themed scrollbars on our scroll containers; page scrollbar stays native) |
 | 11 | autofill fills | every form | **fixed** in `a3f1a44` (token-safe inset shadow, text and caret colour) |

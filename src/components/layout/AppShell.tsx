@@ -280,6 +280,15 @@ export function AppShell({
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-[color-mix(in_oklab,var(--surface-muted)_45%,var(--canvas))] text-[var(--foreground)]">
+      {/* First focusable element on the page: the sidebar comes before the main column in DOM
+          order, so the skip link has to sit here to be reachable with the first Tab. */}
+      <a
+        href="#crm-main"
+        className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-[140] focus:rounded-xl focus:border focus:border-[var(--border)] focus:bg-[var(--popover)] focus:px-3 focus:py-2 focus:text-sm focus:text-[var(--foreground)]"
+      >
+        {t('app.skipToContent')}
+      </a>
+
       {/* Mobile backdrop */}
       {mobileMenuOpen && (
         <div
@@ -299,13 +308,6 @@ export function AppShell({
 
       {/* Main column */}
       <div className="flex min-w-0 flex-1 flex-col gap-2 p-2 lg:ps-0">
-        <a
-          href="#crm-main"
-          className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-[140] focus:rounded-xl focus:border focus:border-[var(--border)] focus:bg-[var(--popover)] focus:px-3 focus:py-2 focus:text-sm focus:text-[var(--foreground)]"
-        >
-          {t('app.skipToContent')}
-        </a>
-
         <header className="relative z-30 flex shrink-0 items-center justify-between gap-2 rounded-2xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] bg-[color-mix(in_oklab,var(--background)_80%,transparent)] px-3 py-2 shadow-sm backdrop-blur-sm">
           <div className="flex shrink-0 items-center gap-2">
             <Tooltip label={t('app.openNavigation')} side="bottom">

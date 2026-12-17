@@ -8,6 +8,25 @@ Status values: **fixed**, **open**, **needs his call**.
 
 ## Fixed
 
+### 36. "The first Tab goes into the menu, not the skip link"
+- Symptom: pressing Tab on a fresh load landed on the sidebar's first nav button; the skip link
+  only appeared after walking the whole menu.
+- Root cause: the skip link was rendered inside the main column, and the sidebar `<aside>` comes
+  first in DOM order, so it was never the first focusable element.
+- Fix: the link is now the first child of the shell, ahead of the sidebar and the header.
+- Verified: local headless render, first Tab focuses "تخطَّ إلى المحتوى" and Enter moves focus to
+  `main#crm-main`; guard test asserts the link precedes `<aside>` in `AppShell.tsx`.
+
+### 37. Arabic in a monospace slot renders with broken joins
+- Symptom: the command palette's group hint under each row ("مساحة العمل") looked like two
+  disconnected fragments with clipped descenders.
+- Root cause: `font-mono-tech` sets JetBrains Mono first, and JetBrains Mono has no Arabic glyphs,
+  so the fallback rendering was neither shaped nor measured correctly.
+- Fix: `src/index.css` adds `'IBM Plex Sans Arabic'` after JetBrains Mono in that stack; digits and
+  Latin stay monospaced, Arabic shapes properly.
+- Verified: zoomed before/after of a palette row; guard test asserts the Arabic family stays in
+  the mono stack. Also fixes the error boundary's message text, which is now Arabic prose.
+
 ### 35. "The screen is a wall of JSON when a request fails"
 - Symptom: any failed API call replaces the whole app with a card containing the raw error
   payload, e.g. a JSON object with `error`, `authInfo`, `operationType` and `path` keys.

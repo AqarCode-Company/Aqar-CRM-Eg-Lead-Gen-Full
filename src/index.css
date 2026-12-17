@@ -127,7 +127,10 @@ html:not(.dark) {
   }
 
   .font-mono-tech {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    /* JetBrains Mono has no Arabic glyphs: without an Arabic family in the stack the browser
+       falls back to a mismatched font and Arabic hints render with broken joins and clipped
+       descenders. Digits and Latin still come from JetBrains Mono. */
+    font-family: 'JetBrains Mono', 'IBM Plex Sans Arabic', ui-monospace, SFMono-Regular, Menlo, monospace;
     font-variant-numeric: tabular-nums;
   }
 

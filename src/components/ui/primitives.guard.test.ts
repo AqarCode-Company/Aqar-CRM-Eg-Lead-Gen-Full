@@ -143,4 +143,25 @@ describe('form controls come from components/ui', () => {
 
     expect(offenders).toEqual([]);
   });
+
+  it('keeps the skip link ahead of the sidebar in DOM order', () => {
+    // The sidebar is a focusable nav; if it comes first in the document, the first Tab never
+    // reaches the skip link and keyboard users have to walk the whole menu to get to content.
+    const source = readFileSync(join(process.cwd(), 'src', 'components', 'layout', 'AppShell.tsx'), 'utf8');
+    const skip = source.indexOf("href=\"#crm-main\"");
+    const aside = source.indexOf('<aside');
+    expect(skip).toBeGreaterThan(-1);
+    expect(aside).toBeGreaterThan(-1);
+    expect(skip).toBeLessThan(aside);
+  });
+
+  it('keeps an Arabic family in the monospace stack', () => {
+    // JetBrains Mono has no Arabic glyphs. Without a shaping Arabic family in the stack, any
+    // Arabic string that lands in a mono slot (a palette hint, an error message) renders with
+    // broken joins and clipped descenders.
+    const css = readFileSync(join(process.cwd(), 'src', 'index.css'), 'utf8');
+    const block = css.slice(css.indexOf('.font-mono-tech'));
+    const stack = block.slice(0, block.indexOf('}'));
+    expect(stack).toContain('IBM Plex Sans Arabic');
+  });
 });

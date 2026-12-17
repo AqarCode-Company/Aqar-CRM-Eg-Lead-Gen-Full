@@ -26,7 +26,9 @@ import {
 } from './socialGraph.js';
 import { MARKET_ENTRIES } from './socialMarket.js';
 
-const REPLY_COLUMNS = `id, account_id, kind, external_id, parent_external_id, author_name,
+// crm.inbox_items names this column channel_account_id (0013/0014); the screen and the rest of this
+// file speak account_id, so the read aliases it rather than making every caller learn the view's name.
+const REPLY_COLUMNS = `id, channel_account_id as account_id, kind, external_id, parent_external_id, author_name,
   author_external_id, body, permalink, received_at, draft, draft_source, status, sent_at,
   external_reply_id, error`;
 

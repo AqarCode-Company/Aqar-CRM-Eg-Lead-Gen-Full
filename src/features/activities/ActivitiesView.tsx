@@ -9,7 +9,7 @@ import {
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
-import { createRequestSequenceGuard } from '../../lib/requestSequence';
+import { createAbortableRequestController, createRequestSequenceGuard } from '../../lib/requestSequence';
 import { formatDateOnly, formatDateTime, formatNumber } from '../../lib/formatting';
 import { matchesNormalizedQuery } from '../../lib/normalization';
 import { completeFollowUpAndScheduleNext, listActivities } from '../../services/crmService';
@@ -100,8 +100,10 @@ export function ActivitiesView({
   }, [mode]);
 
   const [requestGuard] = useState(createRequestSequenceGuard);
+  const [requestAbort] = useState(createAbortableRequestController);
 
-  const load = async (signal?: AbortSignal) => {
+  const load = async () => {
+    const signal = requestAbort.begin();
     if (!user) {
       setLoading(false);
       return;
@@ -121,10 +123,9 @@ export function ActivitiesView({
   };
 
   useEffect(() => {
-    const controller = new AbortController();
-    void load(controller.signal);
+    void load();
     return () => {
-      controller.abort();
+      requestAbort.abort();
       requestGuard.invalidate();
     };
   }, [user?.uid, refreshTick]);

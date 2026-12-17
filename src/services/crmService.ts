@@ -2617,3 +2617,65 @@ export async function listAuditLogs(ownerId: string, maxRows = 100, signal?: Abo
     handleFirestoreError(err, OperationType.LIST, `workspaces/${ownerId}/auditLogs`);
   }
 }
+
+export interface GlobalSearchResult {
+  type: 'company' | 'contact' | 'opportunity';
+  id: string;
+  companyId: string | null;
+  label: string;
+  secondary: string | null;
+}
+
+export async function searchGlobalRecords(
+  ownerId: string,
+  queryText: string,
+  signal?: AbortSignal,
+): Promise<GlobalSearchResult[]> {
+  try {
+    const result = await callApi<{ results: GlobalSearchResult[] }>(
+      'global-search',
+      { query: queryText },
+      signal,
+    );
+    return result.results ?? [];
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, `workspaces/${ownerId}/global-search`);
+  }
+}
+
+export interface NotificationSnapshot {
+  overdueCount: number;
+  dueTodayCount: number;
+  upcomingCount: number;
+  items: Activity[];
+}
+
+export async function fetchNotifications(
+  ownerId: string,
+  signal?: AbortSignal,
+): Promise<NotificationSnapshot> {
+  try {
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+    const next7Days = new Date(endOfToday.getTime() + 7 * 86400000);
+    const result = await callApi<{
+      overdueCount: number;
+      dueTodayCount: number;
+      upcomingCount: number;
+      items: Array<{ id: string; data: DocumentData }>;
+    }>('notifications', {
+      startOfToday: startOfToday.toISOString(),
+      endOfToday: endOfToday.toISOString(),
+      next7Days: next7Days.toISOString(),
+    }, signal);
+    return {
+      overdueCount: Number(result.overdueCount ?? 0),
+      dueTodayCount: Number(result.dueTodayCount ?? 0),
+      upcomingCount: Number(result.upcomingCount ?? 0),
+      items: (result.items ?? []).map((item) => mapActivity(item.id, item.data)),
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, `workspaces/${ownerId}/notifications`);
+  }
+}

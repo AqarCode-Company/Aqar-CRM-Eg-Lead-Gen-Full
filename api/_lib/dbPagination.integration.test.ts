@@ -35,7 +35,7 @@ integration('PostgreSQL keyset cursor integration', () => {
       ['a', 'Alpha', 'b', 'Alpha', 'c', 'Beta', 'd', null, 'e', null],
     );
     await db().query(
-      'insert into cursor_test_companies (id, room_count) values ($1,$2),($3,$4),($5,$6),($7,$8)',
+      'insert into cursor_test_companies (id, room_count) values ($1,$2),($3,$4),($5,$6),($7,$8),($9,$10)',
       ['a', 10, 'b', 10, 'c', 20, 'd', null, 'e', null],
     );
   });

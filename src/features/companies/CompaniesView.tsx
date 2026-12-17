@@ -173,8 +173,19 @@ export function CompaniesView({
   }, [user?.uid, refreshTick, filters.includeDeleted]);
 
   useEffect(() => {
-    if (!user) return;
-    void listSavedViews(user.uid).then(setSavedViews).catch(() => {});
+    let active = true;
+    if (!user) {
+      setSavedViews([]);
+      return () => { active = false; };
+    }
+    void listSavedViews(user.uid)
+      .then((views) => {
+        if (active) setSavedViews(views);
+      })
+      .catch(() => {
+        // Saved views are optional; the primary company list remains usable.
+      });
+    return () => { active = false; };
   }, [user?.uid]);
 
   const effectiveFilters = useMemo<CompanyFilterParams>(

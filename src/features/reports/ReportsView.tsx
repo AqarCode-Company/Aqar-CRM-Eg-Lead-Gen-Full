@@ -3,6 +3,7 @@ import { FileCode2, Shield } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
+import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import { formatDateTime } from '../../lib/formatting';
 import { listAuditLogs } from '../../services/crmService';
 import type { AuditLog } from '../../types/crm';
@@ -22,27 +23,40 @@ export function ReportsView({ timezone }: { timezone: string }) {
   const [openApiJson, setOpenApiJson] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [requestGuard] = useState(createRequestSequenceGuard);
 
-  const load = async () => {
-    if (!user) return;
+  const load = async (signal?: AbortSignal) => {
+    if (!user) {
+      setLoading(false);
+      setLogs([]);
+      setOpenApiJson('');
+      return;
+    }
+    const requestId = requestGuard.begin();
     setLoading(true);
     setError(null);
     try {
       const [auditItems, apiResp] = await Promise.all([
         listAuditLogs(user.uid, 120),
-        fetch('/api/v1/openapi.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch('/api/v1/openapi.json', { signal }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       ]);
+      if (!requestGuard.isCurrent(requestId)) return;
       setLogs(auditItems);
       if (apiResp) setOpenApiJson(JSON.stringify(apiResp, null, 2));
     } catch (err) {
-      setError(formatAppError(err, locale));
+      if (requestGuard.isCurrent(requestId)) setError(formatAppError(err, locale));
     } finally {
-      setLoading(false);
+      if (requestGuard.isCurrent(requestId)) setLoading(false);
     }
   };
 
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => {
+      controller.abort();
+      requestGuard.invalidate();
+    };
   }, [user?.uid]);
 
   return (

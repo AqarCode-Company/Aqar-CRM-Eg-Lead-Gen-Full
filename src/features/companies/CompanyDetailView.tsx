@@ -21,7 +21,7 @@ import { TabNav } from '../../components/ui/TabNav';
 import { Form } from '../../components/ui/Form';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
-import { createRequestSequenceGuard } from '../../lib/requestSequence';
+import { createAbortableRequestController, createRequestSequenceGuard } from '../../lib/requestSequence';
 import { formatDateOnly, formatDateTime, formatNumber } from '../../lib/formatting';
 import { resolveCompanyLocation } from '../../lib/location';
 import { buildTelUrl, buildWhatsAppUrl } from '../../lib/phone';
@@ -134,8 +134,10 @@ export function CompanyDetailView({
 
   const [busy, setBusy] = useState(false);
   const [requestGuard] = useState(createRequestSequenceGuard);
+  const [requestAbort] = useState(createAbortableRequestController);
 
   const load = async () => {
+    const signal = requestAbort.begin();
     if (!user) {
       setBundle(null);
       setLoading(false);
@@ -145,7 +147,7 @@ export function CompanyDetailView({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetchCompanyDetailBundle(user.uid, companyId);
+      const res = await fetchCompanyDetailBundle(user.uid, companyId, signal);
       if (!requestGuard.isCurrent(requestId)) return;
       setBundle(res);
       setDemoUrlDraft(res?.company.demoUrl ?? '');
@@ -158,7 +160,10 @@ export function CompanyDetailView({
 
   useEffect(() => {
     void load();
-    return () => requestGuard.invalidate();
+    return () => {
+      requestAbort.abort();
+      requestGuard.invalidate();
+    };
   }, [user?.uid, companyId]);
 
   // A link to a company that is not there lands on the list rather than on an empty

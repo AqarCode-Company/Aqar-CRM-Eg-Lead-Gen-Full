@@ -71,7 +71,8 @@
     "social": "Social media",
     "prospects": "Prospects",
     "websites": "Websites",
-    "channels": "Channel sync"
+    "channels": "Channel sync",
+    "matching": "Work matching"
   },
   "common": {
     "save": "Save",
@@ -1507,5 +1508,60 @@
     "wrongCredentials": "That email or password is not right.",
     "tooManyAttempts": "Too many attempts in a short time. Wait a moment and try again.",
     "generic": "We could not sign you in. Try again."
+  },
+  "workMatch": {
+    "title": "Work matching",
+    "subtitle": "Paste a post you found; the CRM scores it against your skills and says take it, ask first, or pass.",
+    "pastePost": "Paste a post",
+    "editProfile": "My skills",
+    "statPosts": "Posts saved",
+    "statTake": "Take",
+    "statAsk": "Ask first",
+    "statShortlisted": "Shortlisted",
+    "filterAll": "All",
+    "filterShortlisted": "Shortlist",
+    "profileCount": "Skills in the profile:",
+    "fit": "fit",
+    "missing": "missing:",
+    "redFlags": "Red flags",
+    "verdict": {
+      "take": "Take",
+      "ask": "Ask first",
+      "pass": "Pass"
+    },
+    "status": {
+      "new": "New",
+      "shortlisted": "Shortlisted",
+      "applied": "Applied",
+      "dropped": "Dropped"
+    },
+    "shortlist": "Shortlist",
+    "unshortlist": "Remove from shortlist",
+    "markApplied": "Applied",
+    "markDropped": "Drop it",
+    "remove": "Delete post",
+    "confirmRemove": "Delete this post from the list?",
+    "empty": "No posts yet",
+    "emptyDesc": "Paste the first post you saw; it gets scored against your skills.",
+    "pasteTitle": "Paste a job post",
+    "pasteSubtitle": "Copy the title and the text as they are. Nothing is scraped; what you paste is what gets scored.",
+    "fieldTitle": "Title",
+    "fieldBody": "The post",
+    "fieldBodyPlaceholder": "Paste the description here, with any budget or deadline in the fields below.",
+    "fieldBudget": "Budget (optional)",
+    "fieldSource": "Link (optional)",
+    "score": "Score it",
+    "scored": "Scored:",
+    "profileTitle": "My skills",
+    "profileSubtitle": "This profile is what every post is scored against. A skill's weight is what it is worth.",
+    "addSkill": "Add a skill",
+    "add": "Add",
+    "removeSkill": "Remove skill",
+    "saveProfile": "Save skills",
+    "profileSaved": "Skills saved",
+    "weightCore": "Core",
+    "weightGood": "Important",
+    "weightNice": "Nice to have",
+    "statusSaved": "Status changed"
   }
 }

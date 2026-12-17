@@ -1483,25 +1483,27 @@ export function SegmentedControl<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div className="inline-flex h-10 items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-1">
-      {options.map((opt) => {
-        const active = opt.value === value;
-        return (
-          <button
-            key={opt.value}
-            type="button"
-            onClick={() => onChange(opt.value)}
-            className={cn(
-              'h-8 px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer',
-              active
-                ? 'bg-[var(--surface-secondary)] text-[var(--foreground)] border border-[var(--border)] shadow-xs'
-                : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)] border border-transparent',
-            )}
-          >
-            {opt.label}
-          </button>
-        );
-      })}
+    <div className="crm-segment-scroll">
+      <div className="inline-flex h-10 items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-1">
+        {options.map((opt) => {
+          const active = opt.value === value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => onChange(opt.value)}
+              className={cn(
+                'h-8 px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer',
+                active
+                  ? 'bg-[var(--surface-secondary)] text-[var(--foreground)] border border-[var(--border)] shadow-xs'
+                  : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)] border border-transparent',
+              )}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

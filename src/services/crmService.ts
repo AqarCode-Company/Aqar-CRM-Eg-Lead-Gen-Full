@@ -479,7 +479,6 @@ async function fetchDashboardMetricsUncached(
       dealCount: number; totalValue: number; weightedValue: number; probSum: number;
     }>();
     const currencyCount = new Map<string, number>();
-    let totalOpportunityCount = 0;
     let totalPipelineRevenue = 0;
     let weightedPipelineRevenue = 0;
     let committedForecast = 0;
@@ -500,7 +499,6 @@ async function fetchDashboardMetricsUncached(
       const sectorOpenValue = Number(group.sector_open_value ?? 0);
       const committedValue = Number(group.committed_value ?? 0);
 
-      totalOpportunityCount += count;
       stageMap.set(group.stage_code, (stageMap.get(group.stage_code) ?? 0) + count);
       const stage = revStageMap.get(group.stage_code) ?? {
         stageCode: group.stage_code, estimatedValue: 0, weightedValue: 0, count: 0,
@@ -655,7 +653,7 @@ async function fetchDashboardMetricsUncached(
 
     return {
       totalCompanies: snapshot.totalCompanies,
-      openOpportunitiesCount: totalOpportunityCount,
+      openOpportunitiesCount: openDealCount,
       addedThisWeekCount: snapshot.addedThisWeekCount,
       dueTodayCount: snapshot.dueTodayCount,
       overdueCount: snapshot.overdueCount,

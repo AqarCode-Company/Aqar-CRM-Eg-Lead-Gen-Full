@@ -656,10 +656,11 @@ export function buildContactsCursorPredicate(
   }
   const comparison = sortDirection === 'asc' ? '>' : '<';
   if (sortValue === null || sortValue === undefined) {
-    return `(${sortColumn} is null and c.id ${comparison} ${idParam})`;
+    return '(' + sortColumn + ' is null and c.id ' + comparison + ' $' + idParam + ')';
   }
-  return `((${sortColumn} ${comparison} ${sortParam} or ${sortColumn} is null)
-    or (${sortColumn} = ${sortParam} and c.id ${comparison} ${idParam}))`;
+  return '((' + sortColumn + ' ' + comparison + ' $' + sortParam +
+    ' or ' + sortColumn + ' is null) or (' + sortColumn + ' = $' + sortParam +
+    ' and c.id ' + comparison + ' $' + idParam + '))';
 }
 
 async function runContactsPage(user: AuthUser, body: ContactsPageBody): Promise<DbApiResult> {
@@ -716,11 +717,9 @@ async function runContactsPage(user: AuthUser, body: ContactsPageBody): Promise<
     const sortParam = pageParams.length;
     pageParams.push(cursor.id);
     const idParam = pageParams.length;
-    const comparison = sortDirection === 'asc' ? '>' : '<';
-    cursorFilter = cursor.sortValue === null || cursor.sortValue === undefined
-      ? ` and (${sortColumn} is null and c.id ${comparison} ${idParam})`
-      : ` and ((${sortColumn} ${comparison} ${sortParam} or ${sortColumn} is null)
-          or (${sortColumn} = ${sortParam} and c.id ${comparison} ${idParam}))`;
+    cursorFilter = ' and ' + buildContactsCursorPredicate(
+      sortColumn, sortDirection, sortParam, idParam, cursor.sortValue,
+    );
   }
   pageParams.push(pageSize + 1);
   const rows = await client.query<{ id: string; doc: Record<string, unknown>; company_name: string; cursor_sort_value: unknown }>(

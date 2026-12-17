@@ -143,6 +143,26 @@ Status values: **fixed**, **open**, **needs his call**.
   previous.
 
 
+### 22. Header compared control by control against the reference (defect 17)
+- Symptom: the header carried the screen title where the reference puts its search trigger, and
+  the reference's search trigger had no equivalent at all.
+- Root cause: the header was built from the reference's look, not its source: the control order
+  and the palette affordance were never carried over.
+- Related: #17 below (the open entry this closes) and #10 on GitHub.
+- Fix: this commit. The header now follows `app-header.tsx` control by control: left group with
+  the mobile menu and the collapse toggle (`size-8 rounded-xl`, `border-border/60`, hover
+  `bg-muted/60` + `text-foreground`), then the search trigger in the middle
+  (`rounded-xl`, `bg-muted/40`, `border-border/60`, `max-w-sm`, `Search` at `size-3.5`, a `⌘K`
+  chip hidden under `sm`), then the right group with the theme toggle and quick add. The screen
+  title left the header because every screen already renders its own `h1`; the reference has no
+  title there either. New `CommandPalette` opens from the trigger or ⌘K/Ctrl+K, lists every
+  screen plus quick add, filters through `normalizeArabicText`, and takes arrows, Enter and
+  Escape. The language toggle stays in the sidebar footer: defect 15's decision is one control,
+  in the footer, and the reference's header placement does not override it.
+- Verified: `tsc --noEmit` clean, `vitest run` 60 tests pass, `vite build` green. The guard test
+  caught the palette's first draft using a raw `<input>`; it now uses the `Input` primitive with
+  a new `bare` variant.
+
 ## Open — platform controls
 
 | # | Control | Where | Status |
@@ -165,7 +185,7 @@ Guard: `src/components/ui/primitives.guard.test.ts` fails, naming file and line,
 |---|---|---|---|
 | 15 | language toggle in both the header and the sidebar footer | one control, in the footer | **fixed** in `eb9c3ca` |
 | 16 | sorting by a toolbar direction button and by the column head | column head wins | **fixed** in `eb9c3ca` |
-| 17 | header compared control by control against the reference | — | **open** |
+| 17 | header compared control by control against the reference | — | **fixed** in the commit that adds the search trigger and `CommandPalette` (entry 22) |
 | 18 | section headers inside cards are still ours | — | **open** |
 
 ## Open — GitHub issues on Mostafa-SAID7/aqar-crm

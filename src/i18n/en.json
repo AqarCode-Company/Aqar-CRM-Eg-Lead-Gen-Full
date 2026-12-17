@@ -21,7 +21,10 @@
     "expandSidebar": "Expand sidebar",
     "collapseSidebar": "Collapse sidebar",
     "switchToEnglish": "Switch to English",
-    "switchToArabic": "Switch to Arabic"
+    "switchToArabic": "Switch to Arabic",
+    "searchTrigger": "Search…",
+    "paletteEmpty": "No results",
+    "paletteTitle": "Quick navigation"
   },
   "nav": {
     "dashboard": "Dashboard",

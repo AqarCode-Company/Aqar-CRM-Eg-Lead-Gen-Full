@@ -1,0 +1,156 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Search } from 'lucide-react';
+import { cn } from '../../lib/cn';
+import { normalizeArabicText } from '../../lib/normalization';
+import { Input } from '../ui/Primitives';
+
+export interface PaletteItem {
+  id: string;
+  label: string;
+  hint?: string;
+  icon?: React.ComponentType<{ className?: string }>;
+  onSelect: () => void;
+}
+
+/**
+ * The header's search trigger opens this: the reference app's command palette, reduced to
+ * what this app can act on - every screen, plus quick add. It filters on the same Arabic
+ * normaliser the rest of the app uses, so a query typed without hamza or with a bare alef
+ * still finds the screen.
+ */
+export function CommandPalette({
+  open,
+  onClose,
+  items,
+  title,
+  placeholder,
+  emptyLabel,
+}: {
+  open: boolean;
+  onClose: () => void;
+  items: PaletteItem[];
+  title: string;
+  placeholder: string;
+  emptyLabel: string;
+}) {
+  const [query, setQuery] = useState('');
+  const [active, setActive] = useState(0);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const filtered = useMemo(() => {
+    const q = normalizeArabicText(query);
+    if (!q) return items;
+    return items.filter((item) => normalizeArabicText(item.label).includes(q));
+  }, [items, query]);
+
+  useEffect(() => {
+    if (!open) {
+      setQuery('');
+      setActive(0);
+      return;
+    }
+    const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 10);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open, onClose]);
+
+  useEffect(() => {
+    setActive(0);
+  }, [query]);
+
+  if (!open) return null;
+
+  const choose = (item: PaletteItem | undefined) => {
+    if (!item) return;
+    item.onSelect();
+    onClose();
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-[130] flex items-start justify-center bg-black/50 p-4 pt-[12vh] backdrop-blur-sm"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="w-full max-w-lg overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--popover)] shadow-[var(--shadow-popover)]"
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            setActive((index) => Math.min(index + 1, filtered.length - 1));
+          } else if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            setActive((index) => Math.max(index - 1, 0));
+          } else if (event.key === 'Enter') {
+            event.preventDefault();
+            choose(filtered[active]);
+          }
+        }}
+      >
+        <div className="flex items-center gap-2.5 border-b border-[var(--border)] px-3 py-2.5">
+          <Search className="size-3.5 shrink-0 text-[var(--muted-foreground)]" />
+          <Input
+            ref={inputRef}
+            variant="bare"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={placeholder}
+            aria-label={placeholder}
+          />
+          <kbd className="hidden rounded-md border border-[var(--border)] bg-[var(--canvas)] px-1.5 py-0.5 font-mono-tech text-[10px] text-[var(--muted-foreground)] sm:block">
+            ESC
+          </kbd>
+        </div>
+
+        <div role="listbox" aria-label={title} className="max-h-80 overflow-y-auto p-1.5">
+          {filtered.length === 0 ? (
+            <div className="px-3 py-6 text-center text-xs text-[var(--muted-foreground)]">
+              {emptyLabel}
+            </div>
+          ) : (
+            filtered.map((item, index) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="option"
+                  aria-selected={index === active}
+                  onMouseEnter={() => setActive(index)}
+                  onClick={() => choose(item)}
+                  className={cn(
+                    'flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-start text-sm transition-colors',
+                    index === active
+                      ? 'bg-[var(--surface-secondary)] text-[var(--foreground)]'
+                      : 'text-[var(--foreground)]',
+                  )}
+                >
+                  {Icon && <Icon className="size-4 shrink-0 text-[var(--muted-foreground)]" />}
+                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                  {item.hint && (
+                    <span className="shrink-0 font-mono-tech text-[10px] text-[var(--muted-foreground)]">
+                      {item.hint}
+                    </span>
+                  )}
+                </button>
+              );
+            })
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

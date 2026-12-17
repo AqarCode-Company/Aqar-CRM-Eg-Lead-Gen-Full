@@ -1,0 +1,63 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * A guard so the platform defaults cannot come back.
+ *
+ * Every form control has to be a primitive in components/ui, because that is where the
+ * tokens, the focus ring, the disabled state and the platform-default overrides live. A
+ * raw input or select anywhere else silently renders the browser's own control instead,
+ * which is exactly how the native spinner arrows and the OS dropdown got in.
+ */
+const SRC = join(process.cwd(), 'src');
+const UI_DIR = join(SRC, 'components', 'ui');
+
+function walk(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) walk(full, out);
+    else if (/\.tsx?$/.test(entry) && !/\.test\.tsx?$/.test(entry)) out.push(full);
+  }
+  return out;
+}
+
+const RAW_CONTROL = /<(input|select|textarea)\b/g;
+
+describe('form controls come from components/ui', () => {
+  it('has no raw input, select or textarea outside the primitives', () => {
+    const offenders: string[] = [];
+
+    for (const file of walk(SRC)) {
+      if (file.startsWith(UI_DIR)) continue;
+      const rel = relative(SRC, file);
+      const source = readFileSync(file, 'utf8');
+      for (const match of source.matchAll(RAW_CONTROL)) {
+        const line = source.slice(0, match.index).split('\n').length;
+        offenders.push(`${rel}:${line} <${match[1]}>`);
+      }
+    }
+
+    expect(offenders).toEqual([]);
+  });
+
+  it('never renders a native spinner or native picker by accident', () => {
+    // type=number is allowed only inside Input, which hides the spinners and the wheel.
+    const allowed = new Set(['components/ui/Primitives.tsx']);
+    const offenders: string[] = [];
+
+    for (const file of walk(SRC)) {
+      const rel = relative(SRC, file);
+      if (allowed.has(rel)) continue;
+      const source = readFileSync(file, 'utf8');
+      // A raw <input> with one of these types is the platform control; the same type on
+      // the Input primitive is ours and allowed.
+      for (const match of source.matchAll(/<input\b[^>]*?\btype="(number|date|time|datetime-local|month|week)"/g)) {
+        const line = source.slice(0, match.index).split('\n').length;
+        offenders.push(`${rel}:${line} raw <input type=${match[1]}>`);
+      }
+    }
+
+    expect(offenders).toEqual([]);
+  });
+});

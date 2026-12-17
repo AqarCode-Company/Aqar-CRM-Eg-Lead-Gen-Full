@@ -45,6 +45,7 @@ import {
   StatusText,
   Textarea,
 } from '../../components/ui/Primitives';
+import { FilePicker } from '../../components/ui/FilePicker';
 
 interface ImportsViewProps {
   refs: ReferenceDataBundle;
@@ -353,21 +354,21 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 <Upload className="w-4 h-4 text-[var(--accent)]" />
                 <span>{t('imports.uploadFile')}</span>
               </div>
-              <label className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[var(--border)] bg-[var(--canvas)] p-8 text-center cursor-pointer hover:border-[var(--accent)] transition-colors duration-150">
-                <FileSpreadsheet className="w-7 h-7 text-[var(--muted-foreground)] mb-2" />
-                <span className="text-xs text-[var(--foreground)]">
-                  {locale === 'ar'
+              <FilePicker
+                accept=".xlsx,.xls,.csv"
+                disabled={busy}
+                title={
+                  locale === 'ar'
                     ? 'اختر ملف .xlsx أو .xls أو .csv'
-                    : 'Select .xlsx, .xls, or .csv file'}
-                </span>
-                <input
-                  type="file"
-                  accept=".xlsx,.xls,.csv"
-                  onChange={(e) => void handleFileUpload(e)}
-                  className="hidden"
-                  disabled={busy}
-                />
-              </label>
+                    : 'Select .xlsx, .xls, or .csv file'
+                }
+                hint={locale === 'ar' ? 'أو أفلت الملف هنا' : 'or drop the file here'}
+                icon={<FileSpreadsheet className="w-7 h-7" />}
+                onFile={(file) => {
+                  const event = { target: { files: [file] } } as unknown as React.ChangeEvent<HTMLInputElement>;
+                  void handleFileUpload(event);
+                }}
+              />
             </Card>
 
             <Card className="p-5 space-y-4">

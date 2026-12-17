@@ -3,16 +3,18 @@ import { handleDbAction } from '../_lib/db.js';
 import { readJsonBody, sendJson } from '../_lib/http.js';
 
 /**
- * Catch-all for actions that have no file of their own (the assistant and token actions). Files
- * next to this one take precedence for their own names. Authentication, scoping and the action
- * allow-list all live in handleDbAction.
+ * The one function behind every /api/db/<action> route. Vercel Hobby allows 12 functions per
+ * deployment, so actions are not separate files. Authentication, scoping and the action allow-list
+ * all live in handleDbAction; an action it does not know is a 404 there.
  */
 export default async function handler(
   req: IncomingMessage & { body?: unknown; query?: Record<string, string | string[] | undefined> },
   res: ServerResponse,
 ) {
   const raw = req.query?.action;
-  const action = (Array.isArray(raw) ? raw[0] : raw) ?? '';
+  // The router sets query.action; the URL is the fallback if it does not.
+  const fromUrl = /\/api\/db\/([A-Za-z0-9-]+)/.exec(req.url ?? '')?.[1];
+  const action = (Array.isArray(raw) ? raw[0] : raw) || fromUrl || '';
   if (req.method !== 'POST') {
     sendJson(res, 405, { error: 'Use POST.' });
     return;

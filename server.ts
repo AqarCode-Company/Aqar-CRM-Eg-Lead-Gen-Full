@@ -49,12 +49,10 @@ async function startServer() {
 
   // PostgreSQL data API. The browser never touches the database directly; every
   // read and write is authenticated here and scoped to the caller's workspace.
-  for (const action of ['query', 'get', 'count', 'write', 'board', 'contacts-page', 'companies-page', 'dashboard', 'global-search', 'notifications']) {
-    app.post(`/api/db/${action}`, async (req, res) => {
-      const result = await handleDbAction(action, req.body, req.headers);
-      res.status(result.status).json(result.body);
-    });
-  }
+  app.post('/api/db/:action', async (req, res) => {
+    const result = await handleDbAction(req.params.action, req.body, req.headers);
+    res.status(result.status).json(result.body);
+  });
 
   app.post('/api/email/send', async (req, res) => {
     const result = await handleEmailSend(req.body, req.headers);

@@ -54,7 +54,13 @@ export async function handleSheetsFetch(
       };
     }
 
-    const allowed = await consumeApiRateLimit(auth.uid, 'sheets-fetch', 30, 600);
+    let allowed: boolean;
+    try {
+      allowed = await consumeApiRateLimit(auth.uid, 'sheets-fetch', 30, 600);
+    } catch (err) {
+      console.error('Google Sheets rate-limit store unavailable.', err instanceof Error ? err.name : 'unknown');
+      return { status: 503, body: { error: 'Spreadsheet service is temporarily unavailable. Please try again later.' } };
+    }
     if (!allowed) {
       return { status: 429, body: { error: 'Too many spreadsheet requests. Please try again later.', retryAfterSeconds: 600 } };
     }
@@ -116,7 +122,13 @@ export async function handleEmailSend(
     return { status: 413, body: { error: 'Email request payload is too large.' } };
   }
 
-  const allowed = await consumeApiRateLimit(auth.uid, 'email-send', 10, 600);
+  let allowed: boolean;
+  try {
+    allowed = await consumeApiRateLimit(auth.uid, 'email-send', 10, 600);
+  } catch (err) {
+    console.error('Email rate-limit store unavailable.', err instanceof Error ? err.name : 'unknown');
+    return { status: 503, body: { error: 'Email service is temporarily unavailable. Please try again later.' } };
+  }
   if (!allowed) {
     return { status: 429, body: { error: 'Too many email requests. Please try again later.', retryAfterSeconds: 600 } };
   }

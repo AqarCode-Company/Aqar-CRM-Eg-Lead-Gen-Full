@@ -36,14 +36,19 @@ jobs:
 
       # Distinct gates (issue #14):
       # - typecheck: tsc --noEmit
-      # - lint: ESLint (Firebase rules + future TS/React rules)
+      # - lint: ESLint
+      # - lint:rules: Firebase security rules
       # - test: unit/contract tests
       # - build: production client + asset verification
+      # - verify:api: start the production server and exercise its health route
       - name: Type-check (tsc --noEmit)
         run: bun run typecheck
 
       - name: Lint (ESLint)
         run: bun run lint
+
+      - name: Lint Firebase security rules
+        run: bun run lint:rules
 
       - name: Run unit and contract tests
         run: bun run test
@@ -55,3 +60,6 @@ jobs:
 
       - name: Build production client
         run: bun run build
+
+      - name: Smoke-test production API
+        run: bun run verify:api

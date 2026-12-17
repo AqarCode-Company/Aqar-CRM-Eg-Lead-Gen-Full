@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Building2, Radar } from 'lucide-react';
+import { Archive, Building2, Radar, SquareArrowOutUpRight } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
@@ -13,6 +13,7 @@ import {
 import type { Competitor, CompetitorStatus, CompetitorType } from '../../types/competitor';
 import { useToast } from '../../components/feedback/ToastContext';
 import { Table } from '../../components/ui/Controls';
+import { SortableTableHead } from '../../components/ui/DataWorkspace';
 import {
   Button,
   Card,
@@ -50,6 +51,8 @@ export function CompetitorsView({
   const [status, setStatus] = useState<CompetitorStatus | 'all'>('all');
   const [competitorType, setCompetitorType] = useState<CompetitorType | 'all'>('all');
   const [createOpen, setCreateOpen] = useState(false);
+  const [sortKey, setSortKey] = useState<'name' | 'city' | 'status' | 'lastVerified'>('lastVerified');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [archiveTarget, setArchiveTarget] = useState<Competitor | null>(null);
   const guard = useMemo(() => createRequestSequenceGuard(), []);
 
@@ -95,6 +98,35 @@ export function CompetitorsView({
         return t('competitors.typeOther');
     }
   };
+
+  const toggleSort = (key: typeof sortKey) => {
+    if (key === sortKey) {
+      setSortDir((dir) => (dir === 'asc' ? 'desc' : 'asc'));
+      return;
+    }
+    setSortKey(key);
+    setSortDir(key === 'lastVerified' ? 'desc' : 'asc');
+  };
+
+  const sorted = [...rows].sort((a, b) => {
+    const value = (competitor: Competitor): string | number => {
+      switch (sortKey) {
+        case 'name':
+          return competitor.displayName;
+        case 'city':
+          return competitor.city ?? '';
+        case 'status':
+          return competitor.status;
+        default:
+          return competitor.lastVerifiedAt ? competitor.lastVerifiedAt.getTime() : 0;
+      }
+    };
+    const left = value(a);
+    const right = value(b);
+    if (left === right) return 0;
+    const compare = left < right ? -1 : 1;
+    return sortDir === 'asc' ? compare : -compare;
+  });
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -165,31 +197,42 @@ export function CompetitorsView({
           >
             <thead>
               <tr className="text-[var(--muted-foreground)]">
-                <th scope="col" className="px-3 py-2.5 text-start font-medium">
-                  {t('competitors.columnName')}
-                </th>
+                <SortableTableHead
+                  label={t('competitors.columnName')}
+                  active={sortKey === 'name'}
+                  dir={sortDir}
+                  onSort={() => toggleSort('name')}
+                />
                 <th scope="col" className="px-3 py-2.5 text-start font-medium">
                   {t('competitors.columnType')}
                 </th>
-                <th scope="col" className="hidden px-3 py-2.5 text-start font-medium sm:table-cell">
-                  {t('competitors.columnCity')}
-                </th>
-                <th scope="col" className="px-3 py-2.5 text-start font-medium">
-                  {t('competitors.columnStatus')}
-                </th>
-                <th
-                  scope="col"
-                  className="hidden whitespace-nowrap px-3 py-2.5 text-start font-medium sm:table-cell"
-                >
-                  {t('competitors.columnLastVerified')}
-                </th>
+                <SortableTableHead
+                  label={t('competitors.columnCity')}
+                  active={sortKey === 'city'}
+                  dir={sortDir}
+                  onSort={() => toggleSort('city')}
+                  className="hidden sm:table-cell"
+                />
+                <SortableTableHead
+                  label={t('competitors.columnStatus')}
+                  active={sortKey === 'status'}
+                  dir={sortDir}
+                  onSort={() => toggleSort('status')}
+                />
+                <SortableTableHead
+                  label={t('competitors.columnLastVerified')}
+                  active={sortKey === 'lastVerified'}
+                  dir={sortDir}
+                  onSort={() => toggleSort('lastVerified')}
+                  className="hidden sm:table-cell"
+                />
                 <th scope="col" className="hidden px-3 py-2.5 text-end font-medium sm:table-cell">
                   {t('competitors.columnActions')}
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
-              {rows.map((competitor) => (
+              {sorted.map((competitor) => (
                 <tr key={competitor.id} className="hover:bg-[var(--surface-muted)]/70">
                   <td className="px-3 py-2.5">
                     <button
@@ -235,17 +278,21 @@ export function CompetitorsView({
                     <div className="flex items-center justify-end gap-1">
                       <Button
                         variant="ghost"
-                        size="sm"
+                        size="icon"
+                        aria-label={t('competitors.openRecord')}
+                        title={t('competitors.openRecord')}
                         onClick={() => onOpenCompetitor(competitor.id)}
                       >
-                        {t('competitors.open')}
+                        <SquareArrowOutUpRight className="h-4 w-4" />
                       </Button>
                       <Button
                         variant="ghost"
-                        size="sm"
+                        size="icon"
+                        aria-label={t('competitors.archive')}
+                        title={t('competitors.archive')}
                         onClick={() => setArchiveTarget(competitor)}
                       >
-                        {t('competitors.archive')}
+                        <Archive className="h-4 w-4" />
                       </Button>
                     </div>
                   </td>

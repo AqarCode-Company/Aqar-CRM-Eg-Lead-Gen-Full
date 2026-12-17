@@ -4,6 +4,7 @@ import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
 import { createRequestSequenceGuard } from '../../lib/requestSequence';
+import { competitorLabel } from '../../lib/competitorLabels';
 import { getCompetitorDetail, setCompetitorLastVerified } from '../../services/competitorService';
 import type { CompetitorDetail, TriState } from '../../types/competitor';
 import { useToast } from '../../components/feedback/ToastContext';
@@ -209,11 +210,11 @@ export function CompetitorDetailView({
                 </h3>
                 <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
                   <dt className="text-[var(--muted-foreground)]">{t('competitors.serviceCategory')}</dt>
-                  <dd>{service.category ?? '—'}</dd>
+                  <dd>{competitorLabel('category', service.category, t)}</dd>
                   <dt className="text-[var(--muted-foreground)]">{t('competitors.servicePricingModel')}</dt>
-                  <dd>{service.pricingModel ?? '—'}</dd>
+                  <dd>{competitorLabel('pricing', service.pricingModel, t)}</dd>
                   <dt className="text-[var(--muted-foreground)]">{t('competitors.serviceDelivery')}</dt>
-                  <dd>{service.deliveryModel ?? '—'}</dd>
+                  <dd>{competitorLabel('delivery', service.deliveryModel, t)}</dd>
                   <dt className="text-[var(--muted-foreground)]">{t('competitors.serviceMarkets')}</dt>
                   <dd>{service.markets.length ? service.markets.join('، ') : '—'}</dd>
                 </dl>
@@ -230,7 +231,7 @@ export function CompetitorDetailView({
                         className="rounded-md border border-[var(--border)] bg-[var(--surface-muted)] px-1.5 py-0.5 text-[11px]"
                         title={flag.note ?? undefined}
                       >
-                        {key}: {triLabel(flag.state)}
+                        {competitorLabel('capability', key, t)}: {triLabel(flag.state)}
                       </li>
                     ))}
                   </ul>
@@ -285,7 +286,7 @@ export function CompetitorDetailView({
           <Card className="p-4">
             <dl className="grid gap-x-4 gap-y-2 text-xs sm:grid-cols-2 lg:grid-cols-3">
               {[
-                ['competitors.digitalWebsiteStatus', detail.digitalPresence.websiteStatus],
+                ['competitors.digitalWebsiteStatus', competitorLabel('sourceType', detail.digitalPresence.websiteStatus, t)],
                 ['competitors.digitalBookingEngine', triLabel(detail.digitalPresence.hasBookingEngine)],
                 ['competitors.digitalOnlinePayment', triLabel(detail.digitalPresence.onlinePayment)],
                 ['competitors.digitalPartialPayment', triLabel(detail.digitalPresence.partialPayment)],
@@ -377,7 +378,7 @@ export function CompetitorDetailView({
                       </a>
                     </td>
                     <td className="px-3 py-2.5 text-[var(--muted-foreground)]">
-                      {row.sourceType ?? '—'}
+                      {competitorLabel('sourceType', row.sourceType, t)}
                     </td>
                     <td className="px-3 py-2.5 font-mono-tech">
                       {row.fetchedAt ? dateFmt.format(row.fetchedAt) : '—'}
@@ -469,7 +470,14 @@ export function CompetitorDetailView({
             <tbody className="divide-y divide-[var(--border)]">
               {detail.pricingObservations.map((row) => (
                 <tr key={row.id}>
-                  <td className="px-3 py-2">{row.packageName ?? '—'}</td>
+                  <td className="px-3 py-2">
+                    {row.packageName ?? '—'}
+                    {row.pricingModel && (
+                      <div className="text-[11px] text-[var(--muted-foreground)]">
+                        {competitorLabel('pricing', row.pricingModel, t)}
+                      </div>
+                    )}
+                  </td>
                   <td className="px-3 py-2 font-mono-tech whitespace-nowrap">
                     {row.amountMin != null ? (
                       <>
@@ -486,8 +494,8 @@ export function CompetitorDetailView({
                       (row.rawText ?? '—')
                     )}
                   </td>
-                  <td className="px-3 py-2 text-[var(--muted-foreground)]">
-                    {row.billingPeriod ?? '—'}
+                  <td className="px-3 py-2 whitespace-nowrap text-[var(--muted-foreground)]">
+                    {competitorLabel('billing', row.billingPeriod, t)}
                   </td>
                   <td className="px-3 py-2 whitespace-nowrap text-[var(--muted-foreground)]">
                     {verifLabel(row.verificationStatus)}

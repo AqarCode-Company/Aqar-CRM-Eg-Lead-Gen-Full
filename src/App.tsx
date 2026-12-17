@@ -3,7 +3,7 @@ import { ErrorBoundary } from './components/feedback/ErrorBoundary';
 import { ToastProvider } from './components/feedback/ToastContext';
 import { AppShell } from './components/layout/AppShell';
 import type { NavRoute } from './components/layout/AppShell';
-import { LoadingState } from './components/ui/Primitives';
+import { LoadingState, SegmentedControl } from './components/ui/Primitives';
 import { AuthProvider, useAuth } from './firebase/AuthProvider';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { fetchReferenceData } from './services/crmService';
@@ -61,6 +61,11 @@ const QuickAddDialog = lazy(() =>
 const CompetitorsView = lazy(() =>
   import('./features/competitors/CompetitorsView').then((module) => ({
     default: module.CompetitorsView,
+  })),
+);
+const CompetitorsOverviewView = lazy(() =>
+  import('./features/competitors/CompetitorsOverviewView').then((module) => ({
+    default: module.CompetitorsOverviewView,
   })),
 );
 const CompetitorDetailView = lazy(() =>
@@ -148,6 +153,7 @@ function AuthenticatedWorkspace() {
     initialLocation?.competitorId ?? null,
   );
   const [companyFilters, setCompanyFilters] = useState<CompanyFilterParams>({});
+  const [competitorView, setCompetitorView] = useState<'directory' | 'overview'>('directory');
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
 
@@ -352,13 +358,32 @@ function AuthenticatedWorkspace() {
                 refreshTick={refreshTick}
               />
             ) : (
-              <CompetitorsView
-                onOpenCompetitor={(id) => {
-                  setSelectedCompetitorId(id);
-                  bumpRefresh();
-                }}
-                refreshTick={refreshTick}
-              />
+              <div className="flex min-h-0 flex-1 flex-col gap-3">
+                <div className="flex items-center self-start">
+                  <SegmentedControl
+                    options={[
+                      { value: 'directory', label: t('competitors.viewDirectory') },
+                      { value: 'overview', label: t('competitors.viewOverview') },
+                    ]}
+                    value={competitorView}
+                    onChange={setCompetitorView}
+                  />
+                </div>
+                {competitorView === 'directory' ? (
+                  <CompetitorsView
+                    onOpenCompetitor={(id) => {
+                      setSelectedCompetitorId(id);
+                      bumpRefresh();
+                    }}
+                    refreshTick={refreshTick}
+                  />
+                ) : (
+                  <CompetitorsOverviewView
+                    onOpenCompetitor={(id) => setSelectedCompetitorId(id)}
+                    refreshTick={refreshTick}
+                  />
+                )}
+              </div>
             ))}
 
           {route === 'reports' && <ReportsView timezone={workspace.timezone} />}

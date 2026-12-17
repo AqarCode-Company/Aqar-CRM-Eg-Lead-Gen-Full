@@ -3,6 +3,7 @@ import { Search } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { normalizeArabicText } from '../../lib/normalization';
 import { Input } from '../ui/Primitives';
+import { useFocusTrap } from '../ui/useFocusTrap';
 
 export interface PaletteItem {
   id: string;
@@ -36,6 +37,7 @@ export function CommandPalette({
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const panelRef = useFocusTrap<HTMLDivElement>(open);
 
   const filtered = useMemo(() => {
     const q = normalizeArabicText(query);
@@ -83,6 +85,8 @@ export function CommandPalette({
       }}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={title}

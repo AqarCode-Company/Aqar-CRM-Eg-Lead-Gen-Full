@@ -44,10 +44,10 @@ describe('form controls come from components/ui', () => {
   it('keeps the dialog focus trap and its focus restore', () => {
     // A dialog that does not trap Tab lets the keyboard walk into the page behind the
     // overlay, and one that does not restore focus drops the user at the top of the document.
-    const source = readFileSync(join(UI_DIR, 'Primitives.tsx'), 'utf8');
-    expect(source).toMatch(/event\.key !== 'Tab'/);
-    expect(source).toMatch(/previouslyFocused\?\.focus/);
-    expect(source).toMatch(/aria-modal="true"/);
+    const trap = readFileSync(join(UI_DIR, 'useFocusTrap.ts'), 'utf8');
+    expect(trap).toMatch(/event\.key !== 'Tab'/);
+    expect(trap).toMatch(/previouslyFocused\?\.focus/);
+    expect(readFileSync(join(UI_DIR, 'Primitives.tsx'), 'utf8')).toMatch(/aria-modal="true"/);
   });
 
   it('keeps table headers and images accessible', () => {

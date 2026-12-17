@@ -291,9 +291,10 @@ window that is already wrong. They are one change, and they need the screen.
 - Root cause: the `Dialog` primitive had Escape, the scroll lock, `role="dialog"` and
   `aria-modal`, but no focus management at all - nothing took focus on open, nothing cycled it,
   nothing gave it back.
-- Fix: this commit — on open the panel takes focus (first focusable control, or the panel
-  itself), Tab and Shift+Tab cycle inside it, and on close focus returns to the element that
-  opened it. `ConfirmationDialog` inherits it because it renders through `Dialog`.
+- Fix: `useFocusTrap` (this commit and the one before it) — on open the panel takes focus (the
+  first focusable control, or the panel itself), Tab and Shift+Tab cycle inside it, and on
+  close focus returns to the element that opened it. `Dialog` and `ConfirmationDialog` use it,
+  and so does the command palette, which is a dialog too and had the same gap.
 - Verified: `tsc --noEmit` clean, `vitest run` 76 tests pass, `vite build` green, and a guard
   case fails if the trap, the focus restore or `aria-modal` disappears from the primitive. The
   keyboard walk itself is in the verification queue - it needs a screen.

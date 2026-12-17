@@ -626,21 +626,21 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
   const dashboardStartedAt = Date.now();
   const measured = async <T extends { rows: unknown[] }>(name: string, run: () => Promise<T>): Promise<T> => {
     const started = Date.now();
-    dashboardQueryCount += 1;
+    const queryIndex = ++dashboardQueryCount;
     try {
       const result = await run();
       console.debug('[dashboard-query]', {
         name,
         durationMs: Date.now() - started,
         rowCount: result.rows.length,
-        queryIndex: dashboardQueryCount,
+        queryIndex,
       });
       return result;
     } catch (error) {
       console.warn('[dashboard-query]', {
         name,
         durationMs: Date.now() - started,
-        queryIndex: dashboardQueryCount,
+        queryIndex,
         outcome: 'failed',
         errorType: error instanceof Error ? error.name : 'unknown',
       });

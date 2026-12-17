@@ -36,9 +36,14 @@ describe('the social refusal sentences', () => {
     expect(text).not.toContain('administers');
   });
 
-  it('falls back to the server message for a code nobody translated', () => {
+  it('never shows an English message for a code nobody translated', () => {
+    // A code the dictionary does not know is still not a licence to print the provider's English.
     const error = Object.assign(new Error('Something new failed.'), { code: 'brand_new_code' });
-    expect(socialErrorText(t, error)).toBe('Something new failed.');
+    expect(socialErrorText(t, error)).toBe(lookup(ar, 'social.errors.generic'));
+  });
+
+  it('still shows a message that is already in Arabic', () => {
+    expect(socialErrorText(t, new Error('مفيش حساب متوصل'))).toBe('مفيش حساب متوصل');
   });
 
   it('falls back to the generic sentence when there is nothing to say', () => {

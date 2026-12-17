@@ -1282,7 +1282,8 @@
       "generic": "Something failed. Try again.",
       "no_channel_account": "No WhatsApp channel is connected to this workspace.",
       "no_waba": "The WABA id is not recorded on this channel.",
-      "graph_error": "Meta refused the request. Try again shortly."
+      "graph_error": "Meta refused the request. Try again shortly.",
+      "unexpected": "Something went wrong. Try again shortly."
     },
     "templates": {
       "title": "WhatsApp templates",

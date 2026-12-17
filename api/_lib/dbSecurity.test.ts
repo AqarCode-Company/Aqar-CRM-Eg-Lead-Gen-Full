@@ -74,7 +74,7 @@ describe('safe database API errors', () => {
 
     expect(result).toEqual({
       status: 500,
-      body: { error: 'An unexpected error occurred. Please try again later.' },
+      body: { code: 'unexpected', error: 'An unexpected error occurred. Please try again later.' },
     });
     expect(JSON.stringify(result.body)).not.toContain('db_admin');
     expect(JSON.stringify(result.body)).not.toContain('private');

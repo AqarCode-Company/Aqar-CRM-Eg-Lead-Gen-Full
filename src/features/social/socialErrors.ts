@@ -65,6 +65,8 @@ export function socialErrorText(t: (path: string) => string, error: unknown): st
     if (text && text !== key) return text;
   }
   const message = error instanceof Error ? error.message : '';
-  if (message) return message;
+  // A raw message is only shown when it is already Arabic; an English exception or provider string is
+  // never printed to him. Codes carry the meaning, the sentence comes from the dictionary.
+  if (message && /[\u0600-\u06FF]/.test(message)) return message;
   return t('social.errors.generic');
 }

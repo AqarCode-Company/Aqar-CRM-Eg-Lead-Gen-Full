@@ -1820,7 +1820,9 @@ export function safeDbApiError(action: string, error: unknown): DbApiResult {
   console.error('db api error', action, error);
   return {
     status: 500,
-    body: { error: 'An unexpected error occurred. Please try again later.' },
+    // A code the screen translates, and an English sentence only for the log. The owner must never be
+    // shown a provider or framework message: he gets a sentence in his own words.
+    body: { code: 'unexpected', error: 'An unexpected error occurred. Please try again later.' },
   };
 }
 

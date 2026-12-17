@@ -536,11 +536,16 @@ export async function analyzeImportRows(
   mapping: Record<string, CrmImportField>,
   defaults: { sectorId: string; countryId: string },
   refs: ReferenceDataBundle,
+  signal?: AbortSignal,
+  onProgress?: (processed: number, total: number) => void,
 ): Promise<AnalyzedImportRow[]> {
+  throwIfImportAborted(signal);
   // Fetch existing non-deleted companies (bounded to 1000 for duplicate comparison)
   const existingSnap = await getDocs(
     query(collection(db, 'workspaces', ownerId, 'companies'), limit(1000)),
+    { signal },
   );
+  throwIfImportAborted(signal);
   const byNormName = new Map<string, { id: string; name: string; countryId: string }>();
   const byPhone = new Map<string, { id: string; name: string }>();
 
@@ -559,7 +564,9 @@ export async function analyzeImportRows(
   const callingCode = country?.callingCode ?? '+20';
   const seenInBatch = new Set<string>();
 
-  return rows.map((raw, idx) => {
+  const analyzed: AnalyzedImportRow[] = [];
+  for (let idx = 0; idx < rows.length; idx += 1) {
+    const raw = rows[idx];
     const pick = (field: CrmImportField): string | null => {
       for (const [header, mappedField] of Object.entries(mapping)) {
         if (mappedField === field && raw[header]) {
@@ -709,7 +716,7 @@ export async function analyzeImportRows(
       seenInBatch.add(nameKey);
     }
 
-    return {
+    analyzed.push({
       rowIndex: idx + 1,
       raw,
       companyName,
@@ -742,8 +749,14 @@ export async function analyzeImportRows(
       resolution,
       warnings,
       errors,
-    };
-  });
+    });
+    if ((idx + 1) % 250 === 0 || idx + 1 === rows.length) {
+      onProgress?.(idx + 1, rows.length);
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      throwIfImportAborted(signal);
+    }
+  }
+  return analyzed;
 }
 
 export async function executeImportBatch(

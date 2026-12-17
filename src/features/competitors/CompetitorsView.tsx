@@ -153,7 +153,7 @@ export function CompetitorsView({
           </div>
           <Button onClick={() => setCreateOpen(true)}>{t('competitors.addCompetitor')}</Button>
         </div>
-        <div className="mt-4 flex flex-wrap items-end gap-2">
+        <div className="crm-filter-grid mt-4">
           <SearchInput
             value={search}
             onChange={(value) => {
@@ -170,7 +170,7 @@ export function CompetitorsView({
               setStatus(event.target.value as CompetitorStatus | 'all');
               setPage(1);
             }}
-            className="h-9 w-40"
+            className="h-9"
           >
             <option value="all">{t('competitors.filterStatusAll')}</option>
             <option value="active">{t('competitors.statusActive')}</option>
@@ -184,7 +184,7 @@ export function CompetitorsView({
               setCompetitorType(event.target.value as CompetitorType | 'all');
               setPage(1);
             }}
-            className="h-9 w-48"
+            className="h-9"
           >
             <option value="all">{t('competitors.filterTypeAll')}</option>
             <option value="agency">{t('competitors.typeAgency')}</option>

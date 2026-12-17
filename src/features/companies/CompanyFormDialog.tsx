@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import { AlertTriangle } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
@@ -62,6 +63,7 @@ export function CompanyFormDialog({
   const [allowDuplicate, setAllowDuplicate] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [duplicateRequestGuard] = useState(createRequestSequenceGuard);
 
   // Seed from the record's own columns first. The inference is only a fallback for
   // records whose stored ids are missing, because inference can return nothing for a
@@ -143,6 +145,7 @@ export function CompanyFormDialog({
       return;
     }
 
+    const requestId = duplicateRequestGuard.begin();
     const timer = setTimeout(async () => {
       try {
         const country = refs.countries.find((c) => c.id === countryId);
@@ -153,13 +156,16 @@ export function CompanyFormDialog({
           countryId,
           phoneRes.e164,
         );
-        setDuplicates(found);
+        if (duplicateRequestGuard.isCurrent(requestId)) setDuplicates(found);
       } catch {
-        // ignore passive lookup error
+        // Passive duplicate checks must not block form interaction.
       }
     }, 300);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      duplicateRequestGuard.invalidate();
+    };
   }, [open, user, nameAr, nameEn, phone, countryId, editingCompany, refs.countries]);
 
   const toggleTag = (tagId: string) => {

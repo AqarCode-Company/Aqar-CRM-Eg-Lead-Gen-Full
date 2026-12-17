@@ -381,7 +381,59 @@ export interface DashboardMetrics {
   recentAuditLogs: AuditLog[];
 }
 
-export async function fetchDashboardMetrics(
+const dashboardMetricsInFlight = new Map<string, Promise<DashboardMetrics>>();
+
+function measureDashboardQuery<T>(
+  name: string,
+  run: () => Promise<T>,
+  rowCount: (value: T) => number,
+): Promise<T> {
+  const startedAt = typeof performance === 'undefined' ? Date.now() : performance.now();
+  return run().then(
+    (value) => {
+      const endedAt = typeof performance === 'undefined' ? Date.now() : performance.now();
+      console.debug('[dashboard-query]', {
+        name,
+        durationMs: Math.round(endedAt - startedAt),
+        rowCount: rowCount(value),
+      });
+      return value;
+    },
+    (error: unknown) => {
+      const endedAt = typeof performance === 'undefined' ? Date.now() : performance.now();
+      console.warn('[dashboard-query]', {
+        name,
+        durationMs: Math.round(endedAt - startedAt),
+        errorType: error instanceof Error ? error.name : 'unknown',
+      });
+      throw error;
+    },
+  );
+}
+
+export function fetchDashboardMetrics(
+  ownerId: string,
+  refs?: ReferenceDataBundle,
+  locale: 'ar' | 'en' = 'ar',
+): Promise<DashboardMetrics> {
+  const cacheKey = `${ownerId}:${locale}`;
+  const inFlight = dashboardMetricsInFlight.get(cacheKey);
+  if (inFlight) return inFlight;
+
+  const request = fetchDashboardMetricsUncached(ownerId, refs, locale);
+  dashboardMetricsInFlight.set(cacheKey, request);
+  void request.finally(() => {
+    if (dashboardMetricsInFlight.get(cacheKey) === request) {
+      dashboardMetricsInFlight.delete(cacheKey);
+    }
+  }).catch(() => {
+    // The original promise owns the error path; this catch only prevents an
+    // unhandled rejection from the cleanup chain.
+  });
+  return request;
+}
+
+async function fetchDashboardMetricsUncached(
   ownerId: string,
   refs?: ReferenceDataBundle,
   locale: 'ar' | 'en' = 'ar',
@@ -397,14 +449,46 @@ export async function fetchDashboardMetrics(
       activitiesSnap,
       auditsSnap,
     ] = await Promise.all([
-      getCountFromServer(query(col(ownerId, 'companies'), where('isDeleted', '==', false))),
-      getCountFromServer(query(col(ownerId, 'opportunities'), where('isDeleted', '==', false))),
-      getDocs(query(col(ownerId, 'companies'), orderBy('createdAt', 'desc'), limit(250))),
-      getDocs(query(col(ownerId, 'opportunities'), orderBy('updatedAt', 'desc'), limit(250))),
-      getDocs(query(col(ownerId, 'activities'), where('isCompleted', '==', false), limit(250))),
-      getDocs(query(col(ownerId, 'importBatches'), orderBy('createdAt', 'desc'), limit(5))),
-      getDocs(query(col(ownerId, 'activities'), orderBy('occurredAt', 'desc'), limit(8))),
-      getDocs(query(col(ownerId, 'auditLogs'), orderBy('createdAt', 'desc'), limit(8))),
+      measureDashboardQuery(
+        'companies.count',
+        () => getCountFromServer(query(col(ownerId, 'companies'), where('isDeleted', '==', false))),
+        (result) => result.data().count,
+      ),
+      measureDashboardQuery(
+        'opportunities.count',
+        () => getCountFromServer(query(col(ownerId, 'opportunities'), where('isDeleted', '==', false))),
+        (result) => result.data().count,
+      ),
+      measureDashboardQuery(
+        'companies.recent',
+        () => getDocs(query(col(ownerId, 'companies'), orderBy('createdAt', 'desc'), limit(250))),
+        (result) => result.docs.length,
+      ),
+      measureDashboardQuery(
+        'opportunities.recent',
+        () => getDocs(query(col(ownerId, 'opportunities'), orderBy('updatedAt', 'desc'), limit(250))),
+        (result) => result.docs.length,
+      ),
+      measureDashboardQuery(
+        'activities.pending',
+        () => getDocs(query(col(ownerId, 'activities'), where('isCompleted', '==', false), limit(250))),
+        (result) => result.docs.length,
+      ),
+      measureDashboardQuery(
+        'imports.recent',
+        () => getDocs(query(col(ownerId, 'importBatches'), orderBy('createdAt', 'desc'), limit(5))),
+        (result) => result.docs.length,
+      ),
+      measureDashboardQuery(
+        'activities.recent',
+        () => getDocs(query(col(ownerId, 'activities'), orderBy('occurredAt', 'desc'), limit(8))),
+        (result) => result.docs.length,
+      ),
+      measureDashboardQuery(
+        'auditLogs.recent',
+        () => getDocs(query(col(ownerId, 'auditLogs'), orderBy('createdAt', 'desc'), limit(8))),
+        (result) => result.docs.length,
+      ),
     ]);
 
     const now = new Date();

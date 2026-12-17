@@ -54,7 +54,7 @@ export function DashboardView({
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchDashboardMetrics(user.uid, refs, locale);
+      const data = await fetchDashboardMetrics(user.uid, refs, 'ar');
       if (!requestGuard.isCurrent(requestId)) return;
       setMetrics(data);
     } catch (err) {
@@ -69,7 +69,7 @@ export function DashboardView({
   useEffect(() => {
     void load();
     return () => requestGuard.invalidate();
-  }, [user?.uid, refreshTick, locale]);
+  }, [user?.uid, refreshTick]);
 
   if (loading) return <LoadingState rows={6} />;
   if (error || !metrics) {
@@ -85,6 +85,23 @@ export function DashboardView({
   const stageNameMap = new Map(
     refs.pipelineStages.map((s) => [s.code, locale === 'ar' ? s.nameAr : s.nameEn]),
   );
+
+  const getRegionLabel = (item: DashboardMetrics['regionCounts'][number]) => {
+    const governorate = item.filter.governorateId
+      ? refs.regions.find((region) => region.id === item.filter.governorateId)
+      : undefined;
+    const city = item.filter.cityId
+      ? refs.regions.find((region) => region.id === item.filter.cityId)
+      : undefined;
+    const name = (region: (typeof refs.regions)[number]) =>
+      locale === 'ar' ? region.nameAr : region.nameEn;
+
+    if (governorate && city) return `${name(governorate)} · ${name(city)}`;
+    if (governorate && item.filter.search) return `${name(governorate)} · ${item.filter.search}`;
+    if (governorate) return name(governorate);
+    if (city) return name(city);
+    return item.filter.search || (locale === 'ar' ? 'غير محدد' : 'Unspecified');
+  };
 
   const kpis: Array<{
     label: string;
@@ -280,7 +297,7 @@ export function DashboardView({
                     onClick={() => onNavigateCompaniesWithFilter(item.filter)}
                     className="flex w-full items-center justify-between rounded-lg px-2 py-2.5 text-sm transition-colors duration-150 cursor-pointer hover:bg-[color-mix(in_oklab,var(--surface-secondary)_60%,transparent)] hover:text-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                   >
-                    <span className="truncate">{item.regionLabel}</span>
+                    <span className="truncate">{getRegionLabel(item)}</span>
                     <span className="font-mono-tech tabular-nums text-[var(--muted-foreground)]">
                       {formatNumber(item.count)}
                     </span>

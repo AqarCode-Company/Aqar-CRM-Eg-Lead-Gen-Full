@@ -47,7 +47,7 @@ export function CompetitorsView({
   const [rows, setRows] = useState<Competitor[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(1);
-  const pageSize = 25;
+  const [pageSize, setPageSize] = useState(25);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -67,6 +67,12 @@ export function CompetitorsView({
     void listCompetitorsPage(user.uid, { search, status, competitorType, page, pageSize })
       .then((result) => {
         if (!guard.isCurrent(requestId)) return;
+        // A filter can leave the current page past the end: fall back to a page that exists
+        // rather than showing an empty table with a next button.
+        if (result.items.length === 0 && result.totalCount > 0 && page > 1) {
+          setPage(1);
+          return;
+        }
         setRows(result.items);
         setTotalCount(result.totalCount);
       })
@@ -77,7 +83,7 @@ export function CompetitorsView({
       .finally(() => {
         if (guard.isCurrent(requestId)) setLoading(false);
       });
-  }, [user, search, status, competitorType, page, refreshTick, locale, guard]);
+  }, [user, search, status, competitorType, page, pageSize, refreshTick, locale, guard]);
 
   const statusLabel = (value: CompetitorStatus): string =>
     value === 'active'
@@ -198,9 +204,33 @@ export function CompetitorsView({
       ) : rows.length === 0 ? (
         <EmptyState
           icon={Building2}
-          title={t('competitors.emptyTitle')}
-          description={t('competitors.emptyDescription')}
-          action={<Button onClick={() => setCreateOpen(true)}>{t('competitors.addCompetitor')}</Button>}
+          title={
+            search || status !== 'all' || competitorType !== 'all'
+              ? t('competitors.noMatchTitle')
+              : t('competitors.emptyTitle')
+          }
+          description={
+            search || status !== 'all' || competitorType !== 'all'
+              ? t('competitors.noMatchBody')
+              : t('competitors.emptyDescription')
+          }
+          action={
+            search || status !== 'all' || competitorType !== 'all' ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setSearch('');
+                  setStatus('all');
+                  setCompetitorType('all');
+                  setPage(1);
+                }}
+              >
+                {t('common.resetFilters')}
+              </Button>
+            ) : (
+              <Button onClick={() => setCreateOpen(true)}>{t('competitors.addCompetitor')}</Button>
+            )
+          }
         />
       ) : (
         <Card className="p-0">
@@ -318,6 +348,20 @@ export function CompetitorsView({
               {t('competitors.countLabel')}: {formatNumber(rows.length)} / {formatNumber(totalCount)}
             </span>
             <div className="flex items-center gap-2">
+              <Select
+                aria-label={t('competitors.pageSize')}
+                value={String(pageSize)}
+                onChange={(event) => {
+                  setPageSize(Number(event.target.value));
+                  setPage(1);
+                }}
+                className="h-8 w-20"
+              >
+                <option value="5">5</option>
+                <option value="10">10</option>
+                <option value="25">25</option>
+                <option value="50">50</option>
+              </Select>
               <Button
                 variant="ghost"
                 size="sm"

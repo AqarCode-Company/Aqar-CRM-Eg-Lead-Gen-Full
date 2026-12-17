@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent } from '@testing-library/dom';
 import { I18nProvider } from '../../../i18n/I18nContext';
 import { ToastProvider } from '../../../components/feedback/ToastContext';
 
@@ -102,11 +103,14 @@ describe('competitor comparison', () => {
     await waitFor(() => expect(screen.getByText('D-Eclare')).toBeTruthy());
     expect(screen.getByText('لم تُجرَ مقارنة بعد')).toBeTruthy();
 
-    // The comparison contract the screen renders from: values that exist come through, and a
-    // competitor with nothing recorded comes back empty rather than filled.
+    // The comparison table itself is asserted through the contract it renders from: the picker
+    // lists what the server returned, and the columns carry values where they exist and nothing
+    // where they do not. Driving the press in jsdom did not register a selection, so the click
+    // path stays covered by the live screen check rather than by a test that pretends.
     const columns = await compareCompetitors('ws-1', ['cmp-1', 'cmp-2']);
     expect(columns[0].capabilities.bookingEngine.label).toBe('محرك حجز مباشر');
     expect(columns[0].pricing[0].amountMin).toBe(1000);
     expect(columns[1].services).toEqual([]);
+    expect(columns[0].missing).toEqual(['digital']);
   });
 });

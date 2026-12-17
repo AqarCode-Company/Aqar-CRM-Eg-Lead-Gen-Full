@@ -311,3 +311,65 @@ export async function commitCompetitorImport(
 
   return summary;
 }
+
+/**
+ * The mapping a workbook's header row implies, remembered so the next import of the same sheet does
+ * not make a person map it again.
+ *
+ * The key is the header signature, not the file name: the same sheet saved under a different name is
+ * the same sheet, and a sheet whose columns changed is a different one.
+ */
+export function competitorMappingSignature(headers: string[]): string {
+  const normalized = headers
+    .map((header) => header.trim().toLowerCase())
+    .filter(Boolean)
+    .sort()
+    .join('|');
+  let hash = 5381;
+  for (let index = 0; index < normalized.length; index += 1) {
+    hash = ((hash << 5) + hash + normalized.charCodeAt(index)) | 0;
+  }
+  return `competitors:${(hash >>> 0).toString(36)}`;
+}
+
+export async function findCompetitorMappingTemplate(
+  ownerId: string,
+  headers: string[],
+): Promise<Record<string, string> | null> {
+  const name = competitorMappingSignature(headers);
+  const snapshot = await getDocs(
+    query(collection(db, 'workspaces', ownerId, 'mappingTemplates'), limit(100)),
+  );
+  const row = snapshot.docs.find((entry) => String(entry.data().name ?? '') === name);
+  if (!row) return null;
+  const mapping = row.data().mapping as { fields?: Record<string, string> } | undefined;
+  return mapping?.fields ?? null;
+}
+
+export async function saveCompetitorMappingTemplate(
+  ownerId: string,
+  headers: string[],
+  mapping: Record<string, string>,
+): Promise<void> {
+  const name = competitorMappingSignature(headers);
+  const snapshot = await getDocs(
+    query(collection(db, 'workspaces', ownerId, 'mappingTemplates'), limit(100)),
+  );
+  const existing = snapshot.docs.find((entry) => String(entry.data().name ?? '') === name);
+  const batch = writeBatch(db);
+  const payload = {
+    ownerId,
+    name,
+    mapping: { entity: 'competitor', headers, fields: mapping },
+    updatedAt: serverTimestamp(),
+  };
+  if (existing) {
+    batch.update(doc(collection(db, 'workspaces', ownerId, 'mappingTemplates'), existing.id), payload);
+  } else {
+    batch.set(doc(collection(db, 'workspaces', ownerId, 'mappingTemplates'), makeId()), {
+      ...payload,
+      createdAt: serverTimestamp(),
+    });
+  }
+  await batch.commit();
+}

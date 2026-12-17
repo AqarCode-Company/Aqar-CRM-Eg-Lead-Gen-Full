@@ -18,6 +18,8 @@ import {
 } from '../../services/importService';
 import {
   commitCompetitorImport,
+  findCompetitorMappingTemplate,
+  saveCompetitorMappingTemplate,
   type CompetitorImportSummary,
 } from '../../services/competitorImportService';
 import { useToast } from '../../components/feedback/ToastContext';
@@ -25,6 +27,7 @@ import { Table } from '../../components/ui/Controls';
 import {
   Button,
   Card,
+  Checkbox,
   EmptyState,
   FileInput,
   FormField,
@@ -65,16 +68,30 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
   const [paste, setPaste] = useState('');
   const [sheet, setSheet] = useState<ParsedSpreadsheetData | null>(null);
   const [mapping, setMapping] = useState<Record<string, CompetitorImportField>>({});
-  const [analysis, setAnalysis] = useState<AnalyzeResult | null>(null);
-  const [summary, setSummary] = useState<CompetitorImportSummary | null>(null);
+  const [selectedSheets, setSelectedSheets] = useState<string[]>([]);
+  const [templateHit, setTemplateHit] = useState(false);
+  const [sheetResults, setSheetResults] = useState<
+    Array<{ sheet: string; analysis: AnalyzeResult; summary?: CompetitorImportSummary; error?: string }>
+  >([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const applySheet = (next: ParsedSpreadsheetData) => {
     setSheet(next);
+    setSelectedSheets([next.activeSheet]);
     setMapping(suggestCompetitorColumnMapping(next.headers));
-    setAnalysis(null);
-    setSummary(null);
+    setSheetResults([]);
+    setTemplateHit(false);
+    if (!user) return;
+    void findCompetitorMappingTemplate(user.uid, next.headers)
+        .then((saved: Record<string, string> | null) => {
+          if (!saved) return;
+          setMapping(saved as Record<string, CompetitorImportField>);
+          setTemplateHit(true);
+        })
+        .catch(() => {
+          /* a missing template is not an error: the suggested mapping stands */
+        });
   };
 
   const loadSheet = async () => {
@@ -128,42 +145,67 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
     [mapping],
   );
 
-  const runAnalysis = () => {
-    if (!sheet) return;
-    setAnalysis(analyzeCompetitorRows(sheet.rows, mapping));
-    setSummary(null);
-  };
-
-  const commit = async () => {
-    if (!user || !analysis) return;
+  const runAnalysis = async () => {
+    if (!sheet || !user) return;
     setBusy(true);
     setError(null);
     try {
-      const result = await commitCompetitorImport(
-        user.uid,
-        analysis.rows,
-        user.email ?? user.uid,
-        {
-          source: {
-            fileName: sheet?.fileName ?? 'competitors',
-            fileHash: sheet?.fileHash ?? '',
-            sheetName: sheet?.activeSheet ?? null,
-            sourceType: sheet?.sourceType ?? 'file',
-          },
-          capabilityLabels: {
-            onlinePayment:
-              Object.entries(mapping).find(([, field]) => field === 'onlinePayment')?.[0] ?? '',
-          },
-        },
-      );
-      setSummary(result);
-      showToast(t('competitors.importDoneToast'), 'success');
-      onImported();
+      const results: Array<{ sheet: string; analysis: AnalyzeResult }> = [];
+      for (const name of selectedSheets) {
+        const data = await switchWorkbookSheet(sheet, name);
+        const saved = await findCompetitorMappingTemplate(user.uid, data.headers).catch(() => null);
+        const sheetMapping = (saved as Record<string, CompetitorImportField> | null) ??
+          suggestCompetitorColumnMapping(data.headers);
+        results.push({ sheet: name, analysis: analyzeCompetitorRows(data.rows, sheetMapping) });
+      }
+      setSheetResults(results);
     } catch (err) {
-      setError(formatAppError(err, 'ar'));
+      setError(err instanceof Error ? err.message : t('competitors.importFetchFailed'));
     } finally {
       setBusy(false);
     }
+  };
+
+  const commit = async () => {
+    if (!user || sheetResults.length === 0) return;
+    setBusy(true);
+    setError(null);
+    const next = [...sheetResults];
+    for (let index = 0; index < next.length; index += 1) {
+      const entry = next[index];
+      if (entry.analysis.rows.length === 0) continue;
+      try {
+        const data = await switchWorkbookSheet(sheet as ParsedSpreadsheetData, entry.sheet);
+        await saveCompetitorMappingTemplate(
+          user.uid,
+          data.headers,
+          suggestCompetitorColumnMapping(data.headers) as unknown as Record<string, string>,
+        ).catch(() => {
+          /* saving the template is a convenience; a failure must not block the import */
+        });
+        const summary = await commitCompetitorImport(
+          user.uid,
+          entry.analysis.rows,
+          user.email ?? user.uid,
+          {
+            source: {
+              fileName: sheet?.fileName ?? 'competitors',
+              fileHash: sheet?.fileHash ?? '',
+              sheetName: entry.sheet,
+              sourceType: sheet?.sourceType ?? 'file',
+            },
+          },
+        );
+        next[index] = { ...entry, summary };
+      } catch (err) {
+        // One sheet failing leaves the others alone.
+        next[index] = { ...entry, error: formatAppError(err, 'ar') };
+      }
+      setSheetResults([...next]);
+    }
+    showToast(t('competitors.importDoneToast'), 'success');
+    onImported();
+    setBusy(false);
   };
 
   return (
@@ -244,21 +286,25 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
                 </p>
               </div>
               {sheet.sheetNames.length > 1 && (
-                <Select
-                  aria-label={t('competitors.importSheetPick')}
-                  value={sheet.activeSheet}
-                  onChange={async (event) => {
-                    const next = await switchWorkbookSheet(sheet, event.target.value);
-                    applySheet(next);
-                  }}
-                  className="h-9 w-48"
-                >
+                <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <legend className="text-xs text-[var(--muted-foreground)]">
+                    {t('competitors.importSheetPick')}
+                  </legend>
                   {sheet.sheetNames.map((name) => (
-                    <option key={name} value={name}>
-                      {name}
-                    </option>
+                    <label key={name} className="flex items-center gap-2 text-xs">
+                      <Checkbox
+                        checked={selectedSheets.includes(name)}
+                        onCheckedChange={(checked) =>
+                          setSelectedSheets((current) =>
+                            checked ? [...current, name] : current.filter((value) => value !== name),
+                          )
+                        }
+                        aria-label={name}
+                      />
+                      <span>{name}</span>
+                    </label>
                   ))}
-                </Select>
+                </fieldset>
               )}
             </div>
 
@@ -299,133 +345,125 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
             </div>
           </Card>
 
-          {analysis && (
+          {sheetResults.length > 0 && (
             <Card className="p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="text-sm font-semibold">{t('competitors.importPreview')}</h3>
                 <div className="flex flex-wrap gap-3 text-xs">
                   <span>
-                    {t('competitors.importReady')}: <strong>{analysis.rows.length}</strong>
+                    {t('competitors.importReady')}:{' '}
+                    <strong>
+                      {sheetResults.reduce((sum, entry) => sum + entry.analysis.rows.length, 0)}
+                    </strong>
                   </span>
                   <span className="text-[var(--warning)]">
-                    {t('competitors.importDuplicates')}: <strong>{analysis.duplicates.length}</strong>
+                    {t('competitors.importDuplicates')}:{' '}
+                    <strong>
+                      {sheetResults.reduce((sum, entry) => sum + entry.analysis.duplicates.length, 0)}
+                    </strong>
                   </span>
                   <span className="text-[var(--error)]">
-                    {t('competitors.importErrors')}: <strong>{analysis.errors.length}</strong>
+                    {t('competitors.importErrors')}:{' '}
+                    <strong>
+                      {sheetResults.reduce((sum, entry) => sum + entry.analysis.errors.length, 0)}
+                    </strong>
                   </span>
                 </div>
               </div>
 
-              {analysis.rows.length > 0 && (
-                <Table className="mt-3 text-xs">
-                  <thead>
-                    <tr className="text-[var(--muted-foreground)]">
-                      <th scope="col" className="px-3 py-2 text-start font-medium">
-                        {t('competitors.columnName')}
-                      </th>
-                      <th scope="col" className="px-3 py-2 text-start font-medium">
-                        {t('competitors.fieldType')}
-                      </th>
-                      <th scope="col" className="px-3 py-2 text-start font-medium">
-                        {t('competitors.fieldCity')}
-                      </th>
-                      <th scope="col" className="px-3 py-2 text-start font-medium">
-                        {t('competitors.fieldPrice')}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--border)]">
-                    {analysis.rows.slice(0, 50).map((row) => (
-                      <tr key={`${row.displayName}-${row.normalizedName}`}>
-                        <td className="px-3 py-2 font-medium">{row.displayName}</td>
-                        <td className="px-3 py-2 text-[var(--muted-foreground)]">
-                          {row.competitorType}
-                        </td>
-                        <td className="px-3 py-2 text-[var(--muted-foreground)]">{row.city ?? '—'}</td>
-                        <td className="px-3 py-2 text-[var(--muted-foreground)]">
-                          {row.price?.rawText ?? '—'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-              )}
-
-              {analysis.errors.length > 0 && (
-                <div className="mt-3 rounded-lg border border-[var(--error)]/40 bg-[var(--surface-muted)] px-3 py-2 text-xs">
-                  <p className="font-semibold text-[var(--error)]">{t('competitors.importRejectTitle')}</p>
-                  <ul className="mt-1 space-y-0.5 text-[var(--muted-foreground)]">
-                    {analysis.errors.slice(0, 10).map((row) => (
-                      <li key={`rej-${row.row}-${row.message}`}>
-                        {t('competitors.importRow')} {row.row}: {row.message}
-                      </li>
-                    ))}
-                  </ul>
+              {sheetResults.map((entry) => (
+                <div key={entry.sheet} className="mt-3 rounded-lg border border-[var(--border)] p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-xs font-semibold">{entry.sheet}</h4>
+                    <span className="text-[11px] text-[var(--muted-foreground)]">
+                      {t('competitors.importReady')}: {entry.analysis.rows.length} ·{' '}
+                      {t('competitors.importDuplicates')}: {entry.analysis.duplicates.length} ·{' '}
+                      {t('competitors.importErrors')}: {entry.analysis.errors.length}
+                    </span>
+                  </div>
+                  {entry.analysis.rows.length > 0 && (
+                    <Table className="mt-2 text-xs">
+                      <thead>
+                        <tr className="text-[var(--muted-foreground)]">
+                          <th scope="col" className="px-3 py-2 text-start font-medium">
+                            {t('competitors.columnName')}
+                          </th>
+                          <th scope="col" className="px-3 py-2 text-start font-medium">
+                            {t('competitors.fieldType')}
+                          </th>
+                          <th scope="col" className="px-3 py-2 text-start font-medium">
+                            {t('competitors.fieldCity')}
+                          </th>
+                          <th scope="col" className="px-3 py-2 text-start font-medium">
+                            {t('competitors.fieldPrice')}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--border)]">
+                        {entry.analysis.rows.slice(0, 25).map((row) => (
+                          <tr key={`${entry.sheet}-${row.displayName}-${row.normalizedName}`}>
+                            <td className="px-3 py-2 font-medium">{row.displayName}</td>
+                            <td className="px-3 py-2 text-[var(--muted-foreground)]">
+                              {row.competitorType}
+                            </td>
+                            <td className="px-3 py-2 text-[var(--muted-foreground)]">
+                              {row.city ?? '—'}
+                            </td>
+                            <td className="px-3 py-2 text-[var(--muted-foreground)]">
+                              {row.price?.rawText ?? '—'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  )}
+                  {entry.analysis.duplicates.length > 0 && (
+                    <div className="mt-2 rounded-lg border border-[var(--warning)]/40 bg-[var(--surface-muted)] px-3 py-2 text-xs">
+                      <p className="font-semibold text-[var(--warning)]">
+                        {t('competitors.importDuplicateTitle')}
+                      </p>
+                      <ul className="mt-1 space-y-0.5 text-[var(--muted-foreground)]">
+                        {entry.analysis.duplicates.slice(0, 10).map((dup) => (
+                          <li key={`${entry.sheet}-${dup.name}`}>
+                            {dup.name} — {t('competitors.importDuplicateOf')} {dup.existing}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {entry.analysis.errors.length > 0 && (
+                    <ul className="mt-2 space-y-0.5 text-xs text-[var(--error)]">
+                      {entry.analysis.errors.slice(0, 10).map((row) => (
+                        <li key={`${entry.sheet}-${row.row}-${row.message}`}>
+                          {t('competitors.importRow')} {row.row}: {row.message}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {entry.summary && (
+                    <p className="mt-2 text-xs text-[var(--accent)]">
+                      {t('competitors.importCreated')}: {entry.summary.created} ·{' '}
+                      {t('competitors.importSkipped')}: {entry.summary.skipped}
+                    </p>
+                  )}
+                  {entry.error && <p className="mt-2 text-xs text-[var(--error)]">{entry.error}</p>}
                 </div>
-              )}
-
-              {analysis.duplicates.length > 0 && (
-                <div className="mt-3 rounded-lg border border-[var(--warning)]/40 bg-[var(--surface-muted)] px-3 py-2 text-xs">
-                  <p className="font-semibold text-[var(--warning)]">
-                    {t('competitors.importDuplicateTitle')}
-                  </p>
-                  <ul className="mt-1 space-y-0.5 text-[var(--muted-foreground)]">
-                    {analysis.duplicates.slice(0, 10).map((dup) => (
-                      <li key={dup.name}>
-                        {dup.name} — {t('competitors.importDuplicateOf')} {dup.existing}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {analysis.errors.length > 0 && (
-                <ul className="mt-3 space-y-0.5 text-xs text-[var(--error)]">
-                  {analysis.errors.slice(0, 10).map((row) => (
-                    <li key={`${row.row}-${row.message}`}>
-                      {t('competitors.importRow')} {row.row}: {row.message}
-                    </li>
-                  ))}
-                </ul>
-              )}
+              ))}
 
               <div className="mt-3 flex items-center gap-2">
-                <Button loading={busy} disabled={analysis.rows.length === 0} onClick={commit}>
+                <Button
+                  loading={busy}
+                  disabled={sheetResults.every((entry) => entry.analysis.rows.length === 0)}
+                  onClick={commit}
+                >
                   {t('competitors.importCommit')}
                 </Button>
+                {templateHit && (
+                  <span className="text-xs text-[var(--muted-foreground)]">
+                    {t('competitors.importTemplateUsed')}
+                  </span>
+                )}
               </div>
-            </Card>
-          )}
-
-          {summary && (
-            <Card className="p-4">
-              <h3 className="text-sm font-semibold">{t('competitors.importSummary')}</h3>
-              <ul className="mt-2 grid gap-1 text-xs sm:grid-cols-2 lg:grid-cols-5">
-                <li>
-                  {t('competitors.importCreated')}: <strong>{summary.created}</strong>
-                </li>
-                <li>
-                  {t('competitors.importSkipped')}: <strong>{summary.skipped}</strong>
-                </li>
-                <li>
-                  {t('competitors.overviewServices')}: <strong>{summary.services}</strong>
-                </li>
-                <li>
-                  {t('competitors.overviewPricing')}: <strong>{summary.prices}</strong>
-                </li>
-                <li>
-                  {t('competitors.overviewEvidence')}: <strong>{summary.evidence}</strong>
-                </li>
-              </ul>
-              {summary.errors.length > 0 && (
-                <ul className="mt-2 space-y-0.5 text-xs text-[var(--error)]">
-                  {summary.errors.map((row) => (
-                    <li key={row.name}>
-                      {row.name}: {row.message}
-                    </li>
-                  ))}
-                </ul>
-              )}
             </Card>
           )}
         </>

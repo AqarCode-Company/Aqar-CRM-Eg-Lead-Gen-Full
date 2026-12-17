@@ -763,6 +763,10 @@
     "convertNotes": "Notes",
     "convertDone": "Opportunity created and recorded in the pipeline",
     "importFile": "Excel or CSV file",
-    "importRejectTitle": "Rows that will not be imported"
+    "importRejectTitle": "Rows that will not be imported",
+    "importTemplateUsed": "A saved mapping was reused for this sheet",
+    "pageSize": "Rows per page",
+    "noMatchTitle": "No matching competitors",
+    "noMatchBody": "No competitor matches this search or filter."
   }
 }

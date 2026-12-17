@@ -763,6 +763,10 @@
     "convertNotes": "ملاحظات",
     "convertDone": "أُنشئت الفرصة وسُجّلت في المسار",
     "importFile": "ملف Excel أو CSV",
-    "importRejectTitle": "صفوف لن تُستورد"
+    "importRejectTitle": "صفوف لن تُستورد",
+    "importTemplateUsed": "استُخدم قالب ربط محفوظ لهذا الجدول",
+    "pageSize": "عدد الصفوف",
+    "noMatchTitle": "لا نتائج مطابقة",
+    "noMatchBody": "لا منافس يطابق هذا البحث أو هذه التصفية."
   }
 }

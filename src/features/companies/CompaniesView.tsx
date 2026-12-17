@@ -28,6 +28,7 @@ import {
   exportRowsToXlsx,
 } from '../../lib/export-utils';
 import { formatDateOnly, formatNumber } from '../../lib/formatting';
+import { stageLabel } from '../../lib/stageLabels';
 import { resolveCompanyLocation } from '../../lib/location';
 import { buildTelUrl, buildWhatsAppUrl } from '../../lib/phone';
 import {
@@ -1349,11 +1350,7 @@ export function CompaniesView({
                         </div>
                       </td>
                       <td className="py-2.5 px-3 text-[var(--foreground)] whitespace-nowrap">
-                        {stageObj
-                          ? locale === 'ar'
-                            ? stageObj.nameAr
-                            : stageObj.nameEn
-                          : c.currentStageCode || '—'}
+                        {stageLabel(c.currentStageCode, stageObj ? [stageObj] : [], locale)}
                       </td>
                       <td className="py-2.5 px-3 font-mono-tech tabular-nums text-[var(--muted-foreground)] whitespace-nowrap">
                         {formatDateOnly(c.lastContactAt, locale, timezone)}
@@ -1427,7 +1424,7 @@ export function CompaniesView({
                       {c.phoneE164 || c.phone || '—'}
                     </span>
                     <span className="text-[var(--foreground)]">
-                      {c.currentStageCode || 'new'}
+                      {stageLabel(c.currentStageCode, refs.pipelineStages.filter((stage) => stage.sectorId === c.sectorId), locale)}
                     </span>
                   </div>
                 </Card>

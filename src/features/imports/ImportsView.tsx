@@ -500,8 +500,8 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 <Link2 className="w-4 h-4 text-[var(--accent)]" />
                 <span>{t('imports.googleSheetsUrl')}</span>
               </div>
-              <Form onSubmit={(e) => void handleGoogleSheetFetch(e)} className="crm-form-rows">
-                <FormField label="URL">
+              <Form onSubmit={(e) => void handleGoogleSheetFetch(e)} className="grid gap-3">
+                <FormField label={locale === 'ar' ? 'رابط الجدول' : 'Spreadsheet URL'}>
                   <Input
                     dir="ltr"
                     value={sheetUrl}
@@ -515,7 +515,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                     ? 'يعمل مع أي جدول Google Sheets عام (Anyone with the link can view) بدون الحاجة لربط OAuth.'
                     : 'Works with any public Google Sheets link ("Anyone with the link can view") without OAuth.'}
                 </p>
-                <Button size="sm" type="submit" loading={busy}>
+                <Button size="sm" type="submit" loading={busy} className="justify-self-start">
                   {t('imports.fetchSheet')}
                 </Button>
               </Form>

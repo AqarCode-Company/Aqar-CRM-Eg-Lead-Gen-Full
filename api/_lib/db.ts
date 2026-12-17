@@ -635,9 +635,14 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
                     (lower(c.region_label) like '%' || lower(r.name_ar) || '%' or lower(c.region_label) like '%' || lower(r.name_en) || '%'))
                 or (nullif(c.address, '') is not null and
                     (lower(c.address) like '%' || lower(r.name_ar) || '%' or lower(c.address) like '%' || lower(r.name_en) || '%')))
-            order by case when nullif(c.region_label, '') is not null and
-                    (lower(c.region_label) like '%' || lower(r.name_ar) || '%' or lower(c.region_label) like '%' || lower(r.name_en) || '%')
-                    then 0 else 1 end,
+            order by case
+                    when nullif(c.region_label, '') is not null and r.level in ('city', 'area') and
+                      (lower(c.region_label) like '%' || lower(r.name_ar) || '%' or lower(c.region_label) like '%' || lower(r.name_en) || '%') then 0
+                    when nullif(c.address, '') is not null and r.level in ('city', 'area') and
+                      (lower(c.address) like '%' || lower(r.name_ar) || '%' or lower(c.address) like '%' || lower(r.name_en) || '%') then 1
+                    when nullif(c.region_label, '') is not null and
+                      (lower(c.region_label) like '%' || lower(r.name_ar) || '%' or lower(c.region_label) like '%' || lower(r.name_en) || '%') then 2
+                    else 3 end,
                     case r.level when 'area' then 3 when 'city' then 2 else 1 end desc,
                     length(r.name_ar) desc
             limit 1

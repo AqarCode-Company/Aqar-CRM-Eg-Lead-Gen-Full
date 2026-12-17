@@ -17,7 +17,7 @@ import { buildContactExportRows, exportRowsToCsv } from '../../lib/export-utils'
 import { formatNumber } from '../../lib/formatting';
 import { matchesNormalizedQuery } from '../../lib/normalization';
 import { buildTelUrl, buildWhatsAppUrl } from '../../lib/phone';
-import { listAllCompanies, listContacts } from '../../services/crmService';
+import { listCompaniesByIds, listContacts } from '../../services/crmService';
 import type { Contact } from '../../types/crm';
 import { useToast } from '../../components/feedback/ToastContext';
 import { Tooltip } from '../../components/ui/Tooltip';
@@ -88,14 +88,16 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
     setLoading(true);
     setError(null);
     try {
-      const [items, allCompanies] = await Promise.all([
-        listContacts(user.uid, 500),
-        listAllCompanies(user.uid, false, 1500),
-      ]);
+      const items = await listContacts(user.uid, 500);
+      if (!requestGuard.isCurrent(requestId)) return;
+      const relatedCompanies = await listCompaniesByIds(
+        user.uid,
+        Array.from(new Set(items.map((contact) => contact.companyId))),
+      );
       if (!requestGuard.isCurrent(requestId)) return;
       const nameMap = new Map<string, string>();
-      for (const c of allCompanies) {
-        nameMap.set(c.id, c.nameAr || c.nameEn || c.id);
+      for (const company of relatedCompanies) {
+        nameMap.set(company.id, company.nameAr || company.nameEn || company.id);
       }
       setCompanyNameMap(nameMap);
       setContacts(items);

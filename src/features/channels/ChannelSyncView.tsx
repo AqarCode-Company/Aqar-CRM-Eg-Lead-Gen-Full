@@ -561,14 +561,14 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                       return (
                         <div
                           key={day}
-                          className={`rounded-lg border px-1 py-1.5 text-center ${
+                          className={`min-w-0 rounded-lg border px-1 py-1.5 text-center ${
                             held
                               ? 'border-[var(--accent)]/50 bg-[var(--accent)]/15 text-[var(--foreground)]'
                               : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted-foreground)]'
                           }`}
                           title={day}
                         >
-                          <div className="text-[10px] leading-3">{weekday}</div>
+                          <div className="truncate text-[10px] leading-3">{weekday}</div>
                           <div className="text-xs font-semibold tabular-nums">{dayNumber}</div>
                         </div>
                       );

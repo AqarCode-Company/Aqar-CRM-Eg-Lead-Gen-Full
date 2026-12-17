@@ -73,8 +73,8 @@ export function PostEditor({ post, onSaved }: { post: SocialPost; onSaved: (post
           </a>
         </div>
       )}
-      {post.error && <StatusText tone="error">{post.error}</StatusText>}
-      {error && <StatusText tone="error">{error}</StatusText>}
+      {post.error && <StatusText tone="error" wrap>{post.error}</StatusText>}
+      {error && <StatusText tone="error" wrap>{error}</StatusText>}
       {saved && <StatusText tone="success">{t('social.post.saved')}</StatusText>}
 
       <FormField label={t('social.post.headline')}>

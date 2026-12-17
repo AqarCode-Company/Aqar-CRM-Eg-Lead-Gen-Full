@@ -12,6 +12,7 @@ import {
   type SocialAccount,
   type SocialPlatform,
 } from '../../services/socialService';
+import { socialErrorText } from './socialErrors';
 
 /**
  * The accounts. A page is connected with a token, or through the OAuth route when the app is
@@ -49,7 +50,7 @@ export function AccountsPanel() {
         graphVersion: response.graphVersion,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     } finally {
       setLoading(false);
     }
@@ -61,6 +62,25 @@ export function AccountsPanel() {
       .then((rows) => setCompanies(rows))
       .catch(() => setCompanies([]));
   }, [load]);
+
+  /**
+   * The OAuth route sends the browser back here with `connected=1` or with the code of the refusal.
+   * The flag is read once, said in Arabic, and taken out of the address bar so a refresh does not
+   * repeat a message about something that already happened.
+   */
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const connected = params.get('connected');
+    const oauthError = params.get('oauth_error');
+    if (connected === '1') setNotice(t('social.accounts.connected'));
+    if (oauthError) setError(socialErrorText(t, { code: oauthError }));
+    if (connected !== null || oauthError !== null) {
+      params.delete('connected');
+      params.delete('oauth_error');
+      const rest = params.toString();
+      window.history.replaceState({}, '', `${window.location.pathname}${rest ? `?${rest}` : ''}`);
+    }
+  }, [t]);
 
   const create = async () => {
     setBusy(true);
@@ -82,7 +102,7 @@ export function AccountsPanel() {
       setNotice(t('social.accounts.saved'));
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     } finally {
       setBusy(false);
     }
@@ -98,7 +118,7 @@ export function AccountsPanel() {
       setNotice(t('social.accounts.connected'));
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     } finally {
       setBusy(false);
     }
@@ -110,7 +130,7 @@ export function AccountsPanel() {
       const response = await oauthStart(id);
       window.location.href = response.url;
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     }
   };
 
@@ -120,7 +140,7 @@ export function AccountsPanel() {
       await disconnectAccount(id);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     } finally {
       setBusy(false);
     }
@@ -128,7 +148,7 @@ export function AccountsPanel() {
 
   return (
     <div className="space-y-5">
-      {error && <StatusText tone="error">{error}</StatusText>}
+      {error && <StatusText tone="error" wrap>{error}</StatusText>}
       {notice && <StatusText tone="success">{notice}</StatusText>}
       {meta && !meta.encryptionConfigured && (
         <StatusText tone="warning">{t('social.accounts.encryptionMissing')}</StatusText>

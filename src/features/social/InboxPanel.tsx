@@ -126,7 +126,7 @@ export function InboxPanel() {
 
   return (
     <div className="space-y-5">
-      {error && <StatusText tone="error">{error}</StatusText>}
+      {error && <StatusText tone="error" wrap>{error}</StatusText>}
       {notice && <StatusText tone="success">{notice}</StatusText>}
 
       <Card>
@@ -184,7 +184,7 @@ export function InboxPanel() {
                   {t('social.inbox.open')}
                 </a>
               )}
-              {reply.error && <StatusText tone="error">{reply.error}</StatusText>}
+              {reply.error && <StatusText tone="error" wrap>{reply.error}</StatusText>}
               {reply.status !== 'sent' && reply.status !== 'ignored' && (
                 <>
                   <FormField label={t('social.inbox.reply')}>

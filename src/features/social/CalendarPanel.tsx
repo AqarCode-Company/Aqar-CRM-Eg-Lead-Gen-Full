@@ -142,7 +142,7 @@ export function CalendarPanel() {
 
   return (
     <div className="space-y-5">
-      {error && <StatusText tone="error">{error}</StatusText>}
+      {error && <StatusText tone="error" wrap>{error}</StatusText>}
       {notice && <StatusText tone="success">{notice}</StatusText>}
 
       <Card>

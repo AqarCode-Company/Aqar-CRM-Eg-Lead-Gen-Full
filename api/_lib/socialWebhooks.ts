@@ -23,17 +23,32 @@ export async function handleMetaOauth(query: Record<string, string | string[] | 
     const value = query[key];
     return (Array.isArray(value) ? value[0] : value) ?? '';
   };
+  const appUrl = (process.env.APP_URL ?? '').replace(/\/+$/, '');
+  /**
+   * A refusal is still a person in a browser, so it goes back into the app with its code, where the
+   * screen can say it in Arabic. The English sentence rides along for the logs and for any caller
+   * that reads this route as JSON; it is never what the owner is left looking at.
+   */
+  const failed = (status: number, code: string, message: string) => ({
+    status,
+    body: { code, error: message },
+    redirectTo: appUrl ? `${appUrl}/social?oauth_error=${encodeURIComponent(code)}` : undefined,
+  });
   const error = read('error_description') || read('error');
-  if (error) return { status: 400, body: { code: 'meta_error', error } };
+  if (error) return failed(400, read('error') === 'access_denied' ? 'oauth_cancelled' : 'meta_error', error);
   const code = read('code');
   const state = read('state');
-  if (!code || !state) return { status: 400, body: { code: 'missing', error: 'Meta returned no code.' } };
+  if (!code || !state) return failed(400, 'missing', 'Meta returned no code.');
   const result = await completeOAuth(state, code);
-  const appUrl = (process.env.APP_URL ?? '').replace(/\/+$/, '');
   if (result.status === 200 && appUrl) {
     return { status: 200, body: result.body, redirectTo: `${appUrl}/social?connected=1` };
   }
-  return result;
+  const body = (result.body ?? {}) as { code?: unknown; error?: unknown };
+  return failed(
+    result.status,
+    typeof body.code === 'string' && body.code ? body.code : 'meta_error',
+    typeof body.error === 'string' && body.error ? body.error : 'The connection did not complete.',
+  );
 }
 
 interface MetaChange {

@@ -1511,9 +1511,12 @@ export function SegmentedControl<T extends string>({
 // =============================================================================
 export function StatusText({
   tone = 'neutral',
+  wrap = false,
   children,
 }: {
   tone?: 'neutral' | 'success' | 'warning' | 'error' | 'info';
+  /** A sentence rather than a chip: let it use more than one line on a narrow screen. */
+  wrap?: boolean;
   children: React.ReactNode;
 }) {
   const toneClass: Record<string, string> = {
@@ -1523,7 +1526,11 @@ export function StatusText({
     error: 'text-[var(--error)]',
     info: 'text-[var(--info)]',
   };
-  return <span className={cn('text-xs font-medium whitespace-nowrap', toneClass[tone])}>{children}</span>;
+  return (
+    <span className={cn('text-xs font-medium', wrap ? 'whitespace-normal break-words' : 'whitespace-nowrap', toneClass[tone])}>
+      {children}
+    </span>
+  );
 }
 
 // =============================================================================

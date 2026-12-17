@@ -1236,6 +1236,26 @@
       "ignored": "Ignored"
     },
     "errors": {
+      "bad_platform": "Say whether this is a Facebook page or an Instagram account.",
+      "no_company": "That company is not in your CRM.",
+      "not_found": "No such account.",
+      "no_id": "Which account?",
+      "no_encryption_key": "Encryption is not configured on the server, so a token cannot be stored safely. Set it, then connect again.",
+      "no_token": "Paste the page token first.",
+      "no_external_id": "Enter the page or account id.",
+      "graph_unreachable": "Meta did not answer. Try again in a moment.",
+      "token_refused": "That token cannot read this page. Check that it is the page's own token and that you are an admin on it.",
+      "not_connected": "This account is not connected yet. Connect it before publishing.",
+      "token_unreadable": "The stored token cannot be opened, most likely it was changed on Facebook. Connect the account again.",
+      "oauth_not_configured": "Facebook login is not configured on the server yet. Connect with a page token for now, or set the app settings.",
+      "no_app_url": "The site address is not set, so Meta has nowhere to return to.",
+      "no_app_secret": "The Facebook app settings are incomplete on the server.",
+      "bad_state": "This connection link has expired. Start again.",
+      "code_refused": "Meta refused the login grant. Try connecting again.",
+      "no_pages": "This login does not administer any page. Sign in with an account that is an admin on the page you want to connect.",
+      "meta_error": "Meta returned before the connection finished, usually a permission the app does not have yet. Try again, and tell me if it repeats.",
+      "oauth_cancelled": "The connection was cancelled on Facebook. If that was not you, try again.",
+      "missing": "Meta returned without a login grant. Start the connection again.",
       "generic": "Something failed. Try again."
     }
   }

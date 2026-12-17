@@ -160,12 +160,15 @@ export async function handleEmailSend(
     };
 
     if (!resendResp.ok) {
+      // Provider messages may contain account, policy, or infrastructure details.
+      // Keep those details in server-side diagnostics only; return a stable error.
+      console.error('Email provider rejected delivery.', {
+        status: resendResp.status,
+        providerMessagePresent: Boolean(resendPayload.message),
+      });
       return {
         status: 502,
-        body: {
-          error:
-            resendPayload.message || `Email provider rejected delivery (HTTP ${resendResp.status}).`,
-        },
+        body: { error: 'Email delivery could not be completed. Please try again later.' },
       };
     }
 

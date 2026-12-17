@@ -1475,19 +1475,16 @@ export function Dialog({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
-  // Lock the page behind the dialog and pay back the width of its scrollbar, so the
-  // document cannot scroll underneath and nothing jumps sideways when the modal opens.
+  // Lock the page behind the dialog. The scrollbar gutter is reserved in the stylesheet,
+  // so hiding the scrollbar does not change the width of anything behind the dialog and
+  // there is no compensation padding to apply (which used to move the layout itself).
   useEffect(() => {
     if (!open) return;
-    const { body, documentElement } = document;
+    const { body } = document;
     const previousOverflow = body.style.overflow;
-    const previousPadding = body.style.paddingInlineEnd;
-    const scrollbarWidth = window.innerWidth - documentElement.clientWidth;
     body.style.overflow = 'hidden';
-    if (scrollbarWidth > 0) body.style.paddingInlineEnd = `${scrollbarWidth}px`;
     return () => {
       body.style.overflow = previousOverflow;
-      body.style.paddingInlineEnd = previousPadding;
     };
   }, [open]);
 

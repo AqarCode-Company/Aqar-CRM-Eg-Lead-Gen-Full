@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* The page scrollbar is reserved rather than appearing and disappearing. Opening a
+   dialog, a drawer or any overlay that locks scrolling therefore changes nothing about
+   the width of the layout, which is what made the screen jump when a component opened. */
+html {
+  scrollbar-gutter: stable;
+}
+
 :root {
   /* Palette ported from Dev-Studio-Full (oklch), dark theme.
      Surfaces keep the warm hue (80) aqar-crm already used; the accent is the

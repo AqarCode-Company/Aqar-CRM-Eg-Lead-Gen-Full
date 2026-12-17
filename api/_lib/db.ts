@@ -611,7 +611,47 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
       [user.uid],
     )),
     measured('companies.region_breakdown', () => client.query(
-      'select country_id, governorate_id, city_id, area_id, region_label, count(*)::text as count from crm.companies where workspace_id = $1 and is_deleted = false group by country_id, governorate_id, city_id, area_id, region_label',
+      `select c.country_id,
+              coalesce(c.governorate_id, explicit_city.parent_id, explicit_area_parent.parent_id,
+                case when inferred_region.level = 'governorate' then inferred_region.id else inferred_region.parent_id end) as governorate_id,
+              coalesce(c.city_id,
+                case when inferred_region.level = 'city' then inferred_region.id
+                     when inferred_region.level = 'area' then inferred_region.parent_id end,
+                explicit_area.parent_id) as city_id,
+              coalesce(c.area_id, case when inferred_region.level = 'area' then inferred_region.id end) as area_id,
+              c.region_label, count(*)::text as count
+         from crm.companies c
+         left join crm.regions explicit_city
+           on explicit_city.id = c.city_id and explicit_city.workspace_id = c.workspace_id
+         left join crm.regions explicit_area
+           on explicit_area.id = c.area_id and explicit_area.workspace_id = c.workspace_id
+         left join crm.regions explicit_area_parent
+           on explicit_area_parent.id = explicit_area.parent_id and explicit_area_parent.workspace_id = c.workspace_id
+         left join lateral (
+           select r.id, r.level, r.parent_id
+             from crm.regions r
+            where r.workspace_id = c.workspace_id and r.country_id = c.country_id
+              and ((nullif(c.region_label, '') is not null and
+                    (lower(c.region_label) like '%' || lower(r.name_ar) || '%' or lower(c.region_label) like '%' || lower(r.name_en) || '%'))
+                or (nullif(c.address, '') is not null and
+                    (lower(c.address) like '%' || lower(r.name_ar) || '%' or lower(c.address) like '%' || lower(r.name_en) || '%')))
+            order by case when nullif(c.region_label, '') is not null and
+                    (lower(c.region_label) like '%' || lower(r.name_ar) || '%' or lower(c.region_label) like '%' || lower(r.name_en) || '%')
+                    then 0 else 1 end,
+                    case r.level when 'area' then 3 when 'city' then 2 else 1 end desc,
+                    length(r.name_ar) desc
+            limit 1
+         ) inferred_region on true
+        where c.workspace_id = $1 and c.is_deleted = false
+        group by c.country_id,
+          coalesce(c.governorate_id, explicit_city.parent_id, explicit_area_parent.parent_id,
+            case when inferred_region.level = 'governorate' then inferred_region.id else inferred_region.parent_id end),
+          coalesce(c.city_id,
+            case when inferred_region.level = 'city' then inferred_region.id
+                 when inferred_region.level = 'area' then inferred_region.parent_id end,
+            explicit_area.parent_id),
+          coalesce(c.area_id, case when inferred_region.level = 'area' then inferred_region.id end),
+          c.region_label`,
       [user.uid],
     )),
     measured('opportunities.aggregates', () => client.query(

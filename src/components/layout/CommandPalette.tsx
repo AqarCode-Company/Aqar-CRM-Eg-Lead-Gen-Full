@@ -97,6 +97,7 @@ export function CommandPalette({
       }}
     >
       <div
+        id="crm-command-palette"
         ref={panelRef}
         tabIndex={-1}
         role="dialog"

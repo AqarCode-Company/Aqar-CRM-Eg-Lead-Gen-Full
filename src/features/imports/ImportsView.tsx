@@ -109,6 +109,8 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
   const [requestGuard] = useState(createRequestSequenceGuard);
   const [metaAbort] = useState(createAbortableRequestController);
   const [importController, setImportController] = useState<AbortController | null>(null);
+  const [parseController, setParseController] = useState<AbortController | null>(null);
+  const [parseProgress, setParseProgress] = useState(0);
 
   const loadMeta = async () => {
     const signal = metaAbort.begin();
@@ -144,6 +146,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
   }, [user?.uid]);
 
   useEffect(() => () => importController?.abort(), [importController]);
+  useEffect(() => () => parseController?.abort(), [parseController]);
 
   useEffect(() => {
     if (!defaultSectorId && refs.sectors[0]) setDefaultSectorId(refs.sectors[0].id);
@@ -161,73 +164,94 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const controller = new AbortController();
+    setParseController(controller);
+    setParseProgress(0);
     setBusy(true);
     try {
-      const data = await parseSpreadsheetFile(file);
+      const data = await parseSpreadsheetFile(file, controller.signal, setParseProgress);
       setParsed(data);
       setMapping(suggestColumnMapping(data.headers));
       setStep(2);
     } catch (err) {
-      showToast(formatAppError(err, locale), 'error');
+      if (!controller.signal.aborted) showToast(formatAppError(err, locale), 'error');
     } finally {
       setBusy(false);
+      setParseController(null);
     }
   };
 
   const handleGoogleSheetFetch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!sheetUrl.trim()) return;
+    const controller = new AbortController();
+    setParseController(controller);
+    setParseProgress(0);
     setBusy(true);
     try {
       const idToken = await user?.getIdToken();
       if (!idToken) throw new Error(t('common.error'));
-      const data = await fetchPublicGoogleSheet(sheetUrl.trim(), idToken);
+      const data = await fetchPublicGoogleSheet(sheetUrl.trim(), idToken, controller.signal, setParseProgress);
       setParsed(data);
       setMapping(suggestColumnMapping(data.headers));
       setStep(2);
     } catch (err) {
-      showToast(formatAppError(err, locale), 'error');
+      if (!controller.signal.aborted) showToast(formatAppError(err, locale), 'error');
     } finally {
       setBusy(false);
+      setParseController(null);
     }
   };
 
   const handleSwitchSheet = async (sheetName: string) => {
     if (!parsed || busy) return;
+    const controller = new AbortController();
+    setParseController(controller);
+    setParseProgress(0);
     setBusy(true);
     try {
-      const next = await switchWorkbookSheet(parsed, sheetName);
+      const next = await switchWorkbookSheet(parsed, sheetName, controller.signal, setParseProgress);
       setParsed(next);
       setMapping(suggestColumnMapping(next.headers));
     } catch (err) {
-      showToast(formatAppError(err, locale), 'error');
+      if (!controller.signal.aborted) showToast(formatAppError(err, locale), 'error');
     } finally {
       setBusy(false);
+      setParseController(null);
     }
   };
 
   const handlePasteParse = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!pastedText.trim()) return;
+    const controller = new AbortController();
+    setParseController(controller);
+    setParseProgress(0);
     setBusy(true);
     try {
-      const data = await parsePastedTableText(pastedText, 'Pasted Table Data');
+      const data = await parsePastedTableText(pastedText, 'Pasted Table Data', controller.signal, setParseProgress);
       setParsed(data);
       setMapping(suggestColumnMapping(data.headers));
       setStep(2);
     } catch (err) {
-      showToast(formatAppError(err, locale), 'error');
+      if (!controller.signal.aborted) showToast(formatAppError(err, locale), 'error');
     } finally {
       setBusy(false);
+      setParseController(null);
     }
   };
 
   const handleLoadCairoPreset = async () => {
+    const controller = new AbortController();
+    setParseController(controller);
+    setParseProgress(0);
     setBusy(true);
     try {
       const data = await parsePastedTableText(
         CAIRO_HOSPITALITY_LEADS_TSV,
         'Cairo & Giza Hotels Lead List (78)',
+        controller.signal,
+        setParseProgress,
       );
       setParsed(data);
       setMapping(suggestColumnMapping(data.headers));
@@ -241,6 +265,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       showToast(formatAppError(err, locale), 'error');
     } finally {
       setBusy(false);
+      setParseController(null);
     }
   };
 
@@ -304,6 +329,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
   };
 
   const handleCancelImport = () => importController?.abort();
+  const handleCancelParsing = () => parseController?.abort();
 
   const handleDownloadErrorReport = () => {
     const issueRows = analyzed
@@ -352,6 +378,30 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
         <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('imports.title')}</h1>
         <p className="mt-1 text-sm text-[var(--muted-foreground)]">{t('imports.subtitle')}</p>
       </div>
+
+      {parseController && busy && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2">
+          <div className="min-w-0 flex-1">
+            <div className="mb-1 flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+              <span>{t('common.loading')}</span>
+              <span className="font-mono-tech tabular-nums">{Math.round(parseProgress * 100)}%</span>
+            </div>
+            <div
+              role="progressbar"
+              aria-label={t('common.loading')}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(parseProgress * 100)}
+              className="h-1.5 overflow-hidden rounded-full bg-[var(--border)]"
+            >
+              <div className="h-full rounded-full bg-[var(--accent)] transition-[width]" style={{ width: `${Math.round(parseProgress * 100)}%` }} />
+            </div>
+          </div>
+          <Button type="button" variant="secondary" size="sm" onClick={handleCancelParsing}>
+            {t('common.cancel')}
+          </Button>
+        </div>
+      )}
 
       {/* Wizard Step Indicator */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">

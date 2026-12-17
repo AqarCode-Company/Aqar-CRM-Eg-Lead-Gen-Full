@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Form } from '../../components/ui/Form';
 import { ChevronDown, ExternalLink, FileText, Mail, Send } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
@@ -319,7 +320,7 @@ export function EmailComposerDialog({
       subtitle={`${companyName}${locationText ? ` · ${locationText}` : ''}`}
       maxWidthClass="max-w-2xl"
     >
-      <form onSubmit={(e) => void handleSendAndLog(e)} className="space-y-4">
+      <Form onSubmit={(e) => void handleSendAndLog(e)} className="space-y-4">
         {errorMsg && (
           <div className="rounded-lg border border-[var(--error)]/40 bg-[var(--error-muted)] p-3 text-xs text-[var(--error)]">
             {errorMsg}
@@ -464,7 +465,7 @@ export function EmailComposerDialog({
             </Button>
           </div>
         </div>
-      </form>
+      </Form>
     </Dialog>
   );
 }

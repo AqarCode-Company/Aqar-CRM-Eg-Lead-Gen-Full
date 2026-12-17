@@ -15,6 +15,7 @@ import { useToast } from '../../components/feedback/ToastContext';
 import { inferLocationHierarchy } from '../../lib/location';
 import { Button, Checkbox, DatePicker, Dialog, FormField, Input, Select, Textarea } from '../../components/ui/Primitives';
 
+import { Form } from '../../components/ui/Form';
 interface CompanyFormDialogProps {
   open: boolean;
   onClose: () => void;
@@ -242,7 +243,7 @@ export function CompanyFormDialog({
         </div>
       }
     >
-      <form id="company-form" onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+      <Form id="company-form" onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
         {errorMsg && (
           <div className="rounded-lg border border-[var(--error)]/40 bg-[var(--error-muted)] p-3 text-xs text-[var(--error)]">
             {errorMsg}
@@ -503,7 +504,7 @@ export function CompanyFormDialog({
           </div>
         )}
 
-      </form>
+      </Form>
     </Dialog>
   );
 }

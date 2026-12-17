@@ -3,6 +3,7 @@ import { Copy, KeyRound, Plus, RefreshCw, ShieldOff } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { TabNav } from '../../components/ui/TabNav';
+import { Form } from '../../components/ui/Form';
 import { formatAppError } from '../../lib/errors';
 import { formatDateTime } from '../../lib/formatting';
 import {
@@ -214,7 +215,7 @@ export function SettingsView({
       {/* General */}
       {tab === 'general' && (
         <Card className="p-5 max-w-xl space-y-5">
-          <form onSubmit={(e) => void handleSavePrefs(e)} className="space-y-4">
+          <Form onSubmit={(e) => void handleSavePrefs(e)} className="space-y-4">
             <FormField label={locale === 'ar' ? 'اسم المالك' : 'Owner Display Name'}>
               <Input value={ownerName} onChange={(e) => setOwnerName(e.target.value)} required />
             </FormField>
@@ -264,7 +265,7 @@ export function SettingsView({
                 {t('common.save')}
               </Button>
             </div>
-          </form>
+          </Form>
         </Card>
       )}
 
@@ -288,7 +289,7 @@ export function SettingsView({
 
           <Card className="p-5 space-y-3">
             <h2 className="text-sm font-semibold">{t('common.add')}</h2>
-            <form
+            <Form
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (!user) return;
@@ -326,7 +327,7 @@ export function SettingsView({
                 <Plus className="w-4 h-4" />
                 <span>{t('common.add')}</span>
               </Button>
-            </form>
+            </Form>
           </Card>
         </div>
       )}
@@ -349,7 +350,7 @@ export function SettingsView({
               ))}
             </div>
 
-            <form
+            <Form
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (!user) return;
@@ -404,7 +405,7 @@ export function SettingsView({
                 <Plus className="w-4 h-4" />
                 <span>{t('common.add')}</span>
               </Button>
-            </form>
+            </Form>
           </Card>
 
           <Card className="p-5 space-y-4">
@@ -422,7 +423,7 @@ export function SettingsView({
                 ))}
             </div>
 
-            <form
+            <Form
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (!user) return;
@@ -494,7 +495,7 @@ export function SettingsView({
                 <Plus className="w-4 h-4" />
                 <span>{t('common.add')}</span>
               </Button>
-            </form>
+            </Form>
           </Card>
         </div>
       )}
@@ -531,7 +532,7 @@ export function SettingsView({
 
           <Card className="p-5 space-y-3">
             <h2 className="text-sm font-semibold">{t('common.add')}</h2>
-            <form
+            <Form
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (!user) return;
@@ -587,7 +588,7 @@ export function SettingsView({
                 <Plus className="w-4 h-4" />
                 <span>{t('common.add')}</span>
               </Button>
-            </form>
+            </Form>
           </Card>
         </div>
       )}
@@ -605,7 +606,7 @@ export function SettingsView({
                 </div>
               ))}
             </div>
-            <form
+            <Form
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (!user) return;
@@ -627,7 +628,7 @@ export function SettingsView({
               <Input placeholder={t('companies.nameAr')} value={srcAr} onChange={(e) => setSrcAr(e.target.value)} required />
               <Input dir="ltr" placeholder={t('companies.nameEn')} value={srcEn} onChange={(e) => setSrcEn(e.target.value)} required />
               <Button size="sm" type="submit" loading={busy}>{t('common.add')}</Button>
-            </form>
+            </Form>
           </Card>
 
           <Card className="p-5 space-y-4">
@@ -639,7 +640,7 @@ export function SettingsView({
                 </div>
               ))}
             </div>
-            <form
+            <Form
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (!user) return;
@@ -659,7 +660,7 @@ export function SettingsView({
               <Input placeholder={t('companies.nameAr')} value={tagAr} onChange={(e) => setTagAr(e.target.value)} required />
               <Input dir="ltr" placeholder={t('companies.nameEn')} value={tagEn} onChange={(e) => setTagEn(e.target.value)} required />
               <Button size="sm" type="submit" loading={busy}>{t('common.add')}</Button>
-            </form>
+            </Form>
           </Card>
         </div>
       )}
@@ -714,7 +715,7 @@ export function SettingsView({
 
           <Card className="p-5 space-y-4">
             <h2 className="text-sm font-semibold">{t('settings.createToken')}</h2>
-            <form onSubmit={(e) => void handleCreateToken(e)} className="space-y-4">
+            <Form onSubmit={(e) => void handleCreateToken(e)} className="space-y-4">
               <FormField label={t('settings.tokenLabel')} required>
                 <Input
                   value={tokenLabel}
@@ -740,7 +741,7 @@ export function SettingsView({
                 <Plus className="w-4 h-4" />
                 <span>{t('settings.createToken')}</span>
               </Button>
-            </form>
+            </Form>
           </Card>
         </div>
       )}

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { TabNav } from '../../components/ui/TabNav';
+import { Form } from '../../components/ui/Form';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
 import { formatDateOnly, formatDateTime, formatNumber } from '../../lib/formatting';
@@ -607,7 +608,7 @@ export function CompanyDetailView({
                   </div>
                 )}
               </div>
-              <form onSubmit={(e) => void handleSaveDemoUrl(e)} className="flex flex-col sm:flex-row gap-2">
+              <Form onSubmit={(e) => void handleSaveDemoUrl(e)} className="flex flex-col sm:flex-row gap-2">
                 <Input
                   dir="ltr"
                   value={demoUrlDraft}
@@ -624,7 +625,7 @@ export function CompanyDetailView({
                 >
                   {t('companies.saveDemoUrl')}
                 </Button>
-              </form>
+              </Form>
             </div>
             <div>
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.propertyType')}</div>
@@ -991,7 +992,7 @@ export function CompanyDetailView({
         title={t('contacts.addContact')}
         maxWidthClass="max-w-md"
       >
-        <form onSubmit={(e) => void handleAddContact(e)} className="space-y-3">
+        <Form onSubmit={(e) => void handleAddContact(e)} className="space-y-3">
           <FormField label={t('contacts.fullName')} required>
             <Input value={cName} onChange={(e) => setCName(e.target.value)} required />
           </FormField>
@@ -1034,7 +1035,7 @@ export function CompanyDetailView({
               {t('common.save')}
             </Button>
           </div>
-        </form>
+        </Form>
       </Dialog>
 
       {/* Add Opportunity Modal */}
@@ -1044,7 +1045,7 @@ export function CompanyDetailView({
         title={t('opportunities.addOpportunity')}
         maxWidthClass="max-w-md"
       >
-        <form onSubmit={(e) => void handleAddOpportunity(e)} className="space-y-3">
+        <Form onSubmit={(e) => void handleAddOpportunity(e)} className="space-y-3">
           <FormField label={t('opportunities.opportunityTitle')} required>
             <Input value={oTitle} onChange={(e) => setOTitle(e.target.value)} required />
           </FormField>
@@ -1076,7 +1077,7 @@ export function CompanyDetailView({
               {t('common.save')}
             </Button>
           </div>
-        </form>
+        </Form>
       </Dialog>
 
       {/* Stage Prompt for Lost / Deferred */}
@@ -1092,7 +1093,7 @@ export function CompanyDetailView({
         }
         maxWidthClass="max-w-md"
       >
-        <form onSubmit={(e) => void handleConfirmStagePrompt(e)} className="space-y-4">
+        <Form onSubmit={(e) => void handleConfirmStagePrompt(e)} className="space-y-4">
           {stagePrompt?.targetStage.outcomeType === 'lost' && (
             <FormField label={t('opportunities.lostReason')} required>
               <Textarea
@@ -1119,7 +1120,7 @@ export function CompanyDetailView({
               {t('common.confirm')}
             </Button>
           </div>
-        </form>
+        </Form>
       </Dialog>
 
       {/* Add Activity Modal */}
@@ -1129,7 +1130,7 @@ export function CompanyDetailView({
         title={t('activities.addActivity')}
         maxWidthClass="max-w-md"
       >
-        <form onSubmit={(e) => void handleAddActivity(e)} className="space-y-3">
+        <Form onSubmit={(e) => void handleAddActivity(e)} className="space-y-3">
           <FormField label={t('activities.type')}>
             <Select value={aType} onChange={(e) => setAType(e.target.value as Activity['type'])}>
               {(['call', 'whatsapp', 'email', 'meeting', 'visit', 'note', 'task'] as Activity['type'][]).map(
@@ -1161,7 +1162,7 @@ export function CompanyDetailView({
               {t('common.save')}
             </Button>
           </div>
-        </form>
+        </Form>
       </Dialog>
 
       {/* Add Attachment Modal */}
@@ -1171,7 +1172,7 @@ export function CompanyDetailView({
         title={t('companies.addAttachment')}
         maxWidthClass="max-w-md"
       >
-        <form onSubmit={(e) => void handleAddAttachment(e)} className="space-y-3">
+        <Form onSubmit={(e) => void handleAddAttachment(e)} className="space-y-3">
           <FormField label={locale === 'ar' ? 'اسم الملف / الوصف' : 'File Label'} required>
             <Input value={attFileName} onChange={(e) => setAttFileName(e.target.value)} required />
           </FormField>
@@ -1189,7 +1190,7 @@ export function CompanyDetailView({
               {t('common.save')}
             </Button>
           </div>
-        </form>
+        </Form>
       </Dialog>
 
       <EmailComposerDialog

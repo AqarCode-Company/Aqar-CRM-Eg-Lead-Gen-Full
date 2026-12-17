@@ -74,6 +74,30 @@ Status values: **fixed**, **open**, **needs his call**.
 - Verified: `npx vite build` and the guard test; the four `type=number` uses all go through
   `Input`.
 
+### 20. The browser's own validation bubble in an Arabic RTL form
+- Symptom: submitting a form with an empty required field showed the platform's
+  "Please fill out this field" bubble, in the browser's language, pointing at the control.
+- Root cause: no form set `noValidate`, so the browser did its own interactive validation
+  before our handler ran.
+- Related: #12 below, which recorded it as open.
+- Fix: this commit — `components/ui/Form.tsx` renders `<form noValidate>` and, on submit,
+  marks every empty required control `aria-invalid`, points it at one `role="alert"` message
+  that names the missing fields in the document's language, and moves focus to the first one.
+  All 21 forms now go through it; `FormField` carries `data-field-label` so the message can
+  name the field, and a required `Select` marks its visible trigger rather than the hidden
+  input. The guard test now also fails on a raw `<form>` outside `components/ui`.
+- Verified: `npx tsc --noEmit` clean, `npx vitest run` 44 tests pass (the guard test is one of
+  them), `npx vite build` green.
+
+### Repo name and the stored PAT (context for whoever works here next)
+- `Mostafa-SAID7/aqar-crm` redirects to `Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full`; the old
+  remote URL keeps working, but the API and the Vercel project page use the new name.
+- A vault entry labelled "GitHub PAT (Mostafa-SAID7 Midtown-Hostel)" carries write across his
+  repos, not just that one. It is what pushes to this repo. The label is misleading; narrow or
+  rename it when there is a quiet moment.
+- Vercel Hobby allows one shareable preview link at a time: publishing a new one revokes the
+  previous.
+
 ## Open — platform controls
 
 | # | Control | Where | Status |
@@ -82,7 +106,7 @@ Status values: **fixed**, **open**, **needs his call**.
 | 9 | raw file input | imports page | **fixed** in `42219e4` (`FilePicker` primitive; focus ring, Enter/Space, drag and drop) |
 | 10 | scrollbars inside our own surfaces | tables, boards, panels | **fixed** in `a3f1a44` (thin themed scrollbars on our scroll containers; page scrollbar stays native) |
 | 11 | autofill fills | every form | **fixed** in `a3f1a44` (token-safe inset shadow, text and caret colour) |
-| 12 | native validation bubbles | every form with `required` | **open** — needs `noValidate` plus our own inline messages; a browser bubble in Arabic RTL looks broken |
+| 12 | native validation bubbles | every form with `required` | **fixed** in the commit that adds `components/ui/Form.tsx` (`noValidate`, `aria-invalid`, one `role="alert"` message naming the missing fields) |
 | 13 | checkbox / radio / switch | `Checkbox` exists, no radio, no switch | **open** only if either is needed |
 | 14 | textarea resize handle | `Textarea` primitive | **open** — the handle is still the platform's |
 

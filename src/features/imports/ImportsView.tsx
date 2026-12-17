@@ -47,6 +47,7 @@ import {
 } from '../../components/ui/Primitives';
 import { FilePicker } from '../../components/ui/FilePicker';
 
+import { Form } from '../../components/ui/Form';
 interface ImportsViewProps {
   refs: ReferenceDataBundle;
   timezone: string;
@@ -376,7 +377,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 <Link2 className="w-4 h-4 text-[var(--accent)]" />
                 <span>{t('imports.googleSheetsUrl')}</span>
               </div>
-              <form onSubmit={(e) => void handleGoogleSheetFetch(e)} className="space-y-3">
+              <Form onSubmit={(e) => void handleGoogleSheetFetch(e)} className="space-y-3">
                 <FormField label="URL">
                   <Input
                     dir="ltr"
@@ -394,7 +395,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 <Button size="sm" type="submit" loading={busy}>
                   {t('imports.fetchSheet')}
                 </Button>
-              </form>
+              </Form>
             </Card>
           </div>
 
@@ -415,7 +416,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 <span>{t('imports.loadCairoPreset')}</span>
               </Button>
             </div>
-            <form onSubmit={(e) => void handlePasteParse(e)} className="space-y-3">
+            <Form onSubmit={(e) => void handlePasteParse(e)} className="space-y-3">
               <Textarea
                 rows={6}
                 value={pastedText}
@@ -428,7 +429,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                   {t('imports.parsePasted')}
                 </Button>
               </div>
-            </form>
+            </Form>
           </Card>
         </div>
       )}

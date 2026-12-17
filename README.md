@@ -64,11 +64,12 @@ The Express + Vite development server listens on port 3000.
 | bun run dev | Start the Express + Vite development server |
 | bun run build | Build the production Vite client |
 | bun run start | Start the Express server in production mode |
-| bun run lint | TypeScript type-check (tsc --noEmit); this is not a full React/TypeScript ESLint pass |
+| bun run typecheck | TypeScript type-check (tsc --noEmit) |
+| bun run lint | ESLint validation for Firebase security rules; this is not yet a full React/TypeScript ESLint pass |
 | bun run test | Run Vitest unit and contract tests |
 | bunx eslint firestore.rules | Lint Firebase security rules |
 
-The GitHub Actions workflow uses the frozen Bun lockfile and runs the type-check, rules lint, tests, and production build for pull requests and pushes to main.
+The GitHub Actions workflow uses the frozen Bun lockfile and runs separate type-check and Firebase rules lint gates, tests, and the production build for pull requests and pushes to main. Full TypeScript/React ESLint coverage remains a follow-up until the required lint plugins and lockfile entries are added.
 
 ## Environment configuration
 

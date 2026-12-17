@@ -25,6 +25,21 @@
     "searchTrigger": "Search…",
     "paletteEmpty": "No screen matches that name",
     "paletteTitle": "Quick navigation",
+    "searchResults": "Search results",
+    "searchType": {
+      "company": "Company",
+      "contact": "Contact",
+      "opportunity": "Opportunity"
+    },
+    "notifications": "Reminders",
+    "notificationsTitle": "Due reminders and follow-ups",
+    "notificationsEmpty": "No follow-ups are due in the coming days",
+    "notificationsError": "Could not load reminders",
+    "overdue": "Overdue",
+    "dueToday": "Due today",
+    "upcoming": "Next 7 days",
+    "viewAllReminders": "View all activities",
+    "closeNotifications": "Close reminders",
     "skipToContent": "Skip to content"
   },
   "nav": {

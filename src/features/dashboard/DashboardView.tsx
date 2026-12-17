@@ -241,7 +241,9 @@ export function DashboardView({
         />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {/* Opportunities by Stage */}
+          {/* Opportunities by Stage, inside its own boundary: a panel that throws keeps its card and the
+              two beside it. */}
+          <SectionBoundary where="dashboard:stages">
           <Card className="p-5 space-y-3">
             <CardTitle>
               {t('dashboard.opportunitiesByStage')}
@@ -266,6 +268,7 @@ export function DashboardView({
               </div>
             )}
           </Card>
+          </SectionBoundary>
 
           {/* Website Status Distribution */}
           <Card className="p-5 space-y-3">

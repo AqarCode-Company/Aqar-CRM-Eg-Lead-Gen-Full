@@ -416,14 +416,15 @@ export function fetchDashboardMetrics(
   refs?: ReferenceDataBundle,
   locale: 'ar' | 'en' = 'ar',
 ): Promise<DashboardMetrics> {
-  const inFlight = dashboardMetricsInFlight.get(ownerId);
+  const cacheKey = `${ownerId}:${locale}`;
+  const inFlight = dashboardMetricsInFlight.get(cacheKey);
   if (inFlight) return inFlight;
 
   const request = fetchDashboardMetricsUncached(ownerId, refs, locale);
-  dashboardMetricsInFlight.set(ownerId, request);
+  dashboardMetricsInFlight.set(cacheKey, request);
   void request.finally(() => {
-    if (dashboardMetricsInFlight.get(ownerId) === request) {
-      dashboardMetricsInFlight.delete(ownerId);
+    if (dashboardMetricsInFlight.get(cacheKey) === request) {
+      dashboardMetricsInFlight.delete(cacheKey);
     }
   }).catch(() => {
     // The original promise owns the error path; this catch only prevents an

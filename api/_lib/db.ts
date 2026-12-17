@@ -16,6 +16,7 @@
  * text so links, reference-data ids and governorate grouping survive the move.
  */
 import { Pool, type PoolClient } from 'pg';
+import { identityToolkitLookupUrl } from './authEmulator.js';
 import {
   decideProposal,
   deleteAssistantProvider,
@@ -198,14 +199,11 @@ async function verifyIdToken(idToken: string): Promise<AuthUser | null> {
   const apiKey = process.env.FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY;
   if (!apiKey) throw new Error('FIREBASE_API_KEY is not set');
 
-  const response = await fetch(
-    `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ idToken }),
-    },
-  );
+  const response = await fetch(identityToolkitLookupUrl(apiKey), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idToken }),
+  });
   if (!response.ok) return null;
   const payload = (await response.json()) as {
     users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }>;

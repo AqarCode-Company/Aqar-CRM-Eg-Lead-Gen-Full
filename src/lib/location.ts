@@ -347,7 +347,43 @@ export function inferLocationHierarchy(
   };
 }
 
+// Resolving a label walks the region list and the keyword rules, which is far too
+// expensive to repeat for every row on every keystroke and every sort comparison. The
+// company objects are stable between renders, so the result is cached against the object
+// plus a signature of the fields it was derived from, which keeps an in-place edit from
+// serving a stale label.
+const companyLocationCache = new WeakMap<
+  object,
+  { sig: string; refs: unknown; locale: string; value: ResolvedCompanyLocation }
+>();
+
 export function resolveCompanyLocation(
+  company: Pick<
+    Company,
+    'countryId' | 'governorateId' | 'cityId' | 'areaId' | 'regionLabel' | 'address'
+  >,
+  refs: Pick<ReferenceDataBundle, 'countries' | 'regions'>,
+  locale: 'ar' | 'en',
+): ResolvedCompanyLocation {
+  const key = company as object;
+  const sig = [
+    company.countryId,
+    company.governorateId ?? '',
+    company.cityId ?? '',
+    company.areaId ?? '',
+    company.regionLabel ?? '',
+    company.address ?? '',
+  ].join('|');
+  const cached = companyLocationCache.get(key);
+  if (cached && cached.sig === sig && cached.refs === refs && cached.locale === locale) {
+    return cached.value;
+  }
+  const value = computeCompanyLocation(company, refs, locale);
+  companyLocationCache.set(key, { sig, refs, locale, value });
+  return value;
+}
+
+function computeCompanyLocation(
   company: Pick<
     Company,
     'countryId' | 'governorateId' | 'cityId' | 'areaId' | 'regionLabel' | 'address'

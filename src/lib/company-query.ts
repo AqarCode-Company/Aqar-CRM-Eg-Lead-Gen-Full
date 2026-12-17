@@ -12,43 +12,61 @@ export type CompanySortField =
   | 'stage'
   | 'lastContactAt';
 
+// The haystack for a row does not change while the user types, so it is built once per
+// company and reused. Rebuilding it for every row on every keystroke was the freeze.
+const haystackCache = new WeakMap<object, { refs: unknown; text: string }>();
+
+function companyHaystack(c: Company, refs: ReferenceDataBundle): string {
+  const cached = haystackCache.get(c as object);
+  if (cached && cached.refs === refs) return cached.text;
+
+  const sector = refs.sectors.find((s) => s.id === c.sectorId);
+  const loc = resolveCompanyLocation(c, refs, 'ar');
+  const text = [
+    c.searchText,
+    c.nameAr,
+    c.nameEn,
+    c.address,
+    c.regionLabel,
+    c.phone,
+    c.phoneE164,
+    c.email,
+    c.website,
+    c.demoUrl,
+    c.propertyType,
+    c.notes,
+    sector?.nameAr,
+    sector?.nameEn,
+    loc?.governorateName,
+    loc?.cityName,
+    loc?.countryName,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  haystackCache.set(c as object, { refs, text });
+  return text;
+}
+
 export function filterCompaniesList(
   companies: Company[],
   filters: CompanyFilterParams,
   refs?: ReferenceDataBundle,
 ): Company[] {
   const searchNorm = normalizeArabicText(filters.search);
-  const sectorMap = refs ? new Map(refs.sectors.map((s) => [s.id, s])) : null;
 
   return companies.filter((c) => {
     if (!filters.includeDeleted && c.isDeleted) return false;
 
     if (searchNorm) {
-      const sector = sectorMap?.get(c.sectorId);
-      const loc = refs ? resolveCompanyLocation(c, refs, 'ar') : null;
-      const haystack = [
-        c.searchText,
-        c.nameAr,
-        c.nameEn,
-        c.address,
-        c.regionLabel,
-        c.phone,
-        c.phoneE164,
-        c.email,
-        c.website,
-        c.demoUrl,
-        c.propertyType,
-        c.notes,
-        sector?.nameAr,
-        sector?.nameEn,
-        loc?.governorateName,
-        loc?.cityName,
-        loc?.countryName,
-      ]
-        .filter(Boolean)
-        .join(' ');
-
-      if (!matchesNormalizedQuery(haystack, searchNorm)) return false;
+      if (!refs) {
+        const haystack = [c.searchText, c.nameAr, c.nameEn, c.address, c.regionLabel, c.phone, c.phoneE164, c.email, c.website, c.demoUrl, c.propertyType, c.notes]
+          .filter(Boolean)
+          .join(' ');
+        if (!matchesNormalizedQuery(haystack, searchNorm)) return false;
+      } else if (!matchesNormalizedQuery(companyHaystack(c, refs), searchNorm)) {
+        return false;
+      }
     }
 
     if (filters.sectorId && c.sectorId !== filters.sectorId) return false;

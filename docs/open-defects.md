@@ -176,6 +176,29 @@ Status values: **fixed**, **open**, **needs his call**.
 - Verified: `tsc --noEmit` clean, `vitest run` 60 tests pass, `vite build` green. The rendered
   comparison on production is pending while Vercel is not deploying (see the note below).
 
+## Needs a screen once Vercel deploys again
+
+Vercel's deployment rate limit for this project was reached at about 07:54 on 17 December, so
+main has moved ahead of production. Everything below is merged, type-checked, tested and built,
+but has not been seen rendered. Verify in one pass when deployments resume, in this order.
+
+1. Header (b79f859): the search trigger with its ⌘K chip sits between the sidebar toggles and the
+   theme toggle; clicking it or pressing ⌘K opens the palette; typing filters it; arrows and Enter
+   move; Escape closes; the language toggle is still only in the sidebar footer.
+2. Card section headers (e9e8487): dashboard, imports and settings cards show their section titles
+   at the reference's base size with the muted description under them, with no clipping at 390.
+3. Tooltips (c84e1b4, 2f68ed0): sidebar footer tooltip, header collapse control, a row at the
+   bottom of the companies list and a row inside a horizontally scrolled table stay inside the
+   viewport; no English label in the Arabic UI.
+4. Forms (dfb13bd, 599df1f): submitting an empty required field shows our Arabic message naming the
+   fields, red outline and focus on the first, never the browser bubble.
+5. Select type-ahead (b8137df): typing a bare-alef, hamza-less, tatweel or taa-marbuta variant
+   matches the Arabic option list.
+
+Firebase Hosting is still configured for this repo (`firebase.json`, project
+`studio-2123897958-2fe94`), but there is no firebase CLI and no stored credential in the agent
+environment, so it cannot be used as a stand-in while Vercel is limited.
+
 ## Open — platform controls
 
 | # | Control | Where | Status |

@@ -9,6 +9,8 @@ import { KIT } from './websitesData';
  */
 export interface PromptExampleRow {
   id: string;
+  /** The output files this row stands for. More than one means the export carries the same build twice. */
+  files: string[];
   file: string;
   builderName: string;
   builderSlug: string;
@@ -25,7 +27,13 @@ const slugOf = (id: string | null | undefined): string | null => (id ? id.slice(
 export function promptExamples(): PromptExampleRow[] {
   const generator = KIT.prompt_generator;
   const examples = generator?.examples ?? [];
-  return examples.map((example) => {
+  const rows: PromptExampleRow[] = [];
+  // Two entries that describe the same builder, tier, stack, add-ons and size are the same build under two
+  // file names. They collapse into one card that names both files, so the screen never shows a duplicate
+  // card and never hides one either; the defect stays visible until the export is fixed.
+  const seen = new Map<string, PromptExampleRow>();
+
+  for (const example of examples) {
     const builder = KIT.builders.find((entry) => entry.id === example.tool_id);
     const tier = KIT.tiers.find((entry) => entry.id === example.tier_id);
     const stack = KIT.stacks.find((entry) => entry.id === example.stack_id);
@@ -40,8 +48,16 @@ export function promptExamples(): PromptExampleRow[] {
     if ((example.addon_ids ?? []).length) parts.push(`--addons ${(example.addon_ids ?? []).map((id: string) => slugOf(id)).join(',')}`);
     parts.push(`--out ${example.file}`);
 
-    return {
+    const key = [example.tool_id, example.tier_id ?? '', example.stack_id ?? '', (example.addon_ids ?? []).join(','), example.chars ?? 0].join('|');
+    const duplicate = seen.get(key);
+    if (duplicate) {
+      duplicate.files.push(example.file);
+      continue;
+    }
+
+    const row: PromptExampleRow = {
       id: example.id,
+      files: [example.file],
       file: example.file,
       builderName: builder?.name_ar ?? builder?.name ?? example.tool_id,
       builderSlug: builder?.slug ?? '',
@@ -52,5 +68,8 @@ export function promptExamples(): PromptExampleRow[] {
       chars: Number(example.chars ?? 0),
       command: parts.join(' '),
     };
-  });
+    seen.set(key, row);
+    rows.push(row);
+  }
+  return rows;
 }

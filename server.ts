@@ -43,7 +43,7 @@ async function startServer() {
   });
 
   app.post('/api/sheets/fetch', async (req, res) => {
-    const result = await handleSheetsFetch(req.body);
+    const result = await handleSheetsFetch(req.body, req.headers);
     res.status(result.status).json(result.body);
   });
 

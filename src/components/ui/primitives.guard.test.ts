@@ -248,3 +248,39 @@ describe('form controls come from components/ui', () => {
     expect(offenders).toEqual([]);
   });
 });
+
+/**
+ * The footer sits on the bottom edge of the body, whatever the content length.
+ *
+ * The shell is a column one viewport tall (dvh, so mobile browser chrome cannot leave a strip of
+ * nothing), the main area takes the free space, and the content column is at least as tall as the
+ * space it scrolls in with the footer pushed down by mt-auto. Without the last two the footer floats
+ * under the skeleton rows in the middle of the screen whenever a page is shorter than the viewport.
+ */
+describe('the shell keeps the footer at the bottom of the body', () => {
+  const shell = readFileSync(join(SRC, 'components', 'layout', 'AppShell.tsx'), 'utf8');
+
+  it('sizes the shell to the dynamic viewport height', () => {
+    expect(shell).toMatch(/className="flex h-dvh w-full overflow-hidden/);
+  });
+
+  it('gives the main area the free space', () => {
+    expect(shell).toMatch(/<main[^>]*className="[^"]*\bflex-1\b/);
+  });
+
+  it('stretches the content column and pushes the footer to its bottom', () => {
+    expect(shell).toMatch(/className="flex min-h-full flex-col"/);
+    expect(shell).toMatch(/<footer className="mt-auto /);
+  });
+
+  it('has no viewport unit other than dvh for a page-height column', () => {
+    const offenders: string[] = [];
+    for (const file of walk(SRC)) {
+      const source = readFileSync(file, 'utf8');
+      for (const match of source.matchAll(/\bmin-h-screen\b/g)) {
+        offenders.push(`${relative(SRC, file)}:${source.slice(0, match.index).split('\n').length}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+});

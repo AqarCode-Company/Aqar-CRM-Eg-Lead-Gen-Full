@@ -15,7 +15,7 @@ export function LegalShell({
   children: React.ReactNode;
 }) {
   return (
-    <div dir="rtl" className="min-h-screen bg-[var(--canvas)] text-[var(--foreground)]">
+    <div dir="rtl" className="flex min-h-dvh flex-col bg-[var(--canvas)] text-[var(--foreground)]">
       <header className="border-b border-[var(--border)]">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-[var(--space-3)] px-[var(--space-4)] py-[var(--space-4)]">
           <a href="/" className="text-sm font-semibold text-[var(--foreground)]">
@@ -35,7 +35,7 @@ export function LegalShell({
         </div>
       </header>
 
-      <main className="section-stack mx-auto max-w-3xl px-[var(--space-4)] py-[var(--space-8)]">
+      <main className="section-stack mx-auto w-full max-w-3xl flex-1 px-[var(--space-4)] py-[var(--space-8)]">
         <div className="space-y-[var(--space-2)]">
           <h1 className="text-2xl font-semibold leading-tight">{title}</h1>
           <p className="text-xs text-[var(--muted-foreground)]">آخر تحديث: {LEGAL.updated}</p>

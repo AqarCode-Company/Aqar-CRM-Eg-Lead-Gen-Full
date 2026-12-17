@@ -618,21 +618,26 @@ export function AppShell({
 
         <main id="crm-main" tabIndex={-1} className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--border)]/60 bg-[var(--canvas)] shadow-sm">
           <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6">
+            {/* The content column is at least as tall as the space it scrolls in, so the footer sits on
+                the bottom edge of the body on a short page and after the content on a long one. Without
+                this the footer floats under the skeleton rows in the middle of the screen. */}
+            <div className="flex min-h-full flex-col">
             {children}
             {/* The public pages have to be reachable from inside the product too, not only from a
                 link someone was given. */}
-            <footer className="mt-[var(--space-6)] flex flex-wrap items-center gap-[var(--space-4)] border-t border-[var(--border)] pt-[var(--space-3)]">
-              <span className="text-xs text-[var(--muted-foreground)]">AqarCode</span>
-              {LEGAL_LINKS.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  className="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-                >
-                  {link.label}
-                </a>
-              ))}
-            </footer>
+              <footer className="mt-auto flex flex-wrap items-center gap-[var(--space-4)] border-t border-[var(--border)] pt-[var(--space-3)]">
+                <span className="text-xs text-[var(--muted-foreground)]">AqarCode</span>
+                {LEGAL_LINKS.map((link) => (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    className="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+                  >
+                    {link.label}
+                  </a>
+                ))}
+              </footer>
+            </div>
           </div>
         </main>
       </div>

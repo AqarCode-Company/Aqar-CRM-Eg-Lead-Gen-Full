@@ -8,7 +8,7 @@ export function LoginScreen() {
   const { t, locale, setLocale } = useI18n();
 
   return (
-    <div className="min-h-screen bg-[var(--canvas)] text-[var(--foreground)] flex flex-col justify-between p-6">
+    <div className="flex min-h-dvh flex-col justify-between bg-[var(--canvas)] p-6 text-[var(--foreground)]">
       <div className="flex items-center justify-between max-w-5xl w-full mx-auto">
         <div className="flex items-center gap-2.5">
           <div className="h-9 w-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs flex items-center justify-center text-[var(--accent)] font-mono-tech text-sm font-semibold">

@@ -305,7 +305,7 @@ function AuthenticatedWorkspace() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[var(--canvas)] p-6 flex items-center justify-center">
+      <div className="min-h-dvh bg-[var(--canvas)] p-6 flex items-center justify-center">
         <div className="w-full max-w-md space-y-3 text-center">
           <div className="text-sm text-[var(--muted-foreground)]">{t('common.loading')}</div>
           <LoadingState rows={3} />
@@ -326,7 +326,7 @@ function AuthenticatedWorkspace() {
 
   if (bootError) {
     return (
-      <div className="min-h-screen bg-[var(--canvas)] p-6 flex items-center justify-center">
+      <div className="min-h-dvh bg-[var(--canvas)] p-6 flex items-center justify-center">
         <div className="max-w-lg w-full rounded-xl border border-[var(--error)]/40 bg-[var(--surface)] p-6 space-y-3">
           <h2 className="text-base font-semibold text-[var(--error)]">{t('common.error')}</h2>
           <p className="text-xs font-mono-tech text-[var(--muted-foreground)] break-words">
@@ -339,7 +339,7 @@ function AuthenticatedWorkspace() {
 
   if (!workspace || !refs) {
     return (
-      <div className="min-h-screen bg-[var(--canvas)] p-6 flex items-center justify-center">
+      <div className="min-h-dvh bg-[var(--canvas)] p-6 flex items-center justify-center">
         <div className="w-full max-w-md space-y-3 text-center">
           <div className="text-sm text-[var(--muted-foreground)]">{t('app.loadingWorkspace')}</div>
           <LoadingState rows={4} />
@@ -555,7 +555,7 @@ export default function App() {
     return (
       <ErrorBoundary>
         <I18nProvider>
-          <Suspense fallback={<div className="min-h-screen bg-[var(--canvas)]" />}>
+          <Suspense fallback={<div className="min-h-dvh bg-[var(--canvas)]" />}>
             <PublicPage />
           </Suspense>
         </I18nProvider>

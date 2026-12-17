@@ -71,7 +71,8 @@
     "social": "السوشيال ميديا",
     "prospects": "المحتملون",
     "websites": "المواقع",
-    "channels": "مزامنة القنوات"
+    "channels": "مزامنة القنوات",
+    "style": "دليل الاستايل"
   },
   "common": {
     "save": "حفظ",
@@ -1507,5 +1508,39 @@
     "wrongCredentials": "البريد أو كلمة السر غلط.",
     "tooManyAttempts": "محاولات كتير في وقت قصير. استنى شوية وجرّب تاني.",
     "generic": "مقدرناش نسجل الدخول. جرّب تاني."
+  },
+  "style": {
+    "title": "دليل الاستايل",
+    "description": "الشاشة دي متكتوبة من غير ولا سطر ستايل. كل حاجة فيها جايه من الطبقة المركزية، وده اللي بيخلي أي شاشة جديدة تطلع بنفس الشكل.",
+    "statProspects": "المحتملون",
+    "statQualified": "مؤهل",
+    "statOverdue": "متأخر",
+    "statStale": "راكد",
+    "tableTitle": "جدول من الطبقة",
+    "colName": "الاسم",
+    "colOwner": "المسؤول",
+    "colStage": "المرحلة",
+    "colValue": "القيمة",
+    "rowProspect": "فندق النيل",
+    "rowQualified": "فندق الأقصر",
+    "rowWon": "منتجع البحر",
+    "ownerTeam": "الفريق",
+    "ownerOwner": "أنا",
+    "stageProspect": "محتمل",
+    "stageQualified": "مؤهل",
+    "stageWon": "تم البيع",
+    "formTitle": "فورم من الطبقة",
+    "fieldName": "اسم الفرصة",
+    "fieldOwner": "المسؤول",
+    "formHint": "الحقول على نفس المسارات في كل شاشة",
+    "formSave": "حفظ",
+    "metaTitle": "بيانات ونوتس",
+    "noticeSuccess": "تم الحفظ",
+    "noticeBody": "النص ده شكل التنبيه الوحيد في التطبيق.",
+    "noticeWarning": "محتاج مراجعة قبل الإرسال.",
+    "noticeError": "مقدرناش نحفظ، جرّب تاني.",
+    "periodLabel": "الفترة",
+    "periodWeek": "الأسبوع",
+    "periodMonth": "الشهر"
   }
 }

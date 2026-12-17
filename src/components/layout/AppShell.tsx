@@ -21,6 +21,7 @@ import {
   Search,
   Moon,
   Settings,
+  Palette,
   ListChecks,
   Send,
   Sun,
@@ -60,7 +61,8 @@ export type NavRoute =
   | 'websites'
   | 'channels'
   | 'reports'
-  | 'settings';
+  | 'settings'
+  | 'style';
 
 interface AppShellProps {
   activeRoute: NavRoute;
@@ -113,6 +115,7 @@ const NAV_GROUPS: Array<{ titleKey: string; items: NavEntry[] }> = [
       { route: 'imports', labelKey: 'nav.imports', icon: FileSpreadsheet },
       { route: 'reports', labelKey: 'nav.reports', icon: BarChart3 },
       { route: 'settings', labelKey: 'nav.settings', icon: Settings },
+      { route: 'style', labelKey: 'nav.style', icon: Palette },
     ],
   },
 ];

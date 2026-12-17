@@ -655,7 +655,7 @@ async function runContactsPage(user: AuthUser, body: ContactsPageBody): Promise<
   const filters = ['c.workspace_id = $1', 'c.is_deleted = false'];
   if (body.langFilter === 'ar' || body.langFilter === 'en') {
     params.push(body.langFilter);
-    filters.push(`c.preferred_language = ${params.length}`);
+    filters.push(`c.preferred_language = $${params.length}`);
   }
   if (body.whatsappOnly === true) filters.push('c.has_whatsapp = true');
   if (body.primaryOnly === true) filters.push('c.is_primary = true');
@@ -696,7 +696,7 @@ async function runContactsPage(user: AuthUser, body: ContactsPageBody): Promise<
         and company.is_deleted = false
       where ${whereSql}
       order by ${sortColumn} ${sortDirection}, c.id ${sortDirection}
-      limit ${params.length + 1} offset ${params.length + 2}`,
+      limit $${params.length + 1} offset $${params.length + 2}`,
     pageParams,
   );
   const totalCount = Number(countResult.rows[0]?.count ?? 0);

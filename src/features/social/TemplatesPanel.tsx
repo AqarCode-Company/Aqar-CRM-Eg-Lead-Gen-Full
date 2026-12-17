@@ -20,6 +20,23 @@ import { SocialNotice } from './SocialNotice';
  * today. A template that is not approved is drawn as not approved and never as ready.
  */
 
+/**
+ * Meta refuses with a code, and the owner should read a sentence. The codes we have seen are
+ * translated; anything else says plainly that Meta refused and leaves the code in the log, not in
+ * the sentence.
+ */
+const REASON_KEYS = [
+  'CONTENT_TOO_PROMOTIONAL',
+  'PROMOTIONAL_CONTENT',
+  'INCORRECT_CATEGORY',
+  'INVALID_FORMAT',
+  'INVALID_PARAMETER',
+  'PARAMETER_MISMATCH',
+  'MISSING_VARIABLE',
+  'ABUSIVE_CONTENT',
+] as const;
+
+
 const STATUS_TONE: Record<MessageTemplate['status'], string> = {
   approved: 'var(--success)',
   pending: 'var(--warning)',
@@ -62,6 +79,12 @@ export function TemplatesPanel() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const reasonText = (code: string): string => {
+    const key = `social.templates.reason.${code}`;
+    const text = t(key);
+    return text && text !== key ? text : t('social.templates.reason.generic');
   };
 
   const counts = {
@@ -148,7 +171,7 @@ export function TemplatesPanel() {
               )}
               {template.rejectedReason && (
                 <SocialNotice tone="error">
-                  {t('social.templates.reason')}: {template.rejectedReason}
+                  {t('social.templates.reasonLabel')}: {reasonText(template.rejectedReason)}
                 </SocialNotice>
               )}
             </CardContent>

@@ -4,6 +4,7 @@ import { ArrowDownLeft, ArrowUpRight, Plus } from 'lucide-react';
 import { Button, Card, Select, Textarea } from '../../components/ui/Primitives';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatDateTime } from '../../lib/formatting';
+import { Inset } from '../../components/ui/Layout';
 import {
   fetchCompanyTimeline,
   logInteraction,
@@ -65,7 +66,7 @@ export function CompanyTimeline({ companyId }: { companyId: string }) {
   const when = (iso: string) => formatDateTime(new Date(iso), locale);
 
   return (
-    <Card className="p-4 space-y-3">
+    <Card className="crm-panel">
       <div className="flex items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold">{t('comms.title')}</h3>
@@ -78,7 +79,7 @@ export function CompanyTimeline({ companyId }: { companyId: string }) {
       </div>
 
       {open && (
-        <div className="rounded-lg border border-[var(--border)] p-3 space-y-2">
+        <Inset>
           <div className="crm-grid-2">
             <label className="text-2xs text-[var(--muted-foreground)]">
               {t('comms.channel')}
@@ -119,7 +120,7 @@ export function CompanyTimeline({ companyId }: { companyId: string }) {
               {t('common.cancel')}
             </Button>
           </div>
-        </div>
+        </Inset>
       )}
 
       {error && <p className="text-xs text-[var(--error)]">{error}</p>}

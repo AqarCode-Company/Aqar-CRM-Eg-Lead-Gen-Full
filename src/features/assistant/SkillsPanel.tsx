@@ -4,6 +4,7 @@ import { BookOpen, FlaskConical } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import { Badge } from '../../components/ui/Controls';
 import { Button, Card, FormField, Input, Progress, Select, Switch, Textarea } from '../../components/ui/Primitives';
+import { Inset } from '../../components/ui/Layout';
 import {
   deleteAssistantSkill,
   fetchSkillEvalHistory,
@@ -177,7 +178,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
 
       <ul className="mt-3 flex flex-col gap-2">
         {skills.map((skill) => (
-          <li key={skill.id} className="rounded-lg border border-[var(--border)] p-3">
+          <li key={skill.id} className="crm-inset">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-medium">{skill.title}</span>
               <Badge>{jobLabel(skill.job)}</Badge>
@@ -269,7 +270,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
       </ul>
 
       {draft && (
-        <div className="mt-3 flex flex-col gap-2 rounded-lg border border-[var(--accent)] p-3">
+        <Inset tone="accent" className="mt-3">
           <div className="crm-grid-2">
             <FormField label={t('assistant.skillTitle')}>
               <Input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
@@ -303,7 +304,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
             </Button>
             <Button variant="secondary" onClick={() => setDraft(null)}>{t('assistant.skillCancel')}</Button>
           </div>
-        </div>
+        </Inset>
       )}
     </Card>
   );

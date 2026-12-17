@@ -167,6 +167,29 @@
     color: var(--info);
   }
 
+  /* A block inside a panel: the bordered, padded box a screen uses for a group of
+     rows. One shape, one padding, one gap; the surface variant is for a box that
+     sits on the panel colour and needs the canvas behind it. */
+  .crm-inset {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius);
+    min-inline-size: 0;
+  }
+  .crm-inset[data-surface='canvas'] { background: var(--canvas); }
+  .crm-inset[data-surface='muted'] { background: color-mix(in oklab, var(--surface-muted) 40%, transparent); }
+  .crm-inset[data-tone='accent'] { border-color: var(--accent); }
+  .crm-inset[data-tone='error'] {
+    border-color: color-mix(in oklab, var(--error) 40%, transparent);
+    background: var(--error-muted);
+  }
+  .crm-inset[data-tone='warning'] {
+    border-color: color-mix(in oklab, var(--warning) 50%, transparent);
+    background: var(--warning-muted);
+  }
+
   /* A status pill. The tone decides the colour; the screen never does. */
   .crm-badge {
     display: inline-flex;

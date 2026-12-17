@@ -21,6 +21,7 @@ import { SkillsPanel } from './SkillsPanel';
  * picks, but the screen says which one was actually tested on that work.
  */
 const RECOMMENDED_MODEL_ID = 'gemini-3.5-flash-lite';
+import { Inset } from '../../components/ui/Layout';
 import {
   API_TOKEN_SCOPES,
   fetchAssistantModels,
@@ -230,12 +231,12 @@ export function AssistantView() {
           ))}
         </div>
         {minted && (
-          <div className="mt-3 rounded-lg border border-[var(--accent)] p-2">
+          <Inset tone="accent" className="mt-3">
             <p className="text-xs">{t('assistant.tokenOnce')}</p>
             <code className="mt-1 block break-all text-xs" dir="ltr">
               {minted}
             </code>
-          </div>
+          </Inset>
         )}
         <div className="mt-3 space-y-2">
           {tokens.length === 0 && (

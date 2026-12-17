@@ -134,6 +134,24 @@ export function Grid({
   );
 }
 
+/** A bordered block inside a panel: a group of rows, a note, a small form. */
+export function Inset({
+  surface,
+  tone,
+  children,
+  ...rest
+}: {
+  surface?: 'canvas' | 'muted';
+  tone?: 'accent' | 'error' | 'warning';
+  children: React.ReactNode;
+} & React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div className="crm-inset" data-surface={surface} data-tone={tone} {...rest}>
+      {children}
+    </div>
+  );
+}
+
 /** The vertical rhythm between the blocks inside a panel. */
 export function Stack({
   space = 'default',

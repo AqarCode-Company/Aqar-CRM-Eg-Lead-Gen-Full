@@ -50,6 +50,13 @@ import {
   channelFeedSync,
   channelFeedsOverview,
 } from './channelFeeds.js';
+import {
+  workMatchingOverview,
+  workPostAdd,
+  workPostRemove,
+  workPostStatus,
+  workProfileSave,
+} from './workMatching.js';
 import { prospectSetStage, prospectsList, prospectsOverview } from './prospects.js';
 import { listTemplates, syncTemplates } from './messageTemplates.js';
 import {
@@ -1986,6 +1993,17 @@ export async function handleDbAction(
         return await channelFeedRotate(auth, payload);
       case 'channel-feed-sync':
         return await channelFeedSync(auth, payload);
+      // Work matching: the skill profile, and the posts he pasted scored against it.
+      case 'work-matching':
+        return await workMatchingOverview(auth);
+      case 'work-post-add':
+        return await workPostAdd(auth, payload);
+      case 'work-post-status':
+        return await workPostStatus(auth, payload);
+      case 'work-post-remove':
+        return await workPostRemove(auth, payload);
+      case 'work-profile-save':
+        return await workProfileSave(auth, payload);
       case 'jobs':
         return await listJobs(auth);
       case 'job-get':

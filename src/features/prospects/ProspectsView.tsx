@@ -163,6 +163,7 @@ export function ProspectsView() {
         </CardHeader>
         <div className="crm-grid-5">
           <Input
+            className="crm-filter-search"
             value={filters.search}
             onChange={(event) => setFilter('search', event.target.value)}
             placeholder="ابحث باسم الفندق"

@@ -8,6 +8,7 @@ import {
   Building2,
   ChevronRight,
   CalendarClock,
+  BriefcaseBusiness,
   CalendarRange,
   ChevronsLeft,
   ChevronsRight,
@@ -60,6 +61,7 @@ export type NavRoute =
   | 'social'
   | 'websites'
   | 'channels'
+  | 'matching'
   | 'reports'
   | 'settings'
   | 'style';
@@ -107,6 +109,7 @@ const NAV_GROUPS: Array<{ titleKey: string; items: NavEntry[] }> = [
       { route: 'social', labelKey: 'nav.social', icon: Share2 },
       { route: 'websites', labelKey: 'nav.websites', icon: Globe },
       { route: 'channels', labelKey: 'nav.channels', icon: CalendarRange },
+      { route: 'matching', labelKey: 'nav.matching', icon: BriefcaseBusiness },
     ],
   },
   {

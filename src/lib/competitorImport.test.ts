@@ -192,7 +192,7 @@ describe('row analysis', () => {
 
   it('reports a row with no name as an error with its row number', () => {
     const result = analyzeCompetitorRows([{ المنافس: '', النوع: 'شركة مصرية' }], mapping);
-    expect(result.errors).toEqual([{ row: 1, message: 'Row has no competitor name' }]);
+    expect(result.errors).toEqual([{ row: 1, code: 'missingName' }]);
   });
 
   it('keeps the source url and the weakness for every parsed row', () => {

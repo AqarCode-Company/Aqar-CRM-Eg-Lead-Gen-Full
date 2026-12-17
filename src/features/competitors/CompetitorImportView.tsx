@@ -27,7 +27,7 @@ import { Table } from '../../components/ui/Controls';
 import {
   Button,
   Card,
-  Checkbox,
+  LabelledCheckbox,
   EmptyState,
   FileInput,
   FormField,
@@ -291,18 +291,16 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
                     {t('competitors.importSheetPick')}
                   </legend>
                   {sheet.sheetNames.map((name) => (
-                    <label key={name} className="flex items-center gap-2 text-xs">
-                      <Checkbox
-                        checked={selectedSheets.includes(name)}
-                        onCheckedChange={(checked) =>
-                          setSelectedSheets((current) =>
-                            checked ? [...current, name] : current.filter((value) => value !== name),
-                          )
-                        }
-                        aria-label={name}
-                      />
-                      <span>{name}</span>
-                    </label>
+                    <LabelledCheckbox
+                      key={name}
+                      checked={selectedSheets.includes(name)}
+                      onCheckedChange={(checked) =>
+                        setSelectedSheets((current) =>
+                          checked ? [...current, name] : current.filter((value) => value !== name),
+                        )
+                      }
+                      label={name}
+                    />
                   ))}
                 </fieldset>
               )}
@@ -336,7 +334,9 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
             </div>
 
             <div className="mt-3 flex items-center gap-2">
-              <Button onClick={runAnalysis} disabled={!mappedName}>
+              {/* Analysis runs per selected sheet, each with its own mapping. A sheet with no name
+                  column therefore fails on its own instead of blocking the sheets that are fine. */}
+              <Button onClick={runAnalysis} disabled={!sheet || busy}>
                 {t('competitors.importAnalyse')}
               </Button>
               {!mappedName && (
@@ -434,8 +434,9 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
                   {entry.analysis.errors.length > 0 && (
                     <ul className="mt-2 space-y-0.5 text-xs text-[var(--error)]">
                       {entry.analysis.errors.slice(0, 10).map((row) => (
-                        <li key={`${entry.sheet}-${row.row}-${row.message}`}>
-                          {t('competitors.importRow')} {row.row}: {row.message}
+                        <li key={`${entry.sheet}-${row.row}-${row.code}`}>
+                          {t('competitors.importRow')} {row.row}:{' '}
+                          {row.code === 'missingName' ? t('competitors.importErrorMissingName') : row.code}
                         </li>
                       ))}
                     </ul>

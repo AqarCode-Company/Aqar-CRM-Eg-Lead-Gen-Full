@@ -11,8 +11,8 @@ import { Table } from '../../components/ui/Controls';
 import {
   Button,
   Card,
-  Checkbox,
   EmptyState,
+  LabelledCheckbox,
   ErrorState,
   LoadingState,
   StatusText,
@@ -125,14 +125,12 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
 
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
           {competitors.map((competitor) => (
-            <label key={competitor.id} className="flex items-center gap-2 text-xs">
-              <Checkbox
-                checked={selected.includes(competitor.id)}
-                onCheckedChange={() => toggle(competitor.id)}
-                aria-label={competitor.displayName}
-              />
-              <span>{competitor.displayName}</span>
-            </label>
+            <LabelledCheckbox
+              key={competitor.id}
+              checked={selected.includes(competitor.id)}
+              onCheckedChange={() => toggle(competitor.id)}
+              label={competitor.displayName}
+            />
           ))}
         </div>
 

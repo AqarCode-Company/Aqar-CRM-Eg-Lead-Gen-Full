@@ -260,6 +260,43 @@ export const Input = React.forwardRef<
   );
 });
 
+/**
+ * A native checkbox with a real label.
+ *
+ * The button-based toggle this replaces announced itself as a checkbox but was not one: a keyboard
+ * could focus it, a form could not submit it, and a test could not set it. Here the `input` owns the
+ * state and a `label htmlFor` gives it its accessible name, so clicking the text, pressing space and
+ * driving it from a test all take the same path.
+ */
+export function LabelledCheckbox({
+  checked,
+  onCheckedChange,
+  label,
+  disabled,
+  className = '',
+}: {
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  label: React.ReactNode;
+  disabled?: boolean;
+  className?: string;
+}) {
+  const id = React.useId();
+  return (
+    <div className={cn('flex items-center gap-2 text-xs', className)}>
+      <input
+        id={id}
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onCheckedChange(event.target.checked)}
+        className="h-4 w-4 shrink-0 rounded border border-[var(--border)] accent-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+      />
+      <label htmlFor={id}>{label}</label>
+    </div>
+  );
+}
+
 /** A file picker that matches the text inputs, so a view never hand-rolls one. */
 export const FileInput = React.forwardRef<
   HTMLInputElement,

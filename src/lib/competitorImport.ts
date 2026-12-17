@@ -266,7 +266,7 @@ function splitNames(raw: string): { displayName: string; nameAr: string | null; 
 export interface AnalyzeResult {
   rows: ParsedCompetitorRow[];
   duplicates: Array<{ name: string; existing: string }>;
-  errors: Array<{ row: number; message: string }>;
+  errors: Array<{ row: number; code: 'missingName' }>;
 }
 
 /**
@@ -295,7 +295,7 @@ export function analyzeCompetitorRows(
   rows.forEach((row, index) => {
     const rawName = fieldOf(row, 'name');
     if (!rawName) {
-      result.errors.push({ row: index + 1, message: 'Row has no competitor name' });
+      result.errors.push({ row: index + 1, code: 'missingName' });
       return;
     }
     const normalized = normalizeCompetitorName(rawName);

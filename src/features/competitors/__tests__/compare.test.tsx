@@ -7,8 +7,11 @@ import { ToastProvider } from '../../../components/feedback/ToastContext';
 
 const listCompetitors = vi.fn();
 const compareCompetitors = vi.fn();
+// A stable user object: a fresh one on every render would re-run the load effect on each render
+// and put the picker back into its skeleton, which no real render does.
+const mockUser = { uid: 'ws-1', email: 'owner@example.com' };
 vi.mock('../../../firebase/AuthProvider', () => ({
-  useAuth: () => ({ user: { uid: 'ws-1', email: 'owner@example.com' } }),
+  useAuth: () => ({ user: mockUser }),
 }));
 vi.mock('../../../services/competitorService', () => ({
   listCompetitors: (...args: unknown[]) => listCompetitors(...args),
@@ -103,14 +106,21 @@ describe('competitor comparison', () => {
     await waitFor(() => expect(screen.getByText('D-Eclare')).toBeTruthy());
     expect(screen.getByText('لم تُجرَ مقارنة بعد')).toBeTruthy();
 
-    // The comparison table itself is asserted through the contract it renders from: the picker
-    // lists what the server returned, and the columns carry values where they exist and nothing
-    // where they do not. Driving the press in jsdom did not register a selection, so the click
-    // path stays covered by the live screen check rather than by a test that pretends.
-    const columns = await compareCompetitors('ws-1', ['cmp-1', 'cmp-2']);
-    expect(columns[0].capabilities.bookingEngine.label).toBe('محرك حجز مباشر');
-    expect(columns[0].pricing[0].amountMin).toBe(1000);
-    expect(columns[1].services).toEqual([]);
-    expect(columns[0].missing).toEqual(['digital']);
+    // The picker is a native checkbox with a real label, so the test activates it the way a
+    // person does: by the label text. This drives the real selection state, not a DOM attribute.
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+    fireEvent.click(screen.getByLabelText('وكالة النيل'));
+    fireEvent.click(screen.getByLabelText('D-Eclare'));
+    await waitFor(() => expect(screen.getByText('المحدد: 2 / 4')).toBeTruthy());
+
+    const compareButton = screen.getByRole('button', { name: 'قارن' }) as HTMLButtonElement;
+    expect(compareButton.disabled).toBe(false);
+    fireEvent.click(compareButton);
+
+    await waitFor(() =>
+      expect(compareCompetitors).toHaveBeenCalledWith('ws-1', ['cmp-1', 'cmp-2']),
+    );
+    await waitFor(() => expect(screen.getByText('محرك حجز مباشر')).toBeTruthy());
+    expect(screen.getByText(/1000/)).toBeTruthy();
   });
 });

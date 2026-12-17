@@ -767,6 +767,7 @@
     "importTemplateUsed": "A saved mapping was reused for this sheet",
     "pageSize": "Rows per page",
     "noMatchTitle": "No matching competitors",
-    "noMatchBody": "No competitor matches this search or filter."
+    "noMatchBody": "No competitor matches this search or filter.",
+    "importErrorMissingName": "This row has no competitor name"
   }
 }

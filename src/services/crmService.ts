@@ -1706,6 +1706,24 @@ export async function listContacts(ownerId: string, maxRows = 100): Promise<Cont
   }
 }
 
+/**
+ * Resolve only companies referenced by the visible contacts instead of loading a
+ * second, unrelated company dataset just to display company names.
+ */
+export async function listCompaniesByIds(ownerId: string, companyIds: string[]): Promise<Company[]> {
+  const ids = Array.from(new Set(companyIds.filter(Boolean))).slice(0, 500);
+  if (ids.length === 0) return [];
+
+  try {
+    const snap = await getDocs(
+      query(col(ownerId, 'companies'), where('id', 'in', ids), limit(ids.length)),
+    );
+    return snap.docs.map((d) => mapCompany(d.id, d.data())).filter((company) => !company.isDeleted);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, `workspaces/${ownerId}/companies`);
+  }
+}
+
 export async function createContact(
   ownerId: string,
   actorLabel: string,

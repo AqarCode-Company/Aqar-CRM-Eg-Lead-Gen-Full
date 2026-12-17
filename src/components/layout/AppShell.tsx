@@ -13,6 +13,7 @@ import {
   LogOut,
   Menu,
   Plus,
+  Search,
   Moon,
   Settings,
   Sun,
@@ -24,6 +25,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { Button } from '../ui/Primitives';
 import { IconButton } from '../ui/Controls';
 import { Tooltip } from '../ui/Tooltip';
+import { CommandPalette, type PaletteItem } from './CommandPalette';
 import { applyTheme, readTheme, type ThemeMode } from '../../lib/theme';
 
 export type NavRoute =
@@ -95,6 +97,18 @@ export function AppShell({
   const { user, signOut } = useAuth();
   const { t, locale, setLocale } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        setPaletteOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const [collapsed, setCollapsed] = useState<boolean>(readCollapsed);
   const [theme, setTheme] = useState<ThemeMode>(readTheme);
 
@@ -122,7 +136,6 @@ export function AppShell({
     setMobileMenuOpen(false);
   };
 
-  const currentTitle = t(`nav.${activeRoute === 'follow-ups' ? 'followUps' : activeRoute}`);
 
   const sidebarContent = (isCollapsed: boolean) => (
     <nav
@@ -246,6 +259,25 @@ export function AppShell({
     </nav>
   );
 
+  const paletteItems: PaletteItem[] = [
+    ...NAV_GROUPS.flatMap((group) =>
+      group.items.map((entry) => ({
+        id: entry.route,
+        label: t(entry.labelKey),
+        hint: t(group.titleKey),
+        icon: entry.icon,
+        onSelect: () => onNavigate(entry.route),
+      })),
+    ),
+    {
+      id: 'quick-add',
+      label: t('nav.quickAdd'),
+      hint: t('common.add'),
+      icon: Plus,
+      onSelect: onOpenQuickAdd,
+    },
+  ];
+
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-[color-mix(in_oklab,var(--surface-muted)_45%,var(--canvas))] text-[var(--foreground)]">
       {/* Mobile backdrop */}
@@ -268,7 +300,7 @@ export function AppShell({
       {/* Main column */}
       <div className="flex min-w-0 flex-1 flex-col gap-2 p-2 lg:ps-0">
         <header className="relative z-30 flex shrink-0 items-center justify-between gap-2 rounded-2xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] bg-[color-mix(in_oklab,var(--background)_80%,transparent)] px-3 py-2 shadow-sm backdrop-blur-sm">
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <Tooltip label={t('app.openNavigation')} side="bottom">
               <button
                 type="button"
@@ -292,10 +324,23 @@ export function AppShell({
                 <Menu className="size-4" />
               </button>
             </Tooltip>
-            <span className="truncate text-sm font-semibold tracking-tight text-[var(--foreground)]">
-              {currentTitle}
-            </span>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            aria-label={t('app.searchTrigger')}
+            aria-keyshortcuts="Meta+K Control+K"
+            className="flex min-w-0 max-w-sm flex-1 items-center gap-2.5 rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] bg-[color-mix(in_oklab,var(--muted)_40%,transparent)] px-3 py-1.5 text-start transition-all hover:border-[color-mix(in_oklab,var(--ring)_40%,transparent)] hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+          >
+            <Search className="size-3.5 shrink-0 text-[var(--muted-foreground)]" />
+            <span className="truncate text-sm text-[var(--muted-foreground)]">
+              {t('app.searchTrigger')}
+            </span>
+            <kbd className="ms-auto hidden rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 font-mono-tech text-[10px] text-[var(--muted-foreground)] sm:block">
+              ⌘K
+            </kbd>
+          </button>
 
           <div className="flex shrink-0 items-center gap-1.5">
             <Tooltip label={theme === 'dark' ? t('app.switchToLight') : t('app.switchToDark')}>
@@ -323,6 +368,15 @@ export function AppShell({
           <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6">{children}</div>
         </main>
       </div>
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        items={paletteItems}
+        title={t('app.paletteTitle')}
+        placeholder={t('app.searchTrigger')}
+        emptyLabel={t('app.paletteEmpty')}
+      />
     </div>
   );
 }

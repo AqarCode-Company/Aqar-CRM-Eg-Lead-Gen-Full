@@ -212,8 +212,8 @@ export function FormField({
 
 export const Input = React.forwardRef<
   HTMLInputElement,
-  React.InputHTMLAttributes<HTMLInputElement>
->(function Input({ className = '', onWheel, ...props }, ref) {
+  React.InputHTMLAttributes<HTMLInputElement> & { variant?: 'default' | 'bare' }
+>(function Input({ className = '', onWheel, variant = 'default', ...props }, ref) {
   // A number input draws the platform's spinner arrows and silently changes its value on
   // a scroll wheel pass. Both are the platform default rather than our control, so the
   // arrows are hidden and the wheel cannot edit a field the user did not mean to touch.
@@ -222,7 +222,9 @@ export const Input = React.forwardRef<
     <input
       ref={ref}
       className={cn(
-        'h-9 w-full rounded-lg border border-[var(--input)] bg-[var(--canvas)] px-3 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/60 transition-all duration-150 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20 focus:outline-none disabled:opacity-50',
+        variant === 'bare'
+          ? 'h-9 w-full bg-transparent px-0 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/70 focus:outline-none disabled:opacity-50'
+          : 'h-9 w-full rounded-lg border border-[var(--input)] bg-[var(--canvas)] px-3 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/60 transition-all duration-150 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20 focus:outline-none disabled:opacity-50',
         isNumber &&
           '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none',
         className,

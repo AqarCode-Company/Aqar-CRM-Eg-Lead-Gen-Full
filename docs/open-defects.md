@@ -285,6 +285,19 @@ move together:
 Doing 1-2 without 3 would leave search broken; doing 3 without 1-2 would page through a
 window that is already wrong. They are one change, and they need the screen.
 
+### 29. A dialog let the keyboard walk out into the page behind it (issue 12, third slice)
+- Symptom: with a dialog open, Tab moved focus into the controls behind the overlay, and closing
+  the dialog left focus at the top of the document.
+- Root cause: the `Dialog` primitive had Escape, the scroll lock, `role="dialog"` and
+  `aria-modal`, but no focus management at all - nothing took focus on open, nothing cycled it,
+  nothing gave it back.
+- Fix: this commit — on open the panel takes focus (first focusable control, or the panel
+  itself), Tab and Shift+Tab cycle inside it, and on close focus returns to the element that
+  opened it. `ConfirmationDialog` inherits it because it renders through `Dialog`.
+- Verified: `tsc --noEmit` clean, `vitest run` 76 tests pass, `vite build` green, and a guard
+  case fails if the trap, the focus restore or `aria-modal` disappears from the primitive. The
+  keyboard walk itself is in the verification queue - it needs a screen.
+
 ## Open — platform controls
 
 | # | Control | Where | Status |

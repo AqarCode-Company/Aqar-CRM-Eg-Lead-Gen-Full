@@ -1491,6 +1491,53 @@ export function Dialog({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
+  // Keep the keyboard inside the dialog while it is open, and give focus back to whatever
+  // opened it when it closes. Without this, Tab walks into the page behind the overlay and a
+  // keyboard user loses the dialog entirely.
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const panel = panelRef.current;
+
+    const focusable = (): HTMLElement[] => {
+      if (!panel) return [];
+      const selector =
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+      return Array.from(panel.querySelectorAll<HTMLElement>(selector)).filter(
+        (el) => el.getAttribute('aria-hidden') !== 'true',
+      );
+    };
+
+    const firstField = focusable()[0];
+    (firstField ?? panel)?.focus();
+
+    const onTab = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      const items = focusable();
+      if (items.length === 0) {
+        event.preventDefault();
+        panel?.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', onTab);
+    return () => {
+      document.removeEventListener('keydown', onTab);
+      previouslyFocused?.focus?.();
+    };
+  }, [open]);
+
   // Lock the page behind the dialog. The scrollbar gutter is reserved in the stylesheet,
   // so hiding the scrollbar does not change the width of anything behind the dialog and
   // there is no compensation padding to apply (which used to move the layout itself).
@@ -1521,6 +1568,8 @@ export function Dialog({
       }}
     >
       <motion.div
+        ref={panelRef}
+        tabIndex={-1}
         initial={{ opacity: 0, scale: reduce ? 1 : 0.96, y: reduce ? 0 : 8 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: reduce ? 0 : DURATION.ui, ease: EASE_OUT }}

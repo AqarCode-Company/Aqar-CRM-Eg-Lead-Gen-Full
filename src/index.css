@@ -495,6 +495,19 @@ button:focus-visible:not([class*='focus-visible:']) {
   overscroll-behavior-inline: contain;
 }
 
+/* On a phone the tray wraps instead of scrolling. A clipped pill at the screen
+   edge reads as a broken control, not as a hint that more options exist. */
+@media (max-width: 39.999rem) {
+  .crm-segment-scroll {
+    inline-size: 100%;
+    overflow-x: visible;
+  }
+  .crm-segment-scroll > * {
+    inline-size: 100%;
+    flex-wrap: wrap;
+  }
+}
+
 /* Printing a proposal: the sheet is the document. Every background goes transparent and only the sheet
    gets paper back, because setting white on html and body loses to the container that paints the theme.
    The containers that do not hold the sheet collapse, so the sheet starts at the top of the page. */

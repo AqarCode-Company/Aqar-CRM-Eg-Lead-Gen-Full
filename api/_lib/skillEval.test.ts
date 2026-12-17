@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scoreOutput, summariseRun, type ArmResult, type GoldenCase } from './skillEval';
+import { scoreOutput, summariseRun, type ArmResult, type GoldenCase } from './skillEval.js';
 
 const base: GoldenCase = {
   id: 'c1', job: 'email_draft', label: 'x', input: 'اكتب لسامح', context: 'التليفون 01012345678',

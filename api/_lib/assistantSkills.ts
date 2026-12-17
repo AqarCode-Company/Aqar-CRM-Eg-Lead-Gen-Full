@@ -3,8 +3,8 @@
  * Everything is scoped by workspace_id. Nothing here calls a model.
  */
 import { randomUUID } from 'node:crypto';
-import { JOB_DEFINITIONS, type RealJob } from './assistantJobs';
-import { getDbPool, type DbApiResult } from './db';
+import { JOB_DEFINITIONS, type RealJob } from './assistantJobs.js';
+import { getDbPool, type DbApiResult } from './db.js';
 import {
   JOBS,
   contentHash,
@@ -14,7 +14,7 @@ import {
   type Job,
   type SelectableSkill,
   type SkillDraft,
-} from './skills';
+} from './skills.js';
 
 interface AuthUser { uid: string }
 

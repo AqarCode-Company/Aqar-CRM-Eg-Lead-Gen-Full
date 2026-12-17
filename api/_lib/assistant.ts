@@ -13,8 +13,8 @@
  *     provider whose `allow_fallback` is set, and the answer says which provider actually replied.
  */
 import { randomUUID } from 'node:crypto';
-import { getDbPool, runGlobalSearch, type DbApiResult } from './db';
-import { ASSISTANT_TOOLS, findTool, permissionSummary, toolSchemas, validateToolCall } from './assistantTools';
+import { getDbPool, runGlobalSearch, type DbApiResult } from './db.js';
+import { ASSISTANT_TOOLS, findTool, permissionSummary, toolSchemas, validateToolCall } from './assistantTools.js';
 import {
   autoFreeModel,
   chatWithProvider,
@@ -29,15 +29,15 @@ import {
   type ProviderConfig,
   type ProviderKind,
   type ProviderModel,
-} from './providers';
-import type { AccountStatus, ChatMessage } from './openrouter';
-import { TOKEN_SCOPES, TOKEN_PREFIX, hashToken, type TokenScope } from './tokenAuth';
-import { composeSystem } from './assistantPrompt';
-import { JOB_DEFINITIONS, isRealJob, type RealJob } from './assistantJobs';
-import { loadSkillsForPrompt } from './assistantSkills';
-import { enrichFromWebsite, newSession, type FetchSession } from './webTools';
-import { renderSkillsForPrompt, selectSkills } from './skills';
-import { encryptionConfigured, openSecret, sealSecret } from './secretBox';
+} from './providers.js';
+import type { AccountStatus, ChatMessage } from './openrouter.js';
+import { TOKEN_SCOPES, TOKEN_PREFIX, hashToken, type TokenScope } from './tokenAuth.js';
+import { composeSystem } from './assistantPrompt.js';
+import { JOB_DEFINITIONS, isRealJob, type RealJob } from './assistantJobs.js';
+import { loadSkillsForPrompt } from './assistantSkills.js';
+import { enrichFromWebsite, newSession, type FetchSession } from './webTools.js';
+import { renderSkillsForPrompt, selectSkills } from './skills.js';
+import { encryptionConfigured, openSecret, sealSecret } from './secretBox.js';
 
 interface AuthUser {
   uid: string;
@@ -159,7 +159,7 @@ async function accountStatus(row: ProviderRow): Promise<AccountStatus | null> {
   }
   let account: AccountStatus | null = null;
   try {
-    const { fetchAccount } = await import('./openrouter');
+    const { fetchAccount } = await import('./openrouter.js');
     account = await fetchAccount(openSecret(row.key_ciphertext));
   } catch {
     account = null;

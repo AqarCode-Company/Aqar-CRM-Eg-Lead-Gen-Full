@@ -3,7 +3,7 @@
  * server loads for it. Every job is propose-only: the tools here are a subset of the registry, and
  * the registry has no tool that applies a change.
  */
-import type { Job } from './skills';
+import type { Job } from './skills.js';
 
 export type RealJob = Exclude<Job, 'any'>;
 

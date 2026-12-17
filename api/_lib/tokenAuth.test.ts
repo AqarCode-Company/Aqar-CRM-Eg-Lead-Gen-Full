@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authorizeToken, hashToken, isTokenHeader, requiredScope } from './tokenAuth';
+import { authorizeToken, hashToken, isTokenHeader, requiredScope } from './tokenAuth.js';
 
 /** A fake table that behaves like the single UPDATE ... RETURNING in resolveToken. */
 function fakePool(tokens: Array<{ id: string; workspace: string; scopes: string[]; revoked: boolean; used: Date | null; hash: string }>) {

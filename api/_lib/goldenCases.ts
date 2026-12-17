@@ -3,7 +3,7 @@
  * for the test and appears only in `context`; it is not CRM data. The checks are what a good answer
  * must and must not do, and they are mechanical.
  */
-import type { GoldenCase } from './skillEval';
+import type { GoldenCase } from './skillEval.js';
 
 const hotel = 'فندق النيل الذهبي بالأقصر، 62 غرفة، التواصل: أ. سامح، الهاتف 01012345678، يستخدم حجز بالتليفون والواتساب.';
 

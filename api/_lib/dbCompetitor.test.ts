@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMPETITOR_SQL, resolveCollection } from './db';
+import { COMPETITOR_SQL, resolveCollection } from './db.js';
 
 /**
  * Workspace isolation is the property that matters most in this module, and it cannot be checked

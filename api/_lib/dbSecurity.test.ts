@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { authenticateRequest, safeDbApiError } from './db';
+import { authenticateRequest, safeDbApiError } from './db.js';
 
 afterEach(() => {
   vi.unstubAllGlobals();

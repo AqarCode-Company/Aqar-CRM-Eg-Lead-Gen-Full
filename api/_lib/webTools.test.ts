@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { enrichFromWebsite, fetchPage, newSession, parseRobots, robotsAllows, extractCompanyFields } from './webTools';
-import { validateToolCall, toolSchemas } from './assistantTools';
+import { enrichFromWebsite, fetchPage, newSession, parseRobots, robotsAllows, extractCompanyFields } from './webTools.js';
+import { validateToolCall, toolSchemas } from './assistantTools.js';
 
 const html = (body: string) => `<html><body>${body}</body></html>`;
 

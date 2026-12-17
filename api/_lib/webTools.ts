@@ -10,7 +10,7 @@
  * request at a time with a delay, and a 403, a 429 or a captcha page stops that domain for the rest
  * of the run instead of being retried.
  */
-import { publicHostCheck, type HostCheck } from './skills';
+import { publicHostCheck, type HostCheck } from './skills.js';
 
 export const USER_AGENT = 'AqarCode-CRM-Enrichment/1.0 (+owner-initiated, one page at a time)';
 export const MAX_PAGE_BYTES = 400_000;

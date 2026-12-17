@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildCompanyCursorPredicate, companySearchExpression } from './db';
+import { buildCompanyCursorPredicate, companySearchExpression } from './db.js';
 
 describe('companies server-side search expression', () => {
   it('searches identity, contact, website, property, and localized reference data', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildKeysetCursorPredicate } from './db';
+import { buildKeysetCursorPredicate } from './db.js';
 
 describe('PostgreSQL keyset cursor predicate', () => {
   it('keeps the requested primary direction and descending id tie-breaker', () => {

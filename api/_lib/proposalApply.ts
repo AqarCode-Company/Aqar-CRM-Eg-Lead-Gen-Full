@@ -13,8 +13,8 @@
  * tokens and text, updatedAt).
  */
 import { randomUUID } from 'node:crypto';
-import { executeWriteOps, getDbPool, type DbApiResult, type WriteOp } from './db';
-import type { AuthUser } from './db';
+import { executeWriteOps, getDbPool, type DbApiResult, type WriteOp } from './db.js';
+import type { AuthUser } from './db.js';
 
 /** Keys the edit path derives from the record itself; they are never part of a proposal. */
 const DERIVED_KEYS = new Set([

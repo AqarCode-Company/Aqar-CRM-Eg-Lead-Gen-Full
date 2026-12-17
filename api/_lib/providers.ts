@@ -20,7 +20,7 @@ import {
   type AccountStatus,
   type ChatMessage,
   type ChatResult,
-} from './openrouter';
+} from './openrouter.js';
 
 export type ProviderKind = 'openrouter' | 'openai_compatible';
 

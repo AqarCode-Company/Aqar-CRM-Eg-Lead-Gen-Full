@@ -4,8 +4,8 @@ vi.mock('./db', () => ({
   authenticateRequest: vi.fn(),
 }));
 
-import { authenticateRequest } from './db';
-import { handleEmailSend, handleSheetsFetch } from './apiHandlers';
+import { authenticateRequest } from './db.js';
+import { handleEmailSend, handleSheetsFetch } from './apiHandlers.js';
 
 const authenticateMock = vi.mocked(authenticateRequest);
 const upstreamFetchMock = vi.fn();

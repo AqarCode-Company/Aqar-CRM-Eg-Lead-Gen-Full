@@ -8,7 +8,7 @@
  * and it can submit a proposal; it can never apply one.
  */
 import { createHash } from 'node:crypto';
-import type { DbApiResult } from './db';
+import type { DbApiResult } from './db.js';
 
 export const TOKEN_PREFIX = 'aqc_';
 

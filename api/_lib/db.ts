@@ -35,11 +35,11 @@ import {
   setProviderOptions,
   testAssistantProvider,
   updateAssistantSettings,
-} from './assistant';
-import { deleteSkill, getSkill, importSkill, listSkills, saveSkill, setSkillEnabled } from './assistantSkills';
-import { evalHistory, evalStart, evalStep } from './assistantEval';
-import { authorizeToken, isTokenHeader } from './tokenAuth';
-import { applyProposal } from './proposalApply';
+} from './assistant.js';
+import { deleteSkill, getSkill, importSkill, listSkills, saveSkill, setSkillEnabled } from './assistantSkills.js';
+import { evalHistory, evalStart, evalStep } from './assistantEval.js';
+import { authorizeToken, isTokenHeader } from './tokenAuth.js';
+import { applyProposal } from './proposalApply.js';
 
 export interface DbApiResult {
   status: number;

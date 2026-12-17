@@ -8,7 +8,7 @@
  * request or response object, which is what lets both hosts share it.
  */
 
-import { authenticateRequest } from './db';
+import { authenticateRequest } from './db.js';
 
 export interface ApiResult {
   status: number;

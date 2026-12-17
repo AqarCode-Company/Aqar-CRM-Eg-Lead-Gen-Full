@@ -5,7 +5,7 @@
  * prompt and once without, and comparing the scores. Scoring is mechanical (no second model grades
  * the first), so a score means the same thing every time and a failure names the check that failed.
  */
-import type { Job } from './skills';
+import type { Job } from './skills.js';
 
 export type Check =
   | { kind: 'arabic'; min: number }

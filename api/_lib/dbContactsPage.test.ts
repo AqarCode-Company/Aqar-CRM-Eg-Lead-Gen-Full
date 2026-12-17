@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildContactsCursorPredicate, contactSearchExpression } from './db';
+import { buildContactsCursorPredicate, contactSearchExpression } from './db.js';
 
 describe('contacts server-side search expression', () => {
   it('searches contact identity and joined company names', () => {

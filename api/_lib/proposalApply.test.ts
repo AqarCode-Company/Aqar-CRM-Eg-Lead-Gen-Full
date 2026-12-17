@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { proposalFields, validateApplyOps } from './proposalApply';
+import { proposalFields, validateApplyOps } from './proposalApply.js';
 
 const COMPANY = '02762e0a-f19f-5893-ac21-8b2c9178358e';
 

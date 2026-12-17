@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   fetchSkillSource, parseSkillFile, renderSkillsForPrompt, selectSkills, serializeSkill,
   type SelectableSkill,
-} from './skills';
-import { JOB_DEFINITIONS } from './assistantJobs';
-import { ASSISTANT_TOOLS } from './assistantTools';
-import { GOLDEN_CASES } from './goldenCases';
+} from './skills.js';
+import { JOB_DEFINITIONS } from './assistantJobs.js';
+import { ASSISTANT_TOOLS } from './assistantTools.js';
+import { GOLDEN_CASES } from './goldenCases.js';
 
 const FILE = `---
 slug: email-draft-ar

@@ -3,7 +3,7 @@ import { Pool, type PoolClient } from 'pg';
 import {
   buildCompanyCursorPredicate,
   buildContactsCursorPredicate,
-} from './db';
+} from './db.js';
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const integration = describe.skipIf(!databaseUrl);

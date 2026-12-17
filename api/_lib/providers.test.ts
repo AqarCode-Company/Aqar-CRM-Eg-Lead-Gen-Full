@@ -7,7 +7,7 @@ import {
   testProviderConnection,
   validateBaseUrl,
   type ProviderConfig,
-} from './providers';
+} from './providers.js';
 
 const groq: ProviderConfig = {
   id: 'prov-groq',
@@ -115,7 +115,7 @@ describe('cost accounting', () => {
   });
 });
 
-import { testCandidates } from './providers';
+import { testCandidates } from './providers.js';
 describe('connection test candidates', () => {
   const m = (id: string) => ({ id }) as never;
   it('skips embedding and image models, tries the preferred one first', () => {

@@ -14,7 +14,7 @@ import {
   maskKey,
   normalizeModel,
   readRateLimit,
-} from './openrouter';
+} from './openrouter.js';
 
 /** A fetch that answers the catalogue pages from the recorded live payload. */
 function catalogueFetcher(pages = fixture) {

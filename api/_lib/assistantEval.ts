@@ -5,15 +5,15 @@
  * fallback to another provider, so a score always belongs to the model that was chosen.
  */
 import { randomUUID } from 'node:crypto';
-import { getDbPool, type DbApiResult } from './db';
-import { resolveModelForCall } from './assistant';
-import { composeSystem } from './assistantPrompt';
-import { JOB_DEFINITIONS, isRealJob, type RealJob } from './assistantJobs';
-import { chatWithProvider, estimateCostUsd } from './providers';
-import { toolSchemas } from './assistantTools';
-import { casesForJob } from './goldenCases';
-import { scoreOutput, summariseRun, type ArmResult } from './skillEval';
-import { renderSkillsForPrompt } from './skills';
+import { getDbPool, type DbApiResult } from './db.js';
+import { resolveModelForCall } from './assistant.js';
+import { composeSystem } from './assistantPrompt.js';
+import { JOB_DEFINITIONS, isRealJob, type RealJob } from './assistantJobs.js';
+import { chatWithProvider, estimateCostUsd } from './providers.js';
+import { toolSchemas } from './assistantTools.js';
+import { casesForJob } from './goldenCases.js';
+import { scoreOutput, summariseRun, type ArmResult } from './skillEval.js';
+import { renderSkillsForPrompt } from './skills.js';
 
 interface AuthUser { uid: string }
 

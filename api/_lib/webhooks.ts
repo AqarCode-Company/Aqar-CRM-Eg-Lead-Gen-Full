@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import type { ApiResult } from './apiHandlers';
+import type { ApiResult } from './apiHandlers.js';
 
 /**
  * Resend signs webhooks with Svix. The secret is `whsec_<base64 key>`, and the

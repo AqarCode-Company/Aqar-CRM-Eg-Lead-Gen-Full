@@ -1,5 +1,5 @@
 /** The base prompt and how a request's system message is put together. */
-import { JOB_DEFINITIONS, type RealJob } from './assistantJobs';
+import { JOB_DEFINITIONS, type RealJob } from './assistantJobs.js';
 
 export const SYSTEM_PROMPT = [
   'أنت مساعد داخل نظام AqarCode CRM. تجيب بالعربية بأسلوب موجز وعملي.',

@@ -5,7 +5,7 @@ import {
   permissionSummary,
   toolSchemas,
   validateToolCall,
-} from './assistantTools';
+} from './assistantTools.js';
 
 describe('the assistant permission engine', () => {
   it('grants no permission that applies a change', () => {

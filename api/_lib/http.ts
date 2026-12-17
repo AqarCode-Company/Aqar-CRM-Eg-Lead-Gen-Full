@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import type { ApiResult } from './apiHandlers';
+import type { ApiResult } from './apiHandlers.js';
 
 /** Shared request/response plumbing for the per-route Vercel functions. */
 export function readJsonBody(req: IncomingMessage & { body?: unknown }): Promise<unknown> {

@@ -1,0 +1,118 @@
+# Open defects
+
+The canonical list. One entry per defect: the symptom in the user's words, the root cause,
+the defects it shares a cause with, the commit that fixed it, and how it was verified.
+Updated in the same commit as the fix.
+
+Status values: **fixed**, **open**, **needs his call**.
+
+## Fixed
+
+### 1. "The sidebar and the tab navigation are not actually applied"
+- Root cause: both were rebuilt from the reference's look instead of its source. The tabs
+  were a hand-rolled underline strip, not the reference's tray-and-pill primitive.
+- Related: #11 (centralize design-system patterns) on GitHub.
+- Fix: `8c0b9df` (sidebar and TabNav rebuilt from `components/layout` and `components/ui/tabs`).
+- Verified: production screenshots of the expanded sidebar, the collapsed rail, the company
+  detail tab tray and the settings tabs. Live demo is behind sign-in, so parity is
+  source-level, not photographic.
+
+### 2. "It is still using the default" — native tooltips
+- Root cause: `title` attributes fell through to the DOM, so the browser drew its own grey
+  tooltip; the collapsed rail had a real tooltip and everything else did not.
+- Related: same class as the platform-control defects below.
+- Fix: `478c33c`, `caaaa9c`, `711e099` (native titles replaced; `Button` routes `title`
+  through `Tooltip`), then `d885b8c` (tooltip only where the label is not already on screen).
+- Verified: hovered the header collapse control, a sortable column head and a kanban card on
+  production; asserted the bubble text and its absence.
+
+### 3. Edit form opens without the record's data, and saving could erase it
+- Symptom: "in some cases, when he opens something to edit, the existing data is not there."
+- Root cause: the company form seeded governorate/city/area from `inferLocationHierarchy`
+  instead of the record's stored ids, so a region label the keyword tables did not recognise
+  opened three empty fields and saving wrote null over real data. The seeding effect also
+  depended on the `refs` object, so any re-render reset the form mid-edit, and the city list
+  filtered by parent governorate, so a stored city could render as an empty select.
+- Related: #5 (client-side company loading) only in that both are about what the client holds.
+- Fix: `ec46b1f` (seed from the record, key the effect on the record id, keep the selected
+  city in its own list) and `c929637` (save writes a diff, never the whole record).
+- Verified: `src/lib/companyUpdateDiff.test.ts`, five cases — untouched location ids never
+  appear in the update, an explicit clear does, an untouched save writes nothing, derived
+  search text only when a source field changed, timestamps compared by value. All pass.
+
+### 4. "The screen shakes when a component opens"
+- Root cause: the dialog's scroll lock hid the body scrollbar and then padded the body by the
+  scrollbar width to compensate; that padding moved the layout itself.
+- Related: none.
+- Fix: `d64ee23` (reserve the gutter once with `scrollbar-gutter: stable`, delete the padding).
+- Verified: layout-shift observer on production with a forced 10px classic scrollbar —
+  0.0076 before, 0 after. Overlay-scrollbar viewports measured 0 in both cases.
+
+### 5. "Filter and sort hang for seconds"
+- Root cause: `filterCompaniesList` called `resolveCompanyLocation` for all 1,755 companies on
+  every keystroke, and `sortCompaniesList` called it again inside the comparator. That function
+  runs keyword matching plus linear scans over countries and regions and builds strings.
+- Related: #5 and #6 on GitHub (client-side loads) — same family, different fix.
+- Fix: `b09377b` (labels and search haystacks cached per company, keyed on the object plus a
+  signature of the location fields).
+- Verified: typing into the companies search costs 12-18ms per keystroke with no long task
+  during typing; one 587ms long task is the first list render, not typing.
+
+### 6. A link to a screen showed the dashboard
+- Root cause: navigation was state-only; the URL was never read and never written.
+- Related: #10 (global header and CRM-wide navigation).
+- Fix: `64599ca` and `579bd92` (path read on mount, mapped to view and company id, pushed on
+  navigation, honoured by back and forward; a company id that does not exist lands on the list).
+- Verified: production `/companies` and `/opportunities` open their screens.
+
+### 7. Native spinner arrows on a number input (his screenshot, the "14")
+- Root cause: `Input` passed `type="number"` through to a native input; the platform draws the
+  spinners and changes the value on a scroll wheel pass. The 14 is the companies filter
+  "لا تواصل منذ … أيام", not a page size.
+- Related: the whole platform-control class below.
+- Fix: `0ccde2d` (spinners hidden, wheel blurs instead of editing, once in the primitive).
+- Verified: `npx vite build` and the guard test; the four `type=number` uses all go through
+  `Input`.
+
+## Open — platform controls
+
+| # | Control | Where | Status |
+|---|---|---|---|
+| 8 | native `<select>`: the OS dropdown and its arrow | all filters and forms via `Select` | **open** — the reference uses `@radix-ui/react-select`, a custom listbox in a portal; replacing ours is real work (keyboard model, type-ahead, RTL) |
+| 9 | raw file input | imports page | **fixed** in `42219e4` (`FilePicker` primitive; focus ring, Enter/Space, drag and drop) |
+| 10 | scrollbars inside our own surfaces | tables, boards, panels | **fixed** in `a3f1a44` (thin themed scrollbars on our scroll containers; page scrollbar stays native) |
+| 11 | autofill fills | every form | **fixed** in `a3f1a44` (token-safe inset shadow, text and caret colour) |
+| 12 | native validation bubbles | every form with `required` | **open** — needs `noValidate` plus our own inline messages; a browser bubble in Arabic RTL looks broken |
+| 13 | checkbox / radio / switch | `Checkbox` exists, no radio, no switch | **open** only if either is needed |
+| 14 | textarea resize handle | `Textarea` primitive | **open** — the handle is still the platform's |
+
+Guard: `src/components/ui/primitives.guard.test.ts` fails, naming file and line, when a raw
+`input`, `select` or `textarea` appears outside `components/ui`, or when a raw input carries
+`number`, `date`, `time`, `datetime-local`, `month` or `week`.
+
+## Open — consistency
+
+| # | Symptom | Decision | Status |
+|---|---|---|---|
+| 15 | language toggle in both the header and the sidebar footer | one control, in the footer | **fixed** in `eb9c3ca` |
+| 16 | sorting by a toolbar direction button and by the column head | column head wins | **fixed** in `eb9c3ca` |
+| 17 | header compared control by control against the reference | — | **open** |
+| 18 | section headers inside cards are still ours | — | **open** |
+
+## Open — GitHub issues on Mostafa-SAID7/aqar-crm
+
+Pulled at 07:19. None of these is fixed by the work above; each is listed so nothing is lost.
+
+| Issue | Title | Note |
+|---|---|---|
+| #5 | Replace the companies 5,000-row client-side load with server-side pagination | shares the symptom with defect 5, different cause; the client load still exists |
+| #6 | Make contacts loading paginated and stop fetching a second capped company dataset | this is the contacts 500-of-1,583 count |
+| #7 | Split route screens and heavy dependencies into lazy chunks | — |
+| #8 | Reduce dashboard query fan-out | — |
+| #9 | Request cancellation and stale-response protection | — |
+| #10 | Complete the global application header | relates to defects 6 and 17 |
+| #11 | Centralize page headers, filters, tables, dialogs, feedback | relates to defects 1 and 8-14 |
+| #12 | Accessibility and responsive audit across routes | — |
+| #13 | Move spreadsheet parsing off the main thread | — |
+| #14 | Separate type-checking from linting, repeatable CI | the guard test and `npm test` are a start |
+| #15 | Audit asset delivery, font loading, cache strategy | — |

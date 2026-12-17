@@ -20,6 +20,36 @@ import { fetchReferenceData } from './services/crmService';
 import { ensureWorkspaceAndSeed } from './services/seedService';
 import type { CompanyFilterParams, ReferenceDataBundle, Workspace } from './types/crm';
 
+/**
+ * The URL is the address of a screen, so a link, a reload and the back button all land
+ * where they say. Routes are read once on mount and pushed on every navigation.
+ */
+const ROUTE_PATHS: Record<NavRoute, string> = {
+  dashboard: '/',
+  companies: '/companies',
+  contacts: '/contacts',
+  opportunities: '/opportunities',
+  activities: '/activities',
+  'follow-ups': '/follow-ups',
+  imports: '/imports',
+  reports: '/reports',
+  settings: '/settings',
+};
+
+const PATH_ROUTES = new Map(Object.entries(ROUTE_PATHS).map(([route, path]) => [path, route as NavRoute]));
+
+function readLocation(): { route: NavRoute; companyId: string | null } {
+  const parts = window.location.pathname.split('/').filter(Boolean);
+  const route = PATH_ROUTES.get(`/${parts[0] ?? ''}`) ?? 'dashboard';
+  const companyId = route === 'companies' && parts[1] ? decodeURIComponent(parts[1]) : null;
+  return { route, companyId };
+}
+
+function locationPath(route: NavRoute, companyId: string | null): string {
+  if (route === 'companies' && companyId) return `/companies/${encodeURIComponent(companyId)}`;
+  return ROUTE_PATHS[route];
+}
+
 function AuthenticatedWorkspace() {
   const { user, authReady } = useAuth();
   const { t } = useI18n();
@@ -28,8 +58,11 @@ function AuthenticatedWorkspace() {
   const [refs, setRefs] = useState<ReferenceDataBundle | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
 
-  const [route, setRoute] = useState<NavRoute>('dashboard');
-  const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(null);
+  const initialLocation = typeof window === 'undefined' ? null : readLocation();
+  const [route, setRoute] = useState<NavRoute>(initialLocation?.route ?? 'dashboard');
+  const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(
+    initialLocation?.companyId ?? null,
+  );
   const [companyFilters, setCompanyFilters] = useState<CompanyFilterParams>({});
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -111,6 +144,26 @@ function AuthenticatedWorkspace() {
       </div>
     );
   }
+
+  // Keep the address bar in step with the screen, without adding a history entry for a
+  // render that did not change the address.
+  useEffect(() => {
+    const next = locationPath(route, selectedCompanyId);
+    if (window.location.pathname !== next) {
+      window.history.pushState({ route, companyId: selectedCompanyId }, '', next);
+    }
+  }, [route, selectedCompanyId]);
+
+  // The back and forward buttons re-read the address instead of keeping private state.
+  useEffect(() => {
+    const onPopState = () => {
+      const next = readLocation();
+      setRoute(next.route);
+      setSelectedCompanyId(next.companyId);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const handleNavigate = (next: NavRoute) => {
     setRoute(next);

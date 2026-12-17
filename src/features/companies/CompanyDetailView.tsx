@@ -150,6 +150,12 @@ export function CompanyDetailView({
     void load();
   }, [user?.uid, companyId]);
 
+  // A link to a company that is not there lands on the list rather than on an empty
+  // detail screen, so a stale or mistyped id never leaves the user looking at nothing.
+  useEffect(() => {
+    if (!loading && !error && !bundle) onBack();
+  }, [loading, error, bundle, onBack]);
+
   if (loading) return <LoadingState rows={8} />;
   if (error || !bundle) {
     return (

@@ -83,6 +83,16 @@ const CompetitorCompareView = lazy(() =>
     default: module.CompetitorCompareView,
   })),
 );
+const AssistantView = lazy(() =>
+  import('./features/assistant/AssistantView').then((module) => ({
+    default: module.AssistantView,
+  })),
+);
+const AssistantWidget = lazy(() =>
+  import('./features/assistant/AssistantWidget').then((module) => ({
+    default: module.AssistantWidget,
+  })),
+);
 const CompetitorImportView = lazy(() =>
   import('./features/competitors/CompetitorImportView').then((module) => ({
     default: module.CompetitorImportView,
@@ -131,6 +141,7 @@ const ROUTE_PATHS: Record<NavRoute, string> = {
   'follow-ups': '/follow-ups',
   imports: '/imports',
   competitors: '/competitors',
+  assistant: '/assistant',
   reports: '/reports',
   settings: '/settings',
 };
@@ -431,6 +442,8 @@ function AuthenticatedWorkspace() {
               </div>
             ))}
 
+          {route === 'assistant' && <AssistantView />}
+
           {route === 'reports' && <ReportsView timezone={workspace.timezone} />}
 
           {route === 'settings' && (
@@ -443,6 +456,10 @@ function AuthenticatedWorkspace() {
           )}
         </Suspense>
       </AppShell>
+
+      <Suspense fallback={null}>
+        <AssistantWidget />
+      </Suspense>
 
       {quickAddOpen && (
         <Suspense fallback={null}>

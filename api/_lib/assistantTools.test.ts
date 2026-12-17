@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ASSISTANT_TOOLS,
+  findTool,
+  permissionSummary,
+  toolSchemas,
+  validateToolCall,
+} from './assistantTools';
+
+describe('the assistant permission engine', () => {
+  it('grants no permission that applies a change', () => {
+    for (const tool of ASSISTANT_TOOLS) {
+      expect(tool.permission).toBe('propose');
+    }
+    expect(permissionSummary().proposeOnly).toBe(true);
+    // Nothing in the registry can write, send or delete.
+    const names = ASSISTANT_TOOLS.map((tool) => tool.name);
+    expect(names).not.toContain('apply_proposal');
+    expect(names).not.toContain('send_email');
+    expect(names).not.toContain('delete_company');
+  });
+
+  it('refuses a tool it does not know', () => {
+    const result = validateToolCall('delete_everything', {});
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toContain('Unknown tool');
+  });
+
+  it('refuses a payload that does not match the tool schema', () => {
+    const missing = validateToolCall('create_company', { city: 'القاهرة' });
+    expect(missing.ok).toBe(false);
+    const badEmail = validateToolCall('draft_email', { to: 'not-an-email', subject: 'x', body: 'y' });
+    expect(badEmail.ok).toBe(false);
+  });
+
+  it('accepts a valid payload and builds the sentence the owner reads', () => {
+    const result = validateToolCall('create_company', { nameAr: 'فندق النيل', city: 'الأقصر' });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value).toEqual({ nameAr: 'فندق النيل', city: 'الأقصر' });
+      expect(result.summary).toContain('فندق النيل');
+    }
+  });
+
+  it('drops fields the tool does not define', () => {
+    const result = validateToolCall('create_company', { nameAr: 'شركة', ownerId: 'someone-else' });
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.value).not.toHaveProperty('ownerId');
+  });
+
+  it('hands the model the same schemas it validates against', () => {
+    const schemas = toolSchemas();
+    expect(schemas).toHaveLength(ASSISTANT_TOOLS.length);
+    for (const schema of schemas) {
+      expect(schema.type).toBe('function');
+      expect(schema.function.parameters).toHaveProperty('properties');
+      expect(findTool(schema.function.name)).not.toBeNull();
+    }
+  });
+});

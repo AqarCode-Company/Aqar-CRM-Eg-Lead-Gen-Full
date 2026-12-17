@@ -1,0 +1,391 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MessageSquare, Send, Sparkles, X } from 'lucide-react';
+import { useI18n } from '../../i18n/I18nContext';
+import { Button, Card, Select, Switch, Textarea } from '../../components/ui/Primitives';
+import {
+  AUTO_FREE_MODEL,
+  AssistantError,
+  decideAssistantProposal,
+  fetchAssistantModels,
+  fetchAssistantSettings,
+  sendAssistantMessage,
+  updateAssistantSettings,
+  type AssistantCatalogue,
+  type AssistantModel,
+  type AssistantProposal,
+  type AssistantSettings,
+  type RateLimit,
+} from '../../services/assistantService';
+
+interface Turn {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  error?: boolean;
+  proposals?: AssistantProposal[];
+}
+
+/** Wrap a latin/numeric run so it reads left-to-right inside an Arabic sentence. */
+function ltr(value: string): string {
+  return `\u2066${value}\u2069`;
+}
+
+function formatPrice(value: number): string {
+  if (value === 0) return '0';
+  if (value < 0.01) return value.toFixed(4);
+  if (value < 1) return value.toFixed(3);
+  return value.toFixed(2);
+}
+
+function formatContext(tokens: number): string {
+  if (tokens >= 1_000_000) return `${Math.round(tokens / 100_000) / 10}M`;
+  if (tokens >= 1000) return `${Math.round(tokens / 1000)}K`;
+  return String(tokens);
+}
+
+/**
+ * The assistant panel.
+ *
+ * Three things this widget is careful about:
+ *
+ *   - The model list is whatever the catalogue returned, grouped free and paid by price, with the
+ *     price per million tokens and the context window shown beside each paid model.
+ *   - The switch is a real stop: it writes `enabled` on the server, and the server refuses a chat
+ *     when it is off, so closing the panel is not the only thing standing between the assistant and
+ *     a request.
+ *   - A proposal is never applied here. The card offers اعتماد or رفض, and approval only records the
+ *     decision; the change itself is the owner's to make in the CRM.
+ */
+export function AssistantWidget() {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [settings, setSettings] = useState<AssistantSettings | null>(null);
+  const [catalogue, setCatalogue] = useState<AssistantCatalogue | null>(null);
+  const [catalogueError, setCatalogueError] = useState<string | null>(null);
+  const [modelId, setModelId] = useState('');
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+  const [rateLimit, setRateLimit] = useState<RateLimit | null>(null);
+  const [truncated, setTruncated] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const conversationId = useRef<string | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      const [nextSettings, nextCatalogue] = await Promise.all([
+        fetchAssistantSettings(),
+        fetchAssistantModels().catch((err: unknown) => {
+          setCatalogueError(err instanceof Error ? err.message : t('assistant.catalogueFailed'));
+          return null;
+        }),
+      ]);
+      setSettings(nextSettings);
+      if (nextCatalogue) setCatalogue(nextCatalogue);
+      // A free-first default: the router alias picks whichever free model is available, so a
+      // congested model does not look like a broken assistant on first use.
+      const preferred =
+        nextSettings.modelId ??
+        (nextCatalogue?.grouped.free.some((model) => model.id === AUTO_FREE_MODEL)
+          ? AUTO_FREE_MODEL
+          : nextCatalogue?.grouped.free[0]?.id) ??
+        nextCatalogue?.grouped.paid[0]?.id ??
+        '';
+      setModelId((current) => current || preferred);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('assistant.loadFailed'));
+    }
+  }, [t]);
+
+  useEffect(() => {
+    if (open && !settings) void load();
+  }, [open, settings, load]);
+
+  useEffect(() => {
+    if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
+  }, [turns]);
+
+  const models = useMemo(() => {
+    if (!catalogue) return [] as AssistantModel[];
+    return [...catalogue.grouped.free, ...catalogue.grouped.paid];
+  }, [catalogue]);
+
+  const toggleEnabled = async (next: boolean) => {
+    if (!settings) return;
+    const previous = settings;
+    setSettings({ ...settings, enabled: next });
+    try {
+      const updated = await updateAssistantSettings({ enabled: next });
+      setSettings(updated);
+    } catch (err) {
+      setSettings(previous);
+      setError(err instanceof Error ? err.message : t('assistant.saveFailed'));
+    }
+  };
+
+  const send = async () => {
+    const content = draft.trim();
+    if (!content || sending || !modelId) return;
+    if (settings && !settings.enabled) return;
+    setDraft('');
+    setError(null);
+    const userTurn: Turn = { id: `u-${Date.now()}`, role: 'user', content };
+    const history = [...turns, userTurn];
+    setTurns(history);
+    setSending(true);
+    try {
+      const reply = await sendAssistantMessage({
+        conversationId: conversationId.current,
+        modelId,
+        messages: history.map((turn) => ({ role: turn.role, content: turn.content })),
+      });
+      conversationId.current = reply.conversationId;
+      setRateLimit(reply.rateLimit);
+      setTruncated(reply.finishReason === 'length');
+      if (reply.account) setSettings((current) => (current ? { ...current, account: reply.account } : current));
+      setTurns((current) => [
+        ...current,
+        {
+          id: reply.messageId,
+          role: 'assistant',
+          content: reply.text || t('assistant.emptyReply'),
+          proposals: reply.proposals,
+        },
+      ]);
+    } catch (err) {
+      const assistantError = err instanceof AssistantError ? err : null;
+      if (assistantError?.rateLimit) setRateLimit(assistantError.rateLimit);
+      const message = err instanceof Error ? err.message : t('assistant.sendFailed');
+      setTurns((current) => [
+        ...current,
+        { id: `e-${Date.now()}`, role: 'assistant', content: message, error: true },
+      ]);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const decide = async (proposal: AssistantProposal, decision: 'approved' | 'rejected') => {
+    try {
+      await decideAssistantProposal(proposal.id, decision);
+      setTurns((current) =>
+        current.map((turn) => ({
+          ...turn,
+          proposals: turn.proposals?.map((entry) =>
+            entry.id === proposal.id ? { ...entry, status: decision } : entry,
+          ),
+        })),
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('assistant.saveFailed'));
+    }
+  };
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label={t('assistant.open')}
+        className="fixed bottom-5 end-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-foreground)] shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+      >
+        <Sparkles className="h-5 w-5" aria-hidden="true" />
+      </button>
+    );
+  }
+
+  const disabled = settings ? !settings.enabled : false;
+  const noKey = settings ? !settings.hasKey : false;
+
+  return (
+    <Card className="fixed bottom-5 end-5 z-40 flex h-[560px] w-[min(420px,calc(100vw-2.5rem))] flex-col overflow-hidden p-0 shadow-xl">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-3 py-2">
+        <div className="flex items-center gap-2">
+          <MessageSquare className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+          <span className="text-sm font-semibold">{t('assistant.title')}</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <Switch
+            checked={settings?.enabled ?? false}
+            onCheckedChange={toggleEnabled}
+            aria-label={t('assistant.toggle')}
+            disabled={!settings}
+          />
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label={t('assistant.close')}
+            className="rounded-md p-1 text-[var(--muted-foreground)] hover:bg-[var(--surface-muted)]"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      <div className="border-b border-[var(--border)] px-3 py-2">
+        <label className="block text-[11px] text-[var(--muted-foreground)]" htmlFor="assistant-model">
+          {t('assistant.model')}
+        </label>
+        <Select
+          id="assistant-model"
+          value={modelId}
+          onChange={(event) => {
+            setModelId(event.target.value);
+            void updateAssistantSettings({ modelId: event.target.value }).catch(() => {
+              /* the choice still applies to this session */
+            });
+          }}
+          disabled={disabled || models.length === 0}
+          className="mt-1 w-full"
+        >
+          {models.length === 0 && <option value="">{t('assistant.noModels')}</option>}
+          {catalogue && catalogue.grouped.free.length > 0 && (
+            <optgroup label={t('assistant.freeGroup')}>
+              {catalogue.grouped.free.map((model) => (
+                <option key={model.id} value={model.id}>
+                  {`${model.name} · ${formatContext(model.contextLength)} · ${t('assistant.free')}`}
+                </option>
+              ))}
+            </optgroup>
+          )}
+          {catalogue && catalogue.grouped.paid.length > 0 && (
+            <optgroup label={t('assistant.paidGroup')}>
+              {catalogue.grouped.paid.map((model) => (
+                <option key={model.id} value={model.id}>
+                  {`${model.name} · ${formatContext(model.contextLength)} · ${t('assistant.paidMarker')} ${ltr(
+                    `$${formatPrice(model.promptPricePerMTok)}/M in · $${formatPrice(
+                      model.completionPricePerMTok,
+                    )}/M out`,
+                  )}`}
+                </option>
+              ))}
+            </optgroup>
+          )}
+        </Select>
+        {catalogue && (
+          <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">
+            {`${t('assistant.catalogueLine')} ${catalogue.counts.free} ${t('assistant.free')} · ${catalogue.counts.paid} ${t('assistant.paid')}`}
+          </p>
+        )}
+        {catalogueError && <p className="mt-1 text-[11px] text-[var(--error)]">{catalogueError}</p>}
+      </div>
+
+      <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
+        {turns.length === 0 && (
+          <p className="text-xs text-[var(--muted-foreground)]">{t('assistant.intro')}</p>
+        )}
+        {turns.map((turn) => (
+          <div key={turn.id} className={turn.role === 'user' ? 'text-end' : 'text-start'}>
+            <div
+              className={[
+                'inline-block max-w-[92%] whitespace-pre-wrap rounded-lg px-3 py-2 text-xs',
+                turn.role === 'user'
+                  ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
+                  : turn.error
+                    ? 'border border-[var(--error)] text-[var(--error)]'
+                    : 'bg-[var(--surface-muted)]',
+              ].join(' ')}
+            >
+              {turn.content}
+            </div>
+            {turn.proposals && turn.proposals.length > 0 && (
+              <div className="mt-2 space-y-2">
+                {turn.proposals.map((proposal) => (
+                  <div
+                    key={proposal.id}
+                    className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2"
+                  >
+                    <p className="text-[11px] font-semibold">{t('assistant.proposal')}</p>
+                    <p className="mt-1 text-xs">{proposal.summary}</p>
+                    {proposal.error && (
+                      <p className="mt-1 text-[11px] text-[var(--error)]">{proposal.error}</p>
+                    )}
+                    <div className="mt-2 flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        onClick={() => decide(proposal, 'approved')}
+                        disabled={proposal.status !== 'proposed'}
+                      >
+                        {t('assistant.approve')}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => decide(proposal, 'rejected')}
+                        disabled={proposal.status !== 'proposed'}
+                      >
+                        {t('assistant.reject')}
+                      </Button>
+                      <span className="text-[11px] text-[var(--muted-foreground)]">
+                        {t(`assistant.status.${proposal.status}`)}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+        {truncated && !sending && (
+          <p className="text-[11px] text-[var(--warning)]">{t('assistant.truncated')}</p>
+        )}
+        {sending && (
+          <p className="text-xs text-[var(--muted-foreground)]">{t('assistant.thinking')}</p>
+        )}
+      </div>
+
+      {(rateLimit || error || noKey || disabled) && (
+        <div className="border-t border-[var(--border)] px-3 py-2 text-[11px]">
+          {noKey && <p className="text-[var(--warning)]">{t('assistant.noKey')}</p>}
+          {disabled && <p className="text-[var(--muted-foreground)]">{t('assistant.off')}</p>}
+          {error && <p className="text-[var(--error)]">{error}</p>}
+          {settings?.account?.freeModelDaily.limit !== null &&
+            settings?.account?.freeModelDaily.limit !== undefined && (
+              <p className="text-[var(--muted-foreground)]">
+                {`${t('assistant.quotaUsed')} ${settings.account.freeModelDaily.used ?? 0} / ${settings.account.freeModelDaily.limit} ${t('assistant.quotaPerDay')}`}
+              </p>
+            )}
+          {rateLimit && (rateLimit.remaining !== null || rateLimit.limit !== null) && (
+            <p className="text-[var(--muted-foreground)]">
+              {`${t('assistant.remaining')} ${rateLimit.remaining ?? '—'} / ${rateLimit.limit ?? '—'}`}
+              {rateLimit.resetAt
+                ? ` · ${t('assistant.resets')} ${new Date(rateLimit.resetAt).toLocaleTimeString()}`
+                : ''}
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className="border-t border-[var(--border)] p-2">
+        <div className="flex items-end gap-2">
+          <Textarea
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                void send();
+              }
+            }}
+            rows={2}
+            placeholder={t('assistant.placeholder')}
+            aria-label={t('assistant.placeholder')}
+            disabled={disabled || noKey}
+            className="min-h-[44px] flex-1 resize-none"
+          />
+          <Button
+            onClick={() => void send()}
+            loading={sending}
+            disabled={disabled || noKey || !draft.trim() || !modelId}
+            aria-label={t('assistant.send')}
+          >
+            <Send className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </div>
+        <p className="mt-1 text-[10px] text-[var(--muted-foreground)]">{t('assistant.proposeNote')}</p>
+      </div>
+    </Card>
+  );
+}

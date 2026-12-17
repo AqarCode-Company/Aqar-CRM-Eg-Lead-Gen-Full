@@ -27,6 +27,7 @@ import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { Button } from '../ui/Primitives';
 import { IconButton } from '../ui/Controls';
+import { Sparkles } from 'lucide-react';
 import { Tooltip } from '../ui/Tooltip';
 import { useFocusTrap } from '../ui/useFocusTrap';
 import { CommandPalette, type PaletteItem } from './CommandPalette';
@@ -44,6 +45,7 @@ export type NavRoute =
   | 'follow-ups'
   | 'imports'
   | 'competitors'
+  | 'assistant'
   | 'reports'
   | 'settings';
 
@@ -83,6 +85,7 @@ const NAV_GROUPS: Array<{ titleKey: string; items: NavEntry[] }> = [
     titleKey: 'nav.groupIntelligence',
     items: [
       { route: 'competitors', labelKey: 'nav.competitors', icon: Radar },
+      { route: 'assistant', labelKey: 'nav.assistant', icon: Sparkles },
     ],
   },
   {

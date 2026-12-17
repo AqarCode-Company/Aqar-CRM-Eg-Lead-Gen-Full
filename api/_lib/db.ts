@@ -16,6 +16,20 @@
  * text so links, reference-data ids and governorate grouping survive the move.
  */
 import { Pool, type PoolClient } from 'pg';
+import {
+  clearAssistantKey,
+  decideProposal,
+  getAssistantModels,
+  getAssistantSettings,
+  listApiTokens,
+  listProposals,
+  markProposalApplied,
+  mintApiToken,
+  revokeApiToken,
+  runAssistantChat,
+  saveAssistantKey,
+  updateAssistantSettings,
+} from './assistant';
 
 export interface DbApiResult {
   status: number;
@@ -84,6 +98,11 @@ function getPool(): Pool {
     ssl: connectionString.includes('sslmode=disable') ? undefined : { rejectUnauthorized: false },
   });
   return pool;
+}
+
+/** The shared pool, for modules that need SQL the collection API does not cover (the assistant). */
+export function getDbPool(): Pool {
+  return getPool();
 }
 
 export async function closeDbPool(): Promise<void> {
@@ -1786,6 +1805,32 @@ export async function handleDbAction(
         return await runCompetitorCompare(auth, payload as CompetitorCompareBody);
       case 'market-insights':
         return await runMarketInsights(auth);
+      // The in-app assistant. The key is sealed server-side and never returned; the tool registry
+      // in _lib/assistantTools.ts has no apply permission, so nothing here writes business data.
+      case 'assistant-models':
+        return await getAssistantModels(payload);
+      case 'assistant-settings':
+        return await getAssistantSettings(auth);
+      case 'assistant-key-save':
+        return await saveAssistantKey(auth, payload);
+      case 'assistant-key-clear':
+        return await clearAssistantKey(auth);
+      case 'assistant-settings-update':
+        return await updateAssistantSettings(auth, payload);
+      case 'assistant-chat':
+        return await runAssistantChat(auth, payload);
+      case 'assistant-proposals':
+        return await listProposals(auth, payload);
+      case 'assistant-proposal-decide':
+        return await decideProposal(auth, payload);
+      case 'assistant-proposal-applied':
+        return await markProposalApplied(auth, payload);
+      case 'api-tokens':
+        return await listApiTokens(auth);
+      case 'api-token-mint':
+        return await mintApiToken(auth, payload);
+      case 'api-token-revoke':
+        return await revokeApiToken(auth, payload);
       default:
         return { status: 404, body: { error: `Unknown action: ${action}` } };
     }

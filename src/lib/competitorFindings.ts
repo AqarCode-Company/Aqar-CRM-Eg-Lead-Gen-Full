@@ -37,6 +37,8 @@ export function detectFindings(input: {
   pains: MarketPain[];
   coverage: CapabilityCoverageRow[];
   competitorNames: string[];
+  /** Arabic labels captured at import, so a finding never shows a stored key. */
+  capabilityLabels?: Record<string, string>;
 }): FindingCandidate[] {
   const findings: FindingCandidate[] = [];
   const knownNames = input.competitorNames
@@ -72,9 +74,10 @@ export function detectFindings(input: {
     if (row.total === 0) continue;
     const covered = row.yes + row.partial;
     if (covered > 2) continue;
+    const label = input.capabilityLabels?.[row.capability] ?? row.capability;
     findings.push({
       kind: 'opportunity',
-      title: `فرصة: ${row.capability} متوفر عند ${covered} من ${row.total}`,
+      title: `فرصة: ${label} متوفر عند ${covered} من ${row.total}`,
       detail: [
         `متوفر: ${row.yes} · جزئي: ${row.partial} · غير متوفر: ${row.no} · غير معلن: ${row.unknown}`,
         'العدد محسوب من أعلام القدرات المسجلة لكل منافس، وليس من نص تسويقي.',

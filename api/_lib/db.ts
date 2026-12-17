@@ -575,6 +575,140 @@ async function runWrite(user: AuthUser, body: { ops?: WriteOp[] }): Promise<DbAp
  * One call for the board: every open opportunity plus the company fields the
  * board groups by, and the counts the dashboard needs, all from SQL.
  */
+
+interface DashboardBody {
+  weekAgo?: unknown;
+  startOfToday?: unknown;
+  endOfToday?: unknown;
+  next7Days?: unknown;
+}
+async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiResult> {
+  const client = getPool();
+  await ensureWorkspace(client, user);
+  const dateValue = (value: unknown, fallback: Date) => {
+    const parsed = typeof value === 'string' ? new Date(value) : fallback;
+    if (Number.isNaN(parsed.getTime())) throw new DbError(400, 'Invalid dashboard date boundary.');
+    return parsed.toISOString();
+  };
+  const now = new Date();
+  const weekAgo = dateValue(body.weekAgo, new Date(now.getTime() - 7 * 86400000));
+  const startOfToday = dateValue(body.startOfToday, new Date(now.getFullYear(), now.getMonth(), now.getDate()));
+  const endOfToday = dateValue(body.endOfToday, new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999));
+  const next7Days = dateValue(body.next7Days, new Date(new Date(endOfToday).getTime() + 7 * 86400000));
+  const measured = async <T extends { rows: unknown[] }>(name: string, run: () => Promise<T>): Promise<T> => {
+    const started = Date.now();
+    const result = await run();
+    console.debug('[dashboard-query]', { name, durationMs: Date.now() - started, rowCount: result.rows.length });
+    return result;
+  };
+  const [companyTotals, websiteGroups, regionGroups, opportunityGroups, topDeals, activityDue, imports, activities, audits] = await Promise.all([
+    measured('companies.summary', () => client.query(
+      'select count(*) filter (where is_deleted = false)::text as total_companies, count(*) filter (where is_deleted = false and created_at >= $2)::text as added_this_week from crm.companies where workspace_id = $1',
+      [user.uid, weekAgo],
+    )),
+    measured('companies.website_breakdown', () => client.query(
+      "select coalesce(website_status, 'unknown') as status, count(*)::text as count from crm.companies where workspace_id = $1 and is_deleted = false group by coalesce(website_status, 'unknown')",
+      [user.uid],
+    )),
+    measured('companies.region_breakdown', () => client.query(
+      'select country_id, governorate_id, city_id, area_id, region_label, count(*)::text as count from crm.companies where workspace_id = $1 and is_deleted = false group by country_id, governorate_id, city_id, area_id, region_label',
+      [user.uid],
+    )),
+    measured('opportunities.aggregates', () => client.query(
+      \`with source as (
+         select stage_code, sector_id, currency, status,
+                case when estimated_value > 0 then estimated_value else 0 end as value,
+                case when probability > 0 then least(greatest(probability, 0), 100)
+                     when status = 'won' then 100
+                     when status = 'lost' then 0
+                     else case stage_code
+                       when 'new' then 10 when 'contacted' then 20 when 'qualified' then 40
+                       when 'proposal_demo' then 60 when 'negotiation' then 80
+                       when 'won' then 100 when 'lost' then 0 when 'deferred' then 25
+                       else 20 end
+                end as probability
+           from crm.opportunities
+          where workspace_id = $1 and is_deleted = false
+       ), calculated as (
+         select *, round(value * probability / 100) as weighted_value from source
+       )
+       select stage_code, sector_id, currency,
+              count(*)::text as total_count,
+              sum(value)::text as estimated_value,
+              sum(weighted_value)::text as weighted_value,
+              count(*) filter (where status = 'open')::text as open_count,
+              sum(value) filter (where status = 'open')::text as open_value,
+              sum(weighted_value) filter (where status = 'open')::text as open_weighted_value,
+              coalesce(sum(probability) filter (where status = 'open'), 0)::text as open_probability_sum,
+              count(*) filter (where status = 'open' and value > 0)::text as valued_open_count,
+              coalesce(sum(weighted_value) filter (where status = 'open' and (probability >= 60 or stage_code in ('proposal_demo', 'negotiation'))), 0)::text as committed_value,
+              coalesce(sum(value) filter (where status = 'won'), 0)::text as won_value
+         from calculated
+        group by stage_code, sector_id, currency\`,
+      [user.uid],
+    )),
+    measured('opportunities.top_deals', () => client.query(
+      \`with source as (
+         select id, company_id, company_name, title, stage_code, currency, status,
+                case when estimated_value > 0 then estimated_value else 0 end as value,
+                case when probability > 0 then least(greatest(probability, 0), 100)
+                     when status = 'won' then 100 when status = 'lost' then 0
+                     else case stage_code when 'new' then 10 when 'contacted' then 20
+                       when 'qualified' then 40 when 'proposal_demo' then 60
+                       when 'negotiation' then 80 when 'won' then 100
+                       when 'lost' then 0 when 'deferred' then 25 else 20 end
+                end as probability
+           from crm.opportunities
+          where workspace_id = $1 and is_deleted = false and status = 'open' and estimated_value > 0
+       )
+       select id, company_id, company_name, title, stage_code, value::text as estimated_value,
+              round(value * probability / 100)::text as weighted_value,
+              probability, coalesce(currency, 'EGP') as currency
+         from source
+        order by round(value * probability / 100) desc, id desc
+        limit 5\`,
+      [user.uid],
+    )),
+    measured('activities.due_summary', () => client.query(
+      \`select
+         count(*) filter (where due_at < $2)::text as overdue_count,
+         count(*) filter (where due_at >= $2 and due_at <= $3)::text as due_today_count,
+         count(*) filter (where due_at > $3 and due_at <= $4)::text as upcoming_7_days_count
+       from crm.activities
+      where workspace_id = $1 and is_completed = false and due_at is not null\`,
+      [user.uid, startOfToday, endOfToday, next7Days],
+    )),
+    measured('imports.recent', () => client.query(
+      'select id, to_jsonb(t) as doc from crm.import_batches t where workspace_id = $1 order by created_at desc, id desc limit 5',
+      [user.uid],
+    )),
+    measured('activities.recent', () => client.query(
+      'select id, to_jsonb(t) as doc from crm.activities t where workspace_id = $1 order by occurred_at desc, id desc limit 8',
+      [user.uid],
+    )),
+    measured('audit_logs.recent', () => client.query(
+      'select id, to_jsonb(t) as doc from crm.audit_logs t where workspace_id = $1 order by created_at desc, id desc limit 8',
+      [user.uid],
+    )),
+  ]);
+  const row = companyTotals.rows[0] as Record<string, unknown> | undefined;
+  const due = activityDue.rows[0] as Record<string, unknown> | undefined;
+  return { status: 200, body: {
+    totalCompanies: Number(row?.total_companies ?? 0),
+    addedThisWeekCount: Number(row?.added_this_week ?? 0),
+    websiteCounts: websiteGroups.rows,
+    regionGroups: regionGroups.rows,
+    opportunityGroups: opportunityGroups.rows,
+    topDeals: topDeals.rows,
+    dueTodayCount: Number(due?.due_today_count ?? 0),
+    overdueCount: Number(due?.overdue_count ?? 0),
+    upcoming7DaysCount: Number(due?.upcoming_7_days_count ?? 0),
+    recentImports: imports.rows.map((item) => rowToDoc((item as { doc: Record<string, unknown> }).doc)),
+    recentActivities: activities.rows.map((item) => rowToDoc((item as { doc: Record<string, unknown> }).doc)),
+    recentAuditLogs: audits.rows.map((item) => rowToDoc((item as { doc: Record<string, unknown> }).doc)),
+  }};
+}
+
 async function runBoard(user: AuthUser): Promise<DbApiResult> {
   const client = getPool();
   await ensureWorkspace(client, user);
@@ -1328,6 +1462,8 @@ export async function handleDbAction(
         return await runWrite(auth, payload as { ops?: WriteOp[] });
       case 'board':
         return await runBoard(auth);
+      case 'dashboard':
+        return await runDashboard(auth, payload as DashboardBody);
       case 'competitor-overview':
         return await runCompetitorOverview(auth);
       case 'competitor-detail':

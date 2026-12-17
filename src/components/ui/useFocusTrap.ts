@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
+import { captureRestoreTarget } from './focusRestore';
 
 /**
  * Keep the keyboard inside a modal surface while it is open, and give focus back when it
@@ -7,13 +8,26 @@ import { useEffect, useRef } from 'react';
  *
  * Attach the returned ref to the element that should hold focus.
  */
-export function useFocusTrap<T extends HTMLElement>(open: boolean) {
+export function useFocusTrap<T extends HTMLElement>(
+  open: boolean,
+  /** The element that opened the dialog, captured before the panel takes focus. */
+  openerRef?: React.MutableRefObject<HTMLElement | null>,
+) {
   const panelRef = useRef<T | null>(null);
+  const restoreRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    const previouslyFocused = document.activeElement as HTMLElement | null;
     const panel = panelRef.current;
+    const active = document.activeElement as HTMLElement | null;
+    // Keep the element that opened the dialog, not a field inside it: this effect can run again
+    // while the panel is mounted, and capturing the focused field then makes the close restore
+    // land on a node that is already unmounted.
+    restoreRef.current = captureRestoreTarget(
+      restoreRef.current ?? openerRef?.current ?? null,
+      active,
+      Boolean(panel && active && panel.contains(active)),
+    );
 
     const focusable = (): HTMLElement[] => {
       if (!panel) return [];
@@ -49,7 +63,12 @@ export function useFocusTrap<T extends HTMLElement>(open: boolean) {
     document.addEventListener('keydown', onTab);
     return () => {
       document.removeEventListener('keydown', onTab);
-      previouslyFocused?.focus?.();
+      const target = restoreRef.current;
+      const fallback = document.querySelector<HTMLElement>('[data-focus-return="true"]');
+      // A stale node cannot take focus; the shell can name a stand-in with data-focus-return.
+      if (target?.isConnected) target.focus?.();
+      else fallback?.focus?.();
+      restoreRef.current = null;
     };
   }, [open]);
 

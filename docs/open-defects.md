@@ -8,6 +8,27 @@ Status values: **fixed**, **open**, **needs his call**.
 
 ## Fixed
 
+### 38. Escape from a dialog left focus on the body
+- Symptom: closing the quick-add dialog with Escape dropped focus on `document.body`, so the next
+  Tab started from the top of the page instead of the button that opened it.
+- Root cause: the focus trap captured its restore target inside an effect, and by then the dialog's
+  `autoFocus` field already had focus, so nothing outside the panel was recorded; the close restore
+  then targeted a node that unmounted with the dialog. The command palette was unaffected because
+  its field is focused on a timer after the trap mounts.
+- Fix: `Dialog` records the opener during render, before the panel takes focus, and passes it to
+  `useFocusTrap`; `captureRestoreTarget` (`focusRestore.ts`) keeps that opener when a later capture
+  lands inside the panel, and the restore falls back to `[data-focus-return]` if the opener itself
+  is gone.
+- Verified: local headless render, Escape from quick add returns focus to "إضافة سريعة";
+  `focusRestore.test.ts` covers the capture rules and the guard test pins the render-time capture.
+
+### 39. The command palette repeated its section name on every row
+- Symptom: "مساحة العمل" appeared under each of the first nine rows and "البيانات" under the next.
+- Root cause: the section name was passed as the row `hint`, so it rendered as a trailing label.
+- Fix: `PaletteItem` takes a `group`; the palette renders it once as a muted 10px heading above its
+  rows, and rows carry only the icon and the name.
+- Verified: local headless render shows three headings and ten rows.
+
 ### 36. "The first Tab goes into the menu, not the skip link"
 - Symptom: pressing Tab on a fresh load landed on the sidebar's first nav button; the skip link
   only appeared after walking the whole menu.

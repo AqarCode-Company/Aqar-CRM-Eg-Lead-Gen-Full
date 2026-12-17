@@ -74,8 +74,17 @@ describe('form controls come from components/ui', () => {
     // overlay, and one that does not restore focus drops the user at the top of the document.
     const trap = readFileSync(join(UI_DIR, 'useFocusTrap.ts'), 'utf8');
     expect(trap).toMatch(/event\.key !== 'Tab'/);
-    expect(trap).toMatch(/previouslyFocused\?\.focus/);
-    expect(readFileSync(join(UI_DIR, 'Primitives.tsx'), 'utf8')).toMatch(/aria-modal="true"/);
+    // The restore target has to survive a second mount of the trap (see focusRestore.ts) and a
+    // detached opener has to fall back rather than drop focus on the body.
+    expect(trap).toMatch(/captureRestoreTarget/);
+    expect(trap).toMatch(/isConnected/);
+    expect(trap).toMatch(/data-focus-return/);
+    const primitives = readFileSync(join(UI_DIR, 'Primitives.tsx'), 'utf8');
+    expect(primitives).toMatch(/aria-modal="true"/);
+    // The opener is captured during render; capturing in the effect sees the panel's first field
+    // and the close restore then lands on a detached node.
+    expect(primitives).toMatch(/wasOpen\.current/);
+    expect(primitives).toMatch(/useFocusTrap<HTMLDivElement>\(open, openerRef\)/);
   });
 
   it('keeps table headers and images accessible', () => {

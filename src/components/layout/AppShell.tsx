@@ -264,7 +264,7 @@ export function AppShell({
       group.items.map((entry) => ({
         id: entry.route,
         label: t(entry.labelKey),
-        hint: t(group.titleKey),
+        group: t(group.titleKey),
         icon: entry.icon,
         onSelect: () => onNavigate(entry.route),
       })),
@@ -272,7 +272,7 @@ export function AppShell({
     {
       id: 'quick-add',
       label: t('nav.quickAdd'),
-      hint: t('common.add'),
+      group: t('common.add'),
       icon: Plus,
       onSelect: onOpenQuickAdd,
     },

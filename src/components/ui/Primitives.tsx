@@ -1480,7 +1480,15 @@ export function Dialog({
   // Dialogs fade and lift in on the shared UI curve; reduced motion keeps the fade
   // but drops the transform, so nothing moves on screen.
   const reduce = useReducedMotion();
-  const panelRef = useFocusTrap<HTMLDivElement>(open);
+  // Capture the opener during render, before the panel's own autoFocus runs: an effect-time
+  // capture already sees the first field inside the dialog and loses the trigger.
+  const openerRef = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(false);
+  if (open && !wasOpen.current) {
+    openerRef.current = document.activeElement as HTMLElement | null;
+  }
+  wasOpen.current = open;
+  const panelRef = useFocusTrap<HTMLDivElement>(open, openerRef);
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {

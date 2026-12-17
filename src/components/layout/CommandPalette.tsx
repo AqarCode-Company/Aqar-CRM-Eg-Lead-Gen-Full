@@ -8,6 +8,9 @@ import { useFocusTrap } from '../ui/useFocusTrap';
 export interface PaletteItem {
   id: string;
   label: string;
+  /** Section heading shown once above the rows that belong to it. */
+  group?: string;
+  /** Trailing hint, kept for a real keyboard shortcut; never a repeated section name. */
   hint?: string;
   icon?: React.ComponentType<{ className?: string }>;
   onSelect: () => void;
@@ -133,9 +136,18 @@ export function CommandPalette({
           ) : (
             filtered.map((item, index) => {
               const Icon = item.icon;
+              const showGroup = Boolean(item.group) && filtered[index - 1]?.group !== item.group;
               return (
+                <React.Fragment key={item.id}>
+                {showGroup && (
+                  <div
+                    role="presentation"
+                    className="px-2.5 pb-1 pt-2 text-[10px] font-medium tracking-wide text-[var(--muted-foreground)]"
+                  >
+                    {item.group}
+                  </div>
+                )}
                 <button
-                  key={item.id}
                   id={`${listId}-opt-${index}`}
                   type="button"
                   role="option"
@@ -157,6 +169,7 @@ export function CommandPalette({
                     </span>
                   )}
                 </button>
+                </React.Fragment>
               );
             })
           )}

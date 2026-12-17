@@ -8,6 +8,7 @@ import { HEALTH_BODY, handleEmailSend, handleSheetsFetch } from './api/_lib/apiH
 import { handleResendWebhook } from './api/_lib/webhooks';
 import { OPENAPI_SPEC } from './api/_lib/openapiSpec';
 import { closeDbPool, handleDbAction } from './api/_lib/db';
+import channelFeedHandler from './api/channels/feed';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -52,6 +53,12 @@ async function startServer() {
   app.post('/api/db/:action', async (req, res) => {
     const result = await handleDbAction(req.params.action, req.body, req.headers);
     res.status(result.status).json(result.body);
+  });
+
+  // The feed a property pastes into a channel, and the scheduled pull. Served here so the same
+  // address works in local development; in production the file under api/ is the function.
+  app.all('/api/channels/feed', (req, res) => {
+    void channelFeedHandler(req, res);
   });
 
   app.post('/api/email/send', async (req, res) => {

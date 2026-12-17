@@ -16,6 +16,7 @@
  * text so links, reference-data ids and governorate grouping survive the move.
  */
 import { Pool, type PoolClient } from 'pg';
+import { identityToolkitLookupUrl } from './authEmulator.js';
 import {
   decideProposal,
   deleteAssistantProvider,
@@ -42,6 +43,13 @@ import { authorizeToken, isTokenHeader } from './tokenAuth.js';
 import { applyProposal } from './proposalApply.js';
 import { ingestComms, logComms, pullCommsQueue, readCommsTimeline, recordCommsResults } from './comms.js';
 import { createExtractionJob, getJob, listJobs, runJobStep, stopJob } from './jobs.js';
+import {
+  channelFeedAdd,
+  channelFeedRemove,
+  channelFeedRotate,
+  channelFeedSync,
+  channelFeedsOverview,
+} from './channelFeeds.js';
 import { prospectSetStage, prospectsList, prospectsOverview } from './prospects.js';
 import { listTemplates, syncTemplates } from './messageTemplates.js';
 import {
@@ -198,14 +206,11 @@ async function verifyIdToken(idToken: string): Promise<AuthUser | null> {
   const apiKey = process.env.FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY;
   if (!apiKey) throw new Error('FIREBASE_API_KEY is not set');
 
-  const response = await fetch(
-    `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ idToken }),
-    },
-  );
+  const response = await fetch(identityToolkitLookupUrl(apiKey), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idToken }),
+  });
   if (!response.ok) return null;
   const payload = (await response.json()) as {
     users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }>;
@@ -1980,6 +1985,17 @@ export async function handleDbAction(
         return await prospectsList(auth, payload);
       case 'prospect-stage':
         return await prospectSetStage(auth, payload);
+      // Channel sync: the listing calendars a property reads, and the feed it publishes back.
+      case 'channel-feeds':
+        return await channelFeedsOverview(auth);
+      case 'channel-feed-add':
+        return await channelFeedAdd(auth, payload);
+      case 'channel-feed-remove':
+        return await channelFeedRemove(auth, payload);
+      case 'channel-feed-rotate':
+        return await channelFeedRotate(auth, payload);
+      case 'channel-feed-sync':
+        return await channelFeedSync(auth, payload);
       case 'jobs':
         return await listJobs(auth);
       case 'job-get':

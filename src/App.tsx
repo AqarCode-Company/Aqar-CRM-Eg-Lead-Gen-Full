@@ -37,6 +37,9 @@ const DataDeletionConfirmedPage = lazyView(() =>
   })),
 );
 
+const ChannelSyncView = lazyView(() =>
+  import('./features/channels/ChannelSyncView').then((module) => ({ default: module.ChannelSyncView })),
+);
 const WebsitesView = lazyView(() =>
   import('./features/websites/WebsitesView').then((module) => ({ default: module.WebsitesView })),
 );
@@ -187,6 +190,7 @@ const ROUTE_PATHS: Record<NavRoute, string> = {
   jobs: '/jobs',
   social: '/social',
   websites: '/websites',
+  channels: '/channels',
   reports: '/reports',
   settings: '/settings',
 };
@@ -493,6 +497,8 @@ function AuthenticatedWorkspace() {
 
           {route === 'prospects' && <ProspectsView />}
           {route === 'websites' && <WebsitesView />}
+
+          {route === 'channels' && <ChannelSyncView timezone={workspace.timezone} />}
 
           {route === 'assistant' && <AssistantView />}
 

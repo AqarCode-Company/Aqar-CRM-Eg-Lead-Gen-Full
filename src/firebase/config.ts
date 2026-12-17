@@ -1,5 +1,6 @@
 import { initializeApp, type FirebaseOptions } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { connectAuthEmulator, getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { resolveAuthEmulatorUrl } from './emulator';
 import type { DbHandle } from '../services/pgClient';
 
 /**
@@ -31,5 +32,16 @@ const app = initializeApp(firebaseConfig);
 export const db: DbHandle = { kind: 'postgres-api' };
 
 export const auth = getAuth(app);
+
+// Local work only: a development build with VITE_FIREBASE_AUTH_EMULATOR_HOST set signs in against
+// the Firebase Auth emulator. Every other build, and every value that is not loopback, is refused
+// by resolveAuthEmulatorUrl before it can touch the client.
+const authEmulatorUrl = resolveAuthEmulatorUrl(
+  env.VITE_FIREBASE_AUTH_EMULATOR_HOST,
+  import.meta.env.PROD ? 'production' : 'development',
+);
+if (authEmulatorUrl) {
+  connectAuthEmulator(auth, authEmulatorUrl, { disableWarnings: true });
+}
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });

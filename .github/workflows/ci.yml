@@ -44,7 +44,7 @@ jobs:
         run: bunx eslint firestore.rules
 
       - name: Run unit and contract tests
-        run: bun test
+        run: bun run test
 
       - name: Build production client
         run: bun run build

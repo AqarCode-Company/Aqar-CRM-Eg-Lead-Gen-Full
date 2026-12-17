@@ -38,7 +38,7 @@ export function ReportsView({ timezone }: { timezone: string }) {
     setError(null);
     try {
       const [auditItems, apiResp] = await Promise.all([
-        listAuditLogs(user.uid, 120),
+        listAuditLogs(user.uid, 120, signal),
         fetch('/api/v1/openapi.json', { signal }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       ]);
       if (!requestGuard.isCurrent(requestId)) return;

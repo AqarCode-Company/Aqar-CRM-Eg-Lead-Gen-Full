@@ -63,6 +63,16 @@ const CompetitorsView = lazy(() =>
     default: module.CompetitorsView,
   })),
 );
+const CompetitorInsightsView = lazy(() =>
+  import('./features/competitors/CompetitorInsightsView').then((module) => ({
+    default: module.CompetitorInsightsView,
+  })),
+);
+const CompetitorSettingsView = lazy(() =>
+  import('./features/competitors/CompetitorSettingsView').then((module) => ({
+    default: module.CompetitorSettingsView,
+  })),
+);
 const MarketIntelligenceView = lazy(() =>
   import('./features/competitors/MarketIntelligenceView').then((module) => ({
     default: module.MarketIntelligenceView,
@@ -169,7 +179,7 @@ function AuthenticatedWorkspace() {
   );
   const [companyFilters, setCompanyFilters] = useState<CompanyFilterParams>({});
   const [competitorView, setCompetitorView] = useState<
-    'directory' | 'overview' | 'import' | 'compare' | 'intelligence'
+    'directory' | 'overview' | 'import' | 'compare' | 'intelligence' | 'insights' | 'settings'
   >('directory');
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -387,12 +397,18 @@ function AuthenticatedWorkspace() {
                       { value: 'import', label: t('competitors.viewImport') },
                       { value: 'compare', label: t('competitors.viewCompare') },
                       { value: 'intelligence', label: t('competitors.viewIntel') },
+                      { value: 'insights', label: t('competitors.viewInsights') },
+                      { value: 'settings', label: t('competitors.viewSettings') },
                     ]}
                     value={competitorView}
                     onChange={setCompetitorView}
                   />
                 </div>
-                {competitorView === 'intelligence' ? (
+                {competitorView === 'insights' ? (
+                  <CompetitorInsightsView refreshTick={refreshTick} />
+                ) : competitorView === 'settings' ? (
+                  <CompetitorSettingsView refreshTick={refreshTick} />
+                ) : competitorView === 'intelligence' ? (
                   <MarketIntelligenceView refreshTick={refreshTick} />
                 ) : competitorView === 'compare' ? (
                   <CompetitorCompareView refreshTick={refreshTick} />

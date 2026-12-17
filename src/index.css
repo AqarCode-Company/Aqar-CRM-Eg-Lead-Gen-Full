@@ -505,6 +505,10 @@ button:focus-visible:not([class*='focus-visible:']) {
   .crm-segment-scroll > * {
     inline-size: 100%;
     flex-wrap: wrap;
+    /* The shell is a fixed 2.5rem tall single row at every width; once the pills
+       wrap on a phone it has to grow, or the second row spills outside the
+       border and sits on top of the card below it. */
+    block-size: auto;
   }
 }
 

@@ -17,7 +17,9 @@
     "switchToLight": "التبديل إلى الوضع الفاتح",
     "switchToDark": "التبديل إلى الوضع الداكن",
     "footer": "AqarCode CRM · تسجيل الدخول عبر Firebase ومستودع بيانات Postgres",
-    "brandTagline": "إدارة علاقات العملاء"
+    "brandTagline": "إدارة علاقات العملاء",
+    "expandSidebar": "توسيع القائمة",
+    "collapseSidebar": "طي القائمة"
   },
   "nav": {
     "dashboard": "لوحة التحكم",

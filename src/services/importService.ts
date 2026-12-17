@@ -15,7 +15,7 @@ import {
 } from './pgClient';
 import Papa from 'papaparse';
 import { parseCsvOffMainThread } from '../lib/csvParse';
-import { parseXlsxOffMainThread, type XlsxParseResult } from '../lib/xlsxParse';
+import { parseXlsxOffMainThread } from '../lib/xlsxParse';
 import { db } from '../firebase/config';
 import { handleFirestoreError, OperationType } from '../firebase/errors';
 import { inferLocationHierarchy } from '../lib/location';

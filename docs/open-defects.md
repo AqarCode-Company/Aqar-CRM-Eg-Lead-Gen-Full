@@ -319,6 +319,17 @@ window that is already wrong. They are one change, and they need the screen.
   a mirrored layout cannot regress silently.
 - Verified: `vitest run` 78 tests pass; `tsc --noEmit` clean.
 
+### 32. The command palette announced its list only visually (issue 12, sixth slice)
+- Symptom: a screen reader on the palette's search field read a text box, not a combobox, and
+  did not say which option the arrow keys had moved to.
+- Root cause: the palette was built with a listbox and options but the input carried no combobox
+  relationship to them.
+- Fix: this commit — the field is `role="combobox"` with `aria-expanded`, `aria-controls`,
+  `aria-autocomplete="list"` and `aria-activedescendant` pointing at the highlighted option, and
+  every option has the id that points to it.
+- Verified: `tsc --noEmit` clean, `vitest run` 78 tests pass, `vite build` green. The announcement
+  itself needs a screen reader, so it joins the verification queue.
+
 ## Open — platform controls
 
 | # | Control | Where | Status |

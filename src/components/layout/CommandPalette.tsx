@@ -38,6 +38,7 @@ export function CommandPalette({
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const panelRef = useFocusTrap<HTMLDivElement>(open);
+  const listId = React.useId();
 
   const filtered = useMemo(() => {
     const q = normalizeArabicText(query);
@@ -109,6 +110,11 @@ export function CommandPalette({
           <Input
             ref={inputRef}
             variant="bare"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls={listId}
+            aria-autocomplete="list"
+            aria-activedescendant={filtered.length > 0 ? `${listId}-opt-${active}` : undefined}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={placeholder}
@@ -119,7 +125,7 @@ export function CommandPalette({
           </kbd>
         </div>
 
-        <div role="listbox" aria-label={title} className="max-h-80 overflow-y-auto p-1.5">
+        <div id={listId} role="listbox" aria-label={title} className="max-h-80 overflow-y-auto p-1.5">
           {filtered.length === 0 ? (
             <div className="px-3 py-6 text-center text-xs text-[var(--muted-foreground)]">
               {emptyLabel}
@@ -130,6 +136,7 @@ export function CommandPalette({
               return (
                 <button
                   key={item.id}
+                  id={`${listId}-opt-${index}`}
                   type="button"
                   role="option"
                   aria-selected={index === active}

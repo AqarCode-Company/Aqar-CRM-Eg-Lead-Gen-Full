@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { ArrowUpRight, GitBranch, TrendingUp } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatNumber } from '../../lib/formatting';
+import { stageLabel } from '../../lib/stageLabels';
 import type { DashboardMetrics } from '../../services/crmService';
 import type { ReferenceDataBundle } from '../../types/crm';
 import {
@@ -132,7 +133,7 @@ export function RevenueForecastWidget({
               </div>
               <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-4">
                 {forecast.byStage.map((st) => {
-                  const stageLabel = stageNameMap.get(st.stageCode) || st.stageCode;
+                  const stageText = stageLabel(st.stageCode, refs.pipelineStages, locale);
                   const pctOfMax = Math.round((st.weightedValue / maxStageWeighted) * 100);
                   const tone =
                     st.avgProbability >= 60
@@ -145,7 +146,7 @@ export function RevenueForecastWidget({
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="font-medium text-[var(--foreground)] truncate">
-                            {stageLabel}
+                            {stageText}
                           </span>
                           <span className="font-mono-tech tabular-nums text-[11px] text-[var(--muted-foreground)]">
                             {formatNumber(st.dealCount)} · {formatNumber(st.avgProbability)}%
@@ -191,7 +192,7 @@ export function RevenueForecastWidget({
                           {deal.companyName}
                         </div>
                         <div className="text-[11px] text-[var(--muted-foreground)] truncate">
-                          {stageNameMap.get(deal.stageCode) || deal.stageCode} ·{' '}
+                          {stageLabel(deal.stageCode, refs.pipelineStages, locale)} ·{' '}
                           {formatNumber(deal.probability)}%
                         </div>
                       </div>

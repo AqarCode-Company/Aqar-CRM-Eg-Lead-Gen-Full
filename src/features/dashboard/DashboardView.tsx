@@ -3,6 +3,7 @@ import { CardTitle } from '../../components/ui/Primitives';
 import { Building2, Plus, Upload } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
+import { stageLabel } from '../../lib/stageLabels';
 import { formatDateTime, formatNumber } from '../../lib/formatting';
 import { createAbortableRequestController, createRequestSequenceGuard } from '../../lib/requestSequence';
 import { DashboardMetrics, fetchDashboardMetrics } from '../../services/crmService';
@@ -251,7 +252,7 @@ export function DashboardView({
                     onClick={() => onNavigateCompaniesWithFilter({ stageCode: item.stageCode })}
                     className="flex w-full items-center justify-between rounded-lg px-2 py-2.5 text-sm transition-colors duration-150 cursor-pointer hover:bg-[color-mix(in_oklab,var(--surface-secondary)_60%,transparent)] hover:text-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                   >
-                    <span>{stageNameMap.get(item.stageCode) || item.stageCode}</span>
+                    <span>{stageLabel(item.stageCode, refs.pipelineStages, locale)}</span>
                     <span className="font-mono-tech tabular-nums text-[var(--muted-foreground)]">
                       {formatNumber(item.count)}
                     </span>

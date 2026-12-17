@@ -347,7 +347,7 @@ export async function parsePastedTableText(
   const parsed = await parseCsvOffMainThread(trimmed, {
     header: true,
     skipEmptyLines: 'greedy',
-    delimitersToGuess: ['\\t', ',', ';', '|'],
+    delimitersToGuess: ['\t', ',', ';', '|'],
   }, signal, (progress) => onProgress?.(0.2 + progress * 0.78));
   throwIfImportAborted(signal);
   assertImportRowLimit(parsed.rows);

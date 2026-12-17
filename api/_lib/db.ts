@@ -45,6 +45,21 @@ const COLLECTIONS: Record<string, { table: string; scope: 'workspace_id' | 'id' 
   savedViews: { table: 'saved_views', scope: 'workspace_id' },
   apiTokens: { table: 'api_tokens', scope: 'workspace_id' },
   auditLogs: { table: 'audit_logs', scope: 'workspace_id' },
+  // Competitor intelligence (db/migrations/0001). Competitors are market competitors, not CRM
+  // companies; they reach crm.companies only through competitorCompanyLinks.
+  competitors: { table: 'competitors', scope: 'workspace_id' },
+  competitorServices: { table: 'competitor_services', scope: 'workspace_id' },
+  competitorMarketPresence: { table: 'competitor_market_presence', scope: 'workspace_id' },
+  competitorDigitalPresence: { table: 'competitor_digital_presence', scope: 'workspace_id' },
+  competitorTechClaims: { table: 'competitor_tech_claims', scope: 'workspace_id' },
+  competitorPricingObservations: { table: 'competitor_pricing_observations', scope: 'workspace_id' },
+  competitorReviews: { table: 'competitor_reviews', scope: 'workspace_id' },
+  evidenceSources: { table: 'evidence_sources', scope: 'workspace_id' },
+  competitorEvidenceLinks: { table: 'competitor_evidence_links', scope: 'workspace_id' },
+  competitorCompanyLinks: { table: 'competitor_company_links', scope: 'workspace_id' },
+  marketNeeds: { table: 'market_needs', scope: 'workspace_id' },
+  marketPains: { table: 'market_pains', scope: 'workspace_id' },
+  competitorFindings: { table: 'competitor_findings', scope: 'workspace_id' },
 };
 
 const MAX_LIMIT = 5000;
@@ -190,7 +205,7 @@ async function tableColumns(client: Pool | PoolClient, table: string): Promise<S
   return columns;
 }
 
-function resolveCollection(name: unknown): { table: string; scope: 'workspace_id' | 'id' } {
+export function resolveCollection(name: unknown): { table: string; scope: 'workspace_id' | 'id' } {
   const key = typeof name === 'string' ? name : '';
   const found = COLLECTIONS[key];
   if (!found) throw new DbError(400, `Unknown collection: ${key}`);
@@ -758,6 +773,367 @@ async function runContactsPage(user: AuthUser, body: ContactsPageBody): Promise<
 }
 
 // ---------------------------------------------------------------------------
+// Competitor intelligence
+//
+// Every statement below is scoped by $1, the uid from the verified token. Ids arrive from the
+// body and are only ever bound as parameters, never interpolated. The SQL lives in exported
+// constants so the tests can assert the scoping of each statement without a database.
+// ---------------------------------------------------------------------------
+
+export const COMPETITOR_SQL = {
+  overviewStatus: `select t.status, count(*)::text as count
+     from crm.competitors t
+    where t.workspace_id = $1 and t.is_deleted = false
+    group by t.status`,
+  overviewType: `select t.competitor_type, count(*)::text as count
+     from crm.competitors t
+    where t.workspace_id = $1 and t.is_deleted = false
+    group by t.competitor_type`,
+  overviewClassification: `select t.classification, count(*)::text as count
+     from crm.competitors t
+    where t.workspace_id = $1 and t.is_deleted = false
+    group by t.classification`,
+  overviewFreshness: `select
+      count(*) filter (where t.last_verified_at is null)::text as never_verified,
+      count(*) filter (where t.last_verified_at >= now() - interval '30 days')::text as verified_30d,
+      count(*) filter (where t.last_verified_at < now() - interval '90 days')::text as stale_90d
+     from crm.competitors t
+    where t.workspace_id = $1 and t.is_deleted = false`,
+  overviewCounts: `select
+      (select count(*) from crm.competitor_services where workspace_id = $1)::text as services,
+      (select count(*) from crm.competitor_pricing_observations where workspace_id = $1)::text as pricing_observations,
+      (select count(*) from crm.evidence_sources where workspace_id = $1)::text as sources,
+      (select count(*) from crm.competitor_company_links where workspace_id = $1)::text as company_links`,
+  overviewFindings: `select t.status, count(*)::text as count
+     from crm.competitor_findings t
+    where t.workspace_id = $1
+    group by t.status`,
+  overviewNeeds: `select t.severity, count(*)::text as count
+     from crm.market_needs t
+    where t.workspace_id = $1 and t.status = 'open'
+    group by t.severity`,
+  overviewRecent: `select t.id, t.display_name, t.status, t.competitor_type, t.updated_at
+     from crm.competitors t
+    where t.workspace_id = $1 and t.is_deleted = false
+    order by t.updated_at desc, t.id desc
+    limit 5`,
+  detailCompetitor: `select to_jsonb(t) as doc from crm.competitors t
+     where t.workspace_id = $1 and t.id = $2 and t.is_deleted = false`,
+  detailServices: `select to_jsonb(t) as doc from crm.competitor_services t
+     where t.workspace_id = $1 and t.competitor_id = $2
+     order by t.sort_order, t.created_at`,
+  detailPresence: `select to_jsonb(t) as doc from crm.competitor_market_presence t
+     where t.workspace_id = $1 and t.competitor_id = $2
+     order by t.observed_at desc`,
+  detailDigital: `select to_jsonb(t) as doc from crm.competitor_digital_presence t
+     where t.workspace_id = $1 and t.competitor_id = $2
+     order by t.observed_at desc
+     limit 1`,
+  detailTechClaims: `select to_jsonb(t) as doc from crm.competitor_tech_claims t
+     where t.workspace_id = $1 and t.competitor_id = $2
+     order by t.observed_at desc`,
+  detailPricing: `select to_jsonb(t) as doc from crm.competitor_pricing_observations t
+     where t.workspace_id = $1 and t.competitor_id = $2
+     order by t.observed_at desc
+     limit 50`,
+  detailReviews: `select to_jsonb(t) as doc from crm.competitor_reviews t
+     where t.workspace_id = $1 and t.competitor_id = $2
+     order by t.observed_at desc`,
+  detailCompanyLinks: `select t.id, t.company_id, t.relationship_type, t.confidence, t.notes,
+            coalesce(c.name_ar, c.name_en, t.company_id) as company_name
+     from crm.competitor_company_links t
+     left join crm.companies c
+       on c.id = t.company_id and c.workspace_id = t.workspace_id
+    where t.workspace_id = $1 and t.competitor_id = $2
+    order by t.created_at desc`,
+  detailFindings: `select to_jsonb(t) as doc from crm.competitor_findings t
+     where t.workspace_id = $1 and t.competitor_id = $2
+     order by t.created_at desc`,
+  detailEvidence: `select distinct s.id, s.url, s.title, s.source_type, s.fetched_at
+     from crm.evidence_sources s
+     join crm.competitor_evidence_links l
+       on l.source_id = s.id and l.workspace_id = s.workspace_id
+    where s.workspace_id = $1
+      and l.entity_id in (
+        select t.id from crm.competitor_services t where t.workspace_id = $1 and t.competitor_id = $2
+        union all
+        select t.id from crm.competitor_pricing_observations t where t.workspace_id = $1 and t.competitor_id = $2
+        union all
+        select t.id from crm.competitor_reviews t where t.workspace_id = $1 and t.competitor_id = $2
+        union all
+        select t.id from crm.competitor_findings t where t.workspace_id = $1 and t.competitor_id = $2
+        union all
+        select $2::text
+      )
+    order by s.url`,
+  compareCompetitors: `select to_jsonb(t) as doc from crm.competitors t
+     where t.workspace_id = $1 and t.is_deleted = false and t.id = any($2)`,
+  compareServices: `select to_jsonb(t) as doc from crm.competitor_services t
+     where t.workspace_id = $1 and t.competitor_id = any($2)
+     order by t.competitor_id, t.sort_order`,
+  comparePricing: `select distinct on (t.competitor_id, t.service_id)
+            to_jsonb(t) as doc
+     from crm.competitor_pricing_observations t
+    where t.workspace_id = $1 and t.competitor_id = any($2)
+    order by t.competitor_id, t.service_id, t.observed_at desc`,
+  compareDigital: `select distinct on (t.competitor_id) to_jsonb(t) as doc
+     from crm.competitor_digital_presence t
+    where t.workspace_id = $1 and t.competitor_id = any($2)
+    order by t.competitor_id, t.observed_at desc`,
+  comparePresence: `select to_jsonb(t) as doc from crm.competitor_market_presence t
+     where t.workspace_id = $1 and t.competitor_id = any($2)`,
+  compareReviews: `select t.competitor_id,
+            count(*)::text as observations,
+            avg(t.rating)::text as average_rating,
+            sum(t.review_count)::text as review_count
+     from crm.competitor_reviews t
+    where t.workspace_id = $1 and t.competitor_id = any($2)
+    group by t.competitor_id`,
+  insightsNeeds: `select to_jsonb(t) as doc from crm.market_needs t
+     where t.workspace_id = $1
+     order by case t.severity when 'high' then 0 when 'medium' then 1 else 2 end, t.created_at desc`,
+  insightsPains: `select to_jsonb(t) as doc from crm.market_pains t
+     where t.workspace_id = $1
+     order by t.occurrences desc, t.created_at desc`,
+  insightsFindings: `select to_jsonb(t) as doc from crm.competitor_findings t
+     where t.workspace_id = $1
+     order by case t.status when 'new' then 0 when 'reviewing' then 1 when 'approved' then 2 else 3 end,
+              t.created_at desc
+     limit 200`,
+  insightsCoverage: `select
+      (select count(*) from crm.market_needs where workspace_id = $1 and status = 'open')::text as open_needs,
+      (select count(*) from crm.market_pains where workspace_id = $1)::text as pains,
+      (select count(*) from crm.competitor_findings where workspace_id = $1 and status in ('new','reviewing'))::text as open_findings,
+      (select count(*) from crm.competitor_findings where workspace_id = $1 and status = 'converted')::text as converted_findings`,
+} as const;
+
+function countMap(rows: Array<{ [key: string]: unknown }>, key: string): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const row of rows) out[String(row[key] ?? 'unknown')] = Number(row.count ?? 0);
+  return out;
+}
+
+async function runCompetitorOverview(user: AuthUser): Promise<DbApiResult> {
+  const client = getPool();
+  await ensureWorkspace(client, user);
+  const params = [user.uid];
+  const [status, type, classification, freshness, counts, findings, needs, recent] = await Promise.all([
+    client.query(COMPETITOR_SQL.overviewStatus, params),
+    client.query(COMPETITOR_SQL.overviewType, params),
+    client.query(COMPETITOR_SQL.overviewClassification, params),
+    client.query(COMPETITOR_SQL.overviewFreshness, params),
+    client.query(COMPETITOR_SQL.overviewCounts, params),
+    client.query(COMPETITOR_SQL.overviewFindings, params),
+    client.query(COMPETITOR_SQL.overviewNeeds, params),
+    client.query(COMPETITOR_SQL.overviewRecent, params),
+  ]);
+  const byStatus = countMap(status.rows, 'status');
+  const total = Object.values(byStatus).reduce((sum, value) => sum + value, 0);
+  const fresh = freshness.rows[0] ?? {};
+  const extra = counts.rows[0] ?? {};
+  return {
+    status: 200,
+    body: {
+      totals: {
+        competitors: total,
+        byStatus,
+        byType: countMap(type.rows, 'competitor_type'),
+        byClassification: countMap(classification.rows, 'classification'),
+      },
+      freshness: {
+        neverVerified: Number(fresh.never_verified ?? 0),
+        verifiedLast30Days: Number(fresh.verified_30d ?? 0),
+        staleOver90Days: Number(fresh.stale_90d ?? 0),
+      },
+      records: {
+        services: Number(extra.services ?? 0),
+        pricingObservations: Number(extra.pricing_observations ?? 0),
+        evidenceSources: Number(extra.sources ?? 0),
+        companyLinks: Number(extra.company_links ?? 0),
+      },
+      findings: { byStatus: countMap(findings.rows, 'status') },
+      openNeeds: { bySeverity: countMap(needs.rows, 'severity') },
+      recentlyUpdated: recent.rows.map((row) => ({
+        id: String(row.id),
+        displayName: row.display_name,
+        status: row.status,
+        competitorType: row.competitor_type,
+        updatedAt: row.updated_at,
+      })),
+    },
+  };
+}
+
+interface CompetitorIdBody {
+  id?: unknown;
+}
+
+async function runCompetitorDetail(user: AuthUser, body: CompetitorIdBody): Promise<DbApiResult> {
+  const client = getPool();
+  await ensureWorkspace(client, user);
+  const id = String(body.id ?? '');
+  if (!id) throw new DbError(400, 'A competitor id is required');
+
+  const first = await client.query(COMPETITOR_SQL.detailCompetitor, [user.uid, id]);
+  const row = first.rows[0];
+  if (!row) return { status: 404, body: { error: 'Competitor not found in this workspace' } };
+
+  const params = [user.uid, id];
+  const [services, presence, digital, claims, pricing, reviews, links, findings, evidence] =
+    await Promise.all([
+      client.query(COMPETITOR_SQL.detailServices, params),
+      client.query(COMPETITOR_SQL.detailPresence, params),
+      client.query(COMPETITOR_SQL.detailDigital, params),
+      client.query(COMPETITOR_SQL.detailTechClaims, params),
+      client.query(COMPETITOR_SQL.detailPricing, params),
+      client.query(COMPETITOR_SQL.detailReviews, params),
+      client.query(COMPETITOR_SQL.detailCompanyLinks, params),
+      client.query(COMPETITOR_SQL.detailFindings, params),
+      client.query(COMPETITOR_SQL.detailEvidence, params),
+    ]);
+
+  const docs = (result: { rows: Array<{ doc: Record<string, unknown> }> }) =>
+    result.rows.map((item) => rowToDoc(item.doc));
+
+  return {
+    status: 200,
+    body: {
+      competitor: rowToDoc(row.doc as Record<string, unknown>),
+      services: docs(services),
+      marketPresence: docs(presence),
+      digitalPresence: docs(digital)[0] ?? null,
+      techClaims: docs(claims),
+      pricingObservations: docs(pricing),
+      reviews: docs(reviews),
+      companyLinks: links.rows.map((item) => ({
+        id: String(item.id),
+        companyId: String(item.company_id),
+        companyName: item.company_name,
+        relationshipType: item.relationship_type,
+        confidence: item.confidence,
+        notes: item.notes,
+      })),
+      findings: docs(findings),
+      evidence: evidence.rows.map((item) => ({
+        id: String(item.id),
+        url: item.url,
+        title: item.title,
+        sourceType: item.source_type,
+        fetchedAt: item.fetched_at,
+      })),
+    },
+  };
+}
+
+interface CompetitorCompareBody {
+  ids?: unknown;
+}
+
+async function runCompetitorCompare(user: AuthUser, body: CompetitorCompareBody): Promise<DbApiResult> {
+  const client = getPool();
+  await ensureWorkspace(client, user);
+  const ids = Array.isArray(body.ids) ? body.ids.map((value) => String(value)).filter(Boolean) : [];
+  if (ids.length < 2) throw new DbError(400, 'Comparing needs at least two competitor ids');
+  if (ids.length > 4) throw new DbError(400, 'Comparing at most four competitors at a time');
+
+  const params = [user.uid, ids];
+  const [competitors, services, pricing, digital, presence, reviews] = await Promise.all([
+    client.query(COMPETITOR_SQL.compareCompetitors, params),
+    client.query(COMPETITOR_SQL.compareServices, params),
+    client.query(COMPETITOR_SQL.comparePricing, params),
+    client.query(COMPETITOR_SQL.compareDigital, params),
+    client.query(COMPETITOR_SQL.comparePresence, params),
+    client.query(COMPETITOR_SQL.compareReviews, params),
+  ]);
+
+  const docs = (result: { rows: Array<{ doc: Record<string, unknown> }> }) =>
+    result.rows.map((item) => rowToDoc(item.doc));
+
+  const flat = (result: { rows: Array<{ doc: Record<string, unknown> }> }) =>
+    result.rows.map((item) => rowToDoc(item.doc).data as Record<string, unknown>);
+
+  const columns = docs(competitors).map((entry) => {
+    const id = entry.id;
+    const data = entry.data as Record<string, unknown>;
+    const ownServices = flat(services).filter((service) => service.competitorId === id);
+    const ownPricing = flat(pricing).filter((item) => item.competitorId === id);
+    const ownDigital = flat(digital).find((item) => item.competitorId === id) ?? null;
+    const ownPresence = flat(presence).filter((item) => item.competitorId === id);
+    const ownReviews = reviews.rows.find((item) => String(item.competitor_id) === id) ?? null;
+    const missing: string[] = [];
+    if (!ownServices.length) missing.push('services');
+    if (!ownPricing.length) missing.push('pricing');
+    if (!ownDigital) missing.push('digitalPresence');
+    if (!ownPresence.length) missing.push('marketPresence');
+    if (!ownReviews) missing.push('reviews');
+    return {
+      id,
+      name: data.displayName ?? data.nameAr ?? data.nameEn ?? id,
+      competitorType: data.competitorType ?? null,
+      classification: data.classification ?? null,
+      status: data.status ?? null,
+      services: ownServices.map((service) => service.nameAr || service.nameEn || service.category || ''),
+      capabilities: ownServices.reduce<Record<string, unknown>>(
+        (acc, service) => ({ ...acc, ...(service.capabilityFlags as Record<string, unknown> | undefined) }),
+        {},
+      ),
+      markets: ownPresence.map((item) => item.regionLabel ?? item.cityId ?? item.governorateId ?? ''),
+      pricing: ownPricing.map((item) => ({
+        serviceId: item.serviceId ?? null,
+        pricingModel: item.pricingModel ?? null,
+        amountMin: item.amountMin ?? null,
+        amountMax: item.amountMax ?? null,
+        currency: item.currency ?? null,
+        billingPeriod: item.billingPeriod ?? null,
+        rawText: item.rawText ?? null,
+        observedAt: item.observedAt ?? null,
+        verificationStatus: item.verificationStatus ?? null,
+      })),
+      digitalPresence: ownDigital,
+      reviews: ownReviews
+        ? {
+            observations: Number(ownReviews.observations ?? 0),
+            averageRating: ownReviews.average_rating === null ? null : Number(ownReviews.average_rating),
+            reviewCount: ownReviews.review_count === null ? null : Number(ownReviews.review_count),
+          }
+        : null,
+      missing,
+    };
+  });
+
+  return { status: 200, body: { columns } };
+}
+
+async function runMarketInsights(user: AuthUser): Promise<DbApiResult> {
+  const client = getPool();
+  await ensureWorkspace(client, user);
+  const params = [user.uid];
+  const [needs, pains, findings, coverage] = await Promise.all([
+    client.query(COMPETITOR_SQL.insightsNeeds, params),
+    client.query(COMPETITOR_SQL.insightsPains, params),
+    client.query(COMPETITOR_SQL.insightsFindings, params),
+    client.query(COMPETITOR_SQL.insightsCoverage, params),
+  ]);
+  const docs = (result: { rows: Array<{ doc: Record<string, unknown> }> }) =>
+    result.rows.map((item) => rowToDoc(item.doc));
+  const totals = coverage.rows[0] ?? {};
+  return {
+    status: 200,
+    body: {
+      needs: docs(needs),
+      pains: docs(pains),
+      findings: docs(findings),
+      coverage: {
+        openNeeds: Number(totals.open_needs ?? 0),
+        pains: Number(totals.pains ?? 0),
+        openFindings: Number(totals.open_findings ?? 0),
+        convertedFindings: Number(totals.converted_findings ?? 0),
+      },
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Entry point
 // ---------------------------------------------------------------------------
 
@@ -784,6 +1160,14 @@ export async function handleDbAction(
         return await runWrite(auth, payload as { ops?: WriteOp[] });
       case 'board':
         return await runBoard(auth);
+      case 'competitor-overview':
+        return await runCompetitorOverview(auth);
+      case 'competitor-detail':
+        return await runCompetitorDetail(auth, payload as CompetitorIdBody);
+      case 'competitor-compare':
+        return await runCompetitorCompare(auth, payload as CompetitorCompareBody);
+      case 'market-insights':
+        return await runMarketInsights(auth);
       default:
         return { status: 404, body: { error: `Unknown action: ${action}` } };
     }

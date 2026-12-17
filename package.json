@@ -12,7 +12,10 @@
     "lint": "eslint firestore.rules --max-warnings=0",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "verify:assets": "node scripts/verify-build-assets.mjs"
+    "verify:assets": "node scripts/verify-build-assets.mjs",
+    "db:apply": "node scripts/apply-schema.mjs",
+    "db:migrate": "node scripts/apply-migrations.mjs",
+    "db:migrate:dry": "node scripts/apply-migrations.mjs --dry-run"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

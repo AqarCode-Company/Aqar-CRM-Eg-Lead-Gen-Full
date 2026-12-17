@@ -125,6 +125,57 @@ export const OPENAPI_SPEC = {
     '/opportunities/{id}': {
       patch: { summary: 'Transition opportunity stage or update fields', responses: { '200': { description: 'Updated' } } },
     },
+    '/competitors': {
+      get: { summary: 'List and filter competitors (workspace scoped)', responses: { '200': { description: 'OK' } } },
+      post: { summary: 'Create a competitor', responses: { '201': { description: 'Created' } } },
+    },
+    '/competitors/{id}': {
+      get: { summary: 'Get a competitor with services, presence, pricing, reviews, evidence and links', responses: { '200': { description: 'OK' }, '404': { description: 'Not found in this workspace' } } },
+      patch: { summary: 'Update a competitor', responses: { '200': { description: 'Updated' } } },
+      delete: { summary: 'Archive a competitor (soft delete)', responses: { '200': { description: 'Archived' } } },
+    },
+    '/competitors/{id}/services': {
+      get: { summary: 'List competitor services and capability flags', responses: { '200': { description: 'OK' } } },
+      post: { summary: 'Add a service to a competitor', responses: { '201': { description: 'Created' } } },
+    },
+    '/competitors/{id}/presence': {
+      get: { summary: 'List market presence records', responses: { '200': { description: 'OK' } } },
+      post: { summary: 'Record market presence', responses: { '201': { description: 'Created' } } },
+    },
+    '/competitors/{id}/digital': {
+      get: { summary: 'Latest digital presence observation', responses: { '200': { description: 'OK' } } },
+      post: { summary: 'Record a digital presence observation', responses: { '201': { description: 'Created' } } },
+    },
+    '/competitors/{id}/pricing': {
+      get: { summary: 'Pricing observation history, newest first', responses: { '200': { description: 'OK' } } },
+      post: { summary: 'Append a pricing observation (history is never overwritten)', responses: { '201': { description: 'Created' } } },
+    },
+    '/competitors/{id}/reviews': {
+      get: { summary: 'Recorded reviews and themes', responses: { '200': { description: 'OK' } } },
+      post: { summary: 'Record a review observation', responses: { '201': { description: 'Created' } } },
+    },
+    '/competitors/{id}/links': {
+      get: { summary: 'CRM companies linked to this competitor', responses: { '200': { description: 'OK' } } },
+      post: { summary: 'Link a competitor to an existing CRM company', responses: { '201': { description: 'Created' } } },
+      delete: { summary: 'Remove a competitor-company link', responses: { '200': { description: 'Removed' } } },
+    },
+    '/competitors/compare': {
+      post: { summary: 'Compare two to four competitors field by field, marking missing data', responses: { '200': { description: 'OK' }, '400': { description: 'Invalid id list' } } },
+    },
+    '/competitors/overview': {
+      get: { summary: 'Competitor counts, coverage, freshness and finding totals', responses: { '200': { description: 'OK' } } },
+    },
+    '/market-intelligence': {
+      get: { summary: 'Market needs, pains, findings and coverage totals', responses: { '200': { description: 'OK' } } },
+    },
+    '/insights': {
+      get: { summary: 'Findings queue with review status', responses: { '200': { description: 'OK' } } },
+      patch: { summary: 'Review a finding or convert an approved finding into a CRM opportunity', responses: { '200': { description: 'Updated' }, '400': { description: 'A converted finding needs convertedOpportunityId' } } },
+    },
+    '/evidence': {
+      get: { summary: 'Evidence sources with what each one supports', responses: { '200': { description: 'OK' } } },
+      post: { summary: 'Record an evidence source', responses: { '201': { description: 'Created' } } },
+    },
     '/regions': { get: { summary: 'List countries and regions', responses: { '200': { description: 'OK' } } } },
     '/sectors': { get: { summary: 'List business sectors', responses: { '200': { description: 'OK' } } } },
     '/pipeline-stages': { get: { summary: 'List configurable pipeline stages', responses: { '200': { description: 'OK' } } } },

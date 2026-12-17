@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import { AlertTriangle } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
@@ -42,6 +43,7 @@ export function QuickAddDialog({
   const [allowDuplicate, setAllowDuplicate] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [duplicateRequestGuard] = useState(createRequestSequenceGuard);
 
   useEffect(() => {
     if (open) {
@@ -65,6 +67,7 @@ export function QuickAddDialog({
       return;
     }
 
+    const requestId = duplicateRequestGuard.begin();
     const timer = setTimeout(async () => {
       try {
         const country = refs.countries.find((c) => c.id === countryId);
@@ -75,13 +78,16 @@ export function QuickAddDialog({
           countryId,
           phoneRes.e164,
         );
-        setDuplicates(found);
+        if (duplicateRequestGuard.isCurrent(requestId)) setDuplicates(found);
       } catch {
-        // ignore passive duplicate check error
+        // Passive duplicate checks must not block quick-add interaction.
       }
     }, 300);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      duplicateRequestGuard.invalidate();
+    };
   }, [open, user, companyName, phone, countryId, refs.countries]);
 
   const handleSubmit = async (e: React.FormEvent, openDetail = false) => {

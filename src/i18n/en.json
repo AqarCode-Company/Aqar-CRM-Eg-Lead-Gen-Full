@@ -1410,7 +1410,8 @@
       "discount": "Discount",
       "total": "Total",
       "validity": "Valid for",
-      "failed": "We could not price this quote. Check the inputs."
+      "failed": "We could not price this quote. Check the inputs.",
+      "summaryTitle": "Quote summary"
     }
   },
   "authError": {

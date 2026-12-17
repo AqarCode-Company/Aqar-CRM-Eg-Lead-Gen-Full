@@ -136,7 +136,7 @@ export function QuoteBuilder() {
 
       <Card className="card-anatomy">
         <CardHeader>
-          <CardTitle>{t('websites.quote.summary')}</CardTitle>
+          <CardTitle>{t('websites.quote.summaryTitle')}</CardTitle>
         </CardHeader>
         <CardContent className="card-rows">
           {quote.error ? (

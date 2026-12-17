@@ -534,7 +534,7 @@ export function AppShell({
                   <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-3">
                     <div>
                       <div className="text-sm font-semibold text-[var(--foreground)]">{t('app.notificationsTitle')}</div>
-                      <div className="text-[10px] text-[var(--muted-foreground)]">{workspace.ownerName}</div>
+                      <div className="text-[10px] text-[var(--muted-foreground)]">{workspace.ownerName || workspace.ownerEmail}</div>
                     </div>
                     <button type="button" onClick={() => setNotificationsOpen(false)} aria-label={t('app.closeNotifications')} className="grid size-7 place-items-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--surface-secondary)]">
                       <X className="size-4" />

@@ -178,6 +178,14 @@ const SEED_TAGS = [
   { id: 'tag_hot_lead', nameAr: 'فرصة ساخنة', nameEn: 'Hot Lead' },
 ];
 
+/** A missing owner name is empty, never the words "null" or "undefined". */
+function cleanOwnerName(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (!trimmed || trimmed === 'null' || trimmed === 'undefined') return '';
+  return trimmed;
+}
+
 export async function ensureWorkspaceAndSeed(
   ownerId: string,
   ownerEmail: string,
@@ -227,7 +235,10 @@ export async function ensureWorkspaceAndSeed(
       id: finalSnap.id,
       ownerId: String(finalData.ownerId),
       ownerEmail: String(finalData.ownerEmail),
-      ownerName: String(finalData.ownerName),
+      // A workspace row written before the name was known can carry a real null, and String(null)
+      // is the word "null", which then renders in the sidebar and the breadcrumb as if it were a
+      // name. Empty is the honest value; every reader falls back on its own.
+      ownerName: cleanOwnerName(finalData.ownerName),
       locale: finalData.locale === 'en' ? 'en' : 'ar',
       timezone: String(finalData.timezone || 'Africa/Cairo'),
       pageSize: typeof finalData.pageSize === 'number' ? finalData.pageSize : 50,

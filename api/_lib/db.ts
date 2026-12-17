@@ -367,7 +367,9 @@ export function buildKeysetCursorPredicate(
 
     const branch = equalPrefix.length
       ? `(${[...equalPrefix, afterValue].join(' AND ')})`
-      : `(${afterValue})`;
+      : afterValue.startsWith('(')
+        ? afterValue
+        : `(${afterValue})`;
     disjunctions.push(branch);
     equalPrefix.push(`t.${clause.field} IS NOT DISTINCT FROM ${value}`);
   }

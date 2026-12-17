@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { formatAppError } from '../../lib/errors';
 import { CardTitle } from '../../components/ui/Primitives';
 import { Building2, Plus, Upload } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
@@ -63,7 +64,7 @@ export function DashboardView({
       setMetrics(data);
     } catch (err) {
       if (requestGuard.isCurrent(requestId)) {
-        setError(err instanceof Error ? err.message : t('common.error'));
+        setError(formatAppError(err, locale, t('common.error')));
       }
     } finally {
       if (requestGuard.isCurrent(requestId)) setLoading(false);

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { formatAppError } from '../../lib/errors';
 import { ShieldCheck, Terminal } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import { Badge } from '../../components/ui/Controls';
@@ -41,7 +42,7 @@ import {
  * key to anything.
  */
 export function AssistantView() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [settings, setSettings] = useState<AssistantSettings | null>(null);
   const [catalogue, setCatalogue] = useState<AssistantCatalogue | null>(null);
   const [loading, setLoading] = useState(true);
@@ -65,7 +66,7 @@ export function AssistantView() {
       if (nextCatalogue) setCatalogue(nextCatalogue);
       setTokens(tokenList.tokens);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('assistant.loadFailed'));
+      setError(formatAppError(err, locale, t('assistant.loadFailed')));
     } finally {
       setLoading(false);
     }
@@ -86,7 +87,7 @@ export function AssistantView() {
       const list = await listApiTokens();
       setTokens(list.tokens);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('assistant.saveFailed'));
+      setError(formatAppError(err, locale, t('assistant.saveFailed')));
     } finally {
       setBusy(false);
     }
@@ -99,7 +100,7 @@ export function AssistantView() {
       const list = await listApiTokens();
       setTokens(list.tokens);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('assistant.saveFailed'));
+      setError(formatAppError(err, locale, t('assistant.saveFailed')));
     } finally {
       setBusy(false);
     }

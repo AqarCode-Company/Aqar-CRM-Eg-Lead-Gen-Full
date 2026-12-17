@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { formatAppError } from '../../lib/errors';
 import { Loader2, Play, RefreshCw, Square } from 'lucide-react';
 import { Button, Card, Select } from '../../components/ui/Primitives';
 import { useI18n } from '../../i18n/I18nContext';
@@ -45,7 +46,7 @@ export function JobsView() {
       setJobs(next);
       return next;
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('jobs.loadFailed'));
+      setError(formatAppError(err, locale, t('jobs.loadFailed')));
       return [];
     }
   }, [t]);
@@ -54,7 +55,7 @@ export function JobsView() {
     try {
       setSelected(await fetchJob(id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('jobs.loadFailed'));
+      setError(formatAppError(err, locale, t('jobs.loadFailed')));
     }
   }, [t]);
 
@@ -74,7 +75,7 @@ export function JobsView() {
       await load();
       await open(job.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('jobs.createFailed'));
+      setError(formatAppError(err, locale, t('jobs.createFailed')));
     } finally {
       setBusy(false);
     }
@@ -87,7 +88,7 @@ export function JobsView() {
       await load();
       await open(id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('jobs.stopFailed'));
+      setError(formatAppError(err, locale, t('jobs.stopFailed')));
     }
   };
 
@@ -105,7 +106,7 @@ export function JobsView() {
         if (result.job.status === 'done' || result.job.status === 'stopped') break;
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('jobs.runFailed'));
+      setError(formatAppError(err, locale, t('jobs.runFailed')));
     } finally {
       running.current = false;
       setBusy(false);

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { formatAppError } from '../../lib/errors';
 import { BookOpen, FlaskConical } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import { Badge } from '../../components/ui/Controls';
@@ -63,7 +64,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
       setJobs(result.jobs);
       setSkills(result.skills);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('assistant.loadFailed'));
+      setError(formatAppError(err, locale, t('assistant.loadFailed')));
     }
   }, [t]);
 
@@ -84,7 +85,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
       await work();
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('assistant.saveFailed'));
+      setError(formatAppError(err, locale, t('assistant.saveFailed')));
     } finally {
       setBusy(false);
     }
@@ -142,7 +143,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
       setRuns((await fetchSkillEvalHistory(skill.id)).runs);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('assistant.saveFailed'));
+      setError(formatAppError(err, locale, t('assistant.saveFailed')));
     } finally {
       setProgress(null);
       setBusy(false);

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { formatAppError } from '../../lib/errors';
 import { Check, Plus, Send, Trash2, X } from 'lucide-react';
 import { Button, Card, Input, Select, Textarea } from '../../components/ui/Primitives';
 import { useI18n } from '../../i18n/I18nContext';
@@ -97,7 +98,7 @@ export function CampaignsView() {
         setProfiles(nextProfiles);
         setSources(nextSources);
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : t('campaigns.loadFailed'));
+        if (!cancelled) setError(formatAppError(err, locale, t('campaigns.loadFailed')));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -209,7 +210,7 @@ export function CampaignsView() {
       setNotice(t('campaigns.saved'));
       return saved.id;
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('campaigns.saveFailed'));
+      setError(formatAppError(err, locale, t('campaigns.saveFailed')));
       return null;
     } finally {
       setSaving(false);
@@ -223,7 +224,7 @@ export function CampaignsView() {
       await approveCampaign(id);
       setNotice(t('campaigns.approved'));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('campaigns.approveFailed'));
+      setError(formatAppError(err, locale, t('campaigns.approveFailed')));
     }
   };
 
@@ -234,7 +235,7 @@ export function CampaignsView() {
       setProfileName('');
       setNotice(t('campaigns.profileSaved'));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('campaigns.saveFailed'));
+      setError(formatAppError(err, locale, t('campaigns.saveFailed')));
     }
   };
 

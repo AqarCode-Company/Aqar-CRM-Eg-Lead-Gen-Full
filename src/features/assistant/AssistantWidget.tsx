@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { formatAppError } from '../../lib/errors';
 import { MessageSquare, Send, Sparkles, X } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import { useAuth } from '../../firebase/AuthProvider';
@@ -108,7 +109,7 @@ export function AssistantWidget() {
       const [nextSettings, nextCatalogue] = await Promise.all([
         fetchAssistantSettings(),
         fetchAssistantModels().catch((err: unknown) => {
-          setCatalogueError(err instanceof Error ? err.message : t('assistant.catalogueFailed'));
+          setCatalogueError(formatAppError(err, locale, t('assistant.catalogueFailed')));
           return null;
         }),
       ]);
@@ -125,7 +126,7 @@ export function AssistantWidget() {
             : '';
       setSelection((current) => current || preferred);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('assistant.loadFailed'));
+      setError(formatAppError(err, locale, t('assistant.loadFailed')));
     }
   }, [t]);
 
@@ -156,7 +157,7 @@ export function AssistantWidget() {
       setSettings(updated);
     } catch (err) {
       setSettings(previous);
-      setError(err instanceof Error ? err.message : t('assistant.saveFailed'));
+      setError(formatAppError(err, locale, t('assistant.saveFailed')));
     }
   };
 
@@ -201,7 +202,7 @@ export function AssistantWidget() {
     } catch (err) {
       const assistantError = err instanceof AssistantError ? err : null;
       if (assistantError?.rateLimit) setRateLimit(assistantError.rateLimit);
-      const message = err instanceof Error ? err.message : t('assistant.sendFailed');
+      const message = formatAppError(err, locale, t('assistant.sendFailed'));
       setTurns((current) => [
         ...current,
         { id: `e-${Date.now()}`, role: 'assistant', content: message, error: true },
@@ -243,7 +244,7 @@ export function AssistantWidget() {
         })),
       );
     } catch (err) {
-      const message = err instanceof Error ? err.message : t('assistant.saveFailed');
+      const message = formatAppError(err, locale, t('assistant.saveFailed'));
       setError(message);
       setTurns((current) =>
         current.map((turn) => ({

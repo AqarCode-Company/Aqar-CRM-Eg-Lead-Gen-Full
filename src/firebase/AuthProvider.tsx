@@ -34,8 +34,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Authentication failed';
-      setAuthError(msg);
+      // The provider's wording never reaches the screen; the card says it in Arabic from this key.
+      setAuthError('authError.generic');
+      if (err instanceof Error && typeof console !== 'undefined') console.error('Google sign-in failed:', err.message);
     } finally {
       setSigningIn(false);
     }
@@ -52,8 +53,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await signInWithEmailAndPassword(auth, email.trim(), password);
     } catch (err) {
-      const raw = err instanceof Error ? err.message : '';
       const code = (err as { code?: string }).code ?? '';
+      // Only for the console: the message can be a provider string or a payload, never a sentence for him.
+      const raw = (err as { message?: string }).message ?? String(err);
       // The provider's wording never reaches the screen; the card says it in Arabic.
       const messageAr = /invalid-credential|wrong-password|user-not-found|invalid-email/.test(code)
         ? 'authError.wrongCredentials'

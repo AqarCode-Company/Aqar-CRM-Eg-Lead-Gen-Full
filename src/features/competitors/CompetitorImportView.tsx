@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
+import { formatAppError } from '../../lib/errors';
 import { FileSpreadsheet } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
-import { formatAppError } from '../../lib/errors';
 import {
   analyzeCompetitorRows,
   suggestCompetitorColumnMapping,
@@ -62,7 +62,7 @@ const FIELDS: CompetitorImportField[] = [
  */
 export function CompetitorImportView({ onImported }: { onImported: () => void }) {
   const { user } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { showToast } = useToast();
   const [url, setUrl] = useState('');
   const [paste, setPaste] = useState('');
@@ -102,7 +102,7 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
       const token = await user.getIdToken();
       applySheet(await fetchPublicGoogleSheet(url.trim(), token));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('competitors.importFetchFailed'));
+      setError(formatAppError(err, locale, t('competitors.importFetchFailed')));
     } finally {
       setBusy(false);
     }
@@ -114,7 +114,7 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
     try {
       applySheet(await parsePastedTableText(paste));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('competitors.importFetchFailed'));
+      setError(formatAppError(err, locale, t('competitors.importFetchFailed')));
     } finally {
       setBusy(false);
     }
@@ -160,7 +160,7 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
       }
       setSheetResults(results);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('competitors.importFetchFailed'));
+      setError(formatAppError(err, locale, t('competitors.importFetchFailed')));
     } finally {
       setBusy(false);
     }
@@ -243,7 +243,7 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
                   try {
                     applySheet(await parseSpreadsheetFile(file));
                   } catch (err) {
-                    setError(err instanceof Error ? err.message : t('competitors.importFetchFailed'));
+                    setError(formatAppError(err, locale, t('competitors.importFetchFailed')));
                   } finally {
                     setBusy(false);
                   }

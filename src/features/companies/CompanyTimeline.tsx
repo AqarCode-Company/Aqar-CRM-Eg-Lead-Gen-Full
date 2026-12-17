@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { formatAppError } from '../../lib/errors';
 import { ArrowDownLeft, ArrowUpRight, Plus } from 'lucide-react';
 import { Button, Card, Select, Textarea } from '../../components/ui/Primitives';
 import { useI18n } from '../../i18n/I18nContext';
@@ -35,7 +36,7 @@ export function CompanyTimeline({ companyId }: { companyId: string }) {
     try {
       setEvents(await fetchCompanyTimeline(companyId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('comms.loadFailed'));
+      setError(formatAppError(err, locale, t('comms.loadFailed')));
     } finally {
       setLoading(false);
     }
@@ -55,7 +56,7 @@ export function CompanyTimeline({ companyId }: { companyId: string }) {
       setOpen(false);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('comms.saveFailed'));
+      setError(formatAppError(err, locale, t('comms.saveFailed')));
     } finally {
       setSaving(false);
     }

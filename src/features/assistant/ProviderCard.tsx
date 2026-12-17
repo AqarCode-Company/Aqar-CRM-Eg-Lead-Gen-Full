@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { formatAppError } from '../../lib/errors';
 import { Plug, Trash2 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import { Badge } from '../../components/ui/Controls';
@@ -37,7 +38,7 @@ export function ProviderCard({
   providers: AssistantProviderSummary[];
   onChanged: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [kind, setKind] = useState<Kind>('openai_compatible');
   const [label, setLabel] = useState('');
   const [baseUrl, setBaseUrl] = useState('');
@@ -56,7 +57,7 @@ export function ProviderCard({
     try {
       setTest(await testAssistantProvider(input));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('assistant.saveFailed'));
+      setError(formatAppError(err, locale, t('assistant.saveFailed')));
     } finally {
       setBusy(false);
     }
@@ -73,7 +74,7 @@ export function ProviderCard({
       setTest(null);
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('assistant.saveFailed'));
+      setError(formatAppError(err, locale, t('assistant.saveFailed')));
     } finally {
       setBusy(false);
     }

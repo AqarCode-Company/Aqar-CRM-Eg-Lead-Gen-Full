@@ -310,3 +310,25 @@ describe('choice controls come from the set', () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe('a failure reaches the screen in the owner language', () => {
+  it('never prints a raw exception message from a screen', () => {
+    // err.message can be a JSON payload from the service, a database column name or an English provider
+    // string. Every screen goes through formatAppError, which says it in the owner's language.
+    // formatAppError is the one place that reads a message; socialErrors reads one only to check it is
+    // already Arabic before showing it, which is the same rule from the other side.
+    const allowed = new Set(['features/social/socialErrors.ts']);
+    const offenders: string[] = [];
+    // Screens only: a service or a worker may carry a message upward, and the screen that shows it goes
+    // through formatAppError. What must not happen is a screen putting an exception on the glass.
+    for (const file of walk(join(SRC, 'features')).concat([join(SRC, 'App.tsx')])) {
+      const rel = relative(SRC, file);
+      if (allowed.has(rel)) continue;
+      const source = readFileSync(file, 'utf8');
+      for (const match of source.matchAll(/instanceof Error \? [A-Za-z]+\.message/g)) {
+        offenders.push(`${rel}:${source.slice(0, match.index).split('\n').length}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+});

@@ -95,7 +95,7 @@ function payloadCause(message: string): 'timeout' | 'permission' | 'other' {
   return 'other';
 }
 
-export function formatAppError(err: unknown, locale: 'ar' | 'en'): string {
+export function formatAppError(err: unknown, locale: 'ar' | 'en', fallback?: string): string {
   if (err instanceof AppError) {
     return err.getLocalized(locale);
   }
@@ -136,5 +136,6 @@ export function formatAppError(err: unknown, locale: 'ar' | 'en'): string {
     }
     return err.message;
   }
+  if (fallback) return fallback;
   return locale === 'ar' ? 'حدث خطأ غير متوقع' : 'An unexpected error occurred';
 }

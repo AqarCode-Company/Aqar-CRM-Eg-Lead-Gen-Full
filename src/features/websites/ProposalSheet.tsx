@@ -77,6 +77,12 @@ const STAGE_LABEL: Record<string, string> = {
   delivery: 'stageDelivery',
 };
 
+/**
+ * Kit bullets are written in the owner's shorthand, "٥ لـ٦ صفحات". At document size the lam-tatweel
+ * before the digit reads as "لا", so a thin space goes in after the tatweel. The words are unchanged.
+ */
+const readableArabic = (text: string): string => text.replace(/\u0640(?=[\u0660-\u0669\u06F0-\u06F9\d])/g, '\u0640\u2009');
+
 const money = (amount: number): string => new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 }).format(amount);
 
 const formatDate = (iso: string, lang: Lang): string =>
@@ -112,7 +118,7 @@ export function ProposalSheet({
   return (
     <article
       dir={lang === 'ar' ? 'rtl' : 'ltr'}
-      className="mx-auto w-full max-w-[52rem] rounded-xl border border-neutral-300 bg-white p-[var(--space-6)] text-neutral-900 shadow-sm"
+      className="proposal-paper mx-auto w-full max-w-[52rem] rounded-xl border border-neutral-300 bg-white p-[var(--space-6)] text-neutral-900 shadow-sm"
       aria-label={copy.documentTitle}
     >
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-neutral-200 pb-[var(--space-4)]">
@@ -141,7 +147,7 @@ export function ProposalSheet({
         {scope.length ? (
           <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-neutral-700">
             {scope.map((item) => (
-              <li key={item}>{item}</li>
+              <li key={item}>{readableArabic(item)}</li>
             ))}
           </ul>
         ) : (
@@ -165,24 +171,24 @@ export function ProposalSheet({
 
       <section className="mt-[var(--space-5)]">
         <h3 className="text-sm font-semibold text-neutral-900">{copy.price}</h3>
-        <dl className="mt-2 text-sm">
+        <dl className="crm-fact-list mt-2 text-sm">
           {quote.lines.map((line) => (
-            <div key={line.id} className="flex items-baseline justify-between gap-4 border-b border-neutral-100 py-1.5">
+            <div key={line.id} className="crm-fact-row border-b border-neutral-100 py-1.5">
               <dt className="text-neutral-700">{line.label}</dt>
               <dd className="font-mono tabular-nums text-neutral-900">{`${money(line.amount)} ${currency}`}</dd>
             </div>
           ))}
-          <div className="flex items-baseline justify-between gap-4 pt-2">
+          <div className="crm-fact-row pt-2">
             <dt className="text-neutral-500">{copy.subtotal}</dt>
             <dd className="font-mono tabular-nums text-neutral-700">{`${money(quote.subtotal)} ${currency}`}</dd>
           </div>
           {quote.discount ? (
-            <div className="flex items-baseline justify-between gap-4 py-1">
+            <div className="crm-fact-row py-1">
               <dt className="text-neutral-700">{`${copy.discount} — ${quote.discount.reason} — ${quote.discount.actor}`}</dt>
               <dd className="font-mono tabular-nums text-neutral-900">{`− ${money(quote.discount.amount)} ${currency}`}</dd>
             </div>
           ) : null}
-          <div className="flex items-baseline justify-between gap-4 border-t border-neutral-300 pt-2">
+          <div className="crm-fact-row border-t border-neutral-300 pt-2">
             <dt className="text-base font-semibold">{copy.total}</dt>
             <dd className="font-mono text-base font-semibold tabular-nums">{`${money(quote.total)} ${currency}`}</dd>
           </div>

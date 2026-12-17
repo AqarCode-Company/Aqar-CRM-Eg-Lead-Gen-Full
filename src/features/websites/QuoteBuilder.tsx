@@ -5,6 +5,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { formatNumber } from '../../lib/formatting';
 import { PricingError, buildQuote, type PricingErrorCode } from './pricing';
 import { ProposalSheet } from './ProposalSheet';
+import { PRESETS, type QuotePreset } from './presets';
 import { KIT } from './websitesData';
 
 /**
@@ -71,14 +72,31 @@ export function QuoteBuilder() {
 
   const money = (amount: number) => `${formatNumber(amount)} ${quote.value?.currency ?? 'EGP'}`;
 
+  // A preset fills the form and nothing else: the price still comes from buildQuote.
+  const applyPreset = (preset: QuotePreset) => {
+    setTierId(preset.tierId);
+    setAddonIds(preset.addonIds);
+    setExtraPages(String(preset.extraPages));
+  };
+
   return (
     <div className="section-stack">
-      <Card className="card-anatomy">
+      <Card className="card-anatomy print:hidden">
         <CardHeader>
           <CardTitle>{t('websites.quote.title')}</CardTitle>
         </CardHeader>
         <CardContent className="card-rows">
-          <div className="grid gap-[var(--space-3)] md:grid-cols-2">
+          <div className="space-y-[var(--space-2)]">
+            <div className="text-xs font-medium text-[var(--muted-foreground)]">{t('websites.quote.presets')}</div>
+            <div className="flex flex-wrap gap-[var(--space-2)]" role="group" aria-label={t('websites.quote.presets')}>
+              {PRESETS.map((preset) => (
+                <Button key={preset.id} size="sm" variant="outline" onClick={() => applyPreset(preset)}>
+                  {preset.name_ar ?? preset.name_en}
+                </Button>
+              ))}
+            </div>
+          </div>
+          <div className="crm-form-rows">
             <FormField label={t('websites.quote.tier')}>
               <Select value={tierId} onValueChange={(next) => { setTierId(next); setAddonIds([]); }}>
                 {tiers.map((tier) => (
@@ -91,7 +109,7 @@ export function QuoteBuilder() {
             <FormField label={t('websites.quote.extraPages')}>
               {/* A page count is one or two digits: the control takes the width its content needs and
                   stays on the same grid line as every other field. */}
-              <div className="w-24">
+              <div className="crm-control-compact">
                 <Input
                   type="number"
                   min={0}
@@ -122,7 +140,7 @@ export function QuoteBuilder() {
             </div>
           </div>
 
-          <div className="grid gap-[var(--space-3)] md:grid-cols-2">
+          <div className="crm-form-rows">
             <FormField label={t('websites.quote.discountKind')}>
               <Select value={discountKind} onValueChange={(next) => setDiscountKind(next as 'none' | 'percent' | 'amount')}>
                 <option value="none">{t('websites.quote.noDiscount')}</option>
@@ -152,7 +170,7 @@ export function QuoteBuilder() {
         </CardContent>
       </Card>
 
-      <Card className="card-anatomy">
+      <Card className="card-anatomy print:hidden">
         <CardHeader>
           <CardTitle>{t('websites.quote.summaryTitle')}</CardTitle>
         </CardHeader>
@@ -196,7 +214,7 @@ export function QuoteBuilder() {
 
       {quote.value ? (
         <>
-          <Card className="card-anatomy">
+          <Card className="card-anatomy print:hidden">
             <CardHeader>
               <CardTitle>{t('websites.proposal.title')}</CardTitle>
             </CardHeader>
@@ -210,6 +228,10 @@ export function QuoteBuilder() {
                 </Button>
                 <Button variant={proposalLang === 'en' ? 'primary' : 'outline'} size="sm" onClick={() => setProposalLang('en')}>
                   {t('websites.proposal.english')}
+                </Button>
+                {/* window.print with print styles: the sheet that lands on the page is the sheet on screen. */}
+                <Button size="sm" variant="secondary" onClick={() => window.print()}>
+                  {t('websites.proposal.print')}
                 </Button>
               </div>
             </CardContent>

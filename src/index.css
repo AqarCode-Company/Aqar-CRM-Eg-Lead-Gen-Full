@@ -462,3 +462,44 @@ button:focus-visible:not([class*='focus-visible:']) {
   block-size: var(--crm-launcher-size);
   bottom: var(--crm-launcher-bottom);
 }
+
+/* Printing a proposal: the page the printer gets is the sheet on screen, not the app around it.
+   The shell chrome, the launcher and the form cards drop out; the paper column stays, and the
+   reference and dates are inside it, so the printed sheet identifies itself. */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  /* The app paints a dark canvas; a printed sheet is paper. */
+  html,
+  body,
+  body * {
+    background-color: #fff !important;
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+
+  /* Only the sheet prints. The app around it keeps its layout but paints nothing, and the sheet is
+     lifted to the top of the page so the printed page starts with the proposal. */
+  body * {
+    visibility: hidden !important;
+  }
+
+  .proposal-paper,
+  .proposal-paper * {
+    visibility: visible !important;
+  }
+
+  .proposal-paper {
+    position: absolute !important;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    border: 0 !important;
+    box-shadow: none !important;
+    max-inline-size: none !important;
+    padding: 0 !important;
+    break-inside: auto;
+  }
+}

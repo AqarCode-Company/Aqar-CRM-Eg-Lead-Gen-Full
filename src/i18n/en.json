@@ -1419,7 +1419,8 @@
         "discount_not_positive": "A discount must be greater than zero.",
         "discount_percent_over_100": "A percentage discount cannot exceed 100%.",
         "discount_fixed_over_subtotal": "A fixed discount cannot exceed the subtotal."
-      }
+      },
+      "presets": "Start from"
     },
     "proposal": {
       "title": "Client proposal",
@@ -1427,7 +1428,8 @@
       "clientPlaceholder": "The name as it appears on the contract",
       "language": "Proposal language",
       "arabic": "عربي",
-      "english": "English"
+      "english": "English",
+      "print": "Print / PDF"
     }
   },
   "authError": {

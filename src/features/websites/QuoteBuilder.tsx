@@ -3,7 +3,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, Sel
 import { Checkbox } from '../../components/ui/Choice';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatNumber } from '../../lib/formatting';
-import { PricingError, buildQuote, type PricingErrorCode } from './pricing';
+import { PricingError, buildQuote, promos, tierFloor, type PricingErrorCode } from './pricing';
 import { ProposalSheet } from './ProposalSheet';
 import { PRESETS, type QuotePreset } from './presets';
 import { KIT } from './websitesData';
@@ -22,6 +22,7 @@ const ERROR_KEY: Record<PricingErrorCode, string> = {
   discount_not_positive: 'websites.quote.error.discount_not_positive',
   discount_percent_over_100: 'websites.quote.error.discount_percent_over_100',
   discount_fixed_over_subtotal: 'websites.quote.error.discount_fixed_over_subtotal',
+  discount_below_floor: 'websites.quote.error.discount_below_floor',
 };
 
 export function QuoteBuilder() {
@@ -36,6 +37,8 @@ export function QuoteBuilder() {
   const [discountActor, setDiscountActor] = useState('');
   const [clientName, setClientName] = useState('');
   const [proposalLang, setProposalLang] = useState<'ar' | 'en'>('ar');
+  const catalogue = useMemo(() => promos(), []);
+  const floor = tierFloor(tierId);
 
   // Only the add-ons the price list says apply to this tier are offered; a price list that says an add-on
   // does not apply to a tier is a decision, not a suggestion.
@@ -141,6 +144,26 @@ export function QuoteBuilder() {
           </div>
 
           <div className="crm-form-rows">
+            <FormField label={t('websites.quote.catalogue')}>
+              <Select
+                value=""
+                onValueChange={(next) => {
+                  const promo = catalogue.find((entry) => entry.id === next);
+                  if (!promo) return;
+                  setDiscountKind('percent');
+                  setDiscountValue(String(promo.percent));
+                  setDiscountReason(promo.name_ar);
+                  setDiscountActor(t('websites.quote.catalogueActor'));
+                }}
+              >
+                <option value="">{t('websites.quote.pickPromo')}</option>
+                {catalogue.map((promo) => (
+                  <option key={promo.id} value={promo.id}>
+                    {`${promo.name_ar} · ${promo.percent}%`}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
             <FormField label={t('websites.quote.discountKind')}>
               <Select value={discountKind} onValueChange={(next) => setDiscountKind(next as 'none' | 'percent' | 'amount')}>
                 <option value="none">{t('websites.quote.noDiscount')}</option>
@@ -204,6 +227,11 @@ export function QuoteBuilder() {
               <div className="text-xs text-[var(--muted-foreground)]">
                 {t('websites.quote.validity')} {quote.value.validityDays} {t('websites.days')}
               </div>
+              {floor !== null && (
+                <div className="text-xs text-[var(--muted-foreground)]">
+                  {t('websites.quote.floor')} {money(floor)}
+                </div>
+              )}
               {quote.value.notes.map((note) => (
                 <div key={note} className="text-xs text-[var(--muted-foreground)]">{note}</div>
               ))}

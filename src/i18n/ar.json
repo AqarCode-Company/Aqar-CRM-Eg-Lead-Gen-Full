@@ -1366,7 +1366,12 @@
       "discipline": "التخصص",
       "builder": "الأداة",
       "copy": "انسخ البرومبت",
-      "copied": "اتنسخ."
+      "copied": "اتنسخ.",
+      "examplesTitle": "الأمثلة الستة",
+      "examplesHint": "كل مثال اتولّد من نفس المولّد، والأمر اللي جنبه بيعيد توليده بالظبط.",
+      "chars": "حرف",
+      "gate": "فيه بوابة",
+      "copyCommand": "انسخ الأمر"
     },
     "tierIncludes": "اللي داخل في السعر",
     "tierExcludes": "اللي مش داخل",
@@ -1420,9 +1425,14 @@
         "discount_needs_attribution": "الخصم محتاج سبب واسم اللي عمله.",
         "discount_not_positive": "قيمة الخصم لازم تكون أكبر من صفر.",
         "discount_percent_over_100": "نسبة الخصم مش ممكن تزيد عن 100%.",
-        "discount_fixed_over_subtotal": "مبلغ الخصم أكبر من الإجمالي قبل الخصم."
+        "discount_fixed_over_subtotal": "مبلغ الخصم أكبر من الإجمالي قبل الخصم.",
+        "discount_below_floor": "الخصم ده بينزل تحت أرضية الباقة."
       },
-      "presets": "ابدأ من"
+      "presets": "ابدأ من",
+      "catalogue": "خصم من الكتالوج",
+      "pickPromo": "اختار خصم",
+      "catalogueActor": "الكتالوج",
+      "floor": "أرضية الباقة"
     },
     "proposal": {
       "title": "العرض للعميل",

@@ -12,6 +12,7 @@ import {
   StatusText,
 } from '../../components/ui/Primitives';
 import { useI18n } from '../../i18n/I18nContext';
+import { PromptExamples } from './PromptExamples';
 import { QuoteBuilder } from './QuoteBuilder';
 import {
   KIT,
@@ -273,6 +274,8 @@ export function WebsitesView() {
           </CardContent>
         </Card>
       )}
+
+      {section === 'prompt' && <PromptExamples />}
 
       {section === 'quote' && <QuoteBuilder />}
 

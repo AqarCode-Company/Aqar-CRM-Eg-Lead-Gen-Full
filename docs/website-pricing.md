@@ -16,3 +16,9 @@ The delivery kit is a reference snapshot rather than the live price list. SAR an
 4. Deploy the matching website branch. Run its `test:pricing-live` read-only gate against that endpoint and the website. Change a price only on a staging catalogue when demonstrating the save and audit flow; leave production prices as seeded unless the owner actually changes them.
 
 For rollback, ordinary code rollback does not require dropping the tables; leave them in place to preserve history. A CRM rollback that removes the pricing endpoint requires switching the website back before taking the endpoint away. The migration's `.down.sql` is destructive and is not needed for a code rollback.
+
+### Add-ons
+
+Apply `0022_website_addons.sql` along with the plan migration before deploying the new code. It seeds the thirteen add-ons directly from the kit. Open **Add-ons** on the same pricing screen. Each row has a fixed billing unit. Empty price means quoted separately, never zero. `price_low` from the kit is enforced as the minimum, including at the database; the editor displays the kit range as a reference. The public feed includes names, scope, amount and localized units, but not editor history or price floors. If the kit adds another add-on in the future, import it with a new migration rather than overwriting existing edits.
+
+The quote builder reads published prices before building a quote. It separates project and monthly/annual totals, and lists hourly rates without adding a charge for an unspecified number of hours. A project discount applies only to the project subtotal.

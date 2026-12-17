@@ -5,7 +5,7 @@ import { WebsitesView } from './WebsitesView';
 export function WebsitesLanding() {
   const { locale } = useI18n();
   return <div className="section-stack min-w-0">
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-[var(--space-3)]">
       <WebsitePricingLink />
       <p className="text-xs text-[var(--muted-foreground)]">
         {locale === 'ar'

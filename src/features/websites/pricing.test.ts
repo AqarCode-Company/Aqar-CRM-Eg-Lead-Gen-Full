@@ -96,3 +96,25 @@ describe('buildQuote', () => {
     expect(codeOf({ tierId: 'tier:nope', addonIds: [] })).toBe('unknown_tier');
   });
 });
+
+describe('billing units', () => {
+  it('quotes monthly and annual fees separately and does not discount them', () => {
+    const quote = buildQuote({ tierId:'tier:t1-start', addonIds:['addon:social-monthly','addon:hosting-domain'],
+      discount:{kind:'amount',value:900,reason:'Signed scope',actor:'Owner'} });
+    expect(quote.subtotal).toBe(12900);
+    expect(quote.total).toBe(12000);
+    expect(quote.monthlyTotal).toBe(15000);
+    expect(quote.yearlyTotal).toBe(3900);
+    expect(quote.lines[1]).toMatchObject({ amount:15000,unit:'per_month' });
+  });
+  it('uses edited names and leaves hourly rates out of totals', () => {
+    const plans = [{ id:'start' as const, nameEn:'Published plan', nameAr:'باقة', priceEgp:13300, includesEn:[], includesAr:[], deliveryDays:3 }];
+    const addon = { id:'addon:hourly', nameEn:'Published hourly name', nameAr:'سعر ساعة', includesAr:[], includesEn:[], unit:'per_hour', priceEgp:500, unitSuffixEn:'per hour', unitSuffixAr:'بالساعة' };
+    const input = { tierId:'tier:t1-start', addonIds:[addon.id], published:{ plans, addons:[addon] } };
+    const quote = buildQuote(input);
+    expect(quote.total).toBe(13300);
+    expect(quote.monthlyTotal).toBe(0);
+    expect(quote.lines[1]).toMatchObject({ amount:500, unit:'per_hour', nameEn:'Published hourly name' });
+    expect(() => buildQuote({...input, published:{plans, addons:[{...addon, priceEgp:null}]}})).toThrow(/separate quote/);
+  });
+});

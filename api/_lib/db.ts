@@ -18,6 +18,7 @@
 import { Pool, type PoolClient } from 'pg';
 import { identityToolkitLookupUrl } from './authEmulator.js';
 import { publicWebsitePricing, websitePricingAdmin } from './websitePricing.js';
+import { listWebsiteAddons, websiteAddonsAdmin } from './websiteAddons.js';
 import {
   decideProposal,
   deleteAssistantProvider,
@@ -1854,7 +1855,8 @@ export function safeDbApiError(action: string, error: unknown): DbApiResult {
 /** Only called by the public GET route; never includes editor identity or audit data. */
 export async function handlePublicWebsitePricing(): Promise<DbApiResult> {
   try {
-    return await publicWebsitePricing(getPool());
+    const [plans, addons] = await Promise.all([publicWebsitePricing(getPool()), listWebsiteAddons(getPool())]);
+    return plans.status === 200 ? { status: 200, body: { ...(plans.body as object), addons } } : plans;
   } catch (error) {
     console.error('Website pricing could not be loaded:', error);
     return { status: 503, body: { code: 'unavailable', error: 'Website pricing is temporarily unavailable.' } };
@@ -1887,6 +1889,14 @@ export async function handleDbAction(
   const payload = (body ?? {}) as Record<string, unknown>;
   try {
     switch (action) {
+      case 'website-pricing-public':
+        return { status: 405, body: { error: 'Use GET.' } };
+      case 'website-addons-admin':
+        return await websiteAddonsAdmin(getPool, auth, tokenId, 'read', payload);
+      case 'website-addons-save':
+        return await websiteAddonsAdmin(getPool, auth, tokenId, 'save', payload);
+      case 'website-addons-history':
+        return await websiteAddonsAdmin(getPool, auth, tokenId, 'history', payload);
       case 'website-pricing-access':
         return await websitePricingAdmin(getPool, auth, tokenId, 'access', payload);
       case 'website-pricing-admin':

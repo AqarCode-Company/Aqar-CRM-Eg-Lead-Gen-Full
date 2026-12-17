@@ -6,6 +6,7 @@ import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatDateTime } from '../../lib/formatting';
 import { callApi } from '../../services/pgClient';
+import { WebsiteAddonsEditor } from './WebsiteAddonsEditor';
 import type { EditableWebsitePlan, WebsitePlanFields, WebsitePlanId, WebsitePricingChange } from '../../types/websitePricing';
 
 const words = {
@@ -56,7 +57,7 @@ export function WebsitePricingLink() {
   }, [uid]);
   if (!uid || uid !== permittedUid) return null;
   return (
-    <a className="inline-flex max-w-full items-center gap-2 self-start rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]" href="/websites/pricing">
+    <a className="inline-flex max-w-full items-center gap-[var(--space-2)] self-start rounded-lg border border-[var(--border)] bg-[var(--card)] px-[var(--space-3)] py-[var(--space-2)] text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]" href="/websites/pricing">
       {words[locale].tour} <ArrowUpRight size={16} aria-hidden="true" />
     </a>
   );
@@ -112,26 +113,26 @@ function PricingHistory({ id, version, timezone }: { id: WebsitePlanId; version:
 
   return (
     <Card>
-      <CardHeader className="p-4 pb-2 sm:p-5 sm:pb-2"><CardTitle><span className="inline-flex items-center gap-2"><History size={16} aria-hidden="true" />{copy.history}</span></CardTitle></CardHeader>
-      <CardContent className="space-y-3 p-4 pt-2 sm:p-5 sm:pt-2">
-        {failed && <div role="alert" className="flex flex-wrap items-center gap-2 text-sm"><span>{copy.unavailable}</span><Button size="sm" variant="outline" onClick={() => setRetry((n) => n + 1)}>{copy.retry}</Button></div>}
+      <CardHeader className="p-[var(--space-4)] pb-[var(--space-2)] sm:p-[var(--space-6)] sm:pb-[var(--space-2)]"><CardTitle><span className="inline-flex items-center gap-[var(--space-2)]"><History size={16} aria-hidden="true" />{copy.history}</span></CardTitle></CardHeader>
+      <CardContent className="space-y-[var(--space-3)] p-[var(--space-4)] pt-[var(--space-2)] sm:p-[var(--space-6)] sm:pt-[var(--space-2)]">
+        {failed && <div role="alert" className="flex flex-wrap items-center gap-[var(--space-2)] text-sm"><span>{copy.unavailable}</span><Button size="sm" variant="outline" onClick={() => setRetry((n) => n + 1)}>{copy.retry}</Button></div>}
         {!failed && !history && <div aria-label={copy.loading} role="status"><LoadingState rows={2} /></div>}
         {!failed && history?.changes.length === 0 && <p className="text-sm text-[var(--muted-foreground)]">{copy.none}</p>}
-        {history?.changes.length ? <ol className="space-y-2">
+        {history?.changes.length ? <ol className="space-y-[var(--space-2)]">
           {history.changes.map((change) => {
             const before = toDraft(change.before);
             const after = toDraft(change.after);
             const fields = editableFields.filter((field) => before[field] !== after[field]);
             return <li key={change.version}>
-              <details className="rounded-lg border border-[var(--border)] p-3">
+              <details className="rounded-lg border border-[var(--border)] p-[var(--space-3)]">
                 <summary className="cursor-pointer break-words text-sm font-medium">
                   <time dateTime={change.changedAt}>{formatDateTime(new Date(change.changedAt), locale, timezone)}</time>{' · '}
                   <bdi>{change.actorEmail || change.actorUid}</bdi>{' · '}{fields.map((field) => copy[field]).join(locale === 'ar' ? '، ' : ', ')}
                 </summary>
-                <dl className="mt-3 space-y-3 text-sm">
-                  {fields.map((field) => <div key={field} className="grid gap-1 rounded-md bg-[var(--surface-muted)] p-2">
+                <dl className="mt-[var(--space-3)] space-y-[var(--space-3)] text-sm">
+                  {fields.map((field) => <div key={field} className="grid gap-[var(--space-1)] rounded-md bg-[var(--surface-muted)] p-[var(--space-2)]">
                     <dt className="font-semibold">{copy[field]}</dt>
-                    <dd className="grid min-w-0 gap-2 sm:grid-cols-2">
+                    <dd className="crm-grid-2 min-w-0">
                       <div className="min-w-0"><div className="text-xs text-[var(--muted-foreground)]">{copy.before}</div><div dir="auto" className="whitespace-pre-line break-words">{before[field]}</div></div>
                       <div className="min-w-0"><div className="text-xs text-[var(--muted-foreground)]">{copy.after}</div><div dir="auto" className="whitespace-pre-line break-words">{after[field]}</div></div>
                     </dd>
@@ -182,12 +183,12 @@ function PlanForm({ plan, update, reload, timezone }: { plan: EditableWebsitePla
   const success = status === 'saved' || status === 'unchanged';
 
   return (
-    <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <div className="crm-grid-2 min-w-0 items-start">
       <Card>
-        <CardHeader className="p-4 pb-2 sm:p-5 sm:pb-2"><CardTitle><bdi>{locale === 'ar' ? plan.nameAr : plan.nameEn}</bdi></CardTitle></CardHeader>
-        <CardContent className="p-4 pt-2 sm:p-5 sm:pt-2">
-          <Form className="space-y-4" onSubmit={(event) => void save(event)}>
-            <fieldset disabled={busy} className="grid min-w-0 gap-4 sm:grid-cols-2">
+        <CardHeader className="p-[var(--space-4)] pb-[var(--space-2)] sm:p-[var(--space-6)] sm:pb-[var(--space-2)]"><CardTitle><bdi>{locale === 'ar' ? plan.nameAr : plan.nameEn}</bdi></CardTitle></CardHeader>
+        <CardContent className="p-[var(--space-4)] pt-[var(--space-2)] sm:p-[var(--space-6)] sm:pt-[var(--space-2)]">
+          <Form className="space-y-[var(--space-4)]" onSubmit={(event) => void save(event)}>
+            <fieldset disabled={busy} className="crm-grid-2 min-w-0">
               {textFields.map((field) => <FormField key={field} label={copy[field]} required>
                 <Input required maxLength={120} dir={field === 'nameAr' ? 'rtl' : 'ltr'} value={draft[field]} onChange={(event) => setField(field, event.target.value)} />
               </FormField>)}
@@ -199,7 +200,7 @@ function PlanForm({ plan, update, reload, timezone }: { plan: EditableWebsitePla
               </FormField>)}
             </fieldset>
             <p id="website-pricing-list-hint" className="text-xs text-[var(--muted-foreground)]">{copy.hint}</p>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-[var(--space-3)]">
               <Button type="submit" loading={busy} disabled={!dirty || status === 'conflict' || status === 'denied'}>{copy.save}</Button>
               {status && <p role={success ? 'status' : 'alert'} className={success ? 'text-sm' : 'text-sm text-[var(--error)]'}>{copy[status]}</p>}
               {status === 'conflict' && <Button type="button" variant="outline" onClick={reload}>{copy.reload}</Button>}
@@ -216,6 +217,7 @@ export function WebsitePricing({ timezone }: { timezone: string }) {
   const { locale } = useI18n();
   const { user } = useAuth();
   const copy = words[locale];
+  const [tab, setTab] = useState<'plans' | 'addons'>('plans');
   const [plans, setPlans] = useState<EditableWebsitePlan[] | null>(null);
   const [status, setStatus] = useState<'denied' | 'unavailable' | null>(null);
   const [selected, setSelected] = useState<WebsitePlanId>('design');
@@ -232,15 +234,19 @@ export function WebsitePricing({ timezone }: { timezone: string }) {
 
   return <div className="section-stack min-w-0">
     <a href="/websites" className="self-start text-sm font-medium text-[var(--accent)] underline underline-offset-4">{copy.back}</a>
-    <header className="space-y-1">
+    <header className="space-y-[var(--space-1)]">
       <h1 className="text-xl font-semibold text-[var(--foreground)]">{copy.title}</h1>
-      <p className="max-w-2xl text-sm text-[var(--muted-foreground)]">{copy.intro}</p>
+      {tab === 'plans' && <p className="max-w-2xl text-sm text-[var(--muted-foreground)]">{copy.intro}</p>}
     </header>
-    {status ? <div className="flex flex-wrap items-center gap-3" role="alert">{copy[status]}{status !== 'denied' && <Button type="button" variant="outline" onClick={refresh}>{copy.retry}</Button>}</div> : plans && plan ? <>
-      <div className="grid min-w-0 grid-cols-2 gap-2 lg:grid-cols-4" role="group" aria-label={copy.select}>
+    <div className="flex flex-wrap gap-[var(--space-2)]" aria-label={copy.title} role="group">
+      <Button type="button" size="sm" variant={tab === 'plans' ? 'primary' : 'outline'} aria-pressed={tab === 'plans'} onClick={() => setTab('plans')}>{locale === 'ar' ? 'الباقات' : 'Plans'}</Button>
+      <Button type="button" size="sm" variant={tab === 'addons' ? 'primary' : 'outline'} aria-pressed={tab === 'addons'} onClick={() => setTab('addons')}>{locale === 'ar' ? 'الإضافات' : 'Add-ons'}</Button>
+    </div>
+    {tab === 'addons' ? <WebsiteAddonsEditor timezone={timezone} /> : status ? <div className="flex flex-wrap items-center gap-[var(--space-3)]" role="alert">{copy[status]}{status !== 'denied' && <Button type="button" variant="outline" onClick={refresh}>{copy.retry}</Button>}</div> : plans && plan ? <>
+      <div className="crm-grid-4 min-w-0" role="group" aria-label={copy.select}>
         {plans.map((item) => <Button key={item.id} variant={selected === item.id ? 'secondary' : 'outline'}
           type="button" aria-pressed={selected === item.id} onClick={() => setSelected(item.id)}
-          className="h-auto min-h-10 min-w-0 whitespace-normal px-2 py-2 text-center text-xs break-words sm:text-sm">
+          className="h-auto min-h-10 min-w-0 whitespace-normal px-[var(--space-2)] py-[var(--space-2)] text-center text-xs break-words sm:text-sm">
           <span className="min-w-0">{locale === 'ar' ? item.nameAr : item.nameEn}</span>
         </Button>)}
       </div>

@@ -20,3 +20,22 @@ export type WebsitePricingChange = {
   before: WebsitePlanFields;
   after: WebsitePlanFields;
 };
+
+export type WebsiteAddonFields = {
+  nameEn: string;
+  nameAr: string;
+  priceEgp: number | null;
+  includesEn: string[];
+  includesAr: string[];
+};
+export type WebsiteAddon = WebsiteAddonFields & {
+  id: string;
+  unit: string;
+  unitSuffixEn: string;
+  unitSuffixAr: string;
+};
+export type EditableWebsiteAddon = WebsiteAddon & { version: number; floorEgp: number | null; highEgp: number | null };
+export type WebsiteAddonChange = Omit<WebsitePricingChange, 'before' | 'after'> & {
+  before: WebsiteAddonFields;
+  after: WebsiteAddonFields;
+};

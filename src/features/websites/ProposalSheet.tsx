@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { Quote } from './pricing';
 import { buildProposal, lineLabel, type ProposalDoc } from './proposal';
-import { KIT } from './websitesData';
+import { KIT, addonUnitSuffix } from './websitesData';
 
 /**
  * The proposal the client actually reads, in Arabic or English.
@@ -24,7 +24,7 @@ const COPY: Record<Lang, Record<string, string>> = {
     price: 'السعر',
     subtotal: 'الإجمالي قبل الخصم',
     discount: 'خصم',
-    total: 'الإجمالي',
+    total: 'إجمالي المشروع (مرة واحدة)', monthly: 'الإجمالي الشهري', yearly: 'الإجمالي السنوي', hourly: 'أسعار الساعة خارج الإجماليات.',
     payment: 'الدفع',
     vat: 'الأسعار غير شاملة ضريبة القيمة المضافة (14%). مفيش رقم تسجيل ضريبي معلن، فمفيش ضريبة مضافة على العرض.',
     notes: 'ملاحظات',
@@ -51,7 +51,7 @@ const COPY: Record<Lang, Record<string, string>> = {
     price: 'Price',
     subtotal: 'Subtotal',
     discount: 'Discount',
-    total: 'Total',
+    total: 'One-time project total', monthly: 'Monthly total', yearly: 'Yearly total', hourly: 'Hourly rates are excluded from totals.',
     payment: 'Payment',
     vat: 'Prices exclude VAT (14%). No tax registration number is published, so no VAT is added to this proposal.',
     notes: 'Notes',
@@ -121,7 +121,7 @@ export function ProposalSheet({
       className="proposal-paper mx-auto w-full max-w-[var(--proposal-width)] rounded-xl border border-neutral-300 bg-white p-[var(--space-6)] text-neutral-900 shadow-sm"
       aria-label={copy.documentTitle}
     >
-      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-neutral-200 pb-[var(--space-4)]">
+      <header className="flex flex-wrap items-start justify-between gap-[var(--space-4)] border-b border-neutral-200 pb-[var(--space-4)]">
         <div>
           <div className="text-lg font-semibold tracking-tight">AqarCode</div>
           <div className="text-sm text-neutral-500">{copy.documentTitle}</div>
@@ -143,62 +143,75 @@ export function ProposalSheet({
 
       <section className="mt-[var(--space-5)]">
         <h3 className="text-sm font-semibold text-neutral-900">{copy.scope}</h3>
-        <div className="mt-1 text-sm text-neutral-700">{lang === 'ar' ? tier?.name_ar ?? tier?.name : tier?.name ?? tier?.name_ar}</div>
+        <div className="mt-[var(--space-1)] text-sm text-neutral-700">{lang === 'ar' ? tier?.name_ar ?? tier?.name : tier?.name ?? tier?.name_ar}</div>
         {scope.length ? (
-          <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-neutral-700">
+          <ul className="mt-[var(--space-2)] list-disc space-y-[var(--space-1)] ps-[var(--space-6)] text-sm text-neutral-700">
             {scope.map((item) => (
               <li key={item}>{readableArabic(item)}</li>
             ))}
           </ul>
         ) : (
-          <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-neutral-700">
+          <ul className="mt-[var(--space-2)] list-disc space-y-[var(--space-1)] ps-[var(--space-6)] text-sm text-neutral-700">
             {tier?.pages ? <li>{`${copy.pages}: ${tier.pages.min ?? 0}–${tier.pages.max ?? 0}`}</li> : null}
             {tier?.timeline_days ? <li>{`${copy.timeline}: ${tier.timeline_days} ${copy.days}`}</li> : null}
             {tier?.revisions ? <li>{`${copy.revisions}: ${tier.revisions} ${copy.rounds}`}</li> : null}
             {quote.lines
               .filter((line) => line.kind === 'addon')
               .map((line) => (
-                <li key={line.id}>{`${lineLabel(line, lang)} — ${money(line.amount)} ${currency}`}</li>
+                <li key={line.id}>{`${lineLabel(line, lang)} — ${money(line.amount)} ${currency} ${addonUnitSuffix(line.unit, lang)}`}</li>
               ))}
             {quote.lines
               .filter((line) => line.kind === 'pages')
               .map((line) => (
-                <li key={line.id}>{`${lineLabel(line, lang)} — ${money(line.amount)} ${currency}`}</li>
+                <li key={line.id}>{`${lineLabel(line, lang)} — ${money(line.amount)} ${currency} ${addonUnitSuffix(line.unit, lang)}`}</li>
               ))}
           </ul>
         )}
       </section>
 
+      {quote.lines.some((line) => line.kind === 'addon' && (lang === 'ar' ? line.includesAr : line.includesEn)?.length) &&
+        <section className="mt-[var(--space-5)] space-y-[var(--space-2)]">
+          <h3 className="text-sm font-semibold text-neutral-900">{lang === 'ar' ? 'نطاق الإضافات' : 'Add-on scope'}</h3>
+          {quote.lines.filter((line) => line.kind === 'addon').map((line) => {
+            const includes = lang === 'ar' ? line.includesAr : line.includesEn;
+            return includes?.length ? <div key={line.id}><h4 className="text-sm font-medium">{lineLabel(line, lang)}</h4>
+              <ul className="list-disc ps-[var(--space-6)] text-sm text-neutral-700">{includes.map((item, index) => <li key={index}>{item}</li>)}</ul></div> : null;
+          })}
+        </section>}
+
       <section className="mt-[var(--space-5)]">
         <h3 className="text-sm font-semibold text-neutral-900">{copy.price}</h3>
-        <dl className="crm-fact-list mt-2 text-sm">
+        <dl className="crm-fact-list mt-[var(--space-2)] text-sm">
           {quote.lines.map((line) => (
-            <div key={line.id} className="crm-fact-row border-b border-neutral-100 py-1.5">
+            <div key={line.id} className="crm-fact-row border-b border-neutral-100 py-[var(--space-1)].5">
               <dt className="text-neutral-700">{lineLabel(line, lang)}</dt>
-              <dd className="font-mono tabular-nums text-neutral-900">{`${money(line.amount)} ${currency}`}</dd>
+              <dd className="font-mono tabular-nums text-neutral-900">{`${money(line.amount)} ${currency} ${addonUnitSuffix(line.unit, lang)}`}</dd>
             </div>
           ))}
-          <div className="crm-fact-row pt-2">
+          <div className="crm-fact-row pt-[var(--space-2)]">
             <dt className="text-neutral-500">{copy.subtotal}</dt>
             <dd className="font-mono tabular-nums text-neutral-700">{`${money(quote.subtotal)} ${currency}`}</dd>
           </div>
           {quote.discount ? (
-            <div className="crm-fact-row py-1">
+            <div className="crm-fact-row py-[var(--space-1)]">
               <dt className="text-neutral-700">{`${copy.discount} — ${quote.discount.reason} — ${quote.discount.actor}`}</dt>
               <dd className="font-mono tabular-nums text-neutral-900">{`− ${money(quote.discount.amount)} ${currency}`}</dd>
             </div>
           ) : null}
-          <div className="crm-fact-row border-t border-neutral-300 pt-2">
+          <div className="crm-fact-row border-t border-neutral-300 pt-[var(--space-2)]">
             <dt className="text-base font-semibold">{copy.total}</dt>
             <dd className="font-mono text-base font-semibold tabular-nums">{`${money(quote.total)} ${currency}`}</dd>
           </div>
+          {!!quote.monthlyTotal && <div className="crm-fact-row pt-[var(--space-2)] font-semibold"><dt>{copy.monthly}</dt><dd>{`${money(quote.monthlyTotal)} ${currency} ${addonUnitSuffix('per_month', lang)}`}</dd></div>}
+          {!!quote.yearlyTotal && <div className="crm-fact-row pt-[var(--space-2)] font-semibold"><dt>{copy.yearly}</dt><dd>{`${money(quote.yearlyTotal)} ${currency} ${addonUnitSuffix('per_year', lang)}`}</dd></div>}
         </dl>
-        <p className="mt-2 text-xs text-neutral-500">{`${copy.validity} ${formatDate(doc.validUntil, lang)}`}</p>
+        {quote.lines.some((line) => line.unit === 'per_hour') && <p className="mt-[var(--space-2)] text-xs text-neutral-500">{copy.hourly}</p>}
+        <p className="mt-[var(--space-2)] text-xs text-neutral-500">{`${copy.validity} ${formatDate(doc.validUntil, lang)}`}</p>
       </section>
 
       <section className="mt-[var(--space-5)]">
         <h3 className="text-sm font-semibold text-neutral-900">{copy.payment}</h3>
-        <ul className="mt-1 space-y-1 text-sm text-neutral-700">
+        <ul className="mt-[var(--space-1)] space-y-[var(--space-1)] text-sm text-neutral-700">
           {doc.paymentStages.map((stage) => (
             <li key={stage.stage}>{`${stage.percent}% ${copy[STAGE_LABEL[stage.stage]]}`}</li>
           ))}
@@ -208,9 +221,9 @@ export function ProposalSheet({
       <footer className="mt-[var(--space-5)] border-t border-neutral-200 pt-[var(--space-3)] text-xs text-neutral-500">
         <p>{copy.vat}</p>
         {quote.notes.length ? (
-          <div className="mt-2">
+          <div className="mt-[var(--space-2)]">
             <div className="font-medium text-neutral-700">{copy.notes}</div>
-            <ul className="mt-1 list-disc space-y-0.5 ps-5">
+            <ul className="mt-[var(--space-1)] list-disc space-y-0.5 ps-[var(--space-6)]">
               {quote.notes.map((note) => (
                 <li key={note}>{note}</li>
               ))}

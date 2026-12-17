@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, Select, StatusText } from '../../components/ui/Primitives';
 import { Checkbox } from '../../components/ui/Choice';
 import { useI18n } from '../../i18n/I18nContext';
+import type { WebsiteAddon, WebsitePlan } from '../../types/websitePricing';
+import { lineLabel } from './proposal';
 import { formatNumber } from '../../lib/formatting';
 import { PricingError, buildQuote, type PricingErrorCode } from './pricing';
 import { ProposalSheet } from './ProposalSheet';
@@ -18,6 +20,7 @@ import { KIT, addonPriceRange, addonUnitSuffix } from './websitesData';
 const ERROR_KEY: Record<PricingErrorCode, string> = {
   unknown_tier: 'websites.quote.error.unknown_tier',
   unknown_addon: 'websites.quote.error.unknown_addon',
+  unpriced_addon: 'websites.quote.error.unpriced_addon',
   discount_needs_attribution: 'websites.quote.error.discount_needs_attribution',
   discount_not_positive: 'websites.quote.error.discount_not_positive',
   discount_percent_over_100: 'websites.quote.error.discount_percent_over_100',
@@ -27,6 +30,20 @@ const ERROR_KEY: Record<PricingErrorCode, string> = {
 export function QuoteBuilder() {
   const { t, locale } = useI18n();
   const tiers = KIT.tiers;
+  const [published, setPublished] = useState<{ plans: WebsitePlan[]; addons: WebsiteAddon[] } | null>(null);
+  const [priceError, setPriceError] = useState(false);
+  const [priceRetry, setPriceRetry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch('/api/db/website-pricing-public', { cache: 'no-store', signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Pricing unavailable');
+        const payload = await res.json();
+        if (payload.version !== 1 || !Array.isArray(payload.plans) || !Array.isArray(payload.addons)) throw new Error('Pricing unavailable');
+        if (!controller.signal.aborted) { setPublished(payload); setPriceError(false); }
+      }).catch(() => { if (!controller.signal.aborted) setPriceError(true); });
+    return () => controller.abort();
+  }, [priceRetry]);
   const [tierId, setTierId] = useState(tiers[0]?.id ?? '');
   const [addonIds, setAddonIds] = useState<string[]>([]);
   const [extraPages, setExtraPages] = useState('0');
@@ -39,25 +56,30 @@ export function QuoteBuilder() {
 
   // Only the add-ons the price list says apply to this tier are offered; a price list that says an add-on
   // does not apply to a tier is a decision, not a suggestion.
-  const addonHint = (addon: (typeof KIT.addons)[number], currency: string) => {
-    const defaultPrice = Number(addon.price_default ?? addon.price_low ?? 0);
+  const addonHint = (addon: WebsiteAddon, currency: string) => {
+    if (addon.priceEgp === null) return locale === 'ar' ? 'حسب عرض السعر' : 'Quoted separately';
     const suffix = addonUnitSuffix(addon.unit, locale);
-    const band = addonPriceRange(addon);
-    const range = band.low === null ? '' : ` · ${formatNumber(band.low)}–${formatNumber(band.high ?? 0)}`;
-    return `${formatNumber(defaultPrice)} ${currency}${suffix ? ` ${suffix}` : ''}${range}`;
+    const band = addonPriceRange(KIT.addons.find(({ id }) => id === addon.id) ?? {});
+    const range = band.low === null || band.high === null ? '' : ` · ${formatNumber(band.low)}–${formatNumber(band.high)}`;
+    return `${formatNumber(addon.priceEgp)} ${currency}${suffix ? ` ${suffix}` : ''}${range}`;
   };
 
   const availableAddons = useMemo(
-    () => KIT.addons.filter((addon) => !addon.applies_to_tier_ids?.length || addon.applies_to_tier_ids.includes(tierId)),
-    [tierId],
+    () => (published?.addons ?? []).filter((addon) => {
+      const allowed = KIT.addons.find(({ id }) => id === addon.id)?.applies_to_tier_ids;
+      return !allowed?.length || allowed.includes(tierId);
+    }),
+    [tierId, published],
   );
 
   const quote = useMemo(() => {
+    if (!published) return { value: null, error: null };
     try {
       return {
         value: buildQuote({
           tierId,
           addonIds,
+          published,
           extraPages: Number(extraPages) || 0,
           discount:
             discountKind === 'none'
@@ -76,7 +98,7 @@ export function QuoteBuilder() {
       // message in PricingError never reaches the screen.
       return { value: null, error: err instanceof PricingError ? t(ERROR_KEY[err.code]) : t('websites.quote.failed') };
     }
-  }, [tierId, addonIds, extraPages, discountKind, discountValue, discountReason, discountActor, t]);
+  }, [tierId, addonIds, extraPages, discountKind, discountValue, discountReason, discountActor, t, published]);
 
   const money = (amount: number) => `${formatNumber(amount)} ${quote.value?.currency ?? 'EGP'}`;
 
@@ -87,6 +109,10 @@ export function QuoteBuilder() {
     setExtraPages(String(preset.extraPages));
   };
 
+  if (!published) return <div className="space-y-[var(--space-2)]" role={priceError ? 'alert' : 'status'}>
+    <p>{priceError ? (locale === 'ar' ? 'الأسعار المنشورة مش متاحة دلوقتي.' : 'Published prices are temporarily unavailable.') : (locale === 'ar' ? 'جاري تحميل الأسعار المنشورة' : 'Loading published prices')}</p>
+    {priceError && <Button type="button" variant="outline" onClick={() => { setPriceError(false); setPriceRetry((n) => n + 1); }}>{locale === 'ar' ? 'جرّب تاني' : 'Try again'}</Button>}
+  </div>;
   return (
     <div className="section-stack">
       <Card className="card-anatomy print:hidden">
@@ -136,12 +162,13 @@ export function QuoteBuilder() {
                 <Checkbox
                   key={addon.id}
                   checked={addonIds.includes(addon.id)}
+                  disabled={addon.priceEgp === null}
                   onChange={(event) =>
                     setAddonIds((prev) =>
                       event.target.checked ? [...prev, addon.id] : prev.filter((id) => id !== addon.id),
                     )
                   }
-                  label={addon.name_ar ?? addon.name ?? addon.id}
+                  label={locale === 'ar' ? addon.nameAr : addon.nameEn}
                   hint={addonHint(addon, quote.value?.currency ?? 'EGP')}
                 />
               ))}
@@ -188,27 +215,36 @@ export function QuoteBuilder() {
           ) : quote.value ? (
             <>
               {quote.value.lines.map((line) => (
-                <div key={line.id} className="flex items-center justify-between gap-3 text-sm">
-                  <span className="text-[var(--foreground)]">{line.label}</span>
-                  <span className="font-mono-tech tabular-nums text-[var(--foreground)]">{money(line.amount)}</span>
+                <div key={line.id} className="flex items-center justify-between gap-[var(--space-3)] text-sm">
+                  <span className="text-[var(--foreground)]">{lineLabel(line, locale)}</span>
+                  <span className="font-mono-tech tabular-nums text-[var(--foreground)]">{money(line.amount)} {addonUnitSuffix(line.unit, locale)}</span>
                 </div>
               ))}
-              <div className="flex items-center justify-between gap-3 border-t border-[var(--border)] pt-[var(--space-2)] text-sm">
+              <div className="flex items-center justify-between gap-[var(--space-3)] border-t border-[var(--border)] pt-[var(--space-2)] text-sm">
                 <span className="text-[var(--muted-foreground)]">{t('websites.quote.subtotal')}</span>
                 <span className="font-mono-tech tabular-nums">{money(quote.value.subtotal)}</span>
               </div>
               {quote.value.discount && (
-                <div className="flex items-center justify-between gap-3 text-sm">
+                <div className="flex items-center justify-between gap-[var(--space-3)] text-sm">
                   <span className="text-[var(--muted-foreground)]">
                     {t('websites.quote.discount')} · {quote.value.discount.reason} · {quote.value.discount.actor}
                   </span>
                   <span className="font-mono-tech tabular-nums text-[var(--error)]">− {money(quote.value.discount.amount)}</span>
                 </div>
               )}
-              <div className="flex items-center justify-between gap-3 text-base font-semibold">
-                <span>{t('websites.quote.total')}</span>
+              <div className="flex items-center justify-between gap-[var(--space-3)] text-base font-semibold">
+                <span>{locale === 'ar' ? 'إجمالي المشروع (مرة واحدة)' : 'One-time project total'}</span>
                 <span className="font-mono-tech tabular-nums text-[var(--accent)]">{money(quote.value.total)}</span>
               </div>
+              {!!quote.value.monthlyTotal && <div className="flex items-center justify-between gap-[var(--space-3)] text-base font-semibold">
+                <span>{locale === 'ar' ? 'الإجمالي الشهري' : 'Monthly total'}</span>
+                <span className="font-mono-tech tabular-nums">{money(quote.value.monthlyTotal)} {addonUnitSuffix('per_month', locale)}</span>
+              </div>}
+              {!!quote.value.yearlyTotal && <div className="flex items-center justify-between gap-[var(--space-3)] text-base font-semibold">
+                <span>{locale === 'ar' ? 'الإجمالي السنوي' : 'Yearly total'}</span>
+                <span className="font-mono-tech tabular-nums">{money(quote.value.yearlyTotal)} {addonUnitSuffix('per_year', locale)}</span>
+              </div>}
+              {quote.value.lines.some((line) => line.unit === 'per_hour') && <p className="text-xs text-[var(--muted-foreground)]">{locale === 'ar' ? 'أسعار الساعة خارج الإجماليات؛ التكلفة حسب عدد الساعات.' : 'Hourly rates are excluded from totals; the charge depends on hours used.'}</p>}
               <div className="text-xs text-[var(--muted-foreground)]">
                 {t('websites.quote.validity')} {quote.value.validityDays} {t('websites.days')}
               </div>

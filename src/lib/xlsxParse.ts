@@ -68,17 +68,17 @@ export async function parseXlsxOffMainThread(
         | { type: 'result'; result: XlsxParseResult }
         | { type: 'error'; error: string }
       >) => {
-        if (event.data?.type === 'progress') {
-          onProgress?.(event.data.progress);
-          return;
-        }
-        if (event.data?.type === 'error') {
-          finish(() => reject(new Error(event.data.error)));
-          return;
-        }
-        if (event.data?.type === 'result') {
-          onProgress?.(1);
-          finish(() => resolve(event.data.result));
+        switch (event.data.type) {
+          case 'progress':
+            onProgress?.(event.data.progress);
+            break;
+          case 'error':
+            finish(() => reject(new Error(event.data.error)));
+            break;
+          case 'result':
+            onProgress?.(1);
+            finish(() => resolve(event.data.result));
+            break;
         }
       };
       worker.onerror = () => finish(() => reject(new Error('XLSX worker failed')));

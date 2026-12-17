@@ -530,7 +530,7 @@ export function CompaniesView({
         cursor = result.nextCursor;
         hasMore = result.hasMore && cursor !== null;
         exportPage += 1;
-        if (exportPage > Math.ceil(result.totalCount / 100) + 1) {
+        if (hasMore && exportPage > Math.ceil(result.totalCount / 100) + 1) {
           throw new Error('Company export pagination exceeded the expected page count.');
         }
       }

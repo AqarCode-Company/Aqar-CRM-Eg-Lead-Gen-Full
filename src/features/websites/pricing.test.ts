@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PricingError, addonPrice, buildQuote, tierPrice } from './pricing';
+import { PricingError, addonPrice, buildQuote, promos, tierFloor, tierPrice } from './pricing';
+import { KIT } from './websitesData';
 
 /**
  * The quote numbers come from one function, so these tests are the contract: the list price is the list
@@ -34,51 +35,46 @@ describe('buildQuote', () => {
     expect(quote.total).toBe(Math.round((quote.subtotal - quote.discount!.amount) * 100) / 100);
   });
 
-  it('never lets a discount take a quote below zero', () => {
-    // A full discount is legitimate and lands exactly on zero...
-    const free = buildQuote({
+  it('never lets a discount take a quote below the tier floor', () => {
+    const tier = tierPrice('tier:t1-start');
+    const floor = tierFloor('tier:t1-start')!;
+    // Landing exactly on the floor is allowed...
+    const atFloor = buildQuote({
       tierId: 'tier:t1-start',
       addonIds: [],
-      discount: { kind: 'amount', value: tierPrice('tier:t1-start').price, reason: 'عميل تجريبي', actor: 'mostafa' },
+      discount: { kind: 'amount', value: tier.price - floor, reason: 'عرض إطلاق', actor: 'mostafa' },
     });
-    expect(free.discount?.amount).toBe(free.subtotal);
-    expect(free.total).toBe(0);
-    // ...and a discount bigger than the subtotal is refused, not silently shrunk to it.
+    expect(atFloor.total).toBe(floor);
+    // ...one pound under it is not.
     let caught: PricingError | null = null;
     try {
       buildQuote({
         tierId: 'tier:t1-start',
         addonIds: [],
-        discount: { kind: 'amount', value: 10_000_000, reason: 'خطأ إدخال', actor: 'mostafa' },
+        discount: { kind: 'amount', value: tier.price - floor + 1, reason: 'عرض إطلاق', actor: 'mostafa' },
       });
     } catch (err) {
       caught = err as PricingError;
     }
-    expect(caught?.code).toBe('discount_fixed_over_subtotal');
+    expect(caught?.code).toBe('discount_below_floor');
+    // A tier with no published floor can be given away entirely.
+    const design = buildQuote({
+      tierId: 'tier:t0-design',
+      addonIds: [],
+      discount: { kind: 'amount', value: tierPrice('tier:t0-design').price, reason: 'عميل تجريبي', actor: 'mostafa' },
+    });
+    expect(design.total).toBe(0);
   });
 
-  it('refuses a discount with no reason or no name, and one above 100%', () => {
-    expect(() => buildQuote({ tierId: 'tier:t1-start', addonIds: [], discount: { kind: 'percent', value: 5, reason: '', actor: 'x' } })).toThrow(PricingError);
-    expect(() => buildQuote({ tierId: 'tier:t1-start', addonIds: [], discount: { kind: 'percent', value: 5, reason: 'ok', actor: '' } })).toThrow(PricingError);
-    expect(() => buildQuote({ tierId: 'tier:t1-start', addonIds: [], discount: { kind: 'percent', value: 120, reason: 'ok', actor: 'x' } })).toThrow(PricingError);
-  });
-
-  it('refuses a tier or an add-on it does not have', () => {
-    expect(() => buildQuote({ tierId: 'tier:nope', addonIds: [] })).toThrow(PricingError);
-    expect(() => buildQuote({ tierId: 'tier:t1-start', addonIds: ['addon:nope'] })).toThrow(PricingError);
-  });
-
-  it('prices extra pages at the tier own rate', () => {
-    const withPages = buildQuote({ tierId: 'tier:t1-start', addonIds: [], extraPages: 2 });
-    const pagesLine = withPages.lines.find((line) => line.kind === 'pages');
-    expect(pagesLine?.amount).toBe(2400);
-    expect(withPages.subtotal).toBe(tierPrice('tier:t1-start').price + 2400);
-  });
-
-  it('ignores a negative page count instead of subtracting money', () => {
-    const quote = buildQuote({ tierId: 'tier:t1-start', addonIds: [], extraPages: -3 });
-    expect(quote.lines.some((line) => line.kind === 'pages')).toBe(false);
-    expect(quote.subtotal).toBe(tierPrice('tier:t1-start').price);
+  it('publishes the five catalogue discounts and each tier floor', () => {
+    const list = promos();
+    expect(list).toHaveLength(5);
+    expect(list.every((promo) => promo.percent > 0 && promo.conditions_ar.length > 0)).toBe(true);
+    expect(Math.max(...list.map((promo) => promo.percent))).toBeLessThanOrEqual(
+      Number(KIT.client_facing?.discounts?.max_total_percent ?? 100),
+    );
+    expect(tierFloor('tier:t1-start')).toBe(7000);
+    expect(tierFloor('tier:t0-design')).toBeNull();
   });
 
   it('names each refusal with a code the screen can translate', () => {

@@ -115,7 +115,18 @@ export interface KitExport {
     inputs?: Array<{ name: string; required?: boolean; type?: string; values?: string[] }>;
     rules?: string[];
     always_includes?: string[];
-    examples?: Array<Record<string, unknown>>;
+    /** The worked examples the generator ships, one file each. */
+    examples?: Array<{
+      id: string;
+      file: string;
+      tool_id: string;
+      tier_id?: string | null;
+      stack_id?: string | null;
+      addon_ids?: string[];
+      generated_at?: string;
+      includes_gate?: boolean;
+      chars?: number;
+    }>;
   };
   client_facing: {
     tax?: { rate_percent?: number; price_basis?: string; vat_line_applies?: boolean; line_ar?: string; decision_ar?: string };

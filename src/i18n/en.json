@@ -1367,7 +1367,12 @@
       "discipline": "Discipline",
       "builder": "Builder",
       "copy": "Copy the prompt",
-      "copied": "Copied."
+      "copied": "Copied.",
+      "examplesTitle": "The six examples",
+      "examplesHint": "Every example came out of the same generator; the command beside it regenerates that exact file.",
+      "chars": "characters",
+      "gate": "Includes the gate",
+      "copyCommand": "Copy command"
     },
     "tierIncludes": "What the price includes",
     "tierExcludes": "What it excludes",
@@ -1421,9 +1426,14 @@
         "discount_needs_attribution": "A discount needs a reason and a name.",
         "discount_not_positive": "A discount must be greater than zero.",
         "discount_percent_over_100": "A percentage discount cannot exceed 100%.",
-        "discount_fixed_over_subtotal": "A fixed discount cannot exceed the subtotal."
+        "discount_fixed_over_subtotal": "A fixed discount cannot exceed the subtotal.",
+        "discount_below_floor": "That discount takes the quote below the tier floor."
       },
-      "presets": "Start from"
+      "presets": "Start from",
+      "catalogue": "Catalogue discount",
+      "pickPromo": "Pick a discount",
+      "catalogueActor": "Catalogue",
+      "floor": "Tier floor"
     },
     "proposal": {
       "title": "Client proposal",

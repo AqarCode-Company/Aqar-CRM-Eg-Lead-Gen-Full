@@ -44,7 +44,8 @@ export type PricingErrorCode =
   | 'discount_needs_attribution'
   | 'discount_not_positive'
   | 'discount_percent_over_100'
-  | 'discount_fixed_over_subtotal';
+  | 'discount_fixed_over_subtotal'
+  | 'discount_below_floor';
 
 /** A quote that cannot be built. The code is what the screen translates; the message stays for the log. */
 export class PricingError extends Error {
@@ -55,6 +56,33 @@ export class PricingError extends Error {
     this.name = 'PricingError';
     this.code = code;
   }
+}
+
+/** The five discounts the price list publishes, with the conditions attached to each. */
+export interface Promo {
+  id: string;
+  name_ar: string;
+  percent: number;
+  conditions_ar: string[];
+  requiresAnyAddon: string[] | null;
+}
+
+export function promos(): Promo[] {
+  const list = KIT.client_facing?.discounts?.promos ?? [];
+  return list.map((promo) => ({
+    id: promo.id,
+    name_ar: promo.name_ar,
+    percent: Number(promo.percent),
+    conditions_ar: promo.conditions_ar ?? [],
+    requiresAnyAddon: promo.requires_any_addon ?? null,
+  }));
+}
+
+/** A tier's floor: the price a discount is not allowed to take the work below. */
+export function tierFloor(tierId: string): number | null {
+  const floors = KIT.client_facing?.discounts?.tier_floors ?? [];
+  const match = floors.find((floor) => `tier:${floor.tier}` === tierId || floor.tier === tierId);
+  return match ? Number(match.price) : null;
 }
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
@@ -133,6 +161,11 @@ export function buildQuote(input: QuoteInput): Quote {
   }
 
   const total = round2(Math.max(0, subtotal - (discount?.amount ?? 0)));
+  // A discount may not take the work below the tier's published floor.
+  const floor = tierFloor(input.tierId);
+  if (discount && floor !== null && total < floor) {
+    throw new PricingError('discount_below_floor', `A discount cannot take this tier below its floor of ${floor}`);
+  }
   return {
     currency: tier.currency,
     lines,

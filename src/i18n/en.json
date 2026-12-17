@@ -1196,7 +1196,8 @@
       "kindWhatsapp": "WhatsApp message",
       "windowClosed": "The 24-hour window on this conversation is closed, so Meta will not accept a free-form reply. Only an approved template can go out now.",
       "windowOpen": "Window open until",
-      "openTemplates": "See templates"
+      "openTemplates": "See templates",
+      "noAccount": "No account is connected. Connect one from the Accounts tab and the messages will appear here."
     },
     "report": {
       "title": "The month's report",

@@ -26,6 +26,7 @@ import { SocialNotice } from './SocialNotice';
 export function InboxPanel({ onOpenTemplates }: { onOpenTemplates?: () => void } = {}) {
   const { t, locale } = useI18n();
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
+  const [accountsLoaded, setAccountsLoaded] = useState(false);
   const [accountId, setAccountId] = useState('');
   const [replies, setReplies] = useState<SocialReply[]>([]);
   const [counts, setCounts] = useState<Array<{ status: string; count: number }>>([]);
@@ -55,15 +56,27 @@ export function InboxPanel({ onOpenTemplates }: { onOpenTemplates?: () => void }
     }
   }, [t]);
 
+  // A workspace with nothing connected has no inbox to read, so it is not asked for one: the tab says
+  // that plainly instead of showing the generic empty state or a failure the owner cannot act on.
   useEffect(() => {
-    void load();
     fetchAccounts()
       .then((response) => {
         setAccounts(response.accounts);
+        setAccountsLoaded(true);
         if (response.accounts[0]) setAccountId(response.accounts[0].id);
       })
-      .catch(() => setAccounts([]));
-  }, [load]);
+      .catch(() => {
+        setAccounts([]);
+        setAccountsLoaded(true);
+      });
+  }, []);
+
+  const hasConnectedAccount = accounts.some((account) => account.status === 'connected');
+
+  useEffect(() => {
+    if (!accountsLoaded || !hasConnectedAccount) return;
+    void load();
+  }, [accountsLoaded, hasConnectedAccount, load]);
 
   const sync = async () => {
     if (!accountId) return;
@@ -168,7 +181,11 @@ export function InboxPanel({ onOpenTemplates }: { onOpenTemplates?: () => void }
         </CardContent>
       </Card>
 
-      {replies.length === 0 ? (
+      {accountsLoaded && !hasConnectedAccount ? (
+        <Card className="card-anatomy">
+          <CardContent className="p-6 text-sm text-[var(--muted-foreground)]">{t('social.inbox.noAccount')}</CardContent>
+        </Card>
+      ) : replies.length === 0 ? (
         <Card className="card-anatomy">
           <CardContent className="p-6 text-sm text-[var(--muted-foreground)]">{t('social.inbox.empty')}</CardContent>
         </Card>

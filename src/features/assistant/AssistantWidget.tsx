@@ -1,7 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { MessageSquare, Send, Sparkles, X } from 'lucide-react';
-import { useI18n } from '../../i18n/I18nContext';
-import { Button, Card, Select, Switch, Textarea } from '../../components/ui/Primitives';
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { MessageSquare, Send, Sparkles, X } from "lucide-react";
+import { useI18n } from "../../i18n/I18nContext";
+import {
+  Button,
+  Card,
+  Select,
+  Switch,
+  Textarea,
+} from "../../components/ui/Primitives";
 import {
   AUTO_FREE_MODEL,
   AssistantError,
@@ -15,11 +21,11 @@ import {
   type AssistantProposal,
   type AssistantSettings,
   type RateLimit,
-} from '../../services/assistantService';
+} from "../../services/assistantService";
 
 interface Turn {
   id: string;
-  role: 'user' | 'assistant';
+  role: "user" | "assistant";
   content: string;
   error?: boolean;
   proposals?: AssistantProposal[];
@@ -31,7 +37,7 @@ function ltr(value: string): string {
 }
 
 function formatPrice(value: number): string {
-  if (value === 0) return '0';
+  if (value === 0) return "0";
   if (value < 0.01) return value.toFixed(4);
   if (value < 1) return value.toFixed(3);
   return value.toFixed(2);
@@ -57,11 +63,11 @@ function formatContext(tokens: number): string {
  *     decision; the change itself is the owner's to make in the CRM.
  */
 const ASSISTANT_JOBS = [
-  { id: 'email_draft', ar: 'مسودة رسالة لعميل', en: 'Customer email draft' },
-  { id: 'support_reply', ar: 'رد دعم', en: 'Support reply' },
-  { id: 'lead_work', ar: 'عمل على العملاء المحتملين', en: 'Lead work' },
-  { id: 'dev_help', ar: 'مساعدة تطويرية', en: 'Development help' },
-  { id: 'search', ar: 'بحث داخل النظام', en: 'Search' },
+  { id: "email_draft", ar: "مسودة رسالة لعميل", en: "Customer email draft" },
+  { id: "support_reply", ar: "رد دعم", en: "Support reply" },
+  { id: "lead_work", ar: "عمل على العملاء المحتملين", en: "Lead work" },
+  { id: "dev_help", ar: "مساعدة تطويرية", en: "Development help" },
+  { id: "search", ar: "بحث داخل النظام", en: "Search" },
 ] as const;
 
 export function AssistantWidget() {
@@ -71,12 +77,12 @@ export function AssistantWidget() {
   const [catalogue, setCatalogue] = useState<AssistantCatalogue | null>(null);
   const [catalogueError, setCatalogueError] = useState<string | null>(null);
   /** The selection is providerId::modelId, so two providers can offer the same model id. */
-  const [selection, setSelection] = useState('');
+  const [selection, setSelection] = useState("");
   const [answeredBy, setAnsweredBy] = useState<string | null>(null);
-  const [job, setJob] = useState('');
+  const [job, setJob] = useState("");
   const [skillsUsed, setSkillsUsed] = useState<string[]>([]);
   const [turns, setTurns] = useState<Turn[]>([]);
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [rateLimit, setRateLimit] = useState<RateLimit | null>(null);
   const [truncated, setTruncated] = useState(false);
@@ -90,7 +96,9 @@ export function AssistantWidget() {
       const [nextSettings, nextCatalogue] = await Promise.all([
         fetchAssistantSettings(),
         fetchAssistantModels().catch((err: unknown) => {
-          setCatalogueError(err instanceof Error ? err.message : t('assistant.catalogueFailed'));
+          setCatalogueError(
+            err instanceof Error ? err.message : t("assistant.catalogueFailed"),
+          );
           return null;
         }),
       ]);
@@ -103,11 +111,11 @@ export function AssistantWidget() {
         nextSettings.providerId && nextSettings.modelId
           ? `${nextSettings.providerId}::${nextSettings.modelId}`
           : firstGroup
-            ? `${firstGroup.providerId}::${firstGroup.models[0]?.id ?? ''}`
-            : '';
+            ? `${firstGroup.providerId}::${firstGroup.models[0]?.id ?? ""}`
+            : "";
       setSelection((current) => current || preferred);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('assistant.loadFailed'));
+      setError(err instanceof Error ? err.message : t("assistant.loadFailed"));
     }
   }, [t]);
 
@@ -116,7 +124,8 @@ export function AssistantWidget() {
   }, [open, settings, load]);
 
   useEffect(() => {
-    if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
+    if (listRef.current)
+      listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [turns]);
 
   // Only a model that answered a probe is offered. The automatic free target is a routing alias,
@@ -125,9 +134,11 @@ export function AssistantWidget() {
     if (!catalogue) return [] as AssistantModel[];
     return catalogue.groups
       .flatMap((group) => group.models)
-      .filter((model) => model.probe?.status === 'ok' || model.id === AUTO_FREE_MODEL);
+      .filter(
+        (model) => model.probe?.status === "ok" || model.id === AUTO_FREE_MODEL,
+      );
   }, [catalogue]);
-  const [providerId, modelId] = selection.split('::');
+  const [providerId, modelId] = selection.split("::");
 
   const toggleEnabled = async (next: boolean) => {
     if (!settings) return;
@@ -138,7 +149,7 @@ export function AssistantWidget() {
       setSettings(updated);
     } catch (err) {
       setSettings(previous);
-      setError(err instanceof Error ? err.message : t('assistant.saveFailed'));
+      setError(err instanceof Error ? err.message : t("assistant.saveFailed"));
     }
   };
 
@@ -146,9 +157,9 @@ export function AssistantWidget() {
     const content = draft.trim();
     if (!content || sending || !modelId || !providerId) return;
     if (settings && !settings.enabled) return;
-    setDraft('');
+    setDraft("");
     setError(null);
-    const userTurn: Turn = { id: `u-${Date.now()}`, role: 'user', content };
+    const userTurn: Turn = { id: `u-${Date.now()}`, role: "user", content };
     const history = [...turns, userTurn];
     setTurns(history);
     setSending(true);
@@ -158,42 +169,63 @@ export function AssistantWidget() {
         providerId,
         modelId,
         job: job || null,
-        messages: history.map((turn) => ({ role: turn.role, content: turn.content })),
+        messages: history.map((turn) => ({
+          role: turn.role,
+          content: turn.content,
+        })),
       });
       conversationId.current = reply.conversationId;
-      setSkillsUsed((reply.skillsUsed ?? []).map((skill) => `${skill.title} v${skill.version}`));
+      setSkillsUsed(
+        (reply.skillsUsed ?? []).map(
+          (skill) => `${skill.title} v${skill.version}`,
+        ),
+      );
       setRateLimit(reply.rateLimit);
-      setTruncated(reply.finishReason === 'length');
+      setTruncated(reply.finishReason === "length");
       if (reply.answeredBy) {
         const answered = `${reply.answeredBy.providerLabel} · ${reply.answeredBy.modelName}`;
         setAnsweredBy(
-          reply.fellBackFrom ? `${t('assistant.fellBack')} ${answered}` : answered,
+          reply.fellBackFrom
+            ? `${t("assistant.fellBack")} ${answered}`
+            : answered,
         );
       }
-      if (reply.account) setSettings((current) => (current ? { ...current, account: reply.account } : current));
+      if (reply.account)
+        setSettings((current) =>
+          current ? { ...current, account: reply.account } : current,
+        );
       setTurns((current) => [
         ...current,
         {
           id: reply.messageId,
-          role: 'assistant',
-          content: reply.text || t('assistant.emptyReply'),
+          role: "assistant",
+          content: reply.text || t("assistant.emptyReply"),
           proposals: reply.proposals,
         },
       ]);
     } catch (err) {
       const assistantError = err instanceof AssistantError ? err : null;
       if (assistantError?.rateLimit) setRateLimit(assistantError.rateLimit);
-      const message = err instanceof Error ? err.message : t('assistant.sendFailed');
+      const message =
+        err instanceof Error ? err.message : t("assistant.sendFailed");
       setTurns((current) => [
         ...current,
-        { id: `e-${Date.now()}`, role: 'assistant', content: message, error: true },
+        {
+          id: `e-${Date.now()}`,
+          role: "assistant",
+          content: message,
+          error: true,
+        },
       ]);
     } finally {
       setSending(false);
     }
   };
 
-  const decide = async (proposal: AssistantProposal, decision: 'approved' | 'rejected') => {
+  const decide = async (
+    proposal: AssistantProposal,
+    decision: "approved" | "rejected",
+  ) => {
     try {
       await decideAssistantProposal(proposal.id, decision);
       setTurns((current) =>
@@ -205,7 +237,7 @@ export function AssistantWidget() {
         })),
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('assistant.saveFailed'));
+      setError(err instanceof Error ? err.message : t("assistant.saveFailed"));
     }
   };
 
@@ -214,7 +246,7 @@ export function AssistantWidget() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={t('assistant.open')}
+        aria-label={t("assistant.open")}
         className="fixed bottom-5 end-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-foreground)] shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
       >
         <Sparkles className="h-5 w-5" aria-hidden="true" />
@@ -229,20 +261,23 @@ export function AssistantWidget() {
     <Card className="fixed bottom-5 end-5 z-40 flex h-[560px] w-[min(420px,calc(100vw-2.5rem))] flex-col overflow-hidden p-0 shadow-xl">
       <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-3 py-2">
         <div className="flex items-center gap-2">
-          <MessageSquare className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
-          <span className="text-sm font-semibold">{t('assistant.title')}</span>
+          <MessageSquare
+            className="h-4 w-4 text-[var(--accent)]"
+            aria-hidden="true"
+          />
+          <span className="text-sm font-semibold">{t("assistant.title")}</span>
         </div>
         <div className="flex items-center gap-2">
           <Switch
             checked={settings?.enabled ?? false}
             onCheckedChange={toggleEnabled}
-            aria-label={t('assistant.toggle')}
+            aria-label={t("assistant.toggle")}
             disabled={!settings}
           />
           <button
             type="button"
             onClick={() => setOpen(false)}
-            aria-label={t('assistant.close')}
+            aria-label={t("assistant.close")}
             className="rounded-md p-1 text-[var(--muted-foreground)] hover:bg-[var(--surface-muted)]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -251,8 +286,11 @@ export function AssistantWidget() {
       </div>
 
       <div className="border-b border-[var(--border)] px-3 py-2">
-        <label className="block text-[11px] text-[var(--muted-foreground)]" htmlFor="assistant-model">
-          {t('assistant.model')}
+        <label
+          className="block text-[11px] text-[var(--muted-foreground)]"
+          htmlFor="assistant-model"
+        >
+          {t("assistant.model")}
         </label>
         <Select
           id="assistant-model"
@@ -260,71 +298,117 @@ export function AssistantWidget() {
           onChange={(event) => {
             const next = event.target.value;
             setSelection(next);
-            const [nextProvider, nextModel] = next.split('::');
-            void updateAssistantSettings({ providerId: nextProvider, modelId: nextModel }).catch(() => {
+            const [nextProvider, nextModel] = next.split("::");
+            void updateAssistantSettings({
+              providerId: nextProvider,
+              modelId: nextModel,
+            }).catch(() => {
               /* the choice still applies to this session */
             });
           }}
           disabled={disabled || models.length === 0}
           className="mt-1 w-full"
         >
-          {models.length === 0 && <option value="">{t('assistant.noModels')}</option>}
+          {models.length === 0 && (
+            <option value="">{t("assistant.noModels")}</option>
+          )}
           {catalogue?.groups.map((group) => (
             <optgroup key={group.providerId} label={group.providerLabel}>
-              {group.models.map((model) => (
-                <option key={`${group.providerId}::${model.id}`} value={`${group.providerId}::${model.id}`}>
-                  {`${model.probe?.status === 'ok' ? `✓ ${t('assistant.verifiedAt')} ${model.probe.at.slice(11, 16)} · ` : ''}`}{model.priceKnown && !model.free && model.promptPricePerMTok !== null
-                    ? `${model.name} · ${formatContext(model.contextLength)} · ${t('assistant.paidMarker')} ${ltr(
-                        `$${formatPrice(model.promptPricePerMTok)}/M in · $${formatPrice(
-                          model.completionPricePerMTok ?? 0,
-                        )}/M out`,
-                      )}`
-                    : `${model.name} · ${formatContext(model.contextLength)} · ${
-                        model.priceKnown ? t('assistant.free') : t('assistant.priceUnknown')
-                      }`}
-                </option>
-              ))}
+              {group.models
+                .filter(
+                  (model) =>
+                    model.probe?.status === "ok" ||
+                    model.id === AUTO_FREE_MODEL,
+                )
+                .map((model) => (
+                  <option
+                    key={`${group.providerId}::${model.id}`}
+                    value={`${group.providerId}::${model.id}`}
+                  >
+                    {`${model.probe?.status === "ok" ? "✓ " : ""}`}
+                    {model.priceKnown &&
+                    !model.free &&
+                    model.promptPricePerMTok !== null
+                      ? `${model.name} · ${formatContext(model.contextLength)} · ${t("assistant.paidMarker")} ${ltr(
+                          `$${formatPrice(model.promptPricePerMTok)}/M in · $${formatPrice(
+                            model.completionPricePerMTok ?? 0,
+                          )}/M out`,
+                        )}`
+                      : `${model.name} · ${formatContext(model.contextLength)} · ${
+                          model.priceKnown
+                            ? t("assistant.free")
+                            : t("assistant.priceUnknown")
+                        }`}
+                    {model.probe?.status === "ok"
+                      ? ` · ${t("assistant.verifiedAt")} ${model.probe.at.slice(11, 16)}`
+                      : ""}
+                  </option>
+                ))}
             </optgroup>
           ))}
         </Select>
         {catalogue && (
           <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">
-            {`${t('assistant.catalogueLine')} ${catalogue.counts.total} · ${catalogue.counts.free} ${t('assistant.free')} · ${catalogue.counts.paid} ${t('assistant.paid')}`}
+            {`${t("assistant.catalogueLine")} ${catalogue.counts.total} · ${catalogue.counts.free} ${t("assistant.free")} · ${catalogue.counts.paid} ${t("assistant.paid")}`}
           </p>
         )}
-        {catalogueError && <p className="mt-1 text-[11px] text-[var(--error)]">{catalogueError}</p>}
-        <label className="mt-2 block text-[11px] text-[var(--muted-foreground)]" htmlFor="assistant-job">
-          {t('assistant.jobLabel')}
+        {catalogueError && (
+          <p className="mt-1 text-[11px] text-[var(--error)]">
+            {catalogueError}
+          </p>
+        )}
+        <label
+          className="mt-2 block text-[11px] text-[var(--muted-foreground)]"
+          htmlFor="assistant-job"
+        >
+          {t("assistant.jobLabel")}
         </label>
-        <Select id="assistant-job" value={job} onChange={(event) => setJob(String(event.target.value))} className="mt-1 w-full">
-          <option value="">{t('assistant.jobNone')}</option>
+        <Select
+          id="assistant-job"
+          value={job}
+          onChange={(event) => setJob(String(event.target.value))}
+          className="mt-1 w-full"
+        >
+          <option value="">{t("assistant.jobNone")}</option>
           {ASSISTANT_JOBS.map((entry) => (
-            <option key={entry.id} value={entry.id}>{locale === 'ar' ? entry.ar : entry.en}</option>
+            <option key={entry.id} value={entry.id}>
+              {locale === "ar" ? entry.ar : entry.en}
+            </option>
           ))}
         </Select>
         {answeredBy && (
           <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">
-            {`${t('assistant.answeredBy')} ${answeredBy}`}
-            {skillsUsed.length > 0 ? ` · ${t('assistant.skillsUsed')}: ${skillsUsed.join('، ')}` : ''}
+            {`${t("assistant.answeredBy")} ${answeredBy}`}
+            {skillsUsed.length > 0
+              ? ` · ${t("assistant.skillsUsed")}: ${skillsUsed.join("، ")}`
+              : ""}
           </p>
         )}
       </div>
 
-      <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
+      <div
+        ref={listRef}
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3"
+      >
         {turns.length === 0 && (
-          <p className="text-xs text-[var(--muted-foreground)]">{t('assistant.intro')}</p>
+          <p className="text-xs text-[var(--muted-foreground)]">
+            {t("assistant.intro")}
+          </p>
         )}
         {turns.map((turn) => (
-          <div key={turn.id} className={turn.role === 'user' ? 'text-end' : 'text-start'}>
+          <div
+            key={turn.id}
+            className={turn.role === "user" ? "text-end" : "text-start"}
+          >
             <div
               className={[
-                'inline-block max-w-[92%] whitespace-pre-wrap rounded-lg px-3 py-2 text-xs',
-                turn.role === 'user'
-                  ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
+                "inline-block max-w-[92%] whitespace-pre-wrap rounded-lg px-3 py-2 text-xs",
+                turn.role === "user"
+                  ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
                   : turn.error
-                    ? 'border border-[var(--error)] text-[var(--error)]'
-                    : 'bg-[var(--surface-muted)]',
-              ].join(' ')}
+                    ? "border border-[var(--error)] text-[var(--error)]"
+                    : "bg-[var(--surface-muted)]",
+              ].join(" ")}
             >
               {turn.content}
             </div>
@@ -335,26 +419,30 @@ export function AssistantWidget() {
                     key={proposal.id}
                     className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2"
                   >
-                    <p className="text-[11px] font-semibold">{t('assistant.proposal')}</p>
+                    <p className="text-[11px] font-semibold">
+                      {t("assistant.proposal")}
+                    </p>
                     <p className="mt-1 text-xs">{proposal.summary}</p>
                     {proposal.error && (
-                      <p className="mt-1 text-[11px] text-[var(--error)]">{proposal.error}</p>
+                      <p className="mt-1 text-[11px] text-[var(--error)]">
+                        {proposal.error}
+                      </p>
                     )}
                     <div className="mt-2 flex items-center gap-2">
                       <Button
                         size="sm"
-                        onClick={() => decide(proposal, 'approved')}
-                        disabled={proposal.status !== 'proposed'}
+                        onClick={() => decide(proposal, "approved")}
+                        disabled={proposal.status !== "proposed"}
                       >
-                        {t('assistant.approve')}
+                        {t("assistant.approve")}
                       </Button>
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => decide(proposal, 'rejected')}
-                        disabled={proposal.status !== 'proposed'}
+                        onClick={() => decide(proposal, "rejected")}
+                        disabled={proposal.status !== "proposed"}
                       >
-                        {t('assistant.reject')}
+                        {t("assistant.reject")}
                       </Button>
                       <span className="text-[11px] text-[var(--muted-foreground)]">
                         {t(`assistant.status.${proposal.status}`)}
@@ -367,32 +455,43 @@ export function AssistantWidget() {
           </div>
         ))}
         {truncated && !sending && (
-          <p className="text-[11px] text-[var(--warning)]">{t('assistant.truncated')}</p>
+          <p className="text-[11px] text-[var(--warning)]">
+            {t("assistant.truncated")}
+          </p>
         )}
         {sending && (
-          <p className="text-xs text-[var(--muted-foreground)]">{t('assistant.thinking')}</p>
+          <p className="text-xs text-[var(--muted-foreground)]">
+            {t("assistant.thinking")}
+          </p>
         )}
       </div>
 
       {(rateLimit || error || noKey || disabled) && (
         <div className="border-t border-[var(--border)] px-3 py-2 text-[11px]">
-          {noKey && <p className="text-[var(--warning)]">{t('assistant.noKey')}</p>}
-          {disabled && <p className="text-[var(--muted-foreground)]">{t('assistant.off')}</p>}
+          {noKey && (
+            <p className="text-[var(--warning)]">{t("assistant.noKey")}</p>
+          )}
+          {disabled && (
+            <p className="text-[var(--muted-foreground)]">
+              {t("assistant.off")}
+            </p>
+          )}
           {error && <p className="text-[var(--error)]">{error}</p>}
           {settings?.account?.freeModelDaily.limit !== null &&
             settings?.account?.freeModelDaily.limit !== undefined && (
               <p className="text-[var(--muted-foreground)]">
-                {`${t('assistant.quotaUsed')} ${settings.account.freeModelDaily.used ?? 0} / ${settings.account.freeModelDaily.limit} ${t('assistant.quotaPerDay')}`}
+                {`${t("assistant.quotaUsed")} ${settings.account.freeModelDaily.used ?? 0} / ${settings.account.freeModelDaily.limit} ${t("assistant.quotaPerDay")}`}
               </p>
             )}
-          {rateLimit && (rateLimit.remaining !== null || rateLimit.limit !== null) && (
-            <p className="text-[var(--muted-foreground)]">
-              {`${t('assistant.remaining')} ${rateLimit.remaining ?? '—'} / ${rateLimit.limit ?? '—'}`}
-              {rateLimit.resetAt
-                ? ` · ${t('assistant.resets')} ${new Date(rateLimit.resetAt).toLocaleTimeString()}`
-                : ''}
-            </p>
-          )}
+          {rateLimit &&
+            (rateLimit.remaining !== null || rateLimit.limit !== null) && (
+              <p className="text-[var(--muted-foreground)]">
+                {`${t("assistant.remaining")} ${rateLimit.remaining ?? "—"} / ${rateLimit.limit ?? "—"}`}
+                {rateLimit.resetAt
+                  ? ` · ${t("assistant.resets")} ${new Date(rateLimit.resetAt).toLocaleTimeString()}`
+                  : ""}
+              </p>
+            )}
         </div>
       )}
 
@@ -402,27 +501,31 @@ export function AssistantWidget() {
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey) {
+              if (event.key === "Enter" && !event.shiftKey) {
                 event.preventDefault();
                 void send();
               }
             }}
             rows={2}
-            placeholder={t('assistant.placeholder')}
-            aria-label={t('assistant.placeholder')}
+            placeholder={t("assistant.placeholder")}
+            aria-label={t("assistant.placeholder")}
             disabled={disabled || noKey}
             className="min-h-[44px] flex-1 resize-none"
           />
           <Button
             onClick={() => void send()}
             loading={sending}
-            disabled={disabled || noKey || !draft.trim() || !modelId || !providerId}
-            aria-label={t('assistant.send')}
+            disabled={
+              disabled || noKey || !draft.trim() || !modelId || !providerId
+            }
+            aria-label={t("assistant.send")}
           >
             <Send className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
-        <p className="mt-1 text-[10px] text-[var(--muted-foreground)]">{t('assistant.proposeNote')}</p>
+        <p className="mt-1 text-[10px] text-[var(--muted-foreground)]">
+          {t("assistant.proposeNote")}
+        </p>
       </div>
     </Card>
   );

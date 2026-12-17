@@ -633,11 +633,30 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
   const startOfToday = dateValue(body.startOfToday, new Date(now.getFullYear(), now.getMonth(), now.getDate()));
   const endOfToday = dateValue(body.endOfToday, new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999));
   const next7Days = dateValue(body.next7Days, new Date(new Date(endOfToday).getTime() + 7 * 86400000));
+  let dashboardQueryCount = 0;
+  const dashboardStartedAt = Date.now();
   const measured = async <T extends { rows: unknown[] }>(name: string, run: () => Promise<T>): Promise<T> => {
     const started = Date.now();
-    const result = await run();
-    console.debug('[dashboard-query]', { name, durationMs: Date.now() - started, rowCount: result.rows.length });
-    return result;
+    const queryIndex = ++dashboardQueryCount;
+    try {
+      const result = await run();
+      console.debug('[dashboard-query]', {
+        name,
+        durationMs: Date.now() - started,
+        rowCount: result.rows.length,
+        queryIndex,
+      });
+      return result;
+    } catch (error) {
+      console.warn('[dashboard-query]', {
+        name,
+        durationMs: Date.now() - started,
+        queryIndex,
+        outcome: 'failed',
+        errorType: error instanceof Error ? error.name : 'unknown',
+      });
+      throw error;
+    }
   };
   const [companyTotals, websiteGroups, regionGroups, opportunityGroups, topDeals, activityDue, imports, activities, audits] = await Promise.all([
     measured('companies.summary', () => client.query(
@@ -776,6 +795,15 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
       [user.uid],
     )),
   ]);
+  const dashboardRowsReturned =
+    companyTotals.rows.length + websiteGroups.rows.length + regionGroups.rows.length +
+    opportunityGroups.rows.length + topDeals.rows.length + activityDue.rows.length +
+    imports.rows.length + activities.rows.length + audits.rows.length;
+  console.info('[dashboard-summary]', {
+    queryCount: dashboardQueryCount,
+    durationMs: Date.now() - dashboardStartedAt,
+    rowsReturned: dashboardRowsReturned,
+  });
   const row = companyTotals.rows[0] as Record<string, unknown> | undefined;
   const due = activityDue.rows[0] as Record<string, unknown> | undefined;
   return { status: 200, body: {

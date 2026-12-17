@@ -1372,7 +1372,8 @@
       "examplesHint": "Every example came out of the same generator; the command beside it regenerates that exact file.",
       "chars": "characters",
       "gate": "Includes the gate",
-      "copyCommand": "Copy command"
+      "copyCommand": "Copy command",
+      "sameBuildAs": "The same build also ships as"
     },
     "tierIncludes": "What the price includes",
     "tierExcludes": "What it excludes",

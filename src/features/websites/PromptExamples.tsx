@@ -48,6 +48,11 @@ export function PromptExamples() {
                 ))}
                 {row.includesGate && <Badge tone="success">{t('websites.prompt.gate')}</Badge>}
               </div>
+              {row.files.length > 1 && (
+                <p className="text-xs leading-5 text-[var(--muted-foreground)]">
+                  {t('websites.prompt.sameBuildAs')} <code dir="ltr">{row.files.slice(1).join(', ')}</code>
+                </p>
+              )}
               <code dir="ltr" className="block break-all rounded-lg bg-[var(--canvas)] p-[var(--space-2)] text-start text-xs text-[var(--muted-foreground)]">
                 {row.command}
               </code>

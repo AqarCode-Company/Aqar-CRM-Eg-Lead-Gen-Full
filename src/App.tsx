@@ -1,24 +1,82 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { ErrorBoundary } from './components/feedback/ErrorBoundary';
 import { ToastProvider } from './components/feedback/ToastContext';
-import { AppShell, NavRoute } from './components/layout/AppShell';
+import { AppShell } from './components/layout/AppShell';
+import type { NavRoute } from './components/layout/AppShell';
 import { LoadingState } from './components/ui/Primitives';
 import { AuthProvider, useAuth } from './firebase/AuthProvider';
-import { ActivitiesView } from './features/activities/ActivitiesView';
-import { LoginScreen } from './features/auth/LoginScreen';
-import { CompaniesView } from './features/companies/CompaniesView';
-import { CompanyDetailView } from './features/companies/CompanyDetailView';
-import { ContactsView } from './features/contacts/ContactsView';
-import { DashboardView } from './features/dashboard/DashboardView';
-import { ImportsView } from './features/imports/ImportsView';
-import { OpportunitiesView } from './features/opportunities/OpportunitiesView';
-import { QuickAddDialog } from './features/quick-add/QuickAddDialog';
-import { ReportsView } from './features/reports/ReportsView';
-import { SettingsView } from './features/settings/SettingsView';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { fetchReferenceData } from './services/crmService';
 import { ensureWorkspaceAndSeed } from './services/seedService';
 import type { CompanyFilterParams, ReferenceDataBundle, Workspace } from './types/crm';
+
+// Route screens are separate chunks. Heavy route-only dependencies (charts,
+// spreadsheet parsing, and their transitive dependencies) stay out of the
+// initial dashboard bundle until the corresponding route is opened.
+const ActivitiesView = lazy(() =>
+  import('./features/activities/ActivitiesView').then((module) => ({
+    default: module.ActivitiesView,
+  })),
+);
+const LoginScreen = lazy(() =>
+  import('./features/auth/LoginScreen').then((module) => ({
+    default: module.LoginScreen,
+  })),
+);
+const CompaniesView = lazy(() =>
+  import('./features/companies/CompaniesView').then((module) => ({
+    default: module.CompaniesView,
+  })),
+);
+const CompanyDetailView = lazy(() =>
+  import('./features/companies/CompanyDetailView').then((module) => ({
+    default: module.CompanyDetailView,
+  })),
+);
+const ContactsView = lazy(() =>
+  import('./features/contacts/ContactsView').then((module) => ({
+    default: module.ContactsView,
+  })),
+);
+const DashboardView = lazy(() =>
+  import('./features/dashboard/DashboardView').then((module) => ({
+    default: module.DashboardView,
+  })),
+);
+const ImportsView = lazy(() =>
+  import('./features/imports/ImportsView').then((module) => ({
+    default: module.ImportsView,
+  })),
+);
+const OpportunitiesView = lazy(() =>
+  import('./features/opportunities/OpportunitiesView').then((module) => ({
+    default: module.OpportunitiesView,
+  })),
+);
+const QuickAddDialog = lazy(() =>
+  import('./features/quick-add/QuickAddDialog').then((module) => ({
+    default: module.QuickAddDialog,
+  })),
+);
+const ReportsView = lazy(() =>
+  import('./features/reports/ReportsView').then((module) => ({
+    default: module.ReportsView,
+  })),
+);
+const SettingsView = lazy(() =>
+  import('./features/settings/SettingsView').then((module) => ({
+    default: module.SettingsView,
+  })),
+);
+
+function RouteLoadingFallback() {
+  return (
+    <div className="space-y-3" role="status" aria-live="polite" aria-busy="true">
+      <span className="sr-only">Loading page</span>
+      <LoadingState rows={5} />
+    </div>
+  );
+}
 
 /**
  * The URL is the address of a screen, so a link, a reload and the back button all land
@@ -87,7 +145,6 @@ function AuthenticatedWorkspace() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-
   const refreshRefs = useCallback(async () => {
     if (!user) return;
     const bundle = await fetchReferenceData(user.uid);
@@ -139,7 +196,11 @@ function AuthenticatedWorkspace() {
   }
 
   if (!user) {
-    return <LoginScreen />;
+    return (
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <LoginScreen />
+      </Suspense>
+    );
   }
 
   if (bootError) {
@@ -191,90 +252,96 @@ function AuthenticatedWorkspace() {
         onNavigate={handleNavigate}
         onOpenQuickAdd={() => setQuickAddOpen(true)}
       >
-        {route === 'dashboard' && (
-          <DashboardView
-            refs={refs}
-            timezone={workspace.timezone}
-            onNavigate={handleNavigate}
-            onNavigateCompaniesWithFilter={handleNavigateCompaniesWithFilter}
-            onSelectCompany={handleSelectCompany}
-            onOpenQuickAdd={() => setQuickAddOpen(true)}
-            refreshTick={refreshTick}
-          />
-        )}
-
-        {route === 'companies' &&
-          (selectedCompanyId ? (
-            <CompanyDetailView
-              companyId={selectedCompanyId}
+        <Suspense fallback={<RouteLoadingFallback />}>
+          {route === 'dashboard' && (
+            <DashboardView
               refs={refs}
               timezone={workspace.timezone}
-              onBack={() => setSelectedCompanyId(null)}
-              onDataChanged={bumpRefresh}
+              onNavigate={handleNavigate}
+              onNavigateCompaniesWithFilter={handleNavigateCompaniesWithFilter}
+              onSelectCompany={handleSelectCompany}
+              onOpenQuickAdd={() => setQuickAddOpen(true)}
+              refreshTick={refreshTick}
             />
-          ) : (
-            <CompaniesView
+          )}
+
+          {route === 'companies' &&
+            (selectedCompanyId ? (
+              <CompanyDetailView
+                companyId={selectedCompanyId}
+                refs={refs}
+                timezone={workspace.timezone}
+                onBack={() => setSelectedCompanyId(null)}
+                onDataChanged={bumpRefresh}
+              />
+            ) : (
+              <CompaniesView
+                refs={refs}
+                pageSize={workspace.pageSize}
+                timezone={workspace.timezone}
+                initialFilters={companyFilters}
+                onSelectCompany={handleSelectCompany}
+                onDataChanged={bumpRefresh}
+                refreshTick={refreshTick}
+              />
+            ))}
+
+          {route === 'contacts' && (
+            <ContactsView onSelectCompany={handleSelectCompany} refreshTick={refreshTick} />
+          )}
+
+          {route === 'opportunities' && (
+            <OpportunitiesView
               refs={refs}
-              pageSize={workspace.pageSize}
-              timezone={workspace.timezone}
-              initialFilters={companyFilters}
               onSelectCompany={handleSelectCompany}
               onDataChanged={bumpRefresh}
               refreshTick={refreshTick}
             />
-          ))}
+          )}
 
-        {route === 'contacts' && (
-          <ContactsView onSelectCompany={handleSelectCompany} refreshTick={refreshTick} />
-        )}
+          {(route === 'activities' || route === 'follow-ups') && (
+            <ActivitiesView
+              mode={route}
+              timezone={workspace.timezone}
+              onSelectCompany={handleSelectCompany}
+              onDataChanged={bumpRefresh}
+              refreshTick={refreshTick}
+            />
+          )}
 
-        {route === 'opportunities' && (
-          <OpportunitiesView
-            refs={refs}
-            onSelectCompany={handleSelectCompany}
-            onDataChanged={bumpRefresh}
-            refreshTick={refreshTick}
-          />
-        )}
+          {route === 'imports' && (
+            <ImportsView refs={refs} timezone={workspace.timezone} onDataChanged={bumpRefresh} />
+          )}
 
-        {(route === 'activities' || route === 'follow-ups') && (
-          <ActivitiesView
-            mode={route}
-            timezone={workspace.timezone}
-            onSelectCompany={handleSelectCompany}
-            onDataChanged={bumpRefresh}
-            refreshTick={refreshTick}
-          />
-        )}
+          {route === 'reports' && <ReportsView timezone={workspace.timezone} />}
 
-        {route === 'imports' && (
-          <ImportsView refs={refs} timezone={workspace.timezone} onDataChanged={bumpRefresh} />
-        )}
-
-        {route === 'reports' && <ReportsView timezone={workspace.timezone} />}
-
-        {route === 'settings' && (
-          <SettingsView
-            workspace={workspace}
-            refs={refs}
-            onWorkspaceUpdated={setWorkspace}
-            onRefsChanged={refreshRefs}
-          />
-        )}
+          {route === 'settings' && (
+            <SettingsView
+              workspace={workspace}
+              refs={refs}
+              onWorkspaceUpdated={setWorkspace}
+              onRefsChanged={refreshRefs}
+            />
+          )}
+        </Suspense>
       </AppShell>
 
-      <QuickAddDialog
-        open={quickAddOpen}
-        onClose={() => setQuickAddOpen(false)}
-        refs={refs}
-        onOpenExisting={handleSelectCompany}
-        onCreated={(companyId, openDetail) => {
-          bumpRefresh();
-          if (openDetail) {
-            handleSelectCompany(companyId);
-          }
-        }}
-      />
+      {quickAddOpen && (
+        <Suspense fallback={null}>
+          <QuickAddDialog
+            open={quickAddOpen}
+            onClose={() => setQuickAddOpen(false)}
+            refs={refs}
+            onOpenExisting={handleSelectCompany}
+            onCreated={(companyId, openDetail) => {
+              bumpRefresh();
+              if (openDetail) {
+                handleSelectCompany(companyId);
+              }
+            }}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

@@ -566,7 +566,7 @@ export async function analyzeImportRows(
 
   const analyzed: AnalyzedImportRow[] = [];
   for (let idx = 0; idx < rows.length; idx += 1) {
-    const raw = rows[idx];
+    const raw = rows[idx] ?? {};
     const pick = (field: CrmImportField): string | null => {
       for (const [header, mappedField] of Object.entries(mapping)) {
         if (mappedField === field && raw[header]) {

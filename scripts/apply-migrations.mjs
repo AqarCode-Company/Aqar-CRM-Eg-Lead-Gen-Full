@@ -36,7 +36,12 @@ if (!files.length) {
   process.exit(1);
 }
 
-const client = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false } });
+// The same rule the data layer uses: a connection string that says sslmode=disable is a local
+  // container without TLS, anything else gets TLS. CI runs against a throwaway container.
+  const client = new pg.Client({
+    connectionString: url,
+    ssl: url.includes('sslmode=disable') ? undefined : { rejectUnauthorized: false },
+  });
 await client.connect();
 
 try {

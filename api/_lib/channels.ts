@@ -10,6 +10,9 @@
  */
 import { randomUUID } from 'node:crypto';
 import { getDbPool } from './db.js';
+import { openSecret } from './secretBox.js';
+import { storeWhatsappMedia } from './mediaStore.js';
+import { graphBase } from './socialGraph.js';
 
 /** Meta allows free-form replies for this long after the customer's last inbound message. */
 export const WINDOW_HOURS = 24;
@@ -209,8 +212,8 @@ export async function storeWhatsappEvents(payload: unknown): Promise<{
   let unknown = 0;
   let handoffs = 0;
   for (const message of parsed.messages) {
-    const account = await pool.query<{ id: string; workspace_id: string }>(
-      "select id, workspace_id from crm.channel_accounts where channel = 'whatsapp' and external_key = $1 limit 1",
+    const account = await pool.query<{ id: string; workspace_id: string; credentials_ciphertext: string | null }>(
+      "select id, workspace_id, credentials_ciphertext from crm.channel_accounts where channel = 'whatsapp' and external_key = $1 limit 1",
       [message.phoneNumberId],
     );
     if (!account.rowCount) {
@@ -263,6 +266,32 @@ export async function storeWhatsappEvents(payload: unknown): Promise<{
       ],
     );
     stored += result.rowCount ?? 0;
+    // The message is already stored; the attachment is copied afterwards, so a bucket that is down or
+    // not configured costs the file, not the conversation. Meta's URLs expire, so a failure here means
+    // the media is fetched again from the media id, which stays in the raw payload.
+    if (message.mediaId && account.rows[0].credentials_ciphertext) {
+      let token = '';
+      try {
+        token = openSecret(account.rows[0].credentials_ciphertext);
+      } catch {
+        token = '';
+      }
+      if (token) {
+        const stored = await storeWhatsappMedia({
+          mediaId: message.mediaId,
+          mime: message.mediaMime,
+          token,
+          channelAccountId: accountId,
+          graphBase: graphBase(),
+        });
+        if (stored.ok) {
+          await pool.query(
+            "update crm.channel_messages set media_path = $3, updated_at = now() where channel_account_id = $1 and external_id = $2",
+            [accountId, message.waMessageId, stored.key],
+          );
+        }
+      }
+    }
     const reason = handoffReason({
       text: message.text,
       lowConfidenceStreak: conversation.rows[0].low_confidence_streak ?? 0,

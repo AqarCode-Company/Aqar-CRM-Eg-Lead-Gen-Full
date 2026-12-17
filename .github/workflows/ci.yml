@@ -55,14 +55,34 @@ jobs:
       - name: Lint Firebase security rules
         run: bun run lint
 
+      # The integration suites need the schema, not just a server: they read real tables.
+      - name: Apply migrations to the disposable database
+        run: bun run db:migrate
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_test?sslmode=disable
+
       - name: Run unit, contract, and PostgreSQL integration tests
-        run: bun run test
+        run: bun run test -- --reporter=json --outputFile=/tmp/vitest.json
         env:
           # Module initialization validates these values; tests do not contact Firebase.
           VITE_FIREBASE_API_KEY: ci-placeholder-api-key
           VITE_FIREBASE_PROJECT_ID: ci-placeholder-project
           VITE_FIREBASE_APP_ID: ci-placeholder-app
-          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_test
+          # Both names point at the throwaway service container. DATABASE_URL is what the data layer
+          # reads; TEST_DATABASE_URL is what the suites gate on. Neither can reach production: this
+          # database is created and destroyed with the job.
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_test?sslmode=disable
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_test?sslmode=disable
+          # Well-formed placeholders, not secrets: the tests that need Meta values set them in the
+          # test itself. Nothing here contacts Meta or Firebase.
+          META_APP_SECRET: ci-placeholder-app-secret
+          META_APP_ID: ci-placeholder-app-id
+          META_VERIFY_TOKEN: ci-placeholder-verify-token
+          ASSISTANT_ENCRYPTION_KEY: Y2ktcGxhY2Vob2xkZXIta2V5LTMyLWJ5dGVzLWxvbmctISE=
+
+      # A skipped database suite looks like a green run. This makes it red.
+      - name: Fail when the database suites did not run
+        run: node scripts/assert-db-suites.mjs /tmp/vitest.json
 
       - name: Build production client
         run: bun run build

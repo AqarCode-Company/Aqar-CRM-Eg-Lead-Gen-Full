@@ -656,7 +656,7 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
       [user.uid],
     )),
     measured('opportunities.aggregates', () => client.query(
-      \`with source as (
+      `with source as (
          select stage_code, sector_id, currency, status,
                 case when estimated_value > 0 then estimated_value else 0 end as value,
                 case when probability > 0 then least(greatest(probability, 0), 100)
@@ -686,11 +686,11 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
               coalesce(sum(value) filter (where status = 'won'), 0)::text as won_value,
               coalesce(sum(value) filter (where status not in ('won', 'lost')), 0)::text as sector_open_value
          from calculated
-        group by stage_code, sector_id, currency\`,
+        group by stage_code, sector_id, currency`,
       [user.uid],
     )),
     measured('opportunities.top_deals', () => client.query(
-      \`with source as (
+      `with source as (
          select id, company_id, company_name, title, stage_code, currency, status,
                 case when estimated_value > 0 then estimated_value else 0 end as value,
                 case when probability > 0 then least(greatest(probability, 0), 100)
@@ -708,16 +708,16 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
               probability, coalesce(currency, 'EGP') as currency
          from source
         order by round(value * probability / 100) desc, id desc
-        limit 5\`,
+        limit 5`,
       [user.uid],
     )),
     measured('activities.due_summary', () => client.query(
-      \`select
+      `select
          count(*) filter (where due_at < $2)::text as overdue_count,
          count(*) filter (where due_at >= $2 and due_at <= $3)::text as due_today_count,
          count(*) filter (where due_at > $3 and due_at <= $4)::text as upcoming_7_days_count
        from crm.activities
-      where workspace_id = $1 and is_completed = false and due_at is not null\`,
+      where workspace_id = $1 and is_completed = false and due_at is not null`,
       [user.uid, startOfToday, endOfToday, next7Days],
     )),
     measured('imports.recent', () => client.query(

@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vitest';
 import { matchedSkills, rankPosts, redFlags, scorePost, type JobPost, type Skill } from './workMatch.js';
 
 const skills: Skill[] = [

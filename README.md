@@ -1,48 +1,95 @@
 # AqarCode CRM
 
-A multi-sector, bilingual (Arabic RTL default / English LTR) B2B Lead & Customer Relationship Management web application built with **React**, **TypeScript**, **Tailwind CSS**, **Express**, and **Firebase (Cloud Firestore + Google Authentication)**.
+A bilingual (Arabic RTL / English LTR) multi-sector B2B CRM for managing companies, contacts, opportunities, activities, follow-ups, and spreadsheet imports.
 
-## Core Capabilities
+**Frontend:** React 19, TypeScript, Vite, Tailwind CSS  
+**Authentication:** Firebase Authentication  
+**CRM persistence:** PostgreSQL (Neon) through the authenticated server-side data API  
+**Server adapters:** Express (server.ts) and Vercel API functions
 
-- **Multi-Sector Pipeline & Reference Architecture**:
-  - Pre-seeded reference dataset (no fabricated leads): 6 sectors (Hotels & Hospitality, Real Estate, Travel & Tourism, Services, Decoration & Interior, Maintenance), Egypt's 27 governorates + key cities, Saudi Arabia's 13 provinces + key cities, 8 pipeline stages per sector, sources, and tags.
-  - Configurable pipeline stages, regions, sectors, and tags from Settings.
-- **Arabic-Normalized Search & Filtering**:
-  - Normalizes `أ / إ / آ / ٱ -> ا`, `ى -> ي`, `ة -> ه`, removes diacritics/tatweel, converts Arabic-Indic digits (`٠-٩`) to Latin (`0-9`), and matches with or without the `ال` prefix (e.g., searching `اقصر`, `الاقصر`, or `الأقصر`).
-  - Saved filter views, bulk stage/tag/soft-delete actions, and UTF-8 BOM CSV / XLSX exports with spreadsheet formula-injection neutralization.
-- **Company Workspace, Contacts, Opportunities & Follow-ups**:
-  - 6-tab Company Detail Workspace (Overview, Contacts, Opportunities, Activities, Attachments, Audit Log).
-  - Direct `tel:` and `https://wa.me/...` E.164 deep links for contacts and companies.
-  - Sales Pipeline Kanban (drag-and-drop) and Table views enforcing `lostReason` for lost deals and `deferredUntil` for deferred deals.
-  - Follow-ups & Activities queue grouped by Overdue, Today, Tomorrow, and This Week, plus complete-and-schedule-next workflow.
-- **5-Step Spreadsheet Import Wizard & Safe Undo**:
-  - Supports `.xlsx` (with multi-sheet picker), `.csv`, and public Google Sheets URLs via a safe server-side proxy (`/api/sheets/fetch`).
-  - Bilingual column auto-mapping, reusable mapping templates, duplicate detection & resolution (`skip`, `update`, `insert_new`), batched imports, error CSV export, and safe batch Undo.
-- **Security, Audit Logs & OpenAPI**:
-  - Hardened `firestore.rules` scoped per authenticated, email-verified workspace owner (`/workspaces/{ownerId}/...`), immutable append-only `auditLogs`, SHA-256 hashed API tokens, and OpenAPI 3.1 spec served at `/api/v1/openapi.json`.
+> Firebase Authentication establishes the signed-in identity. CRM records are read and written through the PostgreSQL API; the browser does not connect directly to PostgreSQL.
+
+## Core capabilities
+
+- **Company workspace:** company profiles, contacts, opportunities, activities, attachments, audit history, saved views, bulk actions, and table/Kanban workflows.
+- **Sales pipeline:** configurable sectors and stages, opportunity outcomes, and follow-up scheduling.
+- **Arabic-aware search:** normalizes Arabic alef variants, taa marbuta, yaa, diacritics, tatweel, and Arabic-Indic digits; supports common definite-article variants.
+- **Spreadsheet imports:** CSV, XLSX multi-sheet workbooks, and public Google Sheets through an authenticated server-side proxy; mapping templates, duplicate resolution, import history, error reports, and undo.
+- **Bilingual interface:** Arabic RTL by default and English LTR, with responsive layouts and shared UI primitives.
+- **Operational API:** workspace-scoped PostgreSQL access, Firebase ID-token verification, audit records, email delivery integration, and an OpenAPI document at /api/v1/openapi.json.
+
+## Architecture and request flow
+
+~~~mermaid
+flowchart TD
+  Browser[React + Vite client] --> Auth[Firebase Authentication]
+  Browser --> API[Authenticated CRM API]
+  API --> Verify[Firebase ID token verification]
+  Verify --> PG[(PostgreSQL / Neon)]
+  API --> Mail[Resend email integration]
+  Express[Express server adapter] --> API
+  Vercel[Vercel API function adapters] --> API
+~~~
+
+- The client obtains a Firebase ID token and sends it as a bearer token to the CRM API.
+- The API verifies the token, derives the workspace identity from the verified user, and scopes database operations to that workspace.
+- SQL values are parameterized; collection/table and column names are resolved through server-side allow-lists.
+- api/_lib contains shared server-side handlers used by the Express and Vercel adapters.
+- src/services/pgClient.ts preserves the service layer's Firestore-like query interface while translating reads and writes to the PostgreSQL API. This is a compatibility adapter, not a direct browser-to-Firestore data path.
+
+## Runtime and deployment
+
+The repository currently contains two runtime adapters:
+
+1. **Express:** server.ts serves the Vite client and mounts the shared API handlers.
+2. **Vercel:** vercel.json builds the static Vite client and routes API functions through the same shared handlers.
+
+Choose and document the canonical production target in the hosting configuration before treating both adapters as equivalent production deployments. Validate SPA deep links, authenticated API requests, database connectivity, and critical CRM workflows in the selected host. The repository CI verifies install, type-check, Firebase rules lint, tests, and the production client build; a successful build is not a substitute for a deployed smoke test.
+
+## Local development
+
+Use Bun with the committed bun.lock for reproducible installs:
+
+~~~bash
+bun install --frozen-lockfile
+bun run dev
+~~~
+
+The Express + Vite development server listens on port 3000.
 
 ## Scripts
 
-```bash
-# Start full-stack dev server (Express + Vite on port 3000)
-npm run dev
+| Command | Responsibility |
+|---|---|
+| bun run dev | Start the Express + Vite development server |
+| bun run build | Build the production Vite client |
+| bun run start | Start the Express server in production mode |
+| bun run lint | TypeScript type-check (tsc --noEmit); this is not a full React/TypeScript ESLint pass |
+| bun run test | Run Vitest unit and contract tests |
+| bunx eslint firestore.rules | Lint Firebase security rules |
 
-# Build production client bundle
-npm run build
+The GitHub Actions workflow uses the frozen Bun lockfile and runs the type-check, rules lint, tests, and production build for pull requests and pushes to main.
 
-# Start production server
-npm start
+## Environment configuration
 
-# TypeScript typecheck
-npm run lint
+Copy .env.example to .env. Keep secrets server-side and never expose them through client-prefixed variables.
 
-# Run unit & security contract tests
-npm test
+### Firebase web configuration
 
-# Lint Firestore security rules
-npx eslint firestore.rules
-```
+- VITE_FIREBASE_API_KEY
+- VITE_FIREBASE_AUTH_DOMAIN
+- VITE_FIREBASE_PROJECT_ID
+- VITE_FIREBASE_STORAGE_BUCKET
+- VITE_FIREBASE_MESSAGING_SENDER_ID
+- VITE_FIREBASE_APP_ID
 
-## Environment Variables
+### Server-side configuration
 
-Copy `.env.example` to `.env` and fill in the Firebase web app values (`VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`). `.env` is git-ignored. Set `VITE_FIREBASE_FIRESTORE_DATABASE_ID` only when the app should use a named Firestore database instead of `(default)`. Server-side options: `GEMINI_API_KEY`, `APP_URL`, `RESEND_API_KEY`, `EMAIL_FROM`.
+- DATABASE_URL — PostgreSQL connection string; server-side only.
+- FIREBASE_API_KEY — server-side Firebase Identity Toolkit verification configuration.
+- APP_URL — public application URL for generated links and callbacks.
+- GEMINI_API_KEY — optional AI features.
+- RESEND_API_KEY, EMAIL_FROM — optional outbound email delivery.
+- RESEND_WEBHOOK_SECRET — verifies incoming Resend webhook signatures.
+
+See .env.example for the complete variable list and inline notes. Never commit .env, credentials, service-account files, or production customer data.

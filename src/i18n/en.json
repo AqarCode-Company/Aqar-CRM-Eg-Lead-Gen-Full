@@ -24,7 +24,8 @@
     "switchToArabic": "Switch to Arabic",
     "searchTrigger": "Search…",
     "paletteEmpty": "No results",
-    "paletteTitle": "Quick navigation"
+    "paletteTitle": "Quick navigation",
+    "skipToContent": "Skip to content"
   },
   "nav": {
     "dashboard": "Dashboard",

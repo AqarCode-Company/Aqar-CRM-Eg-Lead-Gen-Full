@@ -24,7 +24,8 @@
     "switchToArabic": "التبديل إلى العربية",
     "searchTrigger": "بحث…",
     "paletteEmpty": "لا توجد نتائج",
-    "paletteTitle": "التنقل السريع"
+    "paletteTitle": "التنقل السريع",
+    "skipToContent": "تخطَّ إلى المحتوى"
   },
   "nav": {
     "dashboard": "لوحة التحكم",

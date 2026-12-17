@@ -299,6 +299,13 @@ export function AppShell({
 
       {/* Main column */}
       <div className="flex min-w-0 flex-1 flex-col gap-2 p-2 lg:ps-0">
+        <a
+          href="#crm-main"
+          className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-[140] focus:rounded-xl focus:border focus:border-[var(--border)] focus:bg-[var(--popover)] focus:px-3 focus:py-2 focus:text-sm focus:text-[var(--foreground)]"
+        >
+          {t('app.skipToContent')}
+        </a>
+
         <header className="relative z-30 flex shrink-0 items-center justify-between gap-2 rounded-2xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] bg-[color-mix(in_oklab,var(--background)_80%,transparent)] px-3 py-2 shadow-sm backdrop-blur-sm">
           <div className="flex shrink-0 items-center gap-2">
             <Tooltip label={t('app.openNavigation')} side="bottom">
@@ -364,7 +371,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--border)]/60 bg-[var(--canvas)] shadow-sm">
+        <main id="crm-main" tabIndex={-1} className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--border)]/60 bg-[var(--canvas)] shadow-sm">
           <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6">{children}</div>
         </main>
       </div>

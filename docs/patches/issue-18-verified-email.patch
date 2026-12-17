@@ -1,0 +1,48 @@
+From: Security fix for issue #18
+Subject: enforce verified email on DB API and sanitize 500s
+
+Apply with: git apply docs/patches/issue-18-verified-email.patch
+Or apply the three hunks manually in api/_lib/db.ts.
+
+---
+api/_lib/db.ts | 12 ++++++++----
+ 1 file changed, 8 insertions(+), 4 deletions(-)
+
+diff --git a/api/_lib/db.ts b/api/_lib/db.ts
+index 6567904..77f45f4 100644
+--- a/api/_lib/db.ts
++++ b/api/_lib/db.ts
+@@ -7,8 +7,9 @@
+  * (api/db/[...action].ts), so there is one implementation.
+  *
+  * Every request must carry a Firebase Auth ID token. The token is verified with
+- * Google on each call (cached for a few minutes), and every statement is scoped
+- * to that user's workspace, so one user can never read or write another's rows.
++ * Google on each call (cached for a few minutes). Verified email is required
++ * (fail-closed). Every statement is scoped to that user's workspace, so one
++ * user can never read or write another's rows.
+  *
+  * The client speaks the same shape the app used against Firestore (collection,
+  * document id, where/orderBy/limit/startAfter), which keeps the service layer
+@@ -173,7 +174,9 @@ export async function authenticateRequest(
+ async function authenticate(
+   headers: Record<string, string | string[] | undefined>,
+ ): Promise<DbApiResult | AuthUser> {
+-  return authenticateRequest(headers);
++  // Security model (security_spec.md + issue #18): workspace access requires a
++  // verified email. Fail closed when verification cannot be established.
++  return authenticateRequest(headers, { requireVerifiedEmail: true });
+ }
+ 
+ // ---------------------------------------------------------------------------
+@@ -1341,8 +1344,9 @@ export async function handleDbAction(
+     }
+   } catch (err) {
+     if (err instanceof DbError) return { status: err.status, body: { error: err.message } };
++    // Log internal detail server-side only; never return raw provider/DB messages.
+     const message = err instanceof Error ? err.message : String(err);
+     console.error('db api error', action, message);
+-    return { status: 500, body: { error: message } };
++    return { status: 500, body: { error: 'An unexpected error occurred. Please try again later.' } };
+   }
+ }

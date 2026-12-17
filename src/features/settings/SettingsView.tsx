@@ -624,9 +624,9 @@ export function SettingsView({
               }}
               className="space-y-2.5 pt-3 border-t border-[var(--border)]"
             >
-              <Input dir="ltr" placeholder="code" value={srcCode} onChange={(e) => setSrcCode(e.target.value)} required />
-              <Input placeholder={t('companies.nameAr')} value={srcAr} onChange={(e) => setSrcAr(e.target.value)} required />
-              <Input dir="ltr" placeholder={t('companies.nameEn')} value={srcEn} onChange={(e) => setSrcEn(e.target.value)} required />
+              <Input dir="ltr" aria-label="code" placeholder="code" value={srcCode} onChange={(e) => setSrcCode(e.target.value)} required />
+              <Input aria-label={t('companies.nameAr')} placeholder={t('companies.nameAr')} value={srcAr} onChange={(e) => setSrcAr(e.target.value)} required />
+              <Input dir="ltr" aria-label={t('companies.nameEn')} placeholder={t('companies.nameEn')} value={srcEn} onChange={(e) => setSrcEn(e.target.value)} required />
               <Button size="sm" type="submit" loading={busy}>{t('common.add')}</Button>
             </Form>
           </Card>
@@ -657,7 +657,7 @@ export function SettingsView({
               }}
               className="space-y-2.5 pt-3 border-t border-[var(--border)]"
             >
-              <Input placeholder={t('companies.nameAr')} value={tagAr} onChange={(e) => setTagAr(e.target.value)} required />
+              <Input aria-label={t('companies.nameAr')} placeholder={t('companies.nameAr')} value={tagAr} onChange={(e) => setTagAr(e.target.value)} required />
               <Input dir="ltr" placeholder={t('companies.nameEn')} value={tagEn} onChange={(e) => setTagEn(e.target.value)} required />
               <Button size="sm" type="submit" loading={busy}>{t('common.add')}</Button>
             </Form>

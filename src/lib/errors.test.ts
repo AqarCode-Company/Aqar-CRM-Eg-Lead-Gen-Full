@@ -31,3 +31,24 @@ describe('formatAppError', () => {
     expect(formatAppError('boom', 'en')).toBe('An unexpected error occurred');
   });
 });
+
+describe('a wrapped service failure is reported for what it was', () => {
+  const wrap = (inner: string) =>
+    new Error(JSON.stringify({ error: inner, operationType: 'list', path: 'workspaces/u/contacts', authInfo: {} }));
+
+  it('says the request took too long when it was aborted, not that permissions were refused', () => {
+    const text = formatAppError(wrap('The operation was aborted.'), 'ar');
+    expect(text).toContain('اتأخر');
+    expect(text).not.toContain('صلاحيات');
+  });
+
+  it('keeps the permission wording for a real refusal', () => {
+    expect(formatAppError(wrap('new row violates row-level security policy'), 'ar')).toContain('صلاحيات');
+    expect(formatAppError(wrap('permission denied for table contacts'), 'en')).toContain('rejected');
+  });
+
+  it('falls back to the plain failure message for anything else', () => {
+    const text = formatAppError(wrap('column "account_id" does not exist'), 'ar');
+    expect(text).toContain('تعذّر إكمال العملية');
+  });
+});

@@ -348,6 +348,7 @@ describe('Inner Location Resolution & Hierarchy', () => {
     const makeCompany = (partial: Partial<Company>): Company => ({
       id: 'c1',
       ownerId: 'u1',
+      isDemo: false,
       nameAr: 'فندق أ',
       nameEn: 'Hotel A',
       normalizedName: 'فندق ا',

@@ -259,7 +259,11 @@
     "addAttachment": "إضافة مرفق",
     "deleteSavedView": "حذف العرض المحفوظ",
     "legacyActivities": "أنشطة مسجّلة سابقاً",
-    "legacyActivitiesHint": "للقراءة فقط. أي تفاعل جديد يُسجَّل من البطاقة أعلاه."
+    "legacyActivitiesHint": "للقراءة فقط. أي تفاعل جديد يُسجَّل من البطاقة أعلاه.",
+    "demoProject": "مشروع ديمو",
+    "demoProjectHint": "يتعلّم كديمو ومش بيتحسب ضمن المحتملين.",
+    "demoMarked": "اتعلّم كديمو",
+    "demoUnmarked": "اتشال عنه علامة الديمو"
   },
   "contacts": {
     "title": "جهات الاتصال",

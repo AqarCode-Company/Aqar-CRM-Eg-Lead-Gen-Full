@@ -284,3 +284,29 @@ describe('the shell keeps the footer at the bottom of the body', () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe('choice controls come from the set', () => {
+  it('keeps the checkbox, radio, switch and date field in one primitive file', () => {
+    const source = readFileSync(join(UI_DIR, 'Choice.tsx'), 'utf8');
+    for (const name of ['Checkbox', 'Radio', 'RadioGroup', 'Switch', 'DateField']) {
+      expect(source).toMatch(new RegExp(`export (const|function) ${name}\\b`));
+    }
+    // The native date input opens the platform grid; a date is built from our own selects.
+    expect(source).not.toMatch(/type="date"/);
+  });
+
+  it('has no hand-rolled checkbox, radio or switch outside the primitives', () => {
+    // A div with role=checkbox, a styled span with role=switch: they look like ours and behave like
+    // nothing. The keyboard, the screen reader and the RTL toggle all live in the primitive.
+    const offenders: string[] = [];
+    for (const file of walk(SRC)) {
+      if (file.startsWith(UI_DIR)) continue;
+      const rel = relative(SRC, file);
+      const source = readFileSync(file, 'utf8');
+      for (const match of source.matchAll(/role="(checkbox|radio|switch)"/g)) {
+        offenders.push(`${rel}:${source.slice(0, match.index).split('\n').length} role="${match[1]}"`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+});

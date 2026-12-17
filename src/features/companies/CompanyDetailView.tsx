@@ -23,6 +23,8 @@ import { bareDomain } from '../../lib/urls';
 import { Form } from '../../components/ui/Form';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
+import { Switch } from '../../components/ui/Choice';
+import { stageLabel } from '../../lib/stageLabels';
 import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import { formatDateOnly, formatDateTime, formatNumber } from '../../lib/formatting';
 import { resolveCompanyLocation } from '../../lib/location';
@@ -39,6 +41,7 @@ import {
   softDeleteCompany,
   softDeleteContact,
   transitionOpportunityStage,
+  setCompanyDemo,
   updateCompanyDemoUrl,
 } from '../../services/crmService';
 import type { Activity, Opportunity, PipelineStage, ReferenceDataBundle } from '../../types/crm';
@@ -219,6 +222,21 @@ export function CompanyDetailView({
         company.demoUrl ?? null,
       );
       showToast(t('companies.demoSaved'));
+      onDataChanged();
+      await load();
+    } catch (err) {
+      showToast(formatAppError(err, locale), 'error');
+    } finally {
+      setSavingDemo(false);
+    }
+  };
+
+  const handleToggleDemo = async (next: boolean) => {
+    if (!user) return;
+    setSavingDemo(true);
+    try {
+      await setCompanyDemo(user.uid, user.email || user.uid, company.id, next, Boolean(company.isDemo));
+      showToast(next ? t('companies.demoMarked') : t('companies.demoUnmarked'));
       onDataChanged();
       await load();
     } catch (err) {
@@ -442,11 +460,7 @@ export function CompanyDetailView({
             {resolvedLoc.fullLabel && <span>{resolvedLoc.fullLabel}</span>}
             <span>·</span>
             <span className="text-[var(--accent)] font-medium">
-              {currentStage
-                ? locale === 'ar'
-                  ? currentStage.nameAr
-                  : currentStage.nameEn
-                : company.currentStageCode || 'new'}
+              {stageLabel(company.currentStageCode ?? 'new', sectorStages, locale)}
             </span>
           </div>
         </div>
@@ -638,6 +652,17 @@ export function CompanyDetailView({
                   {t('companies.saveDemoUrl')}
                 </Button>
               </Form>
+            </div>
+            {/* A demo project must never be counted as a real prospect, so the flag is a control here and
+                the prospects list reads it, rather than a note someone has to remember to add. */}
+            <div className="sm:col-span-2">
+              <Switch
+                checked={Boolean(company.isDemo)}
+                onChange={(event) => void handleToggleDemo(event.target.checked)}
+                disabled={savingDemo}
+                label={t('companies.demoProject')}
+                hint={t('companies.demoProjectHint')}
+              />
             </div>
             <div>
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.propertyType')}</div>

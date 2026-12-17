@@ -107,6 +107,7 @@ function mapCompany(id: string, d: DocumentData): Company {
     nextAction: d.nextAction ?? null,
     nextActionDueAt: toDate(d.nextActionDueAt),
     notes: d.notes ?? null,
+    isDemo: d.isDemo === true,
     searchTokens: Array.isArray(d.searchTokens) ? d.searchTokens.map(String) : [],
     searchText: String(d.searchText ?? ''),
     importBatchId: d.importBatchId ?? null,
@@ -1470,6 +1471,41 @@ export async function updateCompanyDemoUrl(
       previousValues: { demoUrl: prevDemoUrl },
       newValues: { demoUrl: normalizedDemo },
       changedFields: ['demoUrl'],
+    });
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `workspaces/${ownerId}/companies/${companyId}`);
+  }
+}
+
+/**
+ * Mark a company as a demo project, or stop marking it.
+ *
+ * A demo is a company the owner made to show a client what a site would look like; it must never count as
+ * a real prospect, which is why the flag lives on the row and the prospects list reads it. It is its own
+ * write rather than a field on the company form, so a click is one small audit entry and nothing else.
+ */
+export async function setCompanyDemo(
+  ownerId: string,
+  actorLabel: string,
+  companyId: string,
+  isDemo: boolean,
+  prevIsDemo: boolean,
+): Promise<void> {
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(col(ownerId, 'companies'), companyId), {
+      isDemo,
+      updatedAt: serverTimestamp(),
+    });
+    enqueueAuditLog(batch, ownerId, {
+      actorLabel,
+      action: isDemo ? 'mark_demo' : 'unmark_demo',
+      entity: 'company',
+      entityId: companyId,
+      previousValues: { isDemo: prevIsDemo },
+      newValues: { isDemo },
+      changedFields: ['isDemo'],
     });
     await batch.commit();
   } catch (err) {

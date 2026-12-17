@@ -124,6 +124,8 @@ export interface Company {
   email: string | null;
   website: string | null;
   demoUrl: string | null;
+  /** A demo project the owner built to show a client, never counted as a real prospect. */
+  isDemo: boolean;
   websiteStatus: WebsiteStatus;
   sourceId: string | null;
   tagIds: string[];

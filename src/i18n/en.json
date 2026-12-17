@@ -259,7 +259,11 @@
     "addAttachment": "Add Attachment",
     "deleteSavedView": "Delete saved view",
     "legacyActivities": "Earlier activity records",
-    "legacyActivitiesHint": "Read-only. New interactions are recorded in the card above."
+    "legacyActivitiesHint": "Read-only. New interactions are recorded in the card above.",
+    "demoProject": "Demo project",
+    "demoProjectHint": "Marked as a demo, so it is not counted among prospects.",
+    "demoMarked": "Marked as a demo",
+    "demoUnmarked": "Demo mark removed"
   },
   "contacts": {
     "title": "Contacts",

@@ -613,7 +613,7 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
     measured('companies.region_breakdown', () => client.query(
       `select c.country_id,
               coalesce(c.governorate_id, explicit_city.parent_id, explicit_area_parent.parent_id,
-                case when inferred_region.level = 'governorate' then inferred_region.id else inferred_region.parent_id end) as governorate_id,
+                case when inferred_region.level = 'governorate' then inferred_region.id when inferred_region.level = 'city' then inferred_region.parent_id when inferred_region.level = 'area' then inferred_parent.parent_id end) as governorate_id,
               coalesce(c.city_id,
                 case when inferred_region.level = 'city' then inferred_region.id
                      when inferred_region.level = 'area' then inferred_region.parent_id end,
@@ -642,10 +642,11 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
                     length(r.name_ar) desc
             limit 1
          ) inferred_region on true
+         left join crm.regions inferred_parent on inferred_parent.id = inferred_region.parent_id and inferred_parent.workspace_id = c.workspace_id
         where c.workspace_id = $1 and c.is_deleted = false
         group by c.country_id,
           coalesce(c.governorate_id, explicit_city.parent_id, explicit_area_parent.parent_id,
-            case when inferred_region.level = 'governorate' then inferred_region.id else inferred_region.parent_id end),
+            case when inferred_region.level = 'governorate' then inferred_region.id when inferred_region.level = 'city' then inferred_region.parent_id when inferred_region.level = 'area' then inferred_parent.parent_id end),
           coalesce(c.city_id,
             case when inferred_region.level = 'city' then inferred_region.id
                  when inferred_region.level = 'area' then inferred_region.parent_id end,

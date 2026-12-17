@@ -1,0 +1,82 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { randomUUID } from 'node:crypto';
+
+const databaseUrl = process.env.TEST_DATABASE_URL;
+const integration = describe.skipIf(!databaseUrl);
+
+/**
+ * A job against a real database: the work list is capped per domain, a batch is worked and counted,
+ * a site that cannot be read fails its own item without sinking the run, and stop takes effect.
+ * The companies point at an address that cannot resolve, so no real site is touched.
+ */
+integration('extraction jobs', () => {
+  const run = randomUUID().slice(0, 8);
+  const ws = `jobtest-${run}`;
+  const user = { uid: ws, email: `${ws}@example.invalid`, emailVerified: true };
+  let mod: typeof import('./jobs');
+  let pool: ReturnType<typeof import('./db').getDbPool>;
+
+  beforeAll(async () => {
+    process.env.DATABASE_URL = databaseUrl;
+    const db = await import('./db');
+    mod = await import('./jobs');
+    pool = db.getDbPool();
+    await pool.query('insert into crm.workspaces (id, owner_id, owner_email) values ($1,$1,$2)', [ws, `${ws}@example.invalid`]);
+    const companies: Array<[string, string, string]> = [
+      [`${ws}-a1`, 'https://chain.example/hotel-1', 'فندق أ'],
+      [`${ws}-a2`, 'https://www.chain.example/hotel-2', 'فندق ب'],
+      [`${ws}-b1`, 'https://unreachable.invalid', 'فندق ج'],
+      [`${ws}-c1`, '', 'بلا موقع'],
+    ];
+    for (const [id, website, name] of companies) {
+      await pool.query(
+        `insert into crm.companies (id, workspace_id, name_ar, sector_id, country_id, website)
+         values ($1,$2,$3,'t','t',$4)`,
+        [id, ws, name, website || null],
+      );
+    }
+  });
+
+  afterAll(async () => {
+    await pool.query('delete from crm.workspaces where id = $1', [ws]);
+    await pool.end();
+  });
+
+  it('queues one read per domain and counts what it skipped', async () => {
+    const created = await mod.createExtractionJob(user, { perDomainCap: 1 });
+    expect(created.status).toBe(200);
+    const body = created.body as { id: string; total: number; skipped: number };
+    expect(body.total).toBe(2);
+    expect(body.skipped).toBe(1);
+    const items = await pool.query('select company_id, status from crm.job_items where job_id = $1 order by position', [body.id]);
+    expect(items.rows.map((row) => row.status)).toEqual(['pending', 'skipped', 'pending']);
+  });
+
+  it('works a batch, records the failure on its own item, and finishes', async () => {
+    const job = (await pool.query('select id from crm.jobs where workspace_id = $1', [ws])).rows[0];
+    const step = await mod.runJobStep(user, { id: job.id, batch: 5 });
+    expect(step.status).toBe(200);
+    const body = step.body as { job: { status: string; done: number; failed: number; total: number } };
+    // A site that cannot be read is a finished item with a reason, not a crashed run.
+    expect(body.job.done).toBe(2);
+    expect(body.job.status).toBe('done');
+    const finished = await pool.query(
+      `select status, error from crm.job_items where job_id = $1 and status <> 'skipped'`,
+      [job.id],
+    );
+    expect(finished.rows.every((row) => row.status === 'done')).toBe(true);
+    expect(finished.rows.some((row) => row.error)).toBe(true);
+  });
+
+  it('stops a fresh job at the next boundary and does no further work', async () => {
+    const created = await mod.createExtractionJob(user, { perDomainCap: 5 });
+    const id = (created.body as { id: string }).id;
+    await mod.stopJob(user, { id });
+    const step = await mod.runJobStep(user, { id, batch: 5 });
+    const body = step.body as { worked: number; job: { status: string } };
+    expect(body.worked).toBe(0);
+    expect(body.job.status).toBe('stopped');
+    const pending = await pool.query("select count(*)::int n from crm.job_items where job_id = $1 and status = 'pending'", [id]);
+    expect(pending.rows[0].n).toBeGreaterThan(0);
+  });
+});

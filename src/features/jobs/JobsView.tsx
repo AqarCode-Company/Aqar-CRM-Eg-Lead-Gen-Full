@@ -1,0 +1,240 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Loader2, Play, RefreshCw, Square } from 'lucide-react';
+import { Button, Card, Select } from '../../components/ui/Primitives';
+import { useI18n } from '../../i18n/I18nContext';
+import { formatDateTime } from '../../lib/formatting';
+import {
+  createExtractionJob,
+  fetchJob,
+  fetchJobs,
+  runJobStep,
+  stopJob,
+  type Job,
+  type JobItem,
+} from '../../services/jobsService';
+
+const STATUS_KEY: Record<Job['status'], string> = {
+  queued: 'jobs.statusQueued',
+  running: 'jobs.statusRunning',
+  stopped: 'jobs.statusStopped',
+  done: 'jobs.statusDone',
+  failed: 'jobs.statusFailed',
+};
+
+/**
+ * The jobs screen.
+ *
+ * A run over every company with a website is queued, then worked in small batches: the screen asks
+ * for the next batch, shows the progress, and stops at the next site boundary when he presses stop.
+ * The per-domain cap is set before the run starts, so a chain that lists twenty properties on one
+ * domain is read once rather than twenty times.
+ */
+export function JobsView() {
+  const { t, locale } = useI18n();
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [selected, setSelected] = useState<{ job: Job; items: JobItem[] } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [cap, setCap] = useState(1);
+  const running = useRef(false);
+
+  const load = useCallback(async () => {
+    try {
+      const next = await fetchJobs();
+      setJobs(next);
+      return next;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('jobs.loadFailed'));
+      return [];
+    }
+  }, [t]);
+
+  const open = useCallback(async (id: string) => {
+    try {
+      setSelected(await fetchJob(id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('jobs.loadFailed'));
+    }
+  }, [t]);
+
+  useEffect(() => {
+    void (async () => {
+      const next = await load();
+      if (next[0]) await open(next[0].id);
+      setLoading(false);
+    })();
+  }, [load, open]);
+
+  const create = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const job = await createExtractionJob(cap);
+      await load();
+      await open(job.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('jobs.createFailed'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const stop = async (id: string) => {
+    running.current = false;
+    try {
+      await stopJob(id);
+      await load();
+      await open(id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('jobs.stopFailed'));
+    }
+  };
+
+  const work = async (id: string) => {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      for (let step = 0; step < 200; step += 1) {
+        const result = await runJobStep(id, 2);
+        await load();
+        await open(id);
+        if (!running.current) break;
+        if (result.job.status === 'done' || result.job.status === 'stopped') break;
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('jobs.runFailed'));
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  };
+
+  const progress = (job: Job) => {
+    const finished = job.done + job.failed;
+    return job.total > 0 ? Math.min(100, Math.round((finished / job.total) * 100)) : 0;
+  };
+
+  if (loading) return <Card className="p-6 text-sm text-[var(--muted-foreground)]">{t('common.loading')}</Card>;
+
+  return (
+    <div className="space-y-4">
+      <Card className="p-4 space-y-3">
+        <div>
+          <h2 className="text-sm font-semibold">{t('jobs.title')}</h2>
+          <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">{t('jobs.subtitle')}</p>
+        </div>
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="text-[11px] text-[var(--muted-foreground)]">
+            {t('jobs.perDomainCap')}
+            <Select className="mt-1 w-40" value={cap} onChange={(event) => setCap(Number(event.target.value))}>
+              {[1, 2, 3, 4, 5].map((value) => (
+                <option key={value} value={value}>{`${value}`}</option>
+              ))}
+            </Select>
+          </label>
+          <Button size="sm" onClick={() => void create()} disabled={busy}>
+            {t('jobs.create')}
+          </Button>
+          <span className="text-[11px] text-[var(--muted-foreground)]">{t('jobs.capHint')}</span>
+        </div>
+        {error && <p className="text-xs text-[var(--error)]">{error}</p>}
+      </Card>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="p-4 space-y-2 lg:col-span-1">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold">{t('jobs.list')}</h3>
+            <button
+              type="button"
+              aria-label={t('jobs.refresh')}
+              className="rounded p-1 text-[var(--muted-foreground)] hover:text-[var(--accent)]"
+              onClick={() => void load()}
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          {jobs.length === 0 && <p className="text-xs text-[var(--muted-foreground)]">{t('jobs.none')}</p>}
+          {jobs.map((job) => (
+            <button
+              key={job.id}
+              type="button"
+              onClick={() => void open(job.id)}
+              className={`w-full rounded-lg border p-2 text-start text-xs ${
+                selected?.job.id === job.id ? 'border-[var(--accent)]' : 'border-[var(--border)]'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium">{t(STATUS_KEY[job.status])}</span>
+                <span className="tabular-nums text-[var(--muted-foreground)]">{`${job.done + job.failed}/${job.total}`}</span>
+              </div>
+              <div className="mt-1 h-1.5 w-full rounded bg-[var(--muted)]">
+                <div className="h-1.5 rounded bg-[var(--accent)]" style={{ width: `${progress(job)}%` }} />
+              </div>
+              <div className="mt-1 text-[11px] text-[var(--muted-foreground)]">
+                {`${job.proposals} ${t('jobs.proposals')} · ${formatDateTime(new Date(job.created_at), locale)}`}
+              </div>
+            </button>
+          ))}
+        </Card>
+
+        <Card className="p-4 space-y-3 lg:col-span-2">
+          {!selected ? (
+            <p className="text-xs text-[var(--muted-foreground)]">{t('jobs.pick')}</p>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold">{t(STATUS_KEY[selected.job.status])}</h3>
+                  <p className="mt-0.5 text-[11px] text-[var(--muted-foreground)]">
+                    {`${selected.job.done} ${t('jobs.doneWord')} · ${selected.job.failed} ${t('jobs.failedWord')} · ${selected.job.skipped} ${t('jobs.skippedWord')} · ${selected.job.proposals} ${t('jobs.proposals')} · ${t('jobs.perDomainCap')}: ${selected.job.per_domain_cap}`}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="sm"
+                    onClick={() => void work(selected.job.id)}
+                    disabled={busy || selected.job.status === 'done' || selected.job.status === 'stopped'}
+                  >
+                    {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
+                    <span>{t('jobs.run')}</span>
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void stop(selected.job.id)}
+                    disabled={selected.job.status === 'done' || selected.job.status === 'stopped'}
+                  >
+                    <Square className="h-3.5 w-3.5" />
+                    <span>{t('jobs.stop')}</span>
+                  </Button>
+                </div>
+              </div>
+              <div className="h-2 w-full rounded bg-[var(--muted)]">
+                <div className="h-2 rounded bg-[var(--accent)]" style={{ width: `${progress(selected.job)}%` }} />
+              </div>
+              <p className="text-[11px] text-[var(--muted-foreground)]">{t('jobs.nothingWritten')}</p>
+              <div className="max-h-96 overflow-auto divide-y divide-[var(--border)]">
+                {selected.items.map((item) => (
+                  <div key={item.id} className="flex items-start justify-between gap-2 py-2 text-xs">
+                    <div className="min-w-0">
+                      <div className="truncate font-medium">{item.name_ar ?? item.company_id}</div>
+                      <div className="text-[11px] text-[var(--muted-foreground)]" dir="ltr">
+                        {`${item.domain ?? '—'}${item.error ? ` · ${item.error}` : ''}`}
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-[var(--muted)] px-2 py-0.5 text-[11px]">
+                      {t(`jobs.item.${item.status}`)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}

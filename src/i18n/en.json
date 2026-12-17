@@ -62,7 +62,8 @@
     "groupIntelligence": "Market intelligence",
     "competitors": "Competitors",
     "assistant": "Assistant",
-    "campaigns": "Campaigns"
+    "campaigns": "Campaigns",
+    "jobs": "Jobs"
   },
   "common": {
     "save": "Save",
@@ -1029,5 +1030,39 @@
     "profileSaved": "The ICP was saved.",
     "untitled": "Untitled campaign",
     "noSource": "No source — cannot be cited"
+  },
+  "jobs": {
+    "title": "Jobs",
+    "subtitle": "Company sites read in small batches; everything found becomes a proposal you review before it is applied.",
+    "perDomainCap": "Per-domain cap",
+    "capHint": "How many companies are read from the same domain in one run. One means one read per domain.",
+    "create": "Start an extraction",
+    "createFailed": "The job could not be created.",
+    "loadFailed": "Jobs could not be loaded.",
+    "runFailed": "The batch could not run.",
+    "stopFailed": "It could not be stopped.",
+    "list": "Jobs",
+    "none": "No jobs yet.",
+    "pick": "Pick a job from the list.",
+    "refresh": "Refresh",
+    "run": "Run the next batch",
+    "stop": "Stop",
+    "doneWord": "done",
+    "failedWord": "failed",
+    "skippedWord": "skipped",
+    "proposals": "proposals",
+    "nothingWritten": "Nothing is written to a company record: everything found becomes a proposal you review.",
+    "statusQueued": "Queued",
+    "statusRunning": "Running",
+    "statusStopped": "Stopped",
+    "statusDone": "Done",
+    "statusFailed": "Failed",
+    "item": {
+      "pending": "Pending",
+      "running": "Reading",
+      "done": "Done",
+      "failed": "Failed",
+      "skipped": "Skipped"
+    }
   }
 }

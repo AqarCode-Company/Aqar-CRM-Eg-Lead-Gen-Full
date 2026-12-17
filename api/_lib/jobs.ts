@@ -1,0 +1,263 @@
+/**
+ * Queued work: today, reading a company's own website and turning what it states into proposals.
+ *
+ * A run is never one long function. A job is created with one item per company, then small batches
+ * of it are worked by repeated calls, so a slow site cannot time a function out and the stop
+ * control takes effect between two sites rather than after all of them. The per-domain cap is
+ * counted when the job is created: a chain that lists twenty properties on one domain is read once,
+ * not twenty times, so a run never looks like a burst from that domain.
+ *
+ * Nothing here writes to a company record. Every field found lands as a proposal the owner approves
+ * one by one, which is the same path the assistant's enrichment uses.
+ */
+import { randomUUID } from 'node:crypto';
+import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
+import { enrichCompanyFromWebsite } from './assistant.js';
+import { newSession } from './webTools.js';
+
+export interface JobCompany {
+  id: string;
+  website: string | null;
+}
+
+export interface PlannedItem {
+  companyId: string;
+  domain: string | null;
+  status: 'pending' | 'skipped';
+}
+
+/** The job's work list: one item per company, and one item per domain up to the cap. */
+export function planJobItems(companies: JobCompany[], perDomainCap: number): PlannedItem[] {
+  const cap = Math.max(1, Math.min(10, Math.floor(perDomainCap) || 1));
+  const seen = new Map<string, number>();
+  const items: PlannedItem[] = [];
+  for (const company of companies) {
+    const website = (company.website ?? '').trim();
+    if (!website) continue;
+    let domain: string | null = null;
+    try {
+      // www and the bare host are the same site; a chain mixes both across its own pages.
+      domain = new URL(/^https?:\/\//i.test(website) ? website : `https://${website}`)
+        .hostname.toLowerCase()
+        .replace(/^www\./, '');
+    } catch {
+      domain = null;
+    }
+    const used = domain ? seen.get(domain) ?? 0 : 0;
+    if (domain && used >= cap) {
+      items.push({ companyId: company.id, domain, status: 'skipped' });
+      continue;
+    }
+    if (domain) seen.set(domain, used + 1);
+    items.push({ companyId: company.id, domain, status: 'pending' });
+  }
+  return items;
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function text(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+/** Queue a run over every company that has a website. Nothing is fetched yet. */
+export async function createExtractionJob(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const cap = Math.max(1, Math.min(5, Math.floor(Number(payload.perDomainCap ?? 1)) || 1));
+  const pool = getDbPool();
+  const companies = (
+    await pool.query<JobCompany>(
+      `select id, website from crm.companies
+        where workspace_id = $1 and is_deleted = false and website is not null and website <> ''
+        order by name_ar`,
+      [user.uid],
+    )
+  ).rows;
+  if (!companies.length) {
+    return { status: 422, body: { code: 'no_sites', error: 'No company in this workspace has a website.' } };
+  }
+  const items = planJobItems(companies, cap);
+  const pending = items.filter((item) => item.status === 'pending').length;
+  const skipped = items.length - pending;
+  const id = randomUUID();
+
+  const client = await pool.connect();
+  try {
+    await client.query('begin');
+    await client.query(
+      `insert into crm.jobs (id, workspace_id, kind, status, total, skipped, per_domain_cap)
+       values ($1, $2, 'extract_sites', 'queued', $3, $4, $5)`,
+      [id, user.uid, pending, skipped, cap],
+    );
+    for (const [position, item] of items.entries()) {
+      await client.query(
+        `insert into crm.job_items (id, workspace_id, job_id, company_id, domain, position, status)
+         values ($1, $2, $3, $4, $5, $6, $7)`,
+        [randomUUID(), user.uid, id, item.companyId, item.domain, position, item.status],
+      );
+    }
+    await client.query('commit');
+  } catch (err) {
+    await client.query('rollback').catch(() => undefined);
+    throw err;
+  } finally {
+    client.release();
+  }
+  return { status: 200, body: { id, total: pending, skipped, perDomainCap: cap } };
+}
+
+export async function listJobs(user: AuthUser): Promise<DbApiResult> {
+  const result = await getDbPool().query(
+    `select id, kind, status, total, done, failed, skipped, proposals, per_domain_cap,
+            stop_requested, last_error, started_at, finished_at, created_at, updated_at
+       from crm.jobs where workspace_id = $1 order by created_at desc limit 20`,
+    [user.uid],
+  );
+  return { status: 200, body: { jobs: result.rows } };
+}
+
+export async function getJob(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const id = text(asRecord(body).id);
+  if (!id) return { status: 400, body: { code: 'no_id', error: 'Which job?' } };
+  const pool = getDbPool();
+  const job = (await pool.query('select * from crm.jobs where id = $1 and workspace_id = $2', [id, user.uid])).rows[0];
+  if (!job) return { status: 404, body: { code: 'not_found', error: 'No such job.' } };
+  const items = (
+    await pool.query(
+      `select i.id, i.company_id, c.name_ar, i.domain, i.status, i.proposals, i.error, i.finished_at
+         from crm.job_items i join crm.companies c on c.id = i.company_id
+        where i.job_id = $1
+        order by i.position
+        limit 200`,
+      [id],
+    )
+  ).rows;
+  return { status: 200, body: { job, items } };
+}
+
+/**
+ * Work the next few sites. Two per call by default: enough to make progress, short enough that a
+ * slow site cannot hold the function open. The stop flag is read before each item, so pressing
+ * stop ends the run at the next site boundary and not one site later.
+ */
+export async function runJobStep(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const id = text(payload.id);
+  if (!id) return { status: 400, body: { code: 'no_id', error: 'Which job?' } };
+  const batch = Math.max(1, Math.min(5, Math.floor(Number(payload.batch ?? 2)) || 2));
+
+  const pool = getDbPool();
+  const job = (
+    await pool.query('select * from crm.jobs where id = $1 and workspace_id = $2 for update', [id, user.uid])
+  ).rows[0];
+  if (!job) return { status: 404, body: { code: 'not_found', error: 'No such job.' } };
+  if (job.status === 'done' || job.status === 'stopped') {
+    return { status: 200, body: { job, worked: 0, note: 'This job is finished.' } };
+  }
+  if (job.stop_requested) {
+    await pool.query(
+      `update crm.jobs set status = 'stopped', finished_at = now(), updated_at = now() where id = $1`,
+      [id],
+    );
+    return { status: 200, body: { job: { ...job, status: 'stopped' }, worked: 0, stopped: true } };
+  }
+  await pool.query(
+    `update crm.jobs set status = 'running', started_at = coalesce(started_at, now()), updated_at = now() where id = $1`,
+    [id],
+  );
+
+  const items = (
+    await pool.query(
+      `select id, company_id from crm.job_items
+        where job_id = $1 and status = 'pending' order by position limit $2`,
+      [id, batch],
+    )
+  ).rows;
+
+  const session = newSession();
+  let worked = 0;
+  let found = 0;
+  let failed = 0;
+  for (const item of items) {
+    const stop = (await pool.query('select stop_requested from crm.jobs where id = $1', [id])).rows[0];
+    if (stop?.stop_requested) break;
+    await pool.query(`update crm.job_items set status = 'running', started_at = now() where id = $1`, [item.id]);
+    try {
+      const result = await enrichCompanyFromWebsite(user, { companyId: item.company_id }, session);
+      const proposal = (result.body as { proposal?: { id?: string } } | null)?.proposal;
+      const note = (result.body as { note?: string } | null)?.note;
+      if (result.status === 200 && proposal?.id) {
+        found += 1;
+        await pool.query(
+          `update crm.job_items set status = 'done', proposals = 1, finished_at = now() where id = $1`,
+          [item.id],
+        );
+      } else if (result.status === 200) {
+        await pool.query(
+          `update crm.job_items set status = 'done', error = $2, finished_at = now() where id = $1`,
+          [item.id, note ?? 'nothing found'],
+        );
+      } else {
+        failed += 1;
+        await pool.query(
+          `update crm.job_items set status = 'failed', error = $2, finished_at = now() where id = $1`,
+          [item.id, text((result.body as { error?: string } | null)?.error) || `HTTP ${result.status}`],
+        );
+      }
+    } catch (err) {
+      failed += 1;
+      await pool.query(
+        `update crm.job_items set status = 'failed', error = $2, finished_at = now() where id = $1`,
+        [item.id, err instanceof Error ? err.message.slice(0, 400) : 'failed'],
+      );
+    }
+    worked += 1;
+  }
+
+  const counts = (
+    await pool.query(
+      `select count(*) filter (where status = 'pending')::int pending,
+              count(*) filter (where status in ('done','failed'))::int finished,
+              count(*) filter (where status = 'failed')::int failed,
+              coalesce(sum(proposals), 0)::int proposals
+         from crm.job_items where job_id = $1`,
+      [id],
+    )
+  ).rows[0];
+  const stopped = (await pool.query('select stop_requested from crm.jobs where id = $1', [id])).rows[0]?.stop_requested;
+  const status = stopped ? 'stopped' : counts.pending === 0 ? 'done' : 'running';
+  const updated = (
+    await pool.query(
+      `update crm.jobs
+          set status = $2, done = $3, failed = $4, proposals = $5,
+              finished_at = case when $2 in ('done','stopped') then now() else finished_at end,
+              updated_at = now()
+        where id = $1
+        returning id, status, total, done, failed, skipped, proposals, per_domain_cap`,
+      [id, status, counts.finished, counts.failed, counts.proposals],
+    )
+  ).rows[0];
+  return { status: 200, body: { job: updated, worked, found, failed } };
+}
+
+/** Ask a running job to stop. It ends at the next site boundary, not mid-fetch. */
+export async function stopJob(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const id = text(asRecord(body).id);
+  if (!id) return { status: 400, body: { code: 'no_id', error: 'Which job?' } };
+  const result = await getDbPool().query(
+    `update crm.jobs
+        set stop_requested = true,
+            status = case when status = 'queued' then 'stopped' else status end,
+            finished_at = case when status = 'queued' then now() else finished_at end,
+            updated_at = now()
+      where id = $1 and workspace_id = $2
+      returning id, status, stop_requested`,
+    [id, user.uid],
+  );
+  if (!result.rowCount) return { status: 404, body: { code: 'not_found', error: 'No such job.' } };
+  return { status: 200, body: { job: result.rows[0] } };
+}

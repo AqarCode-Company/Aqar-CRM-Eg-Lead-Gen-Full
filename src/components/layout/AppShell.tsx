@@ -19,6 +19,7 @@ import {
   Search,
   Moon,
   Settings,
+  ListChecks,
   Send,
   Sun,
   Users,
@@ -48,6 +49,7 @@ export type NavRoute =
   | 'competitors'
   | 'assistant'
   | 'campaigns'
+  | 'jobs'
   | 'reports'
   | 'settings';
 
@@ -89,6 +91,7 @@ const NAV_GROUPS: Array<{ titleKey: string; items: NavEntry[] }> = [
       { route: 'competitors', labelKey: 'nav.competitors', icon: Radar },
       { route: 'assistant', labelKey: 'nav.assistant', icon: Sparkles },
       { route: 'campaigns', labelKey: 'nav.campaigns', icon: Send },
+      { route: 'jobs', labelKey: 'nav.jobs', icon: ListChecks },
     ],
   },
   {

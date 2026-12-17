@@ -41,6 +41,7 @@ import { evalHistory, evalStart, evalStep } from './assistantEval.js';
 import { authorizeToken, isTokenHeader } from './tokenAuth.js';
 import { applyProposal } from './proposalApply.js';
 import { ingestComms, logComms, pullCommsQueue, readCommsTimeline, recordCommsResults } from './comms.js';
+import { createExtractionJob, getJob, listJobs, runJobStep, stopJob } from './jobs.js';
 import {
   approveCampaign,
   campaignSignals,
@@ -1910,6 +1911,16 @@ export async function handleDbAction(
         return await approveCampaign(auth, payload);
       case 'offer-sources':
         return await offerSources(auth);
+      case 'jobs':
+        return await listJobs(auth);
+      case 'job-get':
+        return await getJob(auth, payload);
+      case 'job-create':
+        return await createExtractionJob(auth, payload);
+      case 'job-step':
+        return await runJobStep(auth, payload);
+      case 'job-stop':
+        return await stopJob(auth, payload);
       case 'assistant-enrich-company':
         return await enrichCompanyFromWebsite(auth, payload);
       case 'assistant-skills':

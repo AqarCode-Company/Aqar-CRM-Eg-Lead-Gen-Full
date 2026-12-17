@@ -45,7 +45,7 @@ export function SortableTableHead({
         : 'text-start justify-start';
 
   return (
-    <th
+    <th scope="col"
       aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}
       className={cn('py-2.5 px-3 font-medium whitespace-nowrap select-none', className)}
     >

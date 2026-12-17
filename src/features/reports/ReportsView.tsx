@@ -75,11 +75,11 @@ export function ReportsView({ timezone }: { timezone: string }) {
             <table className="w-full text-start border-collapse text-xs">
               <thead>
                 <tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                  <th className="py-2.5 px-3 text-start font-medium">{t('common.createdAt')}</th>
-                  <th className="py-2.5 px-3 text-start font-medium">{t('reports.actor')}</th>
-                  <th className="py-2.5 px-3 text-start font-medium">{t('reports.action')}</th>
-                  <th className="py-2.5 px-3 text-start font-medium">{t('reports.entity')}</th>
-                  <th className="py-2.5 px-3 text-start font-medium">{t('reports.changedFields')}</th>
+                  <th scope="col" className="py-2.5 px-3 text-start font-medium">{t('common.createdAt')}</th>
+                  <th scope="col" className="py-2.5 px-3 text-start font-medium">{t('reports.actor')}</th>
+                  <th scope="col" className="py-2.5 px-3 text-start font-medium">{t('reports.action')}</th>
+                  <th scope="col" className="py-2.5 px-3 text-start font-medium">{t('reports.entity')}</th>
+                  <th scope="col" className="py-2.5 px-3 text-start font-medium">{t('reports.changedFields')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">

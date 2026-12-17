@@ -351,7 +351,11 @@ export function TH({
   ...props
 }: React.ThHTMLAttributes<HTMLTableCellElement>) {
   return (
-    <th className={cn('px-3 py-2 text-start font-medium whitespace-nowrap', className)} {...props}>
+    <th
+      scope="col"
+      className={cn('px-3 py-2 text-start font-medium whitespace-nowrap', className)}
+      {...props}
+    >
       {children}
     </th>
   );

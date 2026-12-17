@@ -213,6 +213,20 @@ environment, so it cannot be used as a stand-in while Vercel is limited.
   and nothing in `src` renders a radio input or a radio group. A radio primitive would be dead
   code, so the entry is closed with that evidence rather than by building one.
 
+### 25. Accessibility audit, first slice (GitHub issue 12)
+- Scope: the checks a test can hold, taken before the visual ones so nothing regresses while
+  Vercel is not deploying.
+- Found: 20 `<th>` cells across `DataWorkspace`, `CompaniesView`, `ContactsView`, the settings
+  tables and the opportunity table carried no `scope`, so a screen reader announced a cell
+  without saying which column it belonged to. No `<img>` was missing `alt`, and every dialog
+  already carries `role="dialog"` with `aria-modal`.
+- Fix: this commit — `scope="col"` on the `Th` primitive and on all 20 raw header cells; a guard
+  test fails on any future `<th>` without `scope` or `<img>` without `alt`.
+- Still open for #12: the full keyboard and responsive pass per route, focus order in the
+  drawer and dialogs, and contrast measurement in both themes. Those need the screen, so they
+  sit in the verification queue.
+- Verified: `tsc --noEmit` clean, `vitest run` 62 tests pass, `vite build` green.
+
 ## Open — platform controls
 
 | # | Control | Where | Status |

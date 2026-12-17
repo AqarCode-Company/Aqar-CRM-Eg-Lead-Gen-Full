@@ -100,7 +100,7 @@ export function OpportunitiesTable({
                 onSort={() => onSort('companyName')}
                 className="sticky top-0 start-0 z-30 border-b border-[var(--border)] bg-[var(--surface-secondary)]"
               />
-              <th className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2.5 text-start font-medium whitespace-nowrap">
+              <th scope="col" className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2.5 text-start font-medium whitespace-nowrap">
                 {t('opportunities.opportunityTitle')}
               </th>
               <SortableTableHead
@@ -110,7 +110,7 @@ export function OpportunitiesTable({
                 onSort={() => onSort('stage')}
                 className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface-secondary)]"
               />
-              <th className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2.5 text-start font-medium whitespace-nowrap">
+              <th scope="col" className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2.5 text-start font-medium whitespace-nowrap">
                 {t('opportunities.status')}
               </th>
               <SortableTableHead
@@ -138,7 +138,7 @@ export function OpportunitiesTable({
                 onSort={() => onSort('updatedAt')}
                 className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface-secondary)]"
               />
-              <th className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2.5 text-start font-medium whitespace-nowrap">
+              <th scope="col" className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2.5 text-start font-medium whitespace-nowrap">
                 {t('opportunities.moveStage')}
               </th>
             </tr>

@@ -476,7 +476,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--canvas)] text-[var(--muted-foreground)]">
                   {parsed.headers.map((h) => (
-                    <th key={h} className="py-2 px-3 text-start font-medium whitespace-nowrap">
+                    <th scope="col" key={h} className="py-2 px-3 text-start font-medium whitespace-nowrap">
                       {h}
                     </th>
                   ))}
@@ -649,11 +649,11 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
             <table className="w-full text-start border-collapse text-xs">
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--canvas)] text-[var(--muted-foreground)]">
-                  <th className="py-2 px-3 text-start">#</th>
-                  <th className="py-2 px-3 text-start">{locale === 'ar' ? 'الشركة' : 'Company'}</th>
-                  <th className="py-2 px-3 text-start">{t('companies.phone')}</th>
-                  <th className="py-2 px-3 text-start">{locale === 'ar' ? 'الحالة' : 'Status'}</th>
-                  <th className="py-2 px-3 text-start">{t('imports.duplicateAction')}</th>
+                  <th scope="col" className="py-2 px-3 text-start">#</th>
+                  <th scope="col" className="py-2 px-3 text-start">{locale === 'ar' ? 'الشركة' : 'Company'}</th>
+                  <th scope="col" className="py-2 px-3 text-start">{t('companies.phone')}</th>
+                  <th scope="col" className="py-2 px-3 text-start">{locale === 'ar' ? 'الحالة' : 'Status'}</th>
+                  <th scope="col" className="py-2 px-3 text-start">{t('imports.duplicateAction')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">

@@ -1130,7 +1130,7 @@ export function CompaniesView({
             <table className="w-full text-start border-collapse text-xs">
               <thead className="bg-[var(--surface-secondary)]/70">
                 <tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                  <th className="p-3 w-10 text-center">
+                  <th scope="col" className="p-3 w-10 text-center">
                     <Checkbox
                       checked={allPageSelected}
                       onCheckedChange={toggleSelectAllPage}
@@ -1155,7 +1155,7 @@ export function CompaniesView({
                     dir={sortDir}
                     onSort={() => handleSort('location')}
                   />
-                  <th className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
+                  <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
                     {t('companies.propertyType')}
                   </th>
                   <SortableTableHead
@@ -1165,7 +1165,7 @@ export function CompaniesView({
                     onSort={() => handleSort('roomCount')}
                     align="end"
                   />
-                  <th className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
+                  <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
                     {t('companies.phone')}
                   </th>
                   <SortableTableHead
@@ -1186,7 +1186,7 @@ export function CompaniesView({
                     dir={sortDir}
                     onSort={() => handleSort('lastContactAt')}
                   />
-                  <th className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
+                  <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
                     {t('companies.nextAction')}
                   </th>
                 </tr>

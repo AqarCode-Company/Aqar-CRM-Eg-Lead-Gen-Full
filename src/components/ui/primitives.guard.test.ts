@@ -41,6 +41,27 @@ describe('form controls come from components/ui', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('keeps table headers and images accessible', () => {
+    // A column header without scope makes a screen reader read the cell without saying
+    // which column it belongs to; an image without alt is announced by its file name.
+    const offenders: string[] = [];
+    for (const file of walk(SRC)) {
+      const rel = relative(SRC, file);
+      const source = readFileSync(file, 'utf8');
+      for (const match of source.matchAll(/<th\b[^>]*>/g)) {
+        if (!/\bscope=/.test(match[0])) {
+          offenders.push(`${rel}:${source.slice(0, match.index).split('\n').length} <th> without scope`);
+        }
+      }
+      for (const match of source.matchAll(/<img\b[^>]*>/g)) {
+        if (!/\balt=/.test(match[0])) {
+          offenders.push(`${rel}:${source.slice(0, match.index).split('\n').length} <img> without alt`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
   it('keeps the textarea resize under our control', () => {
     // The platform draws its own diagonal grip and lets a textarea be dragged wider than
     // its column. The primitive allows vertical resize only, and caps it.

@@ -360,16 +360,16 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                       dir={sortDir}
                       onSort={() => handleSort('companyName')}
                     />
-                    <th className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
+                    <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
                       {t('companies.phone')}
                     </th>
-                    <th className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
+                    <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
                       {t('companies.email')}
                     </th>
-                    <th className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
+                    <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
                       {t('contacts.preferredLanguage')}
                     </th>
-                    <th className="py-2.5 px-3 text-end font-medium whitespace-nowrap">
+                    <th scope="col" className="py-2.5 px-3 text-end font-medium whitespace-nowrap">
                       {t('common.actions')}
                     </th>
                   </tr>

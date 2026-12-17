@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
+import { filterSelectOptions } from '../../lib/selectFilter';
 import { Tooltip } from './Tooltip';
 import { IconButton } from './Controls';
 
@@ -375,16 +376,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
 
   const showSearch = searchable ?? options.length > 8;
 
-  const filteredOptions = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return options;
-    return options.filter(
-      (opt) =>
-        opt.label.toLowerCase().includes(q) ||
-        opt.value.toLowerCase().includes(q) ||
-        (opt.group && opt.group.toLowerCase().includes(q)),
-    );
-  }, [options, query]);
+  const filteredOptions = useMemo(() => filterSelectOptions(options, query), [options, query]);
 
   const setCombinedRef = (el: HTMLButtonElement | null) => {
     triggerRef.current = el;

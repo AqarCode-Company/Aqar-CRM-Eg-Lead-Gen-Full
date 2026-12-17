@@ -74,6 +74,21 @@ Status values: **fixed**, **open**, **needs his call**.
 - Verified: `npx vite build` and the guard test; the four `type=number` uses all go through
   `Input`.
 
+### 19. The Select's type-ahead missed Arabic typed the way people type it
+- Symptom: typing a name into a searchable select with a bare alef, without hamza, or with
+  tatweel showed "no matching options" even though the list held that name.
+- Root cause: the listbox filtered on `label.toLowerCase().includes(query.toLowerCase())`, so
+  أ/ا, ة/ه, ى/ي, tatweel and Arabic-Indic digits counted as different characters. Everywhere
+  else the app normalises both sides through `normalizeArabicText`.
+- Related: #8 below, which counted Arabic type-ahead as part of the hand-written listbox's cost.
+- Fix: this commit — `src/lib/selectFilter.ts` compares `normalizeArabicText` on both sides
+  (label, value and option group) and `Select` filters through it. Latin stays case-insensitive
+  because the normaliser lowercases.
+- Verified: `src/lib/selectFilter.test.ts`, 11 cases — hamza-less query, bare alef against a
+  stored hamza, tatweel in the query and in the stored label, taa marbuta typed as haa,
+  Arabic-Indic digits typed as Latin, Latin case both ways, option-group names, empty query,
+  no match; `npx vitest run` 43 tests pass, `npx tsc --noEmit` clean, `npx vite build` green.
+
 ## Open — platform controls
 
 | # | Control | Where | Status |

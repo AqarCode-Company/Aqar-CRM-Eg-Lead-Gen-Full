@@ -261,6 +261,29 @@ environment, so it cannot be used as a stand-in while Vercel is limited.
 - Still open for #13: XLSX parsing stays on the main thread. `xlsx` is loaded dynamically and
   moving it into a worker is a separate change with its own bundle cost.
 
+
+## Pagination design for #5 and #6, to do with the screen available
+
+Today both screens load a fixed window and filter, search and sort it in the browser:
+companies load every row (1,755 now, capped at 5,000) and contacts load 500. That is why
+search covers the whole list, and it is also why the load is heavy. Server-side pagination
+alone would shrink search to the current page, which is a regression, so the three have to
+move together:
+
+1. Query layer: extend the API with the filters these two screens already expose - search
+   text (normalised, `ilike` over the same haystack columns the client builds today), sector,
+   country, governorate, city, language, whatsapp, primary - plus the existing orderBy/limit.
+   The client's `buildSearchText` haystack already exists; the API needs the matching column.
+2. Rows: `listCompaniesPage` / `listContactsPage` take `{limit, cursor}` and return the page
+   plus the total from the same query, so the count and the rows can never disagree.
+3. Screen: the page-size control drives `limit`; the cursor replaces the client-side slice;
+   filter and search changes reset the cursor to the first page.
+4. Testable without a browser: the page/total pair, cursor advance and reset, and the search
+   normalisation against a fixture set. The rendered behaviour still needs one look.
+
+Doing 1-2 without 3 would leave search broken; doing 3 without 1-2 would page through a
+window that is already wrong. They are one change, and they need the screen.
+
 ## Open — platform controls
 
 | # | Control | Where | Status |

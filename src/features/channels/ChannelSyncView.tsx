@@ -308,36 +308,39 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                       >
                         {feedAddress(feed.outPath) ?? '—'}
                       </code>
-                      <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          const address = feedAddress(feed.outPath);
-                          if (address) void copy(address);
-                        }}
-                        disabled={!feed.outPath}
-                      >
-                        <Copy className="h-3.5 w-3.5" />
-                        {t('channels.copy')}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        loading={busyId === feed.id}
-                        onClick={() => void handleRotate(feed)}
-                      >
-                        {t('channels.rotate')}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => void handleDelete(feed)}
-                        disabled={busyId === feed.id}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        {t('channels.delete')}
-                      </Button>
+                      <div className="grid grid-cols-3 gap-1 sm:flex sm:flex-wrap sm:gap-2">
+                        <Button
+                          size="sm"
+                          className="min-w-0 px-1 sm:px-3"
+                          variant="outline"
+                          onClick={() => {
+                            const address = feedAddress(feed.outPath);
+                            if (address) void copy(address);
+                          }}
+                          disabled={!feed.outPath}
+                        >
+                          <Copy className="hidden h-3.5 w-3.5 shrink-0 sm:inline-block" />
+                          {t('channels.copy')}
+                        </Button>
+                        <Button
+                          size="sm"
+                          className="min-w-0 px-1 sm:px-3"
+                          variant="ghost"
+                          loading={busyId === feed.id}
+                          onClick={() => void handleRotate(feed)}
+                        >
+                          {t('channels.rotate')}
+                        </Button>
+                        <Button
+                          size="sm"
+                          className="min-w-0 px-1 sm:px-3"
+                          variant="ghost"
+                          onClick={() => void handleDelete(feed)}
+                          disabled={busyId === feed.id}
+                        >
+                          <Trash2 className="hidden h-3.5 w-3.5 shrink-0 sm:inline-block" />
+                          {t('channels.delete')}
+                        </Button>
                       </div>
                     </div>
                 </div>
@@ -431,7 +434,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                   ))}
                 </ul>
 
-                <div className="hidden lg:block">
+                <div className="hidden min-w-0 lg:block">
                 <Table className="crm-uniform-table min-w-[45rem] table-fixed text-start">
                   <colgroup>
                     <col className="w-[12%]" />
@@ -447,7 +450,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                       <TH>{t('channels.colListing')}</TH>
                       <TH>{t('channels.colLastSync')}</TH>
                       <TH>{t('channels.colStatus')}</TH>
-                      <TH className="text-center">{t('channels.colNights')}</TH>
+                      <TH style={{ textAlign: 'center' }}>{t('channels.colNights')}</TH>
                       <TH>{t('channels.colActions')}</TH>
                     </tr>
                   </thead>

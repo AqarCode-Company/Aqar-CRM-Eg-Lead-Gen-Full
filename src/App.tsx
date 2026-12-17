@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazyView } from './lib/lazyView';
 import type { ComponentType } from 'react';
 import { ErrorBoundary } from './components/feedback/ErrorBoundary';
 import { ToastProvider } from './components/feedback/ToastContext';
@@ -14,140 +15,140 @@ import type { CompanyFilterParams, ReferenceDataBundle, Workspace } from './type
 // Route screens are separate chunks. Heavy route-only dependencies (charts,
 // spreadsheet parsing, and their transitive dependencies) stay out of the
 // initial dashboard bundle until the corresponding route is opened.
-const ActivitiesView = lazy(() =>
+const ActivitiesView = lazyView(() =>
   import('./features/activities/ActivitiesView').then((module) => ({
     default: module.ActivitiesView,
   })),
 );
-const PrivacyPolicyPage = lazy(() =>
+const PrivacyPolicyPage = lazyView(() =>
   import('./legal/PrivacyPolicy').then((module) => ({ default: module.PrivacyPolicy })),
 );
-const TermsPage = lazy(() =>
+const TermsPage = lazyView(() =>
   import('./legal/Terms').then((module) => ({ default: module.Terms })),
 );
-const DataDeletionPage = lazy(() =>
+const DataDeletionPage = lazyView(() =>
   import('./legal/DataDeletion').then((module) => ({ default: module.DataDeletion })),
 );
-const DataDeletionConfirmedPage = lazy(() =>
+const DataDeletionConfirmedPage = lazyView(() =>
   import('./legal/DataDeletionConfirmed').then((module) => ({
     default: module.DataDeletionConfirmed,
   })),
 );
 
-const ProspectsView = lazy(() =>
+const ProspectsView = lazyView(() =>
   import('./features/prospects/ProspectsView').then((module) => ({ default: module.ProspectsView })),
 );
-const LoginScreen = lazy(() =>
+const LoginScreen = lazyView(() =>
   import('./features/auth/LoginScreen').then((module) => ({
     default: module.LoginScreen,
   })),
 );
-const CompaniesView = lazy(() =>
+const CompaniesView = lazyView(() =>
   import('./features/companies/CompaniesView').then((module) => ({
     default: module.CompaniesView,
   })),
 );
-const CompanyDetailView = lazy(() =>
+const CompanyDetailView = lazyView(() =>
   import('./features/companies/CompanyDetailView').then((module) => ({
     default: module.CompanyDetailView,
   })),
 );
-const ContactsView = lazy(() =>
+const ContactsView = lazyView(() =>
   import('./features/contacts/ContactsView').then((module) => ({
     default: module.ContactsView,
   })),
 );
-const DashboardView = lazy(() =>
+const DashboardView = lazyView(() =>
   import('./features/dashboard/DashboardView').then((module) => ({
     default: module.DashboardView,
   })),
 );
-const ImportsView = lazy(() =>
+const ImportsView = lazyView(() =>
   import('./features/imports/ImportsView').then((module) => ({
     default: module.ImportsView,
   })),
 );
-const OpportunitiesView = lazy(() =>
+const OpportunitiesView = lazyView(() =>
   import('./features/opportunities/OpportunitiesView').then((module) => ({
     default: module.OpportunitiesView,
   })),
 );
-const QuickAddDialog = lazy(() =>
+const QuickAddDialog = lazyView(() =>
   import('./features/quick-add/QuickAddDialog').then((module) => ({
     default: module.QuickAddDialog,
   })),
 );
-const CompetitorsView = lazy(() =>
+const CompetitorsView = lazyView(() =>
   import('./features/competitors/CompetitorsView').then((module) => ({
     default: module.CompetitorsView,
   })),
 );
-const CompetitorInsightsView = lazy(() =>
+const CompetitorInsightsView = lazyView(() =>
   import('./features/competitors/CompetitorInsightsView').then((module) => ({
     default: module.CompetitorInsightsView,
   })),
 );
-const CompetitorSettingsView = lazy(() =>
+const CompetitorSettingsView = lazyView(() =>
   import('./features/competitors/CompetitorSettingsView').then((module) => ({
     default: module.CompetitorSettingsView,
   })),
 );
-const MarketIntelligenceView = lazy(() =>
+const MarketIntelligenceView = lazyView(() =>
   import('./features/competitors/MarketIntelligenceView').then((module) => ({
     default: module.MarketIntelligenceView,
   })),
 );
-const CompetitorCompareView = lazy(() =>
+const CompetitorCompareView = lazyView(() =>
   import('./features/competitors/CompetitorCompareView').then((module) => ({
     default: module.CompetitorCompareView,
   })),
 );
-const SocialView = lazy(() =>
+const SocialView = lazyView(() =>
   import('./features/social/SocialView').then((module) => ({
     default: module.SocialView,
   })),
 );
-const JobsView = lazy(() =>
+const JobsView = lazyView(() =>
   import('./features/jobs/JobsView').then((module) => ({
     default: module.JobsView,
   })),
 );
-const CampaignsView = lazy(() =>
+const CampaignsView = lazyView(() =>
   import('./features/campaigns/CampaignsView').then((module) => ({
     default: module.CampaignsView,
   })),
 );
-const AssistantView = lazy(() =>
+const AssistantView = lazyView(() =>
   import('./features/assistant/AssistantView').then((module) => ({
     default: module.AssistantView,
   })),
 );
-const AssistantWidget = lazy(() =>
+const AssistantWidget = lazyView(() =>
   import('./features/assistant/AssistantWidget').then((module) => ({
     default: module.AssistantWidget,
   })),
 );
-const CompetitorImportView = lazy(() =>
+const CompetitorImportView = lazyView(() =>
   import('./features/competitors/CompetitorImportView').then((module) => ({
     default: module.CompetitorImportView,
   })),
 );
-const CompetitorsOverviewView = lazy(() =>
+const CompetitorsOverviewView = lazyView(() =>
   import('./features/competitors/CompetitorsOverviewView').then((module) => ({
     default: module.CompetitorsOverviewView,
   })),
 );
-const CompetitorDetailView = lazy(() =>
+const CompetitorDetailView = lazyView(() =>
   import('./features/competitors/CompetitorDetailView').then((module) => ({
     default: module.CompetitorDetailView,
   })),
 );
-const ReportsView = lazy(() =>
+const ReportsView = lazyView(() =>
   import('./features/reports/ReportsView').then((module) => ({
     default: module.ReportsView,
   })),
 );
-const SettingsView = lazy(() =>
+const SettingsView = lazyView(() =>
   import('./features/settings/SettingsView').then((module) => ({
     default: module.SettingsView,
   })),

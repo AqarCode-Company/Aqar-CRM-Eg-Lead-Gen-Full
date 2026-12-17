@@ -1332,11 +1332,14 @@
     "results": "results",
     "noResults": "Nothing matches.",
     "tabs": {
+      "prompt": "Prompt generator",
       "tiers": "Tiers",
+      "addons": "Add-ons",
       "stacks": "Stacks",
       "disciplines": "Disciplines",
       "errors": "Error library",
-      "prompt": "Prompt generator"
+      "gates": "The gate",
+      "client": "Client-facing"
     },
     "prompt": {
       "title": "Prompt generator",
@@ -1346,6 +1349,16 @@
       "builder": "Builder",
       "copy": "Copy the prompt",
       "copied": "Copied."
+    },
+    "tierIncludes": "What the price includes",
+    "tierExcludes": "What it excludes",
+    "stackRules": "Stack rules",
+    "priceOnRequest": "Priced on request",
+    "knownErrors": "known errors",
+    "client": {
+      "tax": "VAT",
+      "lawyerReview": "This contract needs a lawyer review before signing.",
+      "competitors": "Competitors in the same band"
     }
   }
 }

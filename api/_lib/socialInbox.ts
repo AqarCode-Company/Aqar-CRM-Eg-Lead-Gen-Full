@@ -34,24 +34,94 @@ export async function listReplies(user: AuthUser, body: unknown): Promise<DbApiR
   const payload = asRecord(body);
   const status = text(payload.status, 20);
   const accountId = text(payload.accountId, 80) || null;
-  const result = await getDbPool().query(
-    `select r.${REPLY_COLUMNS.split(', ').join(', r.')}, a.display_name, a.platform
-       from crm.social_replies r join crm.social_accounts a on a.id = r.account_id
+  // One read surface for every channel: crm.inbox_items unions the page comments and Instagram DMs
+  // that were already here with the WhatsApp messages this layer stores, so the screen never learns
+  // which table a message came from.
+  const pool = getDbPool();
+  const result = await pool.query(
+    `select r.${REPLY_COLUMNS.split(', ').join(', r.')}, r.display_name, r.platform, r.channel, r.delivery_status
+       from crm.inbox_items r
       where r.workspace_id = $1
         and ($2::text is null or r.status = $2)
-        and ($3::text is null or r.account_id = $3)
+        and ($3::text is null or r.channel_account_id = $3)
       order by case r.status when 'new' then 0 when 'drafted' then 1 when 'approved' then 2 else 3 end,
                r.received_at desc
       limit 100`,
     [user.uid, status || null, accountId],
   );
   const counts = (
-    await getDbPool().query<{ status: string; count: number }>(
-      `select status, count(*)::int count from crm.social_replies where workspace_id = $1 group by status`,
+    await pool.query<{ status: string; count: number }>(
+      `select status, count(*)::int count from crm.inbox_items where workspace_id = $1 group by status`,
       [user.uid],
     )
   ).rows;
-  return { status: 200, body: { replies: result.rows, counts } };
+  // Anything the bot handed over and nobody claimed is shown with the inbox: in-app is the
+  // notification. The stale ones are escalated to email on the same read, so the escalation needs no
+  // scheduler of its own.
+  const handoffs = await escalateStaleHandoffs(user.uid);
+  return { status: 200, body: { replies: result.rows, counts, handoffs } };
+}
+
+/**
+ * Open handoffs for a workspace, and the escalation rule in one place: a handoff nobody claimed
+ * within ten minutes is queued as an email to the client's team. In-app is the notification, email is
+ * the escalation, and both timestamps are recorded so a miss is visible afterwards.
+ *
+ * The app never sends mail itself: the escalation goes into the existing comms outbox, which the email
+ * agent drains.
+ */
+export const HANDOFF_ESCALATION_MINUTES = 10;
+
+export async function escalateStaleHandoffs(workspaceId: string): Promise<Array<{
+  id: string;
+  conversation_id: string;
+  reason: string;
+  detail: string | null;
+  created_at: string;
+  escalated_at: string | null;
+}>> {
+  const pool = getDbPool();
+  const open = await pool.query<{
+    id: string;
+    conversation_id: string;
+    reason: string;
+    detail: string | null;
+    created_at: string;
+    escalated_at: string | null;
+  }>(
+    `select id, conversation_id, reason, detail, created_at, escalated_at
+       from crm.channel_handoffs
+      where workspace_id = $1 and resolved_at is null
+      order by created_at desc
+      limit 50`,
+    [workspaceId],
+  );
+  const stale = open.rows.filter(
+    (row) =>
+      !row.escalated_at &&
+      Date.now() - new Date(row.created_at).getTime() >= HANDOFF_ESCALATION_MINUTES * 60_000,
+  );
+  for (const row of stale) {
+    // The escalation is an outbox row, not a send: the app never mails anything itself. With no owner
+    // address there is nowhere to escalate to, so the handoff stays in the app and unescalated rather
+    // than claiming a notification that never went.
+    const queued = await pool.query(
+      `insert into crm.comms_outbox (id, workspace_id, channel, address, subject, body, status)
+       select $1, w.id, 'email', w.owner_email, $2, $3, 'queued'
+         from crm.workspaces w
+        where w.id = $4 and w.owner_email is not null and btrim(w.owner_email) <> ''`,
+      [
+        randomUUID(),
+        'محادثة محتاجة تدخل بشري',
+        `سبب التسليم: ${row.reason}\n${row.detail ?? ''}`,
+        workspaceId,
+      ],
+    );
+    if (!queued.rowCount) continue;
+    await pool.query('update crm.channel_handoffs set escalated_at = now() where id = $1', [row.id]);
+    row.escalated_at = new Date().toISOString();
+  }
+  return open.rows;
 }
 
 /**

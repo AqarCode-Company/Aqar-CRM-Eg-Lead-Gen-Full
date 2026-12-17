@@ -21,6 +21,7 @@ export * from './channelPolicy.js';
 export interface WhatsAppMessage {
   waMessageId: string;
   phoneNumberId: string;
+  wabaId: string | null;
   from: string;
   timestamp: Date;
   type: string;
@@ -53,7 +54,7 @@ interface MetaValue {
 
 /** Meta's WhatsApp webhook, read into the two event kinds this service acts on. */
 export function readWhatsappPayload(payload: unknown): WhatsAppPayload {
-  const body = (payload ?? {}) as { entry?: Array<{ changes?: Array<{ value?: MetaValue }> }> };
+  const body = (payload ?? {}) as { entry?: Array<{ id?: string; changes?: Array<{ value?: MetaValue }> }> };
   const out: WhatsAppPayload = { messages: [], statuses: [] };
   for (const entry of body.entry ?? []) {
     for (const change of entry.changes ?? []) {
@@ -82,6 +83,7 @@ export function readWhatsappPayload(payload: unknown): WhatsAppPayload {
         out.messages.push({
           waMessageId: id,
           phoneNumberId,
+          wabaId: typeof entry.id === 'string' ? entry.id : null,
           from,
           timestamp: new Date(Number(message.timestamp ?? 0) * 1000),
           type,
@@ -138,10 +140,16 @@ export async function storeWhatsappEvents(payload: unknown, fetcher: typeof fetc
     if (!Number.isFinite(message.timestamp.getTime()) || message.timestamp.getTime() <= 0 || message.timestamp > now) continue;
     const inbound = await chatbotTransaction(async (client) => {
       const account = (await client.query<{ id: string; workspace_id: string; credentials_ciphertext: string | null }>(
-        "select id, workspace_id, credentials_ciphertext from crm.channel_accounts where channel = 'whatsapp' and external_key = $1 limit 1",
-        [message.phoneNumberId],
+        `select id, workspace_id, credentials_ciphertext from crm.channel_accounts
+          where channel = 'whatsapp' and external_key = $1 and (settings->>'waba_id' is null or settings->>'waba_id' = $2)`,
+        [message.phoneNumberId, message.wabaId],
       )).rows[0];
       if (!account) return null;
+      if (message.wabaId) await client.query(`update crm.channel_accounts set status = 'connected', updated_at = now(),
+          settings = settings || jsonb_build_object('onboarding_state', 'connected', 'first_webhook_at', now())
+        where workspace_id = $1 and id = $2 and status = 'pending' and settings->>'onboarding_state' = 'awaiting_webhook'
+          and settings->>'waba_id' = $3 and $4::timestamptz >= date_trunc('second', (settings->>'verified_at')::timestamptz)`,
+      [account.workspace_id, account.id, message.wabaId, message.timestamp]);
       const { id: accountId, workspace_id: workspaceId } = account;
       const conversation = (await client.query<ConversationState>(
         `insert into crm.channel_conversations as cv

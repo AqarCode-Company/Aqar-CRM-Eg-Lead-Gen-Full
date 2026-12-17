@@ -2,7 +2,7 @@ import { callApi } from './pgClient';
 
 export type Channel = 'whatsapp' | 'messenger' | 'instagram' | 'telegram';
 export interface Bot { id: string; channel: Channel; name: string; channel_account_id: string | null; enabled: boolean }
-export interface BotAccount { id: string; channel: Channel; display_name: string | null; status: string }
+export interface BotAccount { id: string; channel: Channel; display_name: string | null; status: string; onboarding_state?: string | null; display_number?: string | null }
 export interface BotAnswer { id: string; question: string; answer: string }
 export interface BotConversation { id: string; display_name: string | null; external_contact: string;
   needs_human: boolean; bot_paused: boolean; window_expires_at: string | null; updated_at: string; reason: string | null }
@@ -19,3 +19,6 @@ export const chatbotThread = (botId: string, conversationId: string, signal?: Ab
 export const chatbotResume = (botId: string, conversationId: string) => callApi('chatbot-resume', { botId, conversationId });
 export const chatbotStaffSend = (botId: string, conversationId: string, requestId: string, text: string) =>
   callApi('chatbot-staff-send', { botId, conversationId, requestId, text });
+
+export const chatbotWhatsappConnect = (input: { phoneNumberId: string; wabaId: string; accessToken: string }) =>
+  callApi<{ id: string; status: 'pending'; onboardingState: 'awaiting_webhook' }>('chatbot-whatsapp-connect', input);

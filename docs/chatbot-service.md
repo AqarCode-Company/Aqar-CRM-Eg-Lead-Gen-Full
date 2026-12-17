@@ -12,8 +12,10 @@ Open **Social media → Chatbots**. Drafts work without a channel. Save a common
 ## Before a pilot
 
 1. Review and apply migration `0016_chatbot_service` to staging first. Do not ship the runtime ahead of the migration. The down migration removes bot configuration and decision history, but leaves the existing inbox messages and handoffs intact.
-2. Provision the client's own WhatsApp Business account/phone mapping and sealed credential through the channel account setup. This branch does not add a WhatsApp account connector, Meta Embedded Signup, production credentials or webhook subscription setup. Never share the demo account across clients.
+2. Use **Connect client WhatsApp** to verify the client’s WABA, phone number ID, and Meta access token. The app checks that the token belongs to the CRM’s Meta app, can manage and send WhatsApp messages, and can read the selected phone under its WABA. It stores the token encrypted. Configure the WABA’s app webhook subscription in Meta, then send a real inbound test from a designated phone. The connector remains pending until it sees a fresh signed event from the exact WABA and number. This is manual onboarding, not Meta Embedded Signup. Never share the demo account across clients.
 3. Verify the existing Meta challenge and signature configuration in staging and the shared Inbox read. Test a correct reply, pricing handoff, staff reply, resume, expired window, and repeated webhook against a designated test phone. Enable live auto-replies only after the tenant approves the answers and the staging checks pass.
 4. Bot delivery currently happens within webhook processing, with a short provider timeout. On ambiguous delivery the durable decision shows `uncertain` and is not resent automatically. Before higher volume, add an asynchronous dispatcher with reconciliation for interrupted attempts and provider status events.
 
 The PostgreSQL integration suite exercises the actual signed webhook and tenant SQL with a fake provider. It makes no calls to Meta.
+
+Meta references: [WABA phone numbers](https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/phone_numbers/), [token inspection](https://developers.facebook.com/docs/graph-api/reference/debug_token/), [WABA subscription](https://www.postman.com/meta/whatsapp-business-platform/request/2jov46g/subscribe-to-a-waba).

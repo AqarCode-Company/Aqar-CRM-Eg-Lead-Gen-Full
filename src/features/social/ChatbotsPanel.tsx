@@ -4,7 +4,7 @@ import { Form } from '../../components/ui/Form';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatDateTime } from '../../lib/formatting';
 import { chatbotAnswerDelete, chatbotAnswerSave, chatbotDetails, chatbotList, chatbotResume,
-  chatbotSave, chatbotStaffSend, chatbotTest, chatbotThread,
+  chatbotSave, chatbotStaffSend, chatbotTest, chatbotThread, chatbotWhatsappConnect,
   type Bot, type BotAccount, type BotAnswer, type BotConversation, type BotMessage, type Channel, type TestDecision } from '../../services/chatbotService';
 import { SocialNotice } from './SocialNotice';
 import { chatbotCopy } from './chatbotCopy';
@@ -24,6 +24,7 @@ export function ChatbotsPanel() {
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
   const [creating, setCreating] = useState(false);
+  const [connecting, setConnecting] = useState(false);
   const [newName, setNewName] = useState('');
   const [newChannel, setNewChannel] = useState<Channel>('whatsapp');
   const bot = bots?.find((item) => item.id === selected);
@@ -57,6 +58,7 @@ export function ChatbotsPanel() {
               </Select>
             </label>}
             <Button variant="secondary" disabled={busy} onClick={() => setCreating((value) => !value)}>{creating ? c.cancel : c.newBot}</Button>
+            <Button variant="secondary" disabled={busy} aria-expanded={connecting} onClick={() => setConnecting((v) => !v)}>{c.waTitle}</Button>
             <Button variant="ghost" disabled={busy} onClick={() => { setError(''); refresh(); }}>{c.reload}</Button>
           </div>
           {creating && <Form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onSubmit={(event) => {
@@ -75,10 +77,48 @@ export function ChatbotsPanel() {
           {bots?.length === 0 && !error && <p className="text-sm text-[var(--muted-foreground)]">{c.empty}</p>}
         </CardContent>
       </Card>
+      {connecting && <WhatsappSetup c={c} busy={busy} accounts={accounts} run={run} refresh={refresh} />}
       {bot && <BotDetails key={bot.id} bot={bot} accounts={accounts} c={c} locale={locale} busy={busy}
         reload={reload} refresh={refresh} run={run} fail={fail} setNotice={setNotice} />}
     </section>
   );
+}
+
+function WhatsappSetup({ c, busy, accounts, run, refresh }: {
+  c: Copy; busy: boolean; accounts: BotAccount[]; run: (action: () => Promise<void>) => Promise<void>; refresh: () => void;
+}) {
+  const visible = accounts.filter((item) => item.channel === 'whatsapp');
+  return <Card className="card-anatomy">
+    <CardHeader><CardTitle>{c.waTitle}</CardTitle></CardHeader>
+    <CardContent className="space-y-4">
+      <p className="text-sm leading-6 text-[var(--muted-foreground)]">{c.waIntro}</p>
+      <Form className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_auto]" onSubmit={(event) => {
+        event.preventDefault();
+        const fields = new FormData(event.currentTarget);
+        const tokenInput = event.currentTarget.elements.namedItem('accessToken') as HTMLInputElement | null;
+        const accessToken = String(fields.get('accessToken') ?? '');
+        if (tokenInput) tokenInput.value = '';
+        void run(async () => {
+          await chatbotWhatsappConnect({ phoneNumberId: String(fields.get('phoneNumberId') ?? ''),
+            wabaId: String(fields.get('wabaId') ?? ''), accessToken });
+          refresh();
+        });
+      }}>
+        <label className="min-w-0 text-sm">{c.waPhone}<Input required name="phoneNumberId" aria-label={c.waPhone} dir="ltr" inputMode="numeric" maxLength={30} /></label>
+        <label className="min-w-0 text-sm">{c.waWaba}<Input required name="wabaId" aria-label={c.waWaba} dir="ltr" inputMode="numeric" maxLength={30} /></label>
+        <label className="min-w-0 text-sm">{c.waToken}<Input required type="password" name="accessToken" aria-label={c.waToken} dir="ltr" autoComplete="off" spellCheck={false} maxLength={4000} /></label>
+        <Button type="submit" loading={busy}>{c.waVerify}</Button>
+      </Form>
+      {visible.length > 0 && <ul className="divide-y divide-[var(--border)]">
+        {visible.map((item) => <li key={item.id} className="space-y-2 py-3 text-sm">
+          <p className="flex flex-wrap gap-2"><bdi className="break-all font-medium">{item.display_name ?? c.channels.whatsapp}</bdi>
+            {item.display_number && <bdi dir="ltr">{item.display_number}</bdi>}
+            <span className="text-[var(--muted-foreground)]">{item.status === 'connected' ? c.waConnected : item.status === 'restricted' ? c.waRestricted : item.status === 'pending' ? c.waPending : c.off}</span></p>
+          {item.onboarding_state === 'awaiting_webhook' && <p className="max-w-3xl leading-6 text-[var(--muted-foreground)]">{c.waAwait}</p>}
+        </li>)}
+      </ul>}
+    </CardContent>
+  </Card>;
 }
 
 function BotDetails({ bot, accounts, c, locale, busy, reload, refresh, run, fail, setNotice }: {

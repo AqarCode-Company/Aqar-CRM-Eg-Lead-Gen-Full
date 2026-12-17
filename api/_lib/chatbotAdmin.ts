@@ -1,3 +1,4 @@
+import { connectWhatsapp } from './whatsappOnboarding.js';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { PoolClient } from 'pg';
@@ -31,10 +32,12 @@ async function requireBot(client: Pick<PoolClient, 'query'>, workspaceId: string
 export async function handleChatbotAction(user: AuthUser, action: string, payload: unknown, fetcher: typeof fetch = fetch): Promise<DbApiResult> {
   const workspaceId = user.uid;
   const pool = getDbPool();
+  if (action === 'chatbot-whatsapp-connect') return connectWhatsapp(user, payload, fetcher);
   if (action === 'chatbot-list') {
     const bots = await pool.query(`select id, channel, name, channel_account_id, enabled from crm.chatbots
       where workspace_id = $1 order by channel, name, id`, [workspaceId]);
-    const accounts = await pool.query(`select id, channel, display_name, status from crm.channel_accounts
+    const accounts = await pool.query(`select id, channel, display_name, status, settings->>'onboarding_state' as onboarding_state,
+      settings->>'display_number' as display_number from crm.channel_accounts
       where workspace_id = $1 order by channel, display_name, id`, [workspaceId]);
     return ok({ bots: bots.rows, accounts: accounts.rows });
   }

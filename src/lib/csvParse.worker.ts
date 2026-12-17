@@ -1,4 +1,4 @@
-import Papa from 'papaparse';
+import Papa, { type ParseResult } from 'papaparse';
 import type { CsvParseOptions, CsvParseResult } from './csvParse';
 
 self.onmessage = (event: MessageEvent<{ text: string; options: CsvParseOptions }>) => {
@@ -8,7 +8,7 @@ self.onmessage = (event: MessageEvent<{ text: string; options: CsvParseOptions }
     const rows: Array<Record<string, string>> = [];
     Papa.parse<Record<string, string>>(text, {
       ...options,
-      chunk: (result) => {
+      chunk: (result: ParseResult<Record<string, string>>) => {
         if (fields.length === 0) fields.push(...(result.meta.fields ?? []));
         rows.push(...result.data);
         const progress = text.length > 0 ? Math.min(0.95, result.meta.cursor / text.length) : 0.95;
@@ -18,7 +18,7 @@ self.onmessage = (event: MessageEvent<{ text: string; options: CsvParseOptions }
         const result: CsvParseResult = { fields, rows };
         (self as unknown as Worker).postMessage({ type: 'result', result });
       },
-      error: (error) => {
+      error: (error: Error) => {
         (self as unknown as Worker).postMessage({ type: 'error', error: error.message || 'CSV parsing failed' });
       },
     });

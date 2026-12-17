@@ -36,7 +36,7 @@ integration('PostgreSQL keyset cursor integration', () => {
     );
     await db().query(
       'insert into cursor_test_companies (id, room_count) values ($1,$2),($3,$4),($5,$6),($7,$8)',
-      ['a', 10, 'b', 10, 'c', 20, 'd', null],
+      ['a', 10, 'b', 10, 'c', 20, 'd', null, 'e', null],
     );
   });
 
@@ -78,11 +78,22 @@ integration('PostgreSQL keyset cursor integration', () => {
   });
 
   it('advances within the NULL bucket using the deterministic ID tie-breaker', async () => {
-    const predicate = buildContactsCursorPredicate('c.full_name', 'asc', 1, 2, null);
+    const predicate = buildContactsCursorPredicate('c.full_name', 'asc', 1, 1, null);
     const next = await db().query(
       `select c.id from cursor_test_contacts c
         where ${predicate}
         order by c.full_name asc nulls last, c.id asc`,
+      ['d'],
+    );
+    expect(next.rows.map((row) => row.id)).toEqual(['e']);
+  });
+
+  it('advances a company cursor within the NULL bucket without a placeholder gap', async () => {
+    const predicate = buildCompanyCursorPredicate('c.room_count', 'asc', 1, 1, null);
+    const next = await db().query(
+      `select c.id from cursor_test_companies c
+        where ${predicate}
+        order by c.room_count asc nulls last, c.id asc`,
       ['d'],
     );
     expect(next.rows.map((row) => row.id)).toEqual(['e']);

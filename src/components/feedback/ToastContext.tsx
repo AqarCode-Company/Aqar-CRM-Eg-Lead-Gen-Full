@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useState } from 'react';
 import { X } from 'lucide-react';
+import { useOptionalI18n } from '../../i18n/I18nContext';
 
 export interface ToastMessage {
   id: string;
@@ -14,6 +15,7 @@ interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const { t } = useOptionalI18n();
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const showToast = useCallback((text: string, tone: ToastMessage['tone'] = 'success') => {
@@ -32,7 +34,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <ToastContext.Provider value={{ showToast }}>
       {children}
       <div
+        role="status"
         aria-live="polite"
+        aria-atomic="false"
         className="fixed bottom-4 end-4 z-[60] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
       >
         {toasts.map((toast) => {
@@ -51,6 +55,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => dismiss(toast.id)}
+                aria-label={t('common.close')}
                 className="text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer"
               >
                 <X className="w-4 h-4" />

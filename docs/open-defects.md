@@ -298,6 +298,14 @@ window that is already wrong. They are one change, and they need the screen.
   case fails if the trap, the focus restore or `aria-modal` disappears from the primitive. The
   keyboard walk itself is in the verification queue - it needs a screen.
 
+### 30. The toast close control was an unlabelled icon (issue 12, fourth slice)
+- Symptom: a screen reader announced the toast's dismiss control as an unnamed button.
+- Root cause: the toast region had `aria-live="polite"` but no role, and its close button was
+  an `X` icon with no accessible name.
+- Fix: this commit — the region is `role="status"` with `aria-live="polite"`, and the close
+  button takes its label from `common.close` in both languages.
+- Verified: `tsc --noEmit` clean, `vitest run` 77 tests pass, `vite build` green.
+
 ## Open — platform controls
 
 | # | Control | Where | Status |

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   ArrowDownWideNarrow,
@@ -79,6 +79,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
   const [error, setError] = useState<string | null>(null);
 
   const [requestGuard] = useState(createRequestSequenceGuard);
+  const cursorByPage = useRef(new Map<number, { sortValue: string | null; id: string } | null>([[1, null]]));
 
   const load = async () => {
     if (!user) {
@@ -101,8 +102,11 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
         primaryOnly,
         sortBy,
         sortDir,
+        cursor: cursorByPage.current.get(page),
       });
       if (!requestGuard.isCurrent(requestId)) return;
+      if (result.nextCursor) cursorByPage.current.set(page + 1, result.nextCursor);
+      else cursorByPage.current.delete(page + 1);
       setContacts(result.items);
       setTotalContacts(result.totalCount);
       setCompanyNameMap(new Map(Object.entries(result.companyNames)));
@@ -126,6 +130,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
   const pagedContacts = contacts;
 
   useEffect(() => {
+    cursorByPage.current = new Map([[1, null]]);
     setPage(1);
   }, [search, langFilter, whatsappOnly, primaryOnly, sortBy, sortDir, pageSize]);
 
@@ -190,7 +195,9 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
       const allCompanyNames = new Map<string, string>();
       let exportPage = 1;
       let total = 0;
-      do {
+      let cursor: { sortValue: string | null; id: string } | null = null;
+      let hasMore = true;
+      while (hasMore) {
         const result = await listContactsPage(user.uid, {
           page: exportPage,
           pageSize: 100,
@@ -200,14 +207,20 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
           primaryOnly,
           sortBy,
           sortDir,
+          cursor,
         });
         allItems.push(...result.items);
         for (const [companyId, name] of Object.entries(result.companyNames)) {
           allCompanyNames.set(companyId, name);
         }
         total = result.totalCount;
+        hasMore = result.hasMore && result.nextCursor !== null;
+        cursor = result.nextCursor;
         exportPage += 1;
-      } while (allItems.length < total);
+        if (exportPage > Math.ceil(total / 100) + 1) {
+          throw new Error('Contact export pagination exceeded the expected page count.');
+        }
+      }
 
       if (allItems.length === 0) {
         showToast(t('common.noData'), 'error');

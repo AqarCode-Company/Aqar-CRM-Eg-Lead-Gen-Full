@@ -1,0 +1,83 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { authenticateRequest, safeDbApiError } from './db';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe('database API identity verification', () => {
+  it('fails closed when Firebase reports an unverified email by default', async () => {
+    vi.stubEnv('FIREBASE_API_KEY', 'test-api-key');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        users: [{ localId: 'unverified-user', email: 'pending@example.com', emailVerified: false }],
+      }),
+    }));
+
+    const result = await authenticateRequest({
+      authorization: 'Bearer db-security-unverified-default',
+    });
+
+    expect(result).toMatchObject({
+      status: 403,
+      body: { error: 'Verify your email address to continue.' },
+    });
+  });
+
+  it('does not let an explicit false option bypass verified-email enforcement', async () => {
+    vi.stubEnv('FIREBASE_API_KEY', 'test-api-key');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        users: [{ localId: 'unverified-user-2', email: 'pending2@example.com', emailVerified: false }],
+      }),
+    }));
+
+    const result = await authenticateRequest(
+      { authorization: 'Bearer db-security-unverified-explicit-false' },
+      { requireVerifiedEmail: false },
+    );
+
+    expect(result).toMatchObject({ status: 403 });
+  });
+
+  it('allows a verified Firebase identity', async () => {
+    vi.stubEnv('FIREBASE_API_KEY', 'test-api-key');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        users: [{ localId: 'verified-user', email: 'verified@example.com', emailVerified: true }],
+      }),
+    }));
+
+    const result = await authenticateRequest({
+      authorization: 'Bearer db-security-verified',
+    });
+
+    expect(result).toMatchObject({
+      uid: 'verified-user',
+      email: 'verified@example.com',
+      emailVerified: true,
+    });
+  });
+});
+
+describe('safe database API errors', () => {
+  it('never returns internal provider or SQL details to the client', () => {
+    const error = new Error('password authentication failed for user db_admin; secret=private');
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const result = safeDbApiError('query', error);
+
+    expect(result).toEqual({
+      status: 500,
+      body: { error: 'An unexpected error occurred. Please try again later.' },
+    });
+    expect(JSON.stringify(result.body)).not.toContain('db_admin');
+    expect(JSON.stringify(result.body)).not.toContain('private');
+    expect(log).toHaveBeenCalledWith('db api error', 'query', error);
+  });
+});

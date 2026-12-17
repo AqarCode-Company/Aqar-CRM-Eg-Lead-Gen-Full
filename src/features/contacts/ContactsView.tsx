@@ -15,9 +15,8 @@ import { formatAppError } from '../../lib/errors';
 import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import { buildContactExportRows, exportRowsToCsv } from '../../lib/export-utils';
 import { formatNumber, formatVisibleOfTotal } from '../../lib/formatting';
-import { matchesNormalizedQuery } from '../../lib/normalization';
 import { buildTelUrl, buildWhatsAppUrl } from '../../lib/phone';
-import { countContacts, listCompaniesByIds, listContacts } from '../../services/crmService';
+import { listContactsPage } from '../../services/crmService';
 import type { Contact } from '../../types/crm';
 import { useToast } from '../../components/feedback/ToastContext';
 import { Tooltip } from '../../components/ui/Tooltip';
@@ -83,6 +82,9 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
 
   const load = async () => {
     if (!user) {
+      setContacts([]);
+      setCompanyNameMap(new Map());
+      setTotalContacts(0);
       setLoading(false);
       return;
     }
@@ -90,23 +92,22 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
     setLoading(true);
     setError(null);
     try {
-      const [items, counted] = await Promise.all([
-        listContacts(user.uid, 500),
-        countContacts(user.uid),
-      ]);
+      const result = await listContactsPage(user.uid, {
+        page,
+        pageSize,
+        search,
+        langFilter,
+        whatsappOnly,
+        primaryOnly,
+        sortBy,
+        sortDir,
+      });
       if (!requestGuard.isCurrent(requestId)) return;
-      setTotalContacts(counted);
-      const relatedCompanies = await listCompaniesByIds(
-        user.uid,
-        Array.from(new Set(items.map((contact) => contact.companyId))),
-      );
-      if (!requestGuard.isCurrent(requestId)) return;
-      const nameMap = new Map<string, string>();
-      for (const company of relatedCompanies) {
-        nameMap.set(company.id, company.nameAr || company.nameEn || company.id);
-      }
-      setCompanyNameMap(nameMap);
-      setContacts(items);
+      setContacts(result.items);
+      setTotalContacts(result.totalCount);
+      setCompanyNameMap(new Map(Object.entries(result.companyNames)));
+      const lastPage = Math.max(1, Math.ceil(result.totalCount / pageSize));
+      if (page > lastPage) setPage(lastPage);
     } catch (err) {
       if (requestGuard.isCurrent(requestId)) setError(formatAppError(err, locale));
     } finally {
@@ -117,60 +118,16 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
   useEffect(() => {
     void load();
     return () => requestGuard.invalidate();
-  }, [user?.uid, refreshTick]);
+  }, [user?.uid, refreshTick, page, pageSize, search, langFilter, whatsappOnly, primaryOnly, sortBy, sortDir]);
 
-  const filteredSorted = useMemo(() => {
-    const filtered = contacts.filter((c) => {
-      if (langFilter && c.preferredLanguage !== langFilter) return false;
-      if (whatsappOnly && !c.hasWhatsapp) return false;
-      if (primaryOnly && !c.isPrimary) return false;
-      if (search.trim()) {
-        const companyName = companyNameMap.get(c.companyId) ?? '';
-        const hay = `${c.fullName} ${c.jobTitle ?? ''} ${companyName} ${c.phone ?? ''} ${c.phoneE164 ?? ''} ${c.email ?? ''}`;
-        if (!matchesNormalizedQuery(hay, search)) return false;
-      }
-      return true;
-    });
-
-    const dirMul = sortDir === 'asc' ? 1 : -1;
-    const collator = new Intl.Collator(locale === 'ar' ? 'ar' : 'en', {
-      sensitivity: 'base',
-      numeric: true,
-    });
-
-    return [...filtered].sort((a, b) => {
-      switch (sortBy) {
-        case 'fullName':
-          return collator.compare(a.fullName, b.fullName) * dirMul;
-        case 'companyName':
-          return (
-            collator.compare(
-              companyNameMap.get(a.companyId) ?? '',
-              companyNameMap.get(b.companyId) ?? '',
-            ) * dirMul
-          );
-        case 'jobTitle':
-          return collator.compare(a.jobTitle ?? '', b.jobTitle ?? '') * dirMul;
-        case 'updatedAt':
-        default: {
-          const ta = a.updatedAt?.getTime() ?? a.createdAt?.getTime() ?? 0;
-          const tb = b.updatedAt?.getTime() ?? b.createdAt?.getTime() ?? 0;
-          return (ta - tb) * dirMul;
-        }
-      }
-    });
-  }, [contacts, companyNameMap, search, langFilter, whatsappOnly, primaryOnly, sortBy, sortDir, locale]);
+  const filteredSorted = contacts;
+  const totalPages = Math.max(1, Math.ceil(totalContacts / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pagedContacts = contacts;
 
   useEffect(() => {
     setPage(1);
   }, [search, langFilter, whatsappOnly, primaryOnly, sortBy, sortDir, pageSize]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredSorted.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
-  const pagedContacts = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredSorted.slice(start, start + pageSize);
-  }, [filteredSorted, currentPage, pageSize]);
 
   const handleSort = (field: ContactSortField) => {
     if (sortBy === field) {
@@ -226,15 +183,43 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
     return items;
   }, [search, langFilter, whatsappOnly, primaryOnly, t]);
 
-  const handleExportCsv = () => {
-    if (filteredSorted.length === 0) {
-      showToast(t('common.noData'), 'error');
-      return;
+  const handleExportCsv = async () => {
+    if (!user) return;
+    try {
+      const allItems: Contact[] = [];
+      const allCompanyNames = new Map<string, string>();
+      let exportPage = 1;
+      let total = 0;
+      do {
+        const result = await listContactsPage(user.uid, {
+          page: exportPage,
+          pageSize: 100,
+          search,
+          langFilter,
+          whatsappOnly,
+          primaryOnly,
+          sortBy,
+          sortDir,
+        });
+        allItems.push(...result.items);
+        for (const [companyId, name] of Object.entries(result.companyNames)) {
+          allCompanyNames.set(companyId, name);
+        }
+        total = result.totalCount;
+        exportPage += 1;
+      } while (allItems.length < total);
+
+      if (allItems.length === 0) {
+        showToast(t('common.noData'), 'error');
+        return;
+      }
+      const rows = buildContactExportRows(allItems, allCompanyNames, locale);
+      const stamp = new Date().toISOString().slice(0, 10);
+      exportRowsToCsv(rows, `aqarcode_contacts_${stamp}.csv`);
+      showToast(`${t('common.exportedRows')}: ${formatNumber(rows.length)}`);
+    } catch (err) {
+      showToast(formatAppError(err, locale), 'error');
     }
-    const rows = buildContactExportRows(filteredSorted, companyNameMap, locale);
-    const stamp = new Date().toISOString().slice(0, 10);
-    exportRowsToCsv(rows, `aqarcode_contacts_${stamp}.csv`);
-    showToast(`${t('common.exportedRows')}: ${formatNumber(rows.length)}`);
   };
 
   return (
@@ -484,7 +469,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
           <DataPagination
             page={currentPage}
             pageSize={pageSize}
-            totalItems={filteredSorted.length}
+            totalItems={totalContacts}
             onPageChange={setPage}
             onPageSizeChange={setPageSize}
             locale={locale}

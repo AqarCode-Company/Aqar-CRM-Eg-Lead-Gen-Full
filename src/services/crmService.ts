@@ -1722,6 +1722,55 @@ export async function listContacts(ownerId: string, maxRows = 100): Promise<Cont
   }
 }
 
+
+export interface ContactsPageParams {
+  page: number;
+  pageSize: number;
+  search: string;
+  langFilter: '' | 'ar' | 'en';
+  whatsappOnly: boolean;
+  primaryOnly: boolean;
+  sortBy: 'updatedAt' | 'fullName' | 'companyName' | 'jobTitle';
+  sortDir: 'asc' | 'desc';
+}
+
+export interface ContactsPageResult {
+  items: Contact[];
+  companyNames: Record<string, string>;
+  totalCount: number;
+  hasMore: boolean;
+}
+
+export async function listContactsPage(
+  ownerId: string,
+  filters: ContactsPageParams,
+): Promise<ContactsPageResult> {
+  try {
+    const result = await callApi<{
+      items: Array<{ id: string; data: DocumentData; companyName: string }>;
+      totalCount: number;
+      hasMore: boolean;
+    }>('contacts-page', {
+      ...filters,
+      search: normalizeArabicText(filters.search),
+    });
+    const companyNames: Record<string, string> = {};
+    const items = result.items.map((item) => {
+      if (item.companyName) companyNames[String(item.data.companyId ?? '')] = item.companyName;
+      return mapContact(item.id, item.data);
+    });
+    return {
+      items,
+      companyNames,
+      totalCount: Number(result.totalCount ?? 0),
+      hasMore: Boolean(result.hasMore),
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, `workspaces/${ownerId}/contacts`);
+  }
+}
+
+
 /**
  * Resolve only companies referenced by the visible contacts instead of loading a
  * second, unrelated company dataset just to display company names.

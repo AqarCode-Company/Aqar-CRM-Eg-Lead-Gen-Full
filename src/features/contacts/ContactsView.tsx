@@ -105,6 +105,8 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
       setContacts(result.items);
       setTotalContacts(result.totalCount);
       setCompanyNameMap(new Map(Object.entries(result.companyNames)));
+      const lastPage = Math.max(1, Math.ceil(result.totalCount / pageSize));
+      if (page > lastPage) setPage(lastPage);
     } catch (err) {
       if (requestGuard.isCurrent(requestId)) setError(formatAppError(err, locale));
     } finally {

@@ -185,8 +185,8 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
   );
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="crm-page-stack">
+      <div className="crm-page-header">
         <div>
           <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('workMatch.title')}</h1>
           <p className="mt-1 max-w-2xl text-sm text-[var(--muted-foreground)]">{t('workMatch.subtitle')}</p>
@@ -208,7 +208,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
 
       {!loading && !error && data && (
         <>
-          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+          <div className="crm-grid-4">
             {[
               { label: t('workMatch.statPosts'), value: String(data.counts.total) },
               { label: t('workMatch.statTake'), value: String(data.counts.take), tone: 'success' },
@@ -289,13 +289,11 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
                             )}
                           </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <div className="text-end">
-                            <div dir="ltr" className="text-lg font-semibold tabular-nums text-[var(--foreground)]">
-                              {post.score}%
-                            </div>
-                            <div className="text-[10px] text-[var(--muted-foreground)]">{t('workMatch.fit')}</div>
-                          </div>
+                        <div className="crm-fact-row min-w-[7rem]">
+                          <span className="text-[10px] text-[var(--muted-foreground)]">{t('workMatch.fit')}</span>
+                          <span dir="ltr" className="text-lg font-semibold tabular-nums text-[var(--foreground)]">
+                            {post.score}%
+                          </span>
                         </div>
                       </div>
 
@@ -398,7 +396,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
           </div>
         }
       >
-        <Form id="work-post-form" className="space-y-3" onSubmit={(event) => void submitPost(event)}>
+        <Form id="work-post-form" className="crm-form-rows" onSubmit={(event) => void submitPost(event)}>
           <FormField label={t('workMatch.fieldTitle')}>
             <Input value={title} onChange={(event) => setTitle(event.target.value)} required />
           </FormField>
@@ -441,7 +439,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
           </div>
         }
       >
-        <div className="space-y-2">
+        <div className="crm-fact-list">
           {draftSkills.map((skill, index) => (
             <div
               key={`${skill.name}-${index}`}

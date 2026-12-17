@@ -269,7 +269,9 @@ describe('the shell keeps the footer at the bottom of the body', () => {
   });
 
   it('stretches the content column and pushes the footer to its bottom', () => {
-    expect(shell).toMatch(/className="flex min-h-full flex-col"/);
+    // The content column stretches and never widens the shell: min-w-0 came in with the shared
+    // layout so a wide table cannot push the footer off the bottom.
+    expect(shell).toMatch(/className="flex min-h-full[^"]*\bflex-col\b/);
     expect(shell).toMatch(/<footer className="mt-auto /);
   });
 

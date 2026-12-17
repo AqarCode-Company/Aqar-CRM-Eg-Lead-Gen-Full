@@ -391,7 +391,7 @@ export function CompanyDetailView({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border)] pb-4">
         <div className="space-y-1.5">

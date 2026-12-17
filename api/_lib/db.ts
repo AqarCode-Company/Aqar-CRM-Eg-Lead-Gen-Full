@@ -622,11 +622,30 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
   const startOfToday = dateValue(body.startOfToday, new Date(now.getFullYear(), now.getMonth(), now.getDate()));
   const endOfToday = dateValue(body.endOfToday, new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999));
   const next7Days = dateValue(body.next7Days, new Date(new Date(endOfToday).getTime() + 7 * 86400000));
+  let dashboardQueryCount = 0;
+  const dashboardStartedAt = Date.now();
   const measured = async <T extends { rows: unknown[] }>(name: string, run: () => Promise<T>): Promise<T> => {
     const started = Date.now();
-    const result = await run();
-    console.debug('[dashboard-query]', { name, durationMs: Date.now() - started, rowCount: result.rows.length });
-    return result;
+    dashboardQueryCount += 1;
+    try {
+      const result = await run();
+      console.debug('[dashboard-query]', {
+        name,
+        durationMs: Date.now() - started,
+        rowCount: result.rows.length,
+        queryIndex: dashboardQueryCount,
+      });
+      return result;
+    } catch (error) {
+      console.warn('[dashboard-query]', {
+        name,
+        durationMs: Date.now() - started,
+        queryIndex: dashboardQueryCount,
+        outcome: 'failed',
+        errorType: error instanceof Error ? error.name : 'unknown',
+      });
+      throw error;
+    }
   };
   const [companyTotals, websiteGroups, regionGroups, opportunityGroups, topDeals, activityDue, imports, activities, audits] = await Promise.all([
     measured('companies.summary', () => client.query(

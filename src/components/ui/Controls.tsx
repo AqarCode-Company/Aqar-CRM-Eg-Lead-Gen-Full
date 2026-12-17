@@ -134,68 +134,7 @@ export function StatusPill({
 
 // =============================================================================
 // Tabs
-// =============================================================================
-
-export interface TabItem<T extends string = string> {
-  value: T;
-  label: string;
-  count?: number;
-}
-
-export function Tabs<T extends string>({
-  items,
-  value,
-  onChange,
-  className = '',
-  label,
-}: {
-  items: TabItem<T>[];
-  value: T;
-  onChange: (value: T) => void;
-  className?: string;
-  label?: string;
-}) {
-  return (
-    <div
-      role="tablist"
-      aria-label={label}
-      className={cn(
-        'inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-secondary)]/60 p-1',
-        className,
-      )}
-    >
-      {items.map((item) => {
-        const active = item.value === value;
-        return (
-          <button
-            key={item.value}
-            role="tab"
-            type="button"
-            aria-selected={active}
-            onClick={() => onChange(item.value)}
-            className={cn(
-              'inline-flex items-center gap-1.5 rounded-md px-3 h-7 text-xs font-medium transition-colors duration-150 cursor-pointer',
-              active
-                ? 'bg-[var(--surface)] text-[var(--foreground)] shadow-xs'
-                : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]',
-              FOCUS_RING,
-            )}
-          >
-            {item.label}
-            {typeof item.count === 'number' && (
-              <span className="text-3xs tabular-nums text-[var(--muted-foreground)]">
-                {item.count}
-              </span>
-            )}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-// =============================================================================
-// Pagination
+// ======================================================================// Pagination
 // =============================================================================
 
 export function Pagination({

@@ -777,6 +777,8 @@ export function SettingsView({
             <Button
               variant="secondary"
               size="sm"
+              aria-label={t('common.copy')}
+              title={t('common.copy')}
               onClick={() => {
                 if (createdPlaintextToken) {
                   void navigator.clipboard.writeText(createdPlaintextToken);

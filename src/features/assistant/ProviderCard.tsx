@@ -136,6 +136,7 @@ export function ProviderCard({
                   size="sm"
                   variant="ghost"
                   aria-label={t('assistant.providerDelete')}
+                  title={t('assistant.providerDelete')}
                   onClick={() => {
                     void deleteAssistantProvider(provider.id).then(onChanged);
                   }}

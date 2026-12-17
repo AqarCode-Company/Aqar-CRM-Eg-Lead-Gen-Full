@@ -507,7 +507,13 @@ export function CompanyDetailView({
               <span>{t('common.restore')}</span>
             </Button>
           ) : (
-            <Button variant="danger" size="sm" onClick={() => setDeleteOpen(true)}>
+            <Button
+              variant="danger"
+              size="sm"
+              aria-label={t('common.delete')}
+              title={t('common.delete')}
+              onClick={() => setDeleteOpen(true)}
+            >
               <Trash2 className="w-3.5 h-3.5" />
             </Button>
           )}

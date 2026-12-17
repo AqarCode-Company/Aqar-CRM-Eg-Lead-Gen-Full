@@ -522,6 +522,7 @@ export function AssistantWidget() {
             loading={sending}
             disabled={disabled || noKey || !draft.trim() || !modelId || !providerId}
             aria-label={t('assistant.send')}
+            title={t('assistant.send')}
           >
             <Send className="h-4 w-4" aria-hidden="true" />
           </Button>

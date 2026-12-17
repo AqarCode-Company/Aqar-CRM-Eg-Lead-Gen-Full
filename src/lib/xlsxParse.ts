@@ -72,13 +72,17 @@ export async function parseXlsxOffMainThread(
           case 'progress':
             onProgress?.(event.data.progress);
             break;
-          case 'error':
-            finish(() => reject(new Error(event.data.error)));
+          case 'error': {
+            const message = event.data.error;
+            finish(() => reject(new Error(message)));
             break;
-          case 'result':
+          }
+          case 'result': {
+            const result = event.data.result;
             onProgress?.(1);
-            finish(() => resolve(event.data.result));
+            finish(() => resolve(result));
             break;
+          }
         }
       };
       worker.onerror = () => finish(() => reject(new Error('XLSX worker failed')));

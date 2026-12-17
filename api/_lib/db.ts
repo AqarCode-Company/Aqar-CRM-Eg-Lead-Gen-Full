@@ -356,7 +356,7 @@ export function buildKeysetCursorPredicate(
   const equalPrefix: string[] = [];
 
   for (const clause of order) {
-    const value = `${clause.valueParam}`;
+    const value = '$' + clause.valueParam;
     const afterValue = clause.isNull
       ? clause.direction === 'desc'
         ? `t.${clause.field} IS NOT NULL`
@@ -365,11 +365,16 @@ export function buildKeysetCursorPredicate(
         ? `(t.${clause.field} > ${value} OR t.${clause.field} IS NULL)`
         : `t.${clause.field} < ${value}`;
 
-    disjunctions.push(`(${[...equalPrefix, afterValue].join(' AND ')})`);
+    const branch = equalPrefix.length
+      ? `(${[...equalPrefix, afterValue].join(' AND ')})`
+      : `(${afterValue})`;
+    disjunctions.push(branch);
     equalPrefix.push(`t.${clause.field} IS NOT DISTINCT FROM ${value}`);
   }
 
-  disjunctions.push(`(${[...equalPrefix, `t.id < ${idParam}`].join(' AND ')})`);
+  const idBranch = `(${[...equalPrefix, 't.id < $' + idParam].join(' AND ')})`;
+  if (disjunctions.length === 0) return idBranch;
+  disjunctions.push(idBranch);
   return `(${disjunctions.join(' OR ')})`;
 }
 

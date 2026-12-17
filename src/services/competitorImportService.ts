@@ -49,7 +49,13 @@ export async function commitCompetitorImport(
   ownerId: string,
   rows: ParsedCompetitorRow[],
   actorLabel: string,
-  options: { importBatchId?: string | null; existingNames?: string[]; capabilityLabels?: Record<string, string> } = {},
+  options: {
+    importBatchId?: string | null;
+    existingNames?: string[];
+    capabilityLabels?: Record<string, string>;
+    /** The workbook the rows came from, so the import records its own history the way a company import does. */
+    source?: { fileName: string; fileHash: string; sheetName?: string | null; sourceType?: string };
+  } = {},
 ): Promise<CompetitorImportSummary> {
   const summary: CompetitorImportSummary = {
     created: 0,
@@ -59,6 +65,33 @@ export async function commitCompetitorImport(
     evidence: 0,
     errors: [],
   };
+
+  let batchId = options.importBatchId ?? null;
+  if (!batchId && options.source) {
+    batchId = makeId();
+    const batchRow = writeBatch(db);
+    batchRow.set(doc(collection(db, 'workspaces', ownerId, 'importBatches'), batchId), {
+      ownerId,
+      sourceType: options.source.sourceType ?? 'file',
+      fileName: options.source.fileName,
+      fileHash: options.source.fileHash,
+      sheetName: options.source.sheetName ?? null,
+      defaultSectorId: null,
+      defaultCountryId: null,
+      defaultRegionId: null,
+      status: 'running',
+      totalRows: rows.length,
+      createdCount: 0,
+      updatedCount: 0,
+      skippedCount: 0,
+      errorCount: 0,
+      undoneAt: null,
+      entityType: 'competitor',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    await batchRow.commit();
+  }
 
   // Names already in the workspace, so a re-import does not double a competitor.
   const known = new Set((options.existingNames ?? []).map((name) => normalizeArabicText(name)));
@@ -87,6 +120,25 @@ export async function commitCompetitorImport(
     }
     if (known.has(normalized)) {
       summary.skipped += 1;
+      if (batchId) {
+        const skipBatch = writeBatch(db);
+        skipBatch.set(doc(collection(db, 'workspaces', ownerId, 'importRows'), makeId()), {
+          ownerId,
+          batchId,
+          rowIndex: summary.created + summary.skipped,
+          status: 'skipped',
+          companyId: null,
+          companyName: row.displayName,
+          actionTaken: 'skip',
+          previousSnapshot: null,
+          errorMessage: null,
+          warningMessage: 'name already present in this workspace',
+          entityType: 'competitor',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        await skipBatch.commit();
+      }
       continue;
     }
 
@@ -110,7 +162,7 @@ export async function commitCompetitorImport(
         website: row.sourceUrl ?? null,
         notes: [row.weakness, row.notes].filter(Boolean).join(' — ') || null,
         searchText: [row.displayName, row.city].filter(Boolean).join(' '),
-        importBatchId: options.importBatchId ?? null,
+        importBatchId: batchId,
         isDeleted: false,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -212,8 +264,26 @@ export async function commitCompetitorImport(
         entityId: competitorId,
         entity: 'competitor',
         actorLabel,
-        newValues: { displayName: row.displayName, importBatchId: options.importBatchId ?? null },
+        newValues: { displayName: row.displayName, importBatchId: batchId },
       });
+
+      if (batchId) {
+        batch.set(doc(collection(db, 'workspaces', ownerId, 'importRows'), makeId()), {
+          ownerId,
+          batchId,
+          rowIndex: summary.created + summary.skipped,
+          status: 'created',
+          companyId: null,
+          companyName: row.displayName,
+          actionTaken: 'create',
+          previousSnapshot: null,
+          errorMessage: null,
+          warningMessage: null,
+          entityType: 'competitor',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
 
       await batch.commit();
       known.add(normalized);
@@ -224,6 +294,19 @@ export async function commitCompetitorImport(
         message: err instanceof Error ? err.message : 'write failed',
       });
     }
+  }
+
+  if (batchId) {
+    const closing = writeBatch(db);
+    closing.update(doc(collection(db, 'workspaces', ownerId, 'importBatches'), batchId), {
+      status: summary.errors.length > 0 ? 'completed_with_errors' : 'completed',
+      createdCount: summary.created,
+      updatedCount: 0,
+      skippedCount: summary.skipped,
+      errorCount: summary.errors.length,
+      updatedAt: serverTimestamp(),
+    });
+    await closing.commit();
   }
 
   return summary;

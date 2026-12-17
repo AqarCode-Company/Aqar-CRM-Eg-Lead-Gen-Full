@@ -761,6 +761,8 @@
     "convertOpportunityTitle": "عنوان الفرصة",
     "convertValue": "القيمة التقديرية",
     "convertNotes": "ملاحظات",
-    "convertDone": "أُنشئت الفرصة وسُجّلت في المسار"
+    "convertDone": "أُنشئت الفرصة وسُجّلت في المسار",
+    "importFile": "ملف Excel أو CSV",
+    "importRejectTitle": "صفوف لن تُستورد"
   }
 }

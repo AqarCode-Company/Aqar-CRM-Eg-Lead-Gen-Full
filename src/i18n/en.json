@@ -761,6 +761,8 @@
     "convertOpportunityTitle": "Opportunity title",
     "convertValue": "Estimated value",
     "convertNotes": "Notes",
-    "convertDone": "Opportunity created and recorded in the pipeline"
+    "convertDone": "Opportunity created and recorded in the pipeline",
+    "importFile": "Excel or CSV file",
+    "importRejectTitle": "Rows that will not be imported"
   }
 }

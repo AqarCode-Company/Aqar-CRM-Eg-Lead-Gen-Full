@@ -260,6 +260,24 @@ export const Input = React.forwardRef<
   );
 });
 
+/** A file picker that matches the text inputs, so a view never hand-rolls one. */
+export const FileInput = React.forwardRef<
+  HTMLInputElement,
+  React.InputHTMLAttributes<HTMLInputElement>
+>(function FileInput({ className = '', ...props }, ref) {
+  return (
+    <input
+      ref={ref}
+      type="file"
+      className={cn(
+        'block w-full text-xs text-[var(--muted-foreground)] file:me-2 file:rounded-md file:border file:border-[var(--border)] file:bg-[var(--surface-muted)] file:px-3 file:py-1.5 file:text-xs file:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]',
+        className,
+      )}
+      {...props}
+    />
+  );
+});
+
 export const Textarea = React.forwardRef<
   HTMLTextAreaElement,
   React.TextareaHTMLAttributes<HTMLTextAreaElement>

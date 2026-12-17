@@ -12,6 +12,7 @@ import {
 import {
   fetchPublicGoogleSheet,
   parsePastedTableText,
+  parseSpreadsheetFile,
   switchWorkbookSheet,
   type ParsedSpreadsheetData,
 } from '../../services/importService';
@@ -25,6 +26,7 @@ import {
   Button,
   Card,
   EmptyState,
+  FileInput,
   FormField,
   Input,
   Select,
@@ -142,6 +144,12 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
         analysis.rows,
         user.email ?? user.uid,
         {
+          source: {
+            fileName: sheet?.fileName ?? 'competitors',
+            fileHash: sheet?.fileHash ?? '',
+            sheetName: sheet?.activeSheet ?? null,
+            sourceType: sheet?.sourceType ?? 'file',
+          },
           capabilityLabels: {
             onlinePayment:
               Object.entries(mapping).find(([, field]) => field === 'onlinePayment')?.[0] ?? '',
@@ -181,6 +189,25 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
             </Button>
           </div>
           <div className="space-y-2">
+            <FormField label={t('competitors.importFile')}>
+              <FileInput
+                accept=".xlsx,.xls,.csv"
+                aria-label={t('competitors.importFile')}
+                onChange={async (event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  setBusy(true);
+                  setError(null);
+                  try {
+                    applySheet(await parseSpreadsheetFile(file));
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : t('competitors.importFetchFailed'));
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              />
+            </FormField>
             <FormField label={t('competitors.importPaste')}>
               <Textarea
                 rows={3}
@@ -322,6 +349,19 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
                     ))}
                   </tbody>
                 </Table>
+              )}
+
+              {analysis.errors.length > 0 && (
+                <div className="mt-3 rounded-lg border border-[var(--error)]/40 bg-[var(--surface-muted)] px-3 py-2 text-xs">
+                  <p className="font-semibold text-[var(--error)]">{t('competitors.importRejectTitle')}</p>
+                  <ul className="mt-1 space-y-0.5 text-[var(--muted-foreground)]">
+                    {analysis.errors.slice(0, 10).map((row) => (
+                      <li key={`rej-${row.row}-${row.message}`}>
+                        {t('competitors.importRow')} {row.row}: {row.message}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
 
               {analysis.duplicates.length > 0 && (

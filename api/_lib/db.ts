@@ -244,20 +244,7 @@ export async function authenticateRequest(
   // to weaken this requirement.
   void options;
   if (!user.emailVerified) {
-    // The reviewer account the Meta review signs in with is made in the Firebase console, which sends
-    // a verification link to an address nobody can open. It is exempt for one reason only: its
-    // workspace is the demo workspace, where every write is already refused. Any other unverified
-    // identity is still stopped here.
-    let demo: { rows: Array<{ is_demo: boolean }> } | null = null;
-    try {
-      demo = await getPool().query<{ is_demo: boolean }>('select is_demo from crm.workspaces where id = $1', [user.uid]);
-    } catch {
-      // No database to ask means no exemption to grant: this stays closed.
-      demo = null;
-    }
-    if (!demo?.rows[0]?.is_demo) {
-      return { status: 403, body: { error: 'Verify your email address to continue.' } };
-    }
+    return { status: 403, body: { error: 'Verify your email address to continue.' } };
   }
   return user;
 }
@@ -611,11 +598,14 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
   // The demo workspace a reviewer signs into is read-only, refused here rather than in the screen so
   // no route, dialog or agent can write into it. Reads stay open, so every tab still shows its data.
   const workspace = await client.query<{ is_demo: boolean }>('select is_demo from crm.workspaces where id = $1', [user.uid]);
-  if (workspace.rows[0]?.is_demo) {
-    throw new DbError(403, 'This is a demo workspace: it can be read but not changed.', 'DEMO_READ_ONLY');
-  }
+  const demo = Boolean(workspace.rows[0]?.is_demo);
   for (const op of ops) {
       const { table, scope } = resolveCollection(op.collection);
+      // The app opens by writing its own workspace record, which a demo workspace must still be able to
+      // do or it cannot boot at all. Everything that is business data is refused.
+      if (demo && table !== 'workspaces') {
+        throw new DbError(403, 'This is a demo workspace: it can be read but not changed.', 'DEMO_READ_ONLY');
+      }
       const id = String(op.id ?? '');
       if (!id) throw new DbError(400, 'Every operation needs an id');
 

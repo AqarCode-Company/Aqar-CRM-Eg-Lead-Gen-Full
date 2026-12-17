@@ -642,7 +642,8 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
               coalesce(sum(probability) filter (where status = 'open'), 0)::text as open_probability_sum,
               count(*) filter (where status = 'open' and value > 0)::text as valued_open_count,
               coalesce(sum(weighted_value) filter (where status = 'open' and (probability >= 60 or stage_code in ('proposal_demo', 'negotiation'))), 0)::text as committed_value,
-              coalesce(sum(value) filter (where status = 'won'), 0)::text as won_value
+              coalesce(sum(value) filter (where status = 'won'), 0)::text as won_value,
+              coalesce(sum(value) filter (where status not in ('won', 'lost')), 0)::text as sector_open_value
          from calculated
         group by stage_code, sector_id, currency\`,
       [user.uid],

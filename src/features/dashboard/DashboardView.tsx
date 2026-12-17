@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { SectionBoundary } from '../../components/feedback/SectionBoundary';
 import { formatAppError } from '../../lib/errors';
 import { CardTitle } from '../../components/ui/Primitives';
 import { Building2, Plus, Upload } from 'lucide-react';
@@ -208,13 +209,16 @@ export function DashboardView({
           onNavigateOpportunities={() => onNavigate('opportunities')}
         />
 
-        {/* Revenue Forecasting Widget */}
-        <RevenueForecastWidget
-          metrics={metrics}
-          refs={refs}
-          onNavigateOpportunities={() => onNavigate('opportunities')}
-          onSelectCompany={onSelectCompany}
-        />
+        {/* Revenue Forecasting Widget. Its own boundary: a chart that throws leaves the numbers above
+            it on screen instead of taking the page down. */}
+        <SectionBoundary where="dashboard:forecast">
+          <RevenueForecastWidget
+            metrics={metrics}
+            refs={refs}
+            onNavigateOpportunities={() => onNavigate('opportunities')}
+            onSelectCompany={onSelectCompany}
+          />
+        </SectionBoundary>
       </Suspense>
 
       {metrics.totalCompanies === 0 ? (

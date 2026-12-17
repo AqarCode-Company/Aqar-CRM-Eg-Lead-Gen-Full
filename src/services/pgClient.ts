@@ -382,14 +382,14 @@ function serializeData(data: DocumentData): DocumentData {
   return output;
 }
 
-interface WireOp {
+export interface WireOp {
   op: 'set' | 'update' | 'delete';
   collection: string;
   id: string;
   data?: DocumentData;
 }
 
-async function commitOps(ops: WireOp[]): Promise<void> {
+export async function commitOps(ops: WireOp[]): Promise<void> {
   if (!ops.length) return;
   // One request per batch keeps a multi-document write atomic on the server.
   const chunkSize = 400;
@@ -454,6 +454,11 @@ export class WriteBatch {
   async commit(): Promise<void> {
     const pending = this.ops.splice(0, this.ops.length);
     await commitOps(pending);
+  }
+
+  /** Hand the queued operations to a caller that commits them somewhere else. Clears the batch. */
+  takeOps(): WireOp[] {
+    return this.ops.splice(0, this.ops.length);
   }
 }
 

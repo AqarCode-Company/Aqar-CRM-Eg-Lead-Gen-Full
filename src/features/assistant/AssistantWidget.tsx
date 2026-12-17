@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MessageSquare, Send, Sparkles, X } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
+import { useAuth } from '../../firebase/AuthProvider';
 import { Button, Card, Select, Switch, Textarea } from '../../components/ui/Primitives';
 import {
   AUTO_FREE_MODEL,
@@ -16,6 +17,7 @@ import {
   type AssistantSettings,
   type RateLimit,
 } from '../../services/assistantService';
+import { applyApprovedProposal } from '../../services/proposalApplyService';
 
 interface Turn {
   id: string;
@@ -53,8 +55,9 @@ function formatContext(tokens: number): string {
  *   - The switch is a real stop: it writes `enabled` on the server, and the server refuses a chat
  *     when it is off, so closing the panel is not the only thing standing between the assistant and
  *     a request.
- *   - A proposal is never applied here. The card offers اعتماد or رفض, and approval only records the
- *     decision; the change itself is the owner's to make in the CRM.
+ *   - The assistant never applies anything. The card offers اعتماد or رفض; the owner's approval is
+ *     what lets the change be written, and it is written by the same code a human edit uses, in one
+ *     transaction on the server, which checks it against the proposal the owner approved.
  */
 const ASSISTANT_JOBS = [
   { id: 'email_draft', ar: 'مسودة رسالة لعميل', en: 'Customer email draft' },
@@ -83,6 +86,9 @@ export function AssistantWidget() {
   const [rateLimit, setRateLimit] = useState<RateLimit | null>(null);
   const [truncated, setTruncated] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { user } = useAuth();
+  const ownerId = user?.uid ?? '';
+  const actorLabel = user?.displayName || user?.email || 'assistant';
   const conversationId = useRef<string | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
 
@@ -196,6 +202,7 @@ export function AssistantWidget() {
   };
 
   const decide = async (proposal: AssistantProposal, decision: 'approved' | 'rejected') => {
+    setError(null);
     try {
       await decideAssistantProposal(proposal.id, decision);
       setTurns((current) =>
@@ -206,8 +213,35 @@ export function AssistantWidget() {
           ),
         })),
       );
+      if (decision !== 'approved' || proposal.target?.mode !== 'update') return;
+      // Approved: the change goes through the same write a human edit makes, in one transaction
+      // on the server. A failure leaves the proposal approved and shows why on the card.
+      const outcome = await applyApprovedProposal(ownerId, actorLabel, proposal);
+      setTurns((current) =>
+        current.map((turn) => ({
+          ...turn,
+          proposals: turn.proposals?.map((entry) =>
+            entry.id === proposal.id
+              ? {
+                  ...entry,
+                  status: outcome.status === 'applied' ? 'applied' : entry.status,
+                  error: outcome.status === 'applied' ? undefined : outcome.message,
+                }
+              : entry,
+          ),
+        })),
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('assistant.saveFailed'));
+      const message = err instanceof Error ? err.message : t('assistant.saveFailed');
+      setError(message);
+      setTurns((current) =>
+        current.map((turn) => ({
+          ...turn,
+          proposals: turn.proposals?.map((entry) =>
+            entry.id === proposal.id ? { ...entry, error: message } : entry,
+          ),
+        })),
+      );
     }
   };
 

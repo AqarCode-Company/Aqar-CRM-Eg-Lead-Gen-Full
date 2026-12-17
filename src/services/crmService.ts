@@ -17,6 +17,8 @@ import {
   updateDoc,
   where,
   writeBatch,
+  commitOps,
+  type WireOp,
 } from './pgClient';
 import { db } from '../firebase/config';
 import { handleFirestoreError, OperationType } from '../firebase/errors';
@@ -1232,14 +1234,30 @@ export async function quickAddCompany(
   }
 }
 
-export async function updateCompany(
-  ownerId: string,
-  actorLabel: string,
-  companyId: string,
-  input: CreateCompanyInput,
-  prev: Company,
-  refs: ReferenceDataBundle,
-): Promise<void> {
+export interface CompanyWritePlan {
+  ops: WireOp[];
+  changedFields: string[];
+}
+
+/**
+ * The company edit path, as a plan rather than a commit: the same validation, the same derived
+ * fields (normalised name, phone, region label, search tokens and text) and the same audit row a
+ * human edit writes. updateCompany commits it directly. Applying an approved proposal sends these
+ * same operations to the server, which checks them against the proposal's own payload before
+ * running them in one transaction with the proposal state and the field sources.
+ * Returns null when nothing changed, which is what the edit form does: no write, no audit row.
+ */
+export function buildCompanyUpdatePlan(params: {
+  ownerId: string;
+  actorLabel: string;
+  companyId: string;
+  input: CreateCompanyInput;
+  prev: Company;
+  refs: ReferenceDataBundle;
+  auditAction?: string;
+  actorType?: 'user' | 'assistant';
+}): CompanyWritePlan | null {
+  const { ownerId, actorLabel, companyId, input, prev, refs } = params;
   const parsed = companySchema.safeParse({
     ...input,
     nameAr: input.nameAr || null,
@@ -1375,7 +1393,7 @@ export async function updateCompany(
   const changedKeys = Object.keys(changed);
   if (changedKeys.length === 0) {
     // Nothing changed, so nothing is written and the record keeps its updatedAt.
-    return;
+    return null;
   }
 
   const writeFields: Record<string, unknown> = { ...changed };
@@ -1383,33 +1401,48 @@ export async function updateCompany(
     writeFields[key] = (updateFields as unknown as Record<string, unknown>)[key];
   }
 
+  const batch = writeBatch(db);
+  batch.update(doc(col(ownerId, 'companies'), companyId), writeFields);
+  enqueueAuditLog(batch, ownerId, {
+    actorLabel,
+    actorType: params.actorType,
+    action: params.auditAction ?? 'update',
+    entity: 'company',
+    entityId: companyId,
+    previousValues: {
+      nameAr: prev.nameAr,
+      nameEn: prev.nameEn,
+      phoneE164: prev.phoneE164,
+      demoUrl: prev.demoUrl ?? null,
+      websiteStatus: prev.websiteStatus,
+      currentStageCode: prev.currentStageCode,
+    },
+    newValues: {
+      nameAr: updateFields.nameAr,
+      nameEn: updateFields.nameEn,
+      phoneE164: updateFields.phoneE164,
+      demoUrl: updateFields.demoUrl,
+      websiteStatus: updateFields.websiteStatus,
+      currentStageCode: updateFields.currentStageCode,
+    },
+    changedFields: changedKeys,
+  });
+
+  return { ops: batch.takeOps(), changedFields: changedKeys };
+}
+
+export async function updateCompany(
+  ownerId: string,
+  actorLabel: string,
+  companyId: string,
+  input: CreateCompanyInput,
+  prev: Company,
+  refs: ReferenceDataBundle,
+): Promise<void> {
+  const plan = buildCompanyUpdatePlan({ ownerId, actorLabel, companyId, input, prev, refs });
+  if (!plan) return;
   try {
-    const batch = writeBatch(db);
-    batch.update(doc(col(ownerId, 'companies'), companyId), writeFields);
-    enqueueAuditLog(batch, ownerId, {
-      actorLabel,
-      action: 'update',
-      entity: 'company',
-      entityId: companyId,
-      previousValues: {
-        nameAr: prev.nameAr,
-        nameEn: prev.nameEn,
-        phoneE164: prev.phoneE164,
-        demoUrl: prev.demoUrl ?? null,
-        websiteStatus: prev.websiteStatus,
-        currentStageCode: prev.currentStageCode,
-      },
-      newValues: {
-        nameAr: updateFields.nameAr,
-        nameEn: updateFields.nameEn,
-        phoneE164: updateFields.phoneE164,
-        demoUrl: updateFields.demoUrl,
-        websiteStatus: updateFields.websiteStatus,
-        currentStageCode: updateFields.currentStageCode,
-      },
-      changedFields: changedKeys,
-    });
-    await batch.commit();
+    await commitOps(plan.ops);
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `workspaces/${ownerId}/companies/${companyId}`);
   }

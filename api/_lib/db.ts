@@ -40,6 +40,7 @@ import {
 import { deleteSkill, getSkill, importSkill, listSkills, saveSkill, setSkillEnabled } from './assistantSkills';
 import { evalHistory, evalStart, evalStep } from './assistantEval';
 import { authorizeToken, isTokenHeader } from './tokenAuth';
+import { applyProposal } from './proposalApply';
 
 export interface DbApiResult {
   status: number;
@@ -126,7 +127,7 @@ export async function closeDbPool(): Promise<void> {
 // Auth
 // ---------------------------------------------------------------------------
 
-interface AuthUser {
+export interface AuthUser {
   uid: string;
   email: string | null;
   emailVerified: boolean;
@@ -514,7 +515,7 @@ async function runCount(user: AuthUser, body: QueryBody): Promise<DbApiResult> {
   return { status: 200, body: { count: Number(result.rows[0]?.count ?? 0) } };
 }
 
-interface WriteOp {
+export interface WriteOp {
   op: 'set' | 'update' | 'delete';
   collection?: unknown;
   id?: unknown;
@@ -529,9 +530,24 @@ async function runWrite(user: AuthUser, body: { ops?: WriteOp[] }): Promise<DbAp
   const client = await getPool().connect();
   try {
     await client.query('begin');
-    await ensureWorkspace(client, user);
+    await executeWriteOps(client, user, ops);
+    await client.query('commit');
+    return { status: 200, body: { ok: true, count: ops.length } };
+  } catch (err) {
+    await client.query('rollback').catch(() => undefined);
+    throw err;
+  } finally {
+    client.release();
+  }
+}
 
-    for (const op of ops) {
+/**
+ * The one executor of write operations. runWrite wraps it in a transaction for a human edit, and
+ * applying an approved proposal runs the same operations through it inside its own transaction.
+ */
+export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: WriteOp[]): Promise<void> {
+  await ensureWorkspace(client, user);
+  for (const op of ops) {
       const { table, scope } = resolveCollection(op.collection);
       const id = String(op.id ?? '');
       if (!id) throw new DbError(400, 'Every operation needs an id');
@@ -593,15 +609,6 @@ async function runWrite(user: AuthUser, body: { ops?: WriteOp[] }): Promise<DbAp
         throw new DbError(400, `Unsupported operation ${String(op.op)}`);
       }
     }
-
-    await client.query('commit');
-    return { status: 200, body: { ok: true, count: ops.length } };
-  } catch (err) {
-    await client.query('rollback').catch(() => undefined);
-    throw err;
-  } finally {
-    client.release();
-  }
 }
 
 /**
@@ -1864,6 +1871,8 @@ export async function handleDbAction(
         return await decideProposal(auth, payload);
       case 'assistant-proposal-applied':
         return await markProposalApplied(auth, payload);
+      case 'assistant-proposal-apply':
+        return await applyProposal(auth, payload);
       case 'assistant-enrich-company':
         return await enrichCompanyFromWebsite(auth, payload);
       case 'assistant-skills':

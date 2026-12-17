@@ -1040,6 +1040,12 @@ export async function listProposals(user: AuthUser, body: unknown): Promise<DbAp
         decidedAt: row.decided_at ? row.decided_at.toISOString() : null,
         appliedAt: row.applied_at ? row.applied_at.toISOString() : null,
         result: row.result,
+        // A failed application leaves the proposal approved and the reason on it, so the card
+        // still shows why after a reload.
+        error:
+          row.result && typeof row.result === 'object' && typeof row.result.error === 'string'
+            ? row.result.error
+            : null,
         createdAt: row.created_at.toISOString(),
       })),
     },

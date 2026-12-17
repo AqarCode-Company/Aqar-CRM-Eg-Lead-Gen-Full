@@ -925,6 +925,7 @@
     "targetBefore": "Before",
     "targetAfter": "After",
     "details": "Details",
-    "enrichWarn": "Read from the company site. Verify it is this property's own contact or account, not a parent brand's, before approving."
+    "enrichWarn": "Read from the company site. Verify it is this property's own contact or account, not a parent brand's, before approving.",
+    "unchanged": "The record already holds these values"
   }
 }

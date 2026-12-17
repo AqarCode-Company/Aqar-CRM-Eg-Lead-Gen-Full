@@ -241,9 +241,13 @@ export function EmailComposerDialog({
 
     setSubmitting(true);
     try {
+      const idToken = await user.getIdToken();
       const resp = await fetch('/api/email/send', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
         body: JSON.stringify({
           to: cleanTo,
           subject: subject.trim(),

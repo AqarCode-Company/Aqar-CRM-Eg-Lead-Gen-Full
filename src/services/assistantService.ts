@@ -111,6 +111,8 @@ export interface ChatReply {
   fromReasoning: boolean;
   finishReason: string | null;
   proposals: AssistantProposal[];
+  job?: string | null;
+  skillsUsed?: Array<{ slug: string; title: string; version: number }>;
 }
 
 export class AssistantError extends Error {
@@ -204,6 +206,7 @@ export async function sendAssistantMessage(input: {
   conversationId: string | null;
   providerId: string | null;
   modelId: string;
+  job?: string | null;
   messages: Array<{ role: 'user' | 'assistant'; content: string }>;
 }): Promise<ChatReply> {
   const user = auth.currentUser;
@@ -283,4 +286,126 @@ export function mintApiToken(
 
 export function revokeApiToken(id: string): Promise<{ id: string; revokedAt: string }> {
   return callApi('api-token-revoke', { id });
+}
+
+// ---------------------------------------------------------------------------
+// Skills and evaluation
+// ---------------------------------------------------------------------------
+
+export type SkillOrigin = 'authored' | 'imported' | 'adapted';
+
+export interface SkillJob {
+  id: string;
+  labelAr: string;
+  labelEn: string;
+}
+
+export interface AssistantSkill {
+  id: string;
+  slug: string;
+  title: string;
+  job: string;
+  triggers: string[];
+  enabled: boolean;
+  version: number;
+  origin: SkillOrigin;
+  sourceUrl: string | null;
+  sourceFetchedAt: string | null;
+  tokens: number;
+  updatedAt: string;
+  lastRun: { id: string; version: number; at: string } | null;
+}
+
+export interface SkillDetail {
+  skill: AssistantSkill & { body: string };
+  versions: Array<{ version: number; title: string; hash: string; changeNote: string; createdAt: string }>;
+}
+
+export interface ArmSummary {
+  scored: number;
+  errors: number;
+  mean: number | null;
+  passRate: number | null;
+}
+
+export interface EvalRun {
+  id: string;
+  version: number;
+  job: string;
+  modelId: string;
+  at: string;
+  totalCostUsd: number;
+  summary: {
+    cases: number;
+    withSkill: ArmSummary;
+    baseline: ArmSummary;
+    delta: number | null;
+    verdict: 'helps' | 'hurts' | 'no_difference' | 'not_enough_data';
+  };
+  problems: Array<{
+    caseId: string;
+    caseLabel: string;
+    arm: 'with_skill' | 'baseline';
+    error: string | null;
+    failedChecks: string[];
+  }>;
+}
+
+export function listAssistantSkills(): Promise<{ jobs: SkillJob[]; skills: AssistantSkill[] }> {
+  return callApi('assistant-skills', {});
+}
+
+export function getAssistantSkill(id: string): Promise<SkillDetail> {
+  return callApi('assistant-skill-get', { id });
+}
+
+export function saveAssistantSkill(input: {
+  id?: string;
+  slug?: string;
+  title: string;
+  job: string;
+  triggers: string[];
+  body: string;
+  changeNote?: string;
+}): Promise<{ id: string; version: number }> {
+  return callApi('assistant-skill-save', input);
+}
+
+export function setAssistantSkillEnabled(id: string, enabled: boolean): Promise<{ id: string; enabled: boolean }> {
+  return callApi('assistant-skill-enable', { id, enabled });
+}
+
+export function deleteAssistantSkill(id: string): Promise<{ id: string }> {
+  return callApi('assistant-skill-delete', { id });
+}
+
+export function importAssistantSkill(url: string): Promise<{ id: string; slug: string; sourceUrl: string }> {
+  return callApi('assistant-skill-import', { url });
+}
+
+export function startSkillEval(input: {
+  skillId: string;
+  providerId: string;
+  modelId: string;
+  job?: string;
+}): Promise<{
+  runId: string;
+  job: string;
+  skillVersion: number;
+  callsPlanned: number;
+  steps: Array<{ caseId: string; arm: 'baseline' | 'with_skill' }>;
+}> {
+  return callApi('assistant-eval-start', input);
+}
+
+export function stepSkillEval(input: {
+  runId: string;
+  caseId: string;
+  arm: 'baseline' | 'with_skill';
+}): Promise<{ caseId: string; arm: string; score: number; passed: boolean; error: string | null }> {
+  return callApi('assistant-eval-step', input);
+}
+
+export function fetchSkillEvalHistory(skillId: string): Promise<{ runs: EvalRun[] }> {
+  return callApi('assistant-eval-history', { skillId });
 }

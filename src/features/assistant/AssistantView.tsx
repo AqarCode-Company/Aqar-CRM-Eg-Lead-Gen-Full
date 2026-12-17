@@ -13,6 +13,7 @@ import {
   Switch,
 } from '../../components/ui/Primitives';
 import { ProviderCard } from './ProviderCard';
+import { SkillsPanel } from './SkillsPanel';
 
 /**
  * The model verified on Egyptian-Arabic customer replies. Marked, not enforced: the owner still
@@ -188,6 +189,8 @@ export function AssistantView() {
           </p>
         )}
       </Card>
+
+      <SkillsPanel catalogue={catalogue} />
 
       <Card className="p-4">
         <div className="flex items-center gap-2">

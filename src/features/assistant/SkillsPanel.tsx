@@ -1,0 +1,309 @@
+import { useCallback, useEffect, useState } from 'react';
+import { BookOpen, FlaskConical } from 'lucide-react';
+import { useI18n } from '../../i18n/I18nContext';
+import { Badge } from '../../components/ui/Controls';
+import { Button, Card, FormField, Input, Progress, Select, Switch, Textarea } from '../../components/ui/Primitives';
+import {
+  deleteAssistantSkill,
+  fetchSkillEvalHistory,
+  getAssistantSkill,
+  importAssistantSkill,
+  listAssistantSkills,
+  saveAssistantSkill,
+  setAssistantSkillEnabled,
+  startSkillEval,
+  stepSkillEval,
+  type AssistantCatalogue,
+  type AssistantSkill,
+  type EvalRun,
+  type SkillJob,
+} from '../../services/assistantService';
+
+interface Draft {
+  id?: string;
+  slug: string;
+  title: string;
+  job: string;
+  triggers: string;
+  body: string;
+  changeNote: string;
+}
+
+const EMPTY: Draft = { slug: '', title: '', job: 'any', triggers: '', body: '', changeNote: '' };
+const pct = (value: number | null) => (value === null ? '—' : `${Math.round(value * 100)}٪`);
+
+const VERDICT_TONE = { helps: 'success', hurts: 'danger', no_difference: 'neutral', not_enough_data: 'warning' } as const;
+const VERDICT_KEY = {
+  helps: 'assistant.evalHelps',
+  hurts: 'assistant.evalHurts',
+  no_difference: 'assistant.evalNoDiff',
+  not_enough_data: 'assistant.evalNotEnough',
+} as const;
+
+/**
+ * Skills and their measurement. A skill is only called useful by a run that compared it with the
+ * same model without it; the verdict, the scores and the error log all come from stored results.
+ */
+export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | null }) {
+  const { t, locale } = useI18n();
+  const [jobs, setJobs] = useState<SkillJob[]>([]);
+  const [skills, setSkills] = useState<AssistantSkill[]>([]);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [importUrl, setImportUrl] = useState('');
+  const [evalFor, setEvalFor] = useState<string | null>(null);
+  const [runs, setRuns] = useState<EvalRun[]>([]);
+  const [model, setModel] = useState('');
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const result = await listAssistantSkills();
+      setJobs(result.jobs);
+      setSkills(result.skills);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('assistant.loadFailed'));
+    }
+  }, [t]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const jobLabel = (id: string) => {
+    const job = jobs.find((entry) => entry.id === id);
+    return job ? (locale === 'ar' ? job.labelAr : job.labelEn) : t('assistant.skillJobAny');
+  };
+  const originLabel = { authored: 'assistant.skillOriginAuthored', imported: 'assistant.skillOriginImported', adapted: 'assistant.skillOriginAdapted' } as const;
+
+  const run = async (work: () => Promise<unknown>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await work();
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('assistant.saveFailed'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const edit = async (skill: AssistantSkill) => {
+    const detail = await getAssistantSkill(skill.id);
+    setDraft({
+      id: skill.id,
+      slug: skill.slug,
+      title: detail.skill.title,
+      job: skill.job,
+      triggers: skill.triggers.join('، '),
+      body: detail.skill.body,
+      changeNote: '',
+    });
+  };
+
+  const save = () =>
+    run(async () => {
+      if (!draft) return;
+      await saveAssistantSkill({
+        id: draft.id,
+        slug: draft.slug,
+        title: draft.title,
+        job: draft.job,
+        triggers: draft.triggers.split(/[,،]/).map((word) => word.trim()).filter(Boolean),
+        body: draft.body,
+        changeNote: draft.changeNote,
+      });
+      setDraft(null);
+    });
+
+  const openEval = async (id: string) => {
+    setEvalFor(id);
+    setRuns((await fetchSkillEvalHistory(id)).runs);
+  };
+
+  const verified = (catalogue?.groups ?? []).flatMap((group) =>
+    group.models.filter((entry) => entry.probe?.status === 'ok').map((entry) => ({ ...entry, group })),
+  );
+
+  const runEval = async (skill: AssistantSkill) => {
+    const [providerId, modelId] = model.split('::');
+    if (!providerId || !modelId) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const plan = await startSkillEval({ skillId: skill.id, providerId, modelId, job: skill.job === 'any' ? 'email_draft' : undefined });
+      setProgress({ done: 0, total: plan.steps.length });
+      for (const [index, step] of plan.steps.entries()) {
+        await stepSkillEval({ runId: plan.runId, ...step });
+        setProgress({ done: index + 1, total: plan.steps.length });
+      }
+      setRuns((await fetchSkillEvalHistory(skill.id)).runs);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('assistant.saveFailed'));
+    } finally {
+      setProgress(null);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card className="p-4">
+      <div className="flex items-center gap-2">
+        <BookOpen className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+        <h2 className="text-sm font-semibold">{t('assistant.skillsTitle')}</h2>
+      </div>
+      <p className="mt-1 text-xs text-[var(--muted-foreground)]">{t('assistant.skillsBody')}</p>
+      {error && <p className="mt-2 text-xs text-[var(--error)]">{error}</p>}
+
+      <div className="mt-3 flex flex-wrap items-end gap-2">
+        <FormField label={t('assistant.skillImportUrl')} className="min-w-[240px] flex-1">
+          <Input value={importUrl} onChange={(event) => setImportUrl(event.target.value)} dir="ltr" placeholder="https://" />
+        </FormField>
+        <Button
+          variant="secondary"
+          disabled={!importUrl.trim() || busy}
+          onClick={() => void run(async () => { await importAssistantSkill(importUrl.trim()); setImportUrl(''); })}
+        >
+          {t('assistant.skillImport')}
+        </Button>
+        <Button onClick={() => setDraft({ ...EMPTY })} disabled={busy}>
+          {t('assistant.skillNew')}
+        </Button>
+      </div>
+
+      <ul className="mt-3 flex flex-col gap-2">
+        {skills.map((skill) => (
+          <li key={skill.id} className="rounded-lg border border-[var(--border)] p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-medium">{skill.title}</span>
+              <Badge>{jobLabel(skill.job)}</Badge>
+              <Badge tone={skill.origin === 'imported' ? 'warning' : 'neutral'}>{t(originLabel[skill.origin])}</Badge>
+              <span className="text-[11px] text-[var(--muted-foreground)]">
+                {`${t('assistant.skillVersion')} ${skill.version} · ${skill.tokens} ${t('assistant.skillTokens')}`}
+              </span>
+              <span className="ms-auto flex items-center gap-2">
+                <Switch
+                  checked={skill.enabled}
+                  onCheckedChange={(next) => void run(() => setAssistantSkillEnabled(skill.id, next))}
+                  aria-label={skill.title}
+                />
+                <span className="text-xs">{skill.enabled ? t('assistant.skillEnabled') : t('assistant.skillOff')}</span>
+              </span>
+            </div>
+            {skill.sourceUrl && (
+              <p className="mt-1 break-all text-[11px] text-[var(--muted-foreground)]" dir="ltr">
+                {`${t('assistant.skillSource')}: ${skill.sourceUrl}${skill.sourceFetchedAt ? ` · ${t('assistant.skillFetched')} ${skill.sourceFetchedAt.slice(0, 10)}` : ''}`}
+              </p>
+            )}
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button size="sm" variant="secondary" onClick={() => void edit(skill)}>{t('assistant.skillEdit')}</Button>
+              <Button size="sm" variant="secondary" onClick={() => void openEval(skill.id)}>
+                <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('assistant.evalTitle')}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => void run(() => deleteAssistantSkill(skill.id))}>{t('assistant.skillDelete')}</Button>
+            </div>
+
+            {evalFor === skill.id && (
+              <div className="mt-3 border-t border-[var(--border)] pt-3">
+                <p className="text-xs text-[var(--muted-foreground)]">{t('assistant.evalBody')}</p>
+                <div className="mt-2 flex flex-wrap items-end gap-2">
+                  <FormField label={t('assistant.evalModel')} className="min-w-[260px]">
+                    <Select value={model} onChange={(event) => setModel(String(event.target.value))} placeholder={t('assistant.evalPickModel')}>
+                      <option value="">{t('assistant.evalPickModel')}</option>
+                      {verified.map((entry) => (
+                        <option key={`${entry.group.providerId}::${entry.id}`} value={`${entry.group.providerId}::${entry.id}`}>
+                          {`${entry.name} · ${entry.group.providerLabel}`}
+                        </option>
+                      ))}
+                    </Select>
+                  </FormField>
+                  <Button onClick={() => void runEval(skill)} loading={busy && progress !== null} disabled={!model || busy}>
+                    {`${t('assistant.evalRun')} (6 ${t('assistant.evalCalls')})`}
+                  </Button>
+                </div>
+                {progress && (
+                  <div className="mt-2">
+                    <Progress value={progress.done} max={progress.total} />
+                    <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">{`${t('assistant.evalProgress')} ${progress.done} / ${progress.total}`}</p>
+                  </div>
+                )}
+                {runs.length === 0 && !progress && <p className="mt-2 text-xs text-[var(--muted-foreground)]">{t('assistant.evalNone')}</p>}
+                {runs.map((entry) => (
+                  <div key={entry.id} className="mt-3 rounded-md bg-[var(--muted)]/40 p-2">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <Badge tone={VERDICT_TONE[entry.summary.verdict]}>{t(VERDICT_KEY[entry.summary.verdict])}</Badge>
+                      <span>{`${t('assistant.skillVersion')} ${entry.version} · ${entry.modelId} · ${entry.at.slice(0, 16).replace('T', ' ')}`}</span>
+                    </div>
+                    <p className="mt-1 text-xs">
+                      {`${t('assistant.evalWith')}: ${pct(entry.summary.withSkill.mean)} · ${t('assistant.evalWithout')}: ${pct(entry.summary.baseline.mean)} · ${t('assistant.evalDelta')}: ${entry.summary.delta === null ? '—' : `${entry.summary.delta > 0 ? '+' : ''}${Math.round(entry.summary.delta * 100)}٪`}`}
+                      {entry.summary.withSkill.errors + entry.summary.baseline.errors > 0
+                        ? ` · ${entry.summary.withSkill.errors + entry.summary.baseline.errors} ${t('assistant.evalErrors')}`
+                        : ''}
+                      {` · ${t('assistant.evalCost')}: $${entry.totalCostUsd.toFixed(4)}`}
+                    </p>
+                    {entry.problems.length > 0 && (
+                      <details className="mt-1">
+                        <summary className="cursor-pointer text-xs">{`${t('assistant.evalProblems')} (${entry.problems.length})`}</summary>
+                        <ul className="mt-1 flex flex-col gap-1 text-[11px]">
+                          {entry.problems.map((problem) => (
+                            <li key={`${problem.caseId}-${problem.arm}`}>
+                              <strong>{problem.caseLabel}</strong>
+                              {` (${problem.arm === 'with_skill' ? t('assistant.evalArmWith') : t('assistant.evalArmWithout')}): `}
+                              {problem.error ?? problem.failedChecks.join('، ')}
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+
+      {draft && (
+        <div className="mt-3 flex flex-col gap-2 rounded-lg border border-[var(--accent)] p-3">
+          <div className="grid gap-2 sm:grid-cols-2">
+            <FormField label={t('assistant.skillTitle')}>
+              <Input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
+            </FormField>
+            <FormField label={t('assistant.skillSlug')}>
+              <Input value={draft.slug} disabled={Boolean(draft.id)} dir="ltr" onChange={(event) => setDraft({ ...draft, slug: event.target.value })} />
+            </FormField>
+            <FormField label={t('assistant.skillJob')}>
+              <Select value={draft.job} onChange={(event) => setDraft({ ...draft, job: String(event.target.value) })}>
+                <option value="any">{t('assistant.skillJobAny')}</option>
+                {jobs.map((job) => (
+                  <option key={job.id} value={job.id}>{locale === 'ar' ? job.labelAr : job.labelEn}</option>
+                ))}
+              </Select>
+            </FormField>
+            <FormField label={t('assistant.skillTriggers')}>
+              <Input value={draft.triggers} onChange={(event) => setDraft({ ...draft, triggers: event.target.value })} />
+            </FormField>
+          </div>
+          <FormField label={t('assistant.skillBody')}>
+            <Textarea rows={7} value={draft.body} onChange={(event) => setDraft({ ...draft, body: event.target.value })} />
+          </FormField>
+          {draft.id && (
+            <FormField label={t('assistant.skillChangeNote')}>
+              <Input value={draft.changeNote} onChange={(event) => setDraft({ ...draft, changeNote: event.target.value })} />
+            </FormField>
+          )}
+          <div className="flex gap-2">
+            <Button onClick={() => void save()} loading={busy} disabled={!draft.title.trim() || !draft.slug.trim() || draft.body.trim().length < 20}>
+              {t('assistant.skillSave')}
+            </Button>
+            <Button variant="secondary" onClick={() => setDraft(null)}>{t('assistant.skillCancel')}</Button>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}

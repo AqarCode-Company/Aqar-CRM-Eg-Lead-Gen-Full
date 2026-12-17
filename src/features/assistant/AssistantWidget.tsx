@@ -56,8 +56,16 @@ function formatContext(tokens: number): string {
  *   - A proposal is never applied here. The card offers اعتماد or رفض, and approval only records the
  *     decision; the change itself is the owner's to make in the CRM.
  */
+const ASSISTANT_JOBS = [
+  { id: 'email_draft', ar: 'مسودة رسالة لعميل', en: 'Customer email draft' },
+  { id: 'support_reply', ar: 'رد دعم', en: 'Support reply' },
+  { id: 'lead_work', ar: 'عمل على العملاء المحتملين', en: 'Lead work' },
+  { id: 'dev_help', ar: 'مساعدة تطويرية', en: 'Development help' },
+  { id: 'search', ar: 'بحث داخل النظام', en: 'Search' },
+] as const;
+
 export function AssistantWidget() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
   const [settings, setSettings] = useState<AssistantSettings | null>(null);
   const [catalogue, setCatalogue] = useState<AssistantCatalogue | null>(null);
@@ -65,6 +73,8 @@ export function AssistantWidget() {
   /** The selection is providerId::modelId, so two providers can offer the same model id. */
   const [selection, setSelection] = useState('');
   const [answeredBy, setAnsweredBy] = useState<string | null>(null);
+  const [job, setJob] = useState('');
+  const [skillsUsed, setSkillsUsed] = useState<string[]>([]);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -147,9 +157,11 @@ export function AssistantWidget() {
         conversationId: conversationId.current,
         providerId,
         modelId,
+        job: job || null,
         messages: history.map((turn) => ({ role: turn.role, content: turn.content })),
       });
       conversationId.current = reply.conversationId;
+      setSkillsUsed((reply.skillsUsed ?? []).map((skill) => `${skill.title} v${skill.version}`));
       setRateLimit(reply.rateLimit);
       setTruncated(reply.finishReason === 'length');
       if (reply.answeredBy) {
@@ -261,7 +273,7 @@ export function AssistantWidget() {
             <optgroup key={group.providerId} label={group.providerLabel}>
               {group.models.map((model) => (
                 <option key={`${group.providerId}::${model.id}`} value={`${group.providerId}::${model.id}`}>
-                  {model.priceKnown && !model.free && model.promptPricePerMTok !== null
+                  {`${model.probe?.status === 'ok' ? `✓ ${t('assistant.verifiedAt')} ${model.probe.at.slice(11, 16)} · ` : ''}`}{model.priceKnown && !model.free && model.promptPricePerMTok !== null
                     ? `${model.name} · ${formatContext(model.contextLength)} · ${t('assistant.paidMarker')} ${ltr(
                         `$${formatPrice(model.promptPricePerMTok)}/M in · $${formatPrice(
                           model.completionPricePerMTok ?? 0,
@@ -281,9 +293,19 @@ export function AssistantWidget() {
           </p>
         )}
         {catalogueError && <p className="mt-1 text-[11px] text-[var(--error)]">{catalogueError}</p>}
+        <label className="mt-2 block text-[11px] text-[var(--muted-foreground)]" htmlFor="assistant-job">
+          {t('assistant.jobLabel')}
+        </label>
+        <Select id="assistant-job" value={job} onChange={(event) => setJob(String(event.target.value))} className="mt-1 w-full">
+          <option value="">{t('assistant.jobNone')}</option>
+          {ASSISTANT_JOBS.map((entry) => (
+            <option key={entry.id} value={entry.id}>{locale === 'ar' ? entry.ar : entry.en}</option>
+          ))}
+        </Select>
         {answeredBy && (
           <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">
             {`${t('assistant.answeredBy')} ${answeredBy}`}
+            {skillsUsed.length > 0 ? ` · ${t('assistant.skillsUsed')}: ${skillsUsed.join('، ')}` : ''}
           </p>
         )}
       </div>

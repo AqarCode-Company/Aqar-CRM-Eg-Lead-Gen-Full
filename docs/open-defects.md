@@ -242,16 +242,16 @@ Guard: `src/components/ui/primitives.guard.test.ts` fails, naming file and line,
 
 Pulled at 07:19. None of these is fixed by the work above; each is listed so nothing is lost.
 
-| Issue | Title | Note |
+| Issue | Title | State on main today |
 |---|---|---|
-| #5 | Replace the companies 5,000-row client-side load with server-side pagination | shares the symptom with defect 5, different cause; the client load still exists |
-| #6 | Make contacts loading paginated and stop fetching a second capped company dataset | this is the contacts 500-of-1,583 count |
-| #7 | Split route screens and heavy dependencies into lazy chunks | — |
-| #8 | Reduce dashboard query fan-out | — |
-| #9 | Request cancellation and stale-response protection | — |
-| #10 | Complete the global application header | relates to defects 6 and 17 |
-| #11 | Centralize page headers, filters, tables, dialogs, feedback | relates to defects 1 and 8-14 |
-| #12 | Accessibility and responsive audit across routes | — |
-| #13 | Move spreadsheet parsing off the main thread | — |
-| #14 | Separate type-checking from linting, repeatable CI | the guard test and `npm test` are a start |
-| #15 | Audit asset delivery, font loading, cache strategy | — |
+| #5 | Replace the companies 5,000-row client-side load with server-side pagination | **open** — the client load is unchanged |
+| #6 | Make contacts loading paginated and stop fetching a second capped company dataset | **open** — a branch exists (`codex/performance-contacts-related-companies-issue-6`), not merged |
+| #7 | Split route screens and heavy dependencies into lazy chunks | **done** in `2b04d0e` — route screens are their own chunks |
+| #8 | Reduce dashboard query fan-out | **partly** — `aff824f` de-duplicates in-flight metric queries and instruments them; the fan-out itself is unchanged |
+| #9 | Request cancellation and stale-response protection | **done** in `eb08b18` — a sequence guard drops superseded responses; it is not network cancellation |
+| #10 | Complete the global application header | **done** in `b79f859` — control order, search trigger and palette |
+| #11 | Centralize page headers, filters, tables, dialogs, feedback | **partly** — `Card`/`CardTitle`, `Form`, `Tooltip`, `TabNav`, `Input` variants and `CommandPalette` are shared now; page headers and tables are still per screen |
+| #12 | Accessibility and responsive audit across routes | **open** — palette, tablists and icon buttons carry roles and labels; no full audit |
+| #13 | Move spreadsheet parsing off the main thread | **open** |
+| #14 | Separate type-checking from linting, repeatable CI | **done** — `.github/workflows/ci.yml` runs tsc, ESLint on the rules, the test suite and the build on every PR and push to main |
+| #15 | Audit asset delivery, font loading, cache strategy | **done** in `397d908` and the font commits around it — hashed assets are immutable-cached and the unused font family is gone |

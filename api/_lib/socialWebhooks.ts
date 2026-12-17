@@ -13,6 +13,7 @@ import { randomUUID } from 'node:crypto';
 import { getDbPool } from './db.js';
 import { completeOAuth, oauthRetryUrl } from './socialAccounts.js';
 import { verifyWebhookSignature } from './socialGraph.js';
+import { storeWhatsappEvents } from './channels.js';
 
 export async function handleMetaOauth(query: Record<string, string | string[] | undefined>): Promise<{
   status: number;
@@ -180,11 +181,18 @@ export async function handleMetaWebhook(input: {
   if (!(await verifyWebhookSignature(input.rawBody, signature, secret))) {
     return { status: 401, body: { error: 'Signature does not match.' } };
   }
-  let parsed: MetaWebhookBody;
+  let parsed: MetaWebhookBody & { object?: string };
   try {
-    parsed = JSON.parse(input.rawBody) as MetaWebhookBody;
+    parsed = JSON.parse(input.rawBody) as MetaWebhookBody & { object?: string };
   } catch {
     return { status: 400, body: { error: 'Body is not JSON.' } };
+  }
+  // One route, two shapes: WhatsApp arrives under its own object and routes by phone_number_id,
+  // everything else is the page and Instagram traffic this route already handled. The signature was
+  // checked above, before any of this was parsed.
+  if (parsed.object === 'whatsapp_business_account') {
+    const result = await storeWhatsappEvents(parsed);
+    return { status: 200, body: { received: true, channel: 'whatsapp', ...result } };
   }
   const result = await storeMetaEvents(parsed);
   return { status: 200, body: { received: true, ...result } };

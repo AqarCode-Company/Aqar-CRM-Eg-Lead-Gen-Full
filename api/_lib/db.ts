@@ -998,6 +998,9 @@ async function runGlobalSearch(user: AuthUser, body: GlobalSearchBody): Promise<
   const term = typeof body.query === 'string' ? normalizeCompanyFilterText(body.query).slice(0, 100) : '';
   if (term.length < 2) return { status: 200, body: { results: [] } };
   const pattern = '%' + term + '%';
+  const source = 'أإآٱىة٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹';
+  const target = 'اااايه01234567890123456789';
+  const marks = '[َ-ّْٰۖ-ۭـ]';
   const [companies, contacts, opportunities] = await Promise.all([
     client.query(
       `select c.id, 'company' as type, coalesce(c.name_ar, c.name_en, '') as label,
@@ -1012,20 +1015,17 @@ async function runGlobalSearch(user: AuthUser, body: GlobalSearchBody): Promise<
       [user.uid, pattern],
     ),
     client.query(
-      `select contact.id, 'contact' as type, coalesce(contact.full_name, '') as label,
-              concat_ws(' · ', nullif(contact.job_title, ''), nullif(contact.phone, ''),
-                nullif(contact.email, ''), coalesce(company.name_ar, company.name_en)) as secondary,
-              contact.company_id, contact.updated_at as sort_at
-         from crm.contacts contact
+      `select c.id, 'contact' as type, coalesce(c.full_name, '') as label,
+              concat_ws(' · ', nullif(c.job_title, ''), nullif(c.phone, ''),
+                nullif(c.email, ''), coalesce(company.name_ar, company.name_en)) as secondary,
+              c.company_id, c.updated_at as sort_at
+         from crm.contacts c
          left join crm.companies company
-           on company.id = contact.company_id and company.workspace_id = contact.workspace_id
+           on company.id = c.company_id and company.workspace_id = c.workspace_id
           and company.is_deleted = false
-        where contact.workspace_id = $1 and contact.is_deleted = false
-          and (lower(coalesce(contact.full_name, '')) like $2
-            or lower(coalesce(contact.phone, '')) like $2
-            or lower(coalesce(contact.email, '')) like $2
-            or lower(coalesce(company.search_text, '')) like $2)
-        order by contact.updated_at desc nulls last, contact.id desc limit 5`,
+        where c.workspace_id = $1 and c.is_deleted = false
+          and contactSearchExpression() like $2
+        order by c.updated_at desc nulls last, c.id desc limit 5`,
       [user.uid, pattern],
     ),
     client.query(
@@ -1035,8 +1035,7 @@ async function runGlobalSearch(user: AuthUser, body: GlobalSearchBody): Promise<
               opportunity.company_id, opportunity.updated_at as sort_at
          from crm.opportunities opportunity
         where opportunity.workspace_id = $1 and opportunity.is_deleted = false
-          and (lower(coalesce(opportunity.title, '')) like $2
-            or lower(coalesce(opportunity.company_name, '')) like $2)
+          and lower(regexp_replace(translate(concat_ws(' ', opportunity.title, opportunity.company_name, opportunity.stage_code), '' + source + '', '' + target + ''), '' + marks + '', '', 'g')) like $2
         order by opportunity.updated_at desc nulls last, opportunity.id desc limit 5`,
       [user.uid, pattern],
     ),

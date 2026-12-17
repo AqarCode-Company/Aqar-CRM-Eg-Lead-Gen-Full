@@ -3,6 +3,7 @@ import { Building2, Plus, Upload } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatDateTime, formatNumber } from '../../lib/formatting';
+import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import { DashboardMetrics, fetchDashboardMetrics } from '../../services/crmService';
 import type { CompanyFilterParams, ReferenceDataBundle } from '../../types/crm';
 import type { NavRoute } from '../../components/layout/AppShell';
@@ -34,23 +35,32 @@ export function DashboardView({
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [requestGuard] = useState(createRequestSequenceGuard);
 
   const load = async () => {
-    if (!user) return;
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+    const requestId = requestGuard.begin();
     setLoading(true);
     setError(null);
     try {
       const data = await fetchDashboardMetrics(user.uid, refs, locale);
+      if (!requestGuard.isCurrent(requestId)) return;
       setMetrics(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('common.error'));
+      if (requestGuard.isCurrent(requestId)) {
+        setError(err instanceof Error ? err.message : t('common.error'));
+      }
     } finally {
-      setLoading(false);
+      if (requestGuard.isCurrent(requestId)) setLoading(false);
     }
   };
 
   useEffect(() => {
     void load();
+    return () => requestGuard.invalidate();
   }, [user?.uid, refreshTick, locale]);
 
   if (loading) return <LoadingState rows={6} />;

@@ -128,6 +128,26 @@ describe('handleEmailSend authentication', () => {
     expect(JSON.stringify(result.body)).not.toContain('internal account policy');
   });
 
+  it('rejects oversized email payloads before contacting the provider', async () => {
+    authenticateMock.mockResolvedValue({
+      uid: 'firebase-user-1',
+      email: 'owner@example.com',
+      emailVerified: true,
+    } as never);
+    vi.stubEnv('RESEND_API_KEY', 'test-resend-key');
+    vi.stubGlobal('fetch', upstreamFetchMock);
+
+    const result = await handleEmailSend({
+      ...validBody,
+      body: 'x'.repeat(17 * 1024),
+    }, {
+      authorization: 'Bearer verified-token',
+    });
+
+    expect(result.status).toBe(413);
+    expect(upstreamFetchMock).not.toHaveBeenCalled();
+  });
+
   it('validates the recipient after authentication', async () => {
     authenticateMock.mockResolvedValue({
       uid: 'firebase-user-1',

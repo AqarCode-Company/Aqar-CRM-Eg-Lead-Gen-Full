@@ -98,6 +98,19 @@ export async function handleEmailSend(
 ): Promise<ApiResult> {
   const auth = await authenticateRequest(headers, { requireVerifiedEmail: true });
   if ('status' in auth) return auth;
+
+  // Email is an outbound side effect. Bound the complete payload (not only the
+  // body field) before parsing/forwarding it to the provider.
+  let payloadBytes: number;
+  try {
+    payloadBytes = Buffer.byteLength(JSON.stringify(rawBody ?? {}), 'utf8');
+  } catch {
+    return { status: 400, body: { error: 'Invalid email request payload.' } };
+  }
+  if (payloadBytes > 16 * 1024) {
+    return { status: 413, body: { error: 'Email request payload is too large.' } };
+  }
+
   try {
     const body = (rawBody ?? {}) as {
       to?: unknown;

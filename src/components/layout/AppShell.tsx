@@ -621,7 +621,7 @@ export function AppShell({
             {/* The content column is at least as tall as the space it scrolls in, so the footer sits on
                 the bottom edge of the body on a short page and after the content on a long one. Without
                 this the footer floats under the skeleton rows in the middle of the screen. */}
-            <div className="flex min-h-full min-w-0 flex-col">
+            <div className="flex min-h-full flex-col">
               <div className="crm-route-content min-w-0">{children}</div>
               {/* The public pages have to be reachable from inside the product too, not only from a
                   link someone was given. */}

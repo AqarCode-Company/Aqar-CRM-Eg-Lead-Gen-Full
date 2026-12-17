@@ -79,7 +79,7 @@ describe('handleEmailSend authentication', () => {
   it('rejects authenticated users whose email is not verified', async () => {
     authenticateMock.mockResolvedValue({
       status: 403,
-      body: { error: 'Verify your email address before sending CRM email.' },
+      body: { error: 'Verify your email address to continue.' },
     });
 
     const result = await handleEmailSend(validBody, {

@@ -409,7 +409,7 @@ function AuthenticatedWorkspace() {
                 ) : competitorView === 'settings' ? (
                   <CompetitorSettingsView refreshTick={refreshTick} />
                 ) : competitorView === 'intelligence' ? (
-                  <MarketIntelligenceView refreshTick={refreshTick} />
+                  <MarketIntelligenceView refreshTick={refreshTick} refs={refs} />
                 ) : competitorView === 'compare' ? (
                   <CompetitorCompareView refreshTick={refreshTick} />
                 ) : competitorView === 'import' ? (

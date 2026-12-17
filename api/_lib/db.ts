@@ -1316,6 +1316,16 @@ export const COMPETITOR_SQL = {
   detailReviews: `select to_jsonb(t) as doc from crm.competitor_reviews t
      where t.workspace_id = $1 and t.competitor_id = $2
      order by t.observed_at desc`,
+  coverageCapabilities: `select key as capability,
+            count(*) filter (where (value->>'state') = 'yes')::text as yes_count,
+            count(*) filter (where (value->>'state') = 'partial')::text as partial_count,
+            count(*) filter (where (value->>'state') = 'no')::text as no_count,
+            count(*) filter (where coalesce(value->>'state', 'unknown') = 'unknown')::text as unknown_count,
+            count(*)::text as total
+       from crm.competitor_services s, jsonb_each(s.capability_flags)
+      where s.workspace_id = $1
+      group by key
+      order by key`,
   detailCompanyLinks: `select t.id, t.company_id, t.relationship_type, t.confidence, t.notes,
             coalesce(c.name_ar, c.name_en, t.company_id) as company_name
      from crm.competitor_company_links t
@@ -1443,6 +1453,31 @@ async function runCompetitorOverview(user: AuthUser): Promise<DbApiResult> {
 
 interface CompetitorIdBody {
   id?: unknown;
+}
+
+
+/**
+ * How many competitors actually offer each capability.
+ *
+ * It counts stored flags, nothing else: a capability nobody recorded is 'unknown', not 'no'.
+ */
+async function runCompetitorCoverage(user: AuthUser): Promise<DbApiResult> {
+  const client = getPool();
+  await ensureWorkspace(client, user);
+  const rows = await client.query(COMPETITOR_SQL.coverageCapabilities, [user.uid]);
+  return {
+    status: 200,
+    body: {
+      capabilities: rows.rows.map((row: Record<string, unknown>) => ({
+        capability: String(row.capability),
+        yes: Number(row.yes_count ?? 0),
+        partial: Number(row.partial_count ?? 0),
+        no: Number(row.no_count ?? 0),
+        unknown: Number(row.unknown_count ?? 0),
+        total: Number(row.total ?? 0),
+      })),
+    },
+  };
 }
 
 async function runCompetitorDetail(user: AuthUser, body: CompetitorIdBody): Promise<DbApiResult> {
@@ -1657,6 +1692,8 @@ export async function handleDbAction(
         return await runCompetitorOverview(auth);
       case 'competitor-detail':
         return await runCompetitorDetail(auth, payload as CompetitorIdBody);
+      case 'competitor-capability-coverage':
+        return await runCompetitorCoverage(auth);
       case 'competitor-compare':
         return await runCompetitorCompare(auth, payload as CompetitorCompareBody);
       case 'market-insights':

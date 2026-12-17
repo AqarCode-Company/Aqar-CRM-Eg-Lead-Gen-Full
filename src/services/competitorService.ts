@@ -639,3 +639,71 @@ export async function removeCompanyWebsiteBuilder(
   });
   await batch.commit();
 }
+
+/** How many competitors actually offer each capability, counted from stored flags. */
+export async function getCapabilityCoverage(
+  ownerId: string,
+): Promise<Array<{ capability: string; yes: number; partial: number; no: number; unknown: number; total: number }>> {
+  const result = await callApi<{
+    capabilities: Array<{
+      capability: string;
+      yes: number;
+      partial: number;
+      no: number;
+      unknown: number;
+      total: number;
+    }>;
+  }>('competitor-capability-coverage', { ownerId });
+  return result.capabilities ?? [];
+}
+
+/**
+ * Writes the findings a detection run produced.
+ *
+ * They land as `new`, which is the review state that says a machine suggested this and nobody has
+ * looked at it. Nothing here approves, converts or touches an opportunity.
+ */
+export async function createFindings(
+  ownerId: string,
+  candidates: Array<{
+    kind: CompetitorFinding['kind'];
+    title: string;
+    detail: string;
+    confidence: CompetitorFinding['confidence'];
+    evidenceSourceIds: string[];
+  }>,
+  actorLabel: string,
+): Promise<string[]> {
+  if (candidates.length === 0) return [];
+  const batch = writeBatch(db);
+  const ids: string[] = [];
+  for (const candidate of candidates) {
+    const id = makeId();
+    ids.push(id);
+    batch.set(doc(col(ownerId, 'competitorFindings'), id), {
+      ownerId,
+      kind: candidate.kind,
+      title: candidate.title,
+      detail: candidate.detail,
+      competitorId: null,
+      companyId: null,
+      suggestedService: null,
+      evidenceSourceIds: candidate.evidenceSourceIds,
+      confidence: candidate.confidence,
+      status: 'new',
+      convertedOpportunityId: null,
+      reviewedAt: null,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    enqueueCompetitorAudit(batch, ownerId, {
+      action: 'competitor.finding.created',
+      entityId: id,
+      entity: 'finding',
+      actorLabel,
+      newValues: { kind: candidate.kind, confidence: candidate.confidence },
+    });
+  }
+  await batch.commit();
+  return ids;
+}

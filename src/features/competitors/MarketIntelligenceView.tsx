@@ -5,11 +5,27 @@ import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
 import { formatNumber } from '../../lib/formatting';
 import { createRequestSequenceGuard } from '../../lib/requestSequence';
-import { getMarketInsights } from '../../services/competitorService';
-import type { MarketInsights } from '../../types/competitor';
+import { detectFindings, newCandidatesOnly } from '../../lib/competitorFindings';
+import {
+  createFindings,
+  getCapabilityCoverage,
+  getMarketInsights,
+  listCompetitors,
+  reviewFinding,
+} from '../../services/competitorService';
+import type { CompetitorFinding, MarketInsights } from '../../types/competitor';
+import type { ReferenceDataBundle } from '../../types/crm';
+import { ConvertFindingDialog } from './ConvertFindingDialog';
 import { Table } from '../../components/ui/Controls';
 import { TabNav } from '../../components/ui/TabNav';
-import { Card, EmptyState, ErrorState, LoadingState, StatusText } from '../../components/ui/Primitives';
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  StatusText,
+} from '../../components/ui/Primitives';
 
 /**
  * What the market says it needs and what it complains about, in its own words.
@@ -17,7 +33,13 @@ import { Card, EmptyState, ErrorState, LoadingState, StatusText } from '../../co
  * Needs and pains are records with a quote and a source, not summaries I wrote. Coverage counts come
  * from the same rows, so a gap shown here is a gap the data holds.
  */
-export function MarketIntelligenceView({ refreshTick }: { refreshTick: number }) {
+export function MarketIntelligenceView({
+  refreshTick,
+  refs,
+}: {
+  refreshTick: number;
+  refs: ReferenceDataBundle | null;
+}) {
   const { user } = useAuth();
   const { t } = useI18n();
   const [data, setData] = useState<MarketInsights | null>(null);
@@ -25,6 +47,9 @@ export function MarketIntelligenceView({ refreshTick }: { refreshTick: number })
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<'needs' | 'pains' | 'findings'>('needs');
   const [reload, setReload] = useState(0);
+  const [detecting, setDetecting] = useState(false);
+  const [convertTarget, setConvertTarget] = useState<CompetitorFinding | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const guard = useMemo(() => createRequestSequenceGuard(), []);
 
   useEffect(() => {
@@ -44,9 +69,63 @@ export function MarketIntelligenceView({ refreshTick }: { refreshTick: number })
       });
   }, [user, refreshTick, reload, guard]);
 
+  const runDetection = async () => {
+    if (!user) return;
+    setDetecting(true);
+    setNotice(null);
+    try {
+      const [coverage, competitors] = await Promise.all([
+        getCapabilityCoverage(user.uid),
+        listCompetitors(user.uid, {}),
+      ]);
+      const candidates = detectFindings({
+        needs: data?.needs ?? [],
+        pains: data?.pains ?? [],
+        coverage,
+        competitorNames: competitors.map((competitor) => competitor.displayName),
+      });
+      const fresh = newCandidatesOnly(candidates, data?.findings ?? []);
+      const ids = await createFindings(user.uid, fresh, user.email ?? user.uid);
+      setNotice(
+        ids.length === 0
+          ? t('competitors.detectNothingNew')
+          : t('competitors.detectCreated').replace('{count}', String(ids.length)),
+      );
+      setReload((n) => n + 1);
+    } catch (err) {
+      setNotice(formatAppError(err, 'ar'));
+    } finally {
+      setDetecting(false);
+    }
+  };
+
+  const setStatus = async (finding: CompetitorFinding, status: CompetitorFinding['status']) => {
+    if (!user) return;
+    await reviewFinding(user.uid, finding.id, status, user.email ?? user.uid);
+    setReload((n) => n + 1);
+  };
+
   if (loading) return <LoadingState rows={7} />;
   if (error) return <ErrorState message={error} onRetry={() => setReload((n) => n + 1)} />;
   if (!data) return null;
+
+  const findingLabel = (status: string): string =>
+    status === 'approved'
+      ? t('competitors.findApproved')
+      : status === 'rejected'
+        ? t('competitors.findRejected')
+        : status === 'converted'
+          ? t('competitors.findConverted')
+          : status === 'reviewing'
+            ? t('competitors.findReviewing')
+            : t('competitors.findNew');
+
+  const confidenceLabel = (confidence: string): string =>
+    confidence === 'high'
+      ? t('competitors.severityHigh')
+      : confidence === 'low'
+        ? t('competitors.severityLow')
+        : t('competitors.severityMedium');
 
   const severityTone = (severity: string) =>
     severity === 'high' ? 'error' : severity === 'medium' ? 'warning' : 'neutral';
@@ -204,6 +283,18 @@ export function MarketIntelligenceView({ refreshTick }: { refreshTick: number })
           </div>
         ))}
 
+      {tab === 'findings' && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Button loading={detecting} onClick={runDetection}>
+              {t('competitors.detectAction')}
+            </Button>
+            <span className="text-xs text-[var(--muted-foreground)]">{t('competitors.detectHint')}</span>
+          </div>
+          {notice && <span className="text-xs text-[var(--accent)]">{notice}</span>}
+        </div>
+      )}
+
       {tab === 'findings' &&
         (data.findings.length === 0 ? (
           <EmptyState
@@ -217,17 +308,67 @@ export function MarketIntelligenceView({ refreshTick }: { refreshTick: number })
               <Card key={finding.id} className="p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold">{finding.title}</h3>
-                  <StatusText tone={finding.status === 'approved' ? 'success' : 'info'}>
-                    {finding.status}
-                  </StatusText>
+                  <div className="flex items-center gap-2">
+                    <StatusText
+                      tone={
+                        finding.status === 'approved' || finding.status === 'converted'
+                          ? 'success'
+                          : finding.status === 'rejected'
+                            ? 'error'
+                            : 'info'
+                      }
+                    >
+                      {findingLabel(finding.status)}
+                    </StatusText>
+                    <span className="text-[11px] text-[var(--muted-foreground)]">
+                      {t('competitors.confidence')}: {confidenceLabel(finding.confidence)}
+                    </span>
+                  </div>
                 </div>
                 {finding.detail && (
-                  <p className="mt-1 text-xs text-[var(--muted-foreground)]">{finding.detail}</p>
+                  <p className="mt-1 whitespace-pre-line text-xs text-[var(--muted-foreground)]">
+                    {finding.detail}
+                  </p>
                 )}
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {finding.status === 'new' && (
+                    <Button size="sm" variant="secondary" onClick={() => void setStatus(finding, 'reviewing')}>
+                      {t('competitors.findingStartReview')}
+                    </Button>
+                  )}
+                  {(finding.status === 'new' || finding.status === 'reviewing') && (
+                    <>
+                      <Button size="sm" onClick={() => void setStatus(finding, 'approved')}>
+                        {t('competitors.findingApprove')}
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => void setStatus(finding, 'rejected')}>
+                        {t('competitors.findingReject')}
+                      </Button>
+                    </>
+                  )}
+                  {finding.status === 'approved' && (
+                    <Button size="sm" onClick={() => setConvertTarget(finding)}>
+                      {t('competitors.findingConvert')}
+                    </Button>
+                  )}
+                  {finding.status === 'converted' && finding.convertedOpportunityId && (
+                    <span className="text-[11px] text-[var(--muted-foreground)]">
+                      {t('competitors.findingConvertedTo')}: {finding.convertedOpportunityId}
+                    </span>
+                  )}
+                </div>
               </Card>
             ))}
           </div>
         ))}
+
+      <ConvertFindingDialog
+        finding={convertTarget}
+        refs={refs}
+        open={Boolean(convertTarget)}
+        onClose={() => setConvertTarget(null)}
+        onConverted={() => setReload((n) => n + 1)}
+      />
     </div>
   );
 }

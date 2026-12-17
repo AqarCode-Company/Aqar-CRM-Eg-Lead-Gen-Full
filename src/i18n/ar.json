@@ -740,6 +740,27 @@
     "settingsRuleSame": "تطابق تام بعد التطبيع",
     "settingsRulePrefix": "اسم يبدأ بالآخر",
     "settingsImportGap": "سجل الاستيراد",
-    "settingsImportGapValue": "غير مسجل لهذه الدفعة"
+    "settingsImportGapValue": "غير مسجل لهذه الدفعة",
+    "detectAction": "تحليل الفجوات",
+    "detectHint": "يقرأ الاحتياجات والآلام مقابل ما يغطيه المنافسون. النتيجة اقتراح حتى تعتمده.",
+    "detectCreated": "أُنشئت {count} ملاحظة جديدة",
+    "detectNothingNew": "لا جديد: كل الفجوات المرصودة لها ملاحظات بالفعل",
+    "confidence": "الثقة",
+    "findingStartReview": "بدء المراجعة",
+    "findingApprove": "اعتماد",
+    "findingReject": "رفض",
+    "findingConvert": "تحويل إلى فرصة",
+    "findingConvertedTo": "أُنشئت الفرصة",
+    "convertTitle": "تحويل الملاحظة إلى فرصة",
+    "convertAction": "إنشاء الفرصة",
+    "convertCompany": "الشركة",
+    "convertSearchCompany": "ابحث باسم الشركة",
+    "convertChosen": "المختارة",
+    "convertSector": "القطاع",
+    "convertStage": "المرحلة",
+    "convertOpportunityTitle": "عنوان الفرصة",
+    "convertValue": "القيمة التقديرية",
+    "convertNotes": "ملاحظات",
+    "convertDone": "أُنشئت الفرصة وسُجّلت في المسار"
   }
 }

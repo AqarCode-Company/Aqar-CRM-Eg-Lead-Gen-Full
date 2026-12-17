@@ -740,6 +740,27 @@
     "settingsRuleSame": "Exact match after normalisation",
     "settingsRulePrefix": "One name starts with the other",
     "settingsImportGap": "Import history",
-    "settingsImportGapValue": "Not recorded for this batch"
+    "settingsImportGapValue": "Not recorded for this batch",
+    "detectAction": "Analyse gaps",
+    "detectHint": "Reads needs and pains against what competitors cover. The result stays a suggestion until you approve it.",
+    "detectCreated": "{count} new findings created",
+    "detectNothingNew": "Nothing new: every detected gap already has a finding",
+    "confidence": "Confidence",
+    "findingStartReview": "Start review",
+    "findingApprove": "Approve",
+    "findingReject": "Reject",
+    "findingConvert": "Convert to opportunity",
+    "findingConvertedTo": "Opportunity created",
+    "convertTitle": "Convert the finding into an opportunity",
+    "convertAction": "Create the opportunity",
+    "convertCompany": "Company",
+    "convertSearchCompany": "Search by company name",
+    "convertChosen": "Chosen",
+    "convertSector": "Sector",
+    "convertStage": "Stage",
+    "convertOpportunityTitle": "Opportunity title",
+    "convertValue": "Estimated value",
+    "convertNotes": "Notes",
+    "convertDone": "Opportunity created and recorded in the pipeline"
   }
 }

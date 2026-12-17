@@ -380,6 +380,9 @@ function AuthenticatedWorkspace() {
         refreshTick={refreshTick}
       >
         <Suspense fallback={<RouteLoadingFallback />}>
+          {/* The route's own boundary: a view that throws leaves the sidebar, the header and the rest of
+              the app usable, and the reader can move to another screen instead of losing the tab. */}
+          <ViewBoundary where={`route:${route}`}>
           {route === 'dashboard' && (
             <DashboardView
               refs={refs}
@@ -512,6 +515,7 @@ function AuthenticatedWorkspace() {
               onRefsChanged={refreshRefs}
             />
           )}
+          </ViewBoundary>
         </Suspense>
       </AppShell>
 

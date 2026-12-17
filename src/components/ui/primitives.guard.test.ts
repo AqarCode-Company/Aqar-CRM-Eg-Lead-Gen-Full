@@ -332,3 +332,16 @@ describe('a failure reaches the screen in the owner language', () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe('the three boundary levels exist', () => {
+  const app = readFileSync(join(SRC, 'App.tsx'), 'utf8');
+
+  it('keeps every route inside a view boundary', () => {
+    // Without this a view that throws took the whole app down; the sidebar and header went with it.
+    expect(app).toMatch(/<ViewBoundary where=\{`route:\$\{route\}`\}>/);
+  });
+
+  it('keeps the app inside the root boundary', () => {
+    expect(app).toMatch(/<ErrorBoundary>/);
+  });
+});

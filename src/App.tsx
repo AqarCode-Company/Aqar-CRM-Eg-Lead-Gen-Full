@@ -34,6 +34,9 @@ const DataDeletionConfirmedPage = lazy(() =>
   })),
 );
 
+const ProspectsView = lazy(() =>
+  import('./features/prospects/ProspectsView').then((module) => ({ default: module.ProspectsView })),
+);
 const LoginScreen = lazy(() =>
   import('./features/auth/LoginScreen').then((module) => ({
     default: module.LoginScreen,
@@ -165,6 +168,7 @@ function RouteLoadingFallback() {
  */
 const ROUTE_PATHS: Record<NavRoute, string> = {
   dashboard: '/',
+  prospects: '/prospects',
   companies: '/companies',
   contacts: '/contacts',
   opportunities: '/opportunities',
@@ -475,6 +479,8 @@ function AuthenticatedWorkspace() {
                 )}
               </div>
             ))}
+
+          {route === 'prospects' && <ProspectsView />}
 
           {route === 'assistant' && <AssistantView />}
 

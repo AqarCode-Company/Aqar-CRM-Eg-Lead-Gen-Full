@@ -42,6 +42,7 @@ import { authorizeToken, isTokenHeader } from './tokenAuth.js';
 import { applyProposal } from './proposalApply.js';
 import { ingestComms, logComms, pullCommsQueue, readCommsTimeline, recordCommsResults } from './comms.js';
 import { createExtractionJob, getJob, listJobs, runJobStep, stopJob } from './jobs.js';
+import { prospectSetStage, prospectsList, prospectsOverview } from './prospects.js';
 import {
   approveCampaign,
   campaignSignals,
@@ -1942,6 +1943,12 @@ export async function handleDbAction(
         return await approveCampaign(auth, payload);
       case 'offer-sources':
         return await offerSources(auth);
+      case 'prospects-overview':
+        return await prospectsOverview(auth, payload);
+      case 'prospects-list':
+        return await prospectsList(auth, payload);
+      case 'prospect-stage':
+        return await prospectSetStage(auth, payload);
       case 'jobs':
         return await listJobs(auth);
       case 'job-get':

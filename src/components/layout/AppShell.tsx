@@ -24,6 +24,7 @@ import {
   Send,
   Sun,
   Share2,
+  Target,
   Users,
   X,
 } from 'lucide-react';
@@ -42,6 +43,7 @@ import type { Workspace } from '../../types/crm';
 
 export type NavRoute =
   | 'dashboard'
+  | 'prospects'
   | 'companies'
   | 'contacts'
   | 'opportunities'
@@ -81,6 +83,7 @@ const NAV_GROUPS: Array<{ titleKey: string; items: NavEntry[] }> = [
     titleKey: 'nav.groupWorkspace',
     items: [
       { route: 'dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
+      { route: 'prospects', labelKey: 'nav.prospects', icon: Target },
       { route: 'companies', labelKey: 'nav.companies', icon: Building2 },
       { route: 'contacts', labelKey: 'nav.contacts', icon: Users },
       { route: 'opportunities', labelKey: 'nav.opportunities', icon: GitBranch },

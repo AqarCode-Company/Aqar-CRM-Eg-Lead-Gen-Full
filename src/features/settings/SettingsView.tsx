@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Copy, KeyRound, Plus, RefreshCw, ShieldOff } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
+import { TabNav } from '../../components/ui/TabNav';
 import { formatAppError } from '../../lib/errors';
 import { formatDateTime } from '../../lib/formatting';
 import {
@@ -195,39 +196,20 @@ export function SettingsView({
         <p className="mt-1 text-sm text-[var(--muted-foreground)]">{t('settings.subtitle')}</p>
       </div>
 
-      {/* Tabs */}
-      <div
-        role="tablist"
-        aria-label={t('settings.title')}
-        className="flex items-center gap-1 overflow-x-auto border-b border-[var(--border)]"
-      >
-        {(
-          [
-            ['general', t('settings.tabs.general')],
-            ['sectors', t('settings.tabs.sectors')],
-            ['locations', t('settings.tabs.locations')],
-            ['stages', t('settings.tabs.stages')],
-            ['sourcesTags', t('settings.tabs.sourcesTags')],
-            ['tokens', t('settings.tabs.tokens')],
-          ] as Array<[SettingsTab, string]>
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            id={`settings-tab-${key}`}
-            aria-selected={tab === key}
-            onClick={() => setTab(key)}
-            className={`px-3.5 py-2.5 text-xs font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors duration-150 cursor-pointer ${
-              tab === key
-                ? 'border-[var(--accent)] text-[var(--foreground)]'
-                : 'border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {/* Tabs: same tray-and-pill primitive as company detail */}
+      <TabNav
+        ariaLabel={t('settings.title')}
+        activeTab={tab}
+        onChange={(id) => setTab(id as SettingsTab)}
+        tabs={[
+          { id: 'general', label: t('settings.tabs.general') },
+          { id: 'sectors', label: t('settings.tabs.sectors') },
+          { id: 'locations', label: t('settings.tabs.locations') },
+          { id: 'stages', label: t('settings.tabs.stages') },
+          { id: 'sourcesTags', label: t('settings.tabs.sourcesTags') },
+          { id: 'tokens', label: t('settings.tabs.tokens') },
+        ]}
+      />
 
       {/* General */}
       {tab === 'general' && (

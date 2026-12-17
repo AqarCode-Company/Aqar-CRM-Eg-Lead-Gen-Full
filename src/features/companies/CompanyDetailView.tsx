@@ -16,6 +16,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
+import { TabNav } from '../../components/ui/TabNav';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
 import { formatDateOnly, formatDateTime, formatNumber } from '../../lib/formatting';
@@ -497,41 +498,20 @@ export function CompanyDetailView({
         </div>
       </div>
 
-      {/* Tabs */}
-      <div
-        role="tablist"
-        aria-label={t('companies.tabs.overview')}
-        className="flex items-center gap-1 overflow-x-auto border-b border-[var(--border)]"
-      >
-        {(
-          [
-            ['overview', t('companies.tabs.overview')],
-            ['contacts', `${t('companies.tabs.contacts')} (${contacts.length})`],
-            ['opportunities', `${t('companies.tabs.opportunities')} (${opportunities.length})`],
-            ['timeline', `${t('companies.tabs.timeline')} (${activities.length})`],
-            ['attachments', `${t('companies.tabs.attachments')} (${attachments.length})`],
-            ['history', `${t('companies.tabs.history')} (${auditLogs.length})`],
-          ] as Array<[DetailTab, string]>
-        ).map(([key, label]) => {
-          const active = tab === key;
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setTab(key)}
-              role="tab"
-              aria-selected={active}
-              className={`px-3.5 py-2.5 text-xs font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)] ${
-                active
-                  ? 'border-[var(--accent)] text-[var(--foreground)]'
-                  : 'border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-              }`}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
+      {/* Tabs: the reference's tray-and-pill tab primitive, not an underline strip */}
+      <TabNav
+        ariaLabel={t('companies.tabs.overview')}
+        activeTab={tab}
+        onChange={(id) => setTab(id as DetailTab)}
+        tabs={[
+          { id: 'overview', label: t('companies.tabs.overview') },
+          { id: 'contacts', label: t('companies.tabs.contacts'), badge: contacts.length },
+          { id: 'opportunities', label: t('companies.tabs.opportunities'), badge: opportunities.length },
+          { id: 'timeline', label: t('companies.tabs.timeline'), badge: activities.length },
+          { id: 'attachments', label: t('companies.tabs.attachments'), badge: attachments.length },
+          { id: 'history', label: t('companies.tabs.history'), badge: auditLogs.length },
+        ]}
+      />
 
       {/* Tab Content */}
       {tab === 'overview' && (

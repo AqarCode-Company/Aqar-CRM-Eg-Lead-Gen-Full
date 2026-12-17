@@ -21,10 +21,12 @@ let sessionResetTimer: ReturnType<typeof setTimeout> | null = null;
 const OPEN_DELAY_MS = 320;
 const GAP_PX = 6;
 
+type TooltipSide = 'top' | 'bottom' | 'right' | 'left';
+
 interface TooltipPosition {
   top: number;
   left: number;
-  placement: 'top' | 'bottom';
+  placement: TooltipSide;
 }
 
 export function Tooltip({
@@ -33,7 +35,7 @@ export function Tooltip({
   children,
 }: {
   label: string;
-  side?: 'top' | 'bottom';
+  side?: TooltipSide;
   children: React.ReactNode;
 }) {
   const { reduce } = useMotionPrefs();
@@ -54,6 +56,18 @@ export function Tooltip({
     const anchor = anchorRef.current;
     if (!anchor) return;
     const rect = anchor.getBoundingClientRect();
+
+    // The collapsed sidebar rail puts its tooltips beside the icon, the way the
+    // reference does, so a vertical side only flips when there is no room above.
+    if (side === 'right' || side === 'left') {
+      setPosition({
+        top: rect.top + rect.height / 2,
+        left: side === 'right' ? rect.right + GAP_PX : rect.left - GAP_PX,
+        placement: side,
+      });
+      return;
+    }
+
     const wantsTop = side === 'top';
     const fitsAbove = rect.top > 40;
     const placement: 'top' | 'bottom' = wantsTop && !fitsAbove ? 'bottom' : wantsTop ? 'top' : 'bottom';
@@ -105,7 +119,14 @@ export function Tooltip({
 
   useEffect(() => () => clearOpenTimer(), []);
 
-  const offset = position?.placement === 'top' ? { y: 2 } : { y: -2 };
+  const offset =
+    position?.placement === 'top'
+      ? { y: 2 }
+      : position?.placement === 'bottom'
+        ? { y: -2 }
+        : position?.placement === 'right'
+          ? { x: -2 }
+          : { x: 2 };
 
   return (
     <span
@@ -133,18 +154,29 @@ export function Tooltip({
                   transform:
                     position.placement === 'top'
                       ? 'translate(-50%, -100%)'
-                      : 'translate(-50%, 0)',
+                      : position.placement === 'bottom'
+                        ? 'translate(-50%, 0)'
+                        : position.placement === 'right'
+                          ? 'translate(0, -50%)'
+                          : 'translate(-100%, -50%)',
                 }}
               >
                 <motion.span
                   initial={
                     instant || reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94, ...offset }
                   }
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
                   exit={instant || reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, ...offset }}
                   transition={{ duration: instant ? 0 : DURATION.tooltip, ease: EASE_OUT }}
                   style={{
-                    transformOrigin: position.placement === 'top' ? 'bottom center' : 'top center',
+                    transformOrigin:
+                      position.placement === 'top'
+                        ? 'bottom center'
+                        : position.placement === 'bottom'
+                          ? 'top center'
+                          : position.placement === 'right'
+                            ? 'center left'
+                            : 'center right',
                   }}
                   className="block whitespace-nowrap rounded-md border border-[var(--border)] bg-[var(--popover)] px-2 py-1 text-[11px] font-medium text-[var(--foreground)] shadow-[var(--shadow-popover)]"
                 >

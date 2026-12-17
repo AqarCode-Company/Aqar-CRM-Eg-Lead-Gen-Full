@@ -9,6 +9,7 @@ import {
   FileSpreadsheet,
   GitBranch,
   LayoutDashboard,
+  Languages,
   LogOut,
   Menu,
   Plus,
@@ -124,111 +125,118 @@ export function AppShell({
   const currentTitle = t(`nav.${activeRoute === 'follow-ups' ? 'followUps' : activeRoute}`);
 
   const sidebarContent = (isCollapsed: boolean) => (
-    <div className="flex h-full min-h-0 flex-col justify-between">
-      <div className="min-h-0 flex flex-col">
-        {/* Brand */}
-        <div
-          className={`flex h-14 shrink-0 items-center gap-2.5 border-b border-[var(--sidebar-border)] ${
-            isCollapsed ? 'justify-center px-2' : 'px-4'
-          }`}
-        >
-          <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] font-mono-tech text-xs font-semibold text-[var(--accent)]">
-            AC
-          </div>
-          {!isCollapsed && (
+    <nav
+      aria-label={t('nav.mainNavigation')}
+      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] bg-[var(--sidebar)] shadow-sm"
+    >
+      {/* Brand lockup: filled tile plus a two-line name, as in the reference */}
+      <div className={`flex shrink-0 items-center px-3 py-3 ${isCollapsed ? 'justify-center' : 'gap-2.5'}`}>
+        <div className="grid size-7 shrink-0 place-items-center rounded-xl bg-[var(--primary)] shadow-sm">
+          <span className="font-mono-tech text-[10px] font-bold text-[var(--primary-foreground)]">AC</span>
+        </div>
+        {!isCollapsed && (
+          <div className="flex min-w-0 flex-col leading-tight">
             <span className="truncate text-sm font-semibold tracking-tight text-[var(--foreground)]">
               {t('app.name')}
             </span>
-          )}
-          {!isCollapsed && (
-            <IconButton
-              label={t('app.closeNavigation')}
-              size="sm"
-              className="ms-auto lg:hidden"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              <X className="h-4 w-4" />
-            </IconButton>
-          )}
-        </div>
+            <span className="truncate font-mono-tech text-[10px] text-[var(--muted-foreground)]">
+              {t('app.tagline')}
+            </span>
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(false)}
+          aria-label={t('app.closeNavigation')}
+          className="ms-auto grid size-7 place-items-center rounded-lg text-[var(--muted-foreground)] hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] lg:hidden"
+        >
+          <X className="size-4" />
+        </button>
+      </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto p-2" aria-label={t('nav.mainNavigation')}>
-          {NAV_GROUPS.map((group) => (
-            <div key={group.titleKey} className="mb-2 last:mb-0">
-              {isCollapsed ? (
-                <div className="mx-2 my-2 h-px bg-[var(--sidebar-border)]" />
-              ) : (
-                <div className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--muted-foreground)]/70">
-                  {t(group.titleKey)}
-                </div>
-              )}
-              <ul className="space-y-1">
-                {group.items.map(({ route, labelKey, icon: Icon }) => {
-                  const active = activeRoute === route;
-                  const item = (
-                    <button
-                      type="button"
-                      onClick={() => handleNav(route)}
-                      aria-current={active ? 'page' : undefined}
-                      className={`flex w-full items-center rounded-xl transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sidebar)] ${
-                        isCollapsed ? 'mx-auto h-9 w-9 justify-center' : 'gap-2.5 px-3 py-2'
-                      } ${
-                        active
-                          ? 'bg-[color-mix(in_oklab,var(--primary)_12%,transparent)] text-[var(--primary)] ring-1 ring-[color-mix(in_oklab,var(--primary)_30%,transparent)]'
-                          : 'text-[var(--muted-foreground)] hover:bg-[color-mix(in_oklab,var(--surface-muted)_60%,transparent)] hover:text-[var(--foreground)]'
-                      }`}
-                    >
-                      <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[var(--primary)]' : ''}`} />
-                      {!isCollapsed && <span className="truncate text-sm font-medium">{t(labelKey)}</span>}
-                    </button>
-                  );
-                  return (
-                    <li key={route}>
-                      {isCollapsed ? <Tooltip label={t(labelKey)}>{item}</Tooltip> : item}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
-        </nav>
+      {/* Sections */}
+      <div className="flex-1 space-y-3 overflow-y-auto px-2 pb-2">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.titleKey}>
+            {isCollapsed ? (
+              <div className="mx-2 my-1 h-px bg-[color-mix(in_oklab,var(--border)_50%,transparent)]" />
+            ) : (
+              <p className="mb-1.5 px-3 text-[9px] font-semibold uppercase tracking-[0.15em] text-[color-mix(in_oklab,var(--muted-foreground)_60%,transparent)]">
+                {t(group.titleKey)}
+              </p>
+            )}
+            <ul className="space-y-0.5">
+              {group.items.map(({ route, labelKey, icon: Icon }) => {
+                const active = activeRoute === route;
+                const item = (
+                  <button
+                    type="button"
+                    onClick={() => handleNav(route)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`flex items-center rounded-xl transition-all duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--sidebar)] ${
+                      isCollapsed ? 'mx-auto size-9 justify-center' : 'w-full gap-2.5 px-3 py-2'
+                    } ${
+                      active
+                        ? 'bg-[color-mix(in_oklab,var(--primary)_10%,transparent)] text-[var(--primary)] ring-1 ring-[color-mix(in_oklab,var(--primary)_20%,transparent)]'
+                        : 'text-[var(--muted-foreground)] hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)]'
+                    }`}
+                  >
+                    <Icon className={`size-4 shrink-0 ${active ? 'text-[var(--primary)]' : ''}`} />
+                    {!isCollapsed && <span className="truncate text-sm font-medium">{t(labelKey)}</span>}
+                  </button>
+                );
+                return (
+                  <li key={route}>
+                    {isCollapsed ? (
+                      <Tooltip label={t(labelKey)} side="right">
+                        {item}
+                      </Tooltip>
+                    ) : (
+                      item
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
       </div>
 
       {/* Footer */}
-      <div className="shrink-0 space-y-2 border-t border-[var(--sidebar-border)] p-3">
+      <div className="shrink-0 border-t border-[color-mix(in_oklab,var(--border)_60%,transparent)] p-2">
         {!isCollapsed && (
-          <div className="px-1">
+          <div className="mb-2 px-1">
             <div className="truncate text-xs font-medium text-[var(--foreground)]">
               {user?.displayName || t('app.ownerFallback')}
             </div>
-            <div className="truncate font-mono-tech text-xs text-[var(--muted-foreground)]">
+            <div className="truncate font-mono-tech text-[10px] text-[var(--muted-foreground)]">
               {user?.email}
             </div>
           </div>
         )}
-        <div className={`flex items-center gap-2 ${isCollapsed ? 'flex-col' : ''}`}>
-          {!isCollapsed && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
-              className="flex-1"
-            >
-              {locale === 'ar' ? 'English' : 'العربية'}
-            </Button>
-          )}
-          <IconButton
-            label={t('app.signOut')}
-            variant="danger"
-            size="sm"
-            onClick={() => void signOut()}
+        <div className={`flex items-center gap-1.5 ${isCollapsed ? 'flex-col' : ''}`}>
+          <button
+            type="button"
+            onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
+            aria-label={locale === 'ar' ? 'Switch to English' : 'Switch to Arabic'}
+            className={`flex h-8 items-center justify-center gap-1.5 rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[11px] font-semibold text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] ${
+              isCollapsed ? 'w-8' : 'flex-1 px-2.5'
+            }`}
           >
-            <LogOut className="h-3.5 w-3.5" />
-          </IconButton>
+            <Languages className="size-3.5 shrink-0" />
+            {!isCollapsed && <span className="font-mono uppercase">{locale === 'ar' ? 'en' : 'ar'}</span>}
+          </button>
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            aria-label={t('app.signOut')}
+            className="grid size-8 shrink-0 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[var(--error-muted)] hover:text-[var(--error)]"
+          >
+            <LogOut className="size-3.5" />
+          </button>
         </div>
       </div>
-    </div>
+    </nav>
   );
 
   return (
@@ -243,7 +251,7 @@ export function AppShell({
 
       {/* Sidebar: fixed drawer on phones, in-flow column from lg up */}
       <aside
-        className={`fixed inset-y-0 start-0 z-[110] flex shrink-0 flex-col border-e border-[var(--sidebar-border)] bg-[var(--sidebar)] p-2 transition-[width,transform] duration-300 ease-in-out lg:relative lg:translate-x-0 ${
+        className={`fixed inset-y-0 start-0 z-[110] flex shrink-0 flex-col p-2 transition-[width,transform] duration-300 ease-in-out lg:relative lg:translate-x-0 ${
           collapsed ? 'lg:w-[72px]' : 'lg:w-[228px]'
         } ${mobileMenuOpen ? 'w-64 translate-x-0' : '-translate-x-full rtl:translate-x-full lg:translate-x-0 rtl:lg:translate-x-0'}`}
       >
@@ -251,7 +259,7 @@ export function AppShell({
       </aside>
 
       {/* Main column */}
-      <div className="flex min-w-0 flex-1 flex-col gap-2 p-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-2 p-2 lg:ps-0">
         <header className="relative z-30 flex shrink-0 items-center justify-between gap-2 rounded-2xl border border-[var(--border)]/60 bg-[var(--canvas)]/80 px-3 py-2 shadow-sm backdrop-blur-sm">
           <div className="flex min-w-0 items-center gap-2">
             <IconButton

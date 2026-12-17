@@ -35,29 +35,64 @@ async function parseOnMainThread(buffer: ArrayBuffer, requestedSheet?: string): 
   return extractSheet(workbook, activeSheet, xlsx);
 }
 
-/** Parse workbook data in a module worker; keep a safe fallback for unsupported runtimes. */
+/** Parse workbook data in a module worker with best-effort cancellation and progress. */
 export async function parseXlsxOffMainThread(
   buffer: ArrayBuffer,
   requestedSheet?: string,
+  signal?: AbortSignal,
+  onProgress?: (progress: number) => void,
 ): Promise<XlsxParseResult> {
-  if (typeof Worker === 'undefined') return parseOnMainThread(buffer, requestedSheet);
+  const abortError = () => new DOMException('The operation was aborted.', 'AbortError');
+  if (signal?.aborted) throw abortError();
+  if (typeof Worker === 'undefined') {
+    const result = await parseOnMainThread(buffer, requestedSheet);
+    if (signal?.aborted) throw abortError();
+    onProgress?.(1);
+    return result;
+  }
   try {
     return await new Promise<XlsxParseResult>((resolve, reject) => {
       const worker = new Worker(new URL('./xlsxParse.worker.ts', import.meta.url), { type: 'module' });
+      let settled = false;
       const finish = (callback: () => void) => {
+        if (settled) return;
+        settled = true;
+        signal?.removeEventListener('abort', onAbort);
         worker.terminate();
         callback();
       };
-      worker.onmessage = (event: MessageEvent<XlsxParseResult & { error?: string }>) => {
-        finish(() => event.data?.error
-          ? reject(new Error(event.data.error))
-          : resolve(event.data));
+      const onAbort = () => finish(() => reject(abortError()));
+      signal?.addEventListener('abort', onAbort, { once: true });
+      worker.onmessage = (event: MessageEvent<
+        | { type: 'progress'; progress: number }
+        | { type: 'result'; result: XlsxParseResult }
+        | { type: 'error'; error: string }
+      >) => {
+        if (event.data?.type === 'progress') {
+          onProgress?.(event.data.progress);
+          return;
+        }
+        if (event.data?.type === 'error') {
+          finish(() => reject(new Error(event.data.error)));
+          return;
+        }
+        if (event.data?.type === 'result') {
+          onProgress?.(1);
+          finish(() => resolve(event.data.result));
+        }
       };
       worker.onerror = () => finish(() => reject(new Error('XLSX worker failed')));
       const transferable = buffer.slice(0);
       worker.postMessage({ buffer: transferable, requestedSheet }, [transferable]);
+      if (signal?.aborted) onAbort();
     });
-  } catch {
-    return parseOnMainThread(buffer, requestedSheet);
+  } catch (error) {
+    if (signal?.aborted || (error instanceof DOMException && error.name === 'AbortError')) {
+      throw abortError();
+    }
+    const result = await parseOnMainThread(buffer, requestedSheet);
+    if (signal?.aborted) throw abortError();
+    onProgress?.(1);
+    return result;
   }
 }

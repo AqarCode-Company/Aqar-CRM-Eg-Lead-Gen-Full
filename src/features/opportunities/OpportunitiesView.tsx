@@ -114,6 +114,10 @@ export function OpportunitiesView({
   const load = async () => {
     const signal = requestAbort.begin();
     if (!user) {
+      setOpportunities([]);
+      setCompanyGovernorate(new Map());
+      setCompanyCountry(new Map());
+      setError(null);
       setLoading(false);
       return;
     }

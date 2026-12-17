@@ -1,13 +1,22 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Building2, Plus, Upload } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatDateTime, formatNumber } from '../../lib/formatting';
+import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import { DashboardMetrics, fetchDashboardMetrics } from '../../services/crmService';
 import type { CompanyFilterParams, ReferenceDataBundle } from '../../types/crm';
 import type { NavRoute } from '../../components/layout/AppShell';
-import { RevenueBreakdownChart } from '../../components/charts/RevenueBreakdownChart';
-import { RevenueForecastWidget } from '../../components/charts/RevenueForecastWidget';
+const RevenueBreakdownChart = lazy(() =>
+  import('../../components/charts/RevenueBreakdownChart').then((module) => ({
+    default: module.RevenueBreakdownChart,
+  })),
+);
+const RevenueForecastWidget = lazy(() =>
+  import('../../components/charts/RevenueForecastWidget').then((module) => ({
+    default: module.RevenueForecastWidget,
+  })),
+);
 import { Button, Card, EmptyState, ErrorState, LoadingState, StatusText } from '../../components/ui/Primitives';
 
 interface DashboardViewProps {
@@ -34,24 +43,33 @@ export function DashboardView({
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [requestGuard] = useState(createRequestSequenceGuard);
 
   const load = async () => {
-    if (!user) return;
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+    const requestId = requestGuard.begin();
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchDashboardMetrics(user.uid, refs, locale);
+      const data = await fetchDashboardMetrics(user.uid, refs, 'ar');
+      if (!requestGuard.isCurrent(requestId)) return;
       setMetrics(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('common.error'));
+      if (requestGuard.isCurrent(requestId)) {
+        setError(err instanceof Error ? err.message : t('common.error'));
+      }
     } finally {
-      setLoading(false);
+      if (requestGuard.isCurrent(requestId)) setLoading(false);
     }
   };
 
   useEffect(() => {
     void load();
-  }, [user?.uid, refreshTick, locale]);
+    return () => requestGuard.invalidate();
+  }, [user?.uid, refreshTick]);
 
   if (loading) return <LoadingState rows={6} />;
   if (error || !metrics) {
@@ -67,6 +85,23 @@ export function DashboardView({
   const stageNameMap = new Map(
     refs.pipelineStages.map((s) => [s.code, locale === 'ar' ? s.nameAr : s.nameEn]),
   );
+
+  const getRegionLabel = (item: DashboardMetrics['regionCounts'][number]) => {
+    const governorate = item.filter.governorateId
+      ? refs.regions.find((region) => region.id === item.filter.governorateId)
+      : undefined;
+    const city = item.filter.cityId
+      ? refs.regions.find((region) => region.id === item.filter.cityId)
+      : undefined;
+    const name = (region: (typeof refs.regions)[number]) =>
+      locale === 'ar' ? region.nameAr : region.nameEn;
+
+    if (governorate && city) return `${name(governorate)} · ${name(city)}`;
+    if (governorate && item.filter.search) return `${name(governorate)} · ${item.filter.search}`;
+    if (governorate) return name(governorate);
+    if (city) return name(city);
+    return item.filter.search || (locale === 'ar' ? 'غير محدد' : 'Unspecified');
+  };
 
   const kpis: Array<{
     label: string;
@@ -158,19 +193,21 @@ export function DashboardView({
       </div>
 
       {/* Revenue Breakdown Visualization (Recharts) */}
-      <RevenueBreakdownChart
-        metrics={metrics}
-        refs={refs}
-        onNavigateOpportunities={() => onNavigate('opportunities')}
-      />
+      <Suspense fallback={<LoadingState rows={2} />}>
+        <RevenueBreakdownChart
+          metrics={metrics}
+          refs={refs}
+          onNavigateOpportunities={() => onNavigate('opportunities')}
+        />
 
-      {/* Revenue Forecasting Widget */}
-      <RevenueForecastWidget
-        metrics={metrics}
-        refs={refs}
-        onNavigateOpportunities={() => onNavigate('opportunities')}
-        onSelectCompany={onSelectCompany}
-      />
+        {/* Revenue Forecasting Widget */}
+        <RevenueForecastWidget
+          metrics={metrics}
+          refs={refs}
+          onNavigateOpportunities={() => onNavigate('opportunities')}
+          onSelectCompany={onSelectCompany}
+        />
+      </Suspense>
 
       {metrics.totalCompanies === 0 ? (
         <EmptyState
@@ -260,7 +297,7 @@ export function DashboardView({
                     onClick={() => onNavigateCompaniesWithFilter(item.filter)}
                     className="flex w-full items-center justify-between rounded-lg px-2 py-2.5 text-sm transition-colors duration-150 cursor-pointer hover:bg-[color-mix(in_oklab,var(--surface-secondary)_60%,transparent)] hover:text-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                   >
-                    <span className="truncate">{item.regionLabel}</span>
+                    <span className="truncate">{getRegionLabel(item)}</span>
                     <span className="font-mono-tech tabular-nums text-[var(--muted-foreground)]">
                       {formatNumber(item.count)}
                     </span>

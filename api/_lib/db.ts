@@ -722,6 +722,12 @@ async function runContactsPage(user: AuthUser, body: ContactsPageBody): Promise<
     );
   }
   pageParams.push(pageSize + 1);
+  const limitParam = pageParams.length;
+  let offsetSql = '';
+  if (!cursor && page > 1) {
+    pageParams.push(offset);
+    offsetSql = ' offset $' + pageParams.length;
+  }
   const rows = await client.query<{ id: string; doc: Record<string, unknown>; company_name: string; cursor_sort_value: unknown }>(
     `select c.id, to_jsonb(c) as doc,
             coalesce(company.name_ar, company.name_en, '') as company_name,
@@ -732,7 +738,7 @@ async function runContactsPage(user: AuthUser, body: ContactsPageBody): Promise<
         and company.is_deleted = false
       where ${whereSql}${cursorFilter}
       order by ${sortColumn} ${sortDirection} nulls last, c.id ${sortDirection}
-      limit $${pageParams.length}`,
+      limit $${limitParam}${offsetSql}`,
     pageParams,
   );
   const totalCount = Number(countResult.rows[0]?.count ?? 0);

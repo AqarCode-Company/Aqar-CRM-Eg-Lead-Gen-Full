@@ -241,8 +241,8 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="crm-page-stack">
+      <div className="crm-page-header">
         <div>
           <div className="flex flex-wrap items-baseline gap-2.5">
             <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('contacts.title')}</h1>
@@ -276,7 +276,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
         </div>
       </div>
 
-      <Card className="p-3.5 space-y-3">
+      <Card className="crm-panel">
         <div className="flex flex-wrap items-center gap-2.5">
           <SearchInput
             value={search}
@@ -355,7 +355,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
       ) : (
         <>
           {viewMode === 'table' ? (
-            <Table className="text-start text-xs" containerClassName="max-h-[min(70vh,calc(100dvh-22rem))]">
+            <Table className="crm-uniform-table min-w-[48rem] text-start text-xs" containerClassName="max-h-[min(70vh,calc(100dvh-22rem))]">
                 <thead>
                   <tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                     <SortableTableHead
@@ -402,7 +402,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                           <button
                             type="button"
                             onClick={() => onSelectCompany(ct.companyId)}
-                            className="text-start text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                            className="crm-cell-line max-w-40 text-start text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
                           >
                             {ct.fullName}
                             {ct.isPrimary && (
@@ -413,13 +413,13 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                           </button>
                         </td>
                         <td className="py-2.5 px-3 text-[var(--muted-foreground)]">
-                          {ct.jobTitle || '—'}
+                          <span className="crm-cell-line max-w-28">{ct.jobTitle || '—'}</span>
                         </td>
                         <td className="py-2.5 px-3">
                           <button
                             type="button"
                             onClick={() => onSelectCompany(ct.companyId)}
-                            className="text-start text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                            className="crm-cell-line max-w-40 text-start text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
                           >
                             {companyLabel || ct.companyId}
                           </button>
@@ -428,7 +428,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                           {ct.phoneE164 || ct.phone || '—'}
                         </td>
                         <td className="py-2.5 px-3 font-mono-tech text-[var(--muted-foreground)]" dir="ltr">
-                          {ct.email || '—'}
+                          <span className="crm-cell-line max-w-44">{ct.email || '—'}</span>
                         </td>
                         <td className="py-2.5 px-3 text-[var(--muted-foreground)]">
                           {ct.preferredLanguage === 'en' ? t('common.english') : t('common.arabic')}
@@ -478,7 +478,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                 </tbody>
             </Table>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="crm-grid-3">
               {pagedContacts.map((ct) => (
                 <ContactGridCard
                   key={ct.id}

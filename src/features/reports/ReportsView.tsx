@@ -62,8 +62,8 @@ export function ReportsView({ timezone }: { timezone: string }) {
   }, [user?.uid]);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="crm-page-stack">
+      <div className="crm-page-header">
         <div>
           <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('reports.title')}</h1>
           <p className="mt-1 text-sm text-[var(--muted-foreground)]">{t('reports.subtitle')}</p>
@@ -122,7 +122,7 @@ export function ReportsView({ timezone }: { timezone: string }) {
           </Card>
         )
       ) : (
-        <Card className="p-5 space-y-3">
+        <Card className="crm-panel">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-semibold">
               <FileCode2 className="w-4 h-4 text-[var(--accent)]" />

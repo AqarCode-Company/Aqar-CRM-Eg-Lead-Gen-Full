@@ -131,7 +131,7 @@ export function CompetitorsOverviewView({
   ];
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div className="crm-page-stack">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {tiles.map((tile) => (
           <Card key={tile.label} className="p-4">
@@ -143,7 +143,7 @@ export function CompetitorsOverviewView({
         ))}
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="crm-grid-2">
         <Card className="p-4">
           <h3 className="text-sm font-semibold">{t('competitors.overviewByStatus')}</h3>
           <ul className="mt-3 space-y-2">

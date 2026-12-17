@@ -429,7 +429,7 @@ export function CompanyDetailView({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="crm-page-stack">
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border)] pb-4">
         <div className="space-y-1.5">
@@ -545,7 +545,7 @@ export function CompanyDetailView({
 
       {/* Tab Content */}
       {tab === 'overview' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="crm-grid-3">
           <div className="lg:col-span-3">
             <WebsiteBuilderField companyId={company.id} onChanged={onDataChanged} />
           </div>
@@ -696,7 +696,7 @@ export function CompanyDetailView({
             </div>
           </Card>
 
-          <Card className="p-5 space-y-4">
+          <Card className="crm-panel">
             <div>
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nextAction')}</div>
               <div className="mt-1 text-sm font-medium">{company.nextAction || '—'}</div>

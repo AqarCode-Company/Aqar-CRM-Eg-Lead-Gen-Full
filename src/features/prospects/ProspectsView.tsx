@@ -119,7 +119,7 @@ export function ProspectsView() {
   const total = overview?.total ?? data?.total ?? 0;
 
   return (
-    <div className="section-stack">
+    <div className="crm-page-stack">
       <header className="space-y-[var(--space-1)]">
         <h1 className="text-xl font-semibold text-[var(--foreground)]">المحتملون</h1>
         <p className="text-sm text-[var(--muted-foreground)]">

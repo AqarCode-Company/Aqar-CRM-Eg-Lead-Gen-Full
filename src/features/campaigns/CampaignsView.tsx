@@ -242,8 +242,8 @@ export function CampaignsView() {
   if (loading) return <Card className="p-6 text-sm text-[var(--muted-foreground)]">{t('common.loading')}</Card>;
 
   return (
-    <div className="space-y-4">
-      <Card className="p-4 space-y-3">
+    <div className="crm-page-stack">
+      <Card className="crm-panel">
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="text-xs text-[var(--muted-foreground)]">
             {t('campaigns.name')}
@@ -291,7 +291,7 @@ export function CampaignsView() {
         </div>
       </Card>
 
-      <Card className="p-4 space-y-3">
+      <Card className="crm-panel">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">{t('campaigns.targets')}</h2>
           <span className="text-[11px] text-[var(--muted-foreground)]">{t('campaigns.targetsHint')}</span>
@@ -358,7 +358,7 @@ export function CampaignsView() {
         </div>
       </Card>
 
-      <Card className="p-4 space-y-3">
+      <Card className="crm-panel">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">{t('campaigns.sequence')}</h2>
           <Button
@@ -429,7 +429,7 @@ export function CampaignsView() {
         ))}
       </Card>
 
-      <Card className="p-4 space-y-3">
+      <Card className="crm-panel">
         <h2 className="text-sm font-semibold">{t('campaigns.offer')}</h2>
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-xs text-[var(--muted-foreground)]">
@@ -496,7 +496,7 @@ export function CampaignsView() {
         </div>
       </Card>
 
-      <Card className="p-4 space-y-3">
+      <Card className="crm-panel">
         <h2 className="text-sm font-semibold">{t('campaigns.policy')}</h2>
         <p className="text-xs leading-relaxed text-[var(--foreground)]">{policyLine(settings, countryCode, timezone, locale)}</p>
         <div className="grid gap-2 sm:grid-cols-4">

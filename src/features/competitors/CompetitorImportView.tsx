@@ -209,7 +209,7 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div className="crm-page-stack">
       <Card className="p-4">
         <h2 className="text-lg font-semibold tracking-tight">{t('competitors.importTitle')}</h2>
         <p className="mt-1 text-sm text-[var(--muted-foreground)]">
@@ -278,7 +278,7 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
       {sheet && (
         <>
           <Card className="p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="crm-page-header items-center">
               <div>
                 <h3 className="text-sm font-semibold">{t('competitors.importMapping')}</h3>
                 <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
@@ -347,7 +347,7 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
 
           {sheetResults.length > 0 && (
             <Card className="p-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="crm-page-header items-center">
                 <h3 className="text-sm font-semibold">{t('competitors.importPreview')}</h3>
                 <div className="flex flex-wrap gap-3 text-xs">
                   <span>

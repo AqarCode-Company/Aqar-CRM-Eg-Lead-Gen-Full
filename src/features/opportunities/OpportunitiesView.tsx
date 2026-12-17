@@ -370,8 +370,8 @@ export function OpportunitiesView({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="crm-page-stack">
+      <div className="crm-page-header">
         <div>
           <div className="flex flex-wrap items-baseline gap-3">
             <h1 className="text-xl font-semibold text-[var(--foreground)]">
@@ -400,7 +400,7 @@ export function OpportunitiesView({
       </div>
 
       {/* Search, Filters & Sort Toolbar */}
-      <Card className="p-3.5 space-y-3">
+      <Card className="crm-panel">
         <div className="flex flex-wrap items-center gap-2.5">
           <SearchInput
             value={search}

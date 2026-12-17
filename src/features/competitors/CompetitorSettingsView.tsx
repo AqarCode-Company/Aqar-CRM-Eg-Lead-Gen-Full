@@ -72,7 +72,7 @@ export function CompetitorSettingsView({ refreshTick }: { refreshTick: number })
   if (error) return <ErrorState message={error} onRetry={() => setReload((n) => n + 1)} />;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div className="crm-page-stack">
       <Card className="p-4">
         <div className="flex items-center gap-2">
           <Settings2 className="h-4 w-4 text-[var(--accent)]" />

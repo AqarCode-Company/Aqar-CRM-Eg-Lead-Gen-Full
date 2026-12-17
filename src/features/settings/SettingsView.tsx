@@ -207,7 +207,7 @@ export function SettingsView({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="crm-page-stack">
       <div>
         <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('settings.title')}</h1>
         <p className="mt-1 text-sm text-[var(--muted-foreground)]">{t('settings.subtitle')}</p>
@@ -230,8 +230,8 @@ export function SettingsView({
 
       {/* General */}
       {tab === 'general' && (
-        <Card className="p-5 max-w-xl space-y-5">
-          <Form onSubmit={(e) => void handleSavePrefs(e)} className="space-y-4">
+        <Card className="crm-panel max-w-xl">
+          <Form onSubmit={(e) => void handleSavePrefs(e)} className="crm-form-rows">
             <FormField label={locale === 'ar' ? 'اسم المالك' : 'Owner Display Name'}>
               <Input value={ownerName} onChange={(e) => setOwnerName(e.target.value)} required />
             </FormField>
@@ -287,8 +287,8 @@ export function SettingsView({
 
       {/* Sectors */}
       {tab === 'sectors' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <Card className="p-5 space-y-3">
+        <div className="crm-grid-2">
+          <Card className="crm-panel">
             <CardTitle>{t('settings.tabs.sectors')}</CardTitle>
             <div className="divide-y divide-[var(--border)] text-xs">
               {refs.sectors.map((s) => (
@@ -303,7 +303,7 @@ export function SettingsView({
             </div>
           </Card>
 
-          <Card className="p-5 space-y-3">
+          <Card className="crm-panel">
             <CardTitle>{t('common.add')}</CardTitle>
             <Form
               onSubmit={async (e) => {
@@ -350,8 +350,8 @@ export function SettingsView({
 
       {/* Countries & Regions */}
       {tab === 'locations' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <Card className="p-5 space-y-4">
+        <div className="crm-grid-2">
+          <Card className="crm-panel">
             <CardTitle>{t('companies.country')}</CardTitle>
             <div className="divide-y divide-[var(--border)] text-xs">
               {refs.countries.map((c) => (
@@ -424,7 +424,7 @@ export function SettingsView({
             </Form>
           </Card>
 
-          <Card className="p-5 space-y-4">
+          <Card className="crm-panel">
             <CardTitle>{t('companies.governorate')} / {t('companies.city')}</CardTitle>
             <div className="max-h-56 overflow-y-auto divide-y divide-[var(--border)] text-xs">
               {refs.regions
@@ -518,8 +518,8 @@ export function SettingsView({
 
       {/* Pipeline Stages */}
       {tab === 'stages' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <Card className="p-5 space-y-3">
+        <div className="crm-grid-2">
+          <Card className="crm-panel">
             <FormField label={t('companies.sector')}>
               <Select value={stageSectorId} onChange={(e) => setStageSectorId(e.target.value)}>
                 {refs.sectors.map((s) => (
@@ -546,7 +546,7 @@ export function SettingsView({
             </div>
           </Card>
 
-          <Card className="p-5 space-y-3">
+          <Card className="crm-panel">
             <CardTitle>{t('common.add')}</CardTitle>
             <Form
               onSubmit={async (e) => {
@@ -611,8 +611,8 @@ export function SettingsView({
 
       {/* Sources & Tags */}
       {tab === 'sourcesTags' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <Card className="p-5 space-y-4">
+        <div className="crm-grid-2">
+          <Card className="crm-panel">
             <CardTitle>{t('companies.source')}</CardTitle>
             <div className="divide-y divide-[var(--border)] text-xs">
               {refs.sources.map((s) => (
@@ -647,7 +647,7 @@ export function SettingsView({
             </Form>
           </Card>
 
-          <Card className="p-5 space-y-4">
+          <Card className="crm-panel">
             <CardTitle>{t('companies.tags')}</CardTitle>
             <div className="divide-y divide-[var(--border)] text-xs">
               {refs.tags.map((tg) => (
@@ -683,8 +683,8 @@ export function SettingsView({
 
       {/* API Tokens */}
       {tab === 'tokens' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <Card className="p-5 space-y-4">
+        <div className="crm-grid-2">
+          <Card className="crm-panel">
             <div className="flex items-center gap-2 text-sm font-semibold">
               <KeyRound className="w-4 h-4 text-[var(--accent)]" />
               <span>{t('settings.tabs.tokens')}</span>
@@ -729,9 +729,9 @@ export function SettingsView({
             )}
           </Card>
 
-          <Card className="p-5 space-y-4">
+          <Card className="crm-panel">
             <CardTitle>{t('settings.createToken')}</CardTitle>
-            <Form onSubmit={(e) => void handleCreateToken(e)} className="space-y-4">
+            <Form onSubmit={(e) => void handleCreateToken(e)} className="crm-form-rows">
               <FormField label={t('settings.tokenLabel')} required>
                 <Input
                   value={tokenLabel}

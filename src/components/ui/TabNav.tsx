@@ -39,7 +39,7 @@ export function TabNav({
   };
 
   return (
-    <div className={`w-full overflow-x-auto ${className}`}>
+    <div className={`w-full min-w-0 overflow-x-auto ${className}`}>
       <div className="flex w-max min-w-full sm:justify-start">
         <div className="w-1 shrink-0 sm:hidden" />
 
@@ -69,10 +69,10 @@ export function TabNav({
                 aria-selected={active}
                 tabIndex={active ? 0 : -1}
                 onClick={() => onChange(tab.id)}
-                className={`group flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-medium transition-all outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--background)] ${
+                className={`group flex items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium transition-all outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--background)] ${
                   active
                     ? 'border border-[color-mix(in_oklab,var(--border)_60%,transparent)] bg-[var(--background)] text-[var(--foreground)] shadow-sm'
-                    : 'text-[var(--muted-foreground)] hover:bg-[color-mix(in_oklab,var(--background)_60%,transparent)] hover:text-[var(--foreground)]'
+                    : 'border border-transparent text-[var(--muted-foreground)] hover:bg-[color-mix(in_oklab,var(--background)_60%,transparent)] hover:text-[var(--foreground)]'
                 }`}
               >
                 {Icon && (
@@ -87,7 +87,7 @@ export function TabNav({
                 <span className="relative z-10 whitespace-nowrap">{tab.label}</span>
                 {tab.badge != null && tab.badge !== 0 && (
                   <span
-                    className={`min-w-[16px] rounded-full px-1 py-0.5 text-center text-[10px] leading-none ${
+                    className={`min-w-4 rounded-full px-1 py-1 text-center text-[10px] leading-none ${
                       active
                         ? 'bg-[color-mix(in_oklab,var(--primary)_20%,transparent)] text-[var(--primary)]'
                         : 'bg-[var(--muted)] text-[var(--muted-foreground)]'

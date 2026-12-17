@@ -451,8 +451,8 @@ function AuthenticatedWorkspace() {
                 refreshTick={refreshTick}
               />
             ) : (
-              <div className="flex min-h-0 flex-1 flex-col gap-3">
-                <div className="flex items-center self-start">
+              <div className="crm-page-stack">
+                <div className="max-w-full min-w-0 overflow-x-auto">
                   <SegmentedControl
                     options={[
                       { value: 'directory', label: t('competitors.viewDirectory') },

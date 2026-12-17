@@ -357,6 +357,7 @@ button:focus-visible:not([class*='focus-visible:']) {
 @layer components {
   .crm-page-stack {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: var(--section-gap);
     min-inline-size: 0;
@@ -372,6 +373,7 @@ button:focus-visible:not([class*='focus-visible:']) {
 
   .crm-panel {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     min-inline-size: 0;
     padding: var(--card-padding);
@@ -461,4 +463,21 @@ button:focus-visible:not([class*='focus-visible:']) {
   inline-size: var(--crm-launcher-size);
   block-size: var(--crm-launcher-size);
   bottom: var(--crm-launcher-bottom);
+}
+
+.crm-record-stack > * + * { margin-block-start: var(--card-row-gap); }
+
+/* Tables opt into one two-line rhythm. Cell content that can be longer than
+   that is clamped deliberately in the view, with its detail retained there. */
+.crm-uniform-table > tbody > tr { block-size: 3.75rem; }
+.crm-uniform-table > :is(thead, tbody) > tr > :is(th, td) {
+  padding: var(--space-2) var(--space-3);
+  vertical-align: middle;
+}
+.crm-cell-line {
+  display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

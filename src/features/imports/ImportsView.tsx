@@ -392,7 +392,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
   }, [analyzed]);
 
   return (
-    <div className="space-y-6">
+    <div className="crm-page-stack">
       <div>
         <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('imports.title')}</h1>
         <p className="mt-1 text-sm text-[var(--muted-foreground)]">{t('imports.subtitle')}</p>
@@ -472,8 +472,8 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       {/* Step 1: Source */}
       {step === 1 && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <Card className="p-5 space-y-4">
+          <div className="crm-grid-2">
+            <Card className="crm-panel">
               <div className="flex items-center gap-2 text-sm font-semibold">
                 <Upload className="w-4 h-4 text-[var(--accent)]" />
                 <span>{t('imports.uploadFile')}</span>
@@ -495,12 +495,12 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
               />
             </Card>
 
-            <Card className="p-5 space-y-4">
+            <Card className="crm-panel">
               <div className="flex items-center gap-2 text-sm font-semibold">
                 <Link2 className="w-4 h-4 text-[var(--accent)]" />
                 <span>{t('imports.googleSheetsUrl')}</span>
               </div>
-              <Form onSubmit={(e) => void handleGoogleSheetFetch(e)} className="space-y-3">
+              <Form onSubmit={(e) => void handleGoogleSheetFetch(e)} className="crm-form-rows">
                 <FormField label="URL">
                   <Input
                     dir="ltr"
@@ -522,8 +522,8 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
             </Card>
           </div>
 
-          <Card className="p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <Card className="crm-panel">
+            <div className="crm-page-header items-center">
               <div className="flex items-center gap-2 text-sm font-semibold">
                 <ClipboardPaste className="w-4 h-4 text-[var(--accent)]" />
                 <span>{t('imports.pasteTable')}</span>
@@ -539,7 +539,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 <span>{t('imports.loadCairoPreset')}</span>
               </Button>
             </div>
-            <Form onSubmit={(e) => void handlePasteParse(e)} className="space-y-3">
+            <Form onSubmit={(e) => void handlePasteParse(e)} className="crm-form-rows">
               <Textarea
                 rows={6}
                 value={pastedText}
@@ -560,8 +560,8 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
 
       {/* Step 2: Sheet Selection & 20-Row Preview */}
       {step === 2 && parsed && (
-        <Card className="p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <Card className="crm-panel">
+          <div className="crm-page-header items-center">
             <div>
               <CardTitle>
                 {parsed.fileName} · {formatNumber(parsed.rows.length)} {locale === 'ar' ? 'صف' : 'rows'}
@@ -621,8 +621,8 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       {/* Step 3: Column Mapping + Templates + Defaults */}
       {step === 3 && parsed && (
         <div className="space-y-4">
-          <Card className="p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <Card className="crm-panel">
+            <div className="crm-page-header items-center">
               <CardTitle>{t('imports.step3')}</CardTitle>
               <div className="flex flex-wrap items-center gap-2">
                 {templates.length > 0 && (
@@ -660,7 +660,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="crm-grid-3">
               {parsed.headers.map((header) => (
                 <FormField key={header} label={header}>
                   <Select
@@ -680,7 +680,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
             </div>
           </Card>
 
-          <Card className="p-5 space-y-4">
+          <Card className="crm-panel">
             <h3 className="text-sm font-semibold">{t('imports.defaults')}</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <FormField label={t('companies.sector')} required>
@@ -741,7 +741,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
 
       {/* Step 4: Duplicate Resolution Preview */}
       {step === 4 && (
-        <Card className="p-5 space-y-4">
+        <Card className="crm-panel">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-4 text-xs font-mono-tech tabular-nums">
               <span className="text-[var(--accent)]">
@@ -893,10 +893,10 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
 
       {/* Step 5: Execution & Completion Report */}
       {step === 5 && (
-        <Card className="p-5 space-y-4">
+        <Card className="crm-panel">
           {busy ? (
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="crm-page-header items-center">
                 <div className="text-sm font-medium">{t('imports.importing')}</div>
                 <Button variant="secondary" size="sm" onClick={handleCancelImport}>
                   {locale === 'ar' ? 'إيقاف الاستيراد' : 'Cancel import'}
@@ -926,7 +926,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
             </div>
           ) : lastBatch ? (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="crm-page-header items-center">
                 <h2 className="text-base font-semibold text-[var(--accent)]">
                   {lastBatch.fileName} · {t(`imports.statuses.${lastBatch.status}`)}
                 </h2>
@@ -982,7 +982,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       )}
 
       {/* Import Batch History & Safe Undo */}
-      <Card className="p-5 space-y-3">
+      <Card className="crm-panel">
         <CardTitle>
           {t('imports.historyTitle')}
         </CardTitle>

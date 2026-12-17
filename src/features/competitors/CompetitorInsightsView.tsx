@@ -90,8 +90,8 @@ export function CompetitorInsightsView({ refreshTick }: { refreshTick: number })
   ];
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="crm-page-stack">
+      <div className="crm-grid-4">
         {cards.map((card) => (
           <Card key={card.label} className="p-4">
             <p className="text-[11px] font-medium text-[var(--muted-foreground)]">{card.label}</p>

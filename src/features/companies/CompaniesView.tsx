@@ -563,9 +563,9 @@ export function CompaniesView({
   const allPageSelected = pagedCompanies.length > 0 && pageSelectedCount === pagedCompanies.length;
 
   return (
-    <div className="space-y-4">
+    <div className="crm-page-stack">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="crm-page-header">
         <div>
           <div className="flex flex-wrap items-baseline gap-2.5">
             <h1 className="text-xl font-semibold text-[var(--foreground)]">
@@ -633,7 +633,7 @@ export function CompaniesView({
       </div>
 
       {/* Search, Sort, Saved Views & Filter Toolbar */}
-      <Card className="p-3.5 space-y-3">
+      <Card className="crm-panel">
         <div className="flex flex-wrap items-center gap-2.5">
           <SearchInput
             value={searchInput}
@@ -1187,7 +1187,7 @@ export function CompaniesView({
           {/* Desktop Sortable Data Grid */}
           <div className="hidden lg:block">
             <Table
-              className="text-start text-xs"
+              className="crm-uniform-table min-w-[66rem] text-start text-xs"
               containerClassName="max-h-[min(70vh,calc(100dvh-22rem))]"
             >
               <thead>
@@ -1277,11 +1277,11 @@ export function CompaniesView({
                         <button
                           type="button"
                           onClick={() => onSelectCompany(c.id)}
-                          className="text-start text-[var(--foreground)] hover:text-[var(--accent)] transition-colors duration-150 cursor-pointer"
+                          className="block max-w-40 text-start text-[var(--foreground)] hover:text-[var(--accent)] transition-colors duration-150 cursor-pointer"
                         >
-                          <div>{c.nameAr || c.nameEn}</div>
+                          <div className="crm-cell-line">{c.nameAr || c.nameEn}</div>
                           {c.nameAr && c.nameEn && (
-                            <div className="text-[11px] text-[var(--muted-foreground)]">
+                            <div className="crm-cell-line text-[11px] text-[var(--muted-foreground)]">
                               {c.nameEn}
                             </div>
                           )}
@@ -1291,7 +1291,7 @@ export function CompaniesView({
                         {sector ? (locale === 'ar' ? sector.nameAr : sector.nameEn) : '—'}
                       </td>
                       <td className="py-2.5 px-3 text-[var(--muted-foreground)]">
-                        <div>{loc.hierarchyLabel}</div>
+                        <div className="crm-cell-line max-w-36">{loc.hierarchyLabel}</div>
                         {loc.countryName && (
                           <div className="text-[11px] text-[var(--muted-foreground)]/75">
                             {loc.countryName}
@@ -1299,7 +1299,7 @@ export function CompaniesView({
                         )}
                       </td>
                       <td className="py-2.5 px-3 text-[var(--muted-foreground)]">
-                        {c.propertyType || '—'}
+                        <span className="crm-cell-line max-w-28">{c.propertyType || '—'}</span>
                       </td>
                       <td className="py-2.5 px-3 text-end font-mono-tech tabular-nums text-[var(--muted-foreground)]">
                         {formatNumber(c.roomCount)}
@@ -1369,7 +1369,7 @@ export function CompaniesView({
           </div>
 
           {/* Mobile Vertical Cards (No horizontal scrolling) */}
-          <div className="lg:hidden space-y-2.5">
+          <div className="crm-record-stack lg:hidden">
             {pagedCompanies.map((c) => {
               const sector = sectorMap.get(c.sectorId);
               const loc = resolveCompanyLocation(c, refs, locale);

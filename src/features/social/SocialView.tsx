@@ -32,7 +32,7 @@ export function SocialView() {
   const [tab, setTab] = useState<SocialTab>('accounts');
 
   return (
-    <div className="section-stack">
+    <div className="crm-page-stack">
       <header className="space-y-1">
         <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('social.title')}</h1>
         <p className="text-sm text-[var(--muted-foreground)]">{t('social.subtitle')}</p>

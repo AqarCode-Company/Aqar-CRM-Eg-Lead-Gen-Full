@@ -149,7 +149,7 @@ export function CompetitorDetailView({
   const { competitor } = detail;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div className="crm-page-stack">
       <Card className="p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -233,7 +233,7 @@ export function CompetitorDetailView({
             description={t('competitors.noServicesBody')}
           />
         ) : (
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="crm-grid-2">
             {detail.services.map((service) => (
               <Card key={service.id} className="p-4">
                 <h3 className="text-sm font-semibold">

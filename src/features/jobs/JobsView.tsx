@@ -121,8 +121,8 @@ export function JobsView() {
   if (loading) return <Card className="p-6 text-sm text-[var(--muted-foreground)]">{t('common.loading')}</Card>;
 
   return (
-    <div className="space-y-4">
-      <Card className="p-4 space-y-3">
+    <div className="crm-page-stack">
+      <Card className="crm-panel">
         <div>
           <h2 className="text-sm font-semibold">{t('jobs.title')}</h2>
           <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">{t('jobs.subtitle')}</p>
@@ -144,7 +144,7 @@ export function JobsView() {
         {error && <p className="text-xs text-[var(--error)]">{error}</p>}
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="crm-grid-3">
         <Card className="p-4 space-y-2 lg:col-span-1">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold">{t('jobs.list')}</h3>
@@ -181,7 +181,7 @@ export function JobsView() {
           ))}
         </Card>
 
-        <Card className="p-4 space-y-3 lg:col-span-2">
+        <Card className="crm-panel lg:col-span-2">
           {!selected ? (
             <p className="text-xs text-[var(--muted-foreground)]">{t('jobs.pick')}</p>
           ) : (

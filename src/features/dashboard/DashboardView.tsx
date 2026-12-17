@@ -157,8 +157,8 @@ export function DashboardView({
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="crm-page-stack">
+      <div className="crm-page-header">
         <div>
           <h1 className="text-xl font-semibold text-[var(--foreground)]">
             {t('dashboard.title')}
@@ -180,7 +180,7 @@ export function DashboardView({
       </div>
 
       {/* Clickable KPI Strip */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="crm-grid-6">
         {kpis.map((kpi) => {
           const valColor =
             kpi.tone === 'accent'
@@ -240,11 +240,11 @@ export function DashboardView({
           }
         />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="crm-grid-3">
           {/* Opportunities by Stage, inside its own boundary: a panel that throws keeps its card and the
               two beside it. */}
           <SectionBoundary where="dashboard:stages">
-          <Card className="p-5 space-y-3">
+          <Card className="crm-panel">
             <CardTitle>
               {t('dashboard.opportunitiesByStage')}
             </CardTitle>
@@ -271,7 +271,7 @@ export function DashboardView({
           </SectionBoundary>
 
           {/* Website Status Distribution */}
-          <Card className="p-5 space-y-3">
+          <Card className="crm-panel">
             <CardTitle>
               {t('dashboard.websiteDistribution')}
             </CardTitle>
@@ -297,7 +297,7 @@ export function DashboardView({
           </Card>
 
           {/* Geographic Distribution */}
-          <Card className="p-5 space-y-3">
+          <Card className="crm-panel">
             <CardTitle>
               {t('dashboard.geographicDistribution')}
             </CardTitle>
@@ -325,9 +325,9 @@ export function DashboardView({
       )}
 
       {/* Operational Feeds */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="crm-grid-3">
         {/* Recent Activities */}
-        <Card className="p-5 space-y-3">
+        <Card className="crm-panel">
           <div className="flex items-center justify-between">
             <CardTitle>
               {t('dashboard.recentActivities')}
@@ -362,7 +362,7 @@ export function DashboardView({
         </Card>
 
         {/* Recent Imports */}
-        <Card className="p-5 space-y-3">
+        <Card className="crm-panel">
           <div className="flex items-center justify-between">
             <CardTitle>
               {t('dashboard.recentImports')}
@@ -407,7 +407,7 @@ export function DashboardView({
         </Card>
 
         {/* Recent Audit Changes */}
-        <Card className="p-5 space-y-3">
+        <Card className="crm-panel">
           <div className="flex items-center justify-between">
             <CardTitle>
               {t('dashboard.recentChanges')}

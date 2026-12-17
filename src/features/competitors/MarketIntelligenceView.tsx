@@ -131,8 +131,8 @@ export function MarketIntelligenceView({
     severity === 'high' ? 'error' : severity === 'medium' ? 'warning' : 'neutral';
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="crm-page-stack">
+      <div className="crm-grid-4">
         <Card className="p-4">
           <p className="text-[11px] font-medium text-[var(--muted-foreground)]">
             {t('competitors.intelOpenNeeds')}

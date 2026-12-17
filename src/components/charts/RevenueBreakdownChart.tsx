@@ -117,7 +117,7 @@ export function RevenueBreakdownChart({
     sectorData.some((d) => d.openValue > 0 || d.wonValue > 0);
 
   return (
-    <Card className="p-5 space-y-4">
+    <Card className="crm-panel">
       <CardHeader className="flex-wrap gap-4">
         <div className="space-y-1">
           <CardTitle>{t('dashboard.revenueBreakdown')}</CardTitle>
@@ -125,7 +125,7 @@ export function RevenueBreakdownChart({
         </div>
 
         <div className="flex flex-wrap items-center gap-4">
-          <div className="flex flex-wrap items-center gap-5 text-xs">
+          <div className="flex flex-wrap items-center gap-4 text-xs">
             <div>
               <div className="text-[var(--muted-foreground)]">{t('dashboard.pipelineValue')}</div>
               <div className="mt-0.5 text-sm font-semibold font-mono-tech tabular-nums text-[var(--foreground)]">

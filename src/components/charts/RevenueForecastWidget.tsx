@@ -56,7 +56,7 @@ export function RevenueForecastWidget({
   const hasOpenDeals = forecast.openDealCount > 0;
 
   return (
-    <Card className="p-5 space-y-5">
+    <Card className="crm-panel">
       <CardHeader className="flex-wrap gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
@@ -74,7 +74,7 @@ export function RevenueForecastWidget({
 
       <CardContent className="space-y-5">
         {/* Forecast Summary Tiles */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="crm-grid-3">
           <div className="rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-4 space-y-1.5">
             <div className="text-xs text-[var(--muted-foreground)]">
               {t('dashboard.forecastWeightedOpen')}

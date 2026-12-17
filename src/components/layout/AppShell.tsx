@@ -28,6 +28,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { Button } from '../ui/Primitives';
 import { IconButton } from '../ui/Controls';
 import { Tooltip } from '../ui/Tooltip';
+import { useFocusTrap } from '../ui/useFocusTrap';
 import { CommandPalette, type PaletteItem } from './CommandPalette';
 import { applyTheme, readTheme, type ThemeMode } from '../../lib/theme';
 import { createAbortableRequestController, createRequestSequenceGuard } from '../../lib/requestSequence';
@@ -116,6 +117,7 @@ export function AppShell({
   const { user, signOut } = useAuth();
   const { t, locale, setLocale } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileNavigationRef = useFocusTrap<HTMLElement>(mobileMenuOpen);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<GlobalSearchResult[]>([]);
@@ -128,6 +130,15 @@ export function AppShell({
   const [notificationsError, setNotificationsError] = useState(false);
   const [notificationsAbort] = useState(createAbortableRequestController);
   const [notificationsGuard] = useState(createRequestSequenceGuard);
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) {
@@ -410,6 +421,12 @@ export function AppShell({
 
       {/* Sidebar: fixed drawer on phones, in-flow column from lg up */}
       <aside
+        id="crm-primary-navigation"
+        ref={mobileNavigationRef}
+        role={mobileMenuOpen ? 'dialog' : undefined}
+        aria-label={t('nav.mainNavigation')}
+        aria-modal={mobileMenuOpen || undefined}
+        tabIndex={-1}
         className={`fixed inset-y-0 start-0 z-[110] flex shrink-0 flex-col p-2 transition-[width,transform] duration-300 ease-in-out lg:relative lg:translate-x-0 ${
           collapsed ? 'lg:w-[72px]' : 'lg:w-[228px]'
         } ${mobileMenuOpen ? 'w-64 translate-x-0' : '-translate-x-full rtl:translate-x-full lg:translate-x-0 rtl:lg:translate-x-0'}`}
@@ -426,6 +443,8 @@ export function AppShell({
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label={t('app.openNavigation')}
+                aria-expanded={mobileMenuOpen}
+                aria-controls="crm-primary-navigation"
                 className="grid size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] lg:hidden"
               >
                 <Menu className="size-4" />

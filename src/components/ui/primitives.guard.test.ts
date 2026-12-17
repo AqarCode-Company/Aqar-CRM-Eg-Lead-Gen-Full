@@ -41,6 +41,26 @@ describe('form controls come from components/ui', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('keeps layout direction logical, never physical', () => {
+    // The Arabic UI mirrors through logical properties. A physical margin or an absolutely
+    // placed `left`/`right` stays put when the document flips and the layout mirrors wrong.
+    const PHYSICAL = /\b(?:ml|mr|pl|pr)-(?=[0-9])|\btext-(?:left|right)\b|\b(?:left|right)-(?=[0-9])/g;
+    const offenders: string[] = [];
+    for (const file of walk(SRC)) {
+      const rel = relative(SRC, file);
+      const source = readFileSync(file, 'utf8');
+      for (const match of source.matchAll(PHYSICAL)) {
+        // `left`/`right` are legitimate as object keys and in transform strings; only a
+        // Tailwind class inside a className string matters here.
+        const line = source.slice(0, match.index).split('\n').length;
+        const context = source.split('\n')[line - 1];
+        if (!/class|className|cn\(/.test(context)) continue;
+        offenders.push(`${rel}:${line} ${match[0]}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
   it('keeps the dialog focus trap and its focus restore', () => {
     // A dialog that does not trap Tab lets the keyboard walk into the page behind the
     // overlay, and one that does not restore focus drops the user at the top of the document.

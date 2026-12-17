@@ -311,6 +311,14 @@ window that is already wrong. They are one change, and they need the screen.
   button takes its label from `common.close` in both languages.
 - Verified: `tsc --noEmit` clean, `vitest run` 77 tests pass, `vite build` green.
 
+### 31. RTL discipline held only by habit (issue 12, fifth slice)
+- Finding: the app has no physical direction utilities at all - no `ml`/`mr`/`pl`/`pr`, no
+  `text-left`/`text-right`, no absolutely placed `left`/`right`. That is why the Arabic layout
+  mirrors correctly, but nothing stopped the next edit from breaking it.
+- Fix: this commit — a guard case fails on any physical direction utility inside a className, so
+  a mirrored layout cannot regress silently.
+- Verified: `vitest run` 78 tests pass; `tsc --noEmit` clean.
+
 ## Open — platform controls
 
 | # | Control | Where | Status |

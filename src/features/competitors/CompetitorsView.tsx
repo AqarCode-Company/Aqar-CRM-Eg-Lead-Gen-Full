@@ -1,0 +1,399 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Building2, Radar } from 'lucide-react';
+import { useAuth } from '../../firebase/AuthProvider';
+import { useI18n } from '../../i18n/I18nContext';
+import { formatAppError } from '../../lib/errors';
+import { formatNumber } from '../../lib/formatting';
+import { createRequestSequenceGuard } from '../../lib/requestSequence';
+import {
+  archiveCompetitor,
+  createCompetitor,
+  listCompetitors,
+} from '../../services/competitorService';
+import type { Competitor, CompetitorStatus, CompetitorType } from '../../types/competitor';
+import { useToast } from '../../components/feedback/ToastContext';
+import { Table } from '../../components/ui/Controls';
+import {
+  Button,
+  Card,
+  Dialog,
+  EmptyState,
+  ErrorState,
+  FormField,
+  Input,
+  LoadingState,
+  SearchInput,
+  Select,
+  StatusText,
+  Textarea,
+} from '../../components/ui/Primitives';
+
+/**
+ * The competitor directory: the first screen of the module and the one every other screen links
+ * back to. It reads only real rows, and an empty database shows an empty state rather than a
+ * placeholder record.
+ */
+export function CompetitorsView({
+  onOpenCompetitor,
+  refreshTick,
+}: {
+  onOpenCompetitor: (competitorId: string) => void;
+  refreshTick: number;
+}) {
+  const { user } = useAuth();
+  const { t, locale } = useI18n();
+  const { showToast } = useToast();
+  const [rows, setRows] = useState<Competitor[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState<CompetitorStatus | 'all'>('all');
+  const [competitorType, setCompetitorType] = useState<CompetitorType | 'all'>('all');
+  const [createOpen, setCreateOpen] = useState(false);
+  const [archiveTarget, setArchiveTarget] = useState<Competitor | null>(null);
+  const guard = useMemo(() => createRequestSequenceGuard(), []);
+
+  useEffect(() => {
+    if (!user) return;
+    const requestId = guard.begin();
+    setLoading(true);
+    setError(null);
+    void listCompetitors(user.uid, { search, status, competitorType })
+      .then((next) => {
+        if (!guard.isCurrent(requestId)) return;
+        setRows(next);
+      })
+      .catch((err) => {
+        if (!guard.isCurrent(requestId)) return;
+        setError(formatAppError(err, locale));
+      })
+      .finally(() => {
+        if (guard.isCurrent(requestId)) setLoading(false);
+      });
+  }, [user, search, status, competitorType, refreshTick, locale, guard]);
+
+  const statusLabel = (value: CompetitorStatus): string =>
+    value === 'active'
+      ? t('competitors.statusActive')
+      : value === 'watch'
+        ? t('competitors.statusWatch')
+        : t('competitors.statusArchived');
+
+  const typeLabel = (value: CompetitorType): string => {
+    switch (value) {
+      case 'agency':
+        return t('competitors.typeAgency');
+      case 'saas_local':
+        return t('competitors.typeSaasLocal');
+      case 'saas_foreign':
+        return t('competitors.typeSaasForeign');
+      case 'freelancer':
+        return t('competitors.typeFreelancer');
+      case 'reseller':
+        return t('competitors.typeReseller');
+      default:
+        return t('competitors.typeOther');
+    }
+  };
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <Card className="p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <Radar className="h-4 w-4 text-[var(--accent)]" />
+              <h2 className="text-lg font-semibold tracking-tight">{t('competitors.title')}</h2>
+            </div>
+            <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+              {t('competitors.subtitle')}
+            </p>
+          </div>
+          <Button onClick={() => setCreateOpen(true)}>{t('competitors.addCompetitor')}</Button>
+        </div>
+        <div className="mt-4 flex flex-wrap items-end gap-2">
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder={t('competitors.searchPlaceholder')}
+            className="min-w-[240px] flex-1"
+          />
+          <Select
+            aria-label={t('competitors.filterStatus')}
+            value={status}
+            onChange={(event) => setStatus(event.target.value as CompetitorStatus | 'all')}
+            className="h-9 w-40"
+          >
+            <option value="all">{t('competitors.filterStatusAll')}</option>
+            <option value="active">{t('competitors.statusActive')}</option>
+            <option value="watch">{t('competitors.statusWatch')}</option>
+            <option value="archived">{t('competitors.statusArchived')}</option>
+          </Select>
+          <Select
+            aria-label={t('competitors.filterType')}
+            value={competitorType}
+            onChange={(event) => setCompetitorType(event.target.value as CompetitorType | 'all')}
+            className="h-9 w-48"
+          >
+            <option value="all">{t('competitors.filterTypeAll')}</option>
+            <option value="agency">{t('competitors.typeAgency')}</option>
+            <option value="saas_local">{t('competitors.typeSaasLocal')}</option>
+            <option value="saas_foreign">{t('competitors.typeSaasForeign')}</option>
+            <option value="freelancer">{t('competitors.typeFreelancer')}</option>
+            <option value="reseller">{t('competitors.typeReseller')}</option>
+            <option value="other">{t('competitors.typeOther')}</option>
+          </Select>
+        </div>
+      </Card>
+
+      {loading ? (
+        <LoadingState rows={6} />
+      ) : error ? (
+        <ErrorState message={error} onRetry={() => setSearch((value) => `${value}`)} />
+      ) : rows.length === 0 ? (
+        <EmptyState
+          icon={Building2}
+          title={t('competitors.emptyTitle')}
+          description={t('competitors.emptyDescription')}
+          action={<Button onClick={() => setCreateOpen(true)}>{t('competitors.addCompetitor')}</Button>}
+        />
+      ) : (
+        <Card className="p-0">
+          <Table
+            className="text-start text-xs"
+            containerClassName="max-h-[min(70vh,calc(100dvh-22rem))] rounded-none border-0 shadow-none"
+          >
+            <thead>
+              <tr className="text-[var(--muted-foreground)]">
+                <th scope="col" className="px-3 py-2.5 text-start font-medium">
+                  {t('competitors.columnName')}
+                </th>
+                <th scope="col" className="px-3 py-2.5 text-start font-medium">
+                  {t('competitors.columnType')}
+                </th>
+                <th scope="col" className="hidden px-3 py-2.5 text-start font-medium sm:table-cell">
+                  {t('competitors.columnCity')}
+                </th>
+                <th scope="col" className="px-3 py-2.5 text-start font-medium">
+                  {t('competitors.columnStatus')}
+                </th>
+                <th
+                  scope="col"
+                  className="hidden whitespace-nowrap px-3 py-2.5 text-start font-medium sm:table-cell"
+                >
+                  {t('competitors.columnLastVerified')}
+                </th>
+                <th scope="col" className="hidden px-3 py-2.5 text-end font-medium sm:table-cell">
+                  {t('competitors.columnActions')}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border)]">
+              {rows.map((competitor) => (
+                <tr key={competitor.id} className="hover:bg-[var(--surface-muted)]/70">
+                  <td className="px-3 py-2.5">
+                    <button
+                      type="button"
+                      onClick={() => onOpenCompetitor(competitor.id)}
+                      className="text-start font-semibold text-[var(--foreground)] hover:text-[var(--accent)]"
+                    >
+                      {competitor.displayName}
+                    </button>
+                    {competitor.nameEn && competitor.nameEn !== competitor.displayName && (
+                      <div className="text-[11px] text-[var(--muted-foreground)]">
+                        {competitor.nameEn}
+                      </div>
+                    )}
+                  </td>
+                  <td className="px-3 py-2.5 text-[var(--muted-foreground)]">
+                    {typeLabel(competitor.competitorType)}
+                  </td>
+                  <td className="hidden px-3 py-2.5 text-[var(--muted-foreground)] sm:table-cell">
+                    {competitor.city ?? '—'}
+                  </td>
+                  <td className="px-3 py-2.5">
+                    <StatusText
+                      tone={
+                        competitor.status === 'active'
+                          ? 'success'
+                          : competitor.status === 'watch'
+                            ? 'warning'
+                            : 'neutral'
+                      }
+                    >
+                      {statusLabel(competitor.status)}
+                    </StatusText>
+                  </td>
+                  <td className="hidden whitespace-nowrap px-3 py-2.5 font-mono-tech text-[var(--muted-foreground)] sm:table-cell">
+                    {competitor.lastVerifiedAt
+                      ? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB').format(
+                          competitor.lastVerifiedAt,
+                        )
+                      : t('competitors.neverVerified')}
+                  </td>
+                  <td className="hidden px-3 py-2.5 text-end sm:table-cell">
+                    <div className="flex items-center justify-end gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onOpenCompetitor(competitor.id)}
+                      >
+                        {t('competitors.open')}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setArchiveTarget(competitor)}
+                      >
+                        {t('competitors.archive')}
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+          <div className="flex items-center justify-between border-t border-[var(--border)] px-4 py-2 text-xs text-[var(--muted-foreground)]">
+            <span>
+              {t('competitors.countLabel')}: {formatNumber(rows.length)}
+            </span>
+          </div>
+        </Card>
+      )}
+
+      <CreateCompetitorDialog
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onSubmit={async (input) => {
+          if (!user) return;
+          const id = await createCompetitor(user.uid, input, user.email ?? user.uid);
+          setCreateOpen(false);
+          showToast(t('competitors.createdToast'), 'success');
+          onOpenCompetitor(id);
+        }}
+      />
+
+      <Dialog
+        open={Boolean(archiveTarget)}
+        onClose={() => setArchiveTarget(null)}
+        title={t('competitors.archiveTitle')}
+        subtitle={archiveTarget?.displayName}
+        closeLabel={t('common.close')}
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setArchiveTarget(null)}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              variant="danger"
+              onClick={async () => {
+                if (!user || !archiveTarget) return;
+                await archiveCompetitor(user.uid, archiveTarget.id, user.email ?? user.uid);
+                setArchiveTarget(null);
+                showToast(t('competitors.archivedToast'), 'success');
+                setSearch((value) => `${value}`);
+              }}
+            >
+              {t('competitors.archive')}
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-sm text-[var(--muted-foreground)]">{t('competitors.archiveBody')}</p>
+      </Dialog>
+    </div>
+  );
+}
+
+function CreateCompetitorDialog({
+  open,
+  onClose,
+  onSubmit,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSubmit: (input: {
+    nameAr: string | null;
+    nameEn: string | null;
+    competitorType: CompetitorType;
+    city: string | null;
+    website: string | null;
+    notes: string | null;
+  }) => Promise<void>;
+}) {
+  const { t } = useI18n();
+  const [nameAr, setNameAr] = useState('');
+  const [nameEn, setNameEn] = useState('');
+  const [competitorType, setCompetitorType] = useState<CompetitorType>('agency');
+  const [city, setCity] = useState('');
+  const [website, setWebsite] = useState('');
+  const [notes, setNotes] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={t('competitors.addCompetitor')}
+      closeLabel={t('common.close')}
+      footer={
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            loading={saving}
+            onClick={async () => {
+              setSaving(true);
+              try {
+                await onSubmit({
+                  nameAr: nameAr.trim() || null,
+                  nameEn: nameEn.trim() || null,
+                  competitorType,
+                  city: city.trim() || null,
+                  website: website.trim() || null,
+                  notes: notes.trim() || null,
+                });
+              } finally {
+                setSaving(false);
+              }
+            }}
+          >
+            {t('common.save')}
+          </Button>
+        </div>
+      }
+    >
+      <div className="space-y-3">
+        <FormField label={t('competitors.fieldNameAr')} required>
+          <Input value={nameAr} onChange={(event) => setNameAr(event.target.value)} />
+        </FormField>
+        <FormField label={t('competitors.fieldNameEn')}>
+          <Input dir="ltr" value={nameEn} onChange={(event) => setNameEn(event.target.value)} />
+        </FormField>
+        <FormField label={t('competitors.fieldType')}>
+          <Select
+            value={competitorType}
+            onChange={(event) => setCompetitorType(event.target.value as CompetitorType)}
+          >
+            <option value="agency">{t('competitors.typeAgency')}</option>
+            <option value="saas_local">{t('competitors.typeSaasLocal')}</option>
+            <option value="saas_foreign">{t('competitors.typeSaasForeign')}</option>
+            <option value="freelancer">{t('competitors.typeFreelancer')}</option>
+            <option value="reseller">{t('competitors.typeReseller')}</option>
+            <option value="other">{t('competitors.typeOther')}</option>
+          </Select>
+        </FormField>
+        <FormField label={t('competitors.fieldCity')}>
+          <Input value={city} onChange={(event) => setCity(event.target.value)} />
+        </FormField>
+        <FormField label={t('competitors.fieldWebsite')}>
+          <Input dir="ltr" value={website} onChange={(event) => setWebsite(event.target.value)} />
+        </FormField>
+        <FormField label={t('competitors.fieldNotes')}>
+          <Textarea rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
+        </FormField>
+      </div>
+    </Dialog>
+  );
+}

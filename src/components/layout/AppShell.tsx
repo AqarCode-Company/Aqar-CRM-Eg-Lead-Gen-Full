@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Radar,
   Activity as ActivityIcon,
   BarChart3,
   Building2,
@@ -36,6 +37,7 @@ export type NavRoute =
   | 'activities'
   | 'follow-ups'
   | 'imports'
+  | 'competitors'
   | 'reports'
   | 'settings';
 
@@ -66,6 +68,12 @@ const NAV_GROUPS: Array<{ titleKey: string; items: NavEntry[] }> = [
       { route: 'opportunities', labelKey: 'nav.opportunities', icon: GitBranch },
       { route: 'follow-ups', labelKey: 'nav.followUps', icon: CalendarClock },
       { route: 'activities', labelKey: 'nav.activities', icon: ActivityIcon },
+    ],
+  },
+  {
+    titleKey: 'nav.groupIntelligence',
+    items: [
+      { route: 'competitors', labelKey: 'nav.competitors', icon: Radar },
     ],
   },
   {

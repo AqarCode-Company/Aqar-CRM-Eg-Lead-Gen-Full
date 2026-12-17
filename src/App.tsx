@@ -58,6 +58,16 @@ const QuickAddDialog = lazy(() =>
     default: module.QuickAddDialog,
   })),
 );
+const CompetitorsView = lazy(() =>
+  import('./features/competitors/CompetitorsView').then((module) => ({
+    default: module.CompetitorsView,
+  })),
+);
+const CompetitorDetailView = lazy(() =>
+  import('./features/competitors/CompetitorDetailView').then((module) => ({
+    default: module.CompetitorDetailView,
+  })),
+);
 const ReportsView = lazy(() =>
   import('./features/reports/ReportsView').then((module) => ({
     default: module.ReportsView,
@@ -90,21 +100,34 @@ const ROUTE_PATHS: Record<NavRoute, string> = {
   activities: '/activities',
   'follow-ups': '/follow-ups',
   imports: '/imports',
+  competitors: '/competitors',
   reports: '/reports',
   settings: '/settings',
 };
 
 const PATH_ROUTES = new Map(Object.entries(ROUTE_PATHS).map(([route, path]) => [path, route as NavRoute]));
 
-function readLocation(): { route: NavRoute; companyId: string | null } {
+function readLocation(): {
+  route: NavRoute;
+  companyId: string | null;
+  competitorId: string | null;
+} {
   const parts = window.location.pathname.split('/').filter(Boolean);
   const route = PATH_ROUTES.get(`/${parts[0] ?? ''}`) ?? 'dashboard';
   const companyId = route === 'companies' && parts[1] ? decodeURIComponent(parts[1]) : null;
-  return { route, companyId };
+  const competitorId =
+    route === 'competitors' && parts[1] ? decodeURIComponent(parts[1]) : null;
+  return { route, companyId, competitorId };
 }
 
-function locationPath(route: NavRoute, companyId: string | null): string {
+function locationPath(
+  route: NavRoute,
+  companyId: string | null,
+  competitorId: string | null,
+): string {
   if (route === 'companies' && companyId) return `/companies/${encodeURIComponent(companyId)}`;
+  if (route === 'competitors' && competitorId)
+    return `/competitors/${encodeURIComponent(competitorId)}`;
   return ROUTE_PATHS[route];
 }
 
@@ -121,6 +144,9 @@ function AuthenticatedWorkspace() {
   const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(
     initialLocation?.companyId ?? null,
   );
+  const [selectedCompetitorId, setSelectedCompetitorId] = useState<string | null>(
+    initialLocation?.competitorId ?? null,
+  );
   const [companyFilters, setCompanyFilters] = useState<CompanyFilterParams>({});
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -128,11 +154,15 @@ function AuthenticatedWorkspace() {
   // Keep the address bar in step with the screen, without adding a history entry for a
   // render that did not change the address.
   useEffect(() => {
-    const next = locationPath(route, selectedCompanyId);
+    const next = locationPath(route, selectedCompanyId, selectedCompetitorId);
     if (window.location.pathname !== next) {
-      window.history.pushState({ route, companyId: selectedCompanyId }, '', next);
+      window.history.pushState(
+        { route, companyId: selectedCompanyId, competitorId: selectedCompetitorId },
+        '',
+        next,
+      );
     }
-  }, [route, selectedCompanyId]);
+  }, [route, selectedCompanyId, selectedCompetitorId]);
 
   // The back and forward buttons re-read the address instead of keeping private state.
   useEffect(() => {
@@ -140,6 +170,7 @@ function AuthenticatedWorkspace() {
       const next = readLocation();
       setRoute(next.route);
       setSelectedCompanyId(next.companyId);
+      setSelectedCompetitorId(next.competitorId);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -312,6 +343,23 @@ function AuthenticatedWorkspace() {
           {route === 'imports' && (
             <ImportsView refs={refs} timezone={workspace.timezone} onDataChanged={bumpRefresh} />
           )}
+
+          {route === 'competitors' &&
+            (selectedCompetitorId ? (
+              <CompetitorDetailView
+                competitorId={selectedCompetitorId}
+                onBack={() => setSelectedCompetitorId(null)}
+                refreshTick={refreshTick}
+              />
+            ) : (
+              <CompetitorsView
+                onOpenCompetitor={(id) => {
+                  setSelectedCompetitorId(id);
+                  bumpRefresh();
+                }}
+                refreshTick={refreshTick}
+              />
+            ))}
 
           {route === 'reports' && <ReportsView timezone={workspace.timezone} />}
 

@@ -122,6 +122,10 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
   const currentPage = Math.min(page, totalPages);
   const pagedContacts = contacts;
 
+  useEffect(() => {
+    setPage(1);
+  }, [search, langFilter, whatsappOnly, primaryOnly, sortBy, sortDir, pageSize]);
+
   const handleSort = (field: ContactSortField) => {
     if (sortBy === field) {
       setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
@@ -464,7 +468,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
           <DataPagination
             page={currentPage}
             pageSize={pageSize}
-            totalItems={filteredSorted.length}
+            totalItems={totalContacts}
             onPageChange={setPage}
             onPageSizeChange={setPageSize}
             locale={locale}

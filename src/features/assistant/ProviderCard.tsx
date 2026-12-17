@@ -15,6 +15,7 @@ import {
 import {
   deleteAssistantProvider,
   probeAssistantProvider,
+  retestAssistantProvider,
   refreshAssistantProviderModels,
   saveAssistantProvider,
   setAssistantProviderOptions,
@@ -107,6 +108,11 @@ export function ProviderCard({
                 <p className="text-[11px] text-[var(--muted-foreground)]">
                   {`${t('assistant.selectable')} ${provider.selectable ?? 0} / ${provider.modelsCount}`}
                 </p>
+                <p className={`text-[11px] ${provider.lastTest ? (provider.lastTest.ok ? 'text-[var(--accent)]' : 'text-[var(--error)]') : 'text-[var(--muted-foreground)]'}`}>
+                  {provider.lastTest
+                    ? `${t('assistant.lastTest')} ${provider.lastTest.at.slice(0, 16).replace('T', ' ')} · ${provider.lastTest.ok ? t('assistant.testOk') : `${t('assistant.testFailed')}: ${provider.lastTest.error ?? ''}`}`
+                    : t('assistant.neverTested')}
+                </p>
               </div>
               <div className="flex items-center gap-2">
                 <LabelledCheckbox
@@ -155,6 +161,15 @@ export function ProviderCard({
                 }}
               >
                 {t('assistant.probeModels')}
+              </button>
+              <button
+                type="button"
+                className="text-[11px] text-[var(--accent)] hover:underline"
+                onClick={() => {
+                  void retestAssistantProvider(provider.id).then(onChanged, onChanged);
+                }}
+              >
+                {t('assistant.retest')}
               </button>
             </div>
           </div>

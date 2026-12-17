@@ -78,6 +78,11 @@ interface ProviderRow {
   allow_fallback: boolean;
   enabled: boolean;
   created_at: Date;
+  last_test_at: Date | null;
+  last_test_ok: boolean | null;
+  last_test_error: string | null;
+  last_test_model: string | null;
+  last_test_latency_ms: number | null;
 }
 
 async function loadSettings(workspaceId: string): Promise<SettingsRow | null> {
@@ -91,7 +96,8 @@ async function loadSettings(workspaceId: string): Promise<SettingsRow | null> {
 async function loadProviders(workspaceId: string): Promise<ProviderRow[]> {
   const result = await getDbPool().query<ProviderRow>(
     `select id, kind, label, base_url, key_ciphertext, key_hint, key_saved_at, models,
-            models_fetched_at, allow_fallback, enabled, created_at
+            models_fetched_at, allow_fallback, enabled, created_at,
+            last_test_at, last_test_ok, last_test_error, last_test_model, last_test_latency_ms
        from crm.assistant_providers
       where workspace_id = $1
       order by created_at asc`,
@@ -127,6 +133,15 @@ function publicProvider(row: ProviderRow) {
     allowFallback: row.allow_fallback,
     enabled: row.enabled,
     createdAt: row.created_at.toISOString(),
+    lastTest: row.last_test_at
+      ? {
+          at: row.last_test_at.toISOString(),
+          ok: row.last_test_ok === true,
+          error: row.last_test_error,
+          modelId: row.last_test_model,
+          latencyMs: row.last_test_latency_ms,
+        }
+      : null,
   };
 }
 
@@ -336,6 +351,7 @@ export async function saveAssistantProvider(
     ],
   );
 
+  await recordTest(user.uid, providerId, test);
   const settings = await loadSettings(user.uid);
   if (!settings?.provider_id) {
     await getDbPool().query(
@@ -346,6 +362,40 @@ export async function saveAssistantProvider(
     );
   }
   return { status: 200, body: { ...test, providerId, keyHint: hint, modelsCount: models.length } };
+}
+
+async function recordTest(
+  workspaceId: string,
+  providerId: string,
+  test: { ok: boolean; error: string | null; modelId: string | null; latencyMs: number },
+) {
+  await getDbPool().query(
+    `update crm.assistant_providers
+        set last_test_at = now(), last_test_ok = $3, last_test_error = $4, last_test_model = $5, last_test_latency_ms = $6
+      where id = $1 and workspace_id = $2`,
+    [providerId, workspaceId, test.ok, test.ok ? null : (test.error ?? 'failed').slice(0, 300), test.modelId, test.latencyMs],
+  );
+}
+
+/** Test a saved provider with its stored key and keep the outcome on the card. */
+export async function retestAssistantProvider(
+  user: AuthUser,
+  body: unknown,
+  fetcher: typeof fetch = fetch,
+): Promise<DbApiResult> {
+  const id = str(asRecord(body).id, 120);
+  const row = (await loadProviders(user.uid)).find((entry) => entry.id === id);
+  if (!row) return { status: 404, body: { error: 'No provider with that id.' } };
+  if (!row.key_ciphertext) return { status: 409, body: { error: 'This provider has no key saved.' } };
+  let key: string;
+  try {
+    key = openSecret(row.key_ciphertext);
+  } catch {
+    return { status: 500, body: { error: 'The saved key cannot be read with the current server encryption key. Save it again.' } };
+  }
+  const test = await testProviderConnection(providerConfig(row, key), fetcher);
+  await recordTest(user.uid, id, test);
+  return { status: 200, body: { ok: test.ok, error: test.ok ? null : test.error, modelId: test.modelId, latencyMs: test.latencyMs, at: new Date().toISOString() } };
 }
 
 export async function setProviderOptions(user: AuthUser, body: unknown): Promise<DbApiResult> {
@@ -863,6 +913,63 @@ export async function runAssistantChat(
   };
 }
 
+
+export interface ProposalTarget {
+  mode: 'new' | 'update';
+  entity: 'company' | 'contact' | 'opportunity' | 'email';
+  id: string | null;
+  name: string | null;
+  href: string | null;
+  before: Record<string, string | null>;
+}
+
+const COMPANY_BEFORE: Record<string, string> = { nameAr: 'name_ar', phone: 'phone', website: 'website' };
+
+/**
+ * The record a proposal is about, so the owner can trace it: its name, a link, and for an update
+ * the values it would replace. A create says so. A record that does not exist in this workspace
+ * comes back with no name rather than a guess.
+ */
+export async function describeProposalTarget(
+  workspaceId: string,
+  tool: string,
+  payload: Record<string, unknown>,
+): Promise<ProposalTarget> {
+  const entity: ProposalTarget['entity'] =
+    tool.endsWith('contact') ? 'contact' : tool === 'create_opportunity' ? 'opportunity' : tool === 'draft_email' ? 'email' : 'company';
+  const companyId = typeof payload.companyId === 'string' ? payload.companyId : null;
+  const isUpdate = tool === 'update_company' || tool === 'enrich_company';
+  const result: ProposalTarget = {
+    mode: isUpdate ? 'update' : 'new',
+    entity: isUpdate ? 'company' : entity,
+    id: isUpdate ? companyId : null,
+    name: null,
+    href: null,
+    before: {},
+  };
+  if (!companyId) return result;
+  const row = (
+    await getDbPool().query<Record<string, string | null>>(
+      `select name_ar, name_en, phone, website, email from crm.companies where id = $1 and workspace_id = $2 and is_deleted = false`,
+      [companyId, workspaceId],
+    )
+  ).rows[0];
+  if (!row) return result;
+  result.name = row.name_ar ?? row.name_en ?? null;
+  if (isUpdate) result.href = `/companies/${companyId}`;
+  if (tool === 'update_company') {
+    for (const [field, column] of Object.entries(COMPANY_BEFORE)) {
+      if (field in payload) result.before[field] = row[column] ?? null;
+    }
+  }
+  if (tool === 'enrich_company') {
+    const fields = (payload.fields ?? {}) as Record<string, unknown>;
+    if ('phone' in fields) result.before.phone = row.phone ?? null;
+    if ('email' in fields) result.before.email = row.email ?? null;
+  }
+  return result;
+}
+
 async function storeProposals(
   workspaceId: string,
   conversationId: string,
@@ -895,6 +1002,7 @@ async function storeProposals(
       permission: tool?.permission ?? 'propose',
       payload: validation.value,
       status: 'proposed',
+      target: await describeProposalTarget(workspaceId, name, validation.value),
     });
   }
   return stored;
@@ -914,10 +1022,14 @@ export async function listProposals(user: AuthUser, body: unknown): Promise<DbAp
       order by created_at desc limit 100`,
     [user.uid, status],
   );
+  const targets = await Promise.all(
+    result.rows.map((row) => describeProposalTarget(user.uid, row.tool, (row.payload ?? {}) as Record<string, unknown>)),
+  );
   return {
     status: 200,
     body: {
-      proposals: result.rows.map((row) => ({
+      proposals: result.rows.map((row, index) => ({
+        target: targets[index],
         id: row.id,
         conversationId: row.conversation_id,
         messageId: row.message_id,
@@ -1153,5 +1265,6 @@ export async function enrichCompanyFromWebsite(
      values ($1, $2, null, 'enrichment', 'enrich_company', $3, $4::jsonb, 'proposed')`,
     [id, user.uid, validation.summary, JSON.stringify(validation.value)],
   );
-  return { status: 200, body: { proposal: { id, summary: validation.summary, payload: validation.value }, pages: result.pages } };
+  const target = await describeProposalTarget(user.uid, 'enrich_company', validation.value);
+  return { status: 200, body: { proposal: { id, summary: validation.summary, payload: validation.value, target }, pages: result.pages } };
 }

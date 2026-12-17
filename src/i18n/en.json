@@ -849,8 +849,8 @@
     "providerKey": "Key",
     "providerTest": "Test connection",
     "providerSave": "Test and save",
-    "testOk": "Connection works:",
-    "testFailed": "Connection failed:",
+    "testOk": "worked",
+    "testFailed": "failed",
     "priceUnknown": "price not published",
     "answeredBy": "Last reply from:",
     "fellBack": "Fell back to:",
@@ -916,6 +916,15 @@
     "jobLabel": "Job",
     "jobNone": "General",
     "skillsUsed": "Skills used",
-    "verifiedAt": "verified"
+    "verifiedAt": "verified",
+    "lastTest": "Last tested",
+    "neverTested": "Not tested yet",
+    "retest": "Test now",
+    "target": "Record",
+    "targetNew": "New record",
+    "targetBefore": "Before",
+    "targetAfter": "After",
+    "details": "Details",
+    "enrichWarn": "Read from the company site. Verify it is this property's own contact or account, not a parent brand's, before approving."
   }
 }

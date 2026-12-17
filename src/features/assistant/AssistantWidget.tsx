@@ -74,6 +74,8 @@ export function AssistantWidget() {
   const [selection, setSelection] = useState('');
   const [answeredBy, setAnsweredBy] = useState<string | null>(null);
   const [job, setJob] = useState('');
+  // null = automatic: details are open on an empty chat and fold away once a conversation starts.
+  const [detailsOpen, setDetailsOpen] = useState<boolean | null>(null);
   const [skillsUsed, setSkillsUsed] = useState<string[]>([]);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState('');
@@ -289,6 +291,19 @@ export function AssistantWidget() {
             </optgroup>
           ))}
         </Select>
+        {answeredBy && answeredBy.startsWith(t('assistant.fellBack')) && (
+          <p className="mt-1 text-[11px] text-[var(--warning)]">{`${t('assistant.answeredBy')} ${answeredBy}`}</p>
+        )}
+        <button
+          type="button"
+          className="mt-1 text-[11px] text-[var(--accent)] hover:underline"
+          aria-expanded={detailsOpen ?? turns.length === 0}
+          onClick={() => setDetailsOpen(!(detailsOpen ?? turns.length === 0))}
+        >
+          {t('assistant.details')}
+        </button>
+        {(detailsOpen ?? turns.length === 0) && (
+          <div>
         {catalogue && (
           <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">
             {`${t('assistant.catalogueLine')} ${catalogue.counts.total} · ${catalogue.counts.free} ${t('assistant.free')} · ${catalogue.counts.paid} ${t('assistant.paid')}`}
@@ -309,6 +324,8 @@ export function AssistantWidget() {
             {`${t('assistant.answeredBy')} ${answeredBy}`}
             {skillsUsed.length > 0 ? ` · ${t('assistant.skillsUsed')}: ${skillsUsed.join('، ')}` : ''}
           </p>
+        )}
+          </div>
         )}
       </div>
 
@@ -339,6 +356,39 @@ export function AssistantWidget() {
                   >
                     <p className="text-[11px] font-semibold">{t('assistant.proposal')}</p>
                     <p className="mt-1 text-xs">{proposal.summary}</p>
+                    {proposal.target && (
+                      <div className="mt-1 text-[11px] text-[var(--muted-foreground)]">
+                        {proposal.target.mode === 'new' ? (
+                          <p>{`${t('assistant.target')}: ${t('assistant.targetNew')}`}</p>
+                        ) : (
+                          <p>
+                            {`${t('assistant.target')}: `}
+                            {proposal.target.href ? (
+                              <a className="text-[var(--accent)] underline" href={proposal.target.href}>
+                                {proposal.target.name ?? proposal.target.id}
+                              </a>
+                            ) : (
+                              (proposal.target.name ?? proposal.target.id)
+                            )}
+                          </p>
+                        )}
+                        {Object.entries(
+                          ((proposal.payload.fields as Record<string, { value: string; sourceUrl: string }> | undefined) ??
+                            Object.fromEntries(
+                              Object.entries(proposal.payload)
+                                .filter(([key]) => key in (proposal.target?.before ?? {}))
+                                .map(([key, value]) => [key, { value: String(value), sourceUrl: '' }]),
+                            )),
+                        ).map(([field, entry]) => (
+                          <p key={field} dir="ltr" className="text-start">
+                            {`${field}: ${proposal.target?.before[field] ?? '—'} → ${entry.value}${entry.sourceUrl ? ` (${entry.sourceUrl})` : ''}`}
+                          </p>
+                        ))}
+                        {proposal.tool === 'enrich_company' && (
+                          <p className="text-[var(--warning)]">{t('assistant.enrichWarn')}</p>
+                        )}
+                      </div>
+                    )}
                     {proposal.error && (
                       <p className="mt-1 text-[11px] text-[var(--error)]">{proposal.error}</p>
                     )}

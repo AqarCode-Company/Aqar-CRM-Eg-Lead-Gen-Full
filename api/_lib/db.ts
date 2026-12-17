@@ -27,6 +27,7 @@ import {
   mintApiToken,
   enrichCompanyFromWebsite,
   probeAssistantProvider,
+  retestAssistantProvider,
   proposeViaToken,
   refreshProviderModels,
   revokeApiToken,
@@ -1849,6 +1850,8 @@ export async function handleDbAction(
         return await deleteAssistantProvider(auth, payload);
       case 'assistant-provider-models':
         return await refreshProviderModels(auth, payload);
+      case 'assistant-provider-retest':
+        return await retestAssistantProvider(auth, payload);
       case 'assistant-provider-probe':
         return await probeAssistantProvider(auth, payload);
       case 'assistant-settings-update':

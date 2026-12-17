@@ -48,6 +48,7 @@ export interface AssistantProviderSummary {
   allowFallback: boolean;
   enabled: boolean;
   createdAt: string;
+  lastTest?: { at: string; ok: boolean; error: string | null; modelId: string | null; latencyMs: number | null } | null;
 }
 
 export interface AssistantCatalogue {
@@ -96,6 +97,14 @@ export interface AssistantProposal {
   conversationId?: string | null;
   createdAt?: string;
   error?: string;
+  target?: {
+    mode: 'new' | 'update';
+    entity: 'company' | 'contact' | 'opportunity' | 'email';
+    id: string | null;
+    name: string | null;
+    href: string | null;
+    before: Record<string, string | null>;
+  };
 }
 
 export interface ChatReply {
@@ -408,4 +417,8 @@ export function stepSkillEval(input: {
 
 export function fetchSkillEvalHistory(skillId: string): Promise<{ runs: EvalRun[] }> {
   return callApi('assistant-eval-history', { skillId });
+}
+
+export function retestAssistantProvider(id: string): Promise<{ ok: boolean; error: string | null; modelId: string | null; latencyMs: number; at: string }> {
+  return callApi('assistant-provider-retest', { id });
 }

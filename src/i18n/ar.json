@@ -849,8 +849,8 @@
     "providerKey": "المفتاح",
     "providerTest": "اختبار الاتصال",
     "providerSave": "اختبار وحفظ",
-    "testOk": "الاتصال ناجح:",
-    "testFailed": "فشل الاتصال:",
+    "testOk": "نجح",
+    "testFailed": "فشل",
     "priceUnknown": "سعره غير معلن",
     "answeredBy": "آخر رد من:",
     "fellBack": "تم التحويل إلى:",
@@ -916,6 +916,15 @@
     "jobLabel": "المهمة",
     "jobNone": "عام",
     "skillsUsed": "مهارات استُخدمت",
-    "verifiedAt": "تم التحقق"
+    "verifiedAt": "تم التحقق",
+    "lastTest": "آخر اختبار",
+    "neverTested": "لم يُختبر بعد",
+    "retest": "اختبر الآن",
+    "target": "السجل",
+    "targetNew": "سجل جديد",
+    "targetBefore": "قبل",
+    "targetAfter": "بعد",
+    "details": "تفاصيل",
+    "enrichWarn": "قُرئت من موقع الشركة. تأكد أنها بيانات هذه المنشأة نفسها وليست لعلامة أو سلسلة أم قبل أن تعتمد."
   }
 }

@@ -101,7 +101,7 @@ export function ActivitiesView({
 
   const [requestGuard] = useState(createRequestSequenceGuard);
 
-  const load = async () => {
+  const load = async (signal?: AbortSignal) => {
     if (!user) {
       setLoading(false);
       return;
@@ -110,7 +110,7 @@ export function ActivitiesView({
     setLoading(true);
     setError(null);
     try {
-      const items = await listActivities(user.uid, 500);
+      const items = await listActivities(user.uid, 500, signal);
       if (!requestGuard.isCurrent(requestId)) return;
       setActivities(items);
     } catch (err) {
@@ -121,8 +121,12 @@ export function ActivitiesView({
   };
 
   useEffect(() => {
-    void load();
-    return () => requestGuard.invalidate();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => {
+      controller.abort();
+      requestGuard.invalidate();
+    };
   }, [user?.uid, refreshTick]);
 
   const followUpsByBucket = useMemo(() => {

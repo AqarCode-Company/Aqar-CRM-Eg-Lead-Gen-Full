@@ -1,7 +1,7 @@
 {
   "schema": "aqarcode.website-kit",
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-17T15:55:24.020Z",
+  "generated_at": "2026-12-17T19:32:40.174Z",
   "kit": {
     "name": "website-delivery-kit",
     "source_of_truth": [
@@ -42,8 +42,8 @@
   },
   "counts": {
     "tiers": 4,
-    "addons": 12,
-    "addon_levels": 3,
+    "addons": 13,
+    "addon_levels": 6,
     "stacks": 3,
     "disciplines": 5,
     "gates": 1,
@@ -188,7 +188,8 @@
         "addon:extra-page",
         "addon:maintenance",
         "addon:hosting-domain",
-        "addon:seo-monthly"
+        "addon:seo-monthly",
+        "addon:social-monthly"
       ],
       "market_band": {
         "low": 6900,
@@ -276,7 +277,8 @@
         "addon:maintenance",
         "addon:hosting-domain",
         "addon:integrations",
-        "addon:seo-monthly"
+        "addon:seo-monthly",
+        "addon:social-monthly"
       ],
       "market_band": {
         "low": 18000,
@@ -363,7 +365,8 @@
         "addon:hosting-domain",
         "addon:integrations",
         "addon:extra-page",
-        "addon:seo-monthly"
+        "addon:seo-monthly",
+        "addon:social-monthly"
       ],
       "market_band": {
         "low": 35000,
@@ -424,6 +427,8 @@
       ],
       "market_note_ar": "السوق المصري مش بيسعّر حركة الموقع كبند منفصل، فالسعر هنا مشتق من أسعار مجاورة منشورة: موشن جرافيك ٣٠ ثانية برسومات مخصصة بيبدأ من ٣٥٠٠ جنيه، وقالب جاهز ١٥٠٠–٣٠٠٠، والفرق بين «قالب» و«مخصص» في السوق هو اللي بيفسّر الفرق. الحركة على الموقع شغل أقل من فيديو ٣٠ ثانية بس بتتعمل مرة واحدة على مكوّنات الموقع.",
       "limits_ar": [],
+      "delivery_ar": null,
+      "ads_budget_note_ar": null,
       "source_urls": [
         "https://blast-media.net/ar/blog/motion-graphics-prices-egypt/",
         "https://www.dgs-eg.com/ar/pricing/"
@@ -456,6 +461,8 @@
       ],
       "market_note_ar": "لوجو لوحده في السوق: ٢٠٠–٥٠٠ جنيه للتركيب السريع، ١٥٠٠–٣٥٠٠ عند مصمم مستقل محترف، ومن ١١٠٠٠ عند وكالة، ووكالات بتنشر ٢٤٠٠٠ للوجو لوحده. الهوية الكاملة من ٦٠٠٠٠، ونظام العلامة من ١٢٠٠٠٠. الـ١٥٠٠٠ دي بتقع في النص: شغل وكالة بملفات كاملة، من غير دليل هوية مطبوع ولا تطبيقات مطبوعة.",
       "limits_ar": [],
+      "delivery_ar": null,
+      "ads_budget_note_ar": null,
       "source_urls": [
         "https://nazemly.com/article/logo-design-price-egypt",
         "https://hbs-group.xyz/ar/blog/logo-and-brand-identity-design-cost-in-egypt-2026"
@@ -488,6 +495,8 @@
       ],
       "market_note_ar": "السوق بيسعّر بالكلمة: مبتدئ ٠.١٥–٠.٣٠ جنيه، متوسط ٠.٣٥–٠.٧٠، خبير ٠.٧٥–١.٦٠، ومتخصص (طبي أو قانوني) حتى ٣.٥٠. صفحة الموقع بتبقى حوالي ٦٠٠–٩٠٠ كلمة، فالـ٤٠٠–٨٠٠ للصفحة بتقع في شريحة المتوسط مع هيكلة سيو. ولو العميل طالب محتوى متخصص، السعر بيطلع لضعفه.",
       "limits_ar": [],
+      "delivery_ar": null,
+      "ads_budget_note_ar": null,
       "source_urls": [
         "https://wuzzufny.com/ar/blog/content-writer-project-costs-egypt-2026-ar",
         "https://sahlawy.com/listing/%d9%83%d8%aa%d8%a7%d8%a8%d8%a9-%d9%85%d9%82%d8%a7%d9%84%d8%a7%d8%aa-%d9%88%d9%85%d8%ad%d8%aa%d9%88%d9%89-%d9%85%d9%88%d9%82%d8%b9/",
@@ -519,6 +528,8 @@
       ],
       "market_note_ar": "فيڤوريت بتنشر سعر الصفحة الزيادة صريح: ٩٠٠ جنيه. التير الأول بياخد ١٢٠٠، والتير التاني ١٥٠٠، والتالت ١٨٠٠ لأن الصفحة في التير التالت بتيجي بمحتوى وبيانات أكتر. الرقم بيتحرك مع تعقيد الصفحة مش مع عددها.",
       "limits_ar": [],
+      "delivery_ar": null,
+      "ads_budget_note_ar": null,
       "source_urls": [
         "https://faevorite.com/ar/company-websites/"
       ],
@@ -558,6 +569,8 @@
         "llms.txt مقترح مفتوح ومش معيار معتمد من حد، وبيتقال للعميل كده في العرض.",
         "مفيش GEO على موقع مش منشور: لازم الموقع يكون شغال وله صفحات حقيقية الأول."
       ],
+      "delivery_ar": null,
+      "ads_budget_note_ar": null,
       "source_urls": [
         "https://developers.google.com/search/docs/appearance/ai-features",
         "https://platform.openai.com/docs/bots",
@@ -592,6 +605,8 @@
       ],
       "market_note_ar": "التكلفة الفعلية في السوق المصري: استضافة مشتركة ١٢٥٠ جنيه أول سنة (بتتجدد ٢٥٠٠) عند EgyHosting، ودومين .com ١٠٩٦ جنيه أول سنة و٩٩٧ جنيه تجديد عند منصورة هوست. يعني التكلفة الخام حوالي ٢٢٥٠–٣٥٠٠ جنيه. الـ٣٩٠٠ دي التكلفة + إدارة ومتابعة تجديد، مش هامش على الاستضافة نفسها.",
       "limits_ar": [],
+      "delivery_ar": null,
+      "ads_budget_note_ar": null,
       "source_urls": [
         "https://egyhosting.com/store/hosting-plans",
         "https://mansourahost.com/domains"
@@ -623,6 +638,8 @@
       ],
       "market_note_ar": "السوق مبيبيعش الربط كبند غالبًا، بيحطه في «العوامل اللي بترفع السعر»: DGS بتقول صريح إن الربط مع CRM أو ERP بينقل المشروع لباقة أعلى، والفرق بين الباقات هناك ٣٢٠٠٠ لـ٧٥٠٠٠ جنيه. ربط نظام CRM كامل بيبدأ من ٣٥٠٠٠. عشان كده ٣٠٠٠–٨٠٠٠ للربط الواحد رقم محافظ جدًا مقابل ما السوق بيطلبه.",
       "limits_ar": [],
+      "delivery_ar": null,
+      "ads_budget_note_ar": null,
       "source_urls": [
         "https://www.dgs-eg.com/ar/pricing/",
         "https://origin.paymob.com/ar/pricing"
@@ -655,6 +672,8 @@
       ],
       "market_note_ar": "السوق: صيانة من ٤٩٠ جنيه شهريًا (فيڤوريت)، وباقات استضافة ودعم سنوية من ٥٠٠٠ جنيه (aizenia) ومن ٦٠٠٠ جنيه (برايت ويب باث). يعني الشهري بيتحرك بين ٤٩٠ و١٠٠٠ تقريبًا، والـ٧٥٠ دي في النص مقابل شغل مكتوب مش «بنرد عليك لو حصل حاجة».",
       "limits_ar": [],
+      "delivery_ar": null,
+      "ads_budget_note_ar": null,
       "source_urls": [
         "https://faevorite.com/ar/company-websites/",
         "https://aizenia.com/blog/website-maintenance/",
@@ -688,6 +707,8 @@
       ],
       "market_note_ar": "السوق بيحسبها كفرق بين باقة وباقة: بداية ويب ١٢٩٩٩ لخمس صفحات، و١٧٩٩٩ للنسخة بلغتين مع لوحة تحكم — يعني +٥٠٠٠ على نفس النطاق. وفيڤوريت بتفرّق بين «شركة لحد ١٢ صفحة» بـ٩٩٠٠ و«فروع أو لغتين لحد ٢٠ صفحة» بـ١٤٩٠٠. الـ٥٠٠٠ دي هي الرقم اللي السوق بياخده فعلًا.",
       "limits_ar": [],
+      "delivery_ar": null,
+      "ads_budget_note_ar": null,
       "source_urls": [
         "https://bidayaweb.com/pricing.html?p=L",
         "https://faevorite.com/ar/company-websites/"
@@ -720,6 +741,8 @@
       ],
       "market_note_ar": "السوق: باقات تبدأ من ٤٠٠٠ جنيه لـ٣٠ صورة، و١٠٠ صورة توصل ١٠٠٠٠ (إنجاز ميديا). وفي نطاق واسع من ٥٠ جنيه للصورة لحد ٥٠٠٠٠ للجلسة حسب التجهيز. الـ٤٠٠٠ دي أرضية واقعية لجلسة منتجات بسيطة في استوديو.",
       "limits_ar": [],
+      "delivery_ar": null,
+      "ads_budget_note_ar": null,
       "source_urls": [
         "https://engazmedia.com/%d8%a3%d8%b3%d8%b9%d8%a7%d8%b1-%d8%ac%d9%84%d8%b3%d8%a9-%d8%aa%d8%b5%d9%88%d9%8a%d8%b1-%d9%85%d9%86%d8%aa%d8%ac%d8%a7%d8%aa-%d8%a5%d8%ad%d8%aa%d8%b1%d8%a7%d9%81%d9%8a%d8%a9/",
         "https://blast-media.net/ar/blog/product-photography-prices-egypt/"
@@ -760,6 +783,8 @@
         "لو العميل غيّر التصميم أو الروابط أو المحتوى بنفسه من غير ما يقول، مفيش ضمان على أرقام الشهر ده.",
         "الأرقام اللي في التقرير من أدوات جوجل مش من عندنا، وبتتأثر بتحديثات جوجل اللي مش في إيد حد."
       ],
+      "delivery_ar": null,
+      "ads_budget_note_ar": null,
       "source_urls": [
         "https://faevorite.com/ar/blog/seo-retainer-prices-eg/",
         "https://www.dgs-eg.com/ar/pricing/",
@@ -776,6 +801,10 @@
           "name_ar": "متابعة",
           "price": 2900,
           "hours_per_month": 6,
+          "platforms_ar": null,
+          "posts_per_month": null,
+          "reels_per_month": null,
+          "delivery_ar": null,
           "best_for_ar": "موقع صغير اتبني صح ومحتاج حد يبص عليه كل شهر ويصلّح، مش محتاج محتوى جديد.",
           "includes_ar": [
             "تدقيق تقني شهري وإصلاح اللي بيوقف الفهرسة",
@@ -792,6 +821,10 @@
           "name_ar": "نمو",
           "price": 5900,
           "hours_per_month": 14,
+          "platforms_ar": null,
+          "posts_per_month": null,
+          "reels_per_month": null,
+          "delivery_ar": null,
           "best_for_ar": "شركة عايزة تظهر على كلمات خدمة محددة، وعندها استعداد تنشر محتوى (إحنا بنكتب البريف، والعميل بيوافق أو إحنا بنكتب).",
           "includes_ar": [
             "كل اللي في «متابعة»",
@@ -810,6 +843,10 @@
           "name_ar": "توسّع",
           "price": 9900,
           "hours_per_month": 24,
+          "platforms_ar": null,
+          "posts_per_month": null,
+          "reels_per_month": null,
+          "delivery_ar": null,
           "best_for_ar": "شركة بتنافس على كلمات غالية، أو متجر، أو أكتر من فرع/لغة.",
           "includes_ar": [
             "كل اللي في «نمو»",
@@ -893,12 +930,138 @@
       ],
       "market_note_ar": "السيو الشهري في السوق من ٩٠٠٠ لـ٤٠٠٠٠ جنيه شهريًا حسب حجم الموقع (DGS)، ومن ١٤٠٠٠ عند KEMET 4U، والتحليل بيقول السوق من ٩٠٠٠ لـ٦٠٠٠٠ بحد أدنى ٣ شهور. اللي بنبيعه هنا مختلف: شغل تقني مرة واحدة عند البناء مش إدارة شهرية، وعشان كده سعره جزء صغير من الباقة الشهرية.",
       "limits_ar": [],
+      "delivery_ar": null,
+      "ads_budget_note_ar": null,
       "source_urls": [
         "https://www.dgs-eg.com/ar/pricing/",
         "https://faevorite.com/ar/blog/seo-retainer-prices-eg/",
         "https://www.kemet4u.com/ar/services/search-engine-optimization-seo"
       ],
       "path": "website-delivery-kit/addons/seo-onpage/addon.json"
+    },
+    {
+      "id": "addon:social-monthly",
+      "slug": "social-monthly",
+      "name": "Monthly social media management",
+      "name_ar": "إدارة سوشيال ميديا شهرية",
+      "unit": "per_month",
+      "price_low": 8000,
+      "price_default": 15000,
+      "price_high": 25000,
+      "currency": "EGP",
+      "evidence": "documented",
+      "applies_to_tier_ids": [
+        "tier:t1-start",
+        "tier:t2-dashboard",
+        "tier:t3-store"
+      ],
+      "trigger_ar": "لما يكون عندك صفحة وعايز حد يديرها كل شهر: محتوى وتصميم ونشر ورد على الناس وتقرير. مش لازم يكون موقعك عندنا — الخدمة بتتباع لوحدها كمان.",
+      "scope_ar": [
+        "٣ مستويات: أساسي ٨٠٠٠ · نمو ١٥٠٠٠ · كامل ٢٥٠٠٠ جنيه شهريًا، بحد أدنى ٣ شهور",
+        "ميزانية الإعلانات مش داخلة في السعر في التلات مستويات. بتدفعها للفيسبوك أو إنستجرام من حسابك، وإحنا بندير الحملة بس",
+        "التصميم والنشر والرد والتقرير شغلنا. التصوير جلسة واحدة في «نمو» وجلستين في «كامل»، ولو محتاج أكتر بيتحسب جلسة إضافية",
+        "المونتاج: الريلز اللي بنعملها إحنا، ولو المستوى بيطلب أكتر من قدرة الفريق بيتعمل بمونتير متعاقد عليه وبيتكتب في التقرير",
+        "الأكاونت والحسابات باسمك: بيدج فيسبوك، إنستجرام، بزنس مانجر. إحنا بنشتغل من غير ما نبقى مالكين أي حساب",
+        "تقرير شهري: اللي اتنشر، اللي اشتغل، اللي الناس ردت عليه، والأرقام من إنستجرام وفيسبوك نفسهم"
+      ],
+      "market_note_ar": "السوق المصري في ديسمبر ٢٠٢٦: أرخص باقة معلنة ٣٠٠٠ جنيه شهريًا، وأغلى ريتينر علامات ١٠٠٠٠٠ جنيه شهريًا، والمدى اللي شركة أو فندق بيدفعه فعلًا من ٨٠٠٠ لـ ٢٥٠٠٠. ماركتر مارت: ٣٠٠٠ / ٨٠٠٠ / ١٢٠٠٠ (شاملة الضريبة، وميزانية الإعلانات برّه السعر). إيست بايونير: من ٨٠٠٠ لـ ٢٥٠٠٠ في ٦ باقات، وأقل باقة فيها ١٦ بوست و٤ ريلز وجلسة تصوير وحملة واحدة. نكست ويف: ١٢٠٠٠ / ٢٥٠٠٠ / ٤٥٠٠٠. بوكسليس: ٣٥٠٠٠ / ٥٥٠٠٠ / ١٠٠٠٠٠. المستوى الأساسي عندنا ٨٠٠٠ على أقل باقة معلنة عند إيست بايونير بالظبط، والأعلى ٢٥٠٠٠ على وسط نكست ويف، فمفيش رقم منهم مخترع. وكل السوق بيسعّر ميزانية الإعلانات برة السعر، وده اللي عملناه.",
+      "limits_ar": [
+        "مفيش وعد بعدد متابعين ولا بعدد مبيعات. اللي بنضمنه عدد المنشورات والرد والتقرير، مش نتيجة السوق.",
+        "مفيش ميزانية إعلانات جوه السعر، ومفيش شراء متابعين ولا تفاعل — دي مخالفة لشروط فيسبوك وإنستجرام وممكن تقفل الصفحة.",
+        "الرد على الرسائل في ساعات العمل (١٠ص–٧م، السبت للخميس). خارجه بيتجمّع ويترد عليه أول اليوم اللي بعده.",
+        "الشغل بيقف لو مفيش وصول لصفحة فيسبوك أو حساب إنستجرام في ٧ أيام، والعدّاد بيقف معاه.",
+        "المواد اللي العميل بيبعتها (صور، أسعار، عروض) لازم تيجي قبل أول ٥ أيام من الشهر، وإلا الشهر بيتأجل.",
+        "لو العميل غيّر الهوية أو الأسعار في نص الشهر، المحتوى اللي اتصمم بيتعاد تصميمه على حسابه."
+      ],
+      "delivery_ar": "اللي بنعمله إحنا: التصميم (فريقنا)، كتابة الكابشن، النشر، الرد على الرسائل والتعليقات، إدارة الحملة، التقرير الشهري. اللي بنجيبه من برّه: التصوير (فوتوغرافر متعاقد، جلسة أو جلستين حسب المستوى)، ومونتاج الريلز الزيادة على قدرة الفريق. الاتنين بيتكتبوا في التقرير بالاسم والتكلفة، ومش بيتحسبوا على العميل من غير موافقة مكتوبة.",
+      "ads_budget_note_ar": "ميزانية الإعلانات مش داخلة في السعر. بتتدفع لفيسبوك أو إنستجرام من حسابك مباشرة، وإحنا بندير الحملة جوه الميزانية اللي تحددها من غير أي نسبة عليها.",
+      "source_urls": [
+        "https://marketermartllc.com/pricing/social-media/",
+        "https://eastpioneers.com/blog/social-media-management-prices-egypt-2026",
+        "https://nextwave360.net/ar/packages.html",
+        "https://boxless-eg.com/pages/social-media-packages"
+      ],
+      "path": "website-delivery-kit/addons/social-monthly/addon.json",
+      "minimum_term_months": 3,
+      "levels": [
+        {
+          "id": "addon:social-monthly/level:basic",
+          "key": "basic",
+          "name_ar": "أساسي",
+          "price": 8000,
+          "hours_per_month": null,
+          "platforms_ar": "منصة واحدة: فيسبوك أو إنستجرام",
+          "posts_per_month": 12,
+          "reels_per_month": 2,
+          "delivery_ar": "التصميم والكابشن والنشر والرد من فريقنا. الريلز (٢) مونتاجنا. مفيش تصوير في المستوى ده: لو محتاج صور جديدة، جلسة تصوير بـ٢٥٠٠ جنيه تُضاف.",
+          "best_for_ar": "فندق أو مكتب صغير عنده صفحة وبينشر متقطع، وعايز نشاط منتظم ورد على الناس.",
+          "includes_ar": [
+            "١٢ بوست شهريًا (تصميم + كابشن) على منصة واحدة",
+            "٢ ريل شهريًا، مونتاج من عندنا",
+            "نشر ومتابعة التعليقات والرسائل، رد في ساعات العمل",
+            "تقرير شهري بأرقام إنستجرام أو فيسبوك نفسهم",
+            "ميزانية الإعلانات منفصلة — مفيش حملة في المستوى ده"
+          ],
+          "month_one_ar": "خط أساس للصفحة + تقويم شهر + أول ٤ بوستات وأول ريل.",
+          "month_six_ar": "٧٢ بوست و١٢ ريل، وتقرير بيقارن الشهر الأول بالشهر السادس، وقرار إن كان محتاج مستوى أعلى."
+        },
+        {
+          "id": "addon:social-monthly/level:grow",
+          "key": "grow",
+          "name_ar": "نمو",
+          "price": 15000,
+          "hours_per_month": null,
+          "platforms_ar": "منصتين: فيسبوك وإنستجرام",
+          "posts_per_month": 16,
+          "reels_per_month": 4,
+          "delivery_ar": "كل شغل التصميم والكابشن والنشر والرد من فريقنا، والمونتاج لـ٤ ريلز. التصوير جلسة واحدة بفوتوغرافر متعاقد. إدارة الحملة مننا والميزانية من حساب العميل.",
+          "best_for_ar": "شركة عندها عروض متغيرة وصفحتين محتاجين إيقاع ثابت وحملة كل شهر.",
+          "includes_ar": [
+            "١٦ بوست شهريًا (تصميم + كابشن) على منصتين",
+            "٤ ريل شهريًا",
+            "جلسة تصوير واحدة في الشهر",
+            "حملة ممولة واحدة بإدارة مننا (الميزانية من حساب العميل)",
+            "رد على الرسائل والتعليقات في ساعات العمل",
+            "تقرير شهري بأرقام المنصتين"
+          ],
+          "month_one_ar": "خط أساس + تقويم + أول ٨ بوستات + أول ريل + جلسة التصوير الأولى + إعداد الحملة.",
+          "month_six_ar": "٩٦ بوست و٢٤ ريل و٦ حملات و٦ تقارير، ومقارنة الشهر الأول بالسادس في الوصول والرسايل."
+        },
+        {
+          "id": "addon:social-monthly/level:full",
+          "key": "full",
+          "name_ar": "كامل",
+          "price": 25000,
+          "hours_per_month": null,
+          "platforms_ar": "ثلاث منصات: فيسبوك وإنستجرام وتيك توك",
+          "posts_per_month": 24,
+          "reels_per_month": 8,
+          "delivery_ar": "فريقنا بيعمل التصميم والكابشن والنشر والرد وإدارة الحملتين. جلستين تصوير بفوتوغرافر متعاقد. مونتاج الـ٨ ريلز مننا، وأي زيادة بيتعمل بمونتير متعاقد وبتتكتب في التقرير.",
+          "best_for_ar": "علامة بتشتغل على أكتر من منصة، أو فندق عنده موسم وبيحتاج محتوى كتير وحملات متتابعة.",
+          "includes_ar": [
+            "٢٤ بوست شهريًا على ٣ منصات",
+            "٨ ريل شهريًا",
+            "جلستين تصوير في الشهر",
+            "حملتين ممولتين بإدارة مننا (الميزانية من حساب العميل)",
+            "إدارة كاملة للرسائل والتعليقات + سكريبت رد محدّث شهريًا",
+            "تقرير شهري بأرقام التلات منصات"
+          ],
+          "month_one_ar": "خط أساس + استراتيجية التلات منصات + تقويم + أول ١٢ بوست + جلستي التصوير + إعداد الحملتين.",
+          "month_six_ar": "١٤٤ بوست و٤٨ ريل و١٢ حملة، وتقرير بيقارن الست شهور، ومراجعة تسعير لأن حجم الشغل بيتغيّر."
+        }
+      ],
+      "standalone": null,
+      "report_contents_ar": [],
+      "cancellation_ar": [
+        "حد أدنى ٣ شهور مدفوعة — نفس اللي في عقد السوشيال وفي السوق",
+        "بعد الـ٣ شهور: إشعار ٣٠ يوم، والشهر المدفوع بيتكمّل",
+        "الشهر اللي بدأ مش بيرجع فلوسه، ومفيش غرامة إنهاء",
+        "عند الإنهاء: تسليم كل المواد والحسابات، وإزالة صلاحياتنا من البزنس مانجر",
+        "مفيش تجميد لشهر في النص ومفيش ترحيل منشورات لشهر تاني"
+      ],
+      "access_required_ar": [],
+      "policies_ar": [],
+      "overage_egp_per_hour": null
     }
   ],
   "stacks": [
@@ -3198,7 +3361,8 @@
           "addon:multilang",
           "addon:photography",
           "addon:seo-monthly",
-          "addon:seo-onpage"
+          "addon:seo-onpage",
+          "addon:social-monthly"
         ]
       },
       {
@@ -3337,12 +3501,16 @@
         "addon:multilang",
         "addon:photography",
         "addon:seo-monthly",
-        "addon:seo-onpage"
+        "addon:seo-onpage",
+        "addon:social-monthly"
       ],
       "retainer_level_ids": [
         "addon:seo-monthly/level:watch",
         "addon:seo-monthly/level:grow",
-        "addon:seo-monthly/level:scale"
+        "addon:seo-monthly/level:scale",
+        "addon:social-monthly/level:basic",
+        "addon:social-monthly/level:grow",
+        "addon:social-monthly/level:full"
       ]
     },
     "tax": {
@@ -3683,5 +3851,5 @@
       "audience": "client"
     }
   ],
-  "checksum": "b7b4e48829cb12b7"
+  "checksum": "c8ac5ce07bf5ce51"
 }

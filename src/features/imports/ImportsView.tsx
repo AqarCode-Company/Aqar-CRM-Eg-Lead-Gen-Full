@@ -159,7 +159,9 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
     if (!sheetUrl.trim()) return;
     setBusy(true);
     try {
-      const data = await fetchPublicGoogleSheet(sheetUrl.trim());
+      const idToken = await user?.getIdToken();
+      if (!idToken) throw new Error(t('common.error'));
+      const data = await fetchPublicGoogleSheet(sheetUrl.trim(), idToken);
       setParsed(data);
       setMapping(suggestColumnMapping(data.headers));
       setStep(2);

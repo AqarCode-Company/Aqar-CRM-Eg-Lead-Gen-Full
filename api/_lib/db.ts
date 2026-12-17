@@ -637,7 +637,7 @@ const CONTACT_SORT_COLUMNS: Record<string, string> = {
 function contactSearchExpression(): string {
   const source = 'أإآٱىة٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹';
   const target = 'اااايه01234567890123456789';
-  const marks = '[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]';
+  const marks = '[َ-ّْٰۖ-ۭـ]';
   return `lower(regexp_replace(translate(concat_ws(' ',
     c.full_name, c.job_title, c.phone, c.phone_e164, c.email,
     company.name_ar, company.name_en

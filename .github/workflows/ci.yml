@@ -19,6 +19,20 @@ jobs:
     name: Verify application
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: aqar_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d aqar_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
     steps:
       - name: Check out source
@@ -41,13 +55,14 @@ jobs:
       - name: Lint Firebase security rules
         run: bun run lint
 
-      - name: Run unit and contract tests
+      - name: Run unit, contract, and PostgreSQL integration tests
         run: bun run test
         env:
           # Module initialization validates these values; tests do not contact Firebase.
           VITE_FIREBASE_API_KEY: ci-placeholder-api-key
           VITE_FIREBASE_PROJECT_ID: ci-placeholder-project
           VITE_FIREBASE_APP_ID: ci-placeholder-app
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_test
 
       - name: Build production client
         run: bun run build

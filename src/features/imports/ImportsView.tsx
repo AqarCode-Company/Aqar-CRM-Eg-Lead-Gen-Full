@@ -107,6 +107,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
   const [undoTarget, setUndoTarget] = useState<ImportBatch | null>(null);
   const [busy, setBusy] = useState(false);
   const [requestGuard] = useState(createRequestSequenceGuard);
+  const [importController, setImportController] = useState<AbortController | null>(null);
 
   const loadMeta = async () => {
     if (!user) {
@@ -136,6 +137,8 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
     void loadMeta();
     return () => requestGuard.invalidate();
   }, [user?.uid]);
+
+  useEffect(() => () => importController?.abort(), [importController]);
 
   useEffect(() => {
     if (!defaultSectorId && refs.sectors[0]) setDefaultSectorId(refs.sectors[0].id);
@@ -258,6 +261,8 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
 
   const handleExecuteImport = async () => {
     if (!user || !parsed) return;
+    const controller = new AbortController();
+    setImportController(controller);
     setBusy(true);
     setProgress({ done: 0, total: analyzed.length });
     setStep(5);
@@ -277,17 +282,23 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
         analyzed,
         refs,
         (done, total) => setProgress({ done, total }),
+        controller.signal,
       );
       setLastBatch(batch);
       onDataChanged();
       await loadMeta();
-      showToast(locale === 'ar' ? 'اكتمل الاستيراد بنجاح' : 'Import completed');
+      showToast(batch.status === 'cancelled'
+        ? (locale === 'ar' ? 'تم إيقاف الاستيراد بعد إكمال الدفعة الحالية' : 'Import cancelled after the current chunk')
+        : (locale === 'ar' ? 'اكتمل الاستيراد بنجاح' : 'Import completed'));
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
       setBusy(false);
+      setImportController(null);
     }
   };
+
+  const handleCancelImport = () => importController?.abort();
 
   const handleDownloadErrorReport = () => {
     const issueRows = analyzed
@@ -763,11 +774,34 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       {step === 5 && (
         <Card className="p-5 space-y-4">
           {busy ? (
-            <div className="space-y-2">
-              <div className="text-sm font-medium">{t('imports.importing')}</div>
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="text-sm font-medium">{t('imports.importing')}</div>
+                <Button variant="secondary" size="sm" onClick={handleCancelImport}>
+                  {locale === 'ar' ? 'إيقاف الاستيراد' : 'Cancel import'}
+                </Button>
+              </div>
               <div className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
                 {progress.done} / {progress.total}
               </div>
+              <div
+                role="progressbar"
+                aria-label={locale === 'ar' ? 'تقدم الاستيراد' : 'Import progress'}
+                aria-valuemin={0}
+                aria-valuemax={Math.max(progress.total, 1)}
+                aria-valuenow={progress.done}
+                className="h-2 overflow-hidden rounded-full bg-[var(--surface-muted)]"
+              >
+                <div
+                  className="h-full rounded-full bg-[var(--accent)] transition-[width]"
+                  style={{ width: `${progress.total > 0 ? (progress.done / progress.total) * 100 : 0}%` }}
+                />
+              </div>
+              <p className="text-xs text-[var(--muted-foreground)]">
+                {locale === 'ar'
+                  ? 'سيتم الإيقاف بأمان بعد انتهاء الدفعة الحالية (حتى 100 سجل).'
+                  : 'Cancellation is applied safely after the current chunk (up to 100 rows).'}
+              </p>
             </div>
           ) : lastBatch ? (
             <div className="space-y-4">

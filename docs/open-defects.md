@@ -8,6 +8,17 @@ Status values: **fixed**, **open**, **needs his call**.
 
 ## Fixed
 
+### 35. "The screen is a wall of JSON when a request fails"
+- Symptom: any failed API call replaces the whole app with a card containing the raw error
+  payload, e.g. a JSON object with `error`, `authInfo`, `operationType` and `path` keys.
+- Root cause: `formatAppError` in `src/lib/errors.ts` returned `err.message` verbatim unless the
+  message happened to contain `operationType`, so any other JSON payload from the API was printed
+  as-is.
+- Fix: `formatAppError` now detects a JSON-object message, logs it to the console, and returns a
+  plain sentence in both languages; the existing rules-rejection sentence is unchanged.
+- Verified: `src/lib/errors.test.ts` (5 cases, including "never prints a raw JSON payload"),
+  reproduced first on a local headless render of the signed-in shell.
+
 ### 1. "The sidebar and the tab navigation are not actually applied"
 - Root cause: both were rebuilt from the reference's look instead of its source. The tabs
   were a hand-rolled underline strip, not the reference's tray-and-pill primitive.

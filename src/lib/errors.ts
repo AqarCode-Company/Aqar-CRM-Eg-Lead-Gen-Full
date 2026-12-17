@@ -52,15 +52,36 @@ export class NotFoundAppError extends AppError {
   }
 }
 
+function isJsonPayload(message: string): boolean {
+  const trimmed = message.trim();
+  if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) return false;
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    return typeof parsed === 'object' && parsed !== null;
+  } catch {
+    return false;
+  }
+}
+
 export function formatAppError(err: unknown, locale: 'ar' | 'en'): string {
   if (err instanceof AppError) {
     return err.getLocalized(locale);
   }
   if (err instanceof Error) {
-    if (err.message.startsWith('{') && err.message.includes('operationType')) {
+    if (isJsonPayload(err.message)) {
+      if (err.message.includes('operationType')) {
+        return locale === 'ar'
+          ? 'تم رفض العملية بسبب صلاحيات قاعدة البيانات أو تحقق البيانات.'
+          : 'Operation rejected by Firestore security or validation rules.';
+      }
+      // A raw payload from the API is not something a person can act on, and printing it in
+      // the interface puts a JSON dump in front of the user. The console keeps the detail.
+      if (typeof console !== 'undefined') {
+        console.error('Request failed with a payload:', err.message);
+      }
       return locale === 'ar'
-        ? 'تم رفض العملية بسبب صلاحيات قاعدة البيانات أو تحقق البيانات.'
-        : 'Operation rejected by Firestore security or validation rules.';
+        ? 'تعذّر إكمال العملية. حاول مرة أخرى، وإن تكرر الخطأ فأبلغ عنه.'
+        : 'The operation could not be completed. Try again, and report it if it keeps happening.';
     }
     return err.message;
   }

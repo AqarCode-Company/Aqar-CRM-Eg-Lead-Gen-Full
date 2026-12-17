@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -36,6 +36,23 @@ describe('function imports', () => {
         if (!specifier.endsWith('.js') && !specifier.endsWith('.json')) {
           offenders.push(`${file}: dynamic ${specifier}`);
         }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('points every relative import at a file that exists', () => {
+    // The other half of the outage above: an import with the right extension that names a module
+    // nobody wrote compiles, passes the bundler, and dies on the deployed function at import time.
+    const offenders: string[] = [];
+    for (const file of walk('api')) {
+      if (file.endsWith('.test.ts')) continue;
+      const source = readFileSync(file, 'utf8');
+      for (const match of source.matchAll(/from\s+'(\.[^']*)'/g)) {
+        const specifier = match[1];
+        const target = resolve(dirname(file), specifier);
+        const asSource = target.replace(/\.js$/, '.ts');
+        if (!existsSync(target) && !existsSync(asSource)) offenders.push(`${file}: ${specifier}`);
       }
     }
     expect(offenders).toEqual([]);

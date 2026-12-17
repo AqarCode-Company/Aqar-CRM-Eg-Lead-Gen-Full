@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import { handleMetaOauth } from '../_lib/socialOauth.js';
+import { handleMetaOauth } from '../_lib/socialWebhooks.js';
 import { sendJson } from '../_lib/http.js';
 
 /**

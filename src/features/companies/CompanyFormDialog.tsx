@@ -62,6 +62,10 @@ export function CompanyFormDialog({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  // Seed from the record's own columns first. The inference is only a fallback for
+  // records whose stored ids are missing, because inference can return nothing for a
+  // label it does not recognise, and an empty field on an edit form reads as lost data
+  // and then gets written back as null on save.
   useEffect(() => {
     if (!open) return;
     setErrorMsg(null);
@@ -74,9 +78,9 @@ export function CompanyFormDialog({
       setNameEn(editingCompany.nameEn ?? '');
       setSectorId(editingCompany.sectorId);
       setCountryId(editingCompany.countryId);
-      setGovernorateId(inferredLoc.governorateId ?? '');
-      setCityId(inferredLoc.cityId ?? '');
-      setAreaId(inferredLoc.areaId ?? '');
+      setGovernorateId(editingCompany.governorateId ?? inferredLoc.governorateId ?? '');
+      setCityId(editingCompany.cityId ?? inferredLoc.cityId ?? '');
+      setAreaId(editingCompany.areaId ?? inferredLoc.areaId ?? '');
       setRegionLabel(editingCompany.regionLabel ?? '');
       setPropertyType(editingCompany.propertyType ?? '');
       setRoomCount(editingCompany.roomCount !== null ? String(editingCompany.roomCount) : '');
@@ -116,7 +120,8 @@ export function CompanyFormDialog({
       setNextActionDue('');
       setNotes('');
     }
-  }, [open, editingCompany, refs]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, editingCompany?.id]);
 
   const governorates = refs.regions.filter(
     (r) => r.countryId === countryId && r.level === 'governorate',
@@ -125,7 +130,7 @@ export function CompanyFormDialog({
     (r) =>
       r.countryId === countryId &&
       r.level !== 'governorate' &&
-      (!governorateId || r.parentId === governorateId),
+      (!governorateId || r.parentId === governorateId || r.id === cityId),
   );
   const stages = refs.pipelineStages.filter((s) => s.sectorId === sectorId);
 

@@ -487,10 +487,6 @@ export function CompanyDetailView({
               <ExternalLink className="w-3 h-3 opacity-70" />
             </a>
           )}
-          <Button size="sm" onClick={() => setActOpen(true)}>
-            <Plus className="w-3.5 h-3.5" />
-            <span>{t('companies.addActivity')}</span>
-          </Button>
           <Button variant="secondary" size="sm" onClick={() => setEditOpen(true)}>
             <Edit3 className="w-3.5 h-3.5" />
             <span>{t('common.edit')}</span>
@@ -844,11 +840,11 @@ export function CompanyDetailView({
       {tab === 'timeline' && (
         <div className="space-y-3">
           <CompanyTimeline companyId={company.id} />
-          <div className="flex justify-end">
-            <Button size="sm" onClick={() => setActOpen(true)}>
-              <Plus className="w-4 h-4" />
-              <span>{t('companies.addActivity')}</span>
-            </Button>
+          {/* One way in: the card above writes every new interaction. What the old activity
+              records hold is still here to read, and it is named for what it is. */}
+          <div className="pt-2">
+            <h3 className="text-sm font-semibold">{t('companies.legacyActivities')}</h3>
+            <p className="mt-0.5 text-[11px] text-[var(--muted-foreground)]">{t('companies.legacyActivitiesHint')}</p>
           </div>
           {activities.length === 0 ? (
             <Card className="p-6 text-center text-xs text-[var(--muted-foreground)]">

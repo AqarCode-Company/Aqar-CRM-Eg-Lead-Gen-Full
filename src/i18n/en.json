@@ -241,7 +241,9 @@
     "quickEmail": "Send Email",
     "addActivity": "Log Activity",
     "addAttachment": "Add Attachment",
-    "deleteSavedView": "Delete saved view"
+    "deleteSavedView": "Delete saved view",
+    "legacyActivities": "Earlier activity records",
+    "legacyActivitiesHint": "Read-only. New interactions are recorded in the card above."
   },
   "contacts": {
     "title": "Contacts",
@@ -1025,6 +1027,7 @@
     "approveFailed": "It could not be approved.",
     "loadFailed": "The campaign data could not be loaded.",
     "profileSaved": "The ICP was saved.",
-    "untitled": "Untitled campaign"
+    "untitled": "Untitled campaign",
+    "noSource": "No source — cannot be cited"
   }
 }

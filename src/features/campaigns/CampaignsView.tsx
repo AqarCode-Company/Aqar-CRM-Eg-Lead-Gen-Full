@@ -456,16 +456,19 @@ export function CampaignsView() {
         <div className="space-y-2">
           <p className="text-[11px] font-medium text-[var(--muted-foreground)]">{t('campaigns.offerSources')}</p>
           {sources.length === 0 && <p className="text-xs text-[var(--muted-foreground)]">{t('common.noData')}</p>}
-          {sources.map((source) => (
+          {sources.map((source) => {
+            const citable = /^https?:\/\//i.test(source.source_url ?? '');
+            return (
             <button
               key={source.id}
               type="button"
               aria-pressed={offerSourceIds.has(source.id)}
+              disabled={!citable}
               className={`flex w-full items-start gap-2 rounded-lg border p-2 text-start text-xs ${
                 offerSourceIds.has(source.id)
                   ? 'border-[var(--accent)] bg-[var(--accent)]/10'
                   : 'border-[var(--border)]'
-              }`}
+              } ${citable ? '' : 'opacity-60'}`}
               onClick={() =>
                 setOfferSourceIds((current) => {
                   const next = new Set(current);
@@ -482,17 +485,19 @@ export function CampaignsView() {
                 <span className="font-medium">{source.competitor}</span>
                 {source.package_name ? ` · ${source.package_name}` : ''}
                 <span className="block text-[11px] text-[var(--muted-foreground)]" dir="ltr">
-                  {`${source.amount_min ?? '—'}${source.amount_max ? `–${source.amount_max}` : ''} ${source.currency ?? ''} · ${source.source_url ?? ''}`}
+                  {`${source.amount_min ?? '—'}${source.amount_max ? `–${source.amount_max}` : ''} ${source.currency ?? ''}`}
+                  {citable ? ` · ${source.source_url}` : ` · ${t('campaigns.noSource')}`}
                 </span>
               </span>
             </button>
-          ))}
+            );
+          })}
         </div>
       </Card>
 
       <Card className="p-4 space-y-3">
         <h2 className="text-sm font-semibold">{t('campaigns.policy')}</h2>
-        <p className="text-xs leading-relaxed text-[var(--foreground)]">{policyLine(settings, countryCode, timezone)}</p>
+        <p className="text-xs leading-relaxed text-[var(--foreground)]">{policyLine(settings, countryCode, timezone, locale)}</p>
         <div className="grid gap-2 sm:grid-cols-4">
           <label className="text-[11px] text-[var(--muted-foreground)]">
             {t('campaigns.windowStart')}

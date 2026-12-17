@@ -225,10 +225,23 @@ describe('spacing and the screen', () => {
   });
 
   it('states the policy in one line, including the weekend and the hand-sent channels', () => {
-    const line = policyLine(DEFAULT_SEND_POLICY, 'SA', 'Asia/Riyadh');
+    const line = policyLine(DEFAULT_SEND_POLICY, 'SA', 'Asia/Riyadh', 'en');
     expect(line).toContain('09:00-18:00 Asia/Riyadh');
     expect(line).toContain('10 a day for the first 7 days, then 25');
-    expect(line).toContain('SA rests Friday and Saturday');
+    expect(line).toContain('Saudi Arabia rests Friday and Saturday');
     expect(line).toContain('WhatsApp and call lists are worklists you send yourself');
+  });
+
+  it('says the same rule in Arabic, with the numbers unchanged', () => {
+    const line = policyLine(DEFAULT_SEND_POLICY, 'SA', 'Asia/Riyadh', 'ar');
+    expect(line).toContain('من 09:00 إلى 18:00 بتوقيت Asia/Riyadh');
+    expect(line).toContain('10 رسائل يومياً في أول 7 أيام، ثم 25');
+    expect(line).toContain('السعودية تستريح الجمعة، السبت');
+    expect(line).toContain('قوائم واتساب والمكالمات يعملها بنفسه');
+  });
+
+  it('follows the country weekend in the sentence as well as the rule', () => {
+    const uae = { ...DEFAULT_SEND_POLICY, weekendDays: resolveWeekend('AE') };
+    expect(policyLine(uae, 'AE', 'Asia/Dubai', 'ar')).toContain('الإمارات تستريح السبت، الأحد');
   });
 });

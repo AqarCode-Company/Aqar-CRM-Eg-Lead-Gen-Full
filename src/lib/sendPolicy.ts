@@ -357,9 +357,33 @@ export function jitterDelayMs(random: () => number, settings: SendPolicySettings
   return Math.round((min + random() * (max - min)) * 1000);
 }
 
-/** The campaign screen's policy line, before anything is approved. */
-export function policyLine(settings: SendPolicySettings, countryCode: string, timezone: string): string {
-  const names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const weekend = settings.weekendDays.map((day) => names[day]).join(' and ');
-  return `Sends ${settings.windowStart}-${settings.windowEnd} ${timezone}: ${settings.warmupDailyCap} a day for the first ${settings.warmupDays} days, then ${settings.steadyDailyCap}. One message per domain a day, follow-ups ${settings.followUpMinDays} days apart. ${countryCode.toUpperCase()} rests ${weekend}. WhatsApp and call lists are worklists you send yourself.`;
+const WEEKDAY_NAMES: Record<string, string[]> = {
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+  ar: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+};
+
+const COUNTRY_NAMES: Record<string, Record<string, string>> = {
+  en: { EG: 'Egypt', SA: 'Saudi Arabia', AE: 'the UAE' },
+  ar: { EG: 'مصر', SA: 'السعودية', AE: 'الإمارات' },
+};
+
+/**
+ * The campaign screen's policy line, before anything is approved. The numbers come from the same
+ * settings the queue reads, and the sentence is written in the language the screen is in, because
+ * this is the one line the owner has to read and trust before he presses approve.
+ */
+export function policyLine(
+  settings: SendPolicySettings,
+  countryCode: string,
+  timezone: string,
+  locale: 'ar' | 'en' = 'ar',
+): string {
+  const code = countryCode.toUpperCase();
+  const names = WEEKDAY_NAMES[locale] ?? WEEKDAY_NAMES.en;
+  const weekend = settings.weekendDays.map((day) => names[day]).join(locale === 'ar' ? '، ' : ' and ');
+  const country = COUNTRY_NAMES[locale]?.[code] ?? code;
+  if (locale === 'ar') {
+    return `الإرسال من ${settings.windowStart} إلى ${settings.windowEnd} بتوقيت ${timezone}: ${settings.warmupDailyCap} رسائل يومياً في أول ${settings.warmupDays} أيام، ثم ${settings.steadyDailyCap}. رسالة واحدة لكل نطاق يومياً، والمتابعة بعد ${settings.followUpMinDays} أيام على الأقل. ${country} تستريح ${weekend}. قوائم واتساب والمكالمات يعملها بنفسه.`;
+  }
+  return `Sends ${settings.windowStart}-${settings.windowEnd} ${timezone}: ${settings.warmupDailyCap} a day for the first ${settings.warmupDays} days, then ${settings.steadyDailyCap}. One message per domain a day, follow-ups ${settings.followUpMinDays} days apart. ${country} rests ${weekend}. WhatsApp and call lists are worklists you send yourself.`;
 }

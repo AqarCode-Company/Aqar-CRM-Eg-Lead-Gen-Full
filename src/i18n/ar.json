@@ -241,7 +241,9 @@
     "quickEmail": "إرسال بريد",
     "addActivity": "تسجيل نشاط",
     "addAttachment": "إضافة مرفق",
-    "deleteSavedView": "حذف العرض المحفوظ"
+    "deleteSavedView": "حذف العرض المحفوظ",
+    "legacyActivities": "أنشطة مسجّلة سابقاً",
+    "legacyActivitiesHint": "للقراءة فقط. أي تفاعل جديد يُسجَّل من البطاقة أعلاه."
   },
   "contacts": {
     "title": "جهات الاتصال",
@@ -1025,6 +1027,7 @@
     "approveFailed": "تعذّر الاعتماد.",
     "loadFailed": "تعذّر تحميل بيانات الحملة.",
     "profileSaved": "تم حفظ ملف ICP.",
-    "untitled": "حملة بلا اسم"
+    "untitled": "حملة بلا اسم",
+    "noSource": "بلا مصدر — لا يمكن الاستشهاد به"
   }
 }

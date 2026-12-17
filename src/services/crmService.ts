@@ -348,17 +348,6 @@ export interface RevenueForecastSummary {
   topDeals: ForecastDealHighlight[];
 }
 
-const STAGE_PROBABILITY_DEFAULTS: Record<string, number> = {
-  new: 10,
-  contacted: 20,
-  qualified: 40,
-  proposal_demo: 60,
-  negotiation: 80,
-  won: 100,
-  lost: 0,
-  deferred: 25,
-};
-
 export interface DashboardMetrics {
   totalCompanies: number;
   openOpportunitiesCount: number;

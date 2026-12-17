@@ -110,7 +110,7 @@ export function OpportunitiesView({
 
   const [requestGuard] = useState(createRequestSequenceGuard);
 
-  const load = async () => {
+  const load = async (signal?: AbortSignal) => {
     if (!user) {
       setLoading(false);
       return;
@@ -122,7 +122,7 @@ export function OpportunitiesView({
       // One request: every opportunity, the company fields the board groups by,
       // and the counts. Rendering is windowed per column, so a large pipeline
       // costs one query, not one DOM node per card.
-      const bundle = await fetchBoardData(user.uid);
+      const bundle = await fetchBoardData(user.uid, signal);
       if (!requestGuard.isCurrent(requestId)) return;
       setOpportunities(bundle.opportunities);
       setCompanyGovernorate(
@@ -137,8 +137,12 @@ export function OpportunitiesView({
   };
 
   useEffect(() => {
-    void load();
-    return () => requestGuard.invalidate();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => {
+      controller.abort();
+      requestGuard.invalidate();
+    };
   }, [user?.uid, refreshTick]);
 
   const activeStages = useMemo(() => {

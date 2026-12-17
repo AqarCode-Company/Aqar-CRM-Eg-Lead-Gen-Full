@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { CardTitle } from '../../components/ui/Primitives';
 import { Building2, Plus, Upload } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
@@ -231,9 +232,9 @@ export function DashboardView({
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {/* Opportunities by Stage */}
           <Card className="p-5 space-y-3">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">
+            <CardTitle>
               {t('dashboard.opportunitiesByStage')}
-            </h2>
+            </CardTitle>
             {metrics.stageCounts.length === 0 ? (
               <p className="text-xs text-[var(--muted-foreground)]">{t('common.noData')}</p>
             ) : (
@@ -257,9 +258,9 @@ export function DashboardView({
 
           {/* Website Status Distribution */}
           <Card className="p-5 space-y-3">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">
+            <CardTitle>
               {t('dashboard.websiteDistribution')}
-            </h2>
+            </CardTitle>
             {metrics.websiteCounts.length === 0 ? (
               <p className="text-xs text-[var(--muted-foreground)]">{t('common.noData')}</p>
             ) : (
@@ -283,9 +284,9 @@ export function DashboardView({
 
           {/* Geographic Distribution */}
           <Card className="p-5 space-y-3">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">
+            <CardTitle>
               {t('dashboard.geographicDistribution')}
-            </h2>
+            </CardTitle>
             {metrics.regionCounts.length === 0 ? (
               <p className="text-xs text-[var(--muted-foreground)]">{t('common.noData')}</p>
             ) : (
@@ -314,9 +315,9 @@ export function DashboardView({
         {/* Recent Activities */}
         <Card className="p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">
+            <CardTitle>
               {t('dashboard.recentActivities')}
-            </h2>
+            </CardTitle>
             <button
               type="button"
               onClick={() => onNavigate('activities')}
@@ -349,9 +350,9 @@ export function DashboardView({
         {/* Recent Imports */}
         <Card className="p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">
+            <CardTitle>
               {t('dashboard.recentImports')}
-            </h2>
+            </CardTitle>
             <button
               type="button"
               onClick={() => onNavigate('imports')}
@@ -394,9 +395,9 @@ export function DashboardView({
         {/* Recent Audit Changes */}
         <Card className="p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">
+            <CardTitle>
               {t('dashboard.recentChanges')}
-            </h2>
+            </CardTitle>
             <button
               type="button"
               onClick={() => onNavigate('reports')}

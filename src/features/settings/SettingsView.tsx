@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { CardTitle } from '../../components/ui/Primitives';
 import { Copy, KeyRound, Plus, RefreshCw, ShieldOff } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
@@ -273,7 +274,7 @@ export function SettingsView({
       {tab === 'sectors' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <Card className="p-5 space-y-3">
-            <h2 className="text-sm font-semibold">{t('settings.tabs.sectors')}</h2>
+            <CardTitle>{t('settings.tabs.sectors')}</CardTitle>
             <div className="divide-y divide-[var(--border)] text-xs">
               {refs.sectors.map((s) => (
                 <div key={s.id} className="py-2.5 flex items-center justify-between">
@@ -288,7 +289,7 @@ export function SettingsView({
           </Card>
 
           <Card className="p-5 space-y-3">
-            <h2 className="text-sm font-semibold">{t('common.add')}</h2>
+            <CardTitle>{t('common.add')}</CardTitle>
             <Form
               onSubmit={async (e) => {
                 e.preventDefault();
@@ -336,7 +337,7 @@ export function SettingsView({
       {tab === 'locations' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <Card className="p-5 space-y-4">
-            <h2 className="text-sm font-semibold">{t('companies.country')}</h2>
+            <CardTitle>{t('companies.country')}</CardTitle>
             <div className="divide-y divide-[var(--border)] text-xs">
               {refs.countries.map((c) => (
                 <div key={c.id} className="py-2 flex items-center justify-between">
@@ -409,7 +410,7 @@ export function SettingsView({
           </Card>
 
           <Card className="p-5 space-y-4">
-            <h2 className="text-sm font-semibold">{t('companies.governorate')} / {t('companies.city')}</h2>
+            <CardTitle>{t('companies.governorate')} / {t('companies.city')}</CardTitle>
             <div className="max-h-56 overflow-y-auto divide-y divide-[var(--border)] text-xs">
               {refs.regions
                 .filter((r) => !regCountryId || r.countryId === regCountryId)
@@ -531,7 +532,7 @@ export function SettingsView({
           </Card>
 
           <Card className="p-5 space-y-3">
-            <h2 className="text-sm font-semibold">{t('common.add')}</h2>
+            <CardTitle>{t('common.add')}</CardTitle>
             <Form
               onSubmit={async (e) => {
                 e.preventDefault();
@@ -597,7 +598,7 @@ export function SettingsView({
       {tab === 'sourcesTags' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <Card className="p-5 space-y-4">
-            <h2 className="text-sm font-semibold">{t('companies.source')}</h2>
+            <CardTitle>{t('companies.source')}</CardTitle>
             <div className="divide-y divide-[var(--border)] text-xs">
               {refs.sources.map((s) => (
                 <div key={s.id} className="py-2 flex justify-between">
@@ -632,7 +633,7 @@ export function SettingsView({
           </Card>
 
           <Card className="p-5 space-y-4">
-            <h2 className="text-sm font-semibold">{t('companies.tags')}</h2>
+            <CardTitle>{t('companies.tags')}</CardTitle>
             <div className="divide-y divide-[var(--border)] text-xs">
               {refs.tags.map((tg) => (
                 <div key={tg.id} className="py-2 flex justify-between">
@@ -714,7 +715,7 @@ export function SettingsView({
           </Card>
 
           <Card className="p-5 space-y-4">
-            <h2 className="text-sm font-semibold">{t('settings.createToken')}</h2>
+            <CardTitle>{t('settings.createToken')}</CardTitle>
             <Form onSubmit={(e) => void handleCreateToken(e)} className="space-y-4">
               <FormField label={t('settings.tokenLabel')} required>
                 <Input

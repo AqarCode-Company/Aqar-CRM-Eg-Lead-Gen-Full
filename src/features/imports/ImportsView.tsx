@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { CardTitle } from '../../components/ui/Primitives';
 import {
   AlertCircle,
   ClipboardPaste,
@@ -439,9 +440,9 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
         <Card className="p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-semibold text-[var(--foreground)]">
+              <CardTitle>
                 {parsed.fileName} · {formatNumber(parsed.rows.length)} {locale === 'ar' ? 'صف' : 'rows'}
-              </h2>
+              </CardTitle>
               <p className="text-xs text-[var(--muted-foreground)]">{t('imports.previewRows')}</p>
             </div>
 
@@ -500,7 +501,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
         <div className="space-y-4">
           <Card className="p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold">{t('imports.step3')}</h2>
+              <CardTitle>{t('imports.step3')}</CardTitle>
               <div className="flex flex-wrap items-center gap-2">
                 {templates.length > 0 && (
                   <Select
@@ -809,9 +810,9 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
 
       {/* Import Batch History & Safe Undo */}
       <Card className="p-5 space-y-3">
-        <h2 className="text-sm font-semibold text-[var(--foreground)]">
+        <CardTitle>
           {t('imports.historyTitle')}
-        </h2>
+        </CardTitle>
         {loadingHistory ? (
           <LoadingState rows={3} />
         ) : history.length === 0 ? (

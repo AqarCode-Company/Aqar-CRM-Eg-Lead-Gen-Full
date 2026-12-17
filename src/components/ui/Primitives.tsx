@@ -129,7 +129,11 @@ export function CardTitle({
   children: React.ReactNode;
   className?: string;
 }) {
-  return <h2 className={cn('text-sm font-semibold tracking-tight text-[var(--foreground)]', className)}>{children}</h2>;
+  return (
+    <h2 className={cn('text-base font-semibold leading-none tracking-tight text-[var(--foreground)]', className)}>
+      {children}
+    </h2>
+  );
 }
 
 export function CardDescription({
@@ -139,7 +143,7 @@ export function CardDescription({
   children: React.ReactNode;
   className?: string;
 }) {
-  return <p className={cn('text-xs text-[var(--muted-foreground)]', className)}>{children}</p>;
+  return <p className={cn('text-sm text-[var(--muted-foreground)]', className)}>{children}</p>;
 }
 
 export function CardContent({

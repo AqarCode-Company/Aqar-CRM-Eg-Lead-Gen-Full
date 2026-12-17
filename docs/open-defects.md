@@ -163,6 +163,19 @@ Status values: **fixed**, **open**, **needs his call**.
   caught the palette's first draft using a raw `<input>`; it now uses the `Input` primitive with
   a new `bare` variant.
 
+### 23. Section headers inside cards were ours, not the reference's (defect 18)
+- Symptom: cards carried a hand-written `<h2 className="text-sm font-semibold">`, so the section
+  header was a local convention rather than the reference's component.
+- Root cause: `CardTitle` and `CardDescription` existed but were never adopted inside the cards;
+  the reference's card header is a title at base size with `leading-none tracking-tight` and a
+  `text-sm` muted description under it.
+- Related: #18 below (the open entry this closes) and #11 on GitHub.
+- Fix: this commit. `CardTitle` takes the reference's scale and `CardDescription` the reference's
+  `text-sm` muted tone; the 17 hand-written section headings in the dashboard, imports and
+  settings cards are now `CardTitle`, so one primitive owns the type and the colour.
+- Verified: `tsc --noEmit` clean, `vitest run` 60 tests pass, `vite build` green. The rendered
+  comparison on production is pending while Vercel is not deploying (see the note below).
+
 ## Open — platform controls
 
 | # | Control | Where | Status |
@@ -186,7 +199,7 @@ Guard: `src/components/ui/primitives.guard.test.ts` fails, naming file and line,
 | 15 | language toggle in both the header and the sidebar footer | one control, in the footer | **fixed** in `eb9c3ca` |
 | 16 | sorting by a toolbar direction button and by the column head | column head wins | **fixed** in `eb9c3ca` |
 | 17 | header compared control by control against the reference | — | **fixed** in the commit that adds the search trigger and `CommandPalette` (entry 22) |
-| 18 | section headers inside cards are still ours | — | **open** |
+| 18 | section headers inside cards are still ours | — | **fixed** in the commit that adopts `CardTitle`/`CardDescription` in the cards (entry 23) |
 
 ## Open — GitHub issues on Mostafa-SAID7/aqar-crm
 

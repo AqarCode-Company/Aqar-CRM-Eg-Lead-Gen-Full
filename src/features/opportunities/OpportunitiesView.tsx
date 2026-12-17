@@ -7,6 +7,7 @@ import {
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
+import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import { formatNumber } from '../../lib/formatting';
 import { matchesNormalizedQuery } from '../../lib/normalization';
 import { fetchBoardData, transitionOpportunityStage } from '../../services/crmService';
@@ -106,8 +107,14 @@ export function OpportunitiesView({
     () => new Map(),
   );
 
+  const [requestGuard] = useState(createRequestSequenceGuard);
+
   const load = async () => {
-    if (!user) return;
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+    const requestId = requestGuard.begin();
     setLoading(true);
     setError(null);
     try {
@@ -115,20 +122,22 @@ export function OpportunitiesView({
       // and the counts. Rendering is windowed per column, so a large pipeline
       // costs one query, not one DOM node per card.
       const bundle = await fetchBoardData(user.uid);
+      if (!requestGuard.isCurrent(requestId)) return;
       setOpportunities(bundle.opportunities);
       setCompanyGovernorate(
         new Map(bundle.companies.map((c) => [c.id, c.governorateId])),
       );
       setCompanyCountry(new Map(bundle.companies.map((c) => [c.id, c.countryId])));
     } catch (err) {
-      setError(formatAppError(err, locale));
+      if (requestGuard.isCurrent(requestId)) setError(formatAppError(err, locale));
     } finally {
-      setLoading(false);
+      if (requestGuard.isCurrent(requestId)) setLoading(false);
     }
   };
 
   useEffect(() => {
     void load();
+    return () => requestGuard.invalidate();
   }, [user?.uid, refreshTick]);
 
   const activeStages = useMemo(() => {

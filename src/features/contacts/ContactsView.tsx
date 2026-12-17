@@ -12,6 +12,7 @@ import {
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
+import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import { buildContactExportRows, exportRowsToCsv } from '../../lib/export-utils';
 import { formatNumber } from '../../lib/formatting';
 import { matchesNormalizedQuery } from '../../lib/normalization';
@@ -76,8 +77,14 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [requestGuard] = useState(createRequestSequenceGuard);
+
   const load = async () => {
-    if (!user) return;
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+    const requestId = requestGuard.begin();
     setLoading(true);
     setError(null);
     try {
@@ -85,6 +92,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
         listContacts(user.uid, 500),
         listAllCompanies(user.uid, false, 1500),
       ]);
+      if (!requestGuard.isCurrent(requestId)) return;
       const nameMap = new Map<string, string>();
       for (const c of allCompanies) {
         nameMap.set(c.id, c.nameAr || c.nameEn || c.id);
@@ -92,14 +100,15 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
       setCompanyNameMap(nameMap);
       setContacts(items);
     } catch (err) {
-      setError(formatAppError(err, locale));
+      if (requestGuard.isCurrent(requestId)) setError(formatAppError(err, locale));
     } finally {
-      setLoading(false);
+      if (requestGuard.isCurrent(requestId)) setLoading(false);
     }
   };
 
   useEffect(() => {
     void load();
+    return () => requestGuard.invalidate();
   }, [user?.uid, refreshTick]);
 
   const filteredSorted = useMemo(() => {

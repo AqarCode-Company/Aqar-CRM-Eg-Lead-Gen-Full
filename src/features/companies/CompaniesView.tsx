@@ -23,6 +23,7 @@ import {
   sortCompaniesList,
 } from '../../lib/company-query';
 import { formatAppError } from '../../lib/errors';
+import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import {
   buildCompanyExportRows,
   exportRowsToCsv,
@@ -144,23 +145,31 @@ export function CompaniesView({
     setPage(1);
   }, [initialFilters]);
 
+  const [requestGuard] = useState(createRequestSequenceGuard);
+
   const loadCompanies = async () => {
-    if (!user) return;
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+    const requestId = requestGuard.begin();
     setLoading(true);
     setError(null);
     try {
       const items = await listAllCompanies(user.uid, Boolean(filters.includeDeleted));
+      if (!requestGuard.isCurrent(requestId)) return;
       setAllCompanies(items);
       setSelectedIds([]);
     } catch (err) {
-      setError(formatAppError(err, locale));
+      if (requestGuard.isCurrent(requestId)) setError(formatAppError(err, locale));
     } finally {
-      setLoading(false);
+      if (requestGuard.isCurrent(requestId)) setLoading(false);
     }
   };
 
   useEffect(() => {
     void loadCompanies();
+    return () => requestGuard.invalidate();
   }, [user?.uid, refreshTick, filters.includeDeleted]);
 
   useEffect(() => {

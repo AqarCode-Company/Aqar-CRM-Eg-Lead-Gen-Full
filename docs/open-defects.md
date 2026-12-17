@@ -258,8 +258,9 @@ environment, so it cannot be used as a stand-in while Vercel is limited.
   78-row Cairo hospitality TSV still passes, which is the end-to-end proof that the refactor
   did not change what the mapper receives. `tsc --noEmit` clean, `vitest run` 73 tests pass,
   `vite build` green.
-- Still open for #13: XLSX parsing stays on the main thread. `xlsx` is loaded dynamically and
-  moving it into a worker is a separate change with its own bundle cost.
+- Follow-up: the XLSX half landed separately in `4616df3` (another agent, same pattern: worker
+  plus main-thread fallback, the file's bytes kept on the parsed data so a sheet switch
+  re-parses them off the main thread). #13 is closed.
 
 
 ## Pagination design for #5 and #6, to do with the screen available

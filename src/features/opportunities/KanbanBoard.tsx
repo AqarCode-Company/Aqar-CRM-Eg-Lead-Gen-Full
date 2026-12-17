@@ -487,18 +487,14 @@ function OpportunityCard({
 
       <div className="relative flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1 space-y-2">
-          <Tooltip label={opp.companyName} side="top">
-            <button
-              type="button"
-              onClick={() => onSelectCompany(opp.companyId)}
-              className="text-start text-xs font-semibold text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer block w-full truncate"
-            >
-              {opp.companyName}
-            </button>
-          </Tooltip>
-          <Tooltip label={opp.title} side="top">
-            <div className="w-full truncate text-xs text-[var(--muted-foreground)]">{opp.title}</div>
-          </Tooltip>
+          <button
+            type="button"
+            onClick={() => onSelectCompany(opp.companyId)}
+            className="text-start text-xs font-semibold text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer block w-full truncate"
+          >
+            {opp.companyName}
+          </button>
+          <div className="w-full truncate text-xs text-[var(--muted-foreground)]">{opp.title}</div>
         </div>
 
         <motion.div

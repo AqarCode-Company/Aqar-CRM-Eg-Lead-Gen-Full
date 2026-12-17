@@ -148,30 +148,24 @@ export function OpportunitiesTable({
               <tr key={opp.id} className="group">
                 <td className="sticky start-0 z-10 border-b border-[var(--border)] bg-[var(--surface)] px-3 py-0 align-middle group-hover:bg-[var(--surface-muted)]">
                   <div className="flex h-11 items-center">
-                    <Tooltip label={opp.companyName} side="top">
-                      <button
-                        type="button"
-                        onClick={() => onSelectCompany(opp.companyId)}
-                        className="w-full truncate text-start font-medium text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
-                      >
-                        {opp.companyName}
-                      </button>
-                    </Tooltip>
+                    <button
+                      type="button"
+                      onClick={() => onSelectCompany(opp.companyId)}
+                      className="w-full truncate text-start font-medium text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                    >
+                      {opp.companyName}
+                    </button>
                   </div>
                 </td>
                 <td className="border-b border-[var(--border)] px-3 py-0 align-middle group-hover:bg-[var(--surface-muted)]">
-                  <Tooltip label={opp.title} side="top">
-                    <div className="flex h-11 w-full items-center truncate text-[var(--muted-foreground)]">
-                      {opp.title}
-                    </div>
-                  </Tooltip>
+                  <div className="flex h-11 w-full items-center truncate text-[var(--muted-foreground)]">
+                    {opp.title}
+                  </div>
                 </td>
                 <td className="border-b border-[var(--border)] px-3 py-0 align-middle group-hover:bg-[var(--surface-muted)]">
-                  <Tooltip label={stageLabel(opp)} side="top">
-                    <div className="flex h-11 w-full items-center truncate whitespace-nowrap">
-                      {stageLabel(opp)}
-                    </div>
-                  </Tooltip>
+                  <div className="flex h-11 w-full items-center truncate whitespace-nowrap">
+                    {stageLabel(opp)}
+                  </div>
                 </td>
                 <td className="border-b border-[var(--border)] px-3 py-0 align-middle group-hover:bg-[var(--surface-muted)]">
                   <div className="flex h-11 items-center">
@@ -186,11 +180,9 @@ export function OpportunitiesTable({
                   </div>
                 </td>
                 <td className="border-b border-[var(--border)] px-3 py-0 align-middle group-hover:bg-[var(--surface-muted)]">
-                  <Tooltip label={valueLabel(opp)} side="top">
-                    <div className="flex h-11 w-full items-center justify-end truncate font-mono-tech tabular-nums">
-                      {valueLabel(opp)}
-                    </div>
-                  </Tooltip>
+                  <div className="flex h-11 w-full items-center justify-end truncate font-mono-tech tabular-nums">
+                    {valueLabel(opp)}
+                  </div>
                 </td>
                 <td className="border-b border-[var(--border)] px-3 py-0 align-middle group-hover:bg-[var(--surface-muted)]">
                   <div className="flex h-11 items-center whitespace-nowrap font-mono-tech tabular-nums text-[var(--muted-foreground)]">

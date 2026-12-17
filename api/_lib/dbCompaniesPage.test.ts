@@ -9,6 +9,7 @@ describe('companies server-side search expression', () => {
     expect(expression).toContain('c.phone_e164');
     expect(expression).toContain('c.website');
     expect(expression).toContain('sector.name_ar');
+    expect(expression).toContain('crm.tags');
     expect(expression).toContain('country.name_en');
   });
 

@@ -469,6 +469,8 @@ export function AppShell({
             type="button"
             onClick={() => setPaletteOpen(true)}
             aria-label={t('app.searchTrigger')}
+            aria-expanded={paletteOpen}
+            aria-controls="crm-command-palette"
             aria-keyshortcuts="Meta+K Control+K"
             className="flex min-w-0 max-w-sm flex-1 items-center gap-2.5 rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] bg-[color-mix(in_oklab,var(--muted)_40%,transparent)] px-3 py-1.5 text-start transition-all hover:border-[color-mix(in_oklab,var(--ring)_40%,transparent)] hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
           >
@@ -493,14 +495,14 @@ export function AppShell({
                 <button
                   type="button"
                   onClick={() => setNotificationsOpen((open) => !open)}
-                  aria-label={t('app.notifications')}
+                  aria-label={`${t('app.notifications')}: ${notificationCount}`}
                   aria-expanded={notificationsOpen}
                   aria-controls="crm-notifications-panel"
                   className="relative grid size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)]"
                 >
                   <Bell className="size-4" />
                   {notificationCount > 0 && (
-                    <span className="absolute -end-1 -top-1 min-w-4 rounded-full bg-[var(--error)] px-1 text-center font-mono-tech text-[9px] leading-4 text-white">
+                    <span aria-live="polite" className="absolute -end-1 -top-1 min-w-4 rounded-full bg-[var(--error)] px-1 text-center font-mono-tech text-[9px] leading-4 text-white">
                       {notificationCount > 99 ? '99+' : notificationCount}
                     </span>
                   )}

@@ -104,6 +104,30 @@ describe('handleEmailSend authentication', () => {
     expect(result.body).toMatchObject({ sent: false, mode: 'client_handoff' });
   });
 
+  it('does not expose raw email-provider error messages to clients', async () => {
+    authenticateMock.mockResolvedValue({
+      uid: 'firebase-user-1',
+      email: 'owner@example.com',
+      emailVerified: true,
+    } as never);
+    vi.stubEnv('RESEND_API_KEY', 'test-resend-key');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: async () => ({ message: 'internal account policy and provider details' }),
+    }));
+
+    const result = await handleEmailSend(validBody, {
+      authorization: 'Bearer verified-token',
+    });
+
+    expect(result.status).toBe(502);
+    expect(result.body).toEqual({
+      error: 'Email delivery could not be completed. Please try again later.',
+    });
+    expect(JSON.stringify(result.body)).not.toContain('internal account policy');
+  });
+
   it('validates the recipient after authentication', async () => {
     authenticateMock.mockResolvedValue({
       uid: 'firebase-user-1',

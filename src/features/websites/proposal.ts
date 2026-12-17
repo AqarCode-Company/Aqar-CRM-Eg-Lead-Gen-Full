@@ -1,5 +1,5 @@
 import { KIT } from './websitesData';
-import type { Quote } from './pricing';
+import type { PriceLine, Quote } from './pricing';
 
 /**
  * The client-facing document, derived from the quote and the price list.
@@ -21,6 +21,29 @@ export interface ProposalDoc {
 }
 
 export type PaymentStage = 'contract' | 'review' | 'launch' | 'delivery';
+
+/**
+ * A line's name in the document's own language.
+ *
+ * The quote carries the interface's Arabic label, which is right on screen and wrong in an English
+ * proposal: the tier and add-on names exist in both languages in the price list, so the document picks the
+ * one it is written in. A discount reason someone typed is left exactly as typed; only names follow the
+ * language.
+ */
+export function lineLabel(line: PriceLine, lang: 'ar' | 'en'): string {
+  if (line.kind === 'tier') {
+    const tier = KIT.tiers.find((entry) => entry.id === line.id);
+    const name = lang === 'ar' ? tier?.name_ar ?? tier?.name : tier?.name ?? tier?.name_ar;
+    return name ?? line.label;
+  }
+  if (line.kind === 'addon') {
+    const addon = KIT.addons.find((entry) => entry.id === line.id);
+    const name = lang === 'ar' ? addon?.name_ar ?? addon?.name : addon?.name ?? addon?.name_ar;
+    return name ?? line.label;
+  }
+  const count = Number((line.label.match(/\d+/) ?? ['0'])[0]);
+  return lang === 'ar' ? `${count} صفحة زيادة` : `${count} extra page${count === 1 ? '' : 's'}`;
+}
 
 const isoDate = (date: Date): string => date.toISOString().slice(0, 10);
 

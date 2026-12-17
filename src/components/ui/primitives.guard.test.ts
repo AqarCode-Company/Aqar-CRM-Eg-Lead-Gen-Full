@@ -41,6 +41,24 @@ describe('form controls come from components/ui', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('never hands a field to the platform picker', () => {
+    // These input types open UI the browser draws: its own calendar, its own clock, its own colour
+    // wheel, none of it reachable from CSS and each looking like a different product. A date is the
+    // shared DatePicker, a time is the shared TimeField. The rule applies inside components/ui too,
+    // because that is where a raw control would be hidden.
+    const NATIVE_PICKER = /type=(?:"|')(date|time|datetime-local|month|week|color)(?:"|')/g;
+    const offenders: string[] = [];
+    for (const file of walk(SRC)) {
+      const rel = relative(SRC, file);
+      const source = readFileSync(file, 'utf8');
+      for (const match of source.matchAll(NATIVE_PICKER)) {
+        const line = source.slice(0, match.index).split('\n').length;
+        offenders.push(`${rel}:${line} type="${match[1]}"`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
   it('gives every button a visible keyboard focus', () => {
     // Raw buttons in the views carry their own class strings and most of them never declared
     // a focus ring, so a keyboard user tabbed through them blind. The stylesheet covers any

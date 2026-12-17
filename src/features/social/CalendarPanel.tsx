@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PenLine, Sparkles } from 'lucide-react';
 import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, Progress, Select, StatusText, Textarea } from '../../components/ui/Primitives';
+import { MonthField } from '../../components/ui/MonthField';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   createCalendar,
@@ -163,7 +164,7 @@ export function CalendarPanel() {
             </Select>
           </FormField>
           <FormField label={t('social.calendar.month')}>
-            <Input type="month" value={month} onChange={(event) => setMonth(event.target.value)} />
+            <MonthField value={month} onChange={setMonth} />
           </FormField>
           <FormField label={t('social.calendar.audience')}>
             <Select value={audience} onValueChange={(value) => setAudience(value as 'guest' | 'owner')}>

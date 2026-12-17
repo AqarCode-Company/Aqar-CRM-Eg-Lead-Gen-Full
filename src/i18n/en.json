@@ -127,7 +127,15 @@
     "allTypes": "All Types",
     "allLanguages": "All Languages",
     "clearSearch": "Clear search",
-    "clearDate": "Clear date"
+    "clearDate": "Clear date",
+    "pickDate": "Pick a date",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "clear": "Clear",
+    "hour": "Hour",
+    "minute": "Minute",
+    "month": "Month",
+    "year": "Year"
   },
   "dashboard": {
     "title": "Operations Dashboard",

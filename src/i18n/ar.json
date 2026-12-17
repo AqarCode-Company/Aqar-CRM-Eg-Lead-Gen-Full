@@ -99,7 +99,7 @@
     "total": "الإجمالي",
     "yes": "نعم",
     "no": "لا",
-    "today": "اليوم",
+    "today": "النهاردة",
     "tomorrow": "غداً",
     "thisWeek": "هذا الأسبوع",
     "overdue": "متأخرة",
@@ -127,7 +127,15 @@
     "allTypes": "كل الأنواع",
     "allLanguages": "كل اللغات",
     "clearSearch": "مسح البحث",
-    "clearDate": "مسح التاريخ"
+    "clearDate": "مسح التاريخ",
+    "pickDate": "اختار التاريخ",
+    "previousMonth": "الشهر اللي فات",
+    "nextMonth": "الشهر الجاي",
+    "clear": "مسح",
+    "hour": "الساعة",
+    "minute": "الدقيقة",
+    "month": "الشهر",
+    "year": "السنة"
   },
   "dashboard": {
     "title": "لوحة العمليات",

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, FormField, Input, StatusText, Textarea } from '../../components/ui/Primitives';
+import { Button, DatePicker, FormField, Input, StatusText, Textarea } from '../../components/ui/Primitives';
+import { TimeField } from '../../components/ui/TimeField';
 import { useI18n } from '../../i18n/I18nContext';
 import { updatePost, type SocialPost } from '../../services/socialService';
 import { socialErrorText } from './socialErrors';
@@ -90,10 +91,10 @@ export function PostEditor({ post, onSaved }: { post: SocialPost; onSaved: (post
       </FormField>
       <div className="grid gap-3 sm:grid-cols-3">
         <FormField label={t('social.post.date')}>
-          <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} disabled={locked} />
+          <DatePicker value={date} onChange={setDate} disabled={locked} />
         </FormField>
         <FormField label={t('social.post.time')}>
-          <Input type="time" value={time} onChange={(event) => setTime(event.target.value)} disabled={locked} />
+          <TimeField value={time} onChange={setTime} disabled={locked} />
         </FormField>
         <FormField label={t('social.post.media')}>
           <Input value={mediaUrl} onChange={(event) => setMediaUrl(event.target.value)} placeholder="https://…" disabled={locked} />

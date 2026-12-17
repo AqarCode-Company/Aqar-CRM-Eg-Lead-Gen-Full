@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, Select, StatusText } from '../../components/ui/Primitives';
+import { MonthField } from '../../components/ui/MonthField';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   fetchAccounts,
@@ -117,7 +118,7 @@ export function ReportPanel() {
             </Select>
           </FormField>
           <FormField label={t('social.calendar.month')}>
-            <Input type="month" value={month} onChange={(event) => setMonth(event.target.value)} />
+            <MonthField value={month} onChange={setMonth} />
           </FormField>
           {adsEnabled && (
             <FormField label={t('social.report.adAccount')}>

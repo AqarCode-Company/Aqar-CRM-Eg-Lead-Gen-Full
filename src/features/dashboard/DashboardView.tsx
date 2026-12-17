@@ -46,7 +46,7 @@ export function DashboardView({
   const [error, setError] = useState<string | null>(null);
   const [requestGuard] = useState(createRequestSequenceGuard);
 
-  const load = async () => {
+  const load = async (signal?: AbortSignal) => {
     if (!user) {
       setLoading(false);
       return;
@@ -55,7 +55,7 @@ export function DashboardView({
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchDashboardMetrics(user.uid, refs, 'ar');
+      const data = await fetchDashboardMetrics(user.uid, refs, 'ar', signal);
       if (!requestGuard.isCurrent(requestId)) return;
       setMetrics(data);
     } catch (err) {
@@ -68,8 +68,12 @@ export function DashboardView({
   };
 
   useEffect(() => {
-    void load();
-    return () => requestGuard.invalidate();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => {
+      controller.abort();
+      requestGuard.invalidate();
+    };
   }, [user?.uid, refreshTick]);
 
   if (loading) return <LoadingState rows={6} />;

@@ -42,6 +42,13 @@ import { authorizeToken, isTokenHeader } from './tokenAuth.js';
 import { applyProposal } from './proposalApply.js';
 import { ingestComms, logComms, pullCommsQueue, readCommsTimeline, recordCommsResults } from './comms.js';
 import { createExtractionJob, getJob, listJobs, runJobStep, stopJob } from './jobs.js';
+import {
+  workMatchingOverview,
+  workPostAdd,
+  workPostRemove,
+  workPostStatus,
+  workProfileSave,
+} from './workMatching.js';
 import { prospectSetStage, prospectsList, prospectsOverview } from './prospects.js';
 import { listTemplates, syncTemplates } from './messageTemplates.js';
 import {
@@ -1980,6 +1987,17 @@ export async function handleDbAction(
         return await prospectsList(auth, payload);
       case 'prospect-stage':
         return await prospectSetStage(auth, payload);
+      // Work matching: the skill profile, and the posts he pasted scored against it.
+      case 'work-matching':
+        return await workMatchingOverview(auth);
+      case 'work-post-add':
+        return await workPostAdd(auth, payload);
+      case 'work-post-status':
+        return await workPostStatus(auth, payload);
+      case 'work-post-remove':
+        return await workPostRemove(auth, payload);
+      case 'work-profile-save':
+        return await workProfileSave(auth, payload);
       case 'jobs':
         return await listJobs(auth);
       case 'job-get':

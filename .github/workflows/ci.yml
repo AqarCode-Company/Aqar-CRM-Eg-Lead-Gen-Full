@@ -55,6 +55,11 @@ jobs:
       - name: Lint Firebase security rules
         run: bun run lint
 
+      - name: Prepare PostgreSQL integration schema
+        run: bun run db:apply && bun run db:migrate
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_test
+
       - name: Run unit, contract, and PostgreSQL integration tests
         run: bun run test
         env:

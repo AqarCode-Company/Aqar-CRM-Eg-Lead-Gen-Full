@@ -71,7 +71,8 @@
     "social": "Social media",
     "prospects": "Prospects",
     "websites": "Websites",
-    "matching": "Work matching"
+    "matching": "Work matching",
+    "toolbox": "Collection tools"
   },
   "common": {
     "save": "Save",
@@ -1442,5 +1443,35 @@
     "weightGood": "Important",
     "weightNice": "Nice to have",
     "statusSaved": "Status changed"
+  },
+  "toolbox": {
+    "title": "Collection tools",
+    "subtitle": "Fetch one page, read what it says, and see the contact details it exposes. One page at a time, robots.txt respected.",
+    "fetchTitle": "Fetch a page",
+    "fetchDesc": "Paste a site or listing page address. It is read the way a visitor reads it.",
+    "fieldUrl": "Page address",
+    "fetch": "Fetch",
+    "ruleRobots": "robots.txt is read first; if the site says no, we say so and do not work around it.",
+    "ruleOnePage": "One page at a time, three seconds between two requests to the same host. A 403 or 429 stops that site for the rest of the session.",
+    "empty": "Nothing fetched yet",
+    "emptyDesc": "Paste an address above and press fetch; the result appears here.",
+    "refused": "The site refused",
+    "resultTitle": "Result",
+    "status": "Status",
+    "characters": "Characters read",
+    "fieldsFound": "Contact fields",
+    "fieldsTitle": "Contact details on the page",
+    "fieldsDesc": "Every value with the exact text it was read from, not a guess.",
+    "textTitle": "Page text",
+    "textDesc": "The readable text after markup and menus are removed.",
+    "reason": {
+      "invalidUrl": "That address is not valid. Write it in full, like https://example.com.",
+      "notPublic": "That is not a public site, so it is not fetched.",
+      "robots": "robots.txt disallows this page, so it is not read.",
+      "blocked": "The site refused or showed a human check. It is left alone for the rest of this session.",
+      "http": "The site answered with an error. Try the home page.",
+      "notText": "That is not a text or HTML page.",
+      "network": "The site did not answer in time."
+    }
   }
 }

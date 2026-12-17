@@ -37,6 +37,9 @@ const DataDeletionConfirmedPage = lazyView(() =>
   })),
 );
 
+const ToolboxView = lazyView(() =>
+  import('./features/toolbox/ToolboxView').then((module) => ({ default: module.ToolboxView })),
+);
 const WorkMatchView = lazyView(() =>
   import('./features/matching/WorkMatchView').then((module) => ({ default: module.WorkMatchView })),
 );
@@ -191,6 +194,7 @@ const ROUTE_PATHS: Record<NavRoute, string> = {
   social: '/social',
   websites: '/websites',
   matching: '/matching',
+  toolbox: '/toolbox',
   reports: '/reports',
   settings: '/settings',
 };
@@ -499,6 +503,8 @@ function AuthenticatedWorkspace() {
           {route === 'websites' && <WebsitesView />}
 
           {route === 'matching' && <WorkMatchView timezone={workspace.timezone} />}
+
+          {route === 'toolbox' && <ToolboxView />}
 
           {route === 'assistant' && <AssistantView />}
 

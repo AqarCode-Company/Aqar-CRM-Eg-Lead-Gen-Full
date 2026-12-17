@@ -42,6 +42,7 @@ import { authorizeToken, isTokenHeader } from './tokenAuth.js';
 import { applyProposal } from './proposalApply.js';
 import { ingestComms, logComms, pullCommsQueue, readCommsTimeline, recordCommsResults } from './comms.js';
 import { createExtractionJob, getJob, listJobs, runJobStep, stopJob } from './jobs.js';
+import { webToolFetch } from './webToolbox.js';
 import {
   workMatchingOverview,
   workPostAdd,
@@ -1988,6 +1989,8 @@ export async function handleDbAction(
       case 'prospect-stage':
         return await prospectSetStage(auth, payload);
       // Work matching: the skill profile, and the posts he pasted scored against it.
+      case 'web-tool-fetch':
+        return await webToolFetch(auth, payload);
       case 'work-matching':
         return await workMatchingOverview(auth);
       case 'work-post-add':

@@ -1,3 +1,4 @@
+import { handleChatbotAction } from './chatbotAdmin.js';
 /**
  * The CRM's PostgreSQL data API.
  *
@@ -1975,6 +1976,18 @@ export async function handleDbAction(
         return await websitePricingAdmin(getPool, auth, tokenId, 'save', payload);
       case 'website-pricing-history':
         return await websitePricingAdmin(getPool, auth, tokenId, 'history', payload);
+      case 'chatbot-list':
+      case 'chatbot-save':
+      case 'chatbot-details':
+      case 'chatbot-answer-save':
+      case 'chatbot-answer-delete':
+      case 'chatbot-test':
+      case 'chatbot-thread':
+      case 'chatbot-resume':
+      case 'chatbot-staff-send':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        if (action === 'chatbot-save') await ensureWorkspace(getDbPool(), auth);
+        return await handleChatbotAction(auth, action, payload);
       case 'assistant-propose':
         return tokenId
           ? await proposeViaToken(auth, payload, tokenId)

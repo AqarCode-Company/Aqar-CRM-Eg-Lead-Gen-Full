@@ -162,7 +162,7 @@ export async function handleMetaWebhook(input: {
   query: Record<string, string | string[] | undefined>;
   rawBody: string;
   headers: Record<string, string | string[] | undefined>;
-}): Promise<{ status: number; body: unknown }> {
+}, fetcher: typeof fetch = fetch): Promise<{ status: number; body: unknown }> {
   const read = (key: string) => {
     const value = input.query[key];
     return (Array.isArray(value) ? value[0] : value) ?? '';
@@ -191,7 +191,7 @@ export async function handleMetaWebhook(input: {
   // everything else is the page and Instagram traffic this route already handled. The signature was
   // checked above, before any of this was parsed.
   if (parsed.object === 'whatsapp_business_account') {
-    const result = await storeWhatsappEvents(parsed);
+    const result = await storeWhatsappEvents(parsed, fetcher);
     return { status: 200, body: { received: true, channel: 'whatsapp', ...result } };
   }
   const result = await storeMetaEvents(parsed);

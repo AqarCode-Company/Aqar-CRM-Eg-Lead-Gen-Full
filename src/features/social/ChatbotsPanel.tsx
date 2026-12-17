@@ -1,0 +1,209 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, LabelledCheckbox, Select, Textarea } from '../../components/ui/Primitives';
+import { Form } from '../../components/ui/Form';
+import { useI18n } from '../../i18n/I18nContext';
+import { formatDateTime } from '../../lib/formatting';
+import { chatbotAnswerDelete, chatbotAnswerSave, chatbotDetails, chatbotList, chatbotResume,
+  chatbotSave, chatbotStaffSend, chatbotTest, chatbotThread,
+  type Bot, type BotAccount, type BotAnswer, type BotConversation, type BotMessage, type Channel, type TestDecision } from '../../services/chatbotService';
+import { SocialNotice } from './SocialNotice';
+import { chatbotCopy } from './chatbotCopy';
+
+const channels: Channel[] = ['whatsapp', 'messenger', 'instagram', 'telegram'];
+type Copy = ReturnType<typeof chatbotCopy>;
+function lookup(values: Record<string, string>, key: string | null | undefined) { return key && Object.hasOwn(values, key) ? values[key] : null; }
+
+export function ChatbotsPanel() {
+  const { locale } = useI18n();
+  const c = chatbotCopy(locale);
+  const [bots, setBots] = useState<Bot[] | null>(null);
+  const [accounts, setAccounts] = useState<BotAccount[]>([]);
+  const [selected, setSelected] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [reload, setReload] = useState(0);
+  const [creating, setCreating] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newChannel, setNewChannel] = useState<Channel>('whatsapp');
+  const bot = bots?.find((item) => item.id === selected);
+  const fail = useCallback((e: unknown) => setError(e && typeof e === 'object' && 'code' in e ? String(e.code) : 'generic'), []);
+  useEffect(() => {
+    const controller = new AbortController();
+    chatbotList(controller.signal).then((result) => {
+      if (controller.signal.aborted) return;
+      setBots(result.bots); setAccounts(result.accounts);
+      setSelected((current) => result.bots.some((item) => item.id === current) ? current : (result.bots[0]?.id ?? ''));
+    }).catch((err) => { if (!controller.signal.aborted) { setBots((old) => old ?? []); fail(err); } });
+    return () => controller.abort();
+  }, [reload, fail]);
+  async function run(action: () => Promise<void>) {
+    setBusy(true); setError(''); setNotice('');
+    try { await action(); } catch (err) { fail(err); } finally { setBusy(false); }
+  }
+  const refresh = () => setReload((r) => r + 1);
+  return (
+    <section className="section-stack" aria-label={c.title}>
+      {error && <SocialNotice tone="error">{lookup(c.errors, error) ?? c.errors.generic}</SocialNotice>}
+      {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
+      <Card className="card-anatomy">
+        <CardHeader><CardTitle>{c.title}</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm leading-6 text-[var(--muted-foreground)]">{c.intro}</p>
+          <div className="flex flex-wrap items-end gap-3">
+            {!!bots?.length && <label className="min-w-0 grow text-sm">{c.pick}
+              <Select aria-label={c.pick} className="w-full" disabled={busy} value={selected} onValueChange={setSelected}>
+                {bots.map((row) => <option key={row.id} value={row.id}>{row.name} · {c.channels[row.channel]} · {row.enabled ? c.active : row.channel_account_id ? c.off : c.draft}</option>)}
+              </Select>
+            </label>}
+            <Button variant="secondary" disabled={busy} onClick={() => setCreating((value) => !value)}>{creating ? c.cancel : c.newBot}</Button>
+            <Button variant="ghost" disabled={busy} onClick={() => { setError(''); refresh(); }}>{c.reload}</Button>
+          </div>
+          {creating && <Form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onSubmit={(event) => {
+            event.preventDefault(); void run(async () => {
+              const result = await chatbotSave({ name: newName, channel: newChannel, accountId: null, enabled: false });
+              setCreating(false); setNewName(''); setSelected(result.id); refresh();
+            });
+          }}>
+            <label className="text-sm">{c.name}<Input required maxLength={80} value={newName} onChange={(event) => setNewName(event.target.value)} /></label>
+            <label className="text-sm">{c.channel}<Select className="w-full" value={newChannel} aria-label={c.channel} onValueChange={(value) => setNewChannel(value as Channel)}>
+              {channels.map((channel) => <option key={channel} value={channel}>{c.channels[channel]}</option>)}
+            </Select></label>
+            <Button type="submit" disabled={busy || !newName.trim()}>{c.save}</Button>
+          </Form>}
+          {bots === null && <p className="text-sm" role="status">{c.loading}</p>}
+          {bots?.length === 0 && !error && <p className="text-sm text-[var(--muted-foreground)]">{c.empty}</p>}
+        </CardContent>
+      </Card>
+      {bot && <BotDetails key={bot.id} bot={bot} accounts={accounts} c={c} locale={locale} busy={busy}
+        reload={reload} refresh={refresh} run={run} fail={fail} setNotice={setNotice} />}
+    </section>
+  );
+}
+
+function BotDetails({ bot, accounts, c, locale, busy, reload, refresh, run, fail, setNotice }: {
+  bot: Bot; accounts: BotAccount[]; c: Copy; locale: string; busy: boolean; reload: number;
+  refresh: () => void; run: (action: () => Promise<void>) => Promise<void>; fail: (err: unknown) => void; setNotice: (s: string) => void;
+}) {
+  const [name, setName] = useState(bot.name);
+  const [account, setAccount] = useState(bot.channel_account_id ?? '');
+  const [detail, setDetail] = useState<{ answers: BotAnswer[]; conversations: BotConversation[] } | null>(null);
+  const [faq, setFaq] = useState({ id: '', question: '', answer: '' });
+  const [query, setQuery] = useState('');
+  const [previous, setPrevious] = useState(false);
+  const [result, setResult] = useState<TestDecision | null>(null);
+  const [conversationId, setConversationId] = useState('');
+  const thread = detail?.conversations.find((cv) => cv.id === conversationId);
+  const accountReady = accounts.some((a) => a.id === account && a.channel === 'whatsapp' && a.status === 'connected');
+  useEffect(() => {
+    const controller = new AbortController();
+    chatbotDetails(bot.id, controller.signal).then((data) => { if (!controller.signal.aborted) setDetail(data); })
+      .catch((err) => { if (!controller.signal.aborted) fail(err); });
+    return () => controller.abort();
+  }, [bot.id, reload, fail]);
+  return <>
+    <Card className="card-anatomy"><CardHeader><CardTitle>{c.editBot}</CardTitle></CardHeader>
+      <CardContent className="space-y-3">
+        <p className="text-sm text-[var(--muted-foreground)]">{c.channels[bot.channel]} · {bot.enabled ? c.active : bot.channel_account_id ? c.off : c.draft}</p>
+        <p className="text-sm text-[var(--muted-foreground)]">{bot.channel === 'whatsapp' ? c.supported : c.unsupported}</p>
+        <Form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onSubmit={(event) => {
+          event.preventDefault(); void run(async () => { await chatbotSave({ id: bot.id, name, channel: bot.channel, accountId: account || null, enabled: bot.enabled }); refresh(); });
+        }}>
+          <label className="text-sm">{c.name}<Input required maxLength={80} value={name} onChange={(event) => setName(event.target.value)} /></label>
+          <label className="text-sm">{c.account}<Select className="w-full" value={account} disabled={Boolean(bot.channel_account_id)} aria-label={c.account} onValueChange={setAccount}>
+            <option value="">{c.none}</option>{accounts.filter((item) => item.channel === bot.channel).map((item) => <option key={item.id} value={item.id}>{item.display_name ?? c.channels[item.channel]}</option>)}
+          </Select></label>
+          <Button variant="secondary" type="submit" disabled={busy || !name.trim() || (name === bot.name && account === (bot.channel_account_id ?? ''))}>{c.update}</Button>
+        </Form>
+        <Button variant={bot.enabled ? 'secondary' : 'primary'} disabled={busy || (!bot.enabled && (!accountReady || account !== bot.channel_account_id || !detail?.answers.length))}
+          onClick={() => void run(async () => { await chatbotSave({ id: bot.id, name: bot.name, channel: bot.channel, accountId: bot.channel_account_id, enabled: !bot.enabled }); refresh(); })}>
+          {bot.enabled ? c.disable : c.enable}
+        </Button>
+      </CardContent>
+    </Card>
+    <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <Card className="card-anatomy min-w-0"><CardHeader><CardTitle>{c.answers}</CardTitle></CardHeader><CardContent className="space-y-4">
+        <p className="text-sm leading-6 text-[var(--muted-foreground)]">{c.faqIntro}</p>
+        <Form className="space-y-3" onSubmit={(event) => {
+          event.preventDefault(); void run(async () => { await chatbotAnswerSave({ ...faq, botId: bot.id, id: faq.id || undefined }); setFaq({ id: '', question: '', answer: '' }); setResult(null); refresh(); });
+        }}>
+          <label className="block text-sm">{c.question}<Input dir="auto" required maxLength={200} value={faq.question} onChange={(event) => setFaq({ ...faq, question: event.target.value })} /></label>
+          <label className="block text-sm">{c.answer}<Textarea dir="auto" required maxLength={1000} value={faq.answer} onChange={(event) => setFaq({ ...faq, answer: event.target.value })} /></label>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={busy || !faq.question.trim() || !faq.answer.trim()}>{faq.id ? c.update : c.add}</Button>
+            {faq.id && <Button type="button" variant="ghost" onClick={() => setFaq({ id: '', question: '', answer: '' })}>{c.cancel}</Button>}
+          </div>
+        </Form>
+        {!detail ? <p role="status" className="text-sm">{c.loading}</p> : detail.answers.length === 0 ? <p className="text-sm text-[var(--muted-foreground)]">{c.noAnswers}</p> :
+          <ul className="divide-y divide-[var(--border)]">{detail.answers.map((item) => <li key={item.id} className="space-y-2 py-3">
+            <p className="break-words text-sm font-medium" dir="auto">{item.question}</p>
+            <p className="whitespace-pre-wrap break-words text-sm text-[var(--muted-foreground)]" dir="auto">{item.answer}</p>
+            <div className="flex flex-wrap gap-2"><Button variant="ghost" size="sm" disabled={busy} onClick={() => setFaq(item)}>{c.edit}</Button>
+              <Button variant="ghost" size="sm" disabled={busy} onClick={() => {
+                if (window.confirm(c.confirmRemove)) void run(async () => { await chatbotAnswerDelete(bot.id, item.id); setResult(null); if (item.id === faq.id) setFaq({ id: '', question: '', answer: '' }); refresh(); });
+              }}>{c.remove}</Button></div>
+          </li>)}</ul>}
+      </CardContent></Card>
+      <Card className="card-anatomy min-w-0"><CardHeader><CardTitle>{c.test}</CardTitle></CardHeader><CardContent className="space-y-4">
+        <p className="text-sm leading-6 text-[var(--muted-foreground)]">{c.testIntro}</p>
+        <Form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void run(async () => { setResult(null); setResult((await chatbotTest(bot.id, query, previous ? 1 : 0)).decision); }); }}>
+          <label className="block text-sm">{c.testQuestion}<Textarea dir="auto" required maxLength={4000} value={query} onChange={(event) => { setResult(null); setQuery(event.target.value); }} /></label>
+          <LabelledCheckbox label={c.previous} checked={previous} onCheckedChange={(value) => { setPrevious(value); setResult(null); }} />
+          <Button type="submit" disabled={busy || !query.trim()}>{c.testRun}</Button>
+        </Form>
+        {result && <div role="status" className="space-y-2 rounded-lg border border-[var(--border)] p-3 text-sm">
+          <p className="font-medium">{c.status[result.kind]}</p>
+          {result.reply && <p className="whitespace-pre-wrap break-words" dir="auto">{result.reply}</p>}
+          {result.reason && <p>{lookup(c.reasons, result.reason)}</p>}
+        </div>}
+      </CardContent></Card>
+    </div>
+    <Card className="card-anatomy"><CardHeader><CardTitle>{c.conversations}</CardTitle></CardHeader><CardContent className="space-y-3">
+      {!detail ? <p className="text-sm">{c.loading}</p> : !detail.conversations.length ? <p className="text-sm text-[var(--muted-foreground)]">{c.noThreads}</p> :
+        <ul className="flex flex-wrap gap-2">{detail.conversations.map((cv) => <li key={cv.id} className="max-w-full">
+          <Button variant={thread?.id === cv.id ? 'primary' : 'secondary'} aria-pressed={thread?.id === cv.id} disabled={busy} onClick={() => setConversationId(cv.id)}>
+            <bdi className="max-w-60 truncate">{cv.display_name ?? cv.external_contact}</bdi>{cv.needs_human ? ` · ${c.needsHuman}` : ''}
+          </Button>
+        </li>)}</ul>}
+      {thread && <ConversationLog key={thread.id} bot={bot} thread={thread} c={c} locale={locale} busy={busy} reload={reload} refresh={refresh} run={run} fail={fail} setNotice={setNotice} />}
+    </CardContent></Card>
+  </>;
+}
+
+function ConversationLog({ bot, thread, c, locale, busy, reload, refresh, run, fail, setNotice }: {
+  bot: Bot; thread: BotConversation; c: Copy; locale: string; busy: boolean; reload: number;
+  refresh: () => void; run: (action: () => Promise<void>) => Promise<void>; fail: (err: unknown) => void; setNotice: (s: string) => void;
+}) {
+  const [items, setItems] = useState<BotMessage[] | null>(null);
+  const [reply, setReply] = useState('');
+  const [requestId, setRequestId] = useState('');
+  const open = bot.channel === 'whatsapp' && thread.window_expires_at && new Date(thread.window_expires_at).getTime() > Date.now();
+  useEffect(() => {
+    const controller = new AbortController();
+    chatbotThread(bot.id, thread.id, controller.signal).then((response) => { if (!controller.signal.aborted) setItems(response.messages); })
+      .catch((err) => { if (!controller.signal.aborted) fail(err); });
+    return () => controller.abort();
+  }, [bot.id, thread.id, reload, fail]);
+  return <div className="space-y-3 rounded-lg border border-[var(--border)] p-3">
+    <h3 className="text-sm font-semibold">{c.thread}</h3>
+    {thread.bot_paused && <p className="text-sm">{c.paused}{thread.reason ? ` · ${lookup(c.reasons, thread.reason) ?? c.needsHuman}` : ''}</p>}
+    {!items ? <p className="text-sm">{c.loading}</p> : !items.length ? <p className="text-sm">{c.noMessages}</p> :
+      <ol className="max-h-96 space-y-2 overflow-auto">{items.map((message) => <li key={message.id} className="rounded-lg bg-[var(--surface-muted)] p-3 text-sm">
+        <p className="text-xs text-[var(--muted-foreground)]">{message.direction === 'in' ? c.inbound : c.outbound} · {formatDateTime(new Date(message.received_at), locale === 'ar' ? 'ar' : 'en')}</p>
+        <p className="whitespace-pre-wrap break-words" dir="auto">{message.body ?? ''}</p>
+        {[lookup(c.status, message.decision), lookup(c.reasons, message.reason), lookup(c.status, message.delivery ?? message.delivery_status)].filter(Boolean).join(' · ')}
+      </li>)}</ol>}
+    {open && <Form className="space-y-2" onSubmit={(event) => {
+      event.preventDefault(); const key = requestId || crypto.randomUUID(); setRequestId(key); void run(async () => {
+        await chatbotStaffSend(bot.id, thread.id, key, reply.trim()); setReply(''); setRequestId(''); setNotice(c.sent); refresh();
+      });
+    }}>
+      <label className="block text-sm">{c.reply}<Textarea dir="auto" required maxLength={1000} value={reply} onChange={(event) => { setReply(event.target.value); setRequestId(''); }} /></label>
+      <Button type="submit" disabled={busy || !reply.trim()}>{c.send}</Button>
+    </Form>}
+    {!open && bot.channel === 'whatsapp' && <p className="text-sm text-[var(--muted-foreground)]">{c.sendWarning}</p>}
+    {(thread.bot_paused || thread.needs_human) && <Button variant="secondary" disabled={busy} onClick={() => {
+      if (window.confirm(c.confirmResume)) void run(async () => { await chatbotResume(bot.id, thread.id); refresh(); });
+    }}>{c.resume}</Button>}
+  </div>;
+}

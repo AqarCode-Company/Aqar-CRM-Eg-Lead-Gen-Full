@@ -34,14 +34,12 @@ jobs:
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
 
-      # The repository's current "lint" script is TypeScript's no-emit
-      # type-check. Keep that check explicit until a real TS/React ESLint
-      # configuration is introduced; ESLint currently covers firestore.rules.
+      # TypeScript type-checking and Firebase rules linting are separate gates.
       - name: Type-check application
-        run: bun run lint
+        run: bun run typecheck
 
       - name: Lint Firebase security rules
-        run: bunx eslint firestore.rules
+        run: bun run lint
 
       - name: Run unit and contract tests
         run: bun run test

@@ -481,3 +481,15 @@ button:focus-visible:not([class*='focus-visible:']) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.crm-route-content { margin-block-end: var(--section-gap); }
+
+/* This tray can be wider than its host, but its own scroller takes the overflow.
+   The shell should never shift sideways to reveal one off-screen option. */
+.crm-segment-scroll {
+  inline-size: max-content;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}

@@ -152,7 +152,7 @@ export function AccountsPanel() {
       {error && <SocialNotice tone="error">{error}</SocialNotice>}
       {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
       {meta && !meta.encryptionConfigured && (
-        <StatusText tone="warning">{t('social.accounts.encryptionMissing')}</StatusText>
+        <SocialNotice tone="warning">{t('social.accounts.encryptionMissing')}</SocialNotice>
       )}
 
       <Card className="card-anatomy">

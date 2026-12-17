@@ -31,6 +31,8 @@ export type PaymentStage = 'contract' | 'review' | 'launch' | 'delivery';
  * language.
  */
 export function lineLabel(line: PriceLine, lang: 'ar' | 'en'): string {
+  const published = lang === 'ar' ? line.nameAr : line.nameEn;
+  if (published) return published;
   if (line.kind === 'tier') {
     const tier = KIT.tiers.find((entry) => entry.id === line.id);
     const name = lang === 'ar' ? tier?.name_ar ?? tier?.name : tier?.name ?? tier?.name_ar;
@@ -75,7 +77,7 @@ export function buildProposal(input: {
   const stages = STAGES[split.length] ?? STAGES[3];
 
   const day = isoDate(issuedOn).replace(/-/g, '');
-  const signature = `${tierId}|${[...addonIds].sort().join(',')}|${extraPages}|${quote.total}`;
+  const signature = `${tierId}|${[...addonIds].sort().join(',')}|${extraPages}|${quote.total}|${quote.lines.map(({ id, amount, unit }) => `${id}:${amount}:${unit ?? ''}`).join(',')}`;
   const validUntil = new Date(issuedOn.getTime());
   validUntil.setUTCDate(validUntil.getUTCDate() + quote.validityDays);
 

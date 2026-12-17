@@ -1424,6 +1424,7 @@
       "error": {
         "unknown_tier": "That tier is not in the price list.",
         "unknown_addon": "That add-on is not in the price list.",
+        "unpriced_addon": "This add-on needs a separate quote.",
         "discount_needs_attribution": "A discount needs a reason and a name.",
         "discount_not_positive": "A discount must be greater than zero.",
         "discount_percent_over_100": "A percentage discount cannot exceed 100%.",

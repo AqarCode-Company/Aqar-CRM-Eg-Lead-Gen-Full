@@ -166,6 +166,11 @@ export const KIT = kit as unknown as KitExport;
 export function addonUnitSuffix(unit: string | undefined, locale: 'ar' | 'en'): string {
   if (unit === 'per_month') return locale === 'ar' ? 'شهريًا' : 'per month';
   if (unit === 'per_hour') return locale === 'ar' ? 'بالساعة' : 'per hour';
+  if (unit === 'per_year') return locale === 'ar' ? 'سنويًا' : 'per year';
+  if (unit === 'per_page') return locale === 'ar' ? 'للصفحة' : 'per page';
+  if (unit === 'per_integration') return locale === 'ar' ? 'للربط' : 'per integration';
+  if (unit === 'per_session') return locale === 'ar' ? 'للجلسة' : 'per session';
+  if (unit === 'per_project') return locale === 'ar' ? 'للمشروع' : 'per project';
   return '';
 }
 

@@ -211,4 +211,12 @@ A requirement is only منفذ where something proves it: a file, a test, a comm
 4. **Presence, digital presence, tech claims and reviews have tables and zero rows, and nothing in the UI can write them.** The workbook does not carry that data, so the emptiness is honest, but the module cannot record it by hand either. Closing it: write functions plus a small form per section, and say plainly that the data starts empty.
 5. **The import is single-sheet with no saved mapping templates, and the upload has no size or type limit.** Two brief lines fail there. Closing it: reuse `mapping_templates` for the competitor mapping, allow a multi-sheet run, and enforce a size cap and MIME check in `parseSpreadsheetFile`.
 
-Runners-up, worth naming: no ERD and no README update (documentation lines the brief asks for by name), and the Phase 14 artifacts exist only in a message rather than in the repo.
+Runners-up, worth naming: the Phase 14 artifacts exist only in a message rather than in the repo, and the competitor import still has no saved mapping templates and no multi-sheet run.
+
+**Deliberately not fixed:** audit logging for the scripted import path. That import ran once, by hand,
+to populate production; retrofitting audit rows for it would be inventing a history that did not
+happen. The in-app import writes its own audit rows and its own batch, and that is the path that
+matters from here.
+
+**Corrected in this pass:** the Phase 11 upload row. Size was already enforced at 25 MB with a
+50,000-row cap; only the type check was missing, and it now exists (`assertSpreadsheetFileType`).

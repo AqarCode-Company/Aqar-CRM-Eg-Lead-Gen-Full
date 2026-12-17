@@ -79,3 +79,19 @@ export function useI18n(): I18nContextValue {
   }
   return ctx;
 }
+
+/**
+ * The same context, for a primitive that may render outside the provider (a test, a
+ * story, a piece of the login screen). It falls back to Arabic rather than throwing, so a
+ * shared control never has to hardcode a label to stay usable.
+ */
+export function useOptionalI18n(): I18nContextValue {
+  const ctx = useContext(I18nContext);
+  if (ctx) return ctx;
+  return {
+    locale: 'ar',
+    dir: 'rtl',
+    setLocale: () => {},
+    t: (path: string) => resolvePath(MESSAGES.ar, path),
+  };
+}

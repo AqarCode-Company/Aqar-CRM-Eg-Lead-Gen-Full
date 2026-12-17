@@ -19,7 +19,9 @@
     "footer": "AqarCode CRM · Firebase Auth & Postgres data layer",
     "brandTagline": "CRM workspace",
     "expandSidebar": "Expand sidebar",
-    "collapseSidebar": "Collapse sidebar"
+    "collapseSidebar": "Collapse sidebar",
+    "switchToEnglish": "Switch to English",
+    "switchToArabic": "Switch to Arabic"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -97,7 +99,9 @@
     "viewCards": "Cards",
     "allStatuses": "All Statuses",
     "allTypes": "All Types",
-    "allLanguages": "All Languages"
+    "allLanguages": "All Languages",
+    "clearSearch": "Clear search",
+    "clearDate": "Clear date"
   },
   "dashboard": {
     "title": "Operations Dashboard",
@@ -213,7 +217,8 @@
     "quickWhatsApp": "WhatsApp",
     "quickEmail": "Send Email",
     "addActivity": "Log Activity",
-    "addAttachment": "Add Attachment"
+    "addAttachment": "Add Attachment",
+    "deleteSavedView": "Delete saved view"
   },
   "contacts": {
     "title": "Contacts",

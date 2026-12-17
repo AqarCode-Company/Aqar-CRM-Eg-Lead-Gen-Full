@@ -19,7 +19,9 @@
     "footer": "AqarCode CRM · تسجيل الدخول عبر Firebase ومستودع بيانات Postgres",
     "brandTagline": "إدارة علاقات العملاء",
     "expandSidebar": "توسيع القائمة",
-    "collapseSidebar": "طي القائمة"
+    "collapseSidebar": "طي القائمة",
+    "switchToEnglish": "التبديل إلى الإنجليزية",
+    "switchToArabic": "التبديل إلى العربية"
   },
   "nav": {
     "dashboard": "لوحة التحكم",
@@ -97,7 +99,9 @@
     "viewCards": "بطاقات",
     "allStatuses": "كل الحالات",
     "allTypes": "كل الأنواع",
-    "allLanguages": "كل اللغات"
+    "allLanguages": "كل اللغات",
+    "clearSearch": "مسح البحث",
+    "clearDate": "مسح التاريخ"
   },
   "dashboard": {
     "title": "لوحة العمليات",
@@ -213,7 +217,8 @@
     "quickWhatsApp": "واتساب",
     "quickEmail": "إرسال بريد",
     "addActivity": "تسجيل نشاط",
-    "addAttachment": "إضافة مرفق"
+    "addAttachment": "إضافة مرفق",
+    "deleteSavedView": "حذف العرض المحفوظ"
   },
   "contacts": {
     "title": "جهات الاتصال",

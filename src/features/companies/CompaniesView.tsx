@@ -847,7 +847,7 @@ export function CompaniesView({
                 >
                   {sv.name}
                 </button>
-                <Tooltip label={locale === 'ar' ? 'حذف العرض المحفوظ' : 'Delete saved view'} side="top">
+                <Tooltip label={t('companies.deleteSavedView')} side="top">
                   <button
                     type="button"
                     onClick={async () => {
@@ -856,7 +856,7 @@ export function CompaniesView({
                       setSavedViews((prev) => prev.filter((item) => item.id !== sv.id));
                     }}
                     className="text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer"
-                    aria-label="Delete saved view"
+                    aria-label={t('companies.deleteSavedView')}
                   >
                     ×
                   </button>

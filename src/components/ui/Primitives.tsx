@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
+import { useOptionalI18n } from '../../i18n/I18nContext';
 import { filterSelectOptions } from '../../lib/selectFilter';
 import { Tooltip } from './Tooltip';
 import { IconButton } from './Controls';
@@ -727,6 +728,8 @@ export function DatePicker({
     typeof document !== 'undefined' &&
     (document.documentElement.lang === 'ar' || document.documentElement.dir === 'rtl');
 
+  const { t } = useOptionalI18n();
+
   const updatePosition = () => {
     const el = triggerRef.current;
     if (!el || typeof window === 'undefined') return;
@@ -856,14 +859,14 @@ export function DatePicker({
         </button>
 
         {value && clearable && !required && !disabled && (
-          <Tooltip label={isArabic ? 'مسح التاريخ' : 'Clear date'} side="top">
+          <Tooltip label={t('common.clearDate')} side="top">
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 onChange('');
               }}
-              aria-label={isArabic ? 'مسح التاريخ' : 'Clear date'}
+              aria-label={t('common.clearDate')}
               className="absolute end-2 p-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-secondary)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
             >
               <X className="w-3.5 h-3.5" />
@@ -1011,6 +1014,7 @@ export function SearchInput({
   placeholder?: string;
   className?: string;
 }) {
+  const { t } = useOptionalI18n();
   return (
     <div className={cn('relative flex items-center', className)}>
       <Search className="w-4 h-4 text-[var(--muted-foreground)] absolute start-3 pointer-events-none" />
@@ -1022,11 +1026,11 @@ export function SearchInput({
         className="h-9 w-full rounded-lg border border-[var(--input)] bg-[var(--canvas)] ps-9 pe-8 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/60 transition-all duration-150 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20 focus:outline-none"
       />
       {value && (
-        <Tooltip label="Clear search" side="top">
+        <Tooltip label={t('common.clearSearch')} side="top">
           <button
             type="button"
             onClick={() => onChange('')}
-            aria-label="Clear search"
+            aria-label={t('common.clearSearch')}
             className="absolute end-2 p-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-secondary)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
           >
             <X className="w-3.5 h-3.5" />

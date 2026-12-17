@@ -200,3 +200,53 @@ export function buildPrompt(input: { builderId: string; tierId: string; stackId:
   }
   return lines.join('\n');
 }
+
+
+/** The disciplines in the export, in a stable order, for the rail at the top of the module. */
+export function disciplineList(): Array<{ id: string; name: string }> {
+  return KIT.disciplines.map((entry) => ({ id: entry.id, name: entry.name_ar ?? entry.name_en ?? entry.id }));
+}
+
+/** Every error that belongs to one discipline, and only that discipline. */
+export function errorsForDiscipline(disciplineId: string): FlatError[] {
+  return allErrors().filter((error) => error.disciplineId === disciplineId);
+}
+
+/** How many errors each discipline carries, so the rail can show it before it is opened. */
+export function errorCountByDiscipline(): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const error of allErrors()) counts[error.disciplineId] = (counts[error.disciplineId] ?? 0) + 1;
+  return counts;
+}
+
+/** The builders that actually carry an error in this discipline, for the second filter. */
+export function buildersForDiscipline(disciplineId: string): Array<{ id: string; name: string }> {
+  const ids = new Set(errorsForDiscipline(disciplineId).map((error) => error.builderId));
+  return KIT.builders.filter((builder) => ids.has(builder.id)).map((builder) => ({ id: builder.id, name: builder.name_ar ?? builder.name }));
+}
+
+/**
+ * An out-of-scope line, with the discipline that owns it when the export names one of them. The export
+ * writes these as sentences, so the owner is read from the sentence rather than guessed: no match means
+ * no owner, and the line still reads as a boundary instead of a parenthetical.
+ */
+export function outOfScopeWithOwners(disciplineId: string): Array<{ text: string; ownerId: string | null; ownerName: string | null }> {
+  const discipline = KIT.disciplines.find((entry) => entry.id === disciplineId);
+  const lines = discipline?.scope_out_ar ?? [];
+  return lines.map((line) => {
+    const owner = KIT.disciplines.find((entry) => {
+      if (entry.id === disciplineId) return false;
+      const names = [entry.name_ar, entry.name_en].filter(Boolean) as string[];
+      return names.some((name) => name.length > 2 && line.includes(name));
+    });
+    return { text: line, ownerId: owner?.id ?? null, ownerName: owner ? owner.name_ar ?? owner.name_en ?? owner.id : null };
+  });
+}
+
+/** One clean boundary line for the prompt: who owns what is not in this discipline. */
+export function boundaryLine(disciplineId: string): string {
+  const lines = outOfScopeWithOwners(disciplineId);
+  if (!lines.length) return '';
+  const owned = lines.map((line) => (line.ownerName ? `${line.text} (${line.ownerName})` : line.text));
+  return `Out of scope: ${owned.join('; ')}`;
+}

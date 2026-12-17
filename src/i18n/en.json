@@ -1359,6 +1359,21 @@
       "tax": "VAT",
       "lawyerReview": "This contract needs a lawyer review before signing.",
       "competitors": "Competitors in the same band"
-    }
+    },
+    "section": {
+      "overview": "Discipline",
+      "errors": "Its errors",
+      "prompt": "Prompt",
+      "tiers": "Tiers",
+      "stacks": "Stacks",
+      "gates": "The gate",
+      "client": "Client-facing"
+    },
+    "scopeIn": "Owns",
+    "scopeOut": "Does not own",
+    "ownedBy": "owned by",
+    "rules": "Its rules",
+    "gates": "Its gates",
+    "allBuilders": "All builders"
   }
 }

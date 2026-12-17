@@ -36,6 +36,9 @@ const DataDeletionConfirmedPage = lazyView(() =>
   })),
 );
 
+const WebsitesView = lazyView(() =>
+  import('./features/websites/WebsitesView').then((module) => ({ default: module.WebsitesView })),
+);
 const ProspectsView = lazyView(() =>
   import('./features/prospects/ProspectsView').then((module) => ({ default: module.ProspectsView })),
 );
@@ -182,6 +185,7 @@ const ROUTE_PATHS: Record<NavRoute, string> = {
   campaigns: '/campaigns',
   jobs: '/jobs',
   social: '/social',
+  websites: '/websites',
   reports: '/reports',
   settings: '/settings',
 };
@@ -485,6 +489,7 @@ function AuthenticatedWorkspace() {
             ))}
 
           {route === 'prospects' && <ProspectsView />}
+          {route === 'websites' && <WebsitesView />}
 
           {route === 'assistant' && <AssistantView />}
 

@@ -65,7 +65,8 @@
     "campaigns": "Campaigns",
     "jobs": "Jobs",
     "social": "Social media",
-    "prospects": "Prospects"
+    "prospects": "Prospects",
+    "websites": "Websites"
   },
   "common": {
     "save": "Save",
@@ -1317,6 +1318,34 @@
         "marketing": "Marketing",
         "authentication": "Authentication"
       }
+    }
+  },
+  "websites": {
+    "title": "Websites",
+    "subtitle": "Tiers, stacks, per-discipline skills, an error library and a prompt generator, all from one source.",
+    "egp": "EGP",
+    "pages": "pages",
+    "days": "days",
+    "outOfScope": "Out of scope",
+    "search": "Search the error library",
+    "searchHint": "Type a title or a cause",
+    "results": "results",
+    "noResults": "Nothing matches.",
+    "tabs": {
+      "tiers": "Tiers",
+      "stacks": "Stacks",
+      "disciplines": "Disciplines",
+      "errors": "Error library",
+      "prompt": "Prompt generator"
+    },
+    "prompt": {
+      "title": "Prompt generator",
+      "tier": "Tier",
+      "stack": "Stack",
+      "discipline": "Discipline",
+      "builder": "Builder",
+      "copy": "Copy the prompt",
+      "copied": "Copied."
     }
   }
 }

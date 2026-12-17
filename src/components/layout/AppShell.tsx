@@ -27,6 +27,7 @@ import {
   Target,
   Users,
   X,
+  Globe,
 } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
@@ -55,6 +56,7 @@ export type NavRoute =
   | 'campaigns'
   | 'jobs'
   | 'social'
+  | 'websites'
   | 'reports'
   | 'settings';
 
@@ -99,6 +101,7 @@ const NAV_GROUPS: Array<{ titleKey: string; items: NavEntry[] }> = [
       { route: 'campaigns', labelKey: 'nav.campaigns', icon: Send },
       { route: 'jobs', labelKey: 'nav.jobs', icon: ListChecks },
       { route: 'social', labelKey: 'nav.social', icon: Share2 },
+      { route: 'websites', labelKey: 'nav.websites', icon: Globe },
     ],
   },
   {

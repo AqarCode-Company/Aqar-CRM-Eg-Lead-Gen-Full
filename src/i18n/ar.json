@@ -21,7 +21,10 @@
     "expandSidebar": "توسيع القائمة",
     "collapseSidebar": "طي القائمة",
     "switchToEnglish": "التبديل إلى الإنجليزية",
-    "switchToArabic": "التبديل إلى العربية"
+    "switchToArabic": "التبديل إلى العربية",
+    "searchTrigger": "بحث…",
+    "paletteEmpty": "لا توجد نتائج",
+    "paletteTitle": "التنقل السريع"
   },
   "nav": {
     "dashboard": "لوحة التحكم",

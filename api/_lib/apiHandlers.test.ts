@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./db', () => ({
   authenticateRequest: vi.fn(),
@@ -8,6 +8,11 @@ import { authenticateRequest } from './db';
 import { handleEmailSend, handleSheetsFetch } from './apiHandlers';
 
 const authenticateMock = vi.mocked(authenticateRequest);
+const upstreamFetchMock = vi.fn();
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 const validBody = {
   to: 'sales@example.com',
   subject: 'AqarCode CRM follow-up',
@@ -17,6 +22,8 @@ const validBody = {
 describe('handleSheetsFetch authentication', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    upstreamFetchMock.mockReset();
+    vi.stubGlobal('fetch', upstreamFetchMock);
   });
 
   it('rejects unauthenticated public-sheet proxy requests', async () => {
@@ -32,6 +39,7 @@ describe('handleSheetsFetch authentication', () => {
 
     expect(result.status).toBe(401);
     expect(authenticateMock).toHaveBeenCalledWith({}, { requireVerifiedEmail: true });
+    expect(upstreamFetchMock).not.toHaveBeenCalled();
   });
 
   it('rejects unverified identities before attempting the upstream fetch', async () => {
@@ -46,6 +54,7 @@ describe('handleSheetsFetch authentication', () => {
     );
 
     expect(result.status).toBe(403);
+    expect(upstreamFetchMock).not.toHaveBeenCalled();
   });
 });
 

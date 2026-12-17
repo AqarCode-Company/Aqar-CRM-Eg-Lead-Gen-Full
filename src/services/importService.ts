@@ -272,10 +272,13 @@ function cleanRowObject(row: Record<string, unknown>): Record<string, string> {
   return out;
 }
 
-export async function fetchPublicGoogleSheet(url: string): Promise<ParsedSpreadsheetData> {
+export async function fetchPublicGoogleSheet(url: string, idToken: string): Promise<ParsedSpreadsheetData> {
   const resp = await fetch('/api/sheets/fetch', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
     body: JSON.stringify({ url }),
   });
 

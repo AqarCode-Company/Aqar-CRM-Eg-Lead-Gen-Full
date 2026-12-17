@@ -13,6 +13,7 @@ import { CAIRO_HOSPITALITY_LEADS_TSV } from '../../data/cairoHospitalityLeads';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
+import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import { exportRowsToCsv, sanitizeSpreadsheetCell } from '../../lib/export-utils';
 import { formatDateTime, formatNumber } from '../../lib/formatting';
 import {
@@ -104,26 +105,35 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [undoTarget, setUndoTarget] = useState<ImportBatch | null>(null);
   const [busy, setBusy] = useState(false);
+  const [requestGuard] = useState(createRequestSequenceGuard);
 
   const loadMeta = async () => {
-    if (!user) return;
+    if (!user) {
+      setHistory([]);
+      setTemplates([]);
+      setLoadingHistory(false);
+      return;
+    }
+    const requestId = requestGuard.begin();
     setLoadingHistory(true);
     try {
       const [batches, tpls] = await Promise.all([
         listImportBatches(user.uid),
         listMappingTemplates(user.uid),
       ]);
+      if (!requestGuard.isCurrent(requestId)) return;
       setHistory(batches);
       setTemplates(tpls);
     } catch {
       // handled gracefully
     } finally {
-      setLoadingHistory(false);
+      if (requestGuard.isCurrent(requestId)) setLoadingHistory(false);
     }
   };
 
   useEffect(() => {
     void loadMeta();
+    return () => requestGuard.invalidate();
   }, [user?.uid]);
 
   useEffect(() => {

@@ -97,6 +97,8 @@ export interface AssistantProposal {
   conversationId?: string | null;
   createdAt?: string;
   error?: string;
+  /** The code behind a stored refusal, so the card can say it in Arabic. */
+  errorCode?: string | null;
   target?: {
     mode: 'new' | 'update';
     entity: 'company' | 'contact' | 'opportunity' | 'email';

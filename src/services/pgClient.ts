@@ -258,11 +258,14 @@ async function post<T>(action: string, body: unknown, signal?: AbortSignal): Pro
     parsed = null;
   }
   if (!response.ok) {
-    const message =
-      parsed && typeof parsed === 'object' && 'error' in parsed
-        ? String((parsed as { error: unknown }).error)
-        : `Data API error (HTTP ${response.status})`;
-    throw new Error(message);
+    const body = parsed && typeof parsed === 'object' ? (parsed as { error?: unknown; code?: unknown }) : null;
+    const message = body && 'error' in body ? String(body.error) : `Data API error (HTTP ${response.status})`;
+    const error = new Error(message) as Error & { code?: string; status?: number };
+    // A refusal carries a code so the screen can say it in the owner's language; the English
+    // message stays for the logs.
+    if (body && typeof body.code === 'string') error.code = body.code;
+    error.status = response.status;
+    throw error;
   }
   return parsed as T;
 }

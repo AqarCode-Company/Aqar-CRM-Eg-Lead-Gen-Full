@@ -926,6 +926,26 @@
     "targetAfter": "After",
     "details": "Details",
     "enrichWarn": "Read from the company site. Verify it is this property's own contact or account, not a parent brand's, before approving.",
-    "unchanged": "The record already holds these values"
+    "unchanged": "The record already holds these values",
+    "applyError": {
+      "generic": "The change was not applied and nothing was written.",
+      "value_mismatch": "The value being written differs from the one you approved, so nothing was written.",
+      "field_not_approved": "The change touches a field you did not approve.",
+      "missing_field": "The approved change is missing the field it writes.",
+      "wrong_company": "The change is not for the company you approved.",
+      "audit_mismatch": "The audit row is not about the company that changed.",
+      "not_approved": "This proposal is not approved, so it cannot be applied.",
+      "proposal_missing": "That proposal no longer exists.",
+      "empty_change": "There is no change to apply.",
+      "no_field": "The company record has no field for this value; apply it from the company page.",
+      "no_value": "The proposal carries no value.",
+      "no_company": "The proposal does not name a company.",
+      "no_proposal_id": "No proposal was named.",
+      "not_applicable": "This kind of proposal is done by hand, not automatically.",
+      "one_record": "The change is not on a single company as it should be.",
+      "company_missing": "That company is no longer in your workspace.",
+      "no_change": "The record already holds these values.",
+      "apply_failed": "The change was not applied and nothing was written."
+    }
   }
 }

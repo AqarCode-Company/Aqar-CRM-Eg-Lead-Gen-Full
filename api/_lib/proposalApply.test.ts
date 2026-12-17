@@ -72,7 +72,7 @@ describe('proposalFields', () => {
         companyId: COMPANY,
         fields: { booking_engine: { value: 'Booking.com', quote: 'x', sourceUrl: 'https://a.example', observedAt: 'now' } },
       }),
-    ).toEqual({ error: 'The company record has no field for booking_engine.' });
+    ).toMatchObject({ code: 'no_field', error: 'The company record has no field for booking_engine.' });
   });
 
   it('refuses a tool that is not a company change', () => {
@@ -100,8 +100,10 @@ describe('validateApplyOps', () => {
     const check = validateApplyOps('enrich_company', enrichPayload, [
       companyUpdate({ email: 'someone.else@example.com', ...derived }),
     ]);
-    expect(check).toEqual({
+    expect(check).toMatchObject({
       ok: false,
+      code: 'value_mismatch',
+      field: 'email',
       error: 'The change writes a different email than the owner approved.',
     });
   });
@@ -110,7 +112,7 @@ describe('validateApplyOps', () => {
     const check = validateApplyOps('enrich_company', enrichPayload, [
       companyUpdate({ email: 'info@arayikresort.com', phone: '+201000000000', ...derived }),
     ]);
-    expect(check).toEqual({ ok: false, error: 'phone was not part of the approved change.' });
+    expect(check).toMatchObject({ ok: false, code: 'field_not_approved', field: 'phone' });
   });
 
   it('refuses a write to a different company', () => {
@@ -140,21 +142,18 @@ describe('validateApplyOps', () => {
       companyUpdate({ email: 'info@arayikresort.com', ...derived }),
       auditRow('someone-else'),
     ]);
-    expect(check).toEqual({ ok: false, error: 'The audit row must describe the company being changed.' });
+    expect(check).toMatchObject({ ok: false, code: 'audit_mismatch' });
   });
 
   it('refuses a write that drops the approved field', () => {
     const check = validateApplyOps('enrich_company', enrichPayload, [companyUpdate({ ...derived })]);
-    expect(check).toEqual({
-      ok: false,
-      error: 'The approved change to email is missing from the write.',
-    });
+    expect(check).toMatchObject({ ok: false, code: 'missing_field', field: 'email' });
   });
 
   it('refuses an empty change', () => {
-    expect(validateApplyOps('enrich_company', enrichPayload, [])).toEqual({
+    expect(validateApplyOps('enrich_company', enrichPayload, [])).toMatchObject({
       ok: false,
-      error: 'The change to apply is empty.',
+      code: 'empty_change',
     });
   });
 

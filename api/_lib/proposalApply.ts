@@ -38,6 +38,34 @@ const FIELD_COLUMNS: Record<string, string> = {
   email: 'email',
 };
 
+/** Every refusal carries a code the browser turns into the owner's own language. */
+export type ApplyErrorCode =
+  | 'no_company'
+  | 'no_field'
+  | 'no_value'
+  | 'not_applicable'
+  | 'empty_change'
+  | 'too_many_ops'
+  | 'unexpected_ops'
+  | 'one_company_only'
+  | 'one_audit_only'
+  | 'wrong_company'
+  | 'value_mismatch'
+  | 'field_not_approved'
+  | 'missing_field'
+  | 'audit_mismatch'
+  | 'no_proposal_id'
+  | 'proposal_missing'
+  | 'not_approved'
+  | 'apply_failed';
+
+export interface ApplyError {
+  code: ApplyErrorCode;
+  /** English, for the logs and the stored result. The card shows the code's own sentence. */
+  error: string;
+  field?: string;
+}
+
 export interface ApplyField {
   field: string;
   value: string;
@@ -67,23 +95,23 @@ function text(value: unknown): string {
 export function proposalFields(
   tool: string,
   payload: Record<string, unknown>,
-): FieldPlan | { error: string } {
+): FieldPlan | ApplyError {
   const companyId = text(payload.companyId);
-  if (!companyId) return { error: 'The proposal does not name a company.' };
+  if (!companyId) return { code: 'no_company', error: 'The proposal does not name a company.' };
   if (tool === 'enrich_company') {
     const raw = asRecord(payload.fields);
     const names = Object.keys(raw);
-    if (!names.length) return { error: 'The proposal found no field to apply.' };
+    if (!names.length) return { code: 'no_field', error: 'The proposal found no field to apply.' };
     const supported = names.filter((name) => name in FIELD_COLUMNS);
     const skipped = names.filter((name) => !(name in FIELD_COLUMNS));
     if (!supported.length) {
-      return { error: `The company record has no field for ${names.join(', ')}.` };
+      return { code: 'no_field', error: `The company record has no field for ${names.join(', ')}.` };
     }
     const fields: ApplyField[] = [];
     for (const name of supported) {
       const entry = asRecord(raw[name]);
       const value = text(entry.value);
-      if (!value) return { error: `The proposal has no value for ${name}.` };
+      if (!value) return { code: 'no_value', error: `The proposal has no value for ${name}.`, field: name };
       fields.push({
         field: name,
         value,
@@ -100,17 +128,17 @@ export function proposalFields(
       (name) => name !== 'companyId' && !(name in FIELD_COLUMNS),
     );
     if (!names.length) {
-      return { error: 'The proposal changes no field this record can hold.' };
+      return { code: 'no_field', error: 'The proposal changes no field this record can hold.' };
     }
     const fields: ApplyField[] = [];
     for (const name of names) {
       const value = text(payload[name]);
-      if (!value) return { error: `The proposal has no value for ${name}.` };
+      if (!value) return { code: 'no_value', error: `The proposal has no value for ${name}.`, field: name };
       fields.push({ field: name, value, sourceUrl: null, quote: null, observedAt: null });
     }
     return { companyId, fields, skipped };
   }
-  return { error: `A ${tool} proposal is not applied to a company record.` };
+  return { code: 'not_applicable', error: `A ${tool} proposal is not applied to a company record.` };
 }
 
 /** Compare the value being written with the value the owner approved. */
@@ -127,7 +155,7 @@ function sameValue(field: string, approved: string, written: string): boolean {
 
 export type ApplyCheck =
   | { ok: true; companyId: string; fields: ApplyField[]; skipped: string[] }
-  | { ok: false; error: string };
+  | ({ ok: false } & ApplyError);
 
 /**
  * The envelope: what may be written, and only with the values the owner approved.
@@ -139,24 +167,30 @@ export function validateApplyOps(
   ops: WriteOp[],
 ): ApplyCheck {
   const plan = proposalFields(tool, payload);
-  if ('error' in plan) return { ok: false, error: plan.error };
+  if ('error' in plan) return { ok: false, ...plan };
 
   const list = Array.isArray(ops) ? ops : [];
-  if (!list.length) return { ok: false, error: 'The change to apply is empty.' };
-  if (list.length > 10) return { ok: false, error: 'A proposal applies one record at a time.' };
+  if (!list.length) return { ok: false, code: 'empty_change', error: 'The change to apply is empty.' };
+  if (list.length > 10) {
+    return { ok: false, code: 'too_many_ops', error: 'A proposal applies one record at a time.' };
+  }
 
   const companies = list.filter((op) => op.op === 'update' && op.collection === 'companies');
   const audits = list.filter((op) => op.op === 'set' && op.collection === 'auditLogs');
   const rest = list.filter((op) => !companies.includes(op) && !audits.includes(op));
   if (rest.length) {
-    return { ok: false, error: 'A proposal may only change its company and write its audit row.' };
+    return { ok: false, code: 'unexpected_ops', error: 'A proposal may only change its company and write its audit row.' };
   }
-  if (companies.length !== 1) return { ok: false, error: 'A proposal applies to exactly one company.' };
-  if (audits.length > 1) return { ok: false, error: 'One audit row per application.' };
+  if (companies.length !== 1) {
+    return { ok: false, code: 'one_company_only', error: 'A proposal applies to exactly one company.' };
+  }
+  if (audits.length > 1) {
+    return { ok: false, code: 'one_audit_only', error: 'One audit row per application.' };
+  }
 
   const update = companies[0];
   if (String(update.id ?? '') !== plan.companyId) {
-    return { ok: false, error: 'The change does not target the company the owner approved.' };
+    return { ok: false, code: 'wrong_company', error: 'The change does not target the company the owner approved.' };
   }
 
   const data = asRecord(update.data);
@@ -167,24 +201,31 @@ export function validateApplyOps(
       if (!sameValue(key, approved.get(key) as string, written)) {
         return {
           ok: false,
+          code: 'value_mismatch',
+          field: key,
           error: `The change writes a different ${key} than the owner approved.`,
         };
       }
       continue;
     }
     if (DERIVED_KEYS.has(key)) continue;
-    return { ok: false, error: `${key} was not part of the approved change.` };
+    return { ok: false, code: 'field_not_approved', field: key, error: `${key} was not part of the approved change.` };
   }
   for (const field of plan.fields) {
     if (!(field.field in data)) {
-      return { ok: false, error: `The approved change to ${field.field} is missing from the write.` };
+      return {
+        ok: false,
+        code: 'missing_field',
+        field: field.field,
+        error: `The approved change to ${field.field} is missing from the write.`,
+      };
     }
   }
 
   if (audits.length) {
     const audit = asRecord(audits[0].data);
     if (text(audit.entity) !== 'company' || text(audit.entityId) !== plan.companyId) {
-      return { ok: false, error: 'The audit row must describe the company being changed.' };
+      return { ok: false, code: 'audit_mismatch', error: 'The audit row must describe the company being changed.' };
     }
   }
 
@@ -192,13 +233,18 @@ export function validateApplyOps(
 }
 
 /** Keep the error on the proposal: it stays approved and unapplied, and the card shows why. */
-async function storeApplyError(workspaceId: string, id: string, message: string): Promise<void> {
+async function storeApplyError(
+  workspaceId: string,
+  id: string,
+  error: { code: string; error: string; field?: string },
+): Promise<void> {
   await getDbPool()
     .query(
       `update crm.assistant_proposals
-          set result = coalesce(result, '{}'::jsonb) || jsonb_build_object('error', $3::text)
+          set result = coalesce(result, '{}'::jsonb)
+                       || jsonb_build_object('error', $3::text, 'errorCode', $4::text)
         where id = $1 and workspace_id = $2 and status = 'approved'`,
-      [id, workspaceId, message],
+      [id, workspaceId, error.error, error.code],
     )
     .catch(() => undefined);
 }
@@ -207,8 +253,12 @@ export async function applyProposal(user: AuthUser, body: unknown): Promise<DbAp
   const input = asRecord(body);
   const id = text(input.id);
   const ops = (Array.isArray(input.ops) ? input.ops : []) as WriteOp[];
-  if (!id) return { status: 400, body: { error: 'A proposal id is required.' } };
-  if (!ops.length) return { status: 400, body: { error: 'The change to apply is empty.' } };
+  if (!id) {
+    return { status: 400, body: { code: 'no_proposal_id', error: 'A proposal id is required.' } };
+  }
+  if (!ops.length) {
+    return { status: 400, body: { code: 'empty_change', error: 'The change to apply is empty.' } };
+  }
 
   const client = await getDbPool().connect();
   try {
@@ -224,7 +274,7 @@ export async function applyProposal(user: AuthUser, body: unknown): Promise<DbAp
     ).rows[0];
     if (!row) {
       await client.query('rollback');
-      return { status: 404, body: { error: 'No proposal with that id.' } };
+      return { status: 404, body: { code: 'proposal_missing', error: 'No proposal with that id.' } };
     }
     if (row.status === 'applied') {
       await client.query('commit');
@@ -235,6 +285,7 @@ export async function applyProposal(user: AuthUser, body: unknown): Promise<DbAp
       return {
         status: 409,
         body: {
+          code: 'not_approved',
           error: `This proposal is ${row.status}; only an approved proposal is applied.`,
           status: row.status,
         },
@@ -244,8 +295,11 @@ export async function applyProposal(user: AuthUser, body: unknown): Promise<DbAp
     const check = validateApplyOps(row.tool, asRecord(row.payload), ops);
     if (!check.ok) {
       await client.query('rollback');
-      await storeApplyError(user.uid, id, check.error);
-      return { status: 400, body: { error: check.error, status: 'approved' } };
+      await storeApplyError(user.uid, id, { code: check.code, error: check.error, field: check.field });
+      return {
+        status: 400,
+        body: { code: check.code, error: check.error, field: check.field, status: 'approved' },
+      };
     }
 
     await executeWriteOps(client, user, ops);
@@ -288,8 +342,8 @@ export async function applyProposal(user: AuthUser, body: unknown): Promise<DbAp
   } catch (err) {
     await client.query('rollback').catch(() => undefined);
     const message = err instanceof Error ? err.message : 'The change could not be applied.';
-    await storeApplyError(user.uid, id, message);
-    return { status: 500, body: { error: message, status: 'approved' } };
+    await storeApplyError(user.uid, id, { code: 'apply_failed', error: message });
+    return { status: 500, body: { code: 'apply_failed', error: message, status: 'approved' } };
   } finally {
     client.release();
   }

@@ -1046,6 +1046,10 @@ export async function listProposals(user: AuthUser, body: unknown): Promise<DbAp
           row.result && typeof row.result === 'object' && typeof row.result.error === 'string'
             ? row.result.error
             : null,
+        errorCode:
+          row.result && typeof row.result === 'object' && typeof row.result.errorCode === 'string'
+            ? row.result.errorCode
+            : null,
         createdAt: row.created_at.toISOString(),
       })),
     },

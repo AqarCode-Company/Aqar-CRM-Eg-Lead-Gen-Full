@@ -17,7 +17,10 @@ import { callApi, type WireOp } from './pgClient';
 import type { AssistantProposal } from './assistantService';
 
 export interface ApplyOutcome {
-  status: 'applied' | 'unchanged' | 'unsupported';
+  status: 'applied' | 'unchanged' | 'unsupported' | 'failed';
+  /** What went wrong, as a code the card turns into the owner's own language. */
+  code?: string;
+  /** English, for the logs only. */
   message?: string;
   result?: Record<string, unknown>;
 }
@@ -76,16 +79,13 @@ export async function applyApprovedProposal(
   proposal: AssistantProposal,
 ): Promise<ApplyOutcome> {
   if (proposal.tool !== 'update_company' && proposal.tool !== 'enrich_company') {
-    return {
-      status: 'unsupported',
-      message: 'Only a company change is applied automatically; this one is done by hand.',
-    };
+    return { status: 'unsupported', code: 'not_applicable', message: 'Only a company change is applied automatically.' };
   }
   const companyId = String(proposal.payload?.companyId ?? '');
-  if (!companyId) return { status: 'unsupported', message: 'The proposal names no company.' };
+  if (!companyId) return { status: 'unsupported', code: 'no_company', message: 'The proposal names no company.' };
 
   const bundle = await fetchCompanyDetailBundle(ownerId, companyId);
-  if (!bundle) return { status: 'unsupported', message: 'That company is no longer in this workspace.' };
+  if (!bundle) return { status: 'unsupported', code: 'company_missing', message: 'That company is no longer in this workspace.' };
   const refs = await fetchReferenceData(ownerId);
 
   const input = { ...inputFromCompany(bundle.company as unknown as Record<string, unknown>) };
@@ -107,12 +107,17 @@ export async function applyApprovedProposal(
     actorType: 'assistant',
   });
   if (!plan) {
-    return { status: 'unchanged', message: 'The record already holds these values.' };
+    return { status: 'unchanged', code: 'no_change', message: 'The record already holds these values.' };
   }
 
-  const response = await callApi<{ id: string; status: string; result?: Record<string, unknown> }>(
-    'assistant-proposal-apply',
-    { id: proposal.id, ops: plan.ops as WireOp[] },
-  );
-  return { status: 'applied', result: response.result };
+  try {
+    const response = await callApi<{ id: string; status: string; result?: Record<string, unknown> }>(
+      'assistant-proposal-apply',
+      { id: proposal.id, ops: plan.ops as WireOp[] },
+    );
+    return { status: 'applied', result: response.result };
+  } catch (err) {
+    const code = (err as { code?: string }).code ?? 'apply_failed';
+    return { status: 'failed', code, message: err instanceof Error ? err.message : 'The change was not applied.' };
+  }
 }

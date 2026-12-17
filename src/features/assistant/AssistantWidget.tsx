@@ -27,6 +27,16 @@ interface Turn {
   proposals?: AssistantProposal[];
 }
 
+/**
+ * The server refuses with a code and an English sentence for the logs. The card says it in the
+ * owner's language; an unknown code falls back to the generic sentence rather than leaking English.
+ */
+function applyErrorText(t: (key: string) => string, code: string | null | undefined): string {
+  const key = `assistant.applyError.${code ?? 'generic'}`;
+  const text = t(key);
+  return text === key ? t('assistant.applyError.generic') : text;
+}
+
 /** Wrap a latin/numeric run so it reads left-to-right inside an Arabic sentence. */
 function ltr(value: string): string {
   return `\u2066${value}\u2069`;
@@ -226,6 +236,7 @@ export function AssistantWidget() {
                   ...entry,
                   status: outcome.status === 'applied' ? 'applied' : entry.status,
                   error: outcome.status === 'applied' ? undefined : outcome.message,
+                  errorCode: outcome.status === 'applied' ? undefined : outcome.code,
                 }
               : entry,
           ),
@@ -238,7 +249,9 @@ export function AssistantWidget() {
         current.map((turn) => ({
           ...turn,
           proposals: turn.proposals?.map((entry) =>
-            entry.id === proposal.id ? { ...entry, error: message } : entry,
+            entry.id === proposal.id
+              ? { ...entry, error: message, errorCode: (err as { code?: string }).code ?? 'generic' }
+              : entry,
           ),
         })),
       );
@@ -424,7 +437,9 @@ export function AssistantWidget() {
                       </div>
                     )}
                     {proposal.error && (
-                      <p className="mt-1 text-[11px] text-[var(--error)]">{proposal.error}</p>
+                      <p className="mt-1 text-[11px] text-[var(--error)]">
+                        {applyErrorText(t, proposal.errorCode)}
+                      </p>
                     )}
                     <div className="mt-2 flex items-center gap-2">
                       <Button

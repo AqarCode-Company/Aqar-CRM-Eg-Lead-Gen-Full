@@ -74,7 +74,7 @@ integration('PostgreSQL keyset cursor integration', () => {
         order by c.full_name desc nulls last, c.id desc limit 3`,
       ['Alpha', 'b'],
     );
-    expect(next.rows.map((row) => row.id)).toEqual(['a', 'd', 'e']);
+    expect(next.rows.map((row) => row.id)).toEqual(['a', 'e', 'd']);
   });
 
   it('advances within the NULL bucket using the deterministic ID tie-breaker', async () => {
@@ -83,7 +83,7 @@ integration('PostgreSQL keyset cursor integration', () => {
       `select c.id from cursor_test_contacts c
         where ${predicate}
         order by c.full_name asc nulls last, c.id asc`,
-      [null, 'd'],
+      ['d'],
     );
     expect(next.rows.map((row) => row.id)).toEqual(['e']);
   });

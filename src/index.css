@@ -195,18 +195,16 @@ html:not(.dark) {
 }
 
 /* Custom minimal scrollbar, in one place for every scroll container in the app.
-   WebKit needs its own pseudo-elements, Firefox and the standard need scrollbar-width and
-   scrollbar-color, and Chromium draws arrow buttons and a corner piece unless they are
-   explicitly killed. All three are declared here so no component has to know about it. */
-html {
-  scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
-}
-
-/* Any element that scrolls gets the same bar, including a nested one inside a card or a modal. */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
+   Order matters more than the values: Chromium ignores ::-webkit-scrollbar entirely once
+   scrollbar-width or scrollbar-color is set on the same element, and falls back to the platform bar
+   with its arrow buttons. So the standard properties are given only to engines that have no
+   ::-webkit-scrollbar to style (Firefox), and Chromium keeps the fully styled webkit bar. */
+@supports not selector(::-webkit-scrollbar) {
+  html,
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
 }
 
 /* Custom minimal scrollbar */

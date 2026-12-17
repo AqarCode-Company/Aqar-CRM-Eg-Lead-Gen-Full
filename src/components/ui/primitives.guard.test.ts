@@ -83,6 +83,9 @@ describe('form controls come from components/ui', () => {
     const css = readFileSync(join(process.cwd(), 'src', 'index.css'), 'utf8');
     expect(css).toMatch(/::-webkit-scrollbar-button\s*\{[^}]*display:\s*none/);
     expect(css).toMatch(/::-webkit-scrollbar-corner/);
+    // The standard properties must stay inside the @supports guard: outside it, Chromium drops the
+    // webkit bar and draws the platform one with its arrow buttons.
+    expect(css).toMatch(/@supports not selector\(::-webkit-scrollbar\)/);
     expect(css).toMatch(/scrollbar-width:\s*thin/);
     expect(css).toMatch(/scrollbar-color:/);
     const offenders: string[] = [];

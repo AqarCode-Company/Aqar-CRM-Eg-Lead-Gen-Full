@@ -35,7 +35,12 @@ export function parseGoogleSheetsUrl(
 }
 
 /** Safe public Google Sheets CSV proxy: avoids browser CORS and blocks SSRF. */
-export async function handleSheetsFetch(rawBody: unknown): Promise<ApiResult> {
+export async function handleSheetsFetch(
+  rawBody: unknown,
+  headers: Record<string, string | string[] | undefined>,
+): Promise<ApiResult> {
+  const auth = await authenticateRequest(headers, { requireVerifiedEmail: true });
+  if ('status' in auth) return auth;
   try {
     const body = (rawBody ?? {}) as { url?: unknown };
     const rawUrl = typeof body.url === 'string' ? body.url : '';
@@ -81,10 +86,8 @@ export async function handleSheetsFetch(rawBody: unknown): Promise<ApiResult> {
       body: { title: `GoogleSheet_${parsed.spreadsheetId.slice(0, 8)}`, csv: text },
     };
   } catch (err) {
-    return {
-      status: 500,
-      body: { error: err instanceof Error ? err.message : 'Failed to fetch Google Sheet' },
-    };
+    console.error('Google Sheets proxy failed.', err instanceof Error ? err.name : 'unknown');
+    return { status: 502, body: { error: 'Unable to retrieve the Google Sheet. Please try again later.' } };
   }
 }
 

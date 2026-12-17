@@ -76,6 +76,25 @@ describe('form controls come from components/ui', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('styles every scrollbar from one place, and hides the platform buttons', () => {
+    // He has asked for this repeatedly: the arrows Chromium draws at the ends of a scrollbar. They are
+    // killed in index.css and nowhere else, and the bar is themed for all three engines there too, so
+    // a component that styles its own bar is a divergence and fails here.
+    const css = readFileSync(join(process.cwd(), 'src', 'index.css'), 'utf8');
+    expect(css).toMatch(/::-webkit-scrollbar-button\s*\{[^}]*display:\s*none/);
+    expect(css).toMatch(/::-webkit-scrollbar-corner/);
+    expect(css).toMatch(/scrollbar-width:\s*thin/);
+    expect(css).toMatch(/scrollbar-color:/);
+    const offenders: string[] = [];
+    for (const file of walk(SRC)) {
+      if (file.endsWith('index.css')) continue;
+      const rel = relative(SRC, file);
+      const source = readFileSync(file, 'utf8');
+      if (/::-webkit-scrollbar/.test(source)) offenders.push(`${rel} styles its own scrollbar`);
+    }
+    expect(offenders).toEqual([]);
+  });
+
   it('gives every button a visible keyboard focus', () => {
     // Raw buttons in the views carry their own class strings and most of them never declared
     // a focus ring, so a keyboard user tabbed through them blind. The stylesheet covers any

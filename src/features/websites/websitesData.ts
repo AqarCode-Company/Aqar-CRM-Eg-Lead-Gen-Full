@@ -70,6 +70,30 @@ export interface KitExport {
       source_urls?: string[];
     }>;
   }>;
+  error_libraries: {
+    by_builder?: unknown;
+    by_discipline: Array<{
+      id: string;
+      discipline_id: string;
+      native_count: number;
+      builder_count: number;
+      total: number;
+      errors: Array<{
+        id: string;
+        key?: string;
+        discipline_id: string;
+        title_ar: string;
+        severity?: string;
+        symptom_ar?: string;
+        cause_ar?: string;
+        fix_ar?: string;
+        guard?: string;
+        origin?: 'builder' | 'discipline';
+        builder_id?: string;
+        source_urls?: string[];
+      }>;
+    }>;
+  };
   prompt_generator: {
     id: string;
     command?: string;
@@ -136,23 +160,65 @@ export interface FlatError {
   cause_ar?: string;
   fix_ar?: string;
   guard?: string;
+  origin: 'builder' | 'discipline';
 }
 
-/** Every error in the export, flattened, keeping the builder it belongs to. */
+/**
+ * The library, read from the file's own index rather than rebuilt here.
+ *
+ * error_libraries.by_discipline is the export's statement of what each discipline carries: the errors a
+ * builder produces, plus the ones that belong to the discipline itself and exist nowhere in a builder.
+ * Reading that index is what keeps the rail, the discipline view and the library from disagreeing.
+ */
+function library(): KitExport['error_libraries']['by_discipline'] {
+  return KIT.error_libraries?.by_discipline ?? [];
+}
+
 export function allErrors(): FlatError[] {
-  return KIT.builders.flatMap((builder) =>
-    builder.errors.map((error) => ({
-      id: error.id,
-      builderId: builder.id,
-      disciplineId: error.discipline_id,
-      title_ar: error.title_ar,
-      severity: error.severity,
-      symptom_ar: error.symptom_ar,
-      cause_ar: error.cause_ar,
-      fix_ar: error.fix_ar,
-      guard: error.guard,
-    })),
+  const seen = new Set<string>();
+  const out: FlatError[] = [];
+  for (const entry of library()) {
+    for (const error of entry.errors ?? []) {
+      if (seen.has(error.id)) continue;
+      seen.add(error.id);
+      out.push({
+        id: error.id,
+        // A native error has no builder: it belongs to the discipline, not to a tool.
+        builderId: error.builder_id ?? (error.id.startsWith('builder:') ? error.id.split('/')[0] : ''),
+        disciplineId: error.discipline_id ?? entry.discipline_id,
+        title_ar: error.title_ar,
+        severity: error.severity,
+        symptom_ar: error.symptom_ar,
+        cause_ar: error.cause_ar,
+        fix_ar: error.fix_ar,
+        guard: error.guard,
+        origin: error.origin ?? (error.id.startsWith('builder:') ? 'builder' : 'discipline'),
+      });
+    }
+  }
+  return out;
+}
+
+/** Every error that belongs to one discipline, and only that discipline. */
+export function errorsForDiscipline(disciplineId: string): FlatError[] {
+  return allErrors().filter((error) => error.disciplineId === disciplineId);
+}
+
+/** The count the export states for a discipline, which is what the rail and the view both show. */
+export function errorCountByDiscipline(): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const entry of library()) counts[entry.discipline_id] = entry.total;
+  return counts;
+}
+
+/** The builders that carry an error in this discipline; a discipline-only error has no builder. */
+export function buildersForDiscipline(disciplineId: string): Array<{ id: string; name: string }> {
+  const ids = new Set(
+    errorsForDiscipline(disciplineId)
+      .map((error) => error.builderId)
+      .filter((id) => id.startsWith('builder:')),
   );
+  return KIT.builders.filter((builder) => ids.has(builder.id)).map((builder) => ({ id: builder.id, name: builder.name_ar ?? builder.name }));
 }
 
 /**
@@ -183,10 +249,19 @@ export function buildPrompt(input: { builderId: string; tierId: string; stackId:
     lines.push(`Add-ons: ${names}.`);
   }
 
-  const known = builder?.errors ?? [];
+  // The discipline's own errors apply whatever tool is used, so they go into the prompt beside the
+  // builder's. The export keeps them apart; the prompt is the one place they belong together.
+  const builderErrors = (builder?.errors ?? []).map((error) => ({
+    title_ar: error.title_ar,
+    guard: error.guard,
+    fix_ar: error.fix_ar,
+    cause_ar: error.cause_ar,
+  }));
+  const disciplineOnly = errorsForDiscipline(input.disciplineId).filter((error) => error.origin === 'discipline');
+  const known: Array<Pick<FlatError, 'title_ar' | 'guard' | 'fix_ar' | 'cause_ar'>> = [...builderErrors, ...disciplineOnly];
   if (known.length) {
     lines.push('');
-    lines.push(`Known failures of ${builder?.name ?? 'this tool'} — do not design anything that hits them:`);
+    lines.push(`Known failures — do not design anything that hits them:`);
     for (const error of known) {
       lines.push(`- ${error.title_ar}: ${error.guard ?? error.fix_ar ?? error.cause_ar ?? ''}`);
     }
@@ -205,24 +280,6 @@ export function buildPrompt(input: { builderId: string; tierId: string; stackId:
 /** The disciplines in the export, in a stable order, for the rail at the top of the module. */
 export function disciplineList(): Array<{ id: string; name: string }> {
   return KIT.disciplines.map((entry) => ({ id: entry.id, name: entry.name_ar ?? entry.name_en ?? entry.id }));
-}
-
-/** Every error that belongs to one discipline, and only that discipline. */
-export function errorsForDiscipline(disciplineId: string): FlatError[] {
-  return allErrors().filter((error) => error.disciplineId === disciplineId);
-}
-
-/** How many errors each discipline carries, so the rail can show it before it is opened. */
-export function errorCountByDiscipline(): Record<string, number> {
-  const counts: Record<string, number> = {};
-  for (const error of allErrors()) counts[error.disciplineId] = (counts[error.disciplineId] ?? 0) + 1;
-  return counts;
-}
-
-/** The builders that actually carry an error in this discipline, for the second filter. */
-export function buildersForDiscipline(disciplineId: string): Array<{ id: string; name: string }> {
-  const ids = new Set(errorsForDiscipline(disciplineId).map((error) => error.builderId));
-  return KIT.builders.filter((builder) => ids.has(builder.id)).map((builder) => ({ id: builder.id, name: builder.name_ar ?? builder.name }));
 }
 
 /**

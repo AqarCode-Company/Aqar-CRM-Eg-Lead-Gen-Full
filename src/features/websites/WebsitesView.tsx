@@ -61,7 +61,8 @@ export function WebsitesView() {
   const disciplineErrors = errorsForDiscipline(disciplineId);
   const builders = buildersForDiscipline(disciplineId);
   const scopedErrors = disciplineErrors.filter((error) => {
-    if (builderId && error.builderId !== builderId) return false;
+    // A discipline-level error applies whatever tool is used, so the builder filter never hides it.
+    if (builderId && error.origin === 'builder' && error.builderId !== builderId) return false;
     const needle = search.trim().toLowerCase();
     if (!needle) return true;
     return [error.title_ar, error.symptom_ar, error.cause_ar, error.fix_ar].join(' ').toLowerCase().includes(needle);
@@ -205,7 +206,8 @@ export function WebsitesView() {
                 </FormField>
               </div>
               <div className="text-xs text-[var(--muted-foreground)]">
-                {scopedErrors.length} {t('websites.results')} · {disciplineName(disciplineId)}
+                {scopedErrors.length} / {counts[disciplineId] ?? disciplineErrors.length} {t('websites.results')} ·{' '}
+                {disciplineName(disciplineId)}
               </div>
             </CardContent>
           </Card>
@@ -216,7 +218,7 @@ export function WebsitesView() {
               </CardHeader>
               <CardContent className="card-rows">
                 <div className="flex flex-wrap gap-[var(--space-3)] text-xs text-[var(--muted-foreground)]">
-                  <span>{builderName(error.builderId)}</span>
+                  <span>{error.origin === 'discipline' ? t('websites.disciplineOnly') : builderName(error.builderId)}</span>
                   {error.severity && <span>{error.severity}</span>}
                 </div>
                 {error.symptom_ar && <p className="text-sm leading-6 text-[var(--foreground)]">{error.symptom_ar}</p>}

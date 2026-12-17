@@ -1374,6 +1374,7 @@
     "ownedBy": "owned by",
     "rules": "Its rules",
     "gates": "Its gates",
-    "allBuilders": "All builders"
+    "allBuilders": "All builders",
+    "disciplineOnly": "Discipline"
   }
 }

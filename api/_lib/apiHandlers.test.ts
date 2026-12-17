@@ -37,7 +37,7 @@ describe('handleSheetsFetch authentication', () => {
   it('rejects unverified identities before attempting the upstream fetch', async () => {
     authenticateMock.mockResolvedValue({
       status: 403,
-      body: { error: 'Verify your email address before sending CRM email.' },
+      body: { error: 'Verify your email address to continue.' },
     });
 
     const result = await handleSheetsFetch(

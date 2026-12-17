@@ -150,7 +150,7 @@ export async function authenticateRequest(
   }
   if (!user) return { status: 401, body: { error: 'Invalid or expired session.' } };
   if (options.requireVerifiedEmail && !user.emailVerified) {
-    return { status: 403, body: { error: 'Verify your email address before sending CRM email.' } };
+    return { status: 403, body: { error: 'Verify your email address to continue.' } };
   }
   return user;
 }

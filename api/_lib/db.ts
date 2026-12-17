@@ -623,6 +623,86 @@ async function runBoard(user: AuthUser): Promise<DbApiResult> {
   };
 }
 
+
+interface ContactsPageBody {
+  page?: unknown; pageSize?: unknown; search?: unknown; langFilter?: unknown;
+  whatsappOnly?: unknown; primaryOnly?: unknown; sortBy?: unknown; sortDir?: unknown;
+}
+const CONTACT_SORT_COLUMNS: Record<string, string> = {
+  updatedAt: 'c.updated_at',
+  fullName: 'c.full_name',
+  companyName: "coalesce(company.name_ar, company.name_en, '')",
+  jobTitle: "coalesce(c.job_title, '')",
+};
+function contactSearchExpression(): string {
+  const source = 'أإآٱىة٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹';
+  const target = 'اااايه01234567890123456789';
+  const marks = '[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]';
+  return `lower(regexp_replace(translate(concat_ws(' ',
+    c.full_name, c.job_title, c.phone, c.phone_e164, c.email,
+    company.name_ar, company.name_en
+  ), '${source}', '${target}'), '${marks}', '', 'g'))`;
+}
+async function runContactsPage(user: AuthUser, body: ContactsPageBody): Promise<DbApiResult> {
+  const client = getPool();
+  await ensureWorkspace(client, user);
+  const pageSize = Math.min(Math.max(Number(body.pageSize) || 25, 1), 100);
+  const page = Math.min(Math.max(Number(body.page) || 1, 1), 100_000);
+  const offset = (page - 1) * pageSize;
+  const sortColumn = CONTACT_SORT_COLUMNS[String(body.sortBy ?? 'updatedAt')] ?? CONTACT_SORT_COLUMNS.updatedAt;
+  const sortDirection = body.sortDir === 'asc' ? 'asc' : 'desc';
+  const params: unknown[] = [user.uid];
+  const filters = ['c.workspace_id = $1', 'c.is_deleted = false'];
+  if (body.langFilter === 'ar' || body.langFilter === 'en') {
+    params.push(body.langFilter);
+    filters.push(`c.preferred_language = ${params.length}`);
+  }
+  if (body.whatsappOnly === true) filters.push('c.has_whatsapp = true');
+  if (body.primaryOnly === true) filters.push('c.is_primary = true');
+  const search = typeof body.search === 'string'
+    ? body.search.normalize('NFKC').trim().toLowerCase().replace(/\\s+/g, ' ').slice(0, 120)
+    : '';
+  const tokens = search.split(' ').filter(Boolean).slice(0, 8);
+  if (tokens.length) {
+    const expression = contactSearchExpression();
+    for (const token of tokens) {
+      params.push(token);
+      filters.push(`${expression} like '%' || ${params.length} || '%'`);
+    }
+  }
+  const whereSql = filters.join(' and ');
+  const countResult = await client.query<{ count: string }>(
+    `select count(*)::text as count
+       from crm.contacts c
+       left join crm.companies company
+         on company.id = c.company_id and company.workspace_id = c.workspace_id
+        and company.is_deleted = false
+      where ${whereSql}`,
+    params,
+  );
+  const pageParams = [...params, pageSize, offset];
+  const rows = await client.query<{ id: string; doc: Record<string, unknown>; company_name: string }>(
+    `select c.id, to_jsonb(c) as doc,
+            coalesce(company.name_ar, company.name_en, '') as company_name
+       from crm.contacts c
+       left join crm.companies company
+         on company.id = c.company_id and company.workspace_id = c.workspace_id
+        and company.is_deleted = false
+      where ${whereSql}
+      order by ${sortColumn} ${sortDirection}, c.id ${sortDirection}
+      limit ${params.length + 1} offset ${params.length + 2}`,
+    pageParams,
+  );
+  const totalCount = Number(countResult.rows[0]?.count ?? 0);
+  return {
+    status: 200,
+    body: {
+      items: rows.rows.map((row) => ({ ...rowToDoc(row.doc), companyName: row.company_name })),
+      totalCount, page, pageSize, hasMore: offset + rows.rows.length < totalCount,
+    },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Entry point
 // ---------------------------------------------------------------------------
@@ -640,6 +720,8 @@ export async function handleDbAction(
     switch (action) {
       case 'query':
         return await runQuery(auth, payload as QueryBody);
+      case 'contacts-page':
+        return await runContactsPage(auth, payload as ContactsPageBody);
       case 'get':
         return await runGet(auth, payload as QueryBody & { id?: unknown });
       case 'count':

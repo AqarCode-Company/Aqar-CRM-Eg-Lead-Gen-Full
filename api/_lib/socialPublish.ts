@@ -174,6 +174,34 @@ async function loadPublishable(workspaceId: string, id: string): Promise<Publish
   return row ?? null;
 }
 
+/**
+ * Publish one row and record what happened. Shared by the owner's press and by the timer, so a
+ * scheduled post and a manual publish end in the same state and the same error text.
+ */
+async function publishAndRecord(
+  workspaceId: string,
+  post: PublishablePost,
+  fetcher: typeof fetch,
+): Promise<{ ok: true; externalId: string } | { ok: false; error: string }> {
+  const result = await publishOne(workspaceId, post, fetcher);
+  const pool = getDbPool();
+  if (!result.ok) {
+    await pool.query(
+      `update crm.social_posts set status = 'failed', error = $3, updated_at = now()
+        where id = $1 and workspace_id = $2`,
+      [post.id, workspaceId, result.error.slice(0, 500)],
+    );
+    return result;
+  }
+  await pool.query(
+    `update crm.social_posts
+        set status = 'published', published_at = now(), external_id = $3, error = null, updated_at = now()
+      where id = $1 and workspace_id = $2`,
+    [post.id, workspaceId, result.externalId],
+  );
+  return result;
+}
+
 /** Publish now, at the owner's press. Only an approved or scheduled post may go out. */
 export async function publishPost(user: AuthUser, body: unknown, fetcher: typeof fetch = fetch): Promise<DbApiResult> {
   const id = text(asRecord(body).id, 80);
@@ -191,22 +219,8 @@ export async function publishPost(user: AuthUser, body: unknown, fetcher: typeof
   });
   if (missing) return { status: 409, body: { code: 'missing_media', error: missing } };
 
-  const result = await publishOne(user.uid, post, fetcher);
-  const pool = getDbPool();
-  if (!result.ok) {
-    await pool.query(
-      `update crm.social_posts set status = 'failed', error = $3, updated_at = now()
-        where id = $1 and workspace_id = $2`,
-      [id, user.uid, result.error.slice(0, 500)],
-    );
-    return { status: 502, body: { code: 'publish_failed', error: result.error } };
-  }
-  await pool.query(
-    `update crm.social_posts
-        set status = 'published', published_at = now(), external_id = $3, error = null, updated_at = now()
-      where id = $1 and workspace_id = $2`,
-    [id, user.uid, result.externalId],
-  );
+  const result = await publishAndRecord(user.uid, post, fetcher);
+  if (!result.ok) return { status: 502, body: { code: 'publish_failed', error: result.error } };
   return { status: 200, body: { published: true, externalId: result.externalId } };
 }
 
@@ -240,4 +254,57 @@ export async function tick(user: AuthUser, body: unknown, fetcher: typeof fetch 
     )
   ).rows[0];
   return { status: 200, body: { published, failed, stillScheduled: waiting?.count ?? 0 } };
+}
+
+/**
+ * The timer's entry point: everything scheduled and due, in any workspace, with no user in the
+ * request. The screen's tick and this share the same publish path, so a post cannot go out one way
+ * and fail the other. Called by `api/cron/social.ts` under a secret.
+ */
+export async function publishDueAcrossWorkspaces(
+  limit = 5,
+  fetcher: typeof fetch = fetch,
+): Promise<{ published: string[]; failed: Array<{ id: string; error: string }>; stillScheduled: number }> {
+  const due = (
+    await getDbPool().query<{ id: string; workspace_id: string }>(
+      `select id, workspace_id from crm.social_posts
+        where status = 'scheduled' and scheduled_at <= now()
+        order by scheduled_at asc
+        limit $1`,
+      [Math.max(1, Math.min(25, Math.round(limit)))],
+    )
+  ).rows;
+  const published: string[] = [];
+  const failed: Array<{ id: string; error: string }> = [];
+  for (const row of due) {
+    const post = await loadPublishable(row.workspace_id, row.id);
+    if (!post) {
+      failed.push({ id: row.id, error: 'The post disappeared between the query and the publish.' });
+      continue;
+    }
+    const missing = missingForPublish({
+      format: post.format,
+      mediaUrl: post.media_url,
+      caption: post.caption,
+      platform: post.platform,
+    });
+    if (missing) {
+      await getDbPool().query(
+        `update crm.social_posts set status = 'failed', error = $3, updated_at = now()
+          where id = $1 and workspace_id = $2`,
+        [row.id, row.workspace_id, missing],
+      );
+      failed.push({ id: row.id, error: missing });
+      continue;
+    }
+    const result = await publishAndRecord(row.workspace_id, post, fetcher);
+    if (result.ok) published.push(row.id);
+    else failed.push({ id: row.id, error: result.error });
+  }
+  const waiting = (
+    await getDbPool().query<{ count: number }>(
+      `select count(*)::int count from crm.social_posts where status = 'scheduled'`,
+    )
+  ).rows[0];
+  return { published, failed, stillScheduled: waiting?.count ?? 0 };
 }

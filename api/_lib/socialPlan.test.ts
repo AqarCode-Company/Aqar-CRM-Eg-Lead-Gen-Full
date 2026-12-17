@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildMonthPlan, monthDays, monthStart, slotInstant } from './socialPlan';
+import { buildMonthPlan, monthDays, monthStart, slotInstant, zoneOffsetMinutes } from './socialPlan';
 import { entriesForAudience, entryFitsAudience, MARKET_ENTRIES, marketEntry } from './socialMarket';
 
 /**
@@ -73,8 +73,12 @@ describe('the month plan', () => {
     }
   });
 
-  it('puts a slot’s time in the account’s own offset', () => {
-    expect(slotInstant('2026-12-03', '19:00', 120)).toBe('2026-12-03T17:00:00.000Z');
+  it('puts a slot’s time in the account’s own offset, summer and winter', () => {
+    // Cairo is +02:00 in December and +03:00 in July; a fixed offset is an hour wrong half the year.
+    expect(zoneOffsetMinutes('Africa/Cairo', '2026-12-03', '19:00')).toBe(120);
+    expect(zoneOffsetMinutes('Africa/Cairo', '2026-07-03', '19:00')).toBe(180);
+    expect(slotInstant('2026-12-03', '19:00', 'Africa/Cairo')).toBe('2026-12-03T17:00:00.000Z');
+    expect(slotInstant('2026-07-03', '19:00', 'Africa/Cairo')).toBe('2026-07-03T16:00:00.000Z');
     expect(monthStart('2026-12')).toBe('2026-12-01');
     expect(monthStart('nope')).toBeNull();
   });

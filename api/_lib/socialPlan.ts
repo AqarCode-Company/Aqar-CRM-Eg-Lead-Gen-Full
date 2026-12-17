@@ -130,11 +130,40 @@ export function buildMonthPlan(input: PlanInput): PlanSlot[] {
   return slots;
 }
 
-/** The local timestamp a slot becomes, as an ISO string in the account's zone offset. */
-export function slotInstant(date: string, time: string, timezoneOffsetMinutes = 120): string {
+/**
+ * The offset a zone is on at a local wall clock, in minutes east of UTC.
+ *
+ * Cairo is +02:00 in winter and +03:00 in summer, so a hardcoded offset puts a 19:00 post an hour
+ * out for half the year. The zone is asked rather than assumed.
+ */
+export function zoneOffsetMinutes(timezone: string, date: string, time: string): number {
   const [year, month, day] = date.split('-').map(Number);
   const [hour, minute] = time.split(':').map(Number);
-  const utc = Date.UTC(year, (month ?? 1) - 1, day ?? 1, hour ?? 0, minute ?? 0) - timezoneOffsetMinutes * 60_000;
+  const guess = Date.UTC(year, (month ?? 1) - 1, day ?? 1, hour ?? 0, minute ?? 0);
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone,
+      hour12: false,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).formatToParts(new Date(guess));
+    const read = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+    const asZone = Date.UTC(read('year'), read('month') - 1, read('day'), read('hour') % 24, read('minute'));
+    return Math.round((asZone - guess) / 60_000);
+  } catch {
+    return 120;
+  }
+}
+
+/** The local timestamp a slot becomes, as an ISO string, in the account's own zone. */
+export function slotInstant(date: string, time: string, timezone = 'Africa/Cairo'): string {
+  const [year, month, day] = date.split('-').map(Number);
+  const [hour, minute] = time.split(':').map(Number);
+  const utc =
+    Date.UTC(year, (month ?? 1) - 1, day ?? 1, hour ?? 0, minute ?? 0) - zoneOffsetMinutes(timezone, date, time) * 60_000;
   return new Date(utc).toISOString();
 }
 

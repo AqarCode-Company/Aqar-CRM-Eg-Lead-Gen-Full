@@ -639,6 +639,145 @@ async function runBoard(user: AuthUser): Promise<DbApiResult> {
 }
 
 
+
+interface CompaniesPageBody {
+  filters?: Record<string, unknown>; page?: unknown; pageSize?: unknown;
+  search?: unknown; sortBy?: unknown; sortDir?: unknown; locale?: unknown;
+  cursor?: { sortValue?: unknown; id?: unknown } | null;
+}
+const COMPANY_SORT_COLUMNS: Record<string, (locale: string) => string> = {
+  updatedAt: () => 'coalesce(c.updated_at, c.created_at)',
+  name: (locale) => locale === 'ar' ? "coalesce(c.name_ar, c.name_en, '')" : "coalesce(c.name_en, c.name_ar, '')",
+  sector: (locale) => locale === 'ar' ? "coalesce(sector.name_ar, '')" : "coalesce(sector.name_en, '')",
+  location: (locale) => "concat_ws(' ', country.name_" + (locale === 'ar' ? 'ar' : 'en') + ", governorate.name_" + (locale === 'ar' ? 'ar' : 'en') + ", city.name_" + (locale === 'ar' ? 'ar' : 'en') + ", area.name_" + (locale === 'ar' ? 'ar' : 'en') + ", c.region_label, c.address)",
+  roomCount: () => 'c.room_count',
+  websiteStatus: () => "coalesce(c.website_status, '')",
+  stage: () => 'coalesce(stage_position.position, 99)',
+  lastContactAt: () => 'c.last_contact_at',
+};
+export function buildCompanyCursorPredicate(
+  sortColumn: string,
+  sortDirection: 'asc' | 'desc',
+  valueParam: number,
+  idParam: number,
+  sortValue: unknown,
+): string {
+  const allowed = new Set(Object.values(COMPANY_SORT_COLUMNS).flatMap((resolve) => [resolve('ar'), resolve('en')]));
+  if (!allowed.has(sortColumn)) throw new Error('Unsupported companies cursor sort column.');
+  const comparison = sortDirection === 'asc' ? '>' : '<';
+  if (sortValue === null || sortValue === undefined) {
+    return '(' + sortColumn + ' is null and c.id ' + comparison + ' $' + idParam + ')';
+  }
+  return '((' + sortColumn + ' ' + comparison + ' $' + valueParam +
+    ' or ' + sortColumn + ' is null) or (' + sortColumn + ' = $' + valueParam +
+    ' and c.id ' + comparison + ' $' + idParam + '))';
+}
+export function companySearchExpression(): string {
+  const source = 'أإآٱىة٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹';
+  const target = 'اااايه01234567890123456789';
+  const marks = '[َ-ّْٰۖ-ۭـ]';
+  return "lower(regexp_replace(translate(concat_ws(' ', c.name_ar, c.name_en, c.normalized_name, c.search_text, c.address, c.region_label, c.phone, c.phone_e164, c.email, c.website, c.demo_url, c.property_type, sector.name_ar, sector.name_en, country.name_ar, country.name_en, governorate.name_ar, governorate.name_en, city.name_ar, city.name_en, area.name_ar, area.name_en), '" + source + "', '" + target + "'), '" + marks + "', '', 'g'))";
+}
+async function runCompaniesPage(user: AuthUser, body: CompaniesPageBody): Promise<DbApiResult> {
+  const client = getPool();
+  await ensureWorkspace(client, user);
+  const filters = body.filters && typeof body.filters === 'object' ? body.filters : {};
+  const pageSize = Math.min(Math.max(Number(body.pageSize) || 25, 1), 100);
+  const page = Math.min(Math.max(Number(body.page) || 1, 1), 100_000);
+  const offset = (page - 1) * pageSize;
+  const locale = body.locale === 'ar' ? 'ar' : 'en';
+  const sortDirection = body.sortDir === 'asc' ? 'asc' : 'desc';
+  const sortColumn = (COMPANY_SORT_COLUMNS[String(body.sortBy ?? 'updatedAt')] ?? COMPANY_SORT_COLUMNS.updatedAt)(locale);
+  const params: unknown[] = [user.uid];
+  const clauses = ['c.workspace_id = $1'];
+  if (filters.includeDeleted !== true) clauses.push('c.is_deleted = false');
+  const add = (value: unknown) => { params.push(value); return '$' + params.length; };
+  for (const key of ['sectorId', 'countryId', 'sourceId'] as const) {
+    const value = filters[key];
+    if (typeof value === 'string' && value) {
+      const column = key === 'sectorId' ? 'sector_id' : key === 'countryId' ? 'country_id' : 'source_id';
+      clauses.push('c.' + column + ' = ' + add(value));
+    }
+  }
+  for (const key of ['governorateId', 'cityId', 'areaId'] as const) {
+    const value = filters[key];
+    if (typeof value !== 'string' || !value) continue;
+    const p = add(value);
+    const inferred = (predicate: string) =>
+      "exists (select 1 from crm.regions matched_region where matched_region.workspace_id = c.workspace_id and matched_region.country_id = c.country_id and ((nullif(c.region_label, '') is not null and (lower(c.region_label) like '%' || lower(matched_region.name_ar) || '%' or lower(c.region_label) like '%' || lower(matched_region.name_en) || '%')) or (nullif(c.address, '') is not null and (lower(c.address) like '%' || lower(matched_region.name_ar) || '%' or lower(c.address) like '%' || lower(matched_region.name_en) || '%'))) and " + predicate + ")";
+    if (key === 'governorateId') {
+      clauses.push("(c.governorate_id = " + p + " or exists (select 1 from crm.regions r where r.workspace_id = c.workspace_id and r.id = c.city_id and r.parent_id = " + p + ") or exists (select 1 from crm.regions r join crm.regions parent on parent.id = r.parent_id and parent.workspace_id = r.workspace_id where r.workspace_id = c.workspace_id and r.id = c.area_id and parent.parent_id = " + p + ") or " + inferred("(matched_region.id = " + p + " or matched_region.parent_id = " + p + " or exists (select 1 from crm.regions matched_parent where matched_parent.id = matched_region.parent_id and matched_parent.parent_id = " + p + "))") + ")");
+    } else if (key === 'cityId') {
+      clauses.push("(c.city_id = " + p + " or exists (select 1 from crm.regions r where r.workspace_id = c.workspace_id and r.id = c.area_id and r.parent_id = " + p + ") or " + inferred("(matched_region.id = " + p + " or matched_region.parent_id = " + p + ")") + ")");
+    } else {
+      clauses.push("(c.area_id = " + p + " or " + inferred("matched_region.id = " + p) + ")");
+    }
+  }
+  if (typeof filters.propertyType === 'string' && filters.propertyType.trim()) {
+    clauses.push("lower(coalesce(c.property_type, '')) like '%' || lower(" + add(filters.propertyType.trim()) + ") || '%'");
+  }
+  if (typeof filters.websiteStatus === 'string' && filters.websiteStatus) clauses.push('c.website_status = ' + add(filters.websiteStatus));
+  if (filters.demoFilter === 'with_demo') clauses.push("nullif(trim(c.demo_url), '') is not null");
+  if (filters.demoFilter === 'without_demo') clauses.push("(c.demo_url is null or trim(c.demo_url) = '')");
+  if (typeof filters.stageCode === 'string' && filters.stageCode) clauses.push('c.current_stage_code = ' + add(filters.stageCode));
+  if (typeof filters.tagId === 'string' && filters.tagId) clauses.push(add(filters.tagId) + ' = any(c.tag_ids)');
+  if (filters.missingWebsite === true) clauses.push("(c.website_status = 'none' or nullif(trim(c.website), '') is null)");
+  if (filters.missingPhone === true) clauses.push("(nullif(trim(c.phone_e164), '') is null and nullif(trim(c.phone), '') is null)");
+  if (Number(filters.noContactDays) > 0) {
+    const days = Math.min(Math.floor(Number(filters.noContactDays)), 3650);
+    clauses.push("(c.last_contact_at is null or c.last_contact_at <= now() - (" + add(days) + " * interval '1 day'))");
+  }
+  const search = typeof body.search === 'string' ? body.search.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 120) : '';
+  for (const token of search.split(' ').filter(Boolean).slice(0, 8)) {
+    const p = add(token);
+    const expression = companySearchExpression();
+    if (token.startsWith('ال') && token.length > 3) {
+      const bare = add(token.slice(2));
+      clauses.push('(' + expression + " like '%' || " + p + " || '%' or " + expression + " like '%' || " + bare + " || '%')");
+    } else clauses.push(expression + " like '%' || " + p + " || '%'");
+  }
+  const joins = ' left join crm.sectors sector on sector.id = c.sector_id and sector.workspace_id = c.workspace_id' +
+    ' left join crm.countries country on country.id = c.country_id and country.workspace_id = c.workspace_id' +
+    ' left join crm.regions governorate on governorate.id = c.governorate_id and governorate.workspace_id = c.workspace_id' +
+    ' left join crm.regions city on city.id = c.city_id and city.workspace_id = c.workspace_id' +
+    ' left join crm.regions area on area.id = c.area_id and area.workspace_id = c.workspace_id' +
+    " left join lateral (select min(ps.position) as position from crm.pipeline_stages ps where ps.workspace_id = c.workspace_id and ps.sector_id = c.sector_id and ps.code = coalesce(c.current_stage_code, 'new')) stage_position on true";
+  const whereSql = clauses.join(' and ');
+  const countResult = await client.query<{ count: string }>(
+    'select count(*)::text as count from crm.companies c ' + joins + ' where ' + whereSql, params,
+  );
+  const cursor = body.cursor && typeof body.cursor === 'object' ? body.cursor : null;
+  const pageParams: unknown[] = [...params];
+  let cursorSql = '';
+  if (cursor) {
+    if (typeof cursor.id !== 'string' || !cursor.id || !Object.prototype.hasOwnProperty.call(cursor, 'sortValue')) {
+      throw new DbError(400, 'Invalid companies page cursor.');
+    }
+    pageParams.push(cursor.sortValue ?? null);
+    const valueParam = pageParams.length;
+    pageParams.push(cursor.id);
+    const idParam = pageParams.length;
+    cursorSql = ' and ' + buildCompanyCursorPredicate(sortColumn, sortDirection, valueParam, idParam, cursor.sortValue);
+  }
+  pageParams.push(pageSize + 1);
+  const limitParam = pageParams.length;
+  let offsetSql = '';
+  if (!cursor && page > 1) { pageParams.push(offset); offsetSql = ' offset $' + pageParams.length; }
+  const rows = await client.query<{ id: string; doc: Record<string, unknown>; cursor_sort_value: unknown }>(
+    'select c.id, to_jsonb(c) as doc, ' + sortColumn + ' as cursor_sort_value from crm.companies c ' + joins +
+    ' where ' + whereSql + cursorSql + ' order by ' + sortColumn + ' ' + sortDirection + ' nulls last, c.id ' + sortDirection +
+    ' limit $' + limitParam + offsetSql, pageParams,
+  );
+  const totalCount = Number(countResult.rows[0]?.count ?? 0);
+  const hasMore = rows.rows.length > pageSize;
+  const visibleRows = hasMore ? rows.rows.slice(0, pageSize) : rows.rows;
+  const last = visibleRows.at(-1);
+  return { status: 200, body: {
+    items: visibleRows.map(row => rowToDoc(row.doc)), totalCount, page, pageSize, hasMore,
+    nextCursor: hasMore && last ? { sortValue: last.cursor_sort_value, id: last.id } : null,
+  }};
+}
+
 interface ContactsPageBody {
   page?: unknown; pageSize?: unknown; search?: unknown; langFilter?: unknown;
   whatsappOnly?: unknown; primaryOnly?: unknown; sortBy?: unknown; sortDir?: unknown;
@@ -1152,6 +1291,8 @@ export async function handleDbAction(
         return await runQuery(auth, payload as QueryBody);
       case 'contacts-page':
         return await runContactsPage(auth, payload as ContactsPageBody);
+      case 'companies-page':
+        return await runCompaniesPage(auth, payload as CompaniesPageBody);
       case 'get':
         return await runGet(auth, payload as QueryBody & { id?: unknown });
       case 'count':

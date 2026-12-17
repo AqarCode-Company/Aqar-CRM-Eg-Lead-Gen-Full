@@ -376,7 +376,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                   {inbound.map((feed) => (
                     <li
                       key={feed.id}
-                      className={`rounded-xl border p-4 ${
+                      className={`rounded-xl border p-3 ${
                         selected?.id === feed.id
                           ? 'border-[var(--accent)]/50 bg-[var(--surface-muted)]'
                           : 'border-[var(--border)] bg-[var(--surface-secondary)]'
@@ -385,7 +385,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                       <button
                         type="button"
                         onClick={() => setSelectedId(feed.id)}
-                        className="grid w-full min-w-0 gap-2 text-start"
+                        className="grid w-full min-w-0 gap-1 text-start"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-xs font-medium text-[var(--muted-foreground)]">

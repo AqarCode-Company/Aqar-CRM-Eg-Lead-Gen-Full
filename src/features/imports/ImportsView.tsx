@@ -112,6 +112,8 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
   const [importController, setImportController] = useState<AbortController | null>(null);
   const [parseController, setParseController] = useState<AbortController | null>(null);
   const [parseProgress, setParseProgress] = useState(0);
+  const [analysisController, setAnalysisController] = useState<AbortController | null>(null);
+  const [analysisProgress, setAnalysisProgress] = useState(0);
 
   const loadMeta = async () => {
     const signal = metaAbort.begin();
@@ -148,6 +150,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
 
   useEffect(() => () => importController?.abort(), [importController]);
   useEffect(() => () => parseController?.abort(), [parseController]);
+  useEffect(() => () => analysisController?.abort(), [analysisController]);
 
   useEffect(() => {
     if (!defaultSectorId && refs.sectors[0]) setDefaultSectorId(refs.sectors[0].id);
@@ -272,6 +275,9 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
 
   const handleRunDuplicateCheck = async () => {
     if (!user || !parsed) return;
+    const controller = new AbortController();
+    setAnalysisController(controller);
+    setAnalysisProgress(0);
     setBusy(true);
     try {
       const results = await analyzeImportRows(
@@ -280,14 +286,17 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
         mapping,
         { sectorId: defaultSectorId, countryId: defaultCountryId },
         refs,
+        controller.signal,
+        (processed, total) => setAnalysisProgress(total > 0 ? processed / total : 1),
       );
       setAnalyzed(results);
       setAnalyzedPage(1);
       setStep(4);
     } catch (err) {
-      showToast(formatAppError(err, locale), 'error');
+      if (!controller.signal.aborted) showToast(formatAppError(err, locale), 'error');
     } finally {
       setBusy(false);
+      setAnalysisController(null);
     }
   };
 
@@ -332,6 +341,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
 
   const handleCancelImport = () => importController?.abort();
   const handleCancelParsing = () => parseController?.abort();
+  const handleCancelAnalysis = () => analysisController?.abort();
 
   const handleDownloadErrorReport = () => {
     const issueRows = analyzed
@@ -387,6 +397,23 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
         <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('imports.title')}</h1>
         <p className="mt-1 text-sm text-[var(--muted-foreground)]">{t('imports.subtitle')}</p>
       </div>
+
+      {analysisController && busy && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2">
+          <div className="min-w-0 flex-1">
+            <div className="mb-1 flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+              <span>{locale === 'ar' ? 'تحليل التكرارات' : 'Analyzing duplicates'}</span>
+              <span className="font-mono-tech tabular-nums">{Math.round(analysisProgress * 100)}%</span>
+            </div>
+            <div role="progressbar" aria-label={locale === 'ar' ? 'تقدم تحليل التكرارات' : 'Duplicate analysis progress'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(analysisProgress * 100)} className="h-1.5 overflow-hidden rounded-full bg-[var(--border)]">
+              <div className="h-full rounded-full bg-[var(--accent)] transition-[width]" style={{ width: `${Math.round(analysisProgress * 100)}%` }} />
+            </div>
+          </div>
+          <Button type="button" variant="secondary" size="sm" onClick={handleCancelAnalysis}>
+            {t('common.cancel')}
+          </Button>
+        </div>
+      )}
 
       {parseController && busy && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2">

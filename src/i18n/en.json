@@ -1373,7 +1373,7 @@
       "chars": "characters",
       "gate": "Includes the gate",
       "copyCommand": "Copy command",
-      "sameBuildAs": "The same build also ships as"
+      "addonsLabel": "Add-ons"
     },
     "tierIncludes": "What the price includes",
     "tierExcludes": "What it excludes",

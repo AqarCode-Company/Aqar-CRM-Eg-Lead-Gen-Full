@@ -43,15 +43,15 @@ export function PromptExamples() {
               <div className="flex flex-wrap gap-[var(--space-1)]">
                 {row.tierName && <Badge>{row.tierName}</Badge>}
                 {row.stackName && <Badge>{row.stackName}</Badge>}
-                {row.addonNames.map((addon) => (
-                  <Badge key={addon}>{addon}</Badge>
-                ))}
                 {row.includesGate && <Badge tone="success">{t('websites.prompt.gate')}</Badge>}
               </div>
-              {row.files.length > 1 && (
-                <p className="text-xs leading-5 text-[var(--muted-foreground)]">
-                  {t('websites.prompt.sameBuildAs')} <code dir="ltr">{row.files.slice(1).join(', ')}</code>
-                </p>
+              {row.addonNames.length > 0 && (
+                <div className="flex flex-wrap items-center gap-[var(--space-1)]">
+                  <span className="text-xs text-[var(--muted-foreground)]">{t('websites.prompt.addonsLabel')}</span>
+                  {row.addonNames.map((addon) => (
+                    <Badge key={addon}>{addon}</Badge>
+                  ))}
+                </div>
               )}
               <code dir="ltr" className="block break-all rounded-lg bg-[var(--canvas)] p-[var(--space-2)] text-start text-xs text-[var(--muted-foreground)]">
                 {row.command}

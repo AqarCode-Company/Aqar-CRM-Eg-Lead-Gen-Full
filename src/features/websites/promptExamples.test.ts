@@ -4,16 +4,18 @@ import { KIT } from './websitesData';
 
 describe('prompt examples', () => {
   const rows = promptExamples();
+  const examples = KIT.prompt_generator?.examples ?? [];
 
-  it('describes all six shipped files without showing the same build twice', () => {
-    expect(rows.reduce((total, row) => total + row.files.length, 0)).toBe(6);
-    expect((KIT.prompt_generator?.examples ?? []).length).toBe(6);
-    // The export carries example-codex-en.md and example-full-t2-codex.md with identical builder, tier,
-    // stack, add-ons and size, so they are one card naming both files. When the kit drops the stale copy
-    // this collapses on its own and the count becomes 6.
-    expect(rows).toHaveLength(5);
-    expect(rows.filter((row) => row.files.length === 2)).toHaveLength(1);
-    expect(new Set(rows.map((row) => row.id)).size).toBe(5);
+  it('renders one card per shipped file, six export files and six distinct builds', () => {
+    expect(examples).toHaveLength(6);
+    expect(rows).toHaveLength(6);
+    // The export carries a build_key per example built from tool, tier, stack, add-ons, language, prelude,
+    // error filter and task hash. Six files are six different builds, so nothing may collapse.
+    const keys = examples.map((example) => example.build_key ?? '');
+    expect(keys.every((key) => key !== '')).toBe(true);
+    expect(new Set(keys).size).toBe(6);
+    expect(new Set(rows.map((row) => row.buildKey)).size).toBe(6);
+    expect(new Set(rows.map((row) => row.file)).size).toBe(6);
   });
 
   it('resolves every builder, tier and add-on it names', () => {
@@ -24,6 +26,19 @@ describe('prompt examples', () => {
       expect(row.command.startsWith('node generate/prompt.mjs --tool ')).toBe(true);
       expect(row.command).toContain(row.file);
     }
+  });
+
+  it('keeps the two codex examples apart by their real differences', () => {
+    const codex = rows.filter((row) => row.file.includes('codex'));
+    expect(codex).toHaveLength(2);
+    const [plain, full] = codex;
+    // Same builder and tier, different task, different size and one carries the copywriting add-on.
+    expect(plain.builderSlug).toBe(full.builderSlug);
+    expect(plain.chars).not.toBe(full.chars);
+    expect(plain.task).not.toBe(full.task);
+    expect(plain.addonNames).toHaveLength(0);
+    expect(full.addonNames).toHaveLength(1);
+    expect(full.command).toContain('--addons copywriting');
   });
 
   it('keeps the gate flag honest rather than assuming it', () => {

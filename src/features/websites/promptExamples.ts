@@ -5,18 +5,22 @@ import { KIT } from './websitesData';
  *
  * Each row resolves the builder, tier, stack and add-ons through the same export the generator reads, and
  * carries the exact command that reproduces that file, so an example is something you can regenerate and
- * compare against instead of a claim.
+ * compare against instead of a claim. The export gives every example a build_key built from the tool, tier,
+ * stack, add-ons, language, prelude, error filter and task hash; that key is what makes two examples the same
+ * build or two different ones, so the screen follows the key instead of guessing from the file names.
  */
 export interface PromptExampleRow {
   id: string;
-  /** The output files this row stands for. More than one means the export carries the same build twice. */
-  files: string[];
+  /** The export's build_key: everything that decides what the file contains. */
+  buildKey: string;
   file: string;
   builderName: string;
   builderSlug: string;
   tierName: string | null;
   stackName: string | null;
   addonNames: string[];
+  lang: string | null;
+  task: string | null;
   includesGate: boolean;
   chars: number;
   command: string;
@@ -27,17 +31,12 @@ const slugOf = (id: string | null | undefined): string | null => (id ? id.slice(
 export function promptExamples(): PromptExampleRow[] {
   const generator = KIT.prompt_generator;
   const examples = generator?.examples ?? [];
-  const rows: PromptExampleRow[] = [];
-  // Two entries that describe the same builder, tier, stack, add-ons and size are the same build under two
-  // file names. They collapse into one card that names both files, so the screen never shows a duplicate
-  // card and never hides one either; the defect stays visible until the export is fixed.
-  const seen = new Map<string, PromptExampleRow>();
 
-  for (const example of examples) {
+  return examples.map((example) => {
     const builder = KIT.builders.find((entry) => entry.id === example.tool_id);
     const tier = KIT.tiers.find((entry) => entry.id === example.tier_id);
     const stack = KIT.stacks.find((entry) => entry.id === example.stack_id);
-    const addons = (example.addon_ids ?? [])
+    const addonNames = (example.addon_ids ?? [])
       .map((id: string) => KIT.addons.find((entry) => entry.id === id))
       .filter(Boolean)
       .map((addon) => addon?.name_ar ?? addon?.name ?? '');
@@ -48,28 +47,20 @@ export function promptExamples(): PromptExampleRow[] {
     if ((example.addon_ids ?? []).length) parts.push(`--addons ${(example.addon_ids ?? []).map((id: string) => slugOf(id)).join(',')}`);
     parts.push(`--out ${example.file}`);
 
-    const key = [example.tool_id, example.tier_id ?? '', example.stack_id ?? '', (example.addon_ids ?? []).join(','), example.chars ?? 0].join('|');
-    const duplicate = seen.get(key);
-    if (duplicate) {
-      duplicate.files.push(example.file);
-      continue;
-    }
-
-    const row: PromptExampleRow = {
+    return {
       id: example.id,
-      files: [example.file],
+      buildKey: example.build_key ?? '',
       file: example.file,
       builderName: builder?.name_ar ?? builder?.name ?? example.tool_id,
       builderSlug: builder?.slug ?? '',
       tierName: tier ? tier.name_ar ?? tier.name ?? null : null,
       stackName: stack ? stack.name_ar ?? stack.name ?? null : null,
-      addonNames: addons,
+      addonNames,
+      lang: example.lang ?? null,
+      task: example.task ?? null,
       includesGate: Boolean(example.includes_gate),
       chars: Number(example.chars ?? 0),
       command: parts.join(' '),
     };
-    seen.set(key, row);
-    rows.push(row);
-  }
-  return rows;
+  });
 }

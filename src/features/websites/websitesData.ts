@@ -124,6 +124,12 @@ export interface KitExport {
       tier_id?: string | null;
       stack_id?: string | null;
       addon_ids?: string[];
+      lang?: string;
+      prelude?: string;
+      error_filter?: string;
+      task?: string;
+      task_sha?: string;
+      build_key?: string;
       generated_at?: string;
       includes_gate?: boolean;
       chars?: number;

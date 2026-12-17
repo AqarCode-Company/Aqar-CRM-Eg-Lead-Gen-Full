@@ -1373,7 +1373,7 @@
       "chars": "حرف",
       "gate": "فيه بوابة",
       "copyCommand": "انسخ الأمر",
-      "sameBuildAs": "نفس البناء موجود كمان في"
+      "addonsLabel": "إضافات"
     },
     "tierIncludes": "اللي داخل في السعر",
     "tierExcludes": "اللي مش داخل",

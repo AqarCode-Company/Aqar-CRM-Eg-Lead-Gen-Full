@@ -1181,10 +1181,11 @@ export async function undoImportBatch(
   }
 }
 
-export async function listImportBatches(ownerId: string): Promise<ImportBatch[]> {
+export async function listImportBatches(ownerId: string, signal?: AbortSignal): Promise<ImportBatch[]> {
   try {
     const snap = await getDocs(
       query(collection(db, 'workspaces', ownerId, 'importBatches'), orderBy('createdAt', 'desc'), limit(25)),
+      { signal },
     );
     return snap.docs.map((b) => {
       const d = b.data();
@@ -1214,10 +1215,11 @@ export async function listImportBatches(ownerId: string): Promise<ImportBatch[]>
   }
 }
 
-export async function listMappingTemplates(ownerId: string): Promise<MappingTemplate[]> {
+export async function listMappingTemplates(ownerId: string, signal?: AbortSignal): Promise<MappingTemplate[]> {
   try {
     const snap = await getDocs(
       query(collection(db, 'workspaces', ownerId, 'mappingTemplates'), limit(30)),
+      { signal },
     );
     return snap.docs.map((d) => {
       const data = d.data();

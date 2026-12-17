@@ -89,6 +89,7 @@ export function DashboardView({
     if (governorate && city) return `${name(governorate)} · ${name(city)}`;
     if (governorate && item.filter.search) return `${name(governorate)} · ${item.filter.search}`;
     if (governorate) return name(governorate);
+    if (city) return name(city);
     return item.filter.search || (locale === 'ar' ? 'غير محدد' : 'Unspecified');
   };
 

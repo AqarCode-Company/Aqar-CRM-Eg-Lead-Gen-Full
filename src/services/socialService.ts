@@ -103,7 +103,7 @@ export interface SocialCalendarDetail {
 export interface SocialReply {
   id: string;
   account_id: string;
-  kind: 'comment' | 'dm';
+  kind: 'comment' | 'dm' | 'text' | 'image' | 'video' | 'audio' | 'document' | 'sticker' | 'location';
   external_id: string;
   parent_external_id: string | null;
   author_name: string | null;
@@ -118,6 +118,10 @@ export interface SocialReply {
   error: string | null;
   display_name: string | null;
   platform: SocialPlatform;
+  /** WhatsApp only: when the 24-hour service window closes. Null on the other channels. */
+  window_expires_at?: string | null;
+  /** Which channel carried it: facebook, instagram, whatsapp, telegram. */
+  channel?: string;
 }
 
 export interface SocialReport {

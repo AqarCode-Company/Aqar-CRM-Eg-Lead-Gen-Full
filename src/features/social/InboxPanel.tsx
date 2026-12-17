@@ -23,7 +23,7 @@ import { SocialNotice } from './SocialNotice';
  * A draft is written by the assistant and stored as a draft. Sending is a separate press, on that
  * exact text, because a reply that goes out as the hotel is a reply the hotel has to stand behind.
  */
-export function InboxPanel() {
+export function InboxPanel({ onOpenTemplates }: { onOpenTemplates?: () => void } = {}) {
   const { t, locale } = useI18n();
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
   const [accountId, setAccountId] = useState('');
@@ -33,6 +33,14 @@ export function InboxPanel() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // A WhatsApp conversation carries a 24-hour service window, renewed by every inbound message.
+  // Inside it a free-form reply is allowed; outside it only an approved template is, and the banner
+  // says which of the two applies before he writes a word.
+  const windowState = (reply: SocialReply): 'open' | 'closed' | null => {
+    if (reply.channel !== 'whatsapp') return null;
+    if (!reply.window_expires_at) return 'closed';
+    return new Date(reply.window_expires_at).getTime() > Date.now() ? 'open' : 'closed';
+  };
 
   const load = useCallback(async () => {
     try {
@@ -166,11 +174,15 @@ export function InboxPanel() {
         </Card>
       ) : (
         replies.map((reply) => (
-          <Card key={reply.id}>
+          <Card key={reply.id} className="card-anatomy">
             <CardHeader>
               <CardTitle>
-                {reply.kind === 'dm' ? t('social.inbox.kindDm') : t('social.inbox.kindComment')} ·{' '}
-                {reply.author_name ?? reply.author_external_id ?? ''}
+                {reply.channel === 'whatsapp'
+                  ? t('social.inbox.kindWhatsapp')
+                  : reply.kind === 'dm'
+                    ? t('social.inbox.kindDm')
+                    : t('social.inbox.kindComment')}{' '}
+                · {reply.author_name ?? reply.author_external_id ?? ''}
               </CardTitle>
             </CardHeader>
             <CardContent className="card-rows">
@@ -187,6 +199,24 @@ export function InboxPanel() {
                 </a>
               )}
               {reply.error && <StatusText tone="error" wrap>{reply.error}</StatusText>}
+              {windowState(reply) === 'closed' && (
+                <SocialNotice tone="warning">
+                  {t('social.inbox.windowClosed')}
+                  {onOpenTemplates && (
+                    <>
+                      {' '}
+                      <button type="button" className="underline" onClick={onOpenTemplates}>
+                        {t('social.inbox.openTemplates')}
+                      </button>
+                    </>
+                  )}
+                </SocialNotice>
+              )}
+              {windowState(reply) === 'open' && reply.window_expires_at && (
+                <div className="text-xs text-[var(--muted-foreground)]">
+                  {t('social.inbox.windowOpen')}: {formatDateTime(new Date(reply.window_expires_at), locale)}
+                </div>
+              )}
               {reply.status !== 'sent' && reply.status !== 'ignored' && (
                 <>
                   <FormField label={t('social.inbox.reply')}>

@@ -37,6 +37,9 @@ export const SOCIAL_ERROR_CODES = [
   'not_scheduled',
   'publish_failed',
   'no_draft',
+  'no_channel_account',
+  'no_waba',
+  'graph_error',
 ] as const;
 
 export type SocialErrorCode = (typeof SOCIAL_ERROR_CODES)[number];

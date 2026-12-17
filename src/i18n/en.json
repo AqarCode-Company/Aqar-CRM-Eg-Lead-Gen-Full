@@ -1075,7 +1075,8 @@
       "calendar": "Calendar",
       "approval": "Approval",
       "inbox": "Inbox",
-      "report": "Report"
+      "report": "Report",
+      "templates": "Templates"
     },
     "accounts": {
       "listTitle": "Connected accounts",
@@ -1182,7 +1183,11 @@
       "send": "Approve and send",
       "sent": "The reply is out.",
       "ignore": "Ignore",
-      "open": "Open on the platform"
+      "open": "Open on the platform",
+      "kindWhatsapp": "WhatsApp message",
+      "windowClosed": "The 24-hour window on this conversation is closed, so Meta will not accept a free-form reply. Only an approved template can go out now.",
+      "windowOpen": "Window open until",
+      "openTemplates": "See templates"
     },
     "report": {
       "title": "The month's report",
@@ -1266,7 +1271,32 @@
       "not_scheduled": "This post is not scheduled, so there is nothing to publish.",
       "publish_failed": "Publishing failed. The details are in the log and the post went back to its previous state.",
       "no_draft": "There is no reply draft yet. Ask for a draft first.",
-      "generic": "Something failed. Try again."
+      "generic": "Something failed. Try again.",
+      "no_channel_account": "No WhatsApp channel is connected to this workspace.",
+      "no_waba": "The WABA id is not recorded on this channel.",
+      "graph_error": "Meta refused the request. Try again shortly."
+    },
+    "templates": {
+      "title": "WhatsApp templates",
+      "intro": "Outside the 24-hour window Meta accepts an approved template only. Templates are created at Meta; this screen shows which are approved, which are waiting, and which were refused.",
+      "sync": "Fetch templates from Meta",
+      "synced": "Templates read from Meta",
+      "variables": "Variables",
+      "reason": "Reason",
+      "empty": "No templates stored yet. Fetch them from Meta to read what is there.",
+      "emptyNoAccount": "No WhatsApp number is connected to this workspace, so there are no templates to read. First step: a WhatsApp Business number and a WABA.",
+      "emptyNoWaba": "The number is connected but the WABA id is not recorded, and Meta ties templates to the WABA, not the number.",
+      "status": {
+        "approved": "Approved",
+        "pending": "Waiting for review",
+        "rejected": "Rejected",
+        "paused": "Paused"
+      },
+      "category": {
+        "utility": "Utility",
+        "marketing": "Marketing",
+        "authentication": "Authentication"
+      }
     }
   }
 }

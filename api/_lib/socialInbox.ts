@@ -39,7 +39,8 @@ export async function listReplies(user: AuthUser, body: unknown): Promise<DbApiR
   // which table a message came from.
   const pool = getDbPool();
   const result = await pool.query(
-    `select r.${REPLY_COLUMNS.split(', ').join(', r.')}, r.display_name, r.platform, r.channel, r.delivery_status
+    `select r.${REPLY_COLUMNS.split(', ').join(', r.')}, r.display_name, r.platform, r.channel, r.delivery_status,
+            r.window_expires_at
        from crm.inbox_items r
       where r.workspace_id = $1
         and ($2::text is null or r.status = $2)

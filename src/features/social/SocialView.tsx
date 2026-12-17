@@ -6,9 +6,12 @@ const AccountsPanel = lazy(() => import('./AccountsPanel').then((module) => ({ d
 const CalendarPanel = lazy(() => import('./CalendarPanel').then((module) => ({ default: module.CalendarPanel })));
 const ApprovalPanel = lazy(() => import('./ApprovalPanel').then((module) => ({ default: module.ApprovalPanel })));
 const InboxPanel = lazy(() => import('./InboxPanel').then((module) => ({ default: module.InboxPanel })));
+const TemplatesPanel = lazy(() =>
+  import('./TemplatesPanel').then((module) => ({ default: module.TemplatesPanel })),
+);
 const ReportPanel = lazy(() => import('./ReportPanel').then((module) => ({ default: module.ReportPanel })));
 
-type SocialTab = 'accounts' | 'calendar' | 'approval' | 'inbox' | 'report';
+type SocialTab = 'accounts' | 'calendar' | 'approval' | 'inbox' | 'templates' | 'report';
 
 /**
  * The social service, as one screen with five doors.
@@ -17,6 +20,8 @@ type SocialTab = 'accounts' | 'calendar' | 'approval' | 'inbox' | 'report';
  * Calendar: a month of slots, then the words for them, written in small batches.
  * Approval: what is waiting for his eye, with the edit, the approve and the reject.
  * Inbox: comments and messages, each with a drafted answer he approves before it goes.
+ * Templates: the WhatsApp templates Meta has approved, which are the only thing sendable outside
+ * the 24-hour window.
  * Report: what the month did, and what it does not know.
  *
  * The parts that need Meta are visibly separate from the parts that do not: a month can be planned
@@ -41,6 +46,7 @@ export function SocialView() {
           { value: 'calendar', label: t('social.tabs.calendar') },
           { value: 'approval', label: t('social.tabs.approval') },
           { value: 'inbox', label: t('social.tabs.inbox') },
+          { value: 'templates', label: t('social.tabs.templates') },
           { value: 'report', label: t('social.tabs.report') },
         ]}
       />
@@ -49,7 +55,8 @@ export function SocialView() {
         {tab === 'accounts' && <AccountsPanel />}
         {tab === 'calendar' && <CalendarPanel />}
         {tab === 'approval' && <ApprovalPanel />}
-        {tab === 'inbox' && <InboxPanel />}
+        {tab === 'inbox' && <InboxPanel onOpenTemplates={() => setTab('templates')} />}
+        {tab === 'templates' && <TemplatesPanel />}
         {tab === 'report' && <ReportPanel />}
       </Suspense>
     </div>

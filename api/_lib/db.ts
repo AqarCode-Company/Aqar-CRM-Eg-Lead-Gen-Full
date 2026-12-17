@@ -43,6 +43,7 @@ import { applyProposal } from './proposalApply.js';
 import { ingestComms, logComms, pullCommsQueue, readCommsTimeline, recordCommsResults } from './comms.js';
 import { createExtractionJob, getJob, listJobs, runJobStep, stopJob } from './jobs.js';
 import { prospectSetStage, prospectsList, prospectsOverview } from './prospects.js';
+import { listTemplates, syncTemplates } from './messageTemplates.js';
 import {
   approveCampaign,
   campaignSignals,
@@ -1943,6 +1944,12 @@ export async function handleDbAction(
         return await approveCampaign(auth, payload);
       case 'offer-sources':
         return await offerSources(auth);
+      // WhatsApp templates: what Meta approved, what it refused, and what is still waiting. Read
+      // only; a template is created at Meta, never here.
+      case 'templates-list':
+        return await listTemplates(auth);
+      case 'templates-sync':
+        return await syncTemplates(auth);
       case 'prospects-overview':
         return await prospectsOverview(auth, payload);
       case 'prospects-list':

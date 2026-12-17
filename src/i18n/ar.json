@@ -61,7 +61,8 @@
     "ownerFallback": "المالك",
     "groupIntelligence": "استخبارات السوق",
     "competitors": "المنافسون",
-    "assistant": "المساعد"
+    "assistant": "المساعد",
+    "campaigns": "الحملات"
   },
   "common": {
     "save": "حفظ",
@@ -948,5 +949,82 @@
       "apply_failed": "لم يتم تطبيق التغيير، ولم يُكتب شيء."
     },
     "privacyNote": "المساعد يرسل ما يقرأه من بياناتك إلى المزوّد الذي أعددته. لا تشارك ما لا تريد إرساله."
+  },
+  "comms": {
+    "title": "التواصل مع العميل",
+    "subtitle": "ما قاله العميل وما أرسلناه، الأحدث أولاً.",
+    "log": "سجّل تفاعل",
+    "channel": "القناة",
+    "direction": "الاتجاه",
+    "channels": {
+      "call": "مكالمة",
+      "whatsapp": "واتساب",
+      "email": "بريد",
+      "note": "ملاحظة",
+      "sms": "رسالة قصيرة"
+    },
+    "directions": {
+      "in": "وارد",
+      "out": "صادر"
+    },
+    "placeholder": "ملخص المكالمة أو المحادثة…",
+    "empty": "لا يوجد تواصل مسجّل بعد.",
+    "loadFailed": "تعذّر تحميل سجل التواصل.",
+    "saveFailed": "تعذّر حفظ التفاعل.",
+    "fromCampaign": "من حملة"
+  },
+  "campaigns": {
+    "name": "اسم الحملة",
+    "country": "الدولة",
+    "countryEG": "مصر",
+    "countrySA": "السعودية",
+    "savedProfile": "ملف ICP محفوظ",
+    "pickProfile": "اختر ملفاً…",
+    "profileName": "اسم الملف",
+    "saveProfile": "حفظ الملف",
+    "tierA": "الفئة أ",
+    "tierB": "الفئة ب",
+    "tierC": "الفئة ج",
+    "total": "الإجمالي",
+    "targets": "قائمة المستهدفين",
+    "targetsHint": "الدرجات محسوبة من بياناتك، وكل نقطة لها سبب.",
+    "addPlaceholder": "أضف شركة بالاسم…",
+    "remove": "إزالة",
+    "sequence": "تسلسل الرسائل",
+    "addStep": "أضف رسالة",
+    "step": "رسالة",
+    "channels": {
+      "email": "بريد",
+      "whatsapp": "واتساب",
+      "call": "مكالمة"
+    },
+    "registerCasual": "عامية",
+    "registerFormal": "فصحى",
+    "waitDays": "بعد (أيام)",
+    "subject": "الموضوع",
+    "body": "نص الرسالة",
+    "offer": "العرض",
+    "offerPercent": "نسبة الخصم %",
+    "offerRationale": "مبرر الخصم ومقارنة السوق",
+    "offerZero": "حتى تقرر النسبة، الخصم صفر ولا يُطبَّق شيء تلقائياً.",
+    "offerSources": "أسعار المنافسين التي يستند إليها العرض (كل سطر بمصدره)",
+    "policy": "سياسة الإرسال",
+    "windowStart": "من",
+    "windowEnd": "إلى",
+    "dailyCap": "الحد اليومي",
+    "followUpDays": "بين المتابعات (أيام)",
+    "waitingNow": "جاهز الآن",
+    "waitingNext": "ينتظر النافذة",
+    "blocked": "موقوف",
+    "saveDraft": "حفظ كمسودة",
+    "approve": "اعتماد الحملة",
+    "neverSends": "التطبيق لا يرسل: بريدك يجلب القائمة ويرسلها.",
+    "saved": "تم الحفظ كمسودة.",
+    "approved": "تم اعتماد الحملة، وهي الآن في قائمة الإرسال.",
+    "saveFailed": "تعذّر الحفظ.",
+    "approveFailed": "تعذّر الاعتماد.",
+    "loadFailed": "تعذّر تحميل بيانات الحملة.",
+    "profileSaved": "تم حفظ ملف ICP.",
+    "untitled": "حملة بلا اسم"
   }
 }

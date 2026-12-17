@@ -61,7 +61,8 @@
     "ownerFallback": "Owner",
     "groupIntelligence": "Market intelligence",
     "competitors": "Competitors",
-    "assistant": "Assistant"
+    "assistant": "Assistant",
+    "campaigns": "Campaigns"
   },
   "common": {
     "save": "Save",
@@ -948,5 +949,82 @@
       "apply_failed": "The change was not applied and nothing was written."
     },
     "privacyNote": "The assistant sends what it reads of your data to the provider you configured. Do not share what you do not want sent."
+  },
+  "comms": {
+    "title": "Customer timeline",
+    "subtitle": "What the customer said and what we sent, newest first.",
+    "log": "Log an interaction",
+    "channel": "Channel",
+    "direction": "Direction",
+    "channels": {
+      "call": "Call",
+      "whatsapp": "WhatsApp",
+      "email": "Email",
+      "note": "Note",
+      "sms": "SMS"
+    },
+    "directions": {
+      "in": "Inbound",
+      "out": "Outbound"
+    },
+    "placeholder": "Summary of the call or conversation…",
+    "empty": "Nothing recorded yet.",
+    "loadFailed": "The timeline could not be loaded.",
+    "saveFailed": "The interaction could not be saved.",
+    "fromCampaign": "from a campaign"
+  },
+  "campaigns": {
+    "name": "Campaign name",
+    "country": "Country",
+    "countryEG": "Egypt",
+    "countrySA": "Saudi Arabia",
+    "savedProfile": "Saved ICP",
+    "pickProfile": "Pick a profile…",
+    "profileName": "Profile name",
+    "saveProfile": "Save profile",
+    "tierA": "Tier A",
+    "tierB": "Tier B",
+    "tierC": "Tier C",
+    "total": "Total",
+    "targets": "Target list",
+    "targetsHint": "Scored from your own data, and every point has a reason.",
+    "addPlaceholder": "Add a company by name…",
+    "remove": "Remove",
+    "sequence": "Message sequence",
+    "addStep": "Add a message",
+    "step": "Message",
+    "channels": {
+      "email": "Email",
+      "whatsapp": "WhatsApp",
+      "call": "Call"
+    },
+    "registerCasual": "Casual",
+    "registerFormal": "Formal",
+    "waitDays": "After (days)",
+    "subject": "Subject",
+    "body": "Message",
+    "offer": "The offer",
+    "offerPercent": "Discount %",
+    "offerRationale": "Why this number, and the market comparison",
+    "offerZero": "Until you decide the number, the discount is zero and nothing is applied automatically.",
+    "offerSources": "Competitor prices the offer cites, each with its source",
+    "policy": "Sending policy",
+    "windowStart": "From",
+    "windowEnd": "To",
+    "dailyCap": "Daily cap",
+    "followUpDays": "Between follow-ups (days)",
+    "waitingNow": "Ready now",
+    "waitingNext": "Waiting for the window",
+    "blocked": "Blocked",
+    "saveDraft": "Save as draft",
+    "approve": "Approve the campaign",
+    "neverSends": "The app does not send: your email agent pulls the queue and sends it.",
+    "saved": "Saved as a draft.",
+    "approved": "The campaign is approved and queued.",
+    "saveFailed": "It could not be saved.",
+    "approveFailed": "It could not be approved.",
+    "loadFailed": "The campaign data could not be loaded.",
+    "profileSaved": "The ICP was saved.",
+    "untitled": "Untitled campaign"
   }
 }

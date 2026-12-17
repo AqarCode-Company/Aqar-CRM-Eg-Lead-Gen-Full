@@ -307,6 +307,47 @@ export async function recordCommsResults(user: AuthUser, body: unknown): Promise
   return { status: 200, body: { results } };
 }
 
+/**
+ * A summary he writes himself after a call, a WhatsApp chat or a meeting. Same table as the
+ * agent's messages, so the timeline has one source and one order.
+ */
+export async function logComms(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const check = validateIngestRecord({
+    ...asRecord(body),
+    externalId: null,
+    direction: asRecord(body).direction ?? 'out',
+    occurredAt: asRecord(body).occurredAt ?? new Date().toISOString(),
+    source: 'manual',
+  });
+  if (!check.ok) return { status: 400, body: { code: check.code, error: check.error } };
+  const value = check.value;
+  if (value.companyId) {
+    const found = await getDbPool().query('select 1 from crm.companies where id = $1 and workspace_id = $2', [value.companyId, user.uid]);
+    if (!found.rowCount) return { status: 404, body: { code: 'unknown_company', error: 'That company is not in this workspace.' } };
+  }
+  const inserted = await getDbPool().query(
+    `insert into crm.comms_events
+       (id, workspace_id, external_id, channel, direction, kind, occurred_at, company_id, contact_id,
+        address, subject, body, source)
+     values ($1, $2, null, $3, $4, $5, $6::timestamptz, $7, $8, $9, $10, $11, 'manual')
+     returning id, occurred_at`,
+    [
+      randomUUID(),
+      user.uid,
+      value.channel,
+      value.direction,
+      value.kind,
+      value.occurredAt,
+      value.companyId,
+      value.contactId,
+      value.address,
+      value.subject,
+      value.body,
+    ],
+  );
+  return { status: 200, body: { id: inserted.rows[0].id, occurredAt: inserted.rows[0].occurred_at } };
+}
+
 /** One customer's timeline: what they said, what we sent, and the notes he wrote himself. */
 export async function readCommsTimeline(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);

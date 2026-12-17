@@ -15,6 +15,7 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react';
+import { CompanyTimeline } from './CompanyTimeline';
 import { WebsiteBuilderField } from '../competitors/WebsiteBuilderField';
 import { useAuth } from '../../firebase/AuthProvider';
 import { TabNav } from '../../components/ui/TabNav';
@@ -842,6 +843,7 @@ export function CompanyDetailView({
 
       {tab === 'timeline' && (
         <div className="space-y-3">
+          <CompanyTimeline companyId={company.id} />
           <div className="flex justify-end">
             <Button size="sm" onClick={() => setActOpen(true)}>
               <Plus className="w-4 h-4" />

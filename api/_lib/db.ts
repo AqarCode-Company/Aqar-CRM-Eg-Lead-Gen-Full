@@ -40,7 +40,18 @@ import { deleteSkill, getSkill, importSkill, listSkills, saveSkill, setSkillEnab
 import { evalHistory, evalStart, evalStep } from './assistantEval.js';
 import { authorizeToken, isTokenHeader } from './tokenAuth.js';
 import { applyProposal } from './proposalApply.js';
-import { ingestComms, pullCommsQueue, readCommsTimeline, recordCommsResults } from './comms.js';
+import { ingestComms, logComms, pullCommsQueue, readCommsTimeline, recordCommsResults } from './comms.js';
+import {
+  approveCampaign,
+  campaignSignals,
+  deleteIcpProfile,
+  getCampaign,
+  listCampaigns,
+  listIcpProfiles,
+  offerSources,
+  saveCampaign,
+  saveIcpProfile,
+} from './campaigns.js';
 
 export interface DbApiResult {
   status: number;
@@ -1879,6 +1890,26 @@ export async function handleDbAction(
         return await recordCommsResults(auth, payload);
       case 'comms-timeline':
         return await readCommsTimeline(auth, payload);
+      case 'comms-log':
+        return await logComms(auth, payload);
+      case 'campaign-signals':
+        return await campaignSignals(auth);
+      case 'icp-profiles':
+        return await listIcpProfiles(auth);
+      case 'icp-profile-save':
+        return await saveIcpProfile(auth, payload);
+      case 'icp-profile-delete':
+        return await deleteIcpProfile(auth, payload);
+      case 'campaign-save':
+        return await saveCampaign(auth, payload);
+      case 'campaigns':
+        return await listCampaigns(auth);
+      case 'campaign-get':
+        return await getCampaign(auth, payload);
+      case 'campaign-approve':
+        return await approveCampaign(auth, payload);
+      case 'offer-sources':
+        return await offerSources(auth);
       case 'assistant-enrich-company':
         return await enrichCompanyFromWebsite(auth, payload);
       case 'assistant-skills':

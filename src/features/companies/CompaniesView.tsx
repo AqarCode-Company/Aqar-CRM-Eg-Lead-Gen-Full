@@ -1143,7 +1143,7 @@ export function CompaniesView({
               className="text-start text-xs"
               containerClassName="max-h-[min(70vh,calc(100dvh-22rem))]"
             >
-              <thead className="bg-[var(--surface-secondary)]/70">
+              <thead>
                 <tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                   <th scope="col" className="p-3 w-10 text-center">
                     <Checkbox

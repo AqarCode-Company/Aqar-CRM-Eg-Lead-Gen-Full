@@ -330,7 +330,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
         <>
           {viewMode === 'table' ? (
             <Table className="text-start text-xs" containerClassName="max-h-[min(70vh,calc(100dvh-22rem))]">
-                <thead className="bg-[var(--surface-secondary)]/70">
+                <thead>
                   <tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                     <SortableTableHead
                       label={t('contacts.fullName')}

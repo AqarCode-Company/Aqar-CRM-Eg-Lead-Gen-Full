@@ -22,7 +22,12 @@ Status values: **fixed**, **open**, **needs his call**.
   test fails on a raw `<table>` outside the primitive.
 - Verified: local headless render at 1440 in both themes with the body scrolled (header pinned,
   shadow on), at 390 (scroll contained, page width unchanged), and the opportunity board table
-  scrolling 1162px of rows inside a 626px box. Opportunities uses stacked cards below `lg`, so the
+  scrolling 1162px of rows inside a 626px box.
+- Follow-up on his read that rows bled through the header edge in dark: they do not. The sticky
+  cells were already opaque, but the `thead` behind them was 70% alpha on Companies and Contacts,
+  so any header area without a cell background would have shown the row underneath. The `thead` is
+  now solid and the scrolled shadow is slightly stronger; a pixel sample of the header band after
+  the change is one flat colour in both themes. Opportunities uses stacked cards below `lg`, so the
   narrow screenshot shows cards rather than a table.
 
 ### 38. Escape from a dialog left focus on the body

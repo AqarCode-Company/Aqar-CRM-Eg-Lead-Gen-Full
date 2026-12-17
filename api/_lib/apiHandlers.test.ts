@@ -129,6 +129,23 @@ describe('handleEmailSend authentication', () => {
     expect(rateLimitMock).toHaveBeenCalledWith('firebase-user-1', 'email-send', 10, 600);
   });
 
+
+  it('fails closed with a safe response when the email rate-limit store is unavailable', async () => {
+    authenticateMock.mockResolvedValue({
+      uid: 'firebase-user-1',
+      email: 'owner@example.com',
+      emailVerified: true,
+    } as never);
+    rateLimitMock.mockRejectedValue(new Error('database connection details'));
+
+    const result = await handleEmailSend(validBody, {
+      authorization: 'Bearer verified-token',
+    });
+
+    expect(result.status).toBe(503);
+    expect(JSON.stringify(result.body)).not.toContain('database connection details');
+  });
+
   it('allows a verified user to use the configured client handoff mode', async () => {
     authenticateMock.mockResolvedValue({
       uid: 'firebase-user-1',

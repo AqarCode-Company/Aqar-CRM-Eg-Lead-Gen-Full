@@ -1756,7 +1756,7 @@ export async function listContactsPage(
     });
     const companyNames: Record<string, string> = {};
     const items = result.items.map((item) => {
-      if (item.companyName) companyNames[item.id ? String(item.data.companyId ?? '') : ''] = item.companyName;
+      if (item.companyName) companyNames[String(item.data.companyId ?? '')] = item.companyName;
       return mapContact(item.id, item.data);
     });
     return {

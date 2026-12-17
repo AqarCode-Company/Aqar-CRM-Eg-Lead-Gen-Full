@@ -8,6 +8,8 @@
  * request or response object, which is what lets both hosts share it.
  */
 
+import { authenticateRequest } from './db';
+
 export interface ApiResult {
   status: number;
   body: unknown;
@@ -87,7 +89,12 @@ export async function handleSheetsFetch(rawBody: unknown): Promise<ApiResult> {
 }
 
 /** Direct CRM email delivery via Resend when configured, or explicit client handoff. */
-export async function handleEmailSend(rawBody: unknown): Promise<ApiResult> {
+export async function handleEmailSend(
+  rawBody: unknown,
+  headers: Record<string, string | string[] | undefined>,
+): Promise<ApiResult> {
+  const auth = await authenticateRequest(headers, { requireVerifiedEmail: true });
+  if ('status' in auth) return auth;
   try {
     const body = (rawBody ?? {}) as {
       to?: unknown;
@@ -161,9 +168,7 @@ export async function handleEmailSend(rawBody: unknown): Promise<ApiResult> {
 
     return { status: 200, body: { sent: true, mode: 'resend', id: resendPayload.id ?? null } };
   } catch (err) {
-    return {
-      status: 500,
-      body: { error: err instanceof Error ? err.message : 'Failed to send email' },
-    };
+    console.error('Email delivery failed.', err instanceof Error ? err.name : 'unknown');
+    return { status: 502, body: { error: 'Email delivery failed. Please try again later.' } };
   }
 }

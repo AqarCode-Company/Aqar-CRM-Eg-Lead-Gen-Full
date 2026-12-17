@@ -85,6 +85,7 @@ export async function closeDbPool(): Promise<void> {
 interface AuthUser {
   uid: string;
   email: string | null;
+  emailVerified: boolean;
 }
 
 const tokenCache = new Map<string, { user: AuthUser; expiresAt: number }>();
@@ -117,38 +118,47 @@ async function verifyIdToken(idToken: string): Promise<AuthUser | null> {
   );
   if (!response.ok) return null;
   const payload = (await response.json()) as {
-    users?: Array<{ localId?: string; email?: string }>;
+    users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }>;
   };
   const account = payload.users?.[0];
   if (!account?.localId) return null;
 
-  const user: AuthUser = { uid: account.localId, email: account.email ?? null };
+  const user: AuthUser = {
+    uid: account.localId,
+    email: account.email ?? null,
+    emailVerified: account.emailVerified === true,
+  };
   if (tokenCache.size > 500) tokenCache.clear();
   tokenCache.set(idToken, { user, expiresAt: Date.now() + TOKEN_TTL_MS });
+  return user;
+}
+
+export async function authenticateRequest(
+  headers: Record<string, string | string[] | undefined>,
+  options: { requireVerifiedEmail?: boolean } = {},
+): Promise<DbApiResult | AuthUser> {
+  const header = headerValue(headers, 'authorization');
+  const match = /^Bearer (.+)$/i.exec(header.trim());
+  if (!match) return { status: 401, body: { error: 'Authentication required.' } };
+
+  let user: AuthUser | null = null;
+  try {
+    user = await verifyIdToken(match[1]);
+  } catch {
+    console.error('Firebase ID token verification is unavailable.');
+    return { status: 503, body: { error: 'Authentication service is temporarily unavailable.' } };
+  }
+  if (!user) return { status: 401, body: { error: 'Invalid or expired session.' } };
+  if (options.requireVerifiedEmail && !user.emailVerified) {
+    return { status: 403, body: { error: 'Verify your email address before sending CRM email.' } };
+  }
   return user;
 }
 
 async function authenticate(
   headers: Record<string, string | string[] | undefined>,
 ): Promise<DbApiResult | AuthUser> {
-  const header = headerValue(headers, 'authorization');
-  const match = /^Bearer (.+)$/i.exec(header.trim());
-  if (!match) {
-    return { status: 401, body: { error: 'Missing bearer token' } };
-  }
-  let user: AuthUser | null = null;
-  try {
-    user = await verifyIdToken(match[1]);
-  } catch (err) {
-    return {
-      status: 500,
-      body: { error: err instanceof Error ? err.message : 'Token verification failed' },
-    };
-  }
-  if (!user) {
-    return { status: 401, body: { error: 'Invalid or expired token' } };
-  }
-  return user;
+  return authenticateRequest(headers);
 }
 
 // ---------------------------------------------------------------------------

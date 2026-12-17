@@ -57,7 +57,7 @@ async function startServer() {
   }
 
   app.post('/api/email/send', async (req, res) => {
-    const result = await handleEmailSend(req.body);
+    const result = await handleEmailSend(req.body, req.headers);
     res.status(result.status).json(result.body);
   });
 

@@ -269,7 +269,9 @@ describe('the shell keeps the footer at the bottom of the body', () => {
   });
 
   it('stretches the content column and pushes the footer to its bottom', () => {
-    expect(shell).toMatch(/className="flex min-h-full flex-col"/);
+    const classLists = Array.from(shell.matchAll(/\bclassName="([^"]+)"/g), ([, value]) => value.split(/\s+/));
+    expect(classLists.some((classes) => classes.includes('crm-scroll-content'))).toBe(true);
+    expect(classLists.some((classes) => ['flex', 'min-h-full', 'flex-col'].every((token) => classes.includes(token)))).toBe(true);
     expect(shell).toMatch(/<footer className="mt-auto /);
   });
 

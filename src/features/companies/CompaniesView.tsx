@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
@@ -19,8 +19,6 @@ import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   CompanySortField,
-  filterCompaniesList,
-  sortCompaniesList,
 } from '../../lib/company-query';
 import { formatAppError } from '../../lib/errors';
 import { createRequestSequenceGuard } from '../../lib/requestSequence';
@@ -37,7 +35,7 @@ import {
   bulkUpdateCompanyStage,
   createSavedView,
   deleteSavedView,
-  listAllCompanies,
+  listCompaniesPage,
   listSavedViews,
 } from '../../services/crmService';
 import type {
@@ -119,6 +117,7 @@ export function CompaniesView({
   const [pageSize, setPageSize] = useState(defaultPageSize || 25);
 
   const [allCompanies, setAllCompanies] = useState<Company[]>([]);
+  const [totalCompanyCount, setTotalCompanyCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -147,6 +146,13 @@ export function CompaniesView({
   }, [initialFilters]);
 
   const [requestGuard] = useState(createRequestSequenceGuard);
+  const cursorByPage = useRef(new Map<number, { sortValue: string | number | null; id: string } | null>([[1, null]]));
+  const [debouncedSearch, setDebouncedSearch] = useState(searchInput);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(searchInput), 250);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
 
   const loadCompanies = async () => {
     if (!user) {
@@ -157,10 +163,20 @@ export function CompaniesView({
     setLoading(true);
     setError(null);
     try {
-      const items = await listAllCompanies(user.uid, Boolean(filters.includeDeleted));
+      const result = await listCompaniesPage(user.uid, {
+        filters: { ...filters, search: debouncedSearch },
+        page,
+        pageSize,
+        sortBy,
+        sortDir,
+        locale,
+        cursor: cursorByPage.current.get(page),
+      });
       if (!requestGuard.isCurrent(requestId)) return;
-      setAllCompanies(items);
-      setSelectedIds([]);
+      setAllCompanies(result.items);
+      setTotalCompanyCount(result.totalCount);
+      if (result.nextCursor) cursorByPage.current.set(page + 1, result.nextCursor);
+      else cursorByPage.current.delete(page + 1);
     } catch (err) {
       if (requestGuard.isCurrent(requestId)) setError(formatAppError(err, locale));
     } finally {
@@ -171,7 +187,9 @@ export function CompaniesView({
   useEffect(() => {
     void loadCompanies();
     return () => requestGuard.invalidate();
-  }, [user?.uid, refreshTick, filters.includeDeleted]);
+  }, [
+    user?.uid, refreshTick, filters, debouncedSearch, page, pageSize, sortBy, sortDir, locale,
+  ]);
 
   useEffect(() => {
     let active = true;
@@ -194,19 +212,19 @@ export function CompaniesView({
     [filters, searchInput],
   );
 
-  const filteredSortedCompanies = useMemo(() => {
-    const filtered = filterCompaniesList(allCompanies, effectiveFilters, refs);
-    return sortCompaniesList(filtered, sortBy, sortDir, refs, locale);
-  }, [allCompanies, effectiveFilters, refs, sortBy, sortDir, locale]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredSortedCompanies.length / pageSize));
+  const filteredSortedCompanies = allCompanies;
+  const totalPages = Math.max(1, Math.ceil(totalCompanyCount / pageSize));
   const currentPage = Math.min(page, totalPages);
 
   useEffect(() => {
+    cursorByPage.current = new Map([[1, null]]);
     setPage(1);
     setSelectedIds([]);
   }, [
-    searchInput,
+    debouncedSearch,
+    filters.includeDeleted,
+    filters.propertyType,
+    filters.areaId,
     filters.sectorId,
     filters.countryId,
     filters.governorateId,
@@ -222,12 +240,15 @@ export function CompaniesView({
     sortBy,
     sortDir,
     pageSize,
+    locale,
+    refreshTick,
   ]);
 
-  const pagedCompanies = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredSortedCompanies.slice(start, start + pageSize);
-  }, [filteredSortedCompanies, currentPage, pageSize]);
+  useEffect(() => {
+    if (!loading && page > totalPages) setPage(totalPages);
+  }, [loading, page, totalPages]);
+
+  const pagedCompanies = filteredSortedCompanies;
 
   const sectorMap = useMemo(() => new Map(refs.sectors.map((s) => [s.id, s])), [refs.sectors]);
 
@@ -485,13 +506,34 @@ export function CompaniesView({
     }
   };
 
-  const handleExport = (format: 'csv' | 'xlsx') => {
+  const handleExport = async (format: 'csv' | 'xlsx') => {
+    if (!user) return;
     setExporting(true);
     try {
-      const target =
-        selectedIds.length > 0
-          ? filteredSortedCompanies.filter((c) => selectedIds.includes(c.id))
-          : filteredSortedCompanies;
+      const target: Company[] = [];
+      let exportPage = 1;
+      let cursor: { sortValue: string | number | null; id: string } | null = null;
+      let hasMore = true;
+      while (hasMore) {
+        const result = await listCompaniesPage(user.uid, {
+          filters: { ...filters, search: debouncedSearch },
+          page: exportPage,
+          pageSize: 100,
+          sortBy,
+          sortDir,
+          locale,
+          cursor,
+        });
+        target.push(...(selectedIds.length
+          ? result.items.filter((company) => selectedIds.includes(company.id))
+          : result.items));
+        cursor = result.nextCursor;
+        hasMore = result.hasMore && cursor !== null;
+        exportPage += 1;
+        if (hasMore && exportPage > Math.ceil(result.totalCount / 100) + 1) {
+          throw new Error('Company export pagination exceeded the expected page count.');
+        }
+      }
 
       if (target.length === 0) {
         showToast(t('common.noData'), 'error');
@@ -526,7 +568,7 @@ export function CompaniesView({
             </h1>
             {!loading && (
               <span className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
-                ({formatNumber(filteredSortedCompanies.length)} / {formatNumber(allCompanies.length)})
+                ({formatNumber(totalCompanyCount)})
               </span>
             )}
           </div>
@@ -551,7 +593,7 @@ export function CompaniesView({
                 variant="secondary"
                 size="sm"
                 loading={exporting}
-                disabled={loading || filteredSortedCompanies.length === 0}
+                disabled={loading || totalCompanyCount === 0}
               >
                 <Download className="w-4 h-4" />
                 <span>{locale === 'ar' ? 'تصدير' : 'Export'}</span>
@@ -562,7 +604,7 @@ export function CompaniesView({
               <DropdownMenuLabel>
                 {selectedIds.length > 0
                   ? `${formatNumber(selectedIds.length)} ${t('common.selected')}`
-                  : `${formatNumber(filteredSortedCompanies.length)} ${
+                  : `${formatNumber(totalCompanyCount)} ${
                       locale === 'ar' ? 'سجل مصفى' : 'filtered rows'
                     }`}
               </DropdownMenuLabel>
@@ -895,15 +937,15 @@ export function CompaniesView({
             <span className="font-medium font-mono-tech tabular-nums text-[var(--foreground)]">
               {formatNumber(selectedIds.length)} {t('common.selected')}
             </span>
-            {selectedIds.length < filteredSortedCompanies.length && (
+            {pagedCompanies.some((company) => !selectedIds.includes(company.id)) && (
               <button
                 type="button"
-                onClick={() => setSelectedIds(filteredSortedCompanies.map((c) => c.id))}
+                onClick={toggleSelectAllPage}
                 className="text-[var(--accent)] hover:underline cursor-pointer"
               >
                 {locale === 'ar'
-                  ? `تحديد كل النتائج (${formatNumber(filteredSortedCompanies.length)})`
-                  : `Select all ${formatNumber(filteredSortedCompanies.length)} matching`}
+                  ? `تحديد شركات الصفحة الحالية (${formatNumber(pagedCompanies.length)})`
+                  : `Select current page (${formatNumber(pagedCompanies.length)})`}
               </button>
             )}
             <button
@@ -953,7 +995,7 @@ export function CompaniesView({
           onRetry={() => void loadCompanies()}
           retryLabel={t('common.retry')}
         />
-      ) : filteredSortedCompanies.length === 0 ? (
+      ) : totalCompanyCount === 0 ? (
         <EmptyState
           icon={Building2}
           title={t('common.noData')}
@@ -1391,7 +1433,7 @@ export function CompaniesView({
           <DataPagination
             page={currentPage}
             pageSize={pageSize}
-            totalItems={filteredSortedCompanies.length}
+            totalItems={totalCompanyCount}
             onPageChange={setPage}
             onPageSizeChange={setPageSize}
             locale={locale}

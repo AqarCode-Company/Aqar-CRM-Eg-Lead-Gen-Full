@@ -575,6 +575,187 @@ async function runWrite(user: AuthUser, body: { ops?: WriteOp[] }): Promise<DbAp
  * One call for the board: every open opportunity plus the company fields the
  * board groups by, and the counts the dashboard needs, all from SQL.
  */
+
+interface DashboardBody {
+  weekAgo?: unknown;
+  startOfToday?: unknown;
+  endOfToday?: unknown;
+  next7Days?: unknown;
+}
+async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiResult> {
+  const client = getPool();
+  await ensureWorkspace(client, user);
+  const dateValue = (value: unknown, fallback: Date) => {
+    const parsed = typeof value === 'string' ? new Date(value) : fallback;
+    if (Number.isNaN(parsed.getTime())) throw new DbError(400, 'Invalid dashboard date boundary.');
+    return parsed.toISOString();
+  };
+  const now = new Date();
+  const weekAgo = dateValue(body.weekAgo, new Date(now.getTime() - 7 * 86400000));
+  const startOfToday = dateValue(body.startOfToday, new Date(now.getFullYear(), now.getMonth(), now.getDate()));
+  const endOfToday = dateValue(body.endOfToday, new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999));
+  const next7Days = dateValue(body.next7Days, new Date(new Date(endOfToday).getTime() + 7 * 86400000));
+  const measured = async <T extends { rows: unknown[] }>(name: string, run: () => Promise<T>): Promise<T> => {
+    const started = Date.now();
+    const result = await run();
+    console.debug('[dashboard-query]', { name, durationMs: Date.now() - started, rowCount: result.rows.length });
+    return result;
+  };
+  const [companyTotals, websiteGroups, regionGroups, opportunityGroups, topDeals, activityDue, imports, activities, audits] = await Promise.all([
+    measured('companies.summary', () => client.query(
+      'select count(*) filter (where is_deleted = false)::text as total_companies, count(*) filter (where is_deleted = false and created_at >= $2)::text as added_this_week from crm.companies where workspace_id = $1',
+      [user.uid, weekAgo],
+    )),
+    measured('companies.website_breakdown', () => client.query(
+      "select coalesce(website_status, 'unknown') as status, count(*)::text as count from crm.companies where workspace_id = $1 and is_deleted = false group by coalesce(website_status, 'unknown')",
+      [user.uid],
+    )),
+    measured('companies.region_breakdown', () => client.query(
+      `select c.country_id,
+              coalesce(c.governorate_id, explicit_city.parent_id, explicit_area_parent.parent_id,
+                case when inferred_region.level = 'governorate' then inferred_region.id when inferred_region.level = 'city' then inferred_region.parent_id when inferred_region.level = 'area' then inferred_parent.parent_id end) as governorate_id,
+              coalesce(c.city_id,
+                case when inferred_region.level = 'city' then inferred_region.id
+                     when inferred_region.level = 'area' then inferred_region.parent_id end,
+                explicit_area.parent_id) as city_id,
+              coalesce(c.area_id, case when inferred_region.level = 'area' then inferred_region.id end) as area_id,
+              c.region_label, count(*)::text as count
+         from crm.companies c
+         left join crm.regions explicit_city
+           on explicit_city.id = c.city_id and explicit_city.workspace_id = c.workspace_id
+         left join crm.regions explicit_area
+           on explicit_area.id = c.area_id and explicit_area.workspace_id = c.workspace_id
+         left join crm.regions explicit_area_parent
+           on explicit_area_parent.id = explicit_area.parent_id and explicit_area_parent.workspace_id = c.workspace_id
+         left join lateral (
+           select r.id, r.level, r.parent_id
+             from crm.regions r
+            where r.workspace_id = c.workspace_id and r.country_id = c.country_id
+              and ((nullif(c.region_label, '') is not null and
+                    (lower(c.region_label) like '%' || lower(r.name_ar) || '%' or lower(c.region_label) like '%' || lower(r.name_en) || '%'))
+                or (nullif(c.address, '') is not null and
+                    (lower(c.address) like '%' || lower(r.name_ar) || '%' or lower(c.address) like '%' || lower(r.name_en) || '%')))
+            order by case
+                    when nullif(c.region_label, '') is not null and r.level in ('city', 'area') and
+                      (lower(c.region_label) like '%' || lower(r.name_ar) || '%' or lower(c.region_label) like '%' || lower(r.name_en) || '%') then 0
+                    when nullif(c.address, '') is not null and r.level in ('city', 'area') and
+                      (lower(c.address) like '%' || lower(r.name_ar) || '%' or lower(c.address) like '%' || lower(r.name_en) || '%') then 1
+                    when nullif(c.region_label, '') is not null and
+                      (lower(c.region_label) like '%' || lower(r.name_ar) || '%' or lower(c.region_label) like '%' || lower(r.name_en) || '%') then 2
+                    else 3 end,
+                    case r.level when 'area' then 3 when 'city' then 2 else 1 end desc,
+                    length(r.name_ar) desc
+            limit 1
+         ) inferred_region on true
+         left join crm.regions inferred_parent on inferred_parent.id = inferred_region.parent_id and inferred_parent.workspace_id = c.workspace_id
+        where c.workspace_id = $1 and c.is_deleted = false
+        group by c.country_id,
+          coalesce(c.governorate_id, explicit_city.parent_id, explicit_area_parent.parent_id,
+            case when inferred_region.level = 'governorate' then inferred_region.id when inferred_region.level = 'city' then inferred_region.parent_id when inferred_region.level = 'area' then inferred_parent.parent_id end),
+          coalesce(c.city_id,
+            case when inferred_region.level = 'city' then inferred_region.id
+                 when inferred_region.level = 'area' then inferred_region.parent_id end,
+            explicit_area.parent_id),
+          coalesce(c.area_id, case when inferred_region.level = 'area' then inferred_region.id end),
+          c.region_label`,
+      [user.uid],
+    )),
+    measured('opportunities.aggregates', () => client.query(
+      `with source as (
+         select stage_code, sector_id, currency, status,
+                case when estimated_value > 0 then estimated_value else 0 end as value,
+                case when probability > 0 then least(greatest(probability, 0), 100)
+                     when status = 'won' then 100
+                     when status = 'lost' then 0
+                     else case stage_code
+                       when 'new' then 10 when 'contacted' then 20 when 'qualified' then 40
+                       when 'proposal_demo' then 60 when 'negotiation' then 80
+                       when 'won' then 100 when 'lost' then 0 when 'deferred' then 25
+                       else 20 end
+                end as probability
+           from crm.opportunities
+          where workspace_id = $1 and is_deleted = false
+       ), calculated as (
+         select *, round(value * probability / 100) as weighted_value from source
+       )
+       select stage_code, sector_id, currency,
+              count(*)::text as total_count,
+              sum(value)::text as estimated_value,
+              sum(weighted_value)::text as weighted_value,
+              count(*) filter (where status = 'open')::text as open_count,
+              sum(value) filter (where status = 'open')::text as open_value,
+              sum(weighted_value) filter (where status = 'open')::text as open_weighted_value,
+              coalesce(sum(probability) filter (where status = 'open'), 0)::text as open_probability_sum,
+              count(*) filter (where status = 'open' and value > 0)::text as valued_open_count,
+              coalesce(sum(weighted_value) filter (where status = 'open' and (probability >= 60 or stage_code in ('proposal_demo', 'negotiation'))), 0)::text as committed_value,
+              coalesce(sum(value) filter (where status = 'won'), 0)::text as won_value,
+              coalesce(sum(value) filter (where status not in ('won', 'lost')), 0)::text as sector_open_value
+         from calculated
+        group by stage_code, sector_id, currency`,
+      [user.uid],
+    )),
+    measured('opportunities.top_deals', () => client.query(
+      `with source as (
+         select id, company_id, company_name, title, stage_code, currency, status,
+                case when estimated_value > 0 then estimated_value else 0 end as value,
+                case when probability > 0 then least(greatest(probability, 0), 100)
+                     when status = 'won' then 100 when status = 'lost' then 0
+                     else case stage_code when 'new' then 10 when 'contacted' then 20
+                       when 'qualified' then 40 when 'proposal_demo' then 60
+                       when 'negotiation' then 80 when 'won' then 100
+                       when 'lost' then 0 when 'deferred' then 25 else 20 end
+                end as probability
+           from crm.opportunities
+          where workspace_id = $1 and is_deleted = false and status = 'open' and estimated_value > 0
+       )
+       select id, company_id, company_name, title, stage_code, value::text as estimated_value,
+              round(value * probability / 100)::text as weighted_value,
+              probability, coalesce(currency, 'EGP') as currency
+         from source
+        order by round(value * probability / 100) desc, id desc
+        limit 5`,
+      [user.uid],
+    )),
+    measured('activities.due_summary', () => client.query(
+      `select
+         count(*) filter (where due_at < $2)::text as overdue_count,
+         count(*) filter (where due_at >= $2 and due_at <= $3)::text as due_today_count,
+         count(*) filter (where due_at > $3 and due_at <= $4)::text as upcoming_7_days_count
+       from crm.activities
+      where workspace_id = $1 and is_completed = false and due_at is not null`,
+      [user.uid, startOfToday, endOfToday, next7Days],
+    )),
+    measured('imports.recent', () => client.query(
+      'select id, to_jsonb(t) as doc from crm.import_batches t where workspace_id = $1 order by created_at desc, id desc limit 5',
+      [user.uid],
+    )),
+    measured('activities.recent', () => client.query(
+      'select id, to_jsonb(t) as doc from crm.activities t where workspace_id = $1 order by occurred_at desc, id desc limit 8',
+      [user.uid],
+    )),
+    measured('audit_logs.recent', () => client.query(
+      'select id, to_jsonb(t) as doc from crm.audit_logs t where workspace_id = $1 order by created_at desc, id desc limit 8',
+      [user.uid],
+    )),
+  ]);
+  const row = companyTotals.rows[0] as Record<string, unknown> | undefined;
+  const due = activityDue.rows[0] as Record<string, unknown> | undefined;
+  return { status: 200, body: {
+    totalCompanies: Number(row?.total_companies ?? 0),
+    addedThisWeekCount: Number(row?.added_this_week ?? 0),
+    websiteCounts: websiteGroups.rows,
+    regionGroups: regionGroups.rows,
+    opportunityGroups: opportunityGroups.rows,
+    topDeals: topDeals.rows,
+    dueTodayCount: Number(due?.due_today_count ?? 0),
+    overdueCount: Number(due?.overdue_count ?? 0),
+    upcoming7DaysCount: Number(due?.upcoming_7_days_count ?? 0),
+    recentImports: imports.rows.map((item) => rowToDoc((item as { doc: Record<string, unknown> }).doc)),
+    recentActivities: activities.rows.map((item) => rowToDoc((item as { doc: Record<string, unknown> }).doc)),
+    recentAuditLogs: audits.rows.map((item) => rowToDoc((item as { doc: Record<string, unknown> }).doc)),
+  }};
+}
+
 async function runBoard(user: AuthUser): Promise<DbApiResult> {
   const client = getPool();
   await ensureWorkspace(client, user);
@@ -1328,6 +1509,8 @@ export async function handleDbAction(
         return await runWrite(auth, payload as { ops?: WriteOp[] });
       case 'board':
         return await runBoard(auth);
+      case 'dashboard':
+        return await runDashboard(auth, payload as DashboardBody);
       case 'competitor-overview':
         return await runCompetitorOverview(auth);
       case 'competitor-detail':

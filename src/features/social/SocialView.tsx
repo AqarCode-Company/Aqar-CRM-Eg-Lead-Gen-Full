@@ -33,9 +33,11 @@ export function SocialView() {
 
   return (
     <div className="crm-page-stack">
-      <header className="space-y-1">
-        <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('social.title')}</h1>
-        <p className="text-sm text-[var(--muted-foreground)]">{t('social.subtitle')}</p>
+      <header className="crm-page-header">
+        <div className="space-y-[var(--space-1)]">
+          <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('social.title')}</h1>
+          <p className="text-sm text-[var(--muted-foreground)]">{t('social.subtitle')}</p>
+        </div>
       </header>
 
       <SegmentedControl<SocialTab>

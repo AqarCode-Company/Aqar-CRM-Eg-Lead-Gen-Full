@@ -152,7 +152,7 @@ export function CalendarPanel() {
         <CardHeader>
           <CardTitle>{t('social.calendar.newTitle')}</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-3 md:grid-cols-3">
+        <CardContent className="crm-grid-3">
           <FormField label={t('social.calendar.account')}>
             <Select value={accountId} onValueChange={setAccountId}>
               <option value="">{t('common.none')}</option>
@@ -243,7 +243,7 @@ export function CalendarPanel() {
             </div>
             <p className="text-xs text-[var(--muted-foreground)]">{t('social.calendar.batchHint')}</p>
 
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="crm-grid-3">
               {detail.posts.map((post) => (
                 <div key={post.id} className="rounded-lg border border-[var(--border)] p-3">
                   <div className="flex items-center justify-between text-xs text-[var(--muted-foreground)]">

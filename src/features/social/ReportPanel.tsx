@@ -106,7 +106,7 @@ export function ReportPanel() {
         <CardHeader>
           <CardTitle>{t('social.report.title')}</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-3 md:grid-cols-4">
+        <CardContent className="crm-grid-4">
           <FormField label={t('social.calendar.account')}>
             <Select value={accountId} onValueChange={setAccountId}>
               <option value="">{t('common.none')}</option>
@@ -140,7 +140,7 @@ export function ReportPanel() {
       </Card>
 
       {report && (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="crm-grid-2">
           <Card className="card-anatomy">
             <CardHeader>
               <CardTitle>{t('social.report.posts')}</CardTitle>

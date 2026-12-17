@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { lazyView } from './lib/lazyView';
+import { ViewBoundary } from './components/feedback/ViewBoundary';
 import type { ComponentType } from 'react';
 import { ErrorBoundary } from './components/feedback/ErrorBoundary';
 import { ToastProvider } from './components/feedback/ToastContext';
@@ -311,9 +312,11 @@ function AuthenticatedWorkspace() {
 
   if (!user) {
     return (
+      <ViewBoundary where="route">
       <Suspense fallback={<RouteLoadingFallback />}>
         <LoginScreen />
       </Suspense>
+      </ViewBoundary>
     );
   }
 

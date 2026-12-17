@@ -12,6 +12,7 @@ import {
   StatusText,
 } from '../../components/ui/Primitives';
 import { useI18n } from '../../i18n/I18nContext';
+import { QuoteBuilder } from './QuoteBuilder';
 import {
   KIT,
   boundaryLine,
@@ -43,7 +44,7 @@ import {
  */
 
 const DISCIPLINE_SECTIONS = ['overview', 'errors', 'prompt'] as const;
-const KIT_SECTIONS = ['tiers', 'stacks', 'gates', 'client'] as const;
+const KIT_SECTIONS = ['quote', 'tiers', 'stacks', 'gates', 'client'] as const;
 type Section = (typeof DISCIPLINE_SECTIONS)[number] | (typeof KIT_SECTIONS)[number];
 
 export function WebsitesView() {
@@ -272,6 +273,8 @@ export function WebsitesView() {
           </CardContent>
         </Card>
       )}
+
+      {section === 'quote' && <QuoteBuilder />}
 
       {section === 'tiers' &&
         KIT.tiers.map((tier) => (

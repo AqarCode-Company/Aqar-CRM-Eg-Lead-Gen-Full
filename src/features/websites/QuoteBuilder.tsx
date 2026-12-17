@@ -1,0 +1,180 @@
+import { useMemo, useState } from 'react';
+import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, Select, StatusText } from '../../components/ui/Primitives';
+import { Checkbox } from '../../components/ui/Choice';
+import { useI18n } from '../../i18n/I18nContext';
+import { formatNumber } from '../../lib/formatting';
+import { PricingError, buildQuote } from './pricing';
+import { KIT } from './websitesData';
+
+/**
+ * A quote, built from the price list and nothing else.
+ *
+ * Every number on this screen comes back from buildQuote. The view chooses what to include; it never adds,
+ * subtracts or rounds anything itself, so the quote cannot disagree with the tier and add-on prices, and a
+ * discount cannot quietly change what a line costs.
+ */
+export function QuoteBuilder() {
+  const { t } = useI18n();
+  const tiers = KIT.tiers;
+  const [tierId, setTierId] = useState(tiers[0]?.id ?? '');
+  const [addonIds, setAddonIds] = useState<string[]>([]);
+  const [extraPages, setExtraPages] = useState('0');
+  const [discountKind, setDiscountKind] = useState<'none' | 'percent' | 'amount'>('none');
+  const [discountValue, setDiscountValue] = useState('');
+  const [discountReason, setDiscountReason] = useState('');
+  const [discountActor, setDiscountActor] = useState('');
+
+  // Only the add-ons the price list says apply to this tier are offered; a price list that says an add-on
+  // does not apply to a tier is a decision, not a suggestion.
+  const availableAddons = useMemo(
+    () => KIT.addons.filter((addon) => !addon.applies_to_tier_ids?.length || addon.applies_to_tier_ids.includes(tierId)),
+    [tierId],
+  );
+
+  const quote = useMemo(() => {
+    try {
+      return {
+        value: buildQuote({
+          tierId,
+          addonIds,
+          extraPages: Number(extraPages) || 0,
+          discount:
+            discountKind === 'none'
+              ? null
+              : {
+                  kind: discountKind,
+                  value: Number(discountValue) || 0,
+                  reason: discountReason,
+                  actor: discountActor,
+                },
+        }),
+        error: null as string | null,
+      };
+    } catch (err) {
+      return { value: null, error: err instanceof PricingError ? err.message : t('websites.quote.failed') };
+    }
+  }, [tierId, addonIds, extraPages, discountKind, discountValue, discountReason, discountActor, t]);
+
+  const money = (amount: number) => `${formatNumber(amount)} ${quote.value?.currency ?? 'EGP'}`;
+
+  return (
+    <div className="section-stack">
+      <Card className="card-anatomy">
+        <CardHeader>
+          <CardTitle>{t('websites.quote.title')}</CardTitle>
+        </CardHeader>
+        <CardContent className="card-rows">
+          <div className="grid gap-[var(--space-3)] md:grid-cols-2">
+            <FormField label={t('websites.quote.tier')}>
+              <Select value={tierId} onValueChange={(next) => { setTierId(next); setAddonIds([]); }}>
+                {tiers.map((tier) => (
+                  <option key={tier.id} value={tier.id}>
+                    {tier.name_ar ?? tier.name}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+            <FormField label={t('websites.quote.extraPages')}>
+              <Input
+                type="number"
+                min={0}
+                max={60}
+                value={extraPages}
+                onChange={(event) => setExtraPages(event.target.value)}
+              />
+            </FormField>
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-xs font-medium text-[var(--muted-foreground)]">{t('websites.quote.addons')}</div>
+            <div className="grid gap-2 md:grid-cols-2">
+              {availableAddons.map((addon) => (
+                <Checkbox
+                  key={addon.id}
+                  checked={addonIds.includes(addon.id)}
+                  onChange={(event) =>
+                    setAddonIds((prev) =>
+                      event.target.checked ? [...prev, addon.id] : prev.filter((id) => id !== addon.id),
+                    )
+                  }
+                  label={addon.name_ar ?? addon.name ?? addon.id}
+                  hint={`${formatNumber(Number(addon.price_default ?? addon.price_low ?? 0))} ${quote.value?.currency ?? 'EGP'}`}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="grid gap-[var(--space-3)] md:grid-cols-4">
+            <FormField label={t('websites.quote.discountKind')}>
+              <Select value={discountKind} onValueChange={(next) => setDiscountKind(next as 'none' | 'percent' | 'amount')}>
+                <option value="none">{t('websites.quote.noDiscount')}</option>
+                <option value="percent">{t('websites.quote.percent')}</option>
+                <option value="amount">{t('websites.quote.amount')}</option>
+              </Select>
+            </FormField>
+            {discountKind !== 'none' && (
+              <>
+                <FormField label={t('websites.quote.discountValue')}>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={discountValue}
+                    onChange={(event) => setDiscountValue(event.target.value)}
+                  />
+                </FormField>
+                <FormField label={t('websites.quote.discountReason')}>
+                  <Input value={discountReason} onChange={(event) => setDiscountReason(event.target.value)} />
+                </FormField>
+                <FormField label={t('websites.quote.discountActor')}>
+                  <Input value={discountActor} onChange={(event) => setDiscountActor(event.target.value)} />
+                </FormField>
+              </>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="card-anatomy">
+        <CardHeader>
+          <CardTitle>{t('websites.quote.summary')}</CardTitle>
+        </CardHeader>
+        <CardContent className="card-rows">
+          {quote.error ? (
+            <StatusText tone="error">{quote.error}</StatusText>
+          ) : quote.value ? (
+            <>
+              {quote.value.lines.map((line) => (
+                <div key={line.id} className="flex items-center justify-between gap-3 text-sm">
+                  <span className="text-[var(--foreground)]">{line.label}</span>
+                  <span className="font-mono-tech tabular-nums text-[var(--foreground)]">{money(line.amount)}</span>
+                </div>
+              ))}
+              <div className="flex items-center justify-between gap-3 border-t border-[var(--border)] pt-[var(--space-2)] text-sm">
+                <span className="text-[var(--muted-foreground)]">{t('websites.quote.subtotal')}</span>
+                <span className="font-mono-tech tabular-nums">{money(quote.value.subtotal)}</span>
+              </div>
+              {quote.value.discount && (
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <span className="text-[var(--muted-foreground)]">
+                    {t('websites.quote.discount')} · {quote.value.discount.reason} · {quote.value.discount.actor}
+                  </span>
+                  <span className="font-mono-tech tabular-nums text-[var(--error)]">− {money(quote.value.discount.amount)}</span>
+                </div>
+              )}
+              <div className="flex items-center justify-between gap-3 text-base font-semibold">
+                <span>{t('websites.quote.total')}</span>
+                <span className="font-mono-tech tabular-nums text-[var(--accent)]">{money(quote.value.total)}</span>
+              </div>
+              <div className="text-xs text-[var(--muted-foreground)]">
+                {t('websites.quote.validity')} {quote.value.validityDays} {t('websites.days')}
+              </div>
+              {quote.value.notes.map((note) => (
+                <div key={note} className="text-xs text-[var(--muted-foreground)]">{note}</div>
+              ))}
+            </>
+          ) : null}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

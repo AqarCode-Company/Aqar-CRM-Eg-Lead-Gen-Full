@@ -1383,7 +1383,8 @@
       "tiers": "الباقات",
       "stacks": "الستاكس",
       "gates": "البوابة",
-      "client": "حاجات العميل"
+      "client": "حاجات العميل",
+      "quote": "عرض سعر"
     },
     "scopeIn": "مسؤول عنه",
     "scopeOut": "مش مسؤول عنه",
@@ -1391,7 +1392,26 @@
     "rules": "قواعده",
     "gates": "بواباته",
     "allBuilders": "كل الأدوات",
-    "disciplineOnly": "المجال نفسه"
+    "disciplineOnly": "المجال نفسه",
+    "quote": {
+      "title": "بناء عرض سعر",
+      "tier": "الباقة",
+      "extraPages": "صفحات زيادة",
+      "addons": "الإضافات",
+      "discountKind": "الخصم",
+      "noDiscount": "بدون خصم",
+      "percent": "نسبة %",
+      "amount": "مبلغ ثابت",
+      "discountValue": "قيمة الخصم",
+      "discountReason": "السبب",
+      "discountActor": "مين عمله",
+      "summary": "الإجمالي",
+      "subtotal": "الإجمالي قبل الخصم",
+      "discount": "خصم",
+      "total": "الإجمالي",
+      "validity": "العرض ساري",
+      "failed": "مقدرناش نحسب العرض. راجع المدخلات."
+    }
   },
   "authError": {
     "wrongCredentials": "البريد أو كلمة السر غلط.",

@@ -1383,7 +1383,8 @@
       "tiers": "Tiers",
       "stacks": "Stacks",
       "gates": "The gate",
-      "client": "Client-facing"
+      "client": "Client-facing",
+      "quote": "Quote"
     },
     "scopeIn": "Owns",
     "scopeOut": "Does not own",
@@ -1391,7 +1392,26 @@
     "rules": "Its rules",
     "gates": "Its gates",
     "allBuilders": "All builders",
-    "disciplineOnly": "Discipline"
+    "disciplineOnly": "Discipline",
+    "quote": {
+      "title": "Build a quote",
+      "tier": "Tier",
+      "extraPages": "Extra pages",
+      "addons": "Add-ons",
+      "discountKind": "Discount",
+      "noDiscount": "No discount",
+      "percent": "Percent %",
+      "amount": "Fixed amount",
+      "discountValue": "Discount value",
+      "discountReason": "Reason",
+      "discountActor": "Applied by",
+      "summary": "Total",
+      "subtotal": "Before discount",
+      "discount": "Discount",
+      "total": "Total",
+      "validity": "Valid for",
+      "failed": "We could not price this quote. Check the inputs."
+    }
   },
   "authError": {
     "wrongCredentials": "That email or password is not right.",

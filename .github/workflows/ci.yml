@@ -34,11 +34,15 @@ jobs:
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
 
-      # TypeScript type-checking and Firebase rules linting are separate gates.
-      - name: Type-check application
+      # Distinct gates (issue #14):
+      # - typecheck: tsc --noEmit
+      # - lint: ESLint (Firebase rules + future TS/React rules)
+      # - test: unit/contract tests
+      # - build: production client + asset verification
+      - name: Type-check (tsc --noEmit)
         run: bun run typecheck
 
-      - name: Lint Firebase security rules
+      - name: Lint (ESLint)
         run: bun run lint
 
       - name: Run unit and contract tests

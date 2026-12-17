@@ -5,7 +5,7 @@ vi.mock('./db', () => ({
 }));
 
 import { authenticateRequest } from './db';
-import { handleEmailSend } from './apiHandlers';
+import { handleEmailSend, handleSheetsFetch } from './apiHandlers';
 
 const authenticateMock = vi.mocked(authenticateRequest);
 const validBody = {
@@ -13,6 +13,41 @@ const validBody = {
   subject: 'AqarCode CRM follow-up',
   body: 'Thank you for your time.',
 };
+
+describe('handleSheetsFetch authentication', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('rejects unauthenticated public-sheet proxy requests', async () => {
+    authenticateMock.mockResolvedValue({
+      status: 401,
+      body: { error: 'Authentication required.' },
+    });
+
+    const result = await handleSheetsFetch(
+      { url: 'https://docs.google.com/spreadsheets/d/sheet-id/edit' },
+      {},
+    );
+
+    expect(result.status).toBe(401);
+    expect(authenticateMock).toHaveBeenCalledWith({}, { requireVerifiedEmail: true });
+  });
+
+  it('rejects unverified identities before attempting the upstream fetch', async () => {
+    authenticateMock.mockResolvedValue({
+      status: 403,
+      body: { error: 'Verify your email address before sending CRM email.' },
+    });
+
+    const result = await handleSheetsFetch(
+      { url: 'https://docs.google.com/spreadsheets/d/sheet-id/edit' },
+      { authorization: 'Bearer unverified-token' },
+    );
+
+    expect(result.status).toBe(403);
+  });
+});
 
 describe('handleEmailSend authentication', () => {
   beforeEach(() => {

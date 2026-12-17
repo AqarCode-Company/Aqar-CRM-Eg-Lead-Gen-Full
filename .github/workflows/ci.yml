@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify application
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+
+      # The repository's current "lint" script is TypeScript's no-emit
+      # type-check. Keep that check explicit until a real TS/React ESLint
+      # configuration is introduced; ESLint currently covers firestore.rules.
+      - name: Type-check application
+        run: bun run lint
+
+      - name: Lint Firebase security rules
+        run: bunx eslint firestore.rules
+
+      - name: Run unit and contract tests
+        run: bun run test
+        env:
+          # Module initialization validates these values; tests do not contact Firebase.
+          VITE_FIREBASE_API_KEY: ci-placeholder-api-key
+          VITE_FIREBASE_PROJECT_ID: ci-placeholder-project
+          VITE_FIREBASE_APP_ID: ci-placeholder-app
+
+      - name: Build production client
+        run: bun run build

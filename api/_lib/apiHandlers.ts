@@ -8,7 +8,7 @@
  * request or response object, which is what lets both hosts share it.
  */
 
-import { authenticateRequest } from './db';
+import { authenticateRequest, consumeApiRateLimit } from './db';
 
 export interface ApiResult {
   status: number;
@@ -41,6 +41,11 @@ export async function handleSheetsFetch(
 ): Promise<ApiResult> {
   const auth = await authenticateRequest(headers, { requireVerifiedEmail: true });
   if ('status' in auth) return auth;
+  const allowed = await consumeApiRateLimit(auth.uid, 'email-send', 10, 600);
+  if (!allowed) {
+    return { status: 429, body: { error: 'Too many email requests. Please try again later.', retryAfterSeconds: 600 } };
+  }
+
   try {
     const body = (rawBody ?? {}) as { url?: unknown };
     const rawUrl = typeof body.url === 'string' ? body.url : '';
@@ -52,6 +57,11 @@ export async function handleSheetsFetch(
           error: 'Invalid Google Sheets URL. Expected https://docs.google.com/spreadsheets/d/...',
         },
       };
+    }
+
+    const allowed = await consumeApiRateLimit(auth.uid, 'sheets-fetch', 30, 600);
+    if (!allowed) {
+      return { status: 429, body: { error: 'Too many spreadsheet requests. Please try again later.', retryAfterSeconds: 600 } };
     }
 
     const exportUrl = `https://docs.google.com/spreadsheets/d/${parsed.spreadsheetId}/export?format=csv&gid=${parsed.gid}`;

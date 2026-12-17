@@ -1,30 +1,36 @@
 /**
  * The assistant's server side.
  *
- * Everything the browser cannot be trusted with lives here: the provider key (sealed at rest, never
- * returned), the catalogue cache, the model call itself, and the proposals the model is allowed to
- * make. The browser only ever sees a masked key hint, the catalogue, the assistant's text and the
- * proposals awaiting a decision.
+ * Everything the browser cannot be trusted with lives here: provider keys (sealed at rest, never
+ * returned), the model catalogues, the model calls, and the proposals the model is allowed to make.
+ * The browser sees a masked key hint, catalogues, the assistant's text and pending proposals.
  *
- * The permission rule is enforced twice: the tool registry has no apply permission, and this module
- * has no code path that writes to a business table. A proposal is a row in crm.assistant_proposals
- * and nothing else.
+ * Two rules are enforced structurally, not by discipline:
+ *
+ *   - The tool registry (assistantTools.ts) has no apply permission, and nothing in this module
+ *     writes to a business table. A proposal is a row in crm.assistant_proposals and nothing else.
+ *   - A request never moves to a provider the owner did not allow: fallback happens only for a
+ *     provider whose `allow_fallback` is set, and the answer says which provider actually replied.
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { getDbPool, type DbApiResult } from './db';
 import { ASSISTANT_TOOLS, findTool, permissionSummary, toolSchemas, validateToolCall } from './assistantTools';
 import {
-  AUTO_FREE_MODEL,
-  chatCompletion,
-  getCatalogue,
-  chatModels,
-  fetchAccount,
-  looksLikeOpenRouterKey,
-  maskKey,
-  type AccountStatus,
-  type AssistantModel,
-  type ChatMessage,
-} from './openrouter';
+  autoFreeModel,
+  chatWithProvider,
+  classifyFailure,
+  estimateCostUsd,
+  isSelectable,
+  listProviderModels,
+  probeProviderModels,
+  providerBaseUrl,
+  testProviderConnection,
+  validateBaseUrl,
+  type ProviderConfig,
+  type ProviderKind,
+  type ProviderModel,
+} from './providers';
+import type { AccountStatus, ChatMessage } from './openrouter';
 import { encryptionConfigured, openSecret, sealSecret } from './secretBox';
 
 interface AuthUser {
@@ -33,9 +39,6 @@ interface AuthUser {
   emailVerified: boolean;
 }
 
-const PROVIDER = 'openrouter';
-
-/** How many free-model requests a new OpenRouter account gets per day, as the UI states it. */
 export const FREE_TIER = { perDayNew: 50, perMinute: 20, perDayWithCredits: 1000 };
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -47,63 +50,123 @@ function str(value: unknown, max: number): string {
 }
 
 // ---------------------------------------------------------------------------
-// Settings
+// Rows
 // ---------------------------------------------------------------------------
 
 interface SettingsRow {
+  provider_id: string | null;
+  model_id: string | null;
+  enabled: boolean;
+}
+
+interface ProviderRow {
+  id: string;
+  kind: ProviderKind;
+  label: string;
+  base_url: string | null;
   key_ciphertext: string | null;
   key_hint: string | null;
   key_saved_at: Date | null;
-  model_id: string | null;
+  models: ProviderModel[];
+  models_fetched_at: Date | null;
+  allow_fallback: boolean;
   enabled: boolean;
-  provider: string;
+  created_at: Date;
 }
 
 async function loadSettings(workspaceId: string): Promise<SettingsRow | null> {
-  const pool = getDbPool();
-  const result = await pool.query<SettingsRow>(
-    `select key_ciphertext, key_hint, key_saved_at, model_id, enabled, provider
-       from crm.assistant_settings where workspace_id = $1`,
+  const result = await getDbPool().query<SettingsRow>(
+    `select provider_id, model_id, enabled from crm.assistant_settings where workspace_id = $1`,
     [workspaceId],
   );
   return result.rows[0] ?? null;
 }
 
-/**
- * The account's own quota, cached for a minute so opening the widget does not hit the provider on
- * every render. Null when there is no key or the provider could not be reached: an unknown count is
- * reported as unknown, never as zero.
- */
-let accountCache: { at: number; workspaceId: string; account: AccountStatus | null } | null = null;
+async function loadProviders(workspaceId: string): Promise<ProviderRow[]> {
+  const result = await getDbPool().query<ProviderRow>(
+    `select id, kind, label, base_url, key_ciphertext, key_hint, key_saved_at, models,
+            models_fetched_at, allow_fallback, enabled, created_at
+       from crm.assistant_providers
+      where workspace_id = $1
+      order by created_at asc`,
+    [workspaceId],
+  );
+  return result.rows.map((row) => ({
+    ...row,
+    models: Array.isArray(row.models) ? (row.models as ProviderModel[]) : [],
+  }));
+}
 
-async function accountStatus(workspaceId: string, sealed: string | null): Promise<AccountStatus | null> {
-  if (!sealed) return null;
+function providerConfig(row: ProviderRow, key: string): ProviderConfig {
+  return {
+    id: row.id,
+    kind: row.kind,
+    label: row.label,
+    baseUrl: row.base_url,
+    key,
+  };
+}
+
+function publicProvider(row: ProviderRow) {
+  return {
+    id: row.id,
+    kind: row.kind,
+    label: row.label,
+    baseUrl: row.base_url ?? providerBaseUrl(providerConfig(row, '')),
+    hasKey: Boolean(row.key_ciphertext),
+    keyHint: row.key_hint,
+    keySavedAt: row.key_saved_at ? row.key_saved_at.toISOString() : null,
+    modelsCount: row.models.length,
+    modelsFetchedAt: row.models_fetched_at ? row.models_fetched_at.toISOString() : null,
+    allowFallback: row.allow_fallback,
+    enabled: row.enabled,
+    createdAt: row.created_at.toISOString(),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Settings and providers
+// ---------------------------------------------------------------------------
+
+let accountCache: { at: number; providerId: string; account: AccountStatus | null } | null = null;
+
+async function accountStatus(row: ProviderRow): Promise<AccountStatus | null> {
+  if (row.kind !== 'openrouter' || !row.key_ciphertext) return null;
   const now = Date.now();
-  if (accountCache && accountCache.workspaceId === workspaceId && now - accountCache.at < 60_000) {
+  if (accountCache && accountCache.providerId === row.id && now - accountCache.at < 60_000) {
     return accountCache.account;
   }
   let account: AccountStatus | null = null;
   try {
-    account = await fetchAccount(openSecret(sealed));
+    const { fetchAccount } = await import('./openrouter');
+    account = await fetchAccount(openSecret(row.key_ciphertext));
   } catch {
     account = null;
   }
-  accountCache = { at: now, workspaceId, account };
+  accountCache = { at: now, providerId: row.id, account };
   return account;
 }
 
 export async function getAssistantSettings(user: AuthUser): Promise<DbApiResult> {
-  const row = await loadSettings(user.uid);
-  const account = await accountStatus(user.uid, row?.key_ciphertext ?? null);
+  const [settings, providers] = await Promise.all([
+    loadSettings(user.uid),
+    loadProviders(user.uid),
+  ]);
+  const active =
+    providers.find((row) => row.id === settings?.provider_id) ??
+    providers.find((row) => row.enabled) ??
+    null;
+  const account = active ? await accountStatus(active) : null;
   return {
     status: 200,
     body: {
-      provider: row?.provider ?? PROVIDER,
-      hasKey: Boolean(row?.key_ciphertext),
-      keyHint: row?.key_hint ?? null,
-      keySavedAt: row?.key_saved_at ? row.key_saved_at.toISOString() : null,
-      modelId: row?.model_id ?? null,
-      enabled: row?.enabled ?? true,
+      providerId: active?.id ?? null,
+      modelId: settings?.model_id ?? null,
+      enabled: settings?.enabled ?? true,
+      providers: providers.map(publicProvider),
+      hasKey: Boolean(active?.key_ciphertext),
+      keyHint: active?.key_hint ?? null,
+      keySavedAt: active?.key_saved_at ? active.key_saved_at.toISOString() : null,
       encryptionConfigured: encryptionConfigured(),
       freeTier: FREE_TIER,
       account,
@@ -112,23 +175,75 @@ export async function getAssistantSettings(user: AuthUser): Promise<DbApiResult>
   };
 }
 
+export async function updateAssistantSettings(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const providerId = payload.providerId === undefined ? undefined : str(payload.providerId, 120) || null;
+  const modelId = payload.modelId === undefined ? undefined : str(payload.modelId, 200) || null;
+  const enabled = typeof payload.enabled === 'boolean' ? payload.enabled : undefined;
+  await getDbPool().query(
+    `insert into crm.assistant_settings (workspace_id, provider_id, model_id, enabled, updated_at)
+     values ($1, $2, $3, coalesce($4, true), now())
+     on conflict (workspace_id) do update set
+       provider_id = coalesce($2, crm.assistant_settings.provider_id),
+       model_id = coalesce($3, crm.assistant_settings.model_id),
+       enabled = coalesce($4, crm.assistant_settings.enabled),
+       updated_at = now()`,
+    [user.uid, providerId ?? null, modelId ?? null, enabled ?? null],
+  );
+  return getAssistantSettings(user);
+}
+
+// ---------------------------------------------------------------------------
+// Providers
+// ---------------------------------------------------------------------------
+
+function providerKind(value: unknown): ProviderKind {
+  return value === 'openrouter' ? 'openrouter' : 'openai_compatible';
+}
+
 /**
- * Save a provider key. The key is checked against OpenRouter before it is stored, sealed with the
- * environment key, and only a masked hint comes back. No branch of this function returns the key.
+ * Try a provider before it is saved. Nothing is written: the owner sees the model count, the reply
+ * and the latency, and decides whether to keep it.
  */
-export async function saveAssistantKey(
+export async function testAssistantProvider(
   user: AuthUser,
   body: unknown,
   fetcher: typeof fetch = fetch,
 ): Promise<DbApiResult> {
-  const key = str(asRecord(body).key, 200);
-  if (!key) return { status: 400, body: { error: 'A provider key is required.' } };
-  if (!looksLikeOpenRouterKey(key)) {
-    return {
-      status: 400,
-      body: { error: 'That does not look like an OpenRouter key (expected sk-or-v1-...).' },
-    };
+  const payload = asRecord(body);
+  const kind = providerKind(payload.kind);
+  const label = str(payload.label, 60) || (kind === 'openrouter' ? 'OpenRouter' : '');
+  const key = str(payload.key, 400);
+  if (!key) return { status: 400, body: { error: 'A provider key is required to test.' } };
+
+  let baseUrl: string | null = null;
+  if (kind === 'openai_compatible') {
+    const validated = validateBaseUrl(str(payload.baseUrl, 300));
+    if (!validated.ok) return { status: 400, body: { error: validated.error } };
+    baseUrl = validated.url;
   }
+  const test = await testProviderConnection(
+    { id: 'test', kind, label: label || 'provider', baseUrl, key },
+    fetcher,
+  );
+  return { status: 200, body: test };
+}
+
+/**
+ * Create or update a provider. A new provider is tested first and only stored when it answers, so
+ * the list never holds a provider that was never proven to work. The key is sealed and the response
+ * carries a masked hint only.
+ */
+export async function saveAssistantProvider(
+  user: AuthUser,
+  body: unknown,
+  fetcher: typeof fetch = fetch,
+): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const id = str(payload.id, 120);
+  const kind = providerKind(payload.kind);
+  const label = str(payload.label, 60) || (kind === 'openrouter' ? 'OpenRouter' : '');
+  if (!label) return { status: 400, body: { error: 'Give the provider a name.' } };
   if (!encryptionConfigured()) {
     return {
       status: 503,
@@ -139,125 +254,231 @@ export async function saveAssistantKey(
     };
   }
 
-  let verified = false;
-  let verifyError: string | null = null;
-  try {
-    const response = await fetcher('https://openrouter.ai/api/v1/key', {
-      headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
-    });
-    verified = response.ok;
-    if (!response.ok) {
-      verifyError =
-        response.status === 401
-          ? 'OpenRouter rejected this key.'
-          : `OpenRouter could not confirm the key (HTTP ${response.status}).`;
-    }
-  } catch {
-    verifyError = 'Could not reach OpenRouter to confirm the key.';
+  let baseUrl: string | null = null;
+  if (kind === 'openai_compatible') {
+    const validated = validateBaseUrl(str(payload.baseUrl, 300));
+    if (!validated.ok) return { status: 400, body: { error: validated.error } };
+    baseUrl = validated.url;
+  } else {
+    baseUrl = providerBaseUrl({ id, kind, label, baseUrl: null, key: '' });
   }
-  if (!verified) return { status: 400, body: { error: verifyError } };
 
-  const sealed = sealSecret(key);
-  const hint = maskKey(key);
-  const pool = getDbPool();
-  await pool.query(
-    `insert into crm.assistant_settings
-       (workspace_id, provider, key_ciphertext, key_hint, key_saved_at, updated_at)
-     values ($1, $2, $3, $4, now(), now())
-     on conflict (workspace_id) do update set
-       provider = excluded.provider,
-       key_ciphertext = excluded.key_ciphertext,
-       key_hint = excluded.key_hint,
-       key_saved_at = now(),
-       updated_at = now()`,
-    [user.uid, PROVIDER, sealed, hint],
-  );
-  return { status: 200, body: { hasKey: true, keyHint: hint } };
-}
+  const existing = id ? (await loadProviders(user.uid)).find((row) => row.id === id) ?? null : null;
+  const incomingKey = str(payload.key, 400);
+  let key: string;
+  if (incomingKey) key = incomingKey;
+  else if (existing?.key_ciphertext) {
+    try {
+      key = openSecret(existing.key_ciphertext);
+    } catch {
+      return { status: 500, body: { error: 'The saved key cannot be read; enter it again.' } };
+    }
+  } else {
+    return { status: 400, body: { error: 'A provider key is required.' } };
+  }
 
-export async function clearAssistantKey(user: AuthUser): Promise<DbApiResult> {
-  const pool = getDbPool();
-  await pool.query(
-    `update crm.assistant_settings
-        set key_ciphertext = null, key_hint = null, key_saved_at = null, updated_at = now()
-      where workspace_id = $1`,
-    [user.uid],
-  );
-  return { status: 200, body: { hasKey: false, keyHint: null } };
-}
-
-export async function updateAssistantSettings(
-  user: AuthUser,
-  body: unknown,
-): Promise<DbApiResult> {
-  const payload = asRecord(body);
-  const modelId = payload.modelId === undefined ? undefined : str(payload.modelId, 200) || null;
-  const enabled = typeof payload.enabled === 'boolean' ? payload.enabled : undefined;
-  const pool = getDbPool();
-  await pool.query(
-    `insert into crm.assistant_settings (workspace_id, provider, model_id, enabled, updated_at)
-     values ($1, $2, $3, coalesce($4, true), now())
-     on conflict (workspace_id) do update set
-       model_id = coalesce($3, crm.assistant_settings.model_id),
-       enabled = coalesce($4, crm.assistant_settings.enabled),
-       updated_at = now()`,
-    [user.uid, PROVIDER, modelId ?? null, enabled ?? null],
-  );
-  return getAssistantSettings(user);
-}
-
-// ---------------------------------------------------------------------------
-// Catalogue
-// ---------------------------------------------------------------------------
-
-export async function getAssistantModels(body: unknown): Promise<DbApiResult> {
-  const force = asRecord(body).force === true;
-  let catalogue;
-  try {
-    catalogue = await getCatalogue({ force });
-  } catch (err) {
+  const config: ProviderConfig = { id: id || randomUUID(), kind, label, baseUrl, key };
+  const test = await testProviderConnection(config, fetcher);
+  if (!test.ok) {
     return {
-      status: 502,
+      status: 422,
       body: {
-        error:
-          err instanceof Error
-            ? `Could not read the model catalogue: ${err.message}`
-            : 'Could not read the model catalogue.',
+        error: test.error ?? 'The provider did not answer a test call.',
+        test,
       },
     };
   }
-  const usable: AssistantModel[] = chatModels(catalogue.models);
-  const automatic: AssistantModel = {
-    id: AUTO_FREE_MODEL,
-    name: 'تلقائي (مجاني)',
-    free: true,
-    freeSuffix: false,
-    contextLength: 0,
-    maxOutputTokens: null,
-    promptPricePerMTok: 0,
-    completionPricePerMTok: 0,
-    hasNonTokenPrice: false,
-    inputModalities: ['text'],
-    outputModalities: ['text'],
-    description:
-      'يوجّه الطلب إلى أي موديل مجاني متاح الآن، فلا يتوقف العمل لأن موديلاً واحداً مزدحم.',
-  };
-  // The alias is usually in the catalogue too; add it only when it is missing so the picker never
-  // shows the same target twice.
-  const catalogueFree = usable.filter((model) => model.free);
-  const free = catalogueFree.some((model) => model.id === AUTO_FREE_MODEL)
-    ? catalogueFree
-    : [automatic, ...catalogueFree];
-  const paid = usable.filter((model) => !model.free);
-  const byId = (a: AssistantModel, b: AssistantModel) => a.name.localeCompare(b.name);
+
+  const listed = await listProviderModels(config, fetcher).catch(() => [] as ProviderModel[]);
+  // A catalogue is not proof: probe a small batch now, and the rest on refresh. The model the
+  // connection test just answered is probed first so the owner has something selectable at once.
+  const models = await probeProviderModels(config, listed, {
+    max: 5,
+    only: test.modelId ? [test.modelId] : undefined,
+    fetcher,
+  }).catch(() => listed);
+  const providerId = id || config.id;
+  const sealed = sealSecret(key);
+  const hint = `${key.slice(0, 8)}…${key.slice(-4)}`;
+  await getDbPool().query(
+    `insert into crm.assistant_providers
+       (id, workspace_id, kind, label, base_url, key_ciphertext, key_hint, key_saved_at,
+        models, models_fetched_at, allow_fallback, enabled, updated_at)
+     values ($1, $2, $3, $4, $5, $6, $7, now(), $8::jsonb, now(), $9, true, now())
+     on conflict (id) do update set
+       kind = excluded.kind,
+       label = excluded.label,
+       base_url = excluded.base_url,
+       key_ciphertext = excluded.key_ciphertext,
+       key_hint = excluded.key_hint,
+       key_saved_at = now(),
+       models = excluded.models,
+       models_fetched_at = now(),
+       allow_fallback = excluded.allow_fallback,
+       updated_at = now()
+     where crm.assistant_providers.workspace_id = $2`,
+    [
+      providerId,
+      user.uid,
+      kind,
+      label,
+      baseUrl,
+      sealed,
+      hint,
+      JSON.stringify(models),
+      typeof payload.allowFallback === 'boolean' ? payload.allowFallback : false,
+    ],
+  );
+
+  const settings = await loadSettings(user.uid);
+  if (!settings?.provider_id) {
+    await getDbPool().query(
+      `insert into crm.assistant_settings (workspace_id, provider_id, updated_at)
+       values ($1, $2, now())
+       on conflict (workspace_id) do update set provider_id = excluded.provider_id, updated_at = now()`,
+      [user.uid, providerId],
+    );
+  }
+  return { status: 200, body: { ...test, providerId, keyHint: hint, modelsCount: models.length } };
+}
+
+export async function setProviderOptions(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const id = str(payload.id, 120);
+  if (!id) return { status: 400, body: { error: 'A provider id is required.' } };
+  const result = await getDbPool().query(
+    `update crm.assistant_providers
+        set allow_fallback = coalesce($3, allow_fallback),
+            enabled = coalesce($4, enabled),
+            updated_at = now()
+      where id = $1 and workspace_id = $2
+      returning id`,
+    [
+      id,
+      user.uid,
+      typeof payload.allowFallback === 'boolean' ? payload.allowFallback : null,
+      typeof payload.enabled === 'boolean' ? payload.enabled : null,
+    ],
+  );
+  if (result.rowCount === 0) return { status: 404, body: { error: 'No provider with that id.' } };
+  return { status: 200, body: { id } };
+}
+
+export async function deleteAssistantProvider(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const id = str(asRecord(body).id, 120);
+  if (!id) return { status: 400, body: { error: 'A provider id is required.' } };
+  await getDbPool().query(
+    `delete from crm.assistant_providers where id = $1 and workspace_id = $2`,
+    [id, user.uid],
+  );
+  return { status: 200, body: { id, deleted: true } };
+}
+
+/** Refresh one provider's catalogue from the provider itself. */
+export async function refreshProviderModels(
+  user: AuthUser,
+  body: unknown,
+  fetcher: typeof fetch = fetch,
+): Promise<DbApiResult> {
+  const id = str(asRecord(body).id, 120);
+  const row = (await loadProviders(user.uid)).find((entry) => entry.id === id);
+  if (!row) return { status: 404, body: { error: 'No provider with that id.' } };
+  if (!row.key_ciphertext) return { status: 409, body: { error: 'This provider has no key saved.' } };
+  let key: string;
+  try {
+    key = openSecret(row.key_ciphertext);
+  } catch {
+    return { status: 500, body: { error: 'The saved key cannot be read; save it again.' } };
+  }
+  let models: ProviderModel[];
+  try {
+    models = await listProviderModels(providerConfig(row, key), fetcher);
+  } catch (err) {
+    return {
+      status: 502,
+      body: { error: err instanceof Error ? err.message : 'Could not read the model list.' },
+    };
+  }
+  // Keep the probe results already known, then probe the next batch of unprobed models.
+  const previous = new Map(row.models.map((model) => [model.id, model]));
+  const merged = models.map((model) => {
+    const before = previous.get(model.id);
+    return before?.probe ? { ...model, probe: before.probe } : model;
+  });
+  const probed = await probeProviderModels(providerConfig(row, key), merged, { max: 8, fetcher });
+  await getDbPool().query(
+    `update crm.assistant_providers
+        set models = $3::jsonb, models_fetched_at = now(), updated_at = now()
+      where id = $1 and workspace_id = $2`,
+    [id, user.uid, JSON.stringify(probed)],
+  );
   return {
     status: 200,
     body: {
-      fetchedAt: new Date(catalogue.fetchedAt).toISOString(),
-      fromCache: catalogue.fromCache,
-      totalCount: catalogue.totalCount,
-      grouped: { free: free.sort(byId), paid: paid.sort(byId) },
-      counts: { free: free.length, paid: paid.length, all: catalogue.models.length },
+      id,
+      modelsCount: probed.length,
+      selectable: probed.filter(isSelectable).length,
+      unprobed: probed.filter((model) => !model.probe).length,
+    },
+  };
+}
+
+/** Every enabled provider's models, in one list the picker can group by provider. */
+export async function getAssistantModels(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const force = asRecord(body).force === true;
+  const providers = (await loadProviders(user.uid)).filter((row) => row.enabled);
+  if (providers.length === 0) {
+    return {
+      status: 200,
+      body: { groups: [], counts: { total: 0, free: 0, paid: 0 }, providers: [] },
+    };
+  }
+  const groups: Array<{ providerId: string; providerLabel: string; models: ProviderModel[] }> = [];
+  let fetchedAt: string | null = null;
+  for (const row of providers) {
+    let models = row.models;
+    if (force || models.length === 0) {
+      if (!row.key_ciphertext) continue;
+      try {
+        models = await listProviderModels(providerConfig(row, openSecret(row.key_ciphertext)));
+        await getDbPool().query(
+          `update crm.assistant_providers
+              set models = $3::jsonb, models_fetched_at = now()
+            where id = $1 and workspace_id = $2`,
+          [row.id, user.uid, JSON.stringify(models)],
+        );
+        fetchedAt = new Date().toISOString();
+      } catch {
+        models = row.models;
+      }
+    }
+    const withAlias =
+      row.kind === 'openrouter' && !models.some((model) => model.id === 'openrouter/free')
+        ? [autoFreeModel(providerConfig(row, '')), ...models]
+        : models;
+    groups.push({
+      providerId: row.id,
+      providerLabel: row.label,
+      models: withAlias.map((model) => ({
+        ...model,
+        providerId: row.id,
+        providerLabel: row.label,
+      })),
+    });
+  }
+  const all = groups.flatMap((group) => group.models);
+  return {
+    status: 200,
+    body: {
+      groups,
+      fetchedAt: fetchedAt ?? (providers[0]?.models_fetched_at?.toISOString() ?? null),
+      counts: {
+        total: all.length,
+        free: all.filter((model) => model.priceKnown && model.free).length,
+        paid: all.filter((model) => model.priceKnown && !model.free).length,
+        unpriced: all.filter((model) => !model.priceKnown).length,
+      },
+      providers: providers.map(publicProvider),
     },
   };
 }
@@ -302,18 +523,21 @@ async function crmSnapshot(workspaceId: string): Promise<string> {
 const SYSTEM_PROMPT = [
   'أنت مساعد داخل نظام AqarCode CRM. تجيب بالعربية بأسلوب موجز وعملي.',
   'لا تنفّذ أي تغيير في البيانات بنفسك: أي تغيير تقترحه يظهر للمستخدم كاقتراح يحتاج موافقته، وهو من ينفّذه.',
-  'إذا احتجت معلومة غير موجودة في السياق، قل إنها غير متاحة بدل اختراعها.',
+  'إذا احتاجت المعلومة غير موجودة في السياق، قل إنها غير متاحة بدل اختراعها.',
   'لا تخترع أسماء شركات أو أرقاماً أو أسعاراً.',
 ].join('\n');
 
 function isCongestion(status: number, error: string | null): boolean {
   if (status === 429) return true;
+  // A degraded provider (503 high demand, 502) is transient: the fallback exists for this.
+  if (status === 502 || status === 503 || status === 504) return true;
   if (!error) return false;
-  return /rate.?limit|temporarily rate-limited|shared pool|no available (free )?model/i.test(error);
+  return /rate.?limit|temporarily rate-limited|shared pool|no available (free )?model|quota/i.test(error);
 }
 
 interface ChatBody {
   conversationId?: unknown;
+  providerId?: unknown;
   modelId?: unknown;
   messages?: unknown;
 }
@@ -327,6 +551,7 @@ export async function runAssistantChat(
   const conversationId = str(payload.conversationId, 120) || randomUUID();
   const modelId = str(payload.modelId, 200);
   if (!modelId) return { status: 400, body: { error: 'Choose a model first.' } };
+
   const incoming = Array.isArray(payload.messages) ? payload.messages : [];
   const history: ChatMessage[] = [];
   for (const item of incoming.slice(-20)) {
@@ -338,37 +563,54 @@ export async function runAssistantChat(
   if (history.length === 0) return { status: 400, body: { error: 'Send a message first.' } };
 
   const settings = await loadSettings(user.uid);
-  if (!settings?.key_ciphertext) {
-    return {
-      status: 409,
-      body: { error: 'No provider key is saved yet. Add one in the assistant settings.' },
-    };
-  }
-  if (settings.enabled === false) {
+  if (settings && settings.enabled === false) {
     return { status: 409, body: { error: 'The assistant is switched off.' } };
   }
+  const providers = await loadProviders(user.uid);
+  const requested = str(payload.providerId, 120);
+  const primary =
+    providers.find((row) => row.id === requested) ??
+    providers.find((row) => row.id === settings?.provider_id) ??
+    providers.find((row) => row.enabled) ??
+    null;
+  if (!primary) {
+    return { status: 409, body: { error: 'No model provider is configured yet.' } };
+  }
+  if (!primary.key_ciphertext) {
+    return { status: 409, body: { error: 'This provider has no key saved yet.' } };
+  }
 
-  let key: string;
+  let primaryKey: string;
   try {
-    key = openSecret(settings.key_ciphertext);
+    primaryKey = openSecret(primary.key_ciphertext);
   } catch {
     return {
       status: 500,
-      body: {
-        error:
-          'The saved key cannot be read with the current server encryption key. Save the key again.',
-      },
+      body: { error: 'The saved key cannot be read with the current server encryption key. Save it again.' },
     };
   }
 
-  // A stale or invented model id is refused rather than sent to the provider.
-  const catalogue = await getCatalogue().catch(() => null);
-  const usable = catalogue ? chatModels(catalogue.models) : [];
-  const known = modelId === AUTO_FREE_MODEL || usable.some((model) => model.id === modelId);
-  if (!known) {
+  const modelEntry =
+    primary.models.find((model) => model.id === modelId) ??
+    (primary.kind === 'openrouter' && modelId === 'openrouter/free'
+      ? autoFreeModel(providerConfig(primary, primaryKey))
+      : null);
+  if (!modelEntry) {
     return {
       status: 400,
-      body: { error: 'هذا الموديل غير موجود في الكتالوج الحالي. اختر موديلاً من القائمة.' },
+      body: { error: 'هذا الموديل غير موجود في كتالوج المزوّد. اختر موديلاً من القائمة.' },
+    };
+  }
+  // A model the probe found unavailable is refused before a request is spent on it.
+  if (modelEntry.probe && modelEntry.probe.status !== 'ok') {
+    return {
+      status: 409,
+      body: {
+        error:
+          modelEntry.probe.status === 'unavailable'
+            ? 'هذا الموديل غير متاح لحسابك عند المزوّد. اختر موديلاً آخر.'
+            : 'هذا الموديل لم يستجب في آخر تحقق. أعد التحقق أو اختر موديلاً آخر.',
+      },
     };
   }
 
@@ -378,59 +620,105 @@ export async function runAssistantChat(
   } catch {
     snapshot = '';
   }
-
   const messages = [
     { role: 'system' as const, content: `${SYSTEM_PROMPT}\n${snapshot}` },
     ...history,
   ];
 
-  let result = await chatCompletion({
-    key,
-    model: modelId,
-    messages,
-    tools: toolSchemas(),
+  let answeredBy = {
+    providerId: primary.id,
+    providerLabel: primary.label,
+    modelId: modelEntry.id,
+    modelName: modelEntry.name,
+  };
+  let usedProvider = primary;
+  let usedModel = modelEntry;
+  let result = await chatWithProvider(
+    providerConfig(primary, primaryKey),
+    { model: modelEntry.id, messages, tools: toolSchemas() },
     fetcher,
-  });
-
-  // Congestion on a free model is expected, not exceptional. One fallback to another free model,
-  // never a loop: a second failure is reported with what it means and when to retry.
+  );
   let fellBackFrom: string | null = null;
+
+  // A fallback moves the request to another provider the owner has explicitly allowed. It happens
+  // once, and the answer carries which provider replied so nothing moves silently.
   if (!result.ok && isCongestion(result.status, result.error)) {
-    const fallback =
-      modelId === AUTO_FREE_MODEL
-        ? usable.find((model) => model.free && model.id !== modelId)?.id ?? null
-        : AUTO_FREE_MODEL;
-    if (fallback && fallback !== modelId) {
-      fellBackFrom = modelId;
-      result = await chatCompletion({
-        key,
-        model: fallback,
-        messages,
-        tools: toolSchemas(),
-        fetcher,
-      });
+    const fallback = providers.find(
+      (row) => row.id !== primary.id && row.enabled && row.allow_fallback && row.key_ciphertext,
+    );
+    if (fallback) {
+      let fallbackKey: string | null = null;
+      try {
+        fallbackKey = openSecret(fallback.key_ciphertext as string);
+      } catch {
+        fallbackKey = null;
+      }
+      const candidate =
+        fallback.models.find((model) => model.priceKnown && model.free) ?? fallback.models[0];
+      if (fallbackKey && candidate) {
+        const second = await chatWithProvider(
+          providerConfig(fallback, fallbackKey),
+          { model: candidate.id, messages, tools: toolSchemas() },
+          fetcher,
+        );
+        if (second.ok) {
+          fellBackFrom = `${primary.label} · ${modelEntry.name}`;
+          result = second;
+          usedProvider = fallback;
+          usedModel = candidate;
+          answeredBy = {
+            providerId: fallback.id,
+            providerLabel: fallback.label,
+            modelId: candidate.id,
+            modelName: candidate.name,
+          };
+        }
+      }
     }
   }
 
   const pool = getDbPool();
   const lastUser = [...history].reverse().find((message) => message.role === 'user');
-  const userMessageId = randomUUID();
   await pool.query(
     `insert into crm.assistant_messages (id, workspace_id, conversation_id, role, content, model_id)
      values ($1, $2, $3, 'user', $4, $5)`,
-    [userMessageId, user.uid, conversationId, lastUser?.content ?? '', modelId],
+    [randomUUID(), user.uid, conversationId, lastUser?.content ?? '', modelId],
   );
+
+  if (!result.ok && classifyFailure(result.status) === 'unavailable') {
+    const marked = usedProvider.models.map((model) =>
+      model.id === usedModel.id
+        ? {
+            ...model,
+            probe: {
+              status: 'unavailable' as const,
+              at: new Date().toISOString(),
+              latencyMs: null,
+              error: result.error,
+            },
+          }
+        : model,
+    );
+    await pool.query(
+      `update crm.assistant_providers set models = $3::jsonb, updated_at = now()
+        where id = $1 and workspace_id = $2`,
+      [usedProvider.id, user.uid, JSON.stringify(marked)],
+    );
+  }
 
   if (!result.ok) {
     const congested = isCongestion(result.status, result.error);
-    const message = congested
-      ? 'الموديلات المجانية مزدحمة الآن عند المزوّد، وليس في حسابك خطأ. جرّب بعد دقيقة، أو اختر موديلاً مدفوعًا إذا كان الأمر عاجلاً.'
-      : result.error;
+    const unavailable = classifyFailure(result.status) === 'unavailable';
+    const message = unavailable
+      ? 'هذا الموديل لم يعد متاحًا لحسابك عند المزوّد، وتم تعليمه غير متاح. اختر موديلاً آخر.'
+      : congested
+        ? 'المزوّد مزدحم الآن أو وصلت لحد الطلبات، وليس في إعداداتك خطأ. جرّب بعد دقيقة، أو اختر موديلاً آخر.'
+        : result.error;
     await pool.query(
       `insert into crm.assistant_messages
-         (id, workspace_id, conversation_id, role, content, model_id, error)
-       values ($1, $2, $3, 'assistant', '', $4, $5)`,
-      [randomUUID(), user.uid, conversationId, modelId, message],
+         (id, workspace_id, conversation_id, role, content, model_id, provider_id, provider_label, error)
+       values ($1, $2, $3, 'assistant', '', $4, $5, $6, $7)`,
+      [randomUUID(), user.uid, conversationId, modelId, usedProvider.id, usedProvider.label, message],
     );
     return {
       status: congested ? 429 : 502,
@@ -444,19 +732,24 @@ export async function runAssistantChat(
     };
   }
 
+  const cost = estimateCostUsd(usedModel, result.usage);
   const assistantMessageId = randomUUID();
   await pool.query(
     `insert into crm.assistant_messages
-       (id, workspace_id, conversation_id, role, content, model_id, prompt_tokens, completion_tokens)
-     values ($1, $2, $3, 'assistant', $4, $5, $6, $7)`,
+       (id, workspace_id, conversation_id, role, content, model_id, provider_id, provider_label,
+        prompt_tokens, completion_tokens, estimated_cost_usd)
+     values ($1, $2, $3, 'assistant', $4, $5, $6, $7, $8, $9, $10)`,
     [
       assistantMessageId,
       user.uid,
       conversationId,
       result.text,
-      modelId,
+      usedModel.id,
+      usedProvider.id,
+      usedProvider.label,
       result.usage.promptTokens,
       result.usage.completionTokens,
+      cost,
     ],
   );
 
@@ -466,8 +759,8 @@ export async function runAssistantChat(
     assistantMessageId,
     result.toolCalls,
   );
+  const account = await accountStatus(primary);
 
-  const account = await accountStatus(user.uid, settings.key_ciphertext);
   return {
     status: 200,
     body: {
@@ -477,19 +770,16 @@ export async function runAssistantChat(
       usage: result.usage,
       rateLimit: result.rateLimit,
       account,
+      answeredBy,
+      fellBackFrom,
+      estimatedCostUsd: cost,
       fromReasoning: result.fromReasoning,
       finishReason: result.finishReason,
-      fellBackFrom,
       proposals,
     },
   };
 }
 
-/**
- * Turn the model's tool calls into proposals. An unknown tool or an invalid payload is recorded as
- * a refused proposal with the reason, so the owner can see what the assistant tried rather than
- * having it silently dropped.
- */
 async function storeProposals(
   workspaceId: string,
   conversationId: string,
@@ -500,10 +790,9 @@ async function storeProposals(
   const pool = getDbPool();
   const stored: Array<Record<string, unknown>> = [];
   for (const call of raw.slice(0, 10)) {
-    const entry = asRecord(call);
-    const name = str(entry.name, 80);
+    const name = str(call?.name, 80);
     if (!findTool(name)) continue;
-    const validation = validateToolCall(name, entry.arguments ?? {});
+    const validation = validateToolCall(name, call.arguments ?? {});
     const id = randomUUID();
     const tool = ASSISTANT_TOOLS.find((candidate) => candidate.name === name);
     if (!validation.ok) {
@@ -514,15 +803,7 @@ async function storeProposals(
       `insert into crm.assistant_proposals
          (id, workspace_id, conversation_id, message_id, tool, summary, payload, status)
        values ($1, $2, $3, $4, $5, $6, $7::jsonb, 'proposed')`,
-      [
-        id,
-        workspaceId,
-        conversationId,
-        messageId,
-        name,
-        validation.summary,
-        JSON.stringify(validation.value),
-      ],
+      [id, workspaceId, conversationId, messageId, name, validation.summary, JSON.stringify(validation.value)],
     );
     stored.push({
       id,
@@ -542,8 +823,7 @@ async function storeProposals(
 
 export async function listProposals(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const status = str(asRecord(body).status, 20);
-  const pool = getDbPool();
-  const result = await pool.query(
+  const result = await getDbPool().query(
     `select id, conversation_id, message_id, tool, summary, payload, status, decided_at,
             applied_at, result, created_at
        from crm.assistant_proposals
@@ -572,8 +852,8 @@ export async function listProposals(user: AuthUser, body: unknown): Promise<DbAp
 }
 
 /**
- * The owner's decision. `applied` is never set here: applying is the app's own action on the
- * owner's press, and it reports back with markProposalApplied once the CRM write has happened.
+ * The owner's decision. `applied` is never set here: applying is the app's own action on the owner's
+ * press, and it reports back through markProposalApplied once the CRM write has happened.
  */
 export async function decideProposal(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
@@ -583,8 +863,7 @@ export async function decideProposal(user: AuthUser, body: unknown): Promise<DbA
   if (decision !== 'approved' && decision !== 'rejected') {
     return { status: 400, body: { error: 'Decision must be approved or rejected.' } };
   }
-  const pool = getDbPool();
-  const result = await pool.query(
+  const result = await getDbPool().query(
     `update crm.assistant_proposals
         set status = $3, decided_at = now()
       where id = $1 and workspace_id = $2 and status = 'proposed'
@@ -601,8 +880,7 @@ export async function markProposalApplied(user: AuthUser, body: unknown): Promis
   const payload = asRecord(body);
   const id = str(payload.id, 120);
   if (!id) return { status: 400, body: { error: 'A proposal id is required.' } };
-  const pool = getDbPool();
-  const result = await pool.query(
+  const result = await getDbPool().query(
     `update crm.assistant_proposals
         set status = 'applied', applied_at = now(), result = $3::jsonb
       where id = $1 and workspace_id = $2 and status = 'approved'
@@ -649,23 +927,18 @@ export async function mintApiToken(user: AuthUser, body: unknown): Promise<DbApi
 
   const token = `aqc_${randomUUID().replace(/-/g, '')}${randomUUID().replace(/-/g, '').slice(0, 16)}`;
   const id = randomUUID();
-  const pool = getDbPool();
-  await pool.query(
+  await getDbPool().query(
     `insert into crm.api_tokens
        (id, workspace_id, label, token_prefix, token_hash, scopes, created_at)
      values ($1, $2, $3, $4, $5, $6, now())`,
     [id, user.uid, label, token.slice(0, 10), hashToken(token), scopes],
   );
-  // The plaintext token is returned exactly once, at mint time. It is not stored anywhere.
-  return {
-    status: 200,
-    body: { id, label, token, scopes, createdAt: new Date().toISOString() },
-  };
+  // The plaintext token is returned exactly once, at mint time. It is stored nowhere.
+  return { status: 200, body: { id, label, token, scopes, createdAt: new Date().toISOString() } };
 }
 
 export async function listApiTokens(user: AuthUser): Promise<DbApiResult> {
-  const pool = getDbPool();
-  const result = await pool.query(
+  const result = await getDbPool().query(
     `select id, label, token_prefix, scopes, last_used_at, revoked_at, created_at
        from crm.api_tokens where workspace_id = $1 order by created_at desc limit 50`,
     [user.uid],
@@ -689,8 +962,7 @@ export async function listApiTokens(user: AuthUser): Promise<DbApiResult> {
 export async function revokeApiToken(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const id = str(asRecord(body).id, 120);
   if (!id) return { status: 400, body: { error: 'A token id is required.' } };
-  const pool = getDbPool();
-  const result = await pool.query(
+  const result = await getDbPool().query(
     `update crm.api_tokens set revoked_at = now()
       where id = $1 and workspace_id = $2 and revoked_at is null
       returning id`,
@@ -700,4 +972,54 @@ export async function revokeApiToken(user: AuthUser, body: unknown): Promise<DbA
     return { status: 404, body: { error: 'No active token with that id.' } };
   }
   return { status: 200, body: { id, revokedAt: new Date().toISOString() } };
+}
+
+// ---------------------------------------------------------------------------
+// Probing a provider's models
+// ---------------------------------------------------------------------------
+
+/**
+ * Probe one model, or the next batch of unprobed ones, and store the result. A model that answers
+ * 404 is marked unavailable and drops out of selection; a model that answers 503 stays selectable
+ * because the provider is degraded, not the model.
+ */
+export async function probeAssistantProvider(
+  user: AuthUser,
+  body: unknown,
+  fetcher: typeof fetch = fetch,
+): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const id = str(payload.id, 120);
+  const modelId = str(payload.modelId, 200);
+  const row = (await loadProviders(user.uid)).find((entry) => entry.id === id);
+  if (!row) return { status: 404, body: { error: 'No provider with that id.' } };
+  if (!row.key_ciphertext) return { status: 409, body: { error: 'This provider has no key saved.' } };
+  let key: string;
+  try {
+    key = openSecret(row.key_ciphertext);
+  } catch {
+    return { status: 500, body: { error: 'The saved key cannot be read; save it again.' } };
+  }
+  const config = providerConfig(row, key);
+  const probed = await probeProviderModels(config, row.models, {
+    max: modelId ? 1 : 8,
+    only: modelId ? [modelId] : undefined,
+    maxAgeMs: 0,
+    fetcher,
+  });
+  await getDbPool().query(
+    `update crm.assistant_providers set models = $3::jsonb, updated_at = now()
+      where id = $1 and workspace_id = $2`,
+    [id, user.uid, JSON.stringify(probed)],
+  );
+  return {
+    status: 200,
+    body: {
+      id,
+      modelsCount: probed.length,
+      selectable: probed.filter(isSelectable).length,
+      unprobed: probed.filter((model) => !model.probe).length,
+      unavailable: probed.filter((model) => model.probe?.status === 'unavailable').length,
+    },
+  };
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { KeyRound, ShieldCheck, Terminal } from 'lucide-react';
+import { ShieldCheck, Terminal } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import { Badge } from '../../components/ui/Controls';
 import {
@@ -10,18 +10,22 @@ import {
   LabelledCheckbox,
   LoadingState,
   Select,
-  StatusText,
   Switch,
 } from '../../components/ui/Primitives';
+import { ProviderCard } from './ProviderCard';
+
+/**
+ * The model verified on Egyptian-Arabic customer replies. Marked, not enforced: the owner still
+ * picks, but the screen says which one was actually tested on that work.
+ */
+const RECOMMENDED_MODEL_ID = 'gemini-3.5-flash-lite';
 import {
   API_TOKEN_SCOPES,
-  clearAssistantKey,
   fetchAssistantModels,
   fetchAssistantSettings,
   listApiTokens,
   mintApiToken,
   revokeApiToken,
-  saveAssistantKey,
   updateAssistantSettings,
   type ApiToken,
   type AssistantCatalogue,
@@ -29,25 +33,23 @@ import {
 } from '../../services/assistantService';
 
 /**
- * The assistant's own screen: the provider key, what the assistant is allowed to do, and the API
- * tokens the Instinct integration uses.
+ * The assistant's own screen: which providers exist, what the assistant is allowed to do, and the
+ * API tokens the Instinct integration uses.
  *
- * The key is written once and read back as a masked hint only. Nothing on this screen can reveal it
- * again, because the server does not return it.
+ * No key is readable here. A provider shows a masked hint, because the server does not return the
+ * key to anything.
  */
 export function AssistantView() {
   const { t } = useI18n();
   const [settings, setSettings] = useState<AssistantSettings | null>(null);
   const [catalogue, setCatalogue] = useState<AssistantCatalogue | null>(null);
   const [loading, setLoading] = useState(true);
-  const [keyDraft, setKeyDraft] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tokens, setTokens] = useState<ApiToken[]>([]);
   const [tokenLabel, setTokenLabel] = useState('');
   const [tokenScopes, setTokenScopes] = useState<string[]>(['companies:read']);
   const [minted, setMinted] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -71,38 +73,6 @@ export function AssistantView() {
   useEffect(() => {
     void load();
   }, [load]);
-
-  const saveKey = async () => {
-    if (!keyDraft.trim()) return;
-    setBusy(true);
-    setError(null);
-    setMessage(null);
-    try {
-      const result = await saveAssistantKey(keyDraft.trim());
-      setKeyDraft('');
-      setMessage(`${t('assistant.keySaved')} ${result.keyHint}`);
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t('assistant.saveFailed'));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const removeKey = async () => {
-    setBusy(true);
-    setError(null);
-    setMessage(null);
-    try {
-      await clearAssistantKey();
-      setMessage(t('assistant.keyCleared'));
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t('assistant.saveFailed'));
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const mint = async () => {
     setBusy(true);
@@ -136,59 +106,22 @@ export function AssistantView() {
 
   if (loading) return <LoadingState />;
 
+  const models = catalogue?.groups.flatMap((group) =>
+    group.models.map((model) => ({ ...model, providerLabel: group.providerLabel })),
+  ) ?? [];
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
       {error && <p className="text-xs text-[var(--error)]">{error}</p>}
-      {message && <p className="text-xs text-[var(--accent)]">{message}</p>}
 
-      <Card className="p-4">
-        <div className="flex items-center gap-2">
-          <KeyRound className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
-          <h2 className="text-sm font-semibold">{t('assistant.keyTitle')}</h2>
-        </div>
-        <p className="mt-1 text-xs text-[var(--muted-foreground)]">{t('assistant.keyBody')}</p>
-        <div className="mt-3 flex flex-wrap items-end gap-2">
-          <FormField label={t('assistant.keyLabel')} className="min-w-[280px] flex-1">
-            <Input
-              type="password"
-              value={keyDraft}
-              onChange={(event) => setKeyDraft(event.target.value)}
-              placeholder="sk-or-v1-…"
-              autoComplete="off"
-              spellCheck={false}
-            />
-          </FormField>
-          <Button onClick={() => void saveKey()} loading={busy} disabled={!keyDraft.trim()}>
-            {t('assistant.keySave')}
-          </Button>
-          {settings?.hasKey && (
-            <Button variant="outline" onClick={() => void removeKey()} disabled={busy}>
-              {t('assistant.keyRemove')}
-            </Button>
-          )}
-        </div>
-        <p className="mt-2 text-xs">
-          {settings?.hasKey ? (
-            <StatusText tone="success">
-              {`${t('assistant.keyStored')} ${settings.keyHint ?? ''}`}
-            </StatusText>
-          ) : (
-            <StatusText tone="warning">{t('assistant.keyMissing')}</StatusText>
-          )}
-        </p>
-        {!settings?.encryptionConfigured && (
-          <p className="mt-1 text-xs text-[var(--warning)]">{t('assistant.noEncryption')}</p>
-        )}
-      </Card>
+      <ProviderCard providers={settings?.providers ?? []} onChanged={() => void load()} />
 
       <Card className="p-4">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
           <h2 className="text-sm font-semibold">{t('assistant.permissionsTitle')}</h2>
         </div>
-        <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-          {t('assistant.permissionsBody')}
-        </p>
+        <p className="mt-1 text-xs text-[var(--muted-foreground)]">{t('assistant.permissionsBody')}</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {(settings?.permissions.tools ?? []).map((tool) => (
             <Badge key={tool}>{tool}</Badge>
@@ -208,29 +141,52 @@ export function AssistantView() {
           <label className="flex items-center gap-2 text-xs">
             <span>{t('assistant.defaultModel')}</span>
             <Select
-              value={settings?.modelId ?? ''}
+              value={
+                settings?.providerId && settings?.modelId
+                  ? `${settings.providerId}::${settings.modelId}`
+                  : ''
+              }
               onChange={(event) => {
-                void updateAssistantSettings({ modelId: event.target.value }).then(setSettings);
+                const [providerId, modelId] = String(event.target.value).split('::');
+                void updateAssistantSettings({ providerId, modelId }).then(setSettings);
               }}
-              className="min-w-[220px]"
+              className="min-w-[260px]"
             >
               <option value="">{t('assistant.modelUnset')}</option>
-              {catalogue?.grouped.free.map((model) => (
-                <option key={model.id} value={model.id}>
-                  {`${model.name} — ${t('assistant.free')}`}
-                </option>
-              ))}
-              {catalogue?.grouped.paid.map((model) => (
-                <option key={model.id} value={model.id}>
-                  {`${model.name} — $${model.promptPricePerMTok.toFixed(2)}/M`}
-                </option>
+              {catalogue?.groups.map((group) => (
+                <optgroup key={group.providerId} label={group.providerLabel}>
+                  {group.models.map((model) => (
+                    <option key={`${group.providerId}::${model.id}`} value={`${group.providerId}::${model.id}`}>
+                      {`${model.name} — ${
+                        model.priceKnown && !model.free && model.promptPricePerMTok !== null
+                          ? `$${model.promptPricePerMTok.toFixed(2)}/M`
+                          : model.priceKnown
+                            ? t('assistant.free')
+                            : t('assistant.priceUnknown')
+                      }${model.probe?.status === 'ok' ? '' : ` · ${t('assistant.unverified')}`}${
+                        model.id === RECOMMENDED_MODEL_ID ? ` · ${t('assistant.recommended')}` : ''
+                      }`}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </Select>
           </label>
         </div>
         <p className="mt-3 text-[11px] text-[var(--muted-foreground)]">
-          {`${t('assistant.freeTierNote')} ${settings?.freeTier.perDayNew ?? 50} ${t('assistant.requestsPerDay')} · ${settings?.freeTier.perMinute ?? 20} ${t('assistant.requestsPerMinute')} · ${settings?.freeTier.perDayWithCredits ?? 1000} ${t('assistant.withCredits')}`}
+          {`${t('assistant.freeTierNote')} ${settings?.freeTier.perDayNew ?? 50} ${t('assistant.requestsPerDay')} · ${settings?.freeTier.perMinute ?? 20} ${t('assistant.requestsPerMinute')}`}
+          {settings?.account?.freeModelDaily.limit
+            ? ` · ${t('assistant.quotaUsed')} ${settings.account.freeModelDaily.used ?? 0} / ${settings.account.freeModelDaily.limit}`
+            : ''}
         </p>
+        {!settings?.encryptionConfigured && (
+          <p className="mt-1 text-xs text-[var(--warning)]">{t('assistant.noEncryption')}</p>
+        )}
+        {models.length > 0 && (
+          <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">
+            {`${t('assistant.catalogueLine')} ${catalogue?.counts.total ?? 0} · ${catalogue?.counts.free ?? 0} ${t('assistant.free')} · ${catalogue?.counts.paid ?? 0} ${t('assistant.paid')} · ${catalogue?.counts.unpriced ?? 0} ${t('assistant.priceUnknown')}`}
+          </p>
+        )}
       </Card>
 
       <Card className="p-4">

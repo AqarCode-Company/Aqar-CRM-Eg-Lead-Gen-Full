@@ -11,24 +11,50 @@ import { callApi } from './pgClient';
 export interface AssistantModel {
   id: string;
   name: string;
+  providerId: string;
+  providerLabel: string;
   free: boolean;
+  priceKnown: boolean;
   freeSuffix: boolean;
   contextLength: number;
   maxOutputTokens: number | null;
-  promptPricePerMTok: number;
-  completionPricePerMTok: number;
+  promptPricePerMTok: number | null;
+  completionPricePerMTok: number | null;
   hasNonTokenPrice: boolean;
   inputModalities: string[];
   outputModalities: string[];
   description: string;
+  /** A catalogue entry is not proof the model works; only a successful probe makes it selectable. */
+  probe?: {
+    status: 'ok' | 'unavailable' | 'transient' | 'unprobed';
+    at: string;
+    latencyMs: number | null;
+    error: string | null;
+  };
+}
+
+export interface AssistantProviderSummary {
+  id: string;
+  kind: 'openrouter' | 'openai_compatible';
+  label: string;
+  baseUrl: string;
+  hasKey: boolean;
+  keyHint: string | null;
+  keySavedAt: string | null;
+  modelsCount: number;
+  /** How many of this provider's models answered a probe and can be selected. */
+  selectable?: number;
+  modelsFetchedAt: string | null;
+  allowFallback: boolean;
+  enabled: boolean;
+  createdAt: string;
 }
 
 export interface AssistantCatalogue {
-  fetchedAt: string;
-  fromCache: boolean;
-  totalCount: number;
-  grouped: { free: AssistantModel[]; paid: AssistantModel[] };
-  counts: { free: number; paid: number; all: number };
+  groups: Array<{ providerId: string; providerLabel: string; models: AssistantModel[] }>;
+  fetchedAt: string | null;
+  counts: { total: number; free: number; paid: number; unpriced: number };
+  providers: AssistantProviderSummary[];
 }
 
 export interface AccountStatus {
@@ -42,7 +68,8 @@ export interface AccountStatus {
 export const AUTO_FREE_MODEL = 'openrouter/free';
 
 export interface AssistantSettings {
-  provider: string;
+  providerId: string | null;
+  providers: AssistantProviderSummary[];
   hasKey: boolean;
   keyHint: string | null;
   keySavedAt: string | null;
@@ -78,9 +105,11 @@ export interface ChatReply {
   usage: { promptTokens: number | null; completionTokens: number | null };
   rateLimit: RateLimit;
   account: AccountStatus | null;
+  answeredBy: { providerId: string; providerLabel: string; modelId: string; modelName: string } | null;
+  fellBackFrom: string | null;
+  estimatedCostUsd: number | null;
   fromReasoning: boolean;
   finishReason: string | null;
-  fellBackFrom: string | null;
   proposals: AssistantProposal[];
 }
 
@@ -102,15 +131,65 @@ export function fetchAssistantSettings(): Promise<AssistantSettings> {
   return callApi<AssistantSettings>('assistant-settings', {});
 }
 
-export function saveAssistantKey(key: string): Promise<{ hasKey: boolean; keyHint: string }> {
-  return callApi('assistant-key-save', { key });
+export interface ConnectionTest {
+  ok: boolean;
+  models: number;
+  latencyMs: number;
+  modelId: string | null;
+  reply: string | null;
+  error: string | null;
 }
 
-export function clearAssistantKey(): Promise<{ hasKey: boolean }> {
-  return callApi('assistant-key-clear', {});
+export function testAssistantProvider(input: {
+  kind: 'openrouter' | 'openai_compatible';
+  label: string;
+  baseUrl?: string;
+  key: string;
+}): Promise<ConnectionTest> {
+  return callApi<ConnectionTest>('assistant-provider-test', input);
+}
+
+export function saveAssistantProvider(input: {
+  id?: string;
+  kind: 'openrouter' | 'openai_compatible';
+  label: string;
+  baseUrl?: string;
+  key?: string;
+  allowFallback?: boolean;
+}): Promise<ConnectionTest & { providerId: string; keyHint: string; modelsCount: number }> {
+  return callApi('assistant-provider-save', input);
+}
+
+export function setAssistantProviderOptions(input: {
+  id: string;
+  allowFallback?: boolean;
+  enabled?: boolean;
+}): Promise<{ id: string }> {
+  return callApi('assistant-provider-options', input);
+}
+
+export function deleteAssistantProvider(id: string): Promise<{ id: string; deleted: boolean }> {
+  return callApi('assistant-provider-delete', { id });
+}
+
+export function refreshAssistantProviderModels(id: string): Promise<{
+  id: string;
+  modelsCount: number;
+  selectable: number;
+  unprobed: number;
+}> {
+  return callApi('assistant-provider-models', { id });
+}
+
+export function probeAssistantProvider(
+  id: string,
+  modelId?: string,
+): Promise<{ id: string; modelsCount: number; selectable: number; unprobed: number; unavailable: number }> {
+  return callApi('assistant-provider-probe', { id, modelId });
 }
 
 export function updateAssistantSettings(patch: {
+  providerId?: string | null;
   modelId?: string | null;
   enabled?: boolean;
 }): Promise<AssistantSettings> {
@@ -123,6 +202,7 @@ export function updateAssistantSettings(patch: {
  */
 export async function sendAssistantMessage(input: {
   conversationId: string | null;
+  providerId: string | null;
   modelId: string;
   messages: Array<{ role: 'user' | 'assistant'; content: string }>;
 }): Promise<ChatReply> {

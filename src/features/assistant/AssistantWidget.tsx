@@ -62,7 +62,9 @@ export function AssistantWidget() {
   const [settings, setSettings] = useState<AssistantSettings | null>(null);
   const [catalogue, setCatalogue] = useState<AssistantCatalogue | null>(null);
   const [catalogueError, setCatalogueError] = useState<string | null>(null);
-  const [modelId, setModelId] = useState('');
+  /** The selection is providerId::modelId, so two providers can offer the same model id. */
+  const [selection, setSelection] = useState('');
+  const [answeredBy, setAnsweredBy] = useState<string | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -86,14 +88,14 @@ export function AssistantWidget() {
       if (nextCatalogue) setCatalogue(nextCatalogue);
       // A free-first default: the router alias picks whichever free model is available, so a
       // congested model does not look like a broken assistant on first use.
+      const firstGroup = nextCatalogue?.groups[0];
       const preferred =
-        nextSettings.modelId ??
-        (nextCatalogue?.grouped.free.some((model) => model.id === AUTO_FREE_MODEL)
-          ? AUTO_FREE_MODEL
-          : nextCatalogue?.grouped.free[0]?.id) ??
-        nextCatalogue?.grouped.paid[0]?.id ??
-        '';
-      setModelId((current) => current || preferred);
+        nextSettings.providerId && nextSettings.modelId
+          ? `${nextSettings.providerId}::${nextSettings.modelId}`
+          : firstGroup
+            ? `${firstGroup.providerId}::${firstGroup.models[0]?.id ?? ''}`
+            : '';
+      setSelection((current) => current || preferred);
     } catch (err) {
       setError(err instanceof Error ? err.message : t('assistant.loadFailed'));
     }
@@ -107,10 +109,15 @@ export function AssistantWidget() {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [turns]);
 
+  // Only a model that answered a probe is offered. The automatic free target is a routing alias,
+  // not a model, so it is offered as-is.
   const models = useMemo(() => {
     if (!catalogue) return [] as AssistantModel[];
-    return [...catalogue.grouped.free, ...catalogue.grouped.paid];
+    return catalogue.groups
+      .flatMap((group) => group.models)
+      .filter((model) => model.probe?.status === 'ok' || model.id === AUTO_FREE_MODEL);
   }, [catalogue]);
+  const [providerId, modelId] = selection.split('::');
 
   const toggleEnabled = async (next: boolean) => {
     if (!settings) return;
@@ -127,7 +134,7 @@ export function AssistantWidget() {
 
   const send = async () => {
     const content = draft.trim();
-    if (!content || sending || !modelId) return;
+    if (!content || sending || !modelId || !providerId) return;
     if (settings && !settings.enabled) return;
     setDraft('');
     setError(null);
@@ -138,12 +145,19 @@ export function AssistantWidget() {
     try {
       const reply = await sendAssistantMessage({
         conversationId: conversationId.current,
+        providerId,
         modelId,
         messages: history.map((turn) => ({ role: turn.role, content: turn.content })),
       });
       conversationId.current = reply.conversationId;
       setRateLimit(reply.rateLimit);
       setTruncated(reply.finishReason === 'length');
+      if (reply.answeredBy) {
+        const answered = `${reply.answeredBy.providerLabel} · ${reply.answeredBy.modelName}`;
+        setAnsweredBy(
+          reply.fellBackFrom ? `${t('assistant.fellBack')} ${answered}` : answered,
+        );
+      }
       if (reply.account) setSettings((current) => (current ? { ...current, account: reply.account } : current));
       setTurns((current) => [
         ...current,
@@ -230,10 +244,12 @@ export function AssistantWidget() {
         </label>
         <Select
           id="assistant-model"
-          value={modelId}
+          value={selection}
           onChange={(event) => {
-            setModelId(event.target.value);
-            void updateAssistantSettings({ modelId: event.target.value }).catch(() => {
+            const next = event.target.value;
+            setSelection(next);
+            const [nextProvider, nextModel] = next.split('::');
+            void updateAssistantSettings({ providerId: nextProvider, modelId: nextModel }).catch(() => {
               /* the choice still applies to this session */
             });
           }}
@@ -241,35 +257,35 @@ export function AssistantWidget() {
           className="mt-1 w-full"
         >
           {models.length === 0 && <option value="">{t('assistant.noModels')}</option>}
-          {catalogue && catalogue.grouped.free.length > 0 && (
-            <optgroup label={t('assistant.freeGroup')}>
-              {catalogue.grouped.free.map((model) => (
-                <option key={model.id} value={model.id}>
-                  {`${model.name} · ${formatContext(model.contextLength)} · ${t('assistant.free')}`}
+          {catalogue?.groups.map((group) => (
+            <optgroup key={group.providerId} label={group.providerLabel}>
+              {group.models.map((model) => (
+                <option key={`${group.providerId}::${model.id}`} value={`${group.providerId}::${model.id}`}>
+                  {model.priceKnown && !model.free && model.promptPricePerMTok !== null
+                    ? `${model.name} · ${formatContext(model.contextLength)} · ${t('assistant.paidMarker')} ${ltr(
+                        `$${formatPrice(model.promptPricePerMTok)}/M in · $${formatPrice(
+                          model.completionPricePerMTok ?? 0,
+                        )}/M out`,
+                      )}`
+                    : `${model.name} · ${formatContext(model.contextLength)} · ${
+                        model.priceKnown ? t('assistant.free') : t('assistant.priceUnknown')
+                      }`}
                 </option>
               ))}
             </optgroup>
-          )}
-          {catalogue && catalogue.grouped.paid.length > 0 && (
-            <optgroup label={t('assistant.paidGroup')}>
-              {catalogue.grouped.paid.map((model) => (
-                <option key={model.id} value={model.id}>
-                  {`${model.name} · ${formatContext(model.contextLength)} · ${t('assistant.paidMarker')} ${ltr(
-                    `$${formatPrice(model.promptPricePerMTok)}/M in · $${formatPrice(
-                      model.completionPricePerMTok,
-                    )}/M out`,
-                  )}`}
-                </option>
-              ))}
-            </optgroup>
-          )}
+          ))}
         </Select>
         {catalogue && (
           <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">
-            {`${t('assistant.catalogueLine')} ${catalogue.counts.free} ${t('assistant.free')} · ${catalogue.counts.paid} ${t('assistant.paid')}`}
+            {`${t('assistant.catalogueLine')} ${catalogue.counts.total} · ${catalogue.counts.free} ${t('assistant.free')} · ${catalogue.counts.paid} ${t('assistant.paid')}`}
           </p>
         )}
         {catalogueError && <p className="mt-1 text-[11px] text-[var(--error)]">{catalogueError}</p>}
+        {answeredBy && (
+          <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">
+            {`${t('assistant.answeredBy')} ${answeredBy}`}
+          </p>
+        )}
       </div>
 
       <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
@@ -378,7 +394,7 @@ export function AssistantWidget() {
           <Button
             onClick={() => void send()}
             loading={sending}
-            disabled={disabled || noKey || !draft.trim() || !modelId}
+            disabled={disabled || noKey || !draft.trim() || !modelId || !providerId}
             aria-label={t('assistant.send')}
           >
             <Send className="h-4 w-4" aria-hidden="true" />

@@ -1,0 +1,402 @@
+/**
+ * Two adapters, not one per vendor.
+ *
+ * OpenRouter is special in exactly one way: its catalogue carries per-model pricing, which is what
+ * lets the picker group free and paid and show a price beside each model. Everything else that
+ * speaks the OpenAI chat-completions shape (Gemini, Groq, Zhipu, SiliconFlow, Mistral, Cerebras…)
+ * is the same adapter with a different base URL, so a new provider is a row in the database rather
+ * than a new integration.
+ *
+ * What this module refuses to do: invent a price. A provider that publishes no pricing produces
+ * models whose price is `null` and whose free/paid state is unknown, not zero. Guessing "free" for
+ * an unpriced model is how someone spends money by accident.
+ */
+import {
+  AUTO_FREE_MODEL,
+  chatCompletion,
+  chatModels,
+  fetchAccount,
+  getCatalogue,
+  type AccountStatus,
+  type ChatMessage,
+  type ChatResult,
+} from './openrouter';
+
+export type ProviderKind = 'openrouter' | 'openai_compatible';
+
+export interface ProviderConfig {
+  id: string;
+  kind: ProviderKind;
+  label: string;
+  baseUrl: string | null;
+  key: string;
+}
+
+/**
+ * What a probe found. A catalogue entry is not proof a model works: Gemini lists
+ * `models/gemini-2.5-flash` and answers it with a 404 "no longer available to new users". So a model
+ * is selectable only after a probe answered, and the probe carries its own timestamp.
+ */
+export type ProbeStatus = 'ok' | 'unavailable' | 'transient' | 'unprobed';
+
+export interface ModelProbe {
+  status: ProbeStatus;
+  at: string;
+  latencyMs: number | null;
+  error: string | null;
+}
+
+export interface ProviderModel {
+  id: string;
+  name: string;
+  providerId: string;
+  providerLabel: string;
+  /** True only when the provider publishes a price and every part of it is zero. */
+  free: boolean;
+  freeSuffix: boolean;
+  /** False when the provider publishes no pricing; `free` then means "unknown", not "free". */
+  priceKnown: boolean;
+  contextLength: number;
+  maxOutputTokens: number | null;
+  promptPricePerMTok: number | null;
+  completionPricePerMTok: number | null;
+  hasNonTokenPrice: boolean;
+  inputModalities: string[];
+  outputModalities: string[];
+  description: string;
+  /** Absent means never probed, which is not the same as unavailable. */
+  probe?: ModelProbe;
+}
+
+export const DEFAULT_BASE_URLS: Record<ProviderKind, string> = {
+  openrouter: 'https://openrouter.ai/api/v1',
+  openai_compatible: '',
+};
+
+type Fetcher = typeof fetch;
+
+export function providerBaseUrl(config: ProviderConfig): string {
+  const raw = (config.baseUrl ?? '').trim() || DEFAULT_BASE_URLS[config.kind];
+  return raw.replace(/\/+$/, '');
+}
+
+function normaliseBaseUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol !== 'https:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
+      return null;
+    }
+    return url.toString().replace(/\/+$/, '');
+  } catch {
+    return null;
+  }
+}
+
+/** A base URL is accepted only when it is https (or a local host, for development). */
+export function validateBaseUrl(raw: string): { ok: true; url: string } | { ok: false; error: string } {
+  const url = normaliseBaseUrl(raw);
+  if (!url) return { ok: false, error: 'Base URL must be a valid https address.' };
+  return { ok: true, url };
+}
+
+// ---------------------------------------------------------------------------
+// Model listing
+// ---------------------------------------------------------------------------
+
+interface OpenAiModelEntry {
+  id?: unknown;
+  name?: unknown;
+  context_length?: unknown;
+  context_window?: unknown;
+  description?: unknown;
+}
+
+export function normalizeOpenAiCompatibleModel(
+  raw: OpenAiModelEntry,
+  config: ProviderConfig,
+): ProviderModel | null {
+  const id = typeof raw.id === 'string' ? raw.id.trim() : '';
+  if (!id) return null;
+  const context =
+    typeof raw.context_length === 'number'
+      ? raw.context_length
+      : typeof raw.context_window === 'number'
+        ? raw.context_window
+        : 0;
+  return {
+    id,
+    name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : id,
+    providerId: config.id,
+    providerLabel: config.label,
+    // No published price: unknown, never assumed free.
+    free: false,
+    freeSuffix: id.endsWith(':free'),
+    priceKnown: false,
+    contextLength: context,
+    maxOutputTokens: null,
+    promptPricePerMTok: null,
+    completionPricePerMTok: null,
+    hasNonTokenPrice: false,
+    inputModalities: ['text'],
+    outputModalities: ['text'],
+    description: typeof raw.description === 'string' ? raw.description.slice(0, 400) : '',
+  };
+}
+
+async function listOpenAiCompatibleModels(
+  config: ProviderConfig,
+  fetcher: Fetcher,
+): Promise<ProviderModel[]> {
+  const base = providerBaseUrl(config);
+  const response = await fetcher(`${base}/models`, {
+    headers: { Authorization: `Bearer ${config.key}`, Accept: 'application/json' },
+  });
+  if (!response.ok) {
+    throw new Error(`The provider's /models returned HTTP ${response.status}`);
+  }
+  const payload = (await response.json()) as { data?: OpenAiModelEntry[]; models?: OpenAiModelEntry[] };
+  const rows = Array.isArray(payload.data)
+    ? payload.data
+    : Array.isArray(payload.models)
+      ? payload.models
+      : [];
+  const models = rows
+    .map((row) => normalizeOpenAiCompatibleModel(row, config))
+    .filter((model): model is ProviderModel => model !== null);
+  if (models.length === 0) throw new Error('The provider returned no models');
+  return models.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The models a provider offers, in the one shape the picker understands. */
+export async function listProviderModels(
+  config: ProviderConfig,
+  fetcher: Fetcher = fetch,
+): Promise<ProviderModel[]> {
+  if (config.kind === 'openrouter') {
+    const catalogue = await getCatalogue({ fetcher });
+    return chatModels(catalogue.models).map((model) => ({
+      ...model,
+      providerId: config.id,
+      providerLabel: config.label,
+      priceKnown: true,
+    }));
+  }
+  return listOpenAiCompatibleModels(config, fetcher);
+}
+
+// ---------------------------------------------------------------------------
+// Chat
+// ---------------------------------------------------------------------------
+
+/** The automatic free target on OpenRouter: a routing alias, not a model of its own. */
+export function autoFreeModel(config: ProviderConfig): ProviderModel {
+  return {
+    id: AUTO_FREE_MODEL,
+    name: 'تلقائي (مجاني)',
+    providerId: config.id,
+    providerLabel: config.label,
+    free: true,
+    freeSuffix: false,
+    priceKnown: true,
+    contextLength: 0,
+    maxOutputTokens: null,
+    promptPricePerMTok: 0,
+    completionPricePerMTok: 0,
+    hasNonTokenPrice: false,
+    inputModalities: ['text'],
+    outputModalities: ['text'],
+    description:
+      'يوجّه الطلب إلى أي موديل مجاني متاح الآن، فلا يتوقف العمل لأن موديلاً واحداً مزدحم.',
+  };
+}
+
+export async function chatWithProvider(
+  config: ProviderConfig,
+  input: {
+    model: string;
+    messages: ChatMessage[];
+    tools?: unknown[];
+    maxTokens?: number;
+  },
+  fetcher: Fetcher = fetch,
+): Promise<ChatResult> {
+  const base = providerBaseUrl(config);
+  return chatCompletion({
+    key: config.key,
+    model: input.model,
+    messages: input.messages,
+    tools: input.tools,
+    maxTokens: input.maxTokens,
+    fetcher,
+    // The OpenAI-compatible surface is the same call; only the URL differs.
+    baseUrl: base,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Probing
+// ---------------------------------------------------------------------------
+
+/** A 404 means the model is gone for this account; 429/5xx means try later. */
+export function classifyFailure(status: number): ProbeStatus {
+  if (status === 404) return 'unavailable';
+  if (status === 400) return 'unavailable';
+  return 'transient';
+}
+
+export function isSelectable(model: ProviderModel): boolean {
+  return model.probe?.status === 'ok';
+}
+
+/** One minimal call. Cheap enough to run for a handful of models, never for a whole catalogue. */
+export async function probeModel(
+  config: ProviderConfig,
+  modelId: string,
+  fetcher: Fetcher = fetch,
+): Promise<ModelProbe> {
+  const started = Date.now();
+  const result = await chatWithProvider(
+    config,
+    { model: modelId, messages: [{ role: 'user', content: 'ping' }], maxTokens: 4 },
+    fetcher,
+  );
+  const at = new Date().toISOString();
+  if (result.ok) {
+    return { status: 'ok', at, latencyMs: Date.now() - started, error: null };
+  }
+  return {
+    status: classifyFailure(result.status),
+    at,
+    latencyMs: Date.now() - started,
+    error: result.error,
+  };
+}
+
+/**
+ * Probe a bounded batch, newest first for unprobed models and re-probing anything older than
+ * `maxAgeMs`. Sequential on purpose: a burst of parallel probes is how an account gets rate-limited
+ * on its first day.
+ */
+export async function probeProviderModels(
+  config: ProviderConfig,
+  models: ProviderModel[],
+  options: { max?: number; maxAgeMs?: number; only?: string[]; fetcher?: Fetcher } = {},
+): Promise<ProviderModel[]> {
+  const fetcher = options.fetcher ?? fetch;
+  const max = options.max ?? 8;
+  const maxAge = options.maxAgeMs ?? 24 * 60 * 60 * 1000;
+  const now = Date.now();
+  const candidates = models.filter((model) => {
+    if (options.only && !options.only.includes(model.id)) return false;
+    if (!model.probe) return true;
+    if (model.probe.status === 'unavailable') return false;
+    return now - Date.parse(model.probe.at) > maxAge;
+  });
+  const batch = candidates.slice(0, max);
+  const byId = new Map(models.map((model) => [model.id, model]));
+  for (const model of batch) {
+    const probe = await probeModel(config, model.id, fetcher);
+    byId.set(model.id, { ...model, probe });
+  }
+  return models.map((model) => byId.get(model.id) ?? model);
+}
+
+// ---------------------------------------------------------------------------
+// Connection test
+// ---------------------------------------------------------------------------
+
+export interface ConnectionTest {
+  ok: boolean;
+  models: number;
+  latencyMs: number;
+  /** The model the test actually used, and its reply, so the owner sees a real completion. */
+  modelId: string | null;
+  reply: string | null;
+  error: string | null;
+  account: AccountStatus | null;
+}
+
+/**
+ * Prove a provider works before it is saved: list its models, then spend one cheap call on the
+ * smallest thing a chat can be. A provider that answers /models but not a completion is not usable,
+ * and the owner should find that out here rather than mid-conversation.
+ */
+export async function testProviderConnection(
+  config: ProviderConfig,
+  fetcher: Fetcher = fetch,
+): Promise<ConnectionTest> {
+  const started = Date.now();
+  let models: ProviderModel[];
+  try {
+    models = await listProviderModels(config, fetcher);
+  } catch (err) {
+    return {
+      ok: false,
+      models: 0,
+      latencyMs: Date.now() - started,
+      modelId: null,
+      reply: null,
+      error: err instanceof Error ? err.message : 'Could not list models.',
+      account: null,
+    };
+  }
+
+  const account = config.kind === 'openrouter' ? await fetchAccount(config.key, fetcher) : null;
+  const candidate =
+    config.kind === 'openrouter'
+      ? models.find((model) => model.free)?.id ?? AUTO_FREE_MODEL
+      : models[0]?.id ?? null;
+  if (!candidate) {
+    return {
+      ok: false,
+      models: models.length,
+      latencyMs: Date.now() - started,
+      modelId: null,
+      reply: null,
+      error: 'The provider listed no model to test with.',
+      account,
+    };
+  }
+
+  const result = await chatWithProvider(
+    config,
+    {
+      model: candidate,
+      messages: [{ role: 'user', content: 'ping' }],
+      maxTokens: 8,
+    },
+    fetcher,
+  );
+  return {
+    ok: result.ok,
+    models: models.length,
+    latencyMs: Date.now() - started,
+    modelId: candidate,
+    reply: result.ok ? result.text.slice(0, 120) : null,
+    error: result.ok ? null : result.error,
+    account,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Cost
+// ---------------------------------------------------------------------------
+
+/**
+ * What one call cost, from the prices the provider published. Null when the price is unknown:
+ * an unpriced provider is not a free one.
+ */
+export function estimateCostUsd(
+  model: Pick<ProviderModel, 'priceKnown' | 'promptPricePerMTok' | 'completionPricePerMTok'>,
+  usage: { promptTokens: number | null; completionTokens: number | null },
+): number | null {
+  if (!model.priceKnown) return null;
+  const prompt = model.promptPricePerMTok;
+  const completion = model.completionPricePerMTok;
+  if (prompt === null || completion === null) return null;
+  const promptTokens = usage.promptTokens ?? 0;
+  const completionTokens = usage.completionTokens ?? 0;
+  return (promptTokens / 1_000_000) * prompt + (completionTokens / 1_000_000) * completion;
+}

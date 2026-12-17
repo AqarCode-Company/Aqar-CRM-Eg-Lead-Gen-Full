@@ -310,6 +310,8 @@ export interface ChatRequest {
   fetcher?: Fetcher;
   appTitle?: string;
   appUrl?: string;
+  /** Any OpenAI-compatible base URL; defaults to OpenRouter's. */
+  baseUrl?: string;
 }
 
 export async function chatCompletion(request: ChatRequest): Promise<ChatResult> {
@@ -325,7 +327,8 @@ export async function chatCompletion(request: ChatRequest): Promise<ChatResult> 
 
   let response: Response;
   try {
-    response = await fetcher(CHAT_URL, {
+    const chatUrl = `${(request.baseUrl ?? CHAT_URL.replace('/chat/completions', '')).replace(/\/+$/, '')}/chat/completions`;
+    response = await fetcher(chatUrl, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${request.key}`,

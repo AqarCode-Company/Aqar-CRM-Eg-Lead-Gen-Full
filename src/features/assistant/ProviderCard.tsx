@@ -1,0 +1,229 @@
+import { useState } from 'react';
+import { Plug, Trash2 } from 'lucide-react';
+import { useI18n } from '../../i18n/I18nContext';
+import { Badge } from '../../components/ui/Controls';
+import {
+  Button,
+  Card,
+  FormField,
+  Input,
+  LabelledCheckbox,
+  Select,
+  StatusText,
+  Switch,
+} from '../../components/ui/Primitives';
+import {
+  deleteAssistantProvider,
+  probeAssistantProvider,
+  refreshAssistantProviderModels,
+  saveAssistantProvider,
+  setAssistantProviderOptions,
+  testAssistantProvider,
+  type AssistantProviderSummary,
+  type ConnectionTest,
+} from '../../services/assistantService';
+
+type Kind = 'openrouter' | 'openai_compatible';
+
+/**
+ * Adding a provider is configuration, not code: a name, a base URL and a key. The provider is tested
+ * before it is saved, so the list never holds something that was never proven to answer.
+ */
+export function ProviderCard({
+  providers,
+  onChanged,
+}: {
+  providers: AssistantProviderSummary[];
+  onChanged: () => void;
+}) {
+  const { t } = useI18n();
+  const [kind, setKind] = useState<Kind>('openai_compatible');
+  const [label, setLabel] = useState('');
+  const [baseUrl, setBaseUrl] = useState('');
+  const [key, setKey] = useState('');
+  const [allowFallback, setAllowFallback] = useState(false);
+  const [test, setTest] = useState<ConnectionTest | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const input = { kind, label: label.trim(), baseUrl: baseUrl.trim(), key: key.trim() };
+
+  const runTest = async () => {
+    setBusy(true);
+    setError(null);
+    setTest(null);
+    try {
+      setTest(await testAssistantProvider(input));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('assistant.saveFailed'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await saveAssistantProvider({ ...input, allowFallback });
+      setLabel('');
+      setBaseUrl('');
+      setKey('');
+      setTest(null);
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('assistant.saveFailed'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card className="p-4">
+      <div className="flex items-center gap-2">
+        <Plug className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+        <h2 className="text-sm font-semibold">{t('assistant.providersTitle')}</h2>
+      </div>
+      <p className="mt-1 text-xs text-[var(--muted-foreground)]">{t('assistant.providersBody')}</p>
+
+      <div className="mt-3 space-y-2">
+        {providers.length === 0 && (
+          <p className="text-xs text-[var(--muted-foreground)]">{t('assistant.noProviders')}</p>
+        )}
+        {providers.map((provider) => (
+          <div
+            key={provider.id}
+            className="rounded-lg border border-[var(--border)] px-3 py-2"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-semibold">
+                  {provider.label}{' '}
+                  <Badge>{provider.kind === 'openrouter' ? 'OpenRouter' : 'OpenAI-compatible'}</Badge>
+                </p>
+                <p className="text-[11px] text-[var(--muted-foreground)]" dir="ltr">
+                  {`${provider.baseUrl} · ${provider.modelsCount} ${t('assistant.modelsWord')} · ${provider.keyHint ?? ''}`}
+                </p>
+                <p className="text-[11px] text-[var(--muted-foreground)]">
+                  {`${t('assistant.selectable')} ${provider.selectable ?? 0} / ${provider.modelsCount}`}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <LabelledCheckbox
+                  checked={provider.allowFallback}
+                  onCheckedChange={(next) => {
+                    void setAssistantProviderOptions({ id: provider.id, allowFallback: next }).then(
+                      onChanged,
+                    );
+                  }}
+                  label={t('assistant.allowFallback')}
+                />
+                <Switch
+                  checked={provider.enabled}
+                  onCheckedChange={(next) => {
+                    void setAssistantProviderOptions({ id: provider.id, enabled: next }).then(onChanged);
+                  }}
+                  aria-label={t('assistant.providerEnabled')}
+                />
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label={t('assistant.providerDelete')}
+                  onClick={() => {
+                    void deleteAssistantProvider(provider.id).then(onChanged);
+                  }}
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </Button>
+              </div>
+            </div>
+            <div className="mt-1 flex gap-3">
+              <button
+                type="button"
+                className="text-[11px] text-[var(--accent)] hover:underline"
+                onClick={() => {
+                  void refreshAssistantProviderModels(provider.id).then(onChanged);
+                }}
+              >
+                {t('assistant.refreshModels')}
+              </button>
+              <button
+                type="button"
+                className="text-[11px] text-[var(--accent)] hover:underline"
+                onClick={() => {
+                  void probeAssistantProvider(provider.id).then(onChanged);
+                }}
+              >
+                {t('assistant.probeModels')}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-4 grid gap-2 sm:grid-cols-2">
+        <label className="text-xs">
+          <span className="text-[var(--muted-foreground)]">{t('assistant.providerKind')}</span>
+          <Select
+            value={kind}
+            onChange={(event) => setKind(event.target.value as Kind)}
+            className="mt-1 w-full"
+          >
+            <option value="openai_compatible">{t('assistant.kindCompatible')}</option>
+            <option value="openrouter">{t('assistant.kindOpenRouter')}</option>
+          </Select>
+        </label>
+        <FormField label={t('assistant.providerName')}>
+          <Input value={label} onChange={(event) => setLabel(event.target.value)} placeholder="Groq" />
+        </FormField>
+        {kind === 'openai_compatible' && (
+          <FormField label={t('assistant.providerBaseUrl')} className="sm:col-span-2">
+            <Input
+              value={baseUrl}
+              onChange={(event) => setBaseUrl(event.target.value)}
+              placeholder="https://api.groq.com/openai/v1"
+              dir="ltr"
+            />
+          </FormField>
+        )}
+        <FormField label={t('assistant.providerKey')} className="sm:col-span-2">
+          <Input
+            type="password"
+            value={key}
+            onChange={(event) => setKey(event.target.value)}
+            placeholder="sk-…"
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </FormField>
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <Button variant="outline" onClick={() => void runTest()} loading={busy} disabled={!key.trim()}>
+          {t('assistant.providerTest')}
+        </Button>
+        <Button onClick={() => void save()} loading={busy} disabled={!key.trim() || !label.trim()}>
+          {t('assistant.providerSave')}
+        </Button>
+        <LabelledCheckbox
+          checked={allowFallback}
+          onCheckedChange={setAllowFallback}
+          label={t('assistant.allowFallback')}
+        />
+      </div>
+
+      {test && (
+        <div className="mt-2 text-xs">
+          {test.ok ? (
+            <StatusText tone="success">
+              {`${t('assistant.testOk')} ${test.models} ${t('assistant.modelsWord')} · ${test.modelId ?? ''} · ${test.latencyMs}ms${test.reply ? ` · ${test.reply}` : ''}`}
+            </StatusText>
+          ) : (
+            <StatusText tone="error">{`${t('assistant.testFailed')} ${test.error ?? ''}`}</StatusText>
+          )}
+        </div>
+      )}
+      {error && <p className="mt-2 text-xs text-[var(--error)]">{error}</p>}
+    </Card>
+  );
+}

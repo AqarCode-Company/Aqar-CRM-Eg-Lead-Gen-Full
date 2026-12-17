@@ -17,17 +17,21 @@
  */
 import { Pool, type PoolClient } from 'pg';
 import {
-  clearAssistantKey,
   decideProposal,
+  deleteAssistantProvider,
   getAssistantModels,
   getAssistantSettings,
   listApiTokens,
   listProposals,
   markProposalApplied,
   mintApiToken,
+  probeAssistantProvider,
+  refreshProviderModels,
   revokeApiToken,
   runAssistantChat,
-  saveAssistantKey,
+  saveAssistantProvider,
+  setProviderOptions,
+  testAssistantProvider,
   updateAssistantSettings,
 } from './assistant';
 
@@ -1808,13 +1812,21 @@ export async function handleDbAction(
       // The in-app assistant. The key is sealed server-side and never returned; the tool registry
       // in _lib/assistantTools.ts has no apply permission, so nothing here writes business data.
       case 'assistant-models':
-        return await getAssistantModels(payload);
+        return await getAssistantModels(auth, payload);
       case 'assistant-settings':
         return await getAssistantSettings(auth);
-      case 'assistant-key-save':
-        return await saveAssistantKey(auth, payload);
-      case 'assistant-key-clear':
-        return await clearAssistantKey(auth);
+      case 'assistant-provider-test':
+        return await testAssistantProvider(auth, payload);
+      case 'assistant-provider-save':
+        return await saveAssistantProvider(auth, payload);
+      case 'assistant-provider-options':
+        return await setProviderOptions(auth, payload);
+      case 'assistant-provider-delete':
+        return await deleteAssistantProvider(auth, payload);
+      case 'assistant-provider-models':
+        return await refreshProviderModels(auth, payload);
+      case 'assistant-provider-probe':
+        return await probeAssistantProvider(auth, payload);
       case 'assistant-settings-update':
         return await updateAssistantSettings(auth, payload);
       case 'assistant-chat':

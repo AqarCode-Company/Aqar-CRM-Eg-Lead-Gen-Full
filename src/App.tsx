@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import type { ComponentType } from 'react';
 import { ErrorBoundary } from './components/feedback/ErrorBoundary';
 import { ToastProvider } from './components/feedback/ToastContext';
 import { AppShell } from './components/layout/AppShell';
@@ -18,6 +19,21 @@ const ActivitiesView = lazy(() =>
     default: module.ActivitiesView,
   })),
 );
+const PrivacyPolicyPage = lazy(() =>
+  import('./legal/PrivacyPolicy').then((module) => ({ default: module.PrivacyPolicy })),
+);
+const TermsPage = lazy(() =>
+  import('./legal/Terms').then((module) => ({ default: module.Terms })),
+);
+const DataDeletionPage = lazy(() =>
+  import('./legal/DataDeletion').then((module) => ({ default: module.DataDeletion })),
+);
+const DataDeletionConfirmedPage = lazy(() =>
+  import('./legal/DataDeletionConfirmed').then((module) => ({
+    default: module.DataDeletionConfirmed,
+  })),
+);
+
 const LoginScreen = lazy(() =>
   import('./features/auth/LoginScreen').then((module) => ({
     default: module.LoginScreen,
@@ -505,7 +521,32 @@ function AuthenticatedWorkspace() {
   );
 }
 
+/**
+ * The public pages. They are read by people with no account at all: a Meta reviewer, a visitor, or
+ * someone following a data deletion link. They render outside AuthProvider so a login screen can
+ * never stand between them and the page.
+ */
+const PUBLIC_PAGES: Record<string, ComponentType> = {
+  '/privacy-policy': PrivacyPolicyPage,
+  '/terms': TermsPage,
+  '/data-deletion': DataDeletionPage,
+  '/data-deletion/confirmed': DataDeletionConfirmedPage,
+};
+
 export default function App() {
+  const path = (window.location.pathname.replace(/\/+$/, '') || '/').toLowerCase();
+  const PublicPage = PUBLIC_PAGES[path];
+  if (PublicPage) {
+    return (
+      <ErrorBoundary>
+        <I18nProvider>
+          <Suspense fallback={<div className="min-h-screen bg-[var(--canvas)]" />}>
+            <PublicPage />
+          </Suspense>
+        </I18nProvider>
+      </ErrorBoundary>
+    );
+  }
   return (
     <ErrorBoundary>
       <I18nProvider>

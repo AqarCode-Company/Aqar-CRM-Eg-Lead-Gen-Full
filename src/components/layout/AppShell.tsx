@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { LEGAL_LINKS } from '../../legal/legalConfig';
 import {
   Radar,
   Activity as ActivityIcon,
@@ -610,7 +611,23 @@ export function AppShell({
         </header>
 
         <main id="crm-main" tabIndex={-1} className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--border)]/60 bg-[var(--canvas)] shadow-sm">
-          <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6">{children}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6">
+            {children}
+            {/* The public pages have to be reachable from inside the product too, not only from a
+                link someone was given. */}
+            <footer className="mt-[var(--space-6)] flex flex-wrap items-center gap-[var(--space-4)] border-t border-[var(--border)] pt-[var(--space-3)]">
+              <span className="text-xs text-[var(--muted-foreground)]">AqarCode</span>
+              {LEGAL_LINKS.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </footer>
+          </div>
         </main>
       </div>
 

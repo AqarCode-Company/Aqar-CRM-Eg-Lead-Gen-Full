@@ -154,7 +154,7 @@ export function CompaniesView({
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
-  const loadCompanies = async () => {
+  const loadCompanies = async (signal?: AbortSignal) => {
     if (!user) {
       setLoading(false);
       return;
@@ -171,7 +171,7 @@ export function CompaniesView({
         sortDir,
         locale,
         cursor: cursorByPage.current.get(page),
-      });
+      }, signal);
       if (!requestGuard.isCurrent(requestId)) return;
       setAllCompanies(result.items);
       setTotalCompanyCount(result.totalCount);
@@ -185,8 +185,12 @@ export function CompaniesView({
   };
 
   useEffect(() => {
-    void loadCompanies();
-    return () => requestGuard.invalidate();
+    const controller = new AbortController();
+    void loadCompanies(controller.signal);
+    return () => {
+      controller.abort();
+      requestGuard.invalidate();
+    };
   }, [
     user?.uid, refreshTick, filters, debouncedSearch, page, pageSize, sortBy, sortDir, locale,
   ]);

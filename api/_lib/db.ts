@@ -707,12 +707,23 @@ async function runCompaniesPage(user: AuthUser, body: CompaniesPageBody): Promis
       clauses.push('c.' + column + ' = ' + add(value));
     }
   }
+  const normalizeRegionSql = (expression: string) => {
+    const source = 'أإآٱىة٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹';
+    const target = 'اااايه01234567890123456789';
+    const marks = '[َ-ّْٰۖ-ۭـ]';
+    return "lower(regexp_replace(translate(coalesce(" + expression + ", ''), '" + source + "', '" + target + "'), '" + marks + "', '', 'g'))";
+  };
   for (const key of ['governorateId', 'cityId', 'areaId'] as const) {
     const value = filters[key];
     if (typeof value !== 'string' || !value) continue;
     const p = add(value);
+    const regionTextMatch =
+      "(" + normalizeRegionSql('c.region_label') + " like '%' || " + normalizeRegionSql('matched_region.name_ar') + " || '%' or " +
+      normalizeRegionSql('c.region_label') + " like '%' || " + normalizeRegionSql('matched_region.name_en') + " || '%' or " +
+      normalizeRegionSql('c.address') + " like '%' || " + normalizeRegionSql('matched_region.name_ar') + " || '%' or " +
+      normalizeRegionSql('c.address') + " like '%' || " + normalizeRegionSql('matched_region.name_en') + " || '%')";
     const inferred = (predicate: string) =>
-      "exists (select 1 from crm.regions matched_region where matched_region.workspace_id = c.workspace_id and matched_region.country_id = c.country_id and ((nullif(c.region_label, '') is not null and (lower(c.region_label) like '%' || lower(matched_region.name_ar) || '%' or lower(c.region_label) like '%' || lower(matched_region.name_en) || '%')) or (nullif(c.address, '') is not null and (lower(c.address) like '%' || lower(matched_region.name_ar) || '%' or lower(c.address) like '%' || lower(matched_region.name_en) || '%'))) and " + predicate + ")";
+      "exists (select 1 from crm.regions matched_region where matched_region.workspace_id = c.workspace_id and matched_region.country_id = c.country_id and " + regionTextMatch + " and " + predicate + ")";
     if (key === 'governorateId') {
       clauses.push("(c.governorate_id = " + p + " or exists (select 1 from crm.regions r where r.workspace_id = c.workspace_id and r.id = c.city_id and r.parent_id = " + p + ") or exists (select 1 from crm.regions r join crm.regions parent on parent.id = r.parent_id and parent.workspace_id = r.workspace_id where r.workspace_id = c.workspace_id and r.id = c.area_id and parent.parent_id = " + p + ") or " + inferred("(matched_region.id = " + p + " or matched_region.parent_id = " + p + " or exists (select 1 from crm.regions matched_parent where matched_parent.id = matched_region.parent_id and matched_parent.parent_id = " + p + "))") + ")");
     } else if (key === 'cityId') {

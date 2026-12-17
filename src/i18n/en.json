@@ -857,6 +857,15 @@
     "selectable": "verified models",
     "probeModels": "Probe the next batch",
     "unverified": "unverified",
-    "recommended": "recommended: tested on Arabic customer replies"
+    "recommended": "recommended: tested on Arabic customer replies",
+    "scopes": {
+      "companies:read": "Read companies",
+      "contacts:read": "Read contacts",
+      "opportunities:read": "Read opportunities",
+      "competitors:read": "Read competitors",
+      "proposals:read": "Read proposals",
+      "proposals:create": "Submit proposals (applied only when you approve)",
+      "assistant:chat": "Assistant chat"
+    }
   }
 }

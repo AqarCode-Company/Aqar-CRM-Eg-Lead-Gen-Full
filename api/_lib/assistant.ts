@@ -12,8 +12,8 @@
  *   - A request never moves to a provider the owner did not allow: fallback happens only for a
  *     provider whose `allow_fallback` is set, and the answer says which provider actually replied.
  */
-import { createHash, randomUUID } from 'node:crypto';
-import { getDbPool, type DbApiResult } from './db';
+import { randomUUID } from 'node:crypto';
+import { getDbPool, runGlobalSearch, type DbApiResult } from './db';
 import { ASSISTANT_TOOLS, findTool, permissionSummary, toolSchemas, validateToolCall } from './assistantTools';
 import {
   autoFreeModel,
@@ -31,6 +31,11 @@ import {
   type ProviderModel,
 } from './providers';
 import type { AccountStatus, ChatMessage } from './openrouter';
+import { TOKEN_SCOPES, TOKEN_PREFIX, hashToken, type TokenScope } from './tokenAuth';
+import { composeSystem } from './assistantPrompt';
+import { JOB_DEFINITIONS, isRealJob, type RealJob } from './assistantJobs';
+import { loadSkillsForPrompt } from './assistantSkills';
+import { renderSkillsForPrompt, selectSkills } from './skills';
 import { encryptionConfigured, openSecret, sealSecret } from './secretBox';
 
 interface AuthUser {
@@ -520,12 +525,24 @@ async function crmSnapshot(workspaceId: string): Promise<string> {
     .join(' ');
 }
 
-const SYSTEM_PROMPT = [
-  'أنت مساعد داخل نظام AqarCode CRM. تجيب بالعربية بأسلوب موجز وعملي.',
-  'لا تنفّذ أي تغيير في البيانات بنفسك: أي تغيير تقترحه يظهر للمستخدم كاقتراح يحتاج موافقته، وهو من ينفّذه.',
-  'إذا احتاجت المعلومة غير موجودة في السياق، قل إنها غير متاحة بدل اختراعها.',
-  'لا تخترع أسماء شركات أو أرقاماً أو أسعاراً.',
-].join('\n');
+/** A provider, its decrypted key and one selectable model, resolved for a single server-side call. */
+export async function resolveModelForCall(workspaceId: string, providerId: string, modelId: string) {
+  const row = (await loadProviders(workspaceId)).find((entry) => entry.id === providerId);
+  if (!row || !row.key_ciphertext) return { ok: false as const, status: 409, error: 'This provider has no key saved.' };
+  let key: string;
+  try {
+    key = openSecret(row.key_ciphertext);
+  } catch {
+    return { ok: false as const, status: 500, error: 'The saved key cannot be read; save it again.' };
+  }
+  const config = providerConfig(row, key);
+  const model =
+    row.models.find((entry) => entry.id === modelId) ??
+    (row.kind === 'openrouter' && modelId === 'openrouter/free' ? autoFreeModel(config) : null);
+  if (!model) return { ok: false as const, status: 400, error: 'Unknown model for this provider.' };
+  if (model.probe && model.probe.status !== 'ok') return { ok: false as const, status: 409, error: 'This model did not pass its last probe.' };
+  return { ok: true as const, config, model, label: row.label };
+}
 
 function isCongestion(status: number, error: string | null): boolean {
   if (status === 429) return true;
@@ -535,11 +552,49 @@ function isCongestion(status: number, error: string | null): boolean {
   return /rate.?limit|temporarily rate-limited|shared pool|no available (free )?model|quota/i.test(error);
 }
 
+export const SKILL_BUDGET_TOKENS = 1500;
+
+/**
+ * What the server loads for a job before the model is called. All of it is read from this
+ * workspace only. The search job searches the owner's own data and nothing on the internet.
+ */
+async function jobContext(user: AuthUser, job: RealJob | null, lastUserText: string, companyId: string): Promise<string> {
+  if (job === 'dev_help') return '';
+  if (job === 'search') {
+    const found = await runGlobalSearch(user, { query: lastUserText.replace(/^(دوّر|دور|ابحث)\s+(على|عن)\s+/u, '') });
+    const results = ((found.body as { results?: Array<{ type: string; label: string; secondary?: string }> }).results ?? []).slice(0, 10);
+    const typeAr: Record<string, string> = { company: 'شركة', contact: 'جهة اتصال', opportunity: 'فرصة' };
+    return results.length === 0
+      ? 'نتائج البحث: لا شيء.'
+      : `نتائج البحث:\n${results.map((r) => `- ${typeAr[r.type] ?? r.type}: ${r.label}${r.secondary ? ` (${r.secondary})` : ''}`).join('\n')}`;
+  }
+  const snapshot = await crmSnapshot(user.uid);
+  if (!companyId || (job !== 'email_draft' && job !== 'support_reply')) return snapshot;
+  const pool = getDbPool();
+  const company = await pool.query<{ name_ar: string | null; name_en: string | null; region_label: string | null }>(
+    `select name_ar, name_en, region_label from crm.companies where id = $1 and workspace_id = $2 and is_deleted = false`,
+    [companyId, user.uid],
+  );
+  if (!company.rows[0]) return snapshot;
+  const contacts = await pool.query<{ full_name: string | null; job_title: string | null; email: string | null }>(
+    `select full_name, job_title, email from crm.contacts where company_id = $1 and workspace_id = $2 and is_deleted = false order by created_at asc limit 5`,
+    [companyId, user.uid],
+  );
+  const row = company.rows[0];
+  return [
+    snapshot,
+    `الشركة: ${row.name_ar ?? row.name_en ?? ''}${row.region_label ? ` (${row.region_label})` : ''}`,
+    ...contacts.rows.map((c) => `جهة اتصال: ${[c.full_name, c.job_title, c.email].filter(Boolean).join(' · ')}`),
+  ].join('\n');
+}
+
 interface ChatBody {
   conversationId?: unknown;
   providerId?: unknown;
   modelId?: unknown;
   messages?: unknown;
+  job?: unknown;
+  companyId?: unknown;
 }
 
 export async function runAssistantChat(
@@ -614,16 +669,37 @@ export async function runAssistantChat(
     };
   }
 
-  let snapshot = '';
+  const job: RealJob | null = isRealJob(payload.job) ? payload.job : null;
+  const lastUserText = [...history].reverse().find((message) => message.role === 'user')?.content ?? '';
+  let context = '';
   try {
-    snapshot = await crmSnapshot(user.uid);
+    context = await jobContext(user, job, lastUserText, str(payload.companyId, 120));
   } catch {
-    snapshot = '';
+    context = '';
+  }
+  // Only the skills relevant to this request enter the prompt, inside a token budget.
+  let selection: ReturnType<typeof selectSkills<Awaited<ReturnType<typeof loadSkillsForPrompt>>[number]>> | null = null;
+  try {
+    selection = selectSkills(await loadSkillsForPrompt(user.uid), {
+      job: job ?? 'any',
+      text: lastUserText,
+      budgetTokens: SKILL_BUDGET_TOKENS,
+    });
+  } catch {
+    selection = null;
   }
   const messages = [
-    { role: 'system' as const, content: `${SYSTEM_PROMPT}\n${snapshot}` },
+    {
+      role: 'system' as const,
+      content: composeSystem({
+        job,
+        context,
+        skillsText: selection ? renderSkillsForPrompt(selection.chosen) : '',
+      }),
+    },
     ...history,
   ];
+  const jobTools = job ? JOB_DEFINITIONS[job].tools : undefined;
 
   let answeredBy = {
     providerId: primary.id,
@@ -635,7 +711,7 @@ export async function runAssistantChat(
   let usedModel = modelEntry;
   let result = await chatWithProvider(
     providerConfig(primary, primaryKey),
-    { model: modelEntry.id, messages, tools: toolSchemas() },
+    { model: modelEntry.id, messages, tools: toolSchemas(jobTools) },
     fetcher,
   );
   let fellBackFrom: string | null = null;
@@ -658,7 +734,7 @@ export async function runAssistantChat(
       if (fallbackKey && candidate) {
         const second = await chatWithProvider(
           providerConfig(fallback, fallbackKey),
-          { model: candidate.id, messages, tools: toolSchemas() },
+          { model: candidate.id, messages, tools: toolSchemas(jobTools) },
           fetcher,
         );
         if (second.ok) {
@@ -776,6 +852,12 @@ export async function runAssistantChat(
       fromReasoning: result.fromReasoning,
       finishReason: result.finishReason,
       proposals,
+      job,
+      skillsUsed: (selection?.chosen ?? []).map((entry) => ({
+        slug: entry.skill.slug,
+        title: entry.skill.title,
+        version: entry.skill.version,
+      })),
     },
   };
 }
@@ -852,6 +934,31 @@ export async function listProposals(user: AuthUser, body: unknown): Promise<DbAp
 }
 
 /**
+ * A proposal submitted through an API token (the Instinct integration). It goes through the same
+ * registry and schema validation as the in-app assistant and lands as `proposed`; only the owner
+ * deciding in the app can move it on, and applying it stays the app's action.
+ */
+export async function proposeViaToken(
+  user: AuthUser,
+  body: unknown,
+  tokenId: string,
+): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const name = str(payload.tool, 80);
+  if (!findTool(name)) return { status: 400, body: { error: 'Unknown tool.' } };
+  const validation = validateToolCall(name, payload.arguments ?? {});
+  if (!validation.ok) return { status: 400, body: { error: validation.error } };
+  const id = randomUUID();
+  await getDbPool().query(
+    `insert into crm.assistant_proposals
+       (id, workspace_id, conversation_id, message_id, tool, summary, payload, status)
+     values ($1, $2, null, $3, $4, $5, $6::jsonb, 'proposed')`,
+    [id, user.uid, `token:${tokenId}`, name, validation.summary, JSON.stringify(validation.value)],
+  );
+  return { status: 200, body: { id, tool: name, summary: validation.summary, status: 'proposed' } };
+}
+
+/**
  * The owner's decision. `applied` is never set here: applying is the app's own action on the owner's
  * press, and it reports back through markProposalApplied once the CRM write has happened.
  */
@@ -897,20 +1004,7 @@ export async function markProposalApplied(user: AuthUser, body: unknown): Promis
 // API tokens (the Instinct integration)
 // ---------------------------------------------------------------------------
 
-export const TOKEN_SCOPES = [
-  'companies:read',
-  'companies:write',
-  'contacts:read',
-  'opportunities:read',
-  'competitors:read',
-  'assistant:chat',
-] as const;
-
-export type TokenScope = (typeof TOKEN_SCOPES)[number];
-
-function hashToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex');
-}
+export { TOKEN_SCOPES, type TokenScope };
 
 export async function mintApiToken(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
@@ -925,7 +1019,7 @@ export async function mintApiToken(user: AuthUser, body: unknown): Promise<DbApi
     return { status: 400, body: { error: 'One of the requested scopes is not recognised.' } };
   }
 
-  const token = `aqc_${randomUUID().replace(/-/g, '')}${randomUUID().replace(/-/g, '').slice(0, 16)}`;
+  const token = `${TOKEN_PREFIX}${randomUUID().replace(/-/g, '')}${randomUUID().replace(/-/g, '').slice(0, 16)}`;
   const id = randomUUID();
   await getDbPool().query(
     `insert into crm.api_tokens

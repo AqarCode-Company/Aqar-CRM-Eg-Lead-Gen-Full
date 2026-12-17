@@ -221,7 +221,7 @@ export function AssistantView() {
                   checked ? [...current, scope] : current.filter((value) => value !== scope),
                 )
               }
-              label={scope}
+              label={t(`assistant.scopes.${scope}`)}
             />
           ))}
         </div>

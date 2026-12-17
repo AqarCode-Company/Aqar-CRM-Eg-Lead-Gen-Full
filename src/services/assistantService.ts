@@ -262,10 +262,11 @@ export interface ApiToken {
 
 export const API_TOKEN_SCOPES = [
   'companies:read',
-  'companies:write',
   'contacts:read',
   'opportunities:read',
   'competitors:read',
+  'proposals:read',
+  'proposals:create',
   'assistant:chat',
 ] as const;
 

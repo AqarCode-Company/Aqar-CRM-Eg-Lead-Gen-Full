@@ -26,6 +26,7 @@ import {
   markProposalApplied,
   mintApiToken,
   probeAssistantProvider,
+  proposeViaToken,
   refreshProviderModels,
   revokeApiToken,
   runAssistantChat,
@@ -34,6 +35,9 @@ import {
   testAssistantProvider,
   updateAssistantSettings,
 } from './assistant';
+import { deleteSkill, getSkill, importSkill, listSkills, saveSkill, setSkillEnabled } from './assistantSkills';
+import { evalHistory, evalStart, evalStep } from './assistantEval';
+import { authorizeToken, isTokenHeader } from './tokenAuth';
 
 export interface DbApiResult {
   status: number;
@@ -1024,7 +1028,7 @@ async function runCompaniesPage(user: AuthUser, body: CompaniesPageBody): Promis
 
 
 interface GlobalSearchBody { query?: unknown; }
-async function runGlobalSearch(user: AuthUser, body: GlobalSearchBody): Promise<DbApiResult> {
+export async function runGlobalSearch(user: AuthUser, body: GlobalSearchBody): Promise<DbApiResult> {
   const client = getPool();
   await ensureWorkspace(client, user);
   const term = typeof body.query === 'string' ? normalizeCompanyFilterText(body.query).slice(0, 100) : '';
@@ -1771,12 +1775,31 @@ export async function handleDbAction(
   body: unknown,
   headers: Record<string, string | string[] | undefined>,
 ): Promise<DbApiResult> {
-  const auth = await authenticate(headers);
+  let auth: DbApiResult | AuthUser;
+  let tokenId: string | null = null;
+  const apiToken = isTokenHeader(headers);
+  if (apiToken) {
+    // An API token acts as its workspace, limited to the actions and scopes in tokenAuth.ts.
+    try {
+      const decision = await authorizeToken(getPool(), apiToken, action, body);
+      if (!decision.ok) return decision.result;
+      tokenId = decision.identity.tokenId;
+      auth = { uid: decision.identity.workspaceId, email: null, emailVerified: true };
+    } catch (err) {
+      return safeDbApiError(action, err);
+    }
+  } else {
+    auth = await authenticate(headers);
+  }
   if ('status' in auth) return auth;
 
   const payload = (body ?? {}) as Record<string, unknown>;
   try {
     switch (action) {
+      case 'assistant-propose':
+        return tokenId
+          ? await proposeViaToken(auth, payload, tokenId)
+          : { status: 403, body: { error: 'Proposals are submitted with an API token.' } };
       case 'query':
         return await runQuery(auth, payload as QueryBody);
       case 'contacts-page':
@@ -1837,6 +1860,24 @@ export async function handleDbAction(
         return await decideProposal(auth, payload);
       case 'assistant-proposal-applied':
         return await markProposalApplied(auth, payload);
+      case 'assistant-skills':
+        return await listSkills(auth);
+      case 'assistant-skill-get':
+        return await getSkill(auth, payload);
+      case 'assistant-skill-save':
+        return await saveSkill(auth, payload);
+      case 'assistant-skill-enable':
+        return await setSkillEnabled(auth, payload);
+      case 'assistant-skill-delete':
+        return await deleteSkill(auth, payload);
+      case 'assistant-skill-import':
+        return await importSkill(auth, payload);
+      case 'assistant-eval-start':
+        return await evalStart(auth, payload);
+      case 'assistant-eval-step':
+        return await evalStep(auth, payload);
+      case 'assistant-eval-history':
+        return await evalHistory(auth, payload);
       case 'api-tokens':
         return await listApiTokens(auth);
       case 'api-token-mint':

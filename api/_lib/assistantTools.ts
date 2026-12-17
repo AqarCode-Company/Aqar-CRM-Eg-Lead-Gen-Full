@@ -216,11 +216,11 @@ export function validateToolCall(name: unknown, payload: unknown): ToolValidatio
 }
 
 /** The tool schemas in the shape a chat completion request expects. */
-export function toolSchemas(): Array<{
+export function toolSchemas(only?: readonly string[]): Array<{
   type: 'function';
   function: { name: string; description: string; parameters: Record<string, unknown> };
 }> {
-  return ASSISTANT_TOOLS.map((tool) => ({
+  return ASSISTANT_TOOLS.filter((tool) => !only || only.includes(tool.name)).map((tool) => ({
     type: 'function' as const,
     function: {
       name: tool.name,

@@ -857,6 +857,15 @@
     "selectable": "موديلات متحقق منها",
     "probeModels": "تحقق من الدفعة التالية",
     "unverified": "غير متحقق",
-    "recommended": "موصى به: جُرّب على ردود العملاء بالعربية"
+    "recommended": "موصى به: جُرّب على ردود العملاء بالعربية",
+    "scopes": {
+      "companies:read": "قراءة الشركات",
+      "contacts:read": "قراءة جهات الاتصال",
+      "opportunities:read": "قراءة الفرص",
+      "competitors:read": "قراءة المنافسين",
+      "proposals:read": "قراءة الاقتراحات",
+      "proposals:create": "إرسال اقتراحات (لا تُطبَّق إلا بموافقتك)",
+      "assistant:chat": "محادثة المساعد"
+    }
   }
 }

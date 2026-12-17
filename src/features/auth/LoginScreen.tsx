@@ -69,7 +69,7 @@ export function LoginScreen() {
             void signInWithEmail(email, password);
           }}
         >
-          <div className="flex items-center gap-3 text-[11px] text-[var(--muted-foreground)]">
+          <div className="flex items-center gap-3 text-2xs text-[var(--muted-foreground)]">
             <span className="h-px flex-1 bg-[var(--border)]" />
             <span>{t('app.orReviewAccount')}</span>
             <span className="h-px flex-1 bg-[var(--border)]" />

@@ -256,7 +256,7 @@ export function CompanyFormDialog({
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="crm-grid-2">
           <FormField label={t('companies.nameAr')}>
             <Input
               value={nameAr}
@@ -274,7 +274,7 @@ export function CompanyFormDialog({
           </FormField>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="crm-grid-3">
           <FormField label={t('companies.sector')} required>
             <Select value={sectorId} onChange={(e) => setSectorId(e.target.value)} required>
               {refs.sectors.map((s) => (
@@ -317,7 +317,7 @@ export function CompanyFormDialog({
           </FormField>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="crm-grid-3">
           <FormField label={t('companies.governorate')}>
             <Select
               value={governorateId}
@@ -355,7 +355,7 @@ export function CompanyFormDialog({
           </FormField>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="crm-grid-3">
           <FormField label={t('companies.propertyType')}>
             <Input
               value={propertyType}
@@ -384,7 +384,7 @@ export function CompanyFormDialog({
           </FormField>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="crm-grid-2">
           <FormField label={t('companies.phone')}>
             <Input
               dir="ltr"
@@ -404,7 +404,7 @@ export function CompanyFormDialog({
           </FormField>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="crm-grid-2">
           <FormField label={t('companies.website')}>
             <Input
               dir="ltr"
@@ -442,7 +442,7 @@ export function CompanyFormDialog({
           <Input value={address} onChange={(e) => setAddress(e.target.value)} />
         </FormField>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="crm-grid-2">
           <FormField label={t('companies.nextAction')}>
             <Input value={nextAction} onChange={(e) => setNextAction(e.target.value)} />
           </FormField>

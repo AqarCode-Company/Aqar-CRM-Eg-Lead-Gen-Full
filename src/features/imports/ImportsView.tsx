@@ -406,7 +406,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
               <span className="font-mono-tech tabular-nums">{Math.round(analysisProgress * 100)}%</span>
             </div>
             <div role="progressbar" aria-label={locale === 'ar' ? 'تقدم تحليل التكرارات' : 'Duplicate analysis progress'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(analysisProgress * 100)} className="h-1.5 overflow-hidden rounded-full bg-[var(--border)]">
-              <div className="h-full rounded-full bg-[var(--accent)] transition-[width]" style={{ width: `${Math.round(analysisProgress * 100)}%` }} />
+              <div className="crm-progress-fill h-full rounded-full bg-[var(--accent)] transition-[width]" style={{ '--meter-value': `${Math.round(analysisProgress * 100)}%` } as React.CSSProperties} />
             </div>
           </div>
           <Button type="button" variant="secondary" size="sm" onClick={handleCancelAnalysis}>
@@ -430,7 +430,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
               aria-valuenow={Math.round(parseProgress * 100)}
               className="h-1.5 overflow-hidden rounded-full bg-[var(--border)]"
             >
-              <div className="h-full rounded-full bg-[var(--accent)] transition-[width]" style={{ width: `${Math.round(parseProgress * 100)}%` }} />
+              <div className="crm-progress-fill h-full rounded-full bg-[var(--accent)] transition-[width]" style={{ '--meter-value': `${Math.round(parseProgress * 100)}%` } as React.CSSProperties} />
             </div>
           </div>
           <Button type="button" variant="secondary" size="sm" onClick={handleCancelParsing}>
@@ -440,7 +440,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       )}
 
       {/* Wizard Step Indicator */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+      <div className="crm-grid-5">
         {(
           [
             [1, t('imports.step1')],
@@ -593,7 +593,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
             </div>
           </div>
 
-          <Table className="text-start text-xs" containerClassName="max-h-[min(60vh,calc(100dvh-24rem))]">
+          <Table className="text-start text-xs" scroll="compact">
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--canvas)] text-[var(--muted-foreground)]">
                   {parsed.headers.map((h) => (
@@ -607,7 +607,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 {parsed.rows.slice(0, 20).map((row, idx) => (
                   <tr key={idx}>
                     {parsed.headers.map((h) => (
-                      <td key={h} className="py-2 px-3 max-w-[200px] truncate">
+                      <td key={h} className="py-2 px-3 max-w-[var(--control-min-width)] truncate">
                         {row[h] || '—'}
                       </td>
                     ))}
@@ -682,7 +682,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
 
           <Card className="crm-panel">
             <h3 className="text-sm font-semibold">{t('imports.defaults')}</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="crm-grid-3">
               <FormField label={t('companies.sector')} required>
                 <Select
                   value={defaultSectorId}
@@ -765,7 +765,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
             </div>
           </div>
 
-          <Table className="text-start text-xs" containerClassName="max-h-[55vh]">
+          <Table className="text-start text-xs" scroll="compact">
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--canvas)] text-[var(--muted-foreground)]">
                   <th scope="col" className="py-2 px-3 text-start">#</th>
@@ -781,7 +781,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                     <td className="py-2 px-3 font-mono-tech tabular-nums">{row.rowIndex}</td>
                     <td className="py-2 px-3">
                       <div className="font-medium">{row.companyName || '—'}</div>
-                      <div className="text-[11px] text-[var(--muted-foreground)]">
+                      <div className="text-2xs text-[var(--muted-foreground)]">
                         {[
                           row.regionLabel,
                           row.propertyType,
@@ -791,18 +791,18 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                           .join(' · ')}
                       </div>
                       {row.matchedCompanyName && (
-                        <div className="text-[11px] text-[var(--warning)]">
+                        <div className="text-2xs text-[var(--warning)]">
                           ↔ {row.matchedCompanyName}
                         </div>
                       )}
                       {row.warnings.map((w, idx) => (
-                        <div key={idx} className="text-[11px] text-[var(--warning)] flex items-center gap-1">
+                        <div key={idx} className="text-2xs text-[var(--warning)] flex items-center gap-1">
                           <AlertCircle className="w-3 h-3 shrink-0" />
                           <span>{w}</span>
                         </div>
                       ))}
                       {row.errors.map((err, idx) => (
-                        <div key={idx} className="text-[11px] text-[var(--error)]">
+                        <div key={idx} className="text-2xs text-[var(--error)]">
                           {err}
                         </div>
                       ))}
@@ -810,7 +810,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                     <td className="py-2 px-3 font-mono-tech tabular-nums" dir="ltr">
                       <div>{row.phoneE164 || row.phoneRaw || '—'}</div>
                       {row.mobileE164 && row.mobileE164 !== row.phoneE164 && (
-                        <div className="text-[11px] text-[var(--accent)]">
+                        <div className="text-2xs text-[var(--accent)]">
                           WA: {row.mobileE164}
                         </div>
                       )}
@@ -914,8 +914,8 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 className="h-2 overflow-hidden rounded-full bg-[var(--surface-muted)]"
               >
                 <div
-                  className="h-full rounded-full bg-[var(--accent)] transition-[width]"
-                  style={{ width: `${progress.total > 0 ? (progress.done / progress.total) * 100 : 0}%` }}
+                  className="crm-progress-fill h-full rounded-full bg-[var(--accent)] transition-[width]"
+                  style={{ '--meter-value': `${progress.total > 0 ? (progress.done / progress.total) * 100 : 0}%` } as React.CSSProperties}
                 />
               </div>
               <p className="text-xs text-[var(--muted-foreground)]">
@@ -950,7 +950,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div className="text-xs crm-grid-4">
                 <div className="rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-3">
                   <div className="text-[var(--muted-foreground)]">{t('imports.newRecords')}</div>
                   <div className="mt-1 text-lg font-mono-tech tabular-nums text-[var(--accent)]">

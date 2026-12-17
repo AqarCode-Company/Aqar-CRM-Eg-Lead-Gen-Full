@@ -216,7 +216,7 @@ export function AccountsPanel() {
         <CardHeader>
           <CardTitle>{t('social.accounts.newTitle')}</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-3 md:grid-cols-2">
+        <CardContent className="crm-grid-2">
           <FormField label={t('social.accounts.platform')}>
             <Select value={platform} onValueChange={(value) => setPlatform(value as SocialPlatform)}>
               <option value="facebook_page">{t('social.accounts.facebook')}</option>

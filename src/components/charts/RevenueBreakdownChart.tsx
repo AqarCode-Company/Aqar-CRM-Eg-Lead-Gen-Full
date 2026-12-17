@@ -47,15 +47,15 @@ function useChartPalette() {
 
   return useMemo(() => {
     const styles = getComputedStyle(document.documentElement);
-    const read = (name: string, fallback: string) => styles.getPropertyValue(name).trim() || fallback;
+    const read = (name: string) => styles.getPropertyValue(name).trim();
     return {
-      grid: read('--border', '#25221d'),
-      axis: read('--muted-foreground', '#948e85'),
-      tooltipBackground: read('--surface', '#15120e'),
-      tooltipBorder: read('--border', '#25221d'),
-      tooltipText: read('--foreground', '#f6f3ee'),
-      revenue: read('--accent', '#4ec983'),
-      profit: read('--info', '#5ca2d6'),
+      grid: read('--chart-grid'),
+      axis: read('--chart-axis'),
+      tooltipBackground: read('--chart-tooltip-bg'),
+      tooltipBorder: read('--chart-tooltip-border'),
+      tooltipText: read('--chart-tooltip-text'),
+      revenue: read('--chart-revenue'),
+      profit: read('--chart-profit'),
     };
     // isDark is the dependency: it is what forces a re-read after a theme flip.
   }, [isDark]);

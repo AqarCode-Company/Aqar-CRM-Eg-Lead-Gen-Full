@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "vite build && bun run verify:assets",
+    "build": "node scripts/check-style-layer.mjs && vite build && bun run verify:assets",
     "start": "NODE_ENV=production tsx server.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
@@ -15,7 +15,8 @@
     "verify:assets": "node scripts/verify-build-assets.mjs",
     "db:apply": "node scripts/apply-schema.mjs",
     "db:migrate": "node scripts/apply-migrations.mjs",
-    "db:migrate:dry": "node scripts/apply-migrations.mjs --dry-run"
+    "db:migrate:dry": "node scripts/apply-migrations.mjs --dry-run",
+    "check:style": "node scripts/check-style-layer.mjs"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

@@ -244,7 +244,7 @@ export function CampaignsView() {
   return (
     <div className="crm-page-stack">
       <Card className="crm-panel">
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="crm-grid-3">
           <label className="text-xs text-[var(--muted-foreground)]">
             {t('campaigns.name')}
             <Input className="mt-1 w-full" value={name} onChange={(event) => setName(event.target.value)} />
@@ -283,7 +283,7 @@ export function CampaignsView() {
             {t('campaigns.saveProfile')}
           </Button>
         </div>
-        <div className="flex flex-wrap gap-2 text-[11px] text-[var(--muted-foreground)]">
+        <div className="flex flex-wrap gap-2 text-2xs text-[var(--muted-foreground)]">
           <span>{`${t('campaigns.tierA')}: ${tierCounts.A}`}</span>
           <span>{`${t('campaigns.tierB')}: ${tierCounts.B}`}</span>
           <span>{`${t('campaigns.tierC')}: ${tierCounts.C}`}</span>
@@ -294,7 +294,7 @@ export function CampaignsView() {
       <Card className="crm-panel">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">{t('campaigns.targets')}</h2>
-          <span className="text-[11px] text-[var(--muted-foreground)]">{t('campaigns.targetsHint')}</span>
+          <span className="text-2xs text-[var(--muted-foreground)]">{t('campaigns.targetsHint')}</span>
         </div>
         <div className="flex gap-2">
           <Input
@@ -332,12 +332,12 @@ export function CampaignsView() {
             <div key={entry.row.id} className="flex items-center justify-between gap-2 py-2 text-xs">
               <div className="min-w-0">
                 <div className="truncate font-medium">{entry.row.name_ar}</div>
-                <div className="text-[11px] text-[var(--muted-foreground)]">
+                <div className="text-2xs text-[var(--muted-foreground)]">
                   {`${entry.row.region_label ?? '—'} · ${entry.row.property_type ?? '—'} · ${t(`campaigns.channels.${entry.channels[0] ?? 'call'}`)}`}
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <span className="rounded-full bg-[var(--muted)] px-2 py-0.5 text-[11px]">{`${entry.verdict.tier} · ${entry.verdict.score}`}</span>
+                <span className="rounded-full bg-[var(--muted)] px-2 py-0.5 text-2xs">{`${entry.verdict.tier} · ${entry.verdict.score}`}</span>
                 <button
                   type="button"
                   aria-label={t('campaigns.remove')}
@@ -375,7 +375,7 @@ export function CampaignsView() {
         {steps.map((step, index) => (
           <div key={index} className="rounded-lg border border-[var(--border)] p-3 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] text-[var(--muted-foreground)]">{`${t('campaigns.step')} ${index + 1}`}</span>
+              <span className="text-2xs text-[var(--muted-foreground)]">{`${t('campaigns.step')} ${index + 1}`}</span>
               <Select
                 className="w-32"
                 value={step.channel}
@@ -393,7 +393,7 @@ export function CampaignsView() {
                 <option value="casual">{t('campaigns.registerCasual')}</option>
                 <option value="formal">{t('campaigns.registerFormal')}</option>
               </Select>
-              <label className="flex items-center gap-1 text-[11px] text-[var(--muted-foreground)]">
+              <label className="flex items-center gap-1 text-2xs text-[var(--muted-foreground)]">
                 {t('campaigns.waitDays')}
                 <Input
                   className="w-16"
@@ -453,9 +453,9 @@ export function CampaignsView() {
             />
           </label>
         </div>
-        <p className="text-[11px] text-[var(--muted-foreground)]">{t('campaigns.offerZero')}</p>
+        <p className="text-2xs text-[var(--muted-foreground)]">{t('campaigns.offerZero')}</p>
         <div className="space-y-2">
-          <p className="text-[11px] font-medium text-[var(--muted-foreground)]">{t('campaigns.offerSources')}</p>
+          <p className="text-2xs font-medium text-[var(--muted-foreground)]">{t('campaigns.offerSources')}</p>
           {sources.length === 0 && <p className="text-xs text-[var(--muted-foreground)]">{t('common.noData')}</p>}
           {sources.map((source) => {
             const citable = /^https?:\/\//i.test(source.source_url ?? '');
@@ -485,7 +485,7 @@ export function CampaignsView() {
               <span className="min-w-0">
                 <span className="font-medium">{source.competitor}</span>
                 {source.package_name ? ` · ${source.package_name}` : ''}
-                <span className="block text-[11px] text-[var(--muted-foreground)]" dir="ltr">
+                <span className="block text-2xs text-[var(--muted-foreground)]" dir="ltr">
                   {`${source.amount_min ?? '—'}${source.amount_max ? `–${source.amount_max}` : ''} ${source.currency ?? ''}`}
                   {citable ? ` · ${source.source_url}` : ` · ${t('campaigns.noSource')}`}
                 </span>
@@ -499,8 +499,8 @@ export function CampaignsView() {
       <Card className="crm-panel">
         <h2 className="text-sm font-semibold">{t('campaigns.policy')}</h2>
         <p className="text-xs leading-relaxed text-[var(--foreground)]">{policyLine(settings, countryCode, timezone, locale)}</p>
-        <div className="grid gap-2 sm:grid-cols-4">
-          <label className="text-[11px] text-[var(--muted-foreground)]">
+        <div className="crm-grid-4">
+          <label className="text-2xs text-[var(--muted-foreground)]">
             {t('campaigns.windowStart')}
             <Input
               className="mt-1 w-full"
@@ -508,7 +508,7 @@ export function CampaignsView() {
               onChange={(event) => setSettings((current) => ({ ...current, windowStart: event.target.value }))}
             />
           </label>
-          <label className="text-[11px] text-[var(--muted-foreground)]">
+          <label className="text-2xs text-[var(--muted-foreground)]">
             {t('campaigns.windowEnd')}
             <Input
               className="mt-1 w-full"
@@ -516,7 +516,7 @@ export function CampaignsView() {
               onChange={(event) => setSettings((current) => ({ ...current, windowEnd: event.target.value }))}
             />
           </label>
-          <label className="text-[11px] text-[var(--muted-foreground)]">
+          <label className="text-2xs text-[var(--muted-foreground)]">
             {t('campaigns.dailyCap')}
             <Input
               className="mt-1 w-full"
@@ -527,7 +527,7 @@ export function CampaignsView() {
               }
             />
           </label>
-          <label className="text-[11px] text-[var(--muted-foreground)]">
+          <label className="text-2xs text-[var(--muted-foreground)]">
             {t('campaigns.followUpDays')}
             <Input
               className="mt-1 w-full"
@@ -552,7 +552,7 @@ export function CampaignsView() {
             <Send className="h-3.5 w-3.5" />
             <span>{t('campaigns.approve')}</span>
           </Button>
-          <span className="text-[11px] text-[var(--muted-foreground)]">{t('campaigns.neverSends')}</span>
+          <span className="text-2xs text-[var(--muted-foreground)]">{t('campaigns.neverSends')}</span>
         </div>
       </Card>
     </div>

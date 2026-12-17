@@ -81,18 +81,18 @@ export function OpportunitiesTable({
     <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
       {/* Wide screens: the grid. */}
       <Table
-        className="min-w-[64rem] table-fixed border-separate border-spacing-0 text-xs"
-        containerClassName="hidden max-h-[calc(100dvh-17rem)] lg:block"
+        className="table-fixed border-separate border-spacing-0 text-xs"
+        scroll="tall" containerClassName="hidden lg:block"
       >
           <colgroup>
-            <col className="w-[17%]" />
-            <col className="w-[17%]" />
-            <col className="w-[10%]" />
-            <col className="w-[8%]" />
-            <col className="w-[10%]" />
-            <col className="w-[11%]" />
-            <col className="w-[10%]" />
-            <col className="w-[17%]" />
+            <col className="crm-col-medium" />
+            <col className="crm-col-medium" />
+            <col className="crm-col-narrow" />
+            <col className="crm-col-narrow" />
+            <col className="crm-col-narrow" />
+            <col className="crm-col-narrow" />
+            <col className="crm-col-narrow" />
+            <col className="crm-col-medium" />
           </colgroup>
           <thead>
             <tr className="text-[var(--muted-foreground)]">
@@ -228,7 +228,7 @@ export function OpportunitiesTable({
                 <div className="truncate text-xs font-semibold text-[var(--foreground)]">
                   {opp.companyName}
                 </div>
-                <div className="truncate text-[11px] text-[var(--muted-foreground)]">
+                <div className="truncate text-2xs text-[var(--muted-foreground)]">
                   {opp.title}
                 </div>
               </button>
@@ -237,7 +237,7 @@ export function OpportunitiesTable({
               </StatusText>
             </div>
 
-            <div className="flex items-center justify-between gap-2 text-[11px]">
+            <div className="flex items-center justify-between gap-2 text-2xs">
               <span className="truncate text-[var(--muted-foreground)]">{stageLabel(opp)}</span>
               <span className="shrink-0 font-mono-tech tabular-nums text-[var(--accent)]">
                 {valueLabel(opp)}
@@ -262,7 +262,7 @@ export function OpportunitiesTable({
               </Select>
               <span
                 className={cn(
-                  'shrink-0 whitespace-nowrap font-mono-tech text-[11px] tabular-nums',
+                  'shrink-0 whitespace-nowrap font-mono-tech text-2xs tabular-nums',
                   'text-[var(--muted-foreground)]',
                 )}
               >

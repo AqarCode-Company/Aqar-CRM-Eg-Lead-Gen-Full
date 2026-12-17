@@ -352,7 +352,7 @@ export function DashboardView({
                   <div className="text-xs text-[var(--muted-foreground)] truncate">
                     {act.summary}
                   </div>
-                  <div className="text-[11px] font-mono-tech text-[var(--muted-foreground)]">
+                  <div className="text-2xs font-mono-tech text-[var(--muted-foreground)]">
                     {formatDateTime(act.occurredAt, locale, timezone)}
                   </div>
                 </div>
@@ -385,7 +385,7 @@ export function DashboardView({
                     <div className="text-xs font-medium text-[var(--foreground)] truncate">
                       {imp.fileName}
                     </div>
-                    <div className="text-[11px] font-mono-tech text-[var(--muted-foreground)]">
+                    <div className="text-2xs font-mono-tech text-[var(--muted-foreground)]">
                       +{imp.createdCount} / ~{imp.updatedCount} · {formatDateTime(imp.createdAt, locale, timezone)}
                     </div>
                   </div>
@@ -429,7 +429,7 @@ export function DashboardView({
                   <div className="text-xs font-medium text-[var(--foreground)]">
                     {log.action} · {log.entity}
                   </div>
-                  <div className="text-[11px] font-mono-tech text-[var(--muted-foreground)] truncate">
+                  <div className="text-2xs font-mono-tech text-[var(--muted-foreground)] truncate">
                     {log.actorLabel} · {formatDateTime(log.createdAt, locale, timezone)}
                   </div>
                 </div>

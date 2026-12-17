@@ -62,7 +62,7 @@ export function FilePicker({
     >
       {icon && <div className="mb-2 text-[var(--muted-foreground)]">{icon}</div>}
       <span className="text-xs font-medium text-[var(--foreground)]">{title}</span>
-      {hint && <span className="mt-1 text-[11px] text-[var(--muted-foreground)]">{hint}</span>}
+      {hint && <span className="mt-1 text-2xs text-[var(--muted-foreground)]">{hint}</span>}
       <label htmlFor={inputId} className="sr-only">
         {title}
       </label>

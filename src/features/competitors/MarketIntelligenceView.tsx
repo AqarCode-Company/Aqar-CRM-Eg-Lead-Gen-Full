@@ -134,7 +134,7 @@ export function MarketIntelligenceView({
     <div className="crm-page-stack">
       <div className="crm-grid-4">
         <Card className="p-4">
-          <p className="text-[11px] font-medium text-[var(--muted-foreground)]">
+          <p className="text-2xs font-medium text-[var(--muted-foreground)]">
             {t('competitors.intelOpenNeeds')}
           </p>
           <p className="mt-1 font-mono-tech text-2xl font-semibold tabular-nums">
@@ -142,7 +142,7 @@ export function MarketIntelligenceView({
           </p>
         </Card>
         <Card className="p-4">
-          <p className="text-[11px] font-medium text-[var(--muted-foreground)]">
+          <p className="text-2xs font-medium text-[var(--muted-foreground)]">
             {t('competitors.intelPains')}
           </p>
           <p className="mt-1 font-mono-tech text-2xl font-semibold tabular-nums">
@@ -150,7 +150,7 @@ export function MarketIntelligenceView({
           </p>
         </Card>
         <Card className="p-4">
-          <p className="text-[11px] font-medium text-[var(--muted-foreground)]">
+          <p className="text-2xs font-medium text-[var(--muted-foreground)]">
             {t('competitors.intelOpenFindings')}
           </p>
           <p className="mt-1 font-mono-tech text-2xl font-semibold tabular-nums">
@@ -158,7 +158,7 @@ export function MarketIntelligenceView({
           </p>
         </Card>
         <Card className="p-4">
-          <p className="text-[11px] font-medium text-[var(--muted-foreground)]">
+          <p className="text-2xs font-medium text-[var(--muted-foreground)]">
             {t('competitors.intelConverted')}
           </p>
           <p className="mt-1 font-mono-tech text-2xl font-semibold tabular-nums">
@@ -258,7 +258,7 @@ export function MarketIntelligenceView({
               <Card key={pain.id} className="p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h3 className="text-sm font-semibold">{pain.pain}</h3>
-                  <span className="text-[11px] text-[var(--muted-foreground)]">
+                  <span className="text-2xs text-[var(--muted-foreground)]">
                     {pain.sourceType ?? '—'} · {formatNumber(pain.occurrences)}{' '}
                     {t('competitors.intelOccurrences')}
                   </span>
@@ -268,7 +268,7 @@ export function MarketIntelligenceView({
                     {pain.quote}
                   </blockquote>
                 )}
-                <dl className="mt-2 grid gap-1 text-xs sm:grid-cols-2">
+                <dl className="mt-2 text-xs crm-grid-2">
                   <div>
                     <dt className="text-[var(--muted-foreground)]">{t('competitors.intelCost')}</dt>
                     <dd>{pain.costImpact ?? '—'}</dd>
@@ -320,7 +320,7 @@ export function MarketIntelligenceView({
                     >
                       {findingLabel(finding.status)}
                     </StatusText>
-                    <span className="text-[11px] text-[var(--muted-foreground)]">
+                    <span className="text-2xs text-[var(--muted-foreground)]">
                       {t('competitors.confidence')}: {confidenceLabel(finding.confidence)}
                     </span>
                   </div>
@@ -352,7 +352,7 @@ export function MarketIntelligenceView({
                     </Button>
                   )}
                   {finding.status === 'converted' && finding.convertedOpportunityId && (
-                    <span className="text-[11px] text-[var(--muted-foreground)]">
+                    <span className="text-2xs text-[var(--muted-foreground)]">
                       {t('competitors.findingConvertedTo')}: {finding.convertedOpportunityId}
                     </span>
                   )}

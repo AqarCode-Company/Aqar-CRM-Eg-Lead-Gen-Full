@@ -84,5 +84,9 @@ jobs:
       - name: Fail when the database suites did not run
         run: node scripts/assert-db-suites.mjs /tmp/vitest.json
 
+      # One style layer: a screen that hand-rolls a value fails here, before the build.
+      - name: Check the style layer
+        run: bun run check:style
+
       - name: Build production client
         run: bun run build

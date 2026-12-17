@@ -333,7 +333,7 @@ export function EmailComposerDialog({
 
         <div className="flex flex-wrap items-end justify-between gap-3">
           {knownRecipients.length > 0 && (
-            <FormField label={t('email.savedRecipients')} className="flex-1 min-w-[220px]">
+            <FormField label={t('email.savedRecipients')} className="flex-1 min-w-[var(--control-min-width)]">
               <Select
                 value={selectedPreset}
                 onChange={(e) => {
@@ -404,7 +404,7 @@ export function EmailComposerDialog({
           <Textarea
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            className="min-h-[170px] leading-relaxed"
+            className="min-h-[var(--email-body-min-block)] leading-relaxed"
             required
           />
         </FormField>
@@ -419,7 +419,7 @@ export function EmailComposerDialog({
           </label>
 
           {scheduleFollowUp && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div className="pt-1 crm-grid-2">
               <FormField label={t('activities.nextStep')}>
                 <Input
                   value={nextStep}

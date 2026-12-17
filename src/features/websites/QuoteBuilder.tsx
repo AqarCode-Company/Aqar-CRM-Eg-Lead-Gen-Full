@@ -123,7 +123,7 @@ export function QuoteBuilder() {
 
           <div className="space-y-[var(--space-3)]">
             <div className="text-xs font-medium text-[var(--muted-foreground)]">{t('websites.quote.addons')}</div>
-            <div className="grid gap-[var(--space-3)] md:grid-cols-2">
+            <div className="crm-grid-2">
               {availableAddons.map((addon) => (
                 <Checkbox
                   key={addon.id}

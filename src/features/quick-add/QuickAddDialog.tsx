@@ -181,7 +181,7 @@ export function QuickAddDialog({
           />
         </FormField>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="crm-grid-2">
           <FormField label={t('companies.sector')} required>
             <Select value={sectorId} onChange={(e) => setSectorId(e.target.value)} required>
               {refs.sectors.map((s) => (
@@ -210,7 +210,7 @@ export function QuickAddDialog({
           </FormField>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="crm-grid-2">
           <FormField label={t('companies.governorate')}>
             <Select value={governorateId} onChange={(e) => setGovernorateId(e.target.value)}>
               <option value="">{t('common.none')}</option>
@@ -232,7 +232,7 @@ export function QuickAddDialog({
           </FormField>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="crm-grid-2">
           <FormField label={t('contacts.fullName')}>
             <Input
               value={contactName}

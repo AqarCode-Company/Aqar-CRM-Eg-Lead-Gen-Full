@@ -239,7 +239,7 @@ export function CompetitorDetailView({
                 <h3 className="text-sm font-semibold">
                   {service.nameAr ?? service.nameEn ?? t('competitors.unnamedService')}
                 </h3>
-                <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                <dl className="mt-2 text-xs crm-grid-2">
                   <dt className="text-[var(--muted-foreground)]">{t('competitors.servicePricingModel')}</dt>
                   <dd>{competitorLabel('pricing', service.pricingModel, t)}</dd>
                   <dt className="text-[var(--muted-foreground)]">{t('competitors.serviceDelivery')}</dt>
@@ -257,7 +257,7 @@ export function CompetitorDetailView({
                     {Object.entries(service.capabilityFlags).map(([key, flag]) => (
                       <li
                         key={key}
-                        className="rounded-md border border-[var(--border)] bg-[var(--surface-muted)] px-1.5 py-0.5 text-[11px]"
+                        className="rounded-md border border-[var(--border)] bg-[var(--surface-muted)] px-1.5 py-0.5 text-2xs"
                         title={flag.note ?? undefined}
                       >
                         {capabilityLabel(key, (flag as { label?: string | null }).label, t)}:{' '}
@@ -314,7 +314,7 @@ export function CompetitorDetailView({
           />
         ) : (
           <Card className="p-4">
-            <dl className="grid gap-x-4 gap-y-2 text-xs sm:grid-cols-2 lg:grid-cols-3">
+            <dl className="text-xs crm-grid-3">
               {[
                 ['competitors.digitalWebsiteStatus', competitorLabel('sourceType', detail.digitalPresence.websiteStatus, t)],
                 ['competitors.digitalBookingEngine', triLabel(detail.digitalPresence.hasBookingEngine)],
@@ -534,7 +534,7 @@ export function CompetitorDetailView({
                   <td className="px-3 py-2">
                     {row.packageName ?? '—'}
                     {row.pricingModel && (
-                      <div className="text-[11px] text-[var(--muted-foreground)]">
+                      <div className="text-2xs text-[var(--muted-foreground)]">
                         {competitorLabel('pricing', row.pricingModel, t)}
                       </div>
                     )}

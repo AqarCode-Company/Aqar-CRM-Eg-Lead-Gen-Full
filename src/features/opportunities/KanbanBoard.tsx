@@ -51,7 +51,6 @@ interface DragState {
  * most of the viewport, which leaves the next column peeking instead of slicing one
  * in half.
  */
-const COLUMN_WIDTH = 'clamp(15rem, calc(100vw - 5.5rem), 19rem)';
 
 /**
  * The pipeline board. Without grouping it is the flat stage board; with grouping it
@@ -153,8 +152,7 @@ export function KanbanBoard({
   return (
     <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)]/25">
       <div
-        className="max-h-[calc(100dvh-19rem)] min-h-[22rem] overflow-auto overscroll-contain snap-x snap-proximity [scroll-padding-inline:0.75rem]"
-        style={{ ['--kanban-col' as string]: COLUMN_WIDTH }}
+        className="max-h-[var(--dialog-max-block-tall)] min-h-[var(--kanban-min-block)] overflow-auto overscroll-contain snap-x snap-proximity [scroll-padding-inline:var(--space-3)]"
       >
         <div className="min-w-max">
           {/* Sticky stage header: one row, the same width and gaps as every lane below. */}
@@ -164,8 +162,7 @@ export function KanbanBoard({
               return (
                 <div
                   key={stage.code}
-                  className="shrink-0 snap-start rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 shadow-[var(--shadow-card)]"
-                  style={{ width: 'var(--kanban-col)' }}
+                  className="crm-kanban-lane shrink-0 snap-start rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 shadow-[var(--shadow-card)]"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
@@ -178,7 +175,7 @@ export function KanbanBoard({
                       {formatNumber(total?.count ?? 0)}
                     </span>
                   </div>
-                  <div className="mt-0.5 truncate text-[11px] font-mono-tech tabular-nums text-[var(--accent)]">
+                  <div className="mt-0.5 truncate text-2xs font-mono-tech tabular-nums text-[var(--accent)]">
                     {(total?.value ?? 0) > 0
                       ? `${formatNumber(Math.round(total?.value ?? 0))} ${total?.currency ?? 'EGP'}`
                       : '\u00a0'}
@@ -226,16 +223,16 @@ export function KanbanBoard({
                     <span className="truncate text-xs font-semibold text-[var(--foreground)]">
                       {lane.label}
                     </span>
-                    <span className="shrink-0 rounded-md bg-[var(--surface-muted)] px-1.5 py-0.5 text-[11px] font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                    <span className="shrink-0 rounded-md bg-[var(--surface-muted)] px-1.5 py-0.5 text-2xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
                       {formatNumber(laneOpps.length)}
                     </span>
                     {lane.hint && (
-                      <span className="hidden truncate text-[11px] text-[var(--muted-foreground)] sm:inline">
+                      <span className="hidden truncate text-2xs text-[var(--muted-foreground)] sm:inline">
                         {lane.hint}
                       </span>
                     )}
                     {laneValue > 0 && (
-                      <span className="shrink-0 text-[11px] font-mono-tech tabular-nums text-[var(--accent)]">
+                      <span className="shrink-0 text-2xs font-mono-tech tabular-nums text-[var(--accent)]">
                         {formatNumber(Math.round(laneValue))} {laneOpps[0]?.currency || 'EGP'}
                       </span>
                     )}
@@ -283,9 +280,8 @@ export function KanbanBoard({
                             event.preventDefault();
                             handleDrop(lane, stage);
                           }}
-                          style={{ width: 'var(--kanban-col)' }}
                           className={cn(
-                            'flex shrink-0 flex-col rounded-xl border bg-[var(--surface)] shadow-[var(--shadow-card)]',
+                            'crm-kanban-lane flex shrink-0 flex-col rounded-xl border bg-[var(--surface)] shadow-[var(--shadow-card)]',
                             'transition-colors duration-150',
                             isDropTarget
                               ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]/25 bg-[var(--accent)]/5'
@@ -295,10 +291,10 @@ export function KanbanBoard({
                         >
                           {showLaneChrome && (
                             <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-3 py-1.5">
-                              <span className="truncate text-[11px] font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                              <span className="truncate text-2xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
                                 {formatNumber(stageOpps.length)}
                               </span>
-                              <span className="truncate text-[11px] font-mono-tech tabular-nums text-[var(--accent)]">
+                              <span className="truncate text-2xs font-mono-tech tabular-nums text-[var(--accent)]">
                                 {stageValueSum > 0
                                   ? `${formatNumber(Math.round(stageValueSum))} ${stageOpps[0]?.currency || 'EGP'}`
                                   : ''}
@@ -308,7 +304,7 @@ export function KanbanBoard({
 
                           <div className="flex-1 space-y-2 p-2.5">
                             {stageOpps.length === 0 ? (
-                              <div className="py-6 text-center text-[11px] text-[var(--muted-foreground)]">
+                              <div className="py-6 text-center text-2xs text-[var(--muted-foreground)]">
                                 {t('common.noData')}
                               </div>
                             ) : (
@@ -408,7 +404,7 @@ function ColumnCards({
       {shown < total && (
         <div
           ref={observe}
-          className="py-2 text-center text-[11px] text-[var(--muted-foreground)]"
+          className="py-2 text-center text-2xs text-[var(--muted-foreground)]"
         >
           {formatNumber(total - shown)}+
         </div>
@@ -538,14 +534,14 @@ function OpportunityCard({
             : '—'}
         </span>
         {opp.probability !== null && (
-          <span className="shrink-0 text-[11px] text-[var(--muted-foreground)]">
+          <span className="shrink-0 text-2xs text-[var(--muted-foreground)]">
             {formatNumber(opp.probability)}%
           </span>
         )}
       </div>
 
       <Select
-        className="h-8 w-full text-[11px]"
+        className="h-8 w-full text-2xs"
         value={opp.stageCode}
         onChange={(event) => {
           const next = selectStages.find((s) => s.code === event.target.value);

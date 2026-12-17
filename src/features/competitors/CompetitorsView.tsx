@@ -161,7 +161,7 @@ export function CompetitorsView({
               setPage(1);
             }}
             placeholder={t('competitors.searchPlaceholder')}
-            className="min-w-[240px] flex-1"
+            className="min-w-[var(--control-min-width)] flex-1"
           />
           <Select
             aria-label={t('competitors.filterStatus')}
@@ -236,7 +236,7 @@ export function CompetitorsView({
         <Card className="p-0">
           <Table
             className="text-start text-xs"
-            containerClassName="max-h-[min(70vh,calc(100dvh-22rem))] rounded-none border-0 shadow-none"
+            scroll="default" containerClassName="rounded-none border-0 shadow-none"
           >
             <thead>
               <tr className="text-[var(--muted-foreground)]">
@@ -286,7 +286,7 @@ export function CompetitorsView({
                       {competitor.displayName}
                     </button>
                     {competitor.nameEn && competitor.nameEn !== competitor.displayName && (
-                      <div className="text-[11px] text-[var(--muted-foreground)]">
+                      <div className="text-2xs text-[var(--muted-foreground)]">
                         {competitor.nameEn}
                       </div>
                     )}

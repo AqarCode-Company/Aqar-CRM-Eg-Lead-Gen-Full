@@ -357,7 +357,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
       ) : (
         <>
           {viewMode === 'table' ? (
-            <Table className="crm-uniform-table min-w-[48rem] text-start text-xs" containerClassName="max-h-[min(70vh,calc(100dvh-22rem))]">
+            <Table className="crm-uniform-table text-start text-xs" minInline="narrow" scroll="default">
                 <thead>
                   <tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                     <SortableTableHead
@@ -408,7 +408,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                           >
                             {ct.fullName}
                             {ct.isPrimary && (
-                              <span className="ms-1.5 text-[11px] font-normal text-[var(--accent)]">
+                              <span className="ms-1.5 text-2xs font-normal text-[var(--accent)]">
                                 · {t('contacts.isPrimary')}
                               </span>
                             )}

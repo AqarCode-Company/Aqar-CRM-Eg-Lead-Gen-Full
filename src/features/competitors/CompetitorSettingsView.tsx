@@ -81,7 +81,7 @@ export function CompetitorSettingsView({ refreshTick }: { refreshTick: number })
         <p className="mt-1 text-sm text-[var(--muted-foreground)]">
           {t('competitors.settingsSubtitle')}
         </p>
-        <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-3">
+        <dl className="mt-3 text-xs crm-grid-3">
           <div>
             <dt className="text-[var(--muted-foreground)]">{t('competitors.overviewCompetitors')}</dt>
             <dd className="font-mono-tech text-base">{formatNumber(competitors.length)}</dd>

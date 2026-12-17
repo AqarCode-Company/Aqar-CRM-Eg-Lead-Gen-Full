@@ -270,14 +270,14 @@ export function AppShell({
       {/* Brand lockup: filled tile plus a two-line name, as in the reference */}
       <div className={`flex shrink-0 items-center px-3 py-3 ${isCollapsed ? 'justify-center' : 'gap-2.5'}`}>
         <div className="grid size-7 shrink-0 place-items-center rounded-xl bg-[var(--primary)] shadow-sm">
-          <span className="font-mono-tech text-[10px] font-bold text-[var(--primary-foreground)]">AC</span>
+          <span className="font-mono-tech text-3xs font-bold text-[var(--primary-foreground)]">AC</span>
         </div>
         {!isCollapsed && (
           <div className="flex min-w-0 flex-col leading-tight">
             <span className="truncate text-sm font-semibold tracking-tight text-[var(--foreground)]">
               {t('app.name')}
             </span>
-            <span className="truncate font-mono-tech text-[10px] text-[var(--muted-foreground)]">
+            <span className="truncate font-mono-tech text-3xs text-[var(--muted-foreground)]">
               {t('app.brandTagline')}
             </span>
           </div>
@@ -299,7 +299,7 @@ export function AppShell({
             {isCollapsed ? (
               <div className="mx-2 my-1 h-px bg-[color-mix(in_oklab,var(--border)_50%,transparent)]" />
             ) : (
-              <p className="mb-1.5 px-3 text-[9px] font-semibold uppercase tracking-[0.15em] text-[color-mix(in_oklab,var(--muted-foreground)_60%,transparent)]">
+              <p className="mb-1.5 px-3 text-3xs font-semibold uppercase tracking-[var(--tracking-caps)] text-[color-mix(in_oklab,var(--muted-foreground)_60%,transparent)]">
                 {t(group.titleKey)}
               </p>
             )}
@@ -347,7 +347,7 @@ export function AppShell({
             <div className="truncate text-xs font-medium text-[var(--foreground)]">
               {user?.displayName || t('nav.ownerFallback')}
             </div>
-            <div className="truncate font-mono-tech text-[10px] text-[var(--muted-foreground)]">
+            <div className="truncate font-mono-tech text-3xs text-[var(--muted-foreground)]">
               {user?.email}
             </div>
           </div>
@@ -361,7 +361,7 @@ export function AppShell({
               type="button"
               onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
               aria-label={locale === 'ar' ? t('app.switchToEnglish') : t('app.switchToArabic')}
-              className={`flex h-8 items-center justify-center gap-1.5 rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[11px] font-semibold text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] ${
+              className={`flex h-8 items-center justify-center gap-1.5 rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-2xs font-semibold text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] ${
                 isCollapsed ? 'w-8' : 'flex-1 px-2.5'
               }`}
             >
@@ -428,7 +428,7 @@ export function AppShell({
           order, so the skip link has to sit here to be reachable with the first Tab. */}
       <a
         href="#crm-main"
-        className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-[140] focus:rounded-xl focus:border focus:border-[var(--border)] focus:bg-[var(--popover)] focus:px-3 focus:py-2 focus:text-sm focus:text-[var(--foreground)]"
+        className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-[var(--z-skip)] focus:rounded-xl focus:border focus:border-[var(--border)] focus:bg-[var(--popover)] focus:px-3 focus:py-2 focus:text-sm focus:text-[var(--foreground)]"
       >
         {t('app.skipToContent')}
       </a>
@@ -436,7 +436,7 @@ export function AppShell({
       {/* Mobile backdrop */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-[var(--z-scrim)] bg-black/60 backdrop-blur-sm lg:hidden"
           onClick={() => setMobileMenuOpen(false)}
         />
       )}
@@ -449,8 +449,8 @@ export function AppShell({
         aria-label={t('nav.mainNavigation')}
         aria-modal={mobileMenuOpen || undefined}
         tabIndex={-1}
-        className={`fixed inset-y-0 start-0 z-[110] flex shrink-0 flex-col p-2 transition-[width,transform] duration-300 ease-in-out lg:relative lg:translate-x-0 ${
-          collapsed ? 'lg:w-[72px]' : 'lg:w-[228px]'
+        className={`fixed inset-y-0 start-0 z-[var(--z-sidebar)] flex shrink-0 flex-col p-2 transition-[width,transform] duration-300 ease-in-out lg:relative lg:translate-x-0 ${
+          collapsed ? 'lg:w-[var(--sidebar-width-collapsed)]' : 'lg:w-[var(--sidebar-width)]'
         } ${mobileMenuOpen ? 'w-64 translate-x-0' : '-translate-x-full rtl:translate-x-full lg:translate-x-0 rtl:lg:translate-x-0'}`}
       >
         {sidebarContent(collapsed)}
@@ -500,7 +500,7 @@ export function AppShell({
             <span className="truncate text-sm text-[var(--muted-foreground)]">
               {t('app.searchTrigger')}
             </span>
-            <kbd className="ms-auto hidden rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 font-mono-tech text-[10px] text-[var(--muted-foreground)] sm:block">
+            <kbd className="ms-auto hidden rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 font-mono-tech text-3xs text-[var(--muted-foreground)] sm:block">
               ⌘K
             </kbd>
           </button>
@@ -524,7 +524,7 @@ export function AppShell({
                 >
                   <Bell className="size-4" />
                   {notificationCount > 0 && (
-                    <span aria-live="polite" className="absolute -end-1 -top-1 min-w-4 rounded-full bg-[var(--error)] px-1 text-center font-mono-tech text-[9px] leading-4 text-white">
+                    <span aria-live="polite" className="absolute -end-1 -top-1 min-w-4 rounded-full bg-[var(--error)] px-1 text-center font-mono-tech text-3xs leading-4 text-white">
                       {notificationCount > 99 ? '99+' : notificationCount}
                     </span>
                   )}
@@ -535,12 +535,12 @@ export function AppShell({
                   id="crm-notifications-panel"
                   role="dialog"
                   aria-label={t('app.notificationsTitle')}
-                  className="absolute end-0 top-full z-[125] mt-2 w-[min(92vw,22rem)] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--popover)] shadow-[var(--shadow-popover)]"
+                  className="absolute end-0 top-full z-[var(--z-menu)] mt-2 w-[var(--menu-width)] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--popover)] shadow-[var(--shadow-popover)]"
                 >
                   <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-3">
                     <div>
                       <div className="text-sm font-semibold text-[var(--foreground)]">{t('app.notificationsTitle')}</div>
-                      <div className="text-[10px] text-[var(--muted-foreground)]">{workspace.ownerName || workspace.ownerEmail}</div>
+                      <div className="text-3xs text-[var(--muted-foreground)]">{workspace.ownerName || workspace.ownerEmail}</div>
                     </div>
                     <button type="button" onClick={() => setNotificationsOpen(false)} aria-label={t('app.closeNotifications')} className="grid size-7 place-items-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--surface-secondary)]">
                       <X className="size-4" />
@@ -549,15 +549,15 @@ export function AppShell({
                   <div className="grid grid-cols-3 gap-1.5 border-b border-[var(--border)] p-2">
                     <div className="rounded-lg bg-[var(--surface-secondary)] p-2">
                       <div className="font-mono-tech text-base font-semibold text-[var(--error)]">{notifications?.overdueCount ?? 0}</div>
-                      <div className="text-[10px] text-[var(--muted-foreground)]">{t('app.overdue')}</div>
+                      <div className="text-3xs text-[var(--muted-foreground)]">{t('app.overdue')}</div>
                     </div>
                     <div className="rounded-lg bg-[var(--surface-secondary)] p-2">
                       <div className="font-mono-tech text-base font-semibold text-[var(--foreground)]">{notifications?.dueTodayCount ?? 0}</div>
-                      <div className="text-[10px] text-[var(--muted-foreground)]">{t('app.dueToday')}</div>
+                      <div className="text-3xs text-[var(--muted-foreground)]">{t('app.dueToday')}</div>
                     </div>
                     <div className="rounded-lg bg-[var(--surface-secondary)] p-2">
                       <div className="font-mono-tech text-base font-semibold text-[var(--foreground)]">{notifications?.upcomingCount ?? 0}</div>
-                      <div className="text-[10px] text-[var(--muted-foreground)]">{t('app.upcoming')}</div>
+                      <div className="text-3xs text-[var(--muted-foreground)]">{t('app.upcoming')}</div>
                     </div>
                   </div>
                   <div className="max-h-72 overflow-y-auto p-1.5">
@@ -581,9 +581,9 @@ export function AppShell({
                           <span className="mt-1 size-2 shrink-0 rounded-full bg-[var(--warning)]" />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-xs font-medium text-[var(--foreground)]">{item.summary}</span>
-                            <span className="block truncate text-[10px] text-[var(--muted-foreground)]">{item.companyName}</span>
+                            <span className="block truncate text-3xs text-[var(--muted-foreground)]">{item.companyName}</span>
                           </span>
-                          <span className="shrink-0 font-mono-tech text-[10px] text-[var(--muted-foreground)]">
+                          <span className="shrink-0 font-mono-tech text-3xs text-[var(--muted-foreground)]">
                             {item.dueAt ? new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(item.dueAt) : ''}
                           </span>
                         </button>

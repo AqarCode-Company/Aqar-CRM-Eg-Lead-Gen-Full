@@ -156,7 +156,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
 
       {columns && columns.length > 0 && (
         <Card className="p-0">
-          <Table className="text-xs" containerClassName="max-h-[min(70vh,calc(100dvh-24rem))]">
+          <Table className="text-xs" scroll="compact">
             <thead>
               <tr className="text-[var(--muted-foreground)]">
                 <th scope="col" className="px-3 py-2.5 text-start font-medium">
@@ -165,7 +165,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
                 {columns.map((column) => (
                   <th key={column.id} scope="col" className="px-3 py-2.5 text-start font-medium">
                     <span className="font-semibold text-[var(--foreground)]">{column.name}</span>
-                    <div className="text-[11px] font-normal">
+                    <div className="text-2xs font-normal">
                       {typeLabel(column.competitorType)}
                     </div>
                   </th>
@@ -248,7 +248,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
                       : column.pricing.map((entry, index) => (
                           <div key={`${column.id}-${index}`} className="whitespace-nowrap">
                             <span dir="ltr">{priceText(entry)}</span>
-                            <span className="ms-1 text-[11px] text-[var(--muted-foreground)]">
+                            <span className="ms-1 text-2xs text-[var(--muted-foreground)]">
                               {competitorLabel('billing', entry.billingPeriod, t)}
                             </span>
                           </div>

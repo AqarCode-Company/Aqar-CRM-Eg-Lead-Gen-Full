@@ -67,7 +67,7 @@ export class ViewBoundary extends React.Component<ViewBoundaryProps, ViewBoundar
 
     const stale = isChunkLoadError(this.state.error);
     return (
-      <div role="alert" className="flex min-h-[40vh] items-center justify-center p-[var(--space-4)]">
+      <div role="alert" className="flex min-h-[var(--boundary-min-block)] items-center justify-center p-[var(--space-4)]">
         <div className="w-full max-w-lg rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-[var(--space-4)]">
           <h2 className="text-base font-semibold text-[var(--foreground)]">
             {stale ? 'فيه نسخة جديدة من الموقع' : 'الشاشة دي وقفت'}

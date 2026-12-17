@@ -4,7 +4,7 @@ import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { Table } from '../../components/ui/Controls';
 import { formatAppError } from '../../lib/errors';
-import { createRequestSequenceGuard } from '../../lib/requestSequence';
+import { createAbortableRequestController, createRequestSequenceGuard } from '../../lib/requestSequence';
 import { formatDateTime } from '../../lib/formatting';
 import { listAuditLogs } from '../../services/crmService';
 import type { AuditLog } from '../../types/crm';
@@ -25,8 +25,10 @@ export function ReportsView({ timezone }: { timezone: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [requestGuard] = useState(createRequestSequenceGuard);
+  const [requestAbort] = useState(createAbortableRequestController);
 
-  const load = async (signal?: AbortSignal) => {
+  const load = async () => {
+    const signal = requestAbort.begin();
     if (!user) {
       setLoading(false);
       setLogs([]);
@@ -52,10 +54,9 @@ export function ReportsView({ timezone }: { timezone: string }) {
   };
 
   useEffect(() => {
-    const controller = new AbortController();
-    void load(controller.signal);
+    void load();
     return () => {
-      controller.abort();
+      requestAbort.abort();
       requestGuard.invalidate();
     };
   }, [user?.uid]);

@@ -990,6 +990,112 @@ async function runCompaniesPage(user: AuthUser, body: CompaniesPageBody): Promis
   }};
 }
 
+
+interface GlobalSearchBody { query?: unknown; }
+async function runGlobalSearch(user: AuthUser, body: GlobalSearchBody): Promise<DbApiResult> {
+  const client = getPool();
+  await ensureWorkspace(client, user);
+  const term = typeof body.query === 'string' ? normalizeCompanyFilterText(body.query).slice(0, 100) : '';
+  if (term.length < 2) return { status: 200, body: { results: [] } };
+  const pattern = '%' + term + '%';
+  const [companies, contacts, opportunities] = await Promise.all([
+    client.query(
+      \`select c.id, 'company' as type, coalesce(c.name_ar, c.name_en, '') as label,
+              concat_ws(' · ', nullif(c.region_label, ''), nullif(c.phone, '')) as secondary,
+              c.id as company_id, c.updated_at as sort_at
+         from crm.companies c
+        where c.workspace_id = $1 and c.is_deleted = false
+          and (lower(coalesce(c.search_text, '')) like $2
+            or lower(coalesce(c.name_ar, '')) like $2
+            or lower(coalesce(c.name_en, '')) like $2)
+        order by c.updated_at desc nulls last, c.id desc limit 5\`,
+      [user.uid, pattern],
+    ),
+    client.query(
+      \`select contact.id, 'contact' as type, coalesce(contact.full_name, '') as label,
+              concat_ws(' · ', nullif(contact.job_title, ''), nullif(contact.phone, ''),
+                nullif(contact.email, ''), nullif(company.name_ar, company.name_en)) as secondary,
+              contact.company_id, contact.updated_at as sort_at
+         from crm.contacts contact
+         left join crm.companies company
+           on company.id = contact.company_id and company.workspace_id = contact.workspace_id
+          and company.is_deleted = false
+        where contact.workspace_id = $1 and contact.is_deleted = false
+          and (lower(coalesce(contact.full_name, '')) like $2
+            or lower(coalesce(contact.phone, '')) like $2
+            or lower(coalesce(contact.email, '')) like $2
+            or lower(coalesce(company.search_text, '')) like $2)
+        order by contact.updated_at desc nulls last, contact.id desc limit 5\`,
+      [user.uid, pattern],
+    ),
+    client.query(
+      \`select opportunity.id, 'opportunity' as type,
+              coalesce(nullif(opportunity.title, ''), nullif(opportunity.company_name, ''), '') as label,
+              concat_ws(' · ', nullif(opportunity.company_name, ''), nullif(opportunity.stage_code, '')) as secondary,
+              opportunity.company_id, opportunity.updated_at as sort_at
+         from crm.opportunities opportunity
+        where opportunity.workspace_id = $1 and opportunity.is_deleted = false
+          and (lower(coalesce(opportunity.title, '')) like $2
+            or lower(coalesce(opportunity.company_name, '')) like $2)
+        order by opportunity.updated_at desc nulls last, opportunity.id desc limit 5\`,
+      [user.uid, pattern],
+    ),
+  ]);
+  const results = [...companies.rows, ...contacts.rows, ...opportunities.rows]
+    .sort((a, b) => new Date(String(b.sort_at ?? 0)).getTime() - new Date(String(a.sort_at ?? 0)).getTime())
+    .slice(0, 12)
+    .map((row) => ({
+      type: row.type,
+      id: String(row.id),
+      companyId: row.company_id ? String(row.company_id) : null,
+      label: row.label,
+      secondary: row.secondary,
+    }));
+  return { status: 200, body: { results } };
+}
+
+interface NotificationsBody {
+  startOfToday?: unknown; endOfToday?: unknown; next7Days?: unknown;
+}
+async function runNotifications(user: AuthUser, body: NotificationsBody): Promise<DbApiResult> {
+  const client = getPool();
+  await ensureWorkspace(client, user);
+  const toIso = (value: unknown, fallback: Date) => {
+    const parsed = typeof value === 'string' ? new Date(value) : fallback;
+    if (Number.isNaN(parsed.getTime())) throw new DbError(400, 'Invalid notification date boundary.');
+    return parsed.toISOString();
+  };
+  const now = new Date();
+  const startOfToday = toIso(body.startOfToday, new Date(now.getFullYear(), now.getMonth(), now.getDate()));
+  const endOfToday = toIso(body.endOfToday, new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999));
+  const next7Days = toIso(body.next7Days, new Date(new Date(endOfToday).getTime() + 7 * 86400000));
+  const [summary, rows] = await Promise.all([
+    client.query(
+      \`select
+         count(*) filter (where due_at < $2)::text as overdue,
+         count(*) filter (where due_at >= $2 and due_at <= $3)::text as due_today,
+         count(*) filter (where due_at > $3 and due_at <= $4)::text as upcoming
+       from crm.activities
+      where workspace_id = $1 and is_completed = false and due_at is not null\`,
+      [user.uid, startOfToday, endOfToday, next7Days],
+    ),
+    client.query(
+      \`select to_jsonb(a) as doc from crm.activities a
+        where a.workspace_id = $1 and a.is_completed = false
+          and a.due_at is not null and a.due_at <= $2
+        order by a.due_at asc, a.id desc limit 12\`,
+      [user.uid, next7Days],
+    ),
+  ]);
+  const counts = summary.rows[0] ?? {};
+  return { status: 200, body: {
+    overdueCount: Number(counts.overdue ?? 0),
+    dueTodayCount: Number(counts.due_today ?? 0),
+    upcomingCount: Number(counts.upcoming ?? 0),
+    items: rows.rows.map((row) => rowToDoc(row.doc as Record<string, unknown>)),
+  }};
+}
+
 interface ContactsPageBody {
   page?: unknown; pageSize?: unknown; search?: unknown; langFilter?: unknown;
   whatsappOnly?: unknown; primaryOnly?: unknown; sortBy?: unknown; sortDir?: unknown;
@@ -1523,6 +1629,10 @@ export async function handleDbAction(
         return await runBoard(auth);
       case 'dashboard':
         return await runDashboard(auth, payload as DashboardBody);
+      case 'global-search':
+        return await runGlobalSearch(auth, payload as GlobalSearchBody);
+      case 'notifications':
+        return await runNotifications(auth, payload as NotificationsBody);
       case 'competitor-overview':
         return await runCompetitorOverview(auth);
       case 'competitor-detail':

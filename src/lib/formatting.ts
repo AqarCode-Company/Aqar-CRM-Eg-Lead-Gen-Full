@@ -66,3 +66,18 @@ export function toDateTimeInputValue(date: Date | null | undefined): string {
   const min = String(date.getMinutes()).padStart(2, '0');
   return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
 }
+
+/**
+ * The "visible / total" figure a list header shows.
+ *
+ * The total comes from a count query, the visible count from the rows actually on screen,
+ * so a page of 50 out of 1,583 reads "50 / 1,583" and never repeats the page size as if it
+ * were the size of the list. A total that lags behind the rows - a count that resolved
+ * before a write, or a store that returns more rows than it counted - is raised to the
+ * visible count rather than shown as a smaller number than the user can see.
+ */
+export function formatVisibleOfTotal(visible: number, total: number): string {
+  const safeVisible = Number.isFinite(visible) ? Math.max(0, Math.trunc(visible)) : 0;
+  const safeTotal = Number.isFinite(total) ? Math.max(0, Math.trunc(total)) : 0;
+  return `${formatNumber(safeVisible)} / ${formatNumber(Math.max(safeVisible, safeTotal))}`;
+}

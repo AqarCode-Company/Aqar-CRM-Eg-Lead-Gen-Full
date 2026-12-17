@@ -14,10 +14,10 @@ import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
 import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import { buildContactExportRows, exportRowsToCsv } from '../../lib/export-utils';
-import { formatNumber } from '../../lib/formatting';
+import { formatNumber, formatVisibleOfTotal } from '../../lib/formatting';
 import { matchesNormalizedQuery } from '../../lib/normalization';
 import { buildTelUrl, buildWhatsAppUrl } from '../../lib/phone';
-import { listCompaniesByIds, listContacts } from '../../services/crmService';
+import { countContacts, listCompaniesByIds, listContacts } from '../../services/crmService';
 import type { Contact } from '../../types/crm';
 import { useToast } from '../../components/feedback/ToastContext';
 import { Tooltip } from '../../components/ui/Tooltip';
@@ -61,6 +61,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
   const { showToast } = useToast();
 
   const [contacts, setContacts] = useState<Contact[]>([]);
+  const [totalContacts, setTotalContacts] = useState(0);
   const [companyNameMap, setCompanyNameMap] = useState<Map<string, string>>(new Map());
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
 
@@ -88,8 +89,12 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
     setLoading(true);
     setError(null);
     try {
-      const items = await listContacts(user.uid, 500);
+      const [items, counted] = await Promise.all([
+        listContacts(user.uid, 500),
+        countContacts(user.uid),
+      ]);
       if (!requestGuard.isCurrent(requestId)) return;
+      setTotalContacts(counted);
       const relatedCompanies = await listCompaniesByIds(
         user.uid,
         Array.from(new Set(items.map((contact) => contact.companyId))),
@@ -239,7 +244,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
             <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('contacts.title')}</h1>
             {!loading && (
               <span className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
-                ({formatNumber(filteredSorted.length)} / {formatNumber(contacts.length)})
+                ({formatVisibleOfTotal(filteredSorted.length, totalContacts)})
               </span>
             )}
           </div>

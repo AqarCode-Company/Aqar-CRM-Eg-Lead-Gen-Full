@@ -227,6 +227,24 @@ environment, so it cannot be used as a stand-in while Vercel is limited.
   sit in the verification queue.
 - Verified: `tsc --noEmit` clean, `vitest run` 62 tests pass, `vite build` green.
 
+### 26. The contacts header counted the page, not the list (issue 6, first half)
+- Symptom: the contacts screen read "500 / 500" while the workspace held 1,583 contacts.
+- Root cause: the header divided the visible rows by `contacts.length`, and `contacts` is one
+  page of 500 rows, so the page size was presented as the size of the list. The other agent's
+  merged commits removed the second capped company load, but the count still came from the page.
+- Related: #5 (companies) has the same shape but not the same bug - companies loads the whole
+  set, so its count is truthful and its problem is the size of the load.
+- Fix: this commit — `countContacts` asks the store for the real count with the same
+  `isDeleted == false` filter the list uses, the page and the count are fetched together under
+  the existing request guard, and `formatVisibleOfTotal` renders the pair. A total that lags
+  behind the rows is raised to the visible count instead of printing a number smaller than what
+  is on screen.
+- Verified: `src/lib/formatting.test.ts`, five cases (page against a larger total, the old
+  "500 / 500" shape rejected, a stale total raised, a missing total, an empty filtered list);
+  `tsc --noEmit` clean, `vitest run` 69 tests pass, `vite build` green.
+- Still open for #6: the rows themselves are not paginated from the server, so the screen still
+  loads 500 at once. That is the next commit.
+
 ## Open — platform controls
 
 | # | Control | Where | Status |

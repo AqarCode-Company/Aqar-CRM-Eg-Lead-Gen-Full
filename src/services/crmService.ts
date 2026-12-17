@@ -1695,6 +1695,22 @@ export async function fetchCompanyDetailBundle(
 // =============================================================================
 // Contacts CRUD
 // =============================================================================
+/**
+ * How many contacts this workspace actually holds. The list loads a page, so its length is
+ * the page size, not the size of the list; the header needs the count from the store.
+ */
+export async function countContacts(ownerId: string): Promise<number> {
+  try {
+    const snap = await getCountFromServer(
+      query(col(ownerId, 'contacts'), where('isDeleted', '==', false)),
+    );
+    return snap.data().count;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, `workspaces/${ownerId}/contacts`);
+    return 0;
+  }
+}
+
 export async function listContacts(ownerId: string, maxRows = 100): Promise<Contact[]> {
   try {
     const snap = await getDocs(

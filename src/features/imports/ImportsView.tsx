@@ -99,6 +99,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
   const [defaultRegionId, setDefaultRegionId] = useState('');
 
   const [analyzed, setAnalyzed] = useState<AnalyzedImportRow[]>([]);
+  const [analyzedPage, setAnalyzedPage] = useState(1);
   const [progress, setProgress] = useState<{ done: number; total: number }>({ done: 0, total: 0 });
   const [lastBatch, setLastBatch] = useState<ImportBatch | null>(null);
 
@@ -109,6 +110,10 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
   const [requestGuard] = useState(createRequestSequenceGuard);
   const [metaAbort] = useState(createAbortableRequestController);
   const [importController, setImportController] = useState<AbortController | null>(null);
+  const [parseController, setParseController] = useState<AbortController | null>(null);
+  const [parseProgress, setParseProgress] = useState(0);
+  const [analysisController, setAnalysisController] = useState<AbortController | null>(null);
+  const [analysisProgress, setAnalysisProgress] = useState(0);
 
   const loadMeta = async () => {
     const signal = metaAbort.begin();
@@ -144,6 +149,8 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
   }, [user?.uid]);
 
   useEffect(() => () => importController?.abort(), [importController]);
+  useEffect(() => () => parseController?.abort(), [parseController]);
+  useEffect(() => () => analysisController?.abort(), [analysisController]);
 
   useEffect(() => {
     if (!defaultSectorId && refs.sectors[0]) setDefaultSectorId(refs.sectors[0].id);
@@ -161,73 +168,94 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const controller = new AbortController();
+    setParseController(controller);
+    setParseProgress(0);
     setBusy(true);
     try {
-      const data = await parseSpreadsheetFile(file);
+      const data = await parseSpreadsheetFile(file, controller.signal, setParseProgress);
       setParsed(data);
       setMapping(suggestColumnMapping(data.headers));
       setStep(2);
     } catch (err) {
-      showToast(formatAppError(err, locale), 'error');
+      if (!controller.signal.aborted) showToast(formatAppError(err, locale), 'error');
     } finally {
       setBusy(false);
+      setParseController(null);
     }
   };
 
   const handleGoogleSheetFetch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!sheetUrl.trim()) return;
+    const controller = new AbortController();
+    setParseController(controller);
+    setParseProgress(0);
     setBusy(true);
     try {
       const idToken = await user?.getIdToken();
       if (!idToken) throw new Error(t('common.error'));
-      const data = await fetchPublicGoogleSheet(sheetUrl.trim(), idToken);
+      const data = await fetchPublicGoogleSheet(sheetUrl.trim(), idToken, controller.signal, setParseProgress);
       setParsed(data);
       setMapping(suggestColumnMapping(data.headers));
       setStep(2);
     } catch (err) {
-      showToast(formatAppError(err, locale), 'error');
+      if (!controller.signal.aborted) showToast(formatAppError(err, locale), 'error');
     } finally {
       setBusy(false);
+      setParseController(null);
     }
   };
 
   const handleSwitchSheet = async (sheetName: string) => {
     if (!parsed || busy) return;
+    const controller = new AbortController();
+    setParseController(controller);
+    setParseProgress(0);
     setBusy(true);
     try {
-      const next = await switchWorkbookSheet(parsed, sheetName);
+      const next = await switchWorkbookSheet(parsed, sheetName, controller.signal, setParseProgress);
       setParsed(next);
       setMapping(suggestColumnMapping(next.headers));
     } catch (err) {
-      showToast(formatAppError(err, locale), 'error');
+      if (!controller.signal.aborted) showToast(formatAppError(err, locale), 'error');
     } finally {
       setBusy(false);
+      setParseController(null);
     }
   };
 
   const handlePasteParse = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!pastedText.trim()) return;
+    const controller = new AbortController();
+    setParseController(controller);
+    setParseProgress(0);
     setBusy(true);
     try {
-      const data = await parsePastedTableText(pastedText, 'Pasted Table Data');
+      const data = await parsePastedTableText(pastedText, 'Pasted Table Data', controller.signal, setParseProgress);
       setParsed(data);
       setMapping(suggestColumnMapping(data.headers));
       setStep(2);
     } catch (err) {
-      showToast(formatAppError(err, locale), 'error');
+      if (!controller.signal.aborted) showToast(formatAppError(err, locale), 'error');
     } finally {
       setBusy(false);
+      setParseController(null);
     }
   };
 
   const handleLoadCairoPreset = async () => {
+    const controller = new AbortController();
+    setParseController(controller);
+    setParseProgress(0);
     setBusy(true);
     try {
       const data = await parsePastedTableText(
         CAIRO_HOSPITALITY_LEADS_TSV,
         'Cairo & Giza Hotels Lead List (78)',
+        controller.signal,
+        setParseProgress,
       );
       setParsed(data);
       setMapping(suggestColumnMapping(data.headers));
@@ -238,14 +266,18 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       setDefaultRegionId('');
       setStep(2);
     } catch (err) {
-      showToast(formatAppError(err, locale), 'error');
+      if (!controller.signal.aborted) showToast(formatAppError(err, locale), 'error');
     } finally {
       setBusy(false);
+      setParseController(null);
     }
   };
 
   const handleRunDuplicateCheck = async () => {
     if (!user || !parsed) return;
+    const controller = new AbortController();
+    setAnalysisController(controller);
+    setAnalysisProgress(0);
     setBusy(true);
     try {
       const results = await analyzeImportRows(
@@ -254,13 +286,17 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
         mapping,
         { sectorId: defaultSectorId, countryId: defaultCountryId },
         refs,
+        controller.signal,
+        (processed, total) => setAnalysisProgress(total > 0 ? processed / total : 1),
       );
       setAnalyzed(results);
+      setAnalyzedPage(1);
       setStep(4);
     } catch (err) {
-      showToast(formatAppError(err, locale), 'error');
+      if (!controller.signal.aborted) showToast(formatAppError(err, locale), 'error');
     } finally {
       setBusy(false);
+      setAnalysisController(null);
     }
   };
 
@@ -304,6 +340,8 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
   };
 
   const handleCancelImport = () => importController?.abort();
+  const handleCancelParsing = () => parseController?.abort();
+  const handleCancelAnalysis = () => analysisController?.abort();
 
   const handleDownloadErrorReport = () => {
     const issueRows = analyzed
@@ -338,6 +376,13 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
     }
   };
 
+  const analyzedPageSize = 100;
+  const analyzedPageCount = Math.max(1, Math.ceil(analyzed.length / analyzedPageSize));
+  const pagedAnalyzed = useMemo(() => {
+    const start = (analyzedPage - 1) * analyzedPageSize;
+    return analyzed.slice(start, start + analyzedPageSize);
+  }, [analyzed, analyzedPage]);
+
   const counts = useMemo(() => {
     return {
       newCount: analyzed.filter((r) => r.category === 'new').length,
@@ -352,6 +397,47 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
         <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('imports.title')}</h1>
         <p className="mt-1 text-sm text-[var(--muted-foreground)]">{t('imports.subtitle')}</p>
       </div>
+
+      {analysisController && busy && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2">
+          <div className="min-w-0 flex-1">
+            <div className="mb-1 flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+              <span>{locale === 'ar' ? 'تحليل التكرارات' : 'Analyzing duplicates'}</span>
+              <span className="font-mono-tech tabular-nums">{Math.round(analysisProgress * 100)}%</span>
+            </div>
+            <div role="progressbar" aria-label={locale === 'ar' ? 'تقدم تحليل التكرارات' : 'Duplicate analysis progress'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(analysisProgress * 100)} className="h-1.5 overflow-hidden rounded-full bg-[var(--border)]">
+              <div className="h-full rounded-full bg-[var(--accent)] transition-[width]" style={{ width: `${Math.round(analysisProgress * 100)}%` }} />
+            </div>
+          </div>
+          <Button type="button" variant="secondary" size="sm" onClick={handleCancelAnalysis}>
+            {t('common.cancel')}
+          </Button>
+        </div>
+      )}
+
+      {parseController && busy && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2">
+          <div className="min-w-0 flex-1">
+            <div className="mb-1 flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+              <span>{t('common.loading')}</span>
+              <span className="font-mono-tech tabular-nums">{Math.round(parseProgress * 100)}%</span>
+            </div>
+            <div
+              role="progressbar"
+              aria-label={t('common.loading')}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(parseProgress * 100)}
+              className="h-1.5 overflow-hidden rounded-full bg-[var(--border)]"
+            >
+              <div className="h-full rounded-full bg-[var(--accent)] transition-[width]" style={{ width: `${Math.round(parseProgress * 100)}%` }} />
+            </div>
+          </div>
+          <Button type="button" variant="secondary" size="sm" onClick={handleCancelParsing}>
+            {t('common.cancel')}
+          </Button>
+        </div>
+      )}
 
       {/* Wizard Step Indicator */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
@@ -690,7 +776,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
-                {analyzed.slice(0, 200).map((row) => (
+                {pagedAnalyzed.map((row) => (
                   <tr key={row.rowIndex}>
                     <td className="py-2 px-3 font-mono-tech tabular-nums">{row.rowIndex}</td>
                     <td className="py-2 px-3">
@@ -772,6 +858,36 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 ))}
               </tbody>
           </Table>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+            <span className="font-mono-tech tabular-nums">
+              {analyzed.length === 0 ? 0 : (analyzedPage - 1) * analyzedPageSize + 1}
+              {'–'}
+              {Math.min(analyzedPage * analyzedPageSize, analyzed.length)}
+              {' / '}
+              {analyzed.length}
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={analyzedPage <= 1}
+                onClick={() => setAnalyzedPage((page) => Math.max(1, page - 1))}
+              >
+                {t('common.previous')}
+              </Button>
+              <span className="font-mono-tech tabular-nums">{analyzedPage} / {analyzedPageCount}</span>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={analyzedPage >= analyzedPageCount}
+                onClick={() => setAnalyzedPage((page) => Math.min(analyzedPageCount, page + 1))}
+              >
+                {t('common.next')}
+              </Button>
+            </div>
+          </div>
         </Card>
       )}
 

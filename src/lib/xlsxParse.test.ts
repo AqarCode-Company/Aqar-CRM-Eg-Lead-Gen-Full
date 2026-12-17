@@ -24,6 +24,13 @@ describe('XLSX parsing', () => {
     expect(result.rows[0]).toMatchObject({ name: 'شركة ألف', city: 'القاهرة' });
   });
 
+  it('rejects an already-aborted parse before starting worker work', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(parseXlsxOffMainThread(makeWorkbook(), undefined, controller.signal))
+      .rejects.toMatchObject({ name: 'AbortError' });
+  });
+
   it('parses a requested worksheet without reparsing on the UI thread', async () => {
     const result = await parseXlsxOffMainThread(makeWorkbook(), 'Contacts');
     expect(result.activeSheet).toBe('Contacts');

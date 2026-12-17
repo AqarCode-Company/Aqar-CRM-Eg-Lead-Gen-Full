@@ -184,19 +184,49 @@ export function suggestColumnMapping(headers: string[]): Record<string, CrmImpor
   return mapping;
 }
 
-export async function parseSpreadsheetFile(file: File): Promise<ParsedSpreadsheetData> {
+export const MAX_IMPORT_FILE_SIZE_BYTES = 25 * 1024 * 1024;
+export const MAX_IMPORT_ROWS = 50_000;
+const MAX_PASTED_IMPORT_CHARS = 5 * 1024 * 1024;
+
+function assertImportRowLimit(rows: Array<unknown>): void {
+  if (rows.length > MAX_IMPORT_ROWS) {
+    throw new Error(`This import contains ${rows.length.toLocaleString()} rows. The current limit is ${MAX_IMPORT_ROWS.toLocaleString()} rows per import.`);
+  }
+}
+
+function throwIfImportAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) throw new DOMException('The operation was aborted.', 'AbortError');
+}
+
+export async function parseSpreadsheetFile(
+  file: File,
+  signal?: AbortSignal,
+  onProgress?: (progress: number) => void,
+): Promise<ParsedSpreadsheetData> {
+  if (file.size > MAX_IMPORT_FILE_SIZE_BYTES) {
+    throw new Error('The selected file is larger than the 25 MB import limit.');
+  }
+  throwIfImportAborted(signal);
+  onProgress?.(0.05);
   const ext = file.name.split('.').pop()?.toLowerCase();
   const buffer = await file.arrayBuffer();
+  throwIfImportAborted(signal);
+  onProgress?.(0.12);
   const hashArr = await crypto.subtle.digest('SHA-256', buffer);
   const fileHash = Array.from(new Uint8Array(hashArr))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
+  onProgress?.(0.2);
 
   if (ext === 'csv') {
     const text = new TextDecoder('utf-8').decode(buffer);
-    const parsed = await parseCsvOffMainThread(text, { header: true, skipEmptyLines: true });
+    const parsed = await parseCsvOffMainThread(text, { header: true, skipEmptyLines: true }, signal,
+      (progress) => onProgress?.(0.2 + progress * 0.78));
+    throwIfImportAborted(signal);
+    assertImportRowLimit(parsed.rows);
     const headers = parsed.fields;
     const rows = parsed.rows.map((r) => cleanRowObject(r));
+    onProgress?.(1);
     return {
       sourceType: 'csv',
       fileName: file.name,
@@ -208,7 +238,11 @@ export async function parseSpreadsheetFile(file: File): Promise<ParsedSpreadshee
     };
   }
 
-  const parsed = await parseXlsxOffMainThread(buffer);
+  const parsed = await parseXlsxOffMainThread(buffer, undefined, signal,
+    (progress) => onProgress?.(0.2 + progress * 0.78));
+  throwIfImportAborted(signal);
+  assertImportRowLimit(parsed.rows);
+  onProgress?.(1);
   return {
     sourceType: 'xlsx',
     fileName: file.name,
@@ -224,9 +258,14 @@ export async function parseSpreadsheetFile(file: File): Promise<ParsedSpreadshee
 export async function switchWorkbookSheet(
   data: ParsedSpreadsheetData,
   sheetName: string,
+  signal?: AbortSignal,
+  onProgress?: (progress: number) => void,
 ): Promise<ParsedSpreadsheetData> {
   if (!data.workbookBuffer || !data.sheetNames.includes(sheetName)) return data;
-  const parsed = await parseXlsxOffMainThread(data.workbookBuffer, sheetName);
+  throwIfImportAborted(signal);
+  const parsed = await parseXlsxOffMainThread(data.workbookBuffer, sheetName, signal, onProgress);
+  throwIfImportAborted(signal);
+  assertImportRowLimit(parsed.rows);
   return {
     ...data,
     activeSheet: parsed.activeSheet,
@@ -243,7 +282,13 @@ function cleanRowObject(row: Record<string, unknown>): Record<string, string> {
   return out;
 }
 
-export async function fetchPublicGoogleSheet(url: string, idToken: string): Promise<ParsedSpreadsheetData> {
+export async function fetchPublicGoogleSheet(
+  url: string,
+  idToken: string,
+  signal?: AbortSignal,
+  onProgress?: (progress: number) => void,
+): Promise<ParsedSpreadsheetData> {
+  throwIfImportAborted(signal);
   const resp = await fetch('/api/sheets/fetch', {
     method: 'POST',
     headers: {
@@ -251,6 +296,7 @@ export async function fetchPublicGoogleSheet(url: string, idToken: string): Prom
       Authorization: `Bearer ${idToken}`,
     },
     body: JSON.stringify({ url }),
+    signal,
   });
 
   if (!resp.ok) {
@@ -259,11 +305,19 @@ export async function fetchPublicGoogleSheet(url: string, idToken: string): Prom
   }
 
   const payload = (await resp.json()) as { csv: string; title: string };
+  if (payload.csv.length > MAX_IMPORT_FILE_SIZE_BYTES) {
+    throw new Error('The selected Google Sheet is larger than the 25 MB import limit.');
+  }
+  throwIfImportAborted(signal);
+  onProgress?.(0.2);
   const fileHash = await sha256Hex(payload.csv);
   const parsed = await parseCsvOffMainThread(payload.csv, {
     header: true,
     skipEmptyLines: true,
-  });
+  }, signal, (progress) => onProgress?.(0.2 + progress * 0.78));
+  throwIfImportAborted(signal);
+  assertImportRowLimit(parsed.rows);
+  onProgress?.(1);
 
   return {
     sourceType: 'google_sheets',
@@ -279,18 +333,24 @@ export async function fetchPublicGoogleSheet(url: string, idToken: string): Prom
 export async function parsePastedTableText(
   rawText: string,
   fileName = 'Pasted Table Data',
+  signal?: AbortSignal,
+  onProgress?: (progress: number) => void,
 ): Promise<ParsedSpreadsheetData> {
   const trimmed = rawText.trim();
-  if (!trimmed) {
-    throw new Error('Pasted table text is empty.');
+  if (!trimmed) throw new Error('Pasted table text is empty.');
+  if (trimmed.length > MAX_PASTED_IMPORT_CHARS) {
+    throw new Error('Pasted table data is larger than the 5 MB limit.');
   }
-
+  throwIfImportAborted(signal);
+  onProgress?.(0.1);
   const fileHash = await sha256Hex(trimmed);
   const parsed = await parseCsvOffMainThread(trimmed, {
     header: true,
     skipEmptyLines: 'greedy',
     delimitersToGuess: ['\t', ',', ';', '|'],
-  });
+  }, signal, (progress) => onProgress?.(0.2 + progress * 0.78));
+  throwIfImportAborted(signal);
+  assertImportRowLimit(parsed.rows);
 
   const headers = parsed.fields.map((h) => h.trim()).filter(Boolean);
   const firstHeader = headers[0];
@@ -299,17 +359,14 @@ export async function parsePastedTableText(
     .filter((r) => {
       const nonEmptyValues = Object.values(r).filter((v) => v.length > 0);
       if (nonEmptyValues.length === 0) return false;
-      // Skip malformed trailing fragments where primary identifier + key contact fields are all blank
-      if (firstHeader && !r[firstHeader] && nonEmptyValues.length <= 1) {
-        return false;
-      }
+      if (firstHeader && !r[firstHeader] && nonEmptyValues.length <= 1) return false;
       return true;
     });
 
   if (headers.length === 0 || rows.length === 0) {
     throw new Error('Could not detect table columns and rows in pasted text.');
   }
-
+  onProgress?.(1);
   return {
     sourceType: 'csv',
     fileName,
@@ -479,11 +536,16 @@ export async function analyzeImportRows(
   mapping: Record<string, CrmImportField>,
   defaults: { sectorId: string; countryId: string },
   refs: ReferenceDataBundle,
+  signal?: AbortSignal,
+  onProgress?: (processed: number, total: number) => void,
 ): Promise<AnalyzedImportRow[]> {
+  throwIfImportAborted(signal);
   // Fetch existing non-deleted companies (bounded to 1000 for duplicate comparison)
   const existingSnap = await getDocs(
     query(collection(db, 'workspaces', ownerId, 'companies'), limit(1000)),
+    { signal },
   );
+  throwIfImportAborted(signal);
   const byNormName = new Map<string, { id: string; name: string; countryId: string }>();
   const byPhone = new Map<string, { id: string; name: string }>();
 
@@ -502,7 +564,9 @@ export async function analyzeImportRows(
   const callingCode = country?.callingCode ?? '+20';
   const seenInBatch = new Set<string>();
 
-  return rows.map((raw, idx) => {
+  const analyzed: AnalyzedImportRow[] = [];
+  for (let idx = 0; idx < rows.length; idx += 1) {
+    const raw = rows[idx] ?? {};
     const pick = (field: CrmImportField): string | null => {
       for (const [header, mappedField] of Object.entries(mapping)) {
         if (mappedField === field && raw[header]) {
@@ -652,7 +716,7 @@ export async function analyzeImportRows(
       seenInBatch.add(nameKey);
     }
 
-    return {
+    analyzed.push({
       rowIndex: idx + 1,
       raw,
       companyName,
@@ -685,8 +749,14 @@ export async function analyzeImportRows(
       resolution,
       warnings,
       errors,
-    };
-  });
+    });
+    if ((idx + 1) % 250 === 0 || idx + 1 === rows.length) {
+      onProgress?.(idx + 1, rows.length);
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      throwIfImportAborted(signal);
+    }
+  }
+  return analyzed;
 }
 
 export async function executeImportBatch(

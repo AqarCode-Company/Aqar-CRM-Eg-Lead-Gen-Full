@@ -20,6 +20,15 @@ describe('csv parsing', () => {
     expect(result.rows).toHaveLength(2);
   });
 
+  it('rejects an already-aborted parse before starting worker work', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(parseCsvOffMainThread('a,b\\n1,2', {
+      header: true,
+      skipEmptyLines: true,
+    }, controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
   it('guesses the delimiter for a pasted table', async () => {
     const result = await parseCsvOffMainThread('a\tb\n1\t2\n', {
       header: true,

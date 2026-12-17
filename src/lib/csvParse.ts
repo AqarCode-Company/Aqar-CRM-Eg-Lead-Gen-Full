@@ -27,29 +27,64 @@ function parseOnMainThread(text: string, options: CsvParseOptions): CsvParseResu
 export async function parseCsvOffMainThread(
   text: string,
   options: CsvParseOptions,
+  signal?: AbortSignal,
+  onProgress?: (progress: number) => void,
 ): Promise<CsvParseResult> {
-  if (typeof Worker === 'undefined') return parseOnMainThread(text, options);
+  const abortError = () => new DOMException('The operation was aborted.', 'AbortError');
+  if (signal?.aborted) throw abortError();
+  if (typeof Worker === 'undefined') {
+    const result = parseOnMainThread(text, options);
+    if (signal?.aborted) throw abortError();
+    onProgress?.(1);
+    return result;
+  }
 
   try {
     return await new Promise<CsvParseResult>((resolve, reject) => {
-      const worker = new Worker(new URL('./csvParse.worker.ts', import.meta.url), {
-        type: 'module',
-      });
-      const finish = (run: () => void) => {
+      const worker = new Worker(new URL('./csvParse.worker.ts', import.meta.url), { type: 'module' });
+      let settled = false;
+      const finish = (callback: () => void) => {
+        if (settled) return;
+        settled = true;
+        signal?.removeEventListener('abort', onAbort);
         worker.terminate();
-        run();
+        callback();
       };
-      worker.onmessage = (event: MessageEvent<CsvParseResult & { error?: string }>) => {
-        finish(() => {
-          if (event.data?.error) reject(new Error(event.data.error));
-          else resolve({ fields: event.data.fields ?? [], rows: event.data.rows ?? [] });
-        });
+      const onAbort = () => finish(() => reject(abortError()));
+      signal?.addEventListener('abort', onAbort, { once: true });
+      worker.onmessage = (event: MessageEvent<
+        | { type: 'progress'; progress: number }
+        | { type: 'result'; result: CsvParseResult }
+        | { type: 'error'; error: string }
+      >) => {
+        switch (event.data.type) {
+          case 'progress':
+            onProgress?.(event.data.progress);
+            break;
+          case 'error': {
+            const message = event.data.error;
+            finish(() => reject(new Error(message)));
+            break;
+          }
+          case 'result': {
+            const result = event.data.result;
+            onProgress?.(1);
+            finish(() => resolve(result));
+            break;
+          }
+        }
       };
-      worker.onerror = () => finish(() => reject(new Error('csv worker failed')));
+      worker.onerror = () => finish(() => reject(new Error('CSV worker failed')));
       worker.postMessage({ text, options });
+      if (signal?.aborted) onAbort();
     });
-  } catch {
-    // A worker that cannot start must not cost the user the import.
-    return parseOnMainThread(text, options);
+  } catch (error) {
+    if (signal?.aborted || (error instanceof DOMException && error.name === 'AbortError')) {
+      throw abortError();
+    }
+    const result = parseOnMainThread(text, options);
+    if (signal?.aborted) throw abortError();
+    onProgress?.(1);
+    return result;
   }
 }

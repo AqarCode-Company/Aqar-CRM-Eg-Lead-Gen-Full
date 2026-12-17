@@ -404,7 +404,9 @@ export function fetchDashboardMetrics(
   ownerId: string,
   refs?: ReferenceDataBundle,
   locale: 'ar' | 'en' = 'ar',
+  signal?: AbortSignal,
 ): Promise<DashboardMetrics> {
+  if (signal) return fetchDashboardMetricsUncached(ownerId, refs, locale, signal);
   const cacheKey = `${ownerId}:${locale}`;
   const inFlight = dashboardMetricsInFlight.get(cacheKey);
   if (inFlight) return inFlight;
@@ -426,6 +428,7 @@ async function fetchDashboardMetricsUncached(
   ownerId: string,
   refs?: ReferenceDataBundle,
   locale: 'ar' | 'en' = 'ar',
+  signal?: AbortSignal,
 ): Promise<DashboardMetrics> {
   try {
     const now = new Date();
@@ -466,7 +469,7 @@ async function fetchDashboardMetricsUncached(
         startOfToday: startOfToday.toISOString(),
         endOfToday: endOfToday.toISOString(),
         next7Days: next7Days.toISOString(),
-      }),
+      }, signal),
       (result) => result.opportunityGroups.length + result.websiteCounts.length +
         result.regionGroups.length + result.recentImports.length +
         result.recentActivities.length + result.recentAuditLogs.length,

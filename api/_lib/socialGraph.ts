@@ -360,24 +360,38 @@ export function oauthDialogUrl(input: { appId: string; redirectUri: string; stat
 /**
  * The exact permissions this service needs, and nothing else. Every one of them is here because a
  * screen calls it; a permission nobody uses is a permission that fails review.
+ *
+ * Only the scopes a Meta app with the Page content, Instagram content and business messaging use
+ * cases can actually grant belong here. A scope whose use case is not enabled does not degrade:
+ * the whole login dialog fails with "Invalid Scopes" and nothing connects, for a permission the
+ * service barely uses. So the ads scopes are out until the ads work is real, alongside the Ads use
+ * case: ads_read and business_management are requested when the report starts reading spend, not
+ * before. The ads panel says it has no permission yet instead of failing.
+ *
+ * If Meta still refuses one of these, the connect does not die: the return route drops the scopes
+ * Meta named and asks again with the rest (oauthRetryUrl), so one wrong scope costs that feature,
+ * not the connection.
  */
 export const REQUIRED_SCOPES = [
   'pages_show_list',
   'pages_read_engagement',
   'pages_manage_posts',
-  'pages_read_user_content',
   'pages_manage_engagement',
-  'pages_messaging',
   'pages_manage_metadata',
+  'pages_messaging',
+  'publish_video',
+  'read_insights',
   'instagram_basic',
   'instagram_content_publish',
   'instagram_manage_comments',
   'instagram_manage_messages',
   'instagram_manage_insights',
-  'read_insights',
-  'ads_read',
-  'business_management',
 ];
+
+/** True when this build asks Meta for the ads scopes. Off until the ads work starts. */
+export function adsRequested(): boolean {
+  return (REQUIRED_SCOPES as readonly string[]).includes('ads_read');
+}
 
 /**
  * The webhook signature check. Meta signs the raw body with the app secret and sends the digest in

@@ -90,26 +90,44 @@ APP_URL=                # the public URL; the OAuth redirect is APP_URL/api/soci
 
 ### The permissions this service asks for, and why
 
-Read from Meta's Permissions Reference on 17 December 2026 (Graph API v27.0). Every one is here
-because a screen calls it.
+Read from Meta's documentation on 17 December 2026 (Graph API v27.0). Every one is here because a
+screen calls it, and every one is inside the use cases the app has enabled: Page content, Instagram
+content, and business messaging.
 
 | Permission | What in this service needs it |
 |---|---|
 | `pages_show_list` | listing the pages the login administers, at connect time |
-| `pages_read_engagement` | reading the page's own posts and metadata |
+| `pages_read_engagement` | reading the page's own posts, comments and metadata; page insights |
 | `pages_manage_posts` | publishing to the page (`/feed`, `/photos`, `/videos`) |
-| `pages_read_user_content` | reading comments written by visitors |
 | `pages_manage_engagement` | answering a comment on a page post |
-| `pages_messaging` | reading and answering Messenger conversations |
 | `pages_manage_metadata` | subscribing the page to webhooks |
+| `pages_messaging` | reading and answering Messenger conversations |
+| `publish_video` | uploading a video to the page (`/videos`) |
+| `read_insights` | the page's insights (`/page/insights` needs `read_insights` + `pages_read_engagement`) |
 | `instagram_basic` | reading the Instagram professional account |
 | `instagram_content_publish` | creating the media container and publishing it |
 | `instagram_manage_comments` | reading and answering Instagram comments |
 | `instagram_manage_messages` | reading and answering Instagram Direct |
 | `instagram_manage_insights` | the account's daily reach and profile visits |
-| `read_insights` | the page's insights |
-| `ads_read` | reading campaign results (never writing to an ad account) |
-| `business_management` | required by the Pages use case; managing the business assets |
+
+#### Two scopes are deliberately not asked for yet
+
+`ads_read` and `business_management` are out of the list until the ads work is real. A scope whose
+use case is not enabled does not degrade: Meta fails the whole login dialog with `Invalid Scopes`
+and nothing connects at all, for a permission whose only consumer is the read-only ads panel.
+
+- **The ads panel** says it has no permission yet (`social.report.adsNotEnabled`) and does not offer
+  the read button. `syncAds` answers `ads_not_enabled` rather than calling Meta.
+- **When the ads work starts**, add the Ads use case in the app dashboard, put `ads_read` and
+  `business_management` back into `REQUIRED_SCOPES` in `api/_lib/socialGraph.ts`, and `adsRequested()`
+  turns the panel's read button back on by itself. The ads-reading code is already written and
+  unchanged: `campaignInsights` reads only and never writes to an ad account.
+- **If a scope is refused anyway**, the connect does not die: the return route drops the scopes Meta
+  names and sends him back to the dialog for the rest (`oauthRetryUrl`), and the account row records
+  the scopes actually granted. One wrong scope costs one feature, not the connection.
+- **For a client's page later**: Meta's Instagram publishing docs note that when the Page role comes
+  from Business Manager, `ads_management` and `ads_read` are also required. That belongs to the
+  client-onboarding step, not to the first connect.
 
 ### What the review needs from him
 

@@ -11,7 +11,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { getDbPool } from './db.js';
-import { completeOAuth } from './socialAccounts.js';
+import { completeOAuth, oauthRetryUrl } from './socialAccounts.js';
 import { verifyWebhookSignature } from './socialGraph.js';
 
 export async function handleMetaOauth(query: Record<string, string | string[] | undefined>): Promise<{
@@ -35,9 +35,15 @@ export async function handleMetaOauth(query: Record<string, string | string[] | 
     redirectTo: appUrl ? `${appUrl}/social?oauth_error=${encodeURIComponent(code)}` : undefined,
   });
   const error = read('error_description') || read('error');
-  if (error) return failed(400, read('error') === 'access_denied' ? 'oauth_cancelled' : 'meta_error', error);
   const code = read('code');
   const state = read('state');
+  if (error) {
+    // One ungrantable scope fails Meta's whole dialog. When Meta names the scopes, drop them and
+    // send him back to the dialog for the rest: that costs one feature instead of the connection.
+    const retry = state ? oauthRetryUrl(state, error) : null;
+    if (retry) return { status: 400, body: { code: 'scope_retry', error }, redirectTo: retry };
+    return failed(400, read('error') === 'access_denied' ? 'oauth_cancelled' : 'meta_error', error);
+  }
   if (!code || !state) return failed(400, 'missing', 'Meta returned no code.');
   const result = await completeOAuth(state, code);
   if (result.status === 200 && appUrl) {

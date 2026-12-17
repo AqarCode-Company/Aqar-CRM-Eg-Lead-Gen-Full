@@ -265,17 +265,23 @@ export async function disconnectSocialAccount(user: AuthUser, body: unknown): Pr
   return { status: 200, body: { disconnected: true } };
 }
 
-/** A state string that names the workspace and cannot be forged: HMAC under the app secret. */
-export function signOAuthState(workspaceId: string, accountId: string): string | null {
+/**
+ * A state string that names the workspace and cannot be forged: HMAC under the app secret. It also
+ * carries the scopes Meta has already refused for this connection, so a retry asks for the rest
+ * instead of walking into the same refusal again.
+ */
+export function signOAuthState(workspaceId: string, accountId: string, dropped: string[] = []): string | null {
   const secret = process.env.META_APP_SECRET;
   if (!secret) return null;
   const stamp = Date.now().toString(36);
-  const body = `${workspaceId}.${accountId}.${stamp}`;
+  const body = `${workspaceId}.${accountId}.${stamp}.${dropped.length ? dropped.join(',') : '-'}`;
   const mac = createHmac('sha256', secret).update(body).digest('base64url');
   return `${Buffer.from(body, 'utf8').toString('base64url')}.${mac}`;
 }
 
-export function readOAuthState(state: string): { workspaceId: string; accountId: string } | null {
+export function readOAuthState(
+  state: string,
+): { workspaceId: string; accountId: string; dropped: string[] } | null {
   const secret = process.env.META_APP_SECRET;
   if (!secret) return null;
   const [encoded, mac] = state.split('.');
@@ -283,12 +289,44 @@ export function readOAuthState(state: string): { workspaceId: string; accountId:
   const body = Buffer.from(encoded, 'base64url').toString('utf8');
   const expected = createHmac('sha256', secret).update(body).digest('base64url');
   if (expected !== mac) return null;
-  const [workspaceId, accountId, stamp] = body.split('.');
+  const [workspaceId, accountId, stamp, droppedRaw] = body.split('.');
   if (!workspaceId || !accountId || !stamp) return null;
   // A state is good for ten minutes: it is a redirect, not a session.
   const age = Date.now() - Number.parseInt(stamp, 36);
   if (!Number.isFinite(age) || age > 10 * 60_000) return null;
-  return { workspaceId, accountId };
+  const dropped = droppedRaw && droppedRaw !== '-' ? droppedRaw.split(',').filter(Boolean) : [];
+  return { workspaceId, accountId, dropped };
+}
+
+/** The scopes Meta named in an "Invalid Scopes: ..." refusal, kept to the ones we asked for. */
+export function refusedScopes(errorDescription: string): string[] {
+  const match = /invalid scopes?:?\s*([^.]*)/i.exec(errorDescription);
+  if (!match) return [];
+  return match[1]
+    .split(/[,\s]+/)
+    .map((entry) => entry.trim().toLowerCase())
+    .filter((entry) => (REQUIRED_SCOPES as readonly string[]).includes(entry));
+}
+
+/**
+ * The dialog to send the owner back to after Meta refused one of the scopes. Meta fails the whole
+ * login over a single ungrantable scope, which would leave him unable to connect at all; dropping
+ * the named scopes and asking again costs that one feature instead. Returns null when there is
+ * nothing new to drop, so a refusal cannot loop.
+ */
+export function oauthRetryUrl(state: string, errorDescription: string): string | null {
+  const parsed = readOAuthState(state);
+  if (!parsed) return null;
+  const appId = process.env.META_APP_ID;
+  const appUrl = (process.env.APP_URL ?? '').replace(/\/+$/, '');
+  if (!appId || !process.env.META_APP_SECRET || !appUrl) return null;
+  const dropped = Array.from(new Set([...parsed.dropped, ...refusedScopes(errorDescription)]));
+  if (dropped.length === parsed.dropped.length) return null;
+  const scopes = REQUIRED_SCOPES.filter((scope) => !dropped.includes(scope));
+  if (!scopes.length) return null;
+  const nextState = signOAuthState(parsed.workspaceId, parsed.accountId, dropped);
+  if (!nextState) return null;
+  return oauthDialogUrl({ appId, redirectUri: `${appUrl}/api/social/oauth`, state: nextState, scopes });
 }
 
 /** The URL the owner is sent to, for the account he is connecting. */
@@ -344,6 +382,9 @@ export async function completeOAuth(state: string, code: string, fetcher: typeof
   const appId = process.env.META_APP_ID ?? '';
   const appSecret = process.env.META_APP_SECRET ?? '';
   const appUrl = (process.env.APP_URL ?? '').replace(/\/+$/, '');
+  // What this connection actually asked for: the full list, minus anything Meta refused on the way
+  // here. The row records the truth, so a screen can say which feature is missing instead of failing.
+  const granted = REQUIRED_SCOPES.filter((scope) => !parsed.dropped.includes(scope));
   const short = await exchangeCodeForToken(appId, appSecret, `${appUrl}/api/social/oauth`, code, fetcher);
   if (!short.ok || !short.data?.access_token) {
     return { status: 400, body: { code: 'code_refused', error: short.error ?? 'Meta refused the code.' } };
@@ -373,7 +414,7 @@ export async function completeOAuth(state: string, code: string, fetcher: typeof
                      status = 'connected', display_name = excluded.display_name,
                      connected_at = coalesce(crm.social_accounts.connected_at, now()), updated_at = now()
        returning id`,
-      [randomUUID(), parsed.workspaceId, page.id, page.name ?? null, sealed, expiresAt, REQUIRED_SCOPES],
+      [randomUUID(), parsed.workspaceId, page.id, page.name ?? null, sealed, expiresAt, granted],
     );
     connected.push(pageRow.rows[0].id);
     if (page.instagram_business_account?.id) {
@@ -387,7 +428,7 @@ export async function completeOAuth(state: string, code: string, fetcher: typeof
          do update set page_id = excluded.page_id, token_ciphertext = excluded.token_ciphertext,
                        token_expires_at = excluded.token_expires_at, status = 'connected',
                        display_name = excluded.display_name, updated_at = now()`,
-        [randomUUID(), parsed.workspaceId, ig.id, page.id, ig.username ?? page.name ?? null, sealed, expiresAt, REQUIRED_SCOPES],
+        [randomUUID(), parsed.workspaceId, ig.id, page.id, ig.username ?? page.name ?? null, sealed, expiresAt, granted],
       );
     }
   }

@@ -29,6 +29,14 @@ export const SOCIAL_ERROR_CODES = [
   'meta_error',
   'oauth_cancelled',
   'missing',
+  'ads_not_enabled',
+  'graph_failed',
+  'bad_request',
+  'not_approved',
+  'no_posts',
+  'not_scheduled',
+  'publish_failed',
+  'no_draft',
 ] as const;
 
 export type SocialErrorCode = (typeof SOCIAL_ERROR_CODES)[number];

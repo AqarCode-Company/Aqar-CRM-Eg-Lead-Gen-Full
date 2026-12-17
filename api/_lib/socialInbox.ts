@@ -15,6 +15,7 @@ import { chatCompletion } from './openrouter.js';
 import { resolveModelForCall } from './assistant.js';
 import { accountToken, asRecord, num, text } from './socialAccounts.js';
 import {
+  adsRequested,
   campaignInsights,
   instagramInsights,
   listComments,
@@ -367,6 +368,17 @@ export async function syncAds(user: AuthUser, body: unknown, fetcher: typeof fet
   const month = text(payload.month, 7);
   if (!accountId || !adAccountId || !/^\d{4}-\d{2}$/.test(month)) {
     return { status: 400, body: { code: 'bad_request', error: 'An account, an ad account and a month are needed.' } };
+  }
+  // No ads scope is requested until the ads work is real, so there is nothing to read yet. Saying
+  // that plainly beats a Meta permission error the owner cannot act on.
+  if (!adsRequested()) {
+    return {
+      status: 409,
+      body: {
+        code: 'ads_not_enabled',
+        error: 'Ads are not enabled yet: this build does not ask Meta for ads_read, so no ad account can be read.',
+      },
+    };
   }
   const connected = await accountToken(user.uid, accountId);
   if (!connected.ok) return connected.result;

@@ -14,6 +14,7 @@ import {
   type SocialAccount,
   type SocialReply,
 } from '../../services/socialService';
+import { socialErrorText } from './socialErrors';
 
 /**
  * The inbox: a comment on a post, or a message in the Direct inbox.
@@ -41,7 +42,7 @@ export function InboxPanel() {
         Object.fromEntries(response.replies.filter((reply) => reply.draft).map((reply) => [reply.id, reply.draft ?? ''])),
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     }
   }, [t]);
 
@@ -65,7 +66,7 @@ export function InboxPanel() {
       setNotice(`${t('social.inbox.synced')}: ${result.added}`);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     } finally {
       setBusy(null);
     }
@@ -79,7 +80,7 @@ export function InboxPanel() {
       setDrafts((current) => ({ ...current, [id]: response.draft }));
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     } finally {
       setBusy(null);
     }
@@ -91,7 +92,7 @@ export function InboxPanel() {
       await saveReplyDraft(id, drafts[id] ?? '');
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     } finally {
       setBusy(null);
     }
@@ -106,7 +107,7 @@ export function InboxPanel() {
       setNotice(t('social.inbox.sent'));
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     } finally {
       setBusy(null);
     }
@@ -118,7 +119,7 @@ export function InboxPanel() {
       await ignoreReply(id);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     } finally {
       setBusy(null);
     }

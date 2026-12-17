@@ -1202,6 +1202,7 @@
       "engagement": "Engagement",
       "days": "Days with data",
       "adsTitle": "Ads (read only)",
+      "adsNotEnabled": "Reading ads is not enabled yet. This build does not ask Meta for the ads permission until the ads work starts, so these numbers stay zero.",
       "spend": "Spend",
       "clicks": "Clicks",
       "results": "Results",
@@ -1256,6 +1257,14 @@
       "meta_error": "Meta returned before the connection finished, usually a permission the app does not have yet. Try again, and tell me if it repeats.",
       "oauth_cancelled": "The connection was cancelled on Facebook. If that was not you, try again.",
       "missing": "Meta returned without a login grant. Start the connection again.",
+      "ads_not_enabled": "Reading ads is not enabled in this build yet; it is switched on when the ads work starts.",
+      "graph_failed": "Meta refused the request. Try again, and send me the log code if it repeats.",
+      "bad_request": "Something needed for this is missing. Check the fields and try again.",
+      "not_approved": "This post is not approved yet, and approval comes before publishing.",
+      "no_posts": "There are no posts in this month yet.",
+      "not_scheduled": "This post is not scheduled, so there is nothing to publish.",
+      "publish_failed": "Publishing failed. The details are in the log and the post went back to its previous state.",
+      "no_draft": "There is no reply draft yet. Ask for a draft first.",
       "generic": "Something failed. Try again."
     }
   }

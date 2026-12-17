@@ -10,6 +10,7 @@ import {
   type SocialCalendar,
   type SocialPost,
 } from '../../services/socialService';
+import { socialErrorText } from './socialErrors';
 import { PostEditor } from './PostEditor';
 
 /**
@@ -43,7 +44,7 @@ export function ApprovalPanel() {
       }
       setPosts(waiting.sort((left, right) => left.date.localeCompare(right.date)));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     }
   }, [t]);
 
@@ -64,7 +65,7 @@ export function ApprovalPanel() {
         setError(result.refused[0]?.reason === 'empty' ? t('social.approval.refusedEmpty') : t('social.approval.refused'));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     } finally {
       setBusy(null);
     }
@@ -76,7 +77,7 @@ export function ApprovalPanel() {
       await rejectPost(id);
       setPosts((current) => current.filter((post) => post.id !== id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     } finally {
       setBusy(null);
     }
@@ -90,7 +91,7 @@ export function ApprovalPanel() {
       setNotice(`${t('social.approval.approvedCount')}: ${result.count}`);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     } finally {
       setBusy(null);
     }

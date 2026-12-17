@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button, FormField, Input, StatusText, Textarea } from '../../components/ui/Primitives';
 import { useI18n } from '../../i18n/I18nContext';
 import { updatePost, type SocialPost } from '../../services/socialService';
+import { socialErrorText } from './socialErrors';
 
 /**
  * One post, open for editing.
@@ -56,7 +57,7 @@ export function PostEditor({ post, onSaved }: { post: SocialPost; onSaved: (post
       onSaved(response.post);
       setSaved(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     } finally {
       setBusy(false);
     }

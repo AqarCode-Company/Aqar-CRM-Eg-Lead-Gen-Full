@@ -13,6 +13,7 @@ import {
   type SocialCalendarDetail,
   type SocialPost,
 } from '../../services/socialService';
+import { socialErrorText } from './socialErrors';
 import { PostEditor } from './PostEditor';
 
 function nextMonth(): string {
@@ -54,7 +55,7 @@ export function CalendarPanel() {
       setAccounts(response.accounts);
       if (!accountId && response.accounts[0]) setAccountId(response.accounts[0].id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     }
   }, [accountId, t]);
 
@@ -62,7 +63,7 @@ export function CalendarPanel() {
     try {
       setCalendars(await fetchCalendars(accountId || undefined));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     }
   }, [accountId, t]);
 
@@ -79,7 +80,7 @@ export function CalendarPanel() {
       setDetail(await fetchCalendar(id));
       setOpenPost(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     }
   };
 
@@ -105,7 +106,7 @@ export function CalendarPanel() {
       await loadCalendars();
       setNotice(t('social.calendar.created'));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     } finally {
       setBusy(false);
     }
@@ -125,7 +126,7 @@ export function CalendarPanel() {
       }
       await loadCalendars();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     } finally {
       setWriting(false);
     }

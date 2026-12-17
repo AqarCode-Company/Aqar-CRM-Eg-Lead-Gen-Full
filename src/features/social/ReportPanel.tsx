@@ -10,6 +10,7 @@ import {
   type SocialAccount,
   type SocialReport,
 } from '../../services/socialService';
+import { socialErrorText } from './socialErrors';
 
 function lastMonth(): string {
   const now = new Date();
@@ -34,12 +35,15 @@ export function ReportPanel() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [adsEnabled, setAdsEnabled] = useState(false);
 
   useEffect(() => {
     fetchAccounts()
       .then((response) => {
         setAccounts(response.accounts);
         if (response.accounts[0]) setAccountId(response.accounts[0].id);
+        // The server says which scopes this build asks Meta for; ads are off until it asks.
+        setAdsEnabled((response.requiredScopes ?? []).includes('ads_read'));
       })
       .catch(() => setAccounts([]));
   }, []);
@@ -49,7 +53,7 @@ export function ReportPanel() {
     try {
       setReport(await fetchReport(accountId, month));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     }
   }, [accountId, month, t]);
 
@@ -67,7 +71,7 @@ export function ReportPanel() {
       setNotice(`${t('social.report.pulled')}: ${result.days}`);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     } finally {
       setBusy(null);
     }
@@ -82,7 +86,7 @@ export function ReportPanel() {
       setNotice(`${t('social.report.adsPulled')}: ${result.campaigns}`);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+      setError(socialErrorText(t, err));
     } finally {
       setBusy(null);
     }
@@ -114,17 +118,21 @@ export function ReportPanel() {
           <FormField label={t('social.calendar.month')}>
             <Input type="month" value={month} onChange={(event) => setMonth(event.target.value)} />
           </FormField>
-          <FormField label={t('social.report.adAccount')}>
-            <Input value={adAccountId} onChange={(event) => setAdAccountId(event.target.value)} placeholder="act_1234567890" />
-          </FormField>
+          {adsEnabled && (
+            <FormField label={t('social.report.adAccount')}>
+              <Input value={adAccountId} onChange={(event) => setAdAccountId(event.target.value)} placeholder="act_1234567890" />
+            </FormField>
+          )}
           <div className="flex items-end gap-2">
             <Button variant="secondary" loading={busy === 'metrics'} onClick={() => void pull()} disabled={!accountId}>
               <RefreshCw className="w-4 h-4" />
               {t('social.report.sync')}
             </Button>
-            <Button variant="ghost" loading={busy === 'ads'} onClick={() => void pullAds()} disabled={!adAccountId}>
-              {t('social.report.ads')}
-            </Button>
+            {adsEnabled && (
+              <Button variant="ghost" loading={busy === 'ads'} onClick={() => void pullAds()} disabled={!adAccountId}>
+                {t('social.report.ads')}
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -226,6 +234,9 @@ export function ReportPanel() {
                 <span className="text-[var(--muted-foreground)]">{t('social.report.results')}</span>
                 <span className="font-medium">{report.ads.results}</span>
               </div>
+              {!adsEnabled && (
+                <p className="pt-1 text-xs text-[var(--muted-foreground)]">{t('social.report.adsNotEnabled')}</p>
+              )}
             </CardContent>
           </Card>
 

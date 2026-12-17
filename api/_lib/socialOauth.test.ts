@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { handleMetaOauth } from './socialWebhooks';
-import { completeOAuth, signOAuthState } from './socialAccounts';
+import { completeOAuth, oauthRetryUrl, readOAuthState, refusedScopes, signOAuthState } from './socialAccounts';
+import { REQUIRED_SCOPES, adsRequested } from './socialGraph';
 
 /**
  * The OAuth return route is a person in a browser, not a caller reading JSON. A refusal has to land
@@ -8,7 +9,7 @@ import { completeOAuth, signOAuthState } from './socialAccounts';
  * leaves it as JSON, because then there is nowhere to send him.
  */
 describe('the Meta OAuth return route', () => {
-  const KEYS = ['APP_URL', 'META_APP_SECRET', 'ASSISTANT_ENCRYPTION_KEY'] as const;
+  const KEYS = ['APP_URL', 'META_APP_ID', 'META_APP_SECRET', 'ASSISTANT_ENCRYPTION_KEY'] as const;
   const saved: Record<string, string | undefined> = {};
 
   const keep = () => {
@@ -65,5 +66,91 @@ describe('the Meta OAuth return route', () => {
     const result = await completeOAuth(state as string, 'code-1');
     expect(result.status).toBe(409);
     expect((result.body as { code: string }).code).toBe('no_encryption_key');
+  });
+});
+
+describe('the scopes the first connect asks for', () => {
+  it('asks only for what the enabled use cases can grant', () => {
+    expect(adsRequested()).toBe(false);
+    expect(REQUIRED_SCOPES).not.toContain('ads_read');
+    expect(REQUIRED_SCOPES).not.toContain('business_management');
+    // The core the panels actually call, kept here so a future edit has to think about it.
+    for (const scope of [
+      'pages_show_list',
+      'pages_read_engagement',
+      'pages_manage_posts',
+      'pages_manage_engagement',
+      'instagram_basic',
+      'instagram_content_publish',
+      'instagram_manage_comments',
+      'instagram_manage_messages',
+      'instagram_manage_insights',
+    ]) {
+      expect(REQUIRED_SCOPES).toContain(scope);
+    }
+  });
+
+  it('reads the scopes Meta named in an Invalid Scopes refusal', () => {
+    expect(refusedScopes('Invalid Scopes: read_insights. This message is only shown to developers.')).toEqual([
+      'read_insights',
+    ]);
+    expect(refusedScopes('Invalid Scopes: publish_video, read_insights.')).toEqual(['publish_video', 'read_insights']);
+    // A scope this build no longer asks for is not ours to drop.
+    expect(refusedScopes('Invalid Scopes: ads_read, business_management.')).toEqual([]);
+    expect(refusedScopes('Permissions error')).toEqual([]);
+    // A name we never asked for is not ours to drop.
+    expect(refusedScopes('Invalid Scopes: instagram_manage_insights_extra.')).toEqual([]);
+  });
+});
+
+describe('a refused scope does not kill the connection', () => {
+  const KEYS = ['APP_URL', 'META_APP_ID', 'META_APP_SECRET'] as const;
+  const saved: Record<string, string | undefined> = {};
+  for (const key of KEYS) saved[key] = process.env[key];
+  afterEach(() => {
+    for (const key of KEYS) {
+      if (saved[key] === undefined) delete process.env[key];
+      else process.env[key] = saved[key];
+    }
+  });
+
+  const configure = () => {
+    process.env.APP_URL = 'https://aqar-crm-pink.vercel.app';
+    process.env.META_APP_ID = '2208878033355774';
+    process.env.META_APP_SECRET = 'secret';
+  };
+
+  it('drops the named scope and asks again for the rest', () => {
+    configure();
+    const state = signOAuthState('workspace-1', 'account-1') as string;
+    const url = oauthRetryUrl(state, 'Invalid Scopes: read_insights. This message is only shown to developers.');
+    expect(url).toBeTruthy();
+    const parsed = new URL(url as string);
+    expect(parsed.hostname).toBe('www.facebook.com');
+    const scopes = (parsed.searchParams.get('scope') ?? '').split(',');
+    expect(scopes).not.toContain('read_insights');
+    expect(scopes).toContain('pages_manage_posts');
+    const nextState = parsed.searchParams.get('state') as string;
+    expect(readOAuthState(nextState)?.dropped).toEqual(['read_insights']);
+    expect(readOAuthState(nextState)?.workspaceId).toBe('workspace-1');
+  });
+
+  it('stops when Meta names nothing new, so a refusal cannot loop', () => {
+    configure();
+    const state = signOAuthState('workspace-1', 'account-1', ['read_insights']) as string;
+    expect(oauthRetryUrl(state, 'Invalid Scopes: read_insights.')).toBeNull();
+    expect(oauthRetryUrl(state, 'Permissions error')).toBeNull();
+  });
+
+  it('sends the browser back to the dialog instead of ending on the refusal', async () => {
+    configure();
+    const state = signOAuthState('workspace-1', 'account-1') as string;
+    const result = await handleMetaOauth({
+      error: 'invalid_scopes',
+      error_description: 'Invalid Scopes: read_insights. This message is only shown to developers.',
+      state,
+    });
+    expect(result.redirectTo).toContain('/dialog/oauth');
+    expect(result.redirectTo).not.toContain('read_insights');
   });
 });

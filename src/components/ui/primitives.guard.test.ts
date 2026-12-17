@@ -59,6 +59,23 @@ describe('form controls come from components/ui', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('never prints a URL as the label', () => {
+    // A stored URL is a value, not a label. Printed, it puts a scheme, a path and percent-encoded
+    // Arabic in front of the reader. The name is the link text and the bare domain sits beside it
+    // (components/ui/WebsiteLink); a raw URL is only ever inside the field that edits it.
+    const URL_AS_TEXT = />\s*\{[A-Za-z0-9_.]+\.(website|url|permalink|demoUrl|mediaUrl|link)\}\s*</g;
+    const offenders: string[] = [];
+    for (const file of walk(SRC)) {
+      const rel = relative(SRC, file);
+      const source = readFileSync(file, 'utf8');
+      for (const match of source.matchAll(URL_AS_TEXT)) {
+        const line = source.slice(0, match.index).split('\n').length;
+        offenders.push(`${rel}:${line} ${match[0].trim()}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
   it('gives every button a visible keyboard focus', () => {
     // Raw buttons in the views carry their own class strings and most of them never declared
     // a focus ring, so a keyboard user tabbed through them blind. The stylesheet covers any

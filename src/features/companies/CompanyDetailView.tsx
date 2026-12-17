@@ -19,6 +19,7 @@ import { CompanyTimeline } from './CompanyTimeline';
 import { WebsiteBuilderField } from '../competitors/WebsiteBuilderField';
 import { useAuth } from '../../firebase/AuthProvider';
 import { TabNav } from '../../components/ui/TabNav';
+import { bareDomain } from '../../lib/urls';
 import { Form } from '../../components/ui/Form';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
@@ -577,7 +578,7 @@ export function CompanyDetailView({
                     className="text-[var(--accent)] hover:underline truncate"
                     dir="ltr"
                   >
-                    {company.website}
+                    <span dir="ltr">{bareDomain(company.website)}</span>
                   </a>
                 ) : (
                   <span>—</span>

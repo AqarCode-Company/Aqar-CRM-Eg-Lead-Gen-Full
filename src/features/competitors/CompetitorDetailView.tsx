@@ -15,6 +15,7 @@ import {
 import type { CompetitorDetail, TriState } from '../../types/competitor';
 import { useToast } from '../../components/feedback/ToastContext';
 import { Table } from '../../components/ui/Controls';
+import { bareDomain } from '../../lib/urls';
 import { TabNav } from '../../components/ui/TabNav';
 import {
   Button,
@@ -178,7 +179,7 @@ export function CompetitorDetailView({
                   rel="noreferrer noopener"
                   className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline"
                 >
-                  <span dir="ltr">{competitor.website}</span>
+                  <span dir="ltr">{bareDomain(competitor.website)}</span>
                   <ExternalLink className="h-3 w-3" />
                 </a>
               )}

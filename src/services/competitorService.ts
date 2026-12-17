@@ -530,3 +530,112 @@ export async function linkCompetitorToCompany(
   await batch.commit();
   return id;
 }
+
+/**
+ * The company that built a hotel's website, recorded by a person.
+ *
+ * One company has one implementing competitor, so setting a new one updates the existing row
+ * instead of adding a second. Nothing here infers a link: every row starts with someone naming it.
+ */
+export interface WebsiteBuilderLink {
+  linkId: string;
+  competitorId: string;
+  competitorName: string;
+}
+
+const BUILT_WEBSITE = 'built_website';
+
+export async function getCompanyWebsiteBuilder(
+  ownerId: string,
+  companyId: string,
+): Promise<WebsiteBuilderLink | null> {
+  const snap = await getDocs(
+    query(
+      col(ownerId, 'competitorCompanyLinks'),
+      where('companyId', '==', companyId),
+      limit(20),
+    ),
+  );
+  const row = snap.docs.find(
+    (entry) => (entry.data().relationshipType as string) === BUILT_WEBSITE,
+  );
+  if (!row) return null;
+  const competitorId = String(row.data().competitorId ?? '');
+  const competitor = await getDoc(doc(col(ownerId, 'competitors'), competitorId));
+  const data = competitor.exists() ? competitor.data() : null;
+  return {
+    linkId: row.id,
+    competitorId,
+    competitorName: String(data?.displayName ?? competitorId),
+  };
+}
+
+export async function setCompanyWebsiteBuilder(
+  ownerId: string,
+  companyId: string,
+  competitorId: string,
+  actorLabel: string,
+): Promise<string> {
+  const existing = await getDocs(
+    query(
+      col(ownerId, 'competitorCompanyLinks'),
+      where('companyId', '==', companyId),
+      limit(20),
+    ),
+  );
+  const rows = existing.docs.filter(
+    (entry) => (entry.data().relationshipType as string) === BUILT_WEBSITE,
+  );
+  const keep = rows[0];
+  const batch = writeBatch(db);
+
+  if (keep) {
+    batch.update(doc(col(ownerId, 'competitorCompanyLinks'), keep.id), {
+      competitorId,
+      confidence: 'confirmed',
+      updatedAt: serverTimestamp(),
+    });
+    // A company has one implementing competitor; any duplicate left by an older write goes.
+    rows.slice(1).forEach((entry) => {
+      batch.delete(doc(col(ownerId, 'competitorCompanyLinks'), entry.id));
+    });
+  } else {
+    batch.set(doc(col(ownerId, 'competitorCompanyLinks'), makeId()), {
+      ownerId,
+      competitorId,
+      companyId,
+      relationshipType: BUILT_WEBSITE,
+      confidence: 'confirmed',
+      notes: null,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  enqueueCompetitorAudit(batch, ownerId, {
+    action: 'competitor.company.linked',
+    entityId: keep?.id ?? competitorId,
+    entity: 'link',
+    actorLabel,
+    newValues: { competitorId, companyId, relationshipType: BUILT_WEBSITE },
+  });
+  await batch.commit();
+  return keep?.id ?? competitorId;
+}
+
+export async function removeCompanyWebsiteBuilder(
+  ownerId: string,
+  linkId: string,
+  actorLabel: string,
+): Promise<void> {
+  const batch = writeBatch(db);
+  batch.delete(doc(col(ownerId, 'competitorCompanyLinks'), linkId));
+  enqueueCompetitorAudit(batch, ownerId, {
+    action: 'competitor.company.unlinked',
+    entityId: linkId,
+    entity: 'link',
+    actorLabel,
+    previousValues: { linkId },
+  });
+  await batch.commit();
+}

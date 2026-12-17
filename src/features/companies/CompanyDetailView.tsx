@@ -15,6 +15,7 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react';
+import { WebsiteBuilderField } from '../competitors/WebsiteBuilderField';
 import { useAuth } from '../../firebase/AuthProvider';
 import { TabNav } from '../../components/ui/TabNav';
 import { Form } from '../../components/ui/Form';
@@ -532,6 +533,9 @@ export function CompanyDetailView({
       {/* Tab Content */}
       {tab === 'overview' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div className="lg:col-span-3">
+            <WebsiteBuilderField companyId={company.id} onChanged={onDataChanged} />
+          </div>
           <Card className="lg:col-span-2 p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             <div>
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nameAr')}</div>

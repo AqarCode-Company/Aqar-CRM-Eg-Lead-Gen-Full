@@ -63,6 +63,11 @@ const CompetitorsView = lazy(() =>
     default: module.CompetitorsView,
   })),
 );
+const MarketIntelligenceView = lazy(() =>
+  import('./features/competitors/MarketIntelligenceView').then((module) => ({
+    default: module.MarketIntelligenceView,
+  })),
+);
 const CompetitorCompareView = lazy(() =>
   import('./features/competitors/CompetitorCompareView').then((module) => ({
     default: module.CompetitorCompareView,
@@ -164,7 +169,7 @@ function AuthenticatedWorkspace() {
   );
   const [companyFilters, setCompanyFilters] = useState<CompanyFilterParams>({});
   const [competitorView, setCompetitorView] = useState<
-    'directory' | 'overview' | 'import' | 'compare'
+    'directory' | 'overview' | 'import' | 'compare' | 'intelligence'
   >('directory');
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -378,12 +383,15 @@ function AuthenticatedWorkspace() {
                       { value: 'overview', label: t('competitors.viewOverview') },
                       { value: 'import', label: t('competitors.viewImport') },
                       { value: 'compare', label: t('competitors.viewCompare') },
+                      { value: 'intelligence', label: t('competitors.viewIntel') },
                     ]}
                     value={competitorView}
                     onChange={setCompetitorView}
                   />
                 </div>
-                {competitorView === 'compare' ? (
+                {competitorView === 'intelligence' ? (
+                  <MarketIntelligenceView refreshTick={refreshTick} />
+                ) : competitorView === 'compare' ? (
                   <CompetitorCompareView refreshTick={refreshTick} />
                 ) : competitorView === 'import' ? (
                   <CompetitorImportView onImported={bumpRefresh} />

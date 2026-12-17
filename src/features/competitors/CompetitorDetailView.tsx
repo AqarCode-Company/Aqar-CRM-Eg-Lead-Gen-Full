@@ -3,9 +3,15 @@ import { ArrowLeft, ExternalLink } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
+import { formatNumber } from '../../lib/formatting';
 import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import { capabilityLabel, competitorLabel } from '../../lib/competitorLabels';
-import { getCompetitorDetail, setCompetitorLastVerified } from '../../services/competitorService';
+import { listCompaniesByIds } from '../../services/crmService';
+import {
+  getCompetitorDetail,
+  removeCompanyWebsiteBuilder,
+  setCompetitorLastVerified,
+} from '../../services/competitorService';
 import type { CompetitorDetail, TriState } from '../../types/competitor';
 import { useToast } from '../../components/feedback/ToastContext';
 import { Table } from '../../components/ui/Controls';
@@ -42,6 +48,7 @@ export function CompetitorDetailView({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<DetailTab>('services');
+  const [stages, setStages] = useState<Record<string, string | null>>({});
   const [reload, setReload] = useState(0);
   const guard = useMemo(() => createRequestSequenceGuard(), []);
 
@@ -61,6 +68,29 @@ export function CompetitorDetailView({
         if (guard.isCurrent(requestId)) setLoading(false);
       });
   }, [user, competitorId, refreshTick, reload, locale, guard]);
+
+  useEffect(() => {
+    if (!user || !detail || detail.companyLinks.length === 0) return;
+    let cancelled = false;
+    void listCompaniesByIds(
+      user.uid,
+      detail.companyLinks.map((link) => link.companyId),
+    )
+      .then((companies) => {
+        if (cancelled) return;
+        const next: Record<string, string | null> = {};
+        companies.forEach((company) => {
+          next[company.id] = company.currentStageCode ?? null;
+        });
+        setStages(next);
+      })
+      .catch(() => {
+        /* the stage column stays empty rather than guessing one */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, detail]);
 
   const dateFmt = useMemo(
     () => new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium' }),
@@ -209,8 +239,6 @@ export function CompetitorDetailView({
                   {service.nameAr ?? service.nameEn ?? t('competitors.unnamedService')}
                 </h3>
                 <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-                  <dt className="text-[var(--muted-foreground)]">{t('competitors.serviceCategory')}</dt>
-                  <dd>{competitorLabel('category', service.category, t)}</dd>
                   <dt className="text-[var(--muted-foreground)]">{t('competitors.servicePricingModel')}</dt>
                   <dd>{competitorLabel('pricing', service.pricingModel, t)}</dd>
                   <dt className="text-[var(--muted-foreground)]">{t('competitors.serviceDelivery')}</dt>
@@ -433,22 +461,53 @@ export function CompetitorDetailView({
           />
         ) : (
           <Card className="p-0">
+            <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-2">
+              <h3 className="text-sm font-semibold">{t('competitors.builderCompanies')}</h3>
+              <span className="text-xs text-[var(--muted-foreground)]">
+                {t('competitors.builderCompaniesCount')}: {formatNumber(detail.companyLinks.length)}
+              </span>
+            </div>
             <Table className="text-xs">
               <thead>
                 <tr className="text-[var(--muted-foreground)]">
                   <th scope="col" className="px-3 py-2.5 text-start font-medium">{t('competitors.linkCompany')}</th>
+                  <th scope="col" className="px-3 py-2.5 text-start font-medium">{t('competitors.builderStage')}</th>
                   <th scope="col" className="px-3 py-2.5 text-start font-medium">{t('competitors.linkRelationship')}</th>
-                  <th scope="col" className="px-3 py-2.5 text-start font-medium">{t('competitors.linkConfidence')}</th>
+                  <th scope="col" className="px-3 py-2.5 text-end font-medium">{t('competitors.columnActions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
                 {detail.companyLinks.map((link) => (
-                  <tr key={link.companyId}>
+                  <tr key={link.id}>
                     <td className="px-3 py-2.5 font-medium">{link.companyName}</td>
                     <td className="px-3 py-2.5 text-[var(--muted-foreground)]">
-                      {link.relationshipType}
+                      {stages[link.companyId] ?? '—'}
                     </td>
-                    <td className="px-3 py-2.5 text-[var(--muted-foreground)]">{link.confidence}</td>
+                    <td className="px-3 py-2.5 text-[var(--muted-foreground)]">
+                      {link.relationshipType === 'built_website'
+                        ? t('competitors.builderLabel')
+                        : link.relationshipType}
+                    </td>
+                    <td className="px-3 py-2.5 text-end">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={t('competitors.builderRemove')}
+                        title={t('competitors.builderRemove')}
+                        onClick={async () => {
+                          if (!user) return;
+                          await removeCompanyWebsiteBuilder(
+                            user.uid,
+                            link.id,
+                            user.email ?? user.uid,
+                          );
+                          showToast(t('competitors.builderRemoved'), 'success');
+                          setReload((n) => n + 1);
+                        }}
+                      >
+                        {t('competitors.builderRemove')}
+                      </Button>
+                    </td>
                   </tr>
                 ))}
               </tbody>

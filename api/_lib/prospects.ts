@@ -70,7 +70,9 @@ function readFilters(body: Record<string, unknown>): Filters {
 /** The where clause and its parameters, shared by the count and the page so they cannot disagree. */
 function whereFor(user: AuthUser, filters: Filters): { sql: string; params: unknown[] } {
   const params: unknown[] = [user.uid];
-  const parts = ['c.workspace_id = $1', 'c.is_deleted = false'];
+  // A demo project is marked as one and never counted as a prospect: his four states describe real
+  // clients, and a demo inside them would inflate the funnel he reads.
+  const parts = ['c.workspace_id = $1', 'c.is_deleted = false', 'c.is_demo = false'];
   if (filters.bucket) {
     params.push([...PROSPECT_BUCKETS[filters.bucket].codes]);
     parts.push(`coalesce(c.current_stage_code, 'new') = any($${params.length}::text[])`);
@@ -124,7 +126,7 @@ export async function prospectsOverview(user: AuthUser, body: unknown): Promise<
       `select g.id, coalesce(g.name_ar, g.name_en, g.id) as label, count(c.id)::text as n
          from crm.companies c
          join crm.regions g on g.id = c.governorate_id
-        where c.workspace_id = $1 and c.is_deleted = false
+        where c.workspace_id = $1 and c.is_deleted = false and c.is_demo = false
         group by 1, 2
         order by count(c.id) desc
         limit 60`,
@@ -134,7 +136,7 @@ export async function prospectsOverview(user: AuthUser, body: unknown): Promise<
       `select s.id, coalesce(s.name_ar, s.name_en, s.code, s.id) as label, count(c.id)::text as n
          from crm.companies c
          join crm.sources s on s.id = c.source_id
-        where c.workspace_id = $1 and c.is_deleted = false
+        where c.workspace_id = $1 and c.is_deleted = false and c.is_demo = false
         group by 1, 2
         order by count(c.id) desc
         limit 30`,

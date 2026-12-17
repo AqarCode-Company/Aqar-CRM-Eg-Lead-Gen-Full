@@ -732,7 +732,7 @@ async function runContactsPage(user: AuthUser, body: ContactsPageBody): Promise<
         and company.is_deleted = false
       where ${whereSql}${cursorFilter}
       order by ${sortColumn} ${sortDirection} nulls last, c.id ${sortDirection}
-      limit ${pageParams.length}`,
+      limit $${pageParams.length}`,
     pageParams,
   );
   const totalCount = Number(countResult.rows[0]?.count ?? 0);

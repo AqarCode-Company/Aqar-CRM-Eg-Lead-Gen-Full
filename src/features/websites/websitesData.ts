@@ -155,33 +155,7 @@ export interface KitExport {
 export const KIT = kit as unknown as KitExport;
 
 /** The version the app is rendering. Shown quietly so a stale copy is obvious. */
-/**
- * What an add-on's price is per, said in the owner's language.
- *
- * The price list prices some add-ons by the hour and the social add-on by the month,
- * so a figure on its own reads as a one-off. The band is shown when the list carries
- * one: the default is what a quote uses, and the two ends are what the owner can move
- * between.
- */
-export function addonUnitSuffix(unit: string | undefined, locale: 'ar' | 'en'): string {
-  if (unit === 'per_month') return locale === 'ar' ? 'شهريًا' : 'per month';
-  if (unit === 'per_hour') return locale === 'ar' ? 'بالساعة' : 'per hour';
-  if (unit === 'per_year') return locale === 'ar' ? 'سنويًا' : 'per year';
-  if (unit === 'per_page') return locale === 'ar' ? 'للصفحة' : 'per page';
-  if (unit === 'per_integration') return locale === 'ar' ? 'للربط' : 'per integration';
-  if (unit === 'per_session') return locale === 'ar' ? 'للجلسة' : 'per session';
-  if (unit === 'per_project') return locale === 'ar' ? 'للمشروع' : 'per project';
-  return '';
-}
-
-export function addonPriceRange(addon: { price_low?: number | null; price_default?: number | null; price_high?: number | null }): {
-  low: number | null;
-  high: number | null;
-} {
-  const low = typeof addon.price_low === 'number' ? addon.price_low : null;
-  const high = typeof addon.price_high === 'number' ? addon.price_high : null;
-  return low !== null && high !== null && low !== high ? { low, high } : { low: null, high: null };
-}
+export { addonUnitSuffix, addonPriceRange } from '../../types/websitePricing';
 
 export function kitStamp(): { version: string; checksum: string; generatedAt: string } {
   return {

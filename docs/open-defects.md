@@ -330,6 +330,22 @@ window that is already wrong. They are one change, and they need the screen.
 - Verified: `tsc --noEmit` clean, `vitest run` 78 tests pass, `vite build` green. The announcement
   itself needs a screen reader, so it joins the verification queue.
 
+### 33. Raw buttons had no visible keyboard focus (issue 12, seventh slice)
+- Symptom: tabbing through a view passed over links, cards and row actions with no visible focus.
+- Root cause: 44 of the 45 raw `<button>` elements left in the views carry their own class strings
+  and most never declared a focus ring; only the shared primitives did.
+- Fix: this commit — one rule in `src/index.css` gives any button without its own `focus-visible:`
+  utility a 2px ring in the ring token, offset by 2px. Scoping it that way leaves every designed
+  ring alone, and it is one change rather than 44 edits inside files another tool is also editing.
+  A guard case fails if the rule disappears.
+- Verified: `tsc --noEmit` clean, `vitest run` 79 tests pass, `vite build` green. The ring itself
+  needs a screen, so it joins the verification queue.
+
+### 34. The palette's empty state said nothing useful
+- Fix: this commit — `app.paletteEmpty` now reads "لا توجد شاشة بهذا الاسم" / "No screen matches
+  that name" instead of a bare "no results", so the message says what was searched.
+- Verified: `tsc --noEmit` clean, `vitest run` 79 tests pass, `vite build` green.
+
 ## Open — platform controls
 
 | # | Control | Where | Status |

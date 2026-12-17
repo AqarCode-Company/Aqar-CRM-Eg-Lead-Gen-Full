@@ -261,3 +261,12 @@ select:-webkit-autofill {
   border-color: var(--error);
   box-shadow: 0 0 0 2px color-mix(in oklab, var(--error) 30%, transparent);
 }
+
+/* Keyboard focus for every button that does not declare its own treatment.
+   The primitives and the shared controls set a ring through Tailwind; the raw buttons left in
+   the views did not, so a keyboard user tabbed through controls with no visible focus at all.
+   Scoping to buttons without a `focus-visible:` utility leaves the designed rings untouched. */
+button:focus-visible:not([class*='focus-visible:']) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}

@@ -41,6 +41,14 @@ describe('form controls come from components/ui', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('gives every button a visible keyboard focus', () => {
+    // Raw buttons in the views carry their own class strings and most of them never declared
+    // a focus ring, so a keyboard user tabbed through them blind. The stylesheet covers any
+    // button that does not set its own `focus-visible:` treatment.
+    const css = readFileSync(join(process.cwd(), 'src', 'index.css'), 'utf8');
+    expect(css).toMatch(/button:focus-visible:not\(\[class\*='focus-visible:'\]\)/);
+  });
+
   it('keeps layout direction logical, never physical', () => {
     // The Arabic UI mirrors through logical properties. A physical margin or an absolutely
     // placed `left`/`right` stays put when the document flips and the layout mirrors wrong.

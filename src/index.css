@@ -494,3 +494,68 @@ button:focus-visible:not([class*='focus-visible:']) {
   overflow-x: auto;
   overscroll-behavior-inline: contain;
 }
+
+/* Printing a proposal: the sheet is the document. Every background goes transparent and only the sheet
+   gets paper back, because setting white on html and body loses to the container that paints the theme.
+   The containers that do not hold the sheet collapse, so the sheet starts at the top of the page. */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  * {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  /* Every element is transparent, so the page itself is what shows: give the page paper. */
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .proposal-paper,
+  .proposal-paper * {
+    visibility: visible !important;
+  }
+
+  .crm-scroll-content {
+    overflow: visible !important;
+    padding: 0 !important;
+    scrollbar-gutter: auto;
+  }
+
+  .crm-scroll-content :has(.proposal-paper) {
+    display: block !important;
+    min-block-size: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .crm-scroll-content :not(.proposal-paper, .proposal-paper *, :has(.proposal-paper)) {
+    display: none !important;
+  }
+
+  .proposal-paper {
+    position: static !important;
+    background: #fff !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    /* The sheet is the page: it fills A4 so no canvas shows under it. */
+    min-block-size: auto;
+    max-inline-size: none !important;
+    margin: 0 !important;
+    padding: 14mm !important;
+  }
+}

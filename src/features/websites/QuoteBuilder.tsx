@@ -4,6 +4,8 @@ import { Checkbox } from '../../components/ui/Choice';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatNumber } from '../../lib/formatting';
 import { PricingError, buildQuote, type PricingErrorCode } from './pricing';
+import { ProposalSheet } from './ProposalSheet';
+import { PRESETS, type QuotePreset } from './presets';
 import { KIT } from './websitesData';
 
 /**
@@ -32,6 +34,8 @@ export function QuoteBuilder() {
   const [discountValue, setDiscountValue] = useState('');
   const [discountReason, setDiscountReason] = useState('');
   const [discountActor, setDiscountActor] = useState('');
+  const [clientName, setClientName] = useState('');
+  const [proposalLang, setProposalLang] = useState<'ar' | 'en'>('ar');
 
   // Only the add-ons the price list says apply to this tier are offered; a price list that says an add-on
   // does not apply to a tier is a decision, not a suggestion.
@@ -68,14 +72,31 @@ export function QuoteBuilder() {
 
   const money = (amount: number) => `${formatNumber(amount)} ${quote.value?.currency ?? 'EGP'}`;
 
+  // A preset fills the form and nothing else: the price still comes from buildQuote.
+  const applyPreset = (preset: QuotePreset) => {
+    setTierId(preset.tierId);
+    setAddonIds(preset.addonIds);
+    setExtraPages(String(preset.extraPages));
+  };
+
   return (
     <div className="section-stack">
-      <Card className="card-anatomy">
+      <Card className="card-anatomy print:hidden">
         <CardHeader>
           <CardTitle>{t('websites.quote.title')}</CardTitle>
         </CardHeader>
         <CardContent className="card-rows">
-          <div className="grid gap-[var(--space-3)] md:grid-cols-2">
+          <div className="space-y-[var(--space-2)]">
+            <div className="text-xs font-medium text-[var(--muted-foreground)]">{t('websites.quote.presets')}</div>
+            <div className="flex flex-wrap gap-[var(--space-2)]" role="group" aria-label={t('websites.quote.presets')}>
+              {PRESETS.map((preset) => (
+                <Button key={preset.id} size="sm" variant="outline" onClick={() => applyPreset(preset)}>
+                  {preset.name_ar ?? preset.name_en}
+                </Button>
+              ))}
+            </div>
+          </div>
+          <div className="crm-form-rows">
             <FormField label={t('websites.quote.tier')}>
               <Select value={tierId} onValueChange={(next) => { setTierId(next); setAddonIds([]); }}>
                 {tiers.map((tier) => (
@@ -86,19 +107,23 @@ export function QuoteBuilder() {
               </Select>
             </FormField>
             <FormField label={t('websites.quote.extraPages')}>
-              <Input
-                type="number"
-                min={0}
-                max={60}
-                value={extraPages}
-                onChange={(event) => setExtraPages(event.target.value)}
-              />
+              {/* A page count is one or two digits: the control takes the width its content needs and
+                  stays on the same grid line as every other field. */}
+              <div className="crm-control-compact">
+                <Input
+                  type="number"
+                  min={0}
+                  max={60}
+                  value={extraPages}
+                  onChange={(event) => setExtraPages(event.target.value)}
+                />
+              </div>
             </FormField>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-[var(--space-3)]">
             <div className="text-xs font-medium text-[var(--muted-foreground)]">{t('websites.quote.addons')}</div>
-            <div className="grid gap-2 md:grid-cols-2">
+            <div className="grid gap-[var(--space-3)] md:grid-cols-2">
               {availableAddons.map((addon) => (
                 <Checkbox
                   key={addon.id}
@@ -115,7 +140,7 @@ export function QuoteBuilder() {
             </div>
           </div>
 
-          <div className="grid gap-[var(--space-3)] md:grid-cols-4">
+          <div className="crm-form-rows">
             <FormField label={t('websites.quote.discountKind')}>
               <Select value={discountKind} onValueChange={(next) => setDiscountKind(next as 'none' | 'percent' | 'amount')}>
                 <option value="none">{t('websites.quote.noDiscount')}</option>
@@ -145,7 +170,7 @@ export function QuoteBuilder() {
         </CardContent>
       </Card>
 
-      <Card className="card-anatomy">
+      <Card className="card-anatomy print:hidden">
         <CardHeader>
           <CardTitle>{t('websites.quote.summaryTitle')}</CardTitle>
         </CardHeader>
@@ -186,6 +211,41 @@ export function QuoteBuilder() {
           ) : null}
         </CardContent>
       </Card>
+
+      {quote.value ? (
+        <>
+          <Card className="card-anatomy print:hidden">
+            <CardHeader>
+              <CardTitle>{t('websites.proposal.title')}</CardTitle>
+            </CardHeader>
+            <CardContent className="card-rows">
+              <FormField label={t('websites.proposal.client')}>
+                <Input value={clientName} onChange={(event) => setClientName(event.target.value)} placeholder={t('websites.proposal.clientPlaceholder')} />
+              </FormField>
+              <div className="flex items-center gap-[var(--space-2)]" role="group" aria-label={t('websites.proposal.language')}>
+                <Button variant={proposalLang === 'ar' ? 'primary' : 'outline'} size="sm" onClick={() => setProposalLang('ar')}>
+                  {t('websites.proposal.arabic')}
+                </Button>
+                <Button variant={proposalLang === 'en' ? 'primary' : 'outline'} size="sm" onClick={() => setProposalLang('en')}>
+                  {t('websites.proposal.english')}
+                </Button>
+                {/* window.print with print styles: the sheet that lands on the page is the sheet on screen. */}
+                <Button size="sm" variant="secondary" onClick={() => window.print()}>
+                  {t('websites.proposal.print')}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+          <ProposalSheet
+            quote={quote.value}
+            tierId={tierId}
+            addonIds={addonIds}
+            extraPages={Number(extraPages) || 0}
+            clientName={clientName}
+            lang={proposalLang}
+          />
+        </>
+      ) : null}
     </div>
   );
 }

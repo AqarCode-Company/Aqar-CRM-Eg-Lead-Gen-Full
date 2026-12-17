@@ -423,7 +423,7 @@ export function AppShell({
     (notifications?.dueTodayCount ?? 0) + (notifications?.upcomingCount ?? 0);
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-[color-mix(in_oklab,var(--surface-muted)_45%,var(--canvas))] text-[var(--foreground)]">
+    <div className="flex h-dvh w-full overflow-hidden print:block print:h-auto print:overflow-visible bg-[color-mix(in_oklab,var(--surface-muted)_45%,var(--canvas))] text-[var(--foreground)]">
       {/* First focusable element on the page: the sidebar comes before the main column in DOM
           order, so the skip link has to sit here to be reachable with the first Tab. */}
       <a
@@ -442,7 +442,7 @@ export function AppShell({
       )}
 
       {/* Sidebar: fixed drawer on phones, in-flow column from lg up */}
-      <aside
+      <aside data-print="hide"
         id="crm-primary-navigation"
         ref={mobileNavigationRef}
         role={mobileMenuOpen ? 'dialog' : undefined}
@@ -458,7 +458,7 @@ export function AppShell({
 
       {/* Main column */}
       <div className="flex min-w-0 flex-1 flex-col gap-2 p-2 lg:ps-0">
-        <header className="relative z-30 flex shrink-0 items-center justify-between gap-2 rounded-2xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] bg-[color-mix(in_oklab,var(--background)_80%,transparent)] px-3 py-2 shadow-sm backdrop-blur-sm">
+        <header className="relative z-30 flex shrink-0 print:hidden items-center justify-between gap-2 rounded-2xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] bg-[color-mix(in_oklab,var(--background)_80%,transparent)] px-3 py-2 shadow-sm backdrop-blur-sm">
           <div className="flex shrink-0 items-center gap-2">
             <Tooltip label={t('app.openNavigation')} side="bottom">
               <button
@@ -619,8 +619,8 @@ export function AppShell({
           </div>
         </header>
 
-        <main id="crm-main" tabIndex={-1} className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--border)]/60 bg-[var(--canvas)] shadow-sm">
-          <div className="crm-scroll-content min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
+        <main id="crm-main" tabIndex={-1} className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--border)]/60 bg-[var(--canvas)] shadow-sm print:block print:h-auto print:overflow-visible print:border-0 print:shadow-none">
+          <div className="crm-scroll-content min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto print:overflow-visible print:p-0">
             {/* The content column is at least as tall as the space it scrolls in, so the footer sits on
                 the bottom edge of the body on a short page and after the content on a long one. Without
                 this the footer floats under the skeleton rows in the middle of the screen. */}
@@ -628,7 +628,7 @@ export function AppShell({
               <div className="crm-route-content min-w-0">{children}</div>
               {/* The public pages have to be reachable from inside the product too, not only from a
                   link someone was given. */}
-              <footer className="mt-auto flex flex-wrap items-center gap-4 border-t border-[var(--border)] pt-3">
+              <footer className="mt-auto flex flex-wrap items-center gap-4 print:hidden border-t border-[var(--border)] pt-3">
                 <span className="text-xs text-[var(--muted-foreground)]">AqarCode</span>
                 {LEGAL_LINKS.map((link) => (
                   <a

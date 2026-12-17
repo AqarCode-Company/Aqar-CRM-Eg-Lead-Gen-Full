@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { Quote } from './pricing';
-import { buildProposal, type ProposalDoc } from './proposal';
+import { buildProposal, lineLabel, type ProposalDoc } from './proposal';
 import { KIT } from './websitesData';
 
 /**
@@ -158,12 +158,12 @@ export function ProposalSheet({
             {quote.lines
               .filter((line) => line.kind === 'addon')
               .map((line) => (
-                <li key={line.id}>{`${line.label} — ${money(line.amount)} ${currency}`}</li>
+                <li key={line.id}>{`${lineLabel(line, lang)} — ${money(line.amount)} ${currency}`}</li>
               ))}
             {quote.lines
               .filter((line) => line.kind === 'pages')
               .map((line) => (
-                <li key={line.id}>{`${line.label} — ${money(line.amount)} ${currency}`}</li>
+                <li key={line.id}>{`${lineLabel(line, lang)} — ${money(line.amount)} ${currency}`}</li>
               ))}
           </ul>
         )}
@@ -174,7 +174,7 @@ export function ProposalSheet({
         <dl className="crm-fact-list mt-2 text-sm">
           {quote.lines.map((line) => (
             <div key={line.id} className="crm-fact-row border-b border-neutral-100 py-1.5">
-              <dt className="text-neutral-700">{line.label}</dt>
+              <dt className="text-neutral-700">{lineLabel(line, lang)}</dt>
               <dd className="font-mono tabular-nums text-neutral-900">{`${money(line.amount)} ${currency}`}</dd>
             </div>
           ))}

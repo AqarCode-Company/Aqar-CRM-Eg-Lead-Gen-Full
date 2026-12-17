@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildQuote } from './pricing';
-import { buildProposal } from './proposal';
+import { buildProposal, lineLabel } from './proposal';
 
 const issuedOn = new Date('2026-12-17T00:00:00.000Z');
 const quote = buildQuote({ tierId: 'tier:t1-start', addonIds: [], extraPages: 0 });
@@ -33,5 +33,22 @@ describe('buildProposal', () => {
     const doc = buildProposal({ quote, tierId: 'tier:t1-start', addonIds: [], extraPages: 0, issuedOn });
     expect(doc.vatApplies).toBe(false);
     expect(doc.vatRatePercent).toBe(14);
+  });
+
+  it('names every price line in the document language, not the interface language', () => {
+    const full = buildQuote({ tierId: 'tier:t1-start', addonIds: ['addon:branding'], extraPages: 2 });
+    const arabic = /[\u0600-\u06FF]/;
+    for (const line of full.lines) {
+      expect(lineLabel(line, 'en')).not.toMatch(arabic);
+      expect(lineLabel(line, 'ar')).toMatch(arabic);
+    }
+    const tierLine = full.lines.find((line) => line.kind === 'tier')!;
+    expect(lineLabel(tierLine, 'en')).toBe('Starter site');
+    expect(lineLabel(tierLine, 'ar')).toBe('موقع بداية');
+    const addonLine = full.lines.find((line) => line.kind === 'addon')!;
+    expect(lineLabel(addonLine, 'en')).not.toMatch(arabic);
+    const pageLine = full.lines.find((line) => line.kind === 'pages')!;
+    expect(lineLabel(pageLine, 'en')).toBe('2 extra pages');
+    expect(lineLabel(pageLine, 'ar')).toBe('2 صفحة زيادة');
   });
 });

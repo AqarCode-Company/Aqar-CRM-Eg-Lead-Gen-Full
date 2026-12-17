@@ -646,6 +646,11 @@
     "fieldCustomer": "العميل",
     "fieldStrength": "القوة",
     "fieldWeakness": "الضعف",
-    "fieldSourceUrl": "المصدر"
+    "fieldSourceUrl": "المصدر",
+    "capWhiteLabel": "موقع بعلامة العميل",
+    "capWhatsappBooking": "حجز على واتساب",
+    "capTaxInvoice": "فاتورة/التزام ضريبي",
+    "capArabicSupport": "دعم عربي",
+    "capCodeOwnership": "ملكية الكود"
   }
 }

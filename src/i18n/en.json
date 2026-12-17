@@ -646,6 +646,11 @@
     "fieldCustomer": "Customer",
     "fieldStrength": "Strength",
     "fieldWeakness": "Weakness",
-    "fieldSourceUrl": "Source"
+    "fieldSourceUrl": "Source",
+    "capWhiteLabel": "White-label site",
+    "capWhatsappBooking": "WhatsApp booking",
+    "capTaxInvoice": "Invoice / tax handling",
+    "capArabicSupport": "Arabic support",
+    "capCodeOwnership": "Code ownership"
   }
 }

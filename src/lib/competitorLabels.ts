@@ -24,6 +24,11 @@ const KNOWN: Record<string, Record<string, string>> = {
     paymentGateway: 'competitors.capPaymentGateway',
     otaIntegration: 'competitors.capOtaIntegration',
     multilingual: 'competitors.capMultilingual',
+    whiteLabel: 'competitors.capWhiteLabel',
+    whatsappBooking: 'competitors.capWhatsappBooking',
+    taxInvoice: 'competitors.capTaxInvoice',
+    arabicSupport: 'competitors.capArabicSupport',
+    codeOwnership: 'competitors.capCodeOwnership',
   },
   category: {
     pms: 'competitors.catPms',
@@ -86,6 +91,17 @@ export function humanizeKey(raw: string): string {
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/** A capability label captured at import wins over any mapping: it is the sheet's own wording. */
+export function capabilityLabel(
+  key: string,
+  captured: string | null | undefined,
+  t: Translate,
+): string {
+  const label = (captured ?? '').trim();
+  if (label) return label;
+  return competitorLabel('capability', key, t);
 }
 
 export function competitorLabel(

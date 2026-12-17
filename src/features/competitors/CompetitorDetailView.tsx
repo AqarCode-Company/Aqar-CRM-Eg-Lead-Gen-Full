@@ -4,7 +4,7 @@ import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
 import { createRequestSequenceGuard } from '../../lib/requestSequence';
-import { competitorLabel } from '../../lib/competitorLabels';
+import { capabilityLabel, competitorLabel } from '../../lib/competitorLabels';
 import { getCompetitorDetail, setCompetitorLastVerified } from '../../services/competitorService';
 import type { CompetitorDetail, TriState } from '../../types/competitor';
 import { useToast } from '../../components/feedback/ToastContext';
@@ -231,7 +231,8 @@ export function CompetitorDetailView({
                         className="rounded-md border border-[var(--border)] bg-[var(--surface-muted)] px-1.5 py-0.5 text-[11px]"
                         title={flag.note ?? undefined}
                       >
-                        {competitorLabel('capability', key, t)}: {triLabel(flag.state)}
+                        {capabilityLabel(key, (flag as { label?: string | null }).label, t)}:{' '}
+                        {triLabel(flag.state)}
                       </li>
                     ))}
                   </ul>

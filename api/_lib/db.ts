@@ -1000,7 +1000,7 @@ async function runGlobalSearch(user: AuthUser, body: GlobalSearchBody): Promise<
   const pattern = '%' + term + '%';
   const [companies, contacts, opportunities] = await Promise.all([
     client.query(
-      \`select c.id, 'company' as type, coalesce(c.name_ar, c.name_en, '') as label,
+      `select c.id, 'company' as type, coalesce(c.name_ar, c.name_en, '') as label,
               concat_ws(' · ', nullif(c.region_label, ''), nullif(c.phone, '')) as secondary,
               c.id as company_id, c.updated_at as sort_at
          from crm.companies c
@@ -1008,13 +1008,13 @@ async function runGlobalSearch(user: AuthUser, body: GlobalSearchBody): Promise<
           and (lower(coalesce(c.search_text, '')) like $2
             or lower(coalesce(c.name_ar, '')) like $2
             or lower(coalesce(c.name_en, '')) like $2)
-        order by c.updated_at desc nulls last, c.id desc limit 5\`,
+        order by c.updated_at desc nulls last, c.id desc limit 5`,
       [user.uid, pattern],
     ),
     client.query(
-      \`select contact.id, 'contact' as type, coalesce(contact.full_name, '') as label,
+      `select contact.id, 'contact' as type, coalesce(contact.full_name, '') as label,
               concat_ws(' · ', nullif(contact.job_title, ''), nullif(contact.phone, ''),
-                nullif(contact.email, ''), nullif(company.name_ar, company.name_en)) as secondary,
+                nullif(contact.email, ''), coalesce(company.name_ar, company.name_en)) as secondary,
               contact.company_id, contact.updated_at as sort_at
          from crm.contacts contact
          left join crm.companies company
@@ -1025,11 +1025,11 @@ async function runGlobalSearch(user: AuthUser, body: GlobalSearchBody): Promise<
             or lower(coalesce(contact.phone, '')) like $2
             or lower(coalesce(contact.email, '')) like $2
             or lower(coalesce(company.search_text, '')) like $2)
-        order by contact.updated_at desc nulls last, contact.id desc limit 5\`,
+        order by contact.updated_at desc nulls last, contact.id desc limit 5`,
       [user.uid, pattern],
     ),
     client.query(
-      \`select opportunity.id, 'opportunity' as type,
+      `select opportunity.id, 'opportunity' as type,
               coalesce(nullif(opportunity.title, ''), nullif(opportunity.company_name, ''), '') as label,
               concat_ws(' · ', nullif(opportunity.company_name, ''), nullif(opportunity.stage_code, '')) as secondary,
               opportunity.company_id, opportunity.updated_at as sort_at
@@ -1037,7 +1037,7 @@ async function runGlobalSearch(user: AuthUser, body: GlobalSearchBody): Promise<
         where opportunity.workspace_id = $1 and opportunity.is_deleted = false
           and (lower(coalesce(opportunity.title, '')) like $2
             or lower(coalesce(opportunity.company_name, '')) like $2)
-        order by opportunity.updated_at desc nulls last, opportunity.id desc limit 5\`,
+        order by opportunity.updated_at desc nulls last, opportunity.id desc limit 5`,
       [user.uid, pattern],
     ),
   ]);
@@ -1071,19 +1071,19 @@ async function runNotifications(user: AuthUser, body: NotificationsBody): Promis
   const next7Days = toIso(body.next7Days, new Date(new Date(endOfToday).getTime() + 7 * 86400000));
   const [summary, rows] = await Promise.all([
     client.query(
-      \`select
+      `select
          count(*) filter (where due_at < $2)::text as overdue,
          count(*) filter (where due_at >= $2 and due_at <= $3)::text as due_today,
          count(*) filter (where due_at > $3 and due_at <= $4)::text as upcoming
        from crm.activities
-      where workspace_id = $1 and is_completed = false and due_at is not null\`,
+      where workspace_id = $1 and is_completed = false and due_at is not null`,
       [user.uid, startOfToday, endOfToday, next7Days],
     ),
     client.query(
-      \`select to_jsonb(a) as doc from crm.activities a
+      `select to_jsonb(a) as doc from crm.activities a
         where a.workspace_id = $1 and a.is_completed = false
           and a.due_at is not null and a.due_at <= $2
-        order by a.due_at asc, a.id desc limit 12\`,
+        order by a.due_at asc, a.id desc limit 12`,
       [user.uid, next7Days],
     ),
   ]);

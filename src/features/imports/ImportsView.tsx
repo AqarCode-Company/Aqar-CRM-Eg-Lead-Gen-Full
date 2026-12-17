@@ -160,7 +160,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
     setBusy(true);
     try {
       const idToken = await user?.getIdToken();
-      if (!idToken) throw new Error(t('auth.sessionExpired'));
+      if (!idToken) throw new Error(t('common.error'));
       const data = await fetchPublicGoogleSheet(sheetUrl.trim(), idToken);
       setParsed(data);
       setMapping(suggestColumnMapping(data.headers));

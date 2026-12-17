@@ -13,7 +13,7 @@ import { CAIRO_HOSPITALITY_LEADS_TSV } from '../../data/cairoHospitalityLeads';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
-import { createRequestSequenceGuard } from '../../lib/requestSequence';
+import { createAbortableRequestController, createRequestSequenceGuard } from '../../lib/requestSequence';
 import { exportRowsToCsv, sanitizeSpreadsheetCell } from '../../lib/export-utils';
 import { formatDateTime, formatNumber } from '../../lib/formatting';
 import {
@@ -107,9 +107,11 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
   const [undoTarget, setUndoTarget] = useState<ImportBatch | null>(null);
   const [busy, setBusy] = useState(false);
   const [requestGuard] = useState(createRequestSequenceGuard);
+  const [metaAbort] = useState(createAbortableRequestController);
   const [importController, setImportController] = useState<AbortController | null>(null);
 
   const loadMeta = async () => {
+    const signal = metaAbort.begin();
     if (!user) {
       setHistory([]);
       setTemplates([]);
@@ -120,8 +122,8 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
     setLoadingHistory(true);
     try {
       const [batches, tpls] = await Promise.all([
-        listImportBatches(user.uid),
-        listMappingTemplates(user.uid),
+        listImportBatches(user.uid, signal),
+        listMappingTemplates(user.uid, signal),
       ]);
       if (!requestGuard.isCurrent(requestId)) return;
       setHistory(batches);
@@ -135,7 +137,10 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
 
   useEffect(() => {
     void loadMeta();
-    return () => requestGuard.invalidate();
+    return () => {
+      metaAbort.abort();
+      requestGuard.invalidate();
+    };
   }, [user?.uid]);
 
   useEffect(() => () => importController?.abort(), [importController]);

@@ -672,11 +672,19 @@ export function buildCompanyCursorPredicate(
     ' or ' + sortColumn + ' is null) or (' + sortColumn + ' = $' + valueParam +
     ' and c.id ' + comparison + ' $' + idParam + '))';
 }
+export function normalizeCompanyFilterText(value: string): string {
+  return value.normalize('NFKC')
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
+    .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/[َ-ّْٰۖ-ۭـ]/g, '').toLowerCase()
+    .replace(/[^\p{L}\p{N}\s+.-]/gu, ' ').replace(/\s+/g, ' ').trim();
+}
 export function companySearchExpression(): string {
   const source = 'أإآٱىة٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹';
   const target = 'اااايه01234567890123456789';
   const marks = '[َ-ّْٰۖ-ۭـ]';
-  return "lower(regexp_replace(translate(concat_ws(' ', c.name_ar, c.name_en, c.normalized_name, c.search_text, c.address, c.region_label, c.phone, c.phone_e164, c.email, c.website, c.demo_url, c.property_type, sector.name_ar, sector.name_en, country.name_ar, country.name_en, governorate.name_ar, governorate.name_en, city.name_ar, city.name_en, area.name_ar, area.name_en), '" + source + "', '" + target + "'), '" + marks + "', '', 'g'))";
+  return "lower(regexp_replace(translate(concat_ws(' ', c.name_ar, c.name_en, c.normalized_name, c.search_text, c.address, c.region_label, c.phone, c.phone_e164, c.email, c.website, c.demo_url, c.property_type, array_to_string(array(select tag.name_ar || ' ' || tag.name_en from crm.tags tag where tag.workspace_id = c.workspace_id and tag.id = any(c.tag_ids)), ' '), sector.name_ar, sector.name_en, country.name_ar, country.name_en, governorate.name_ar, governorate.name_en, city.name_ar, city.name_en, area.name_ar, area.name_en), '" + source + "', '" + target + "'), '" + marks + "', '', 'g'))";
 }
 async function runCompaniesPage(user: AuthUser, body: CompaniesPageBody): Promise<DbApiResult> {
   const client = getPool();
@@ -714,7 +722,15 @@ async function runCompaniesPage(user: AuthUser, body: CompaniesPageBody): Promis
     }
   }
   if (typeof filters.propertyType === 'string' && filters.propertyType.trim()) {
-    clauses.push("lower(coalesce(c.property_type, '')) like '%' || lower(" + add(filters.propertyType.trim()) + ") || '%'");
+    const propertyType = normalizeCompanyFilterText(filters.propertyType);
+    if (propertyType) {
+      const p = add(propertyType);
+      const source = 'أإآٱىة٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹';
+      const target = 'اااايه01234567890123456789';
+      const marks = '[َ-ّْٰۖ-ۭـ]';
+      const normalizedPropertyType = "lower(regexp_replace(translate(coalesce(c.property_type, ''), '" + source + "', '" + target + "'), '" + marks + "', '', 'g'))";
+      clauses.push(normalizedPropertyType + " like '%' || $" + params.length + " || '%'");
+    }
   }
   if (typeof filters.websiteStatus === 'string' && filters.websiteStatus) clauses.push('c.website_status = ' + add(filters.websiteStatus));
   if (filters.demoFilter === 'with_demo') clauses.push("nullif(trim(c.demo_url), '') is not null");

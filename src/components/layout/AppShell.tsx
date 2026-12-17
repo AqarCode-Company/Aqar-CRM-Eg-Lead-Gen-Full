@@ -617,7 +617,9 @@ export function AppShell({
         </header>
 
         <main id="crm-main" tabIndex={-1} className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--border)]/60 bg-[var(--canvas)] shadow-sm">
-          <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6">
+          {/* The assistant button floats over this column, so the column reserves its height plus the safe
+              area: nothing ends underneath it, on any screen, at any scroll position. */}
+          <div className="min-h-0 flex-1 overflow-y-auto p-3 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:p-4 sm:pb-[calc(5rem+env(safe-area-inset-bottom))] lg:p-6 lg:pb-[calc(5rem+env(safe-area-inset-bottom))]">
             {/* The content column is at least as tall as the space it scrolls in, so the footer sits on
                 the bottom edge of the body on a short page and after the content on a long one. Without
                 this the footer floats under the skeleton rows in the middle of the screen. */}

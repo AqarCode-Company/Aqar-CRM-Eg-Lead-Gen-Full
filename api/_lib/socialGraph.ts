@@ -347,13 +347,31 @@ export function exchangeLongLivedToken(
 }
 
 /** The OAuth dialog a page owner is sent to. One page, one account, one explicit grant. */
-export function oauthDialogUrl(input: { appId: string; redirectUri: string; state: string; scopes: string[]; version?: string }): string {
+export function oauthDialogUrl(input: {
+  appId: string;
+  redirectUri: string;
+  state: string;
+  scopes: string[];
+  version?: string;
+  /** A Facebook Login for Business configuration. When set, it replaces the scope list. */
+  configId?: string;
+}): string {
   const url = new URL(`https://www.facebook.com/${input.version || process.env.META_GRAPH_VERSION || DEFAULT_GRAPH_VERSION}/dialog/oauth`);
   url.searchParams.set('client_id', input.appId);
   url.searchParams.set('redirect_uri', input.redirectUri);
   url.searchParams.set('state', input.state);
   url.searchParams.set('response_type', 'code');
-  url.searchParams.set('scope', input.scopes.join(','));
+  // A Business-type app may authenticate through a Login configuration instead of a scope list, and
+  // Meta reads config_id and scope as alternatives: sending both is what produces a mismatch between
+  // the app's dashboard configuration and the dialog it opens. So when a configuration id is
+  // configured, it is the one that decides the permissions; the scope list stays for an app that has
+  // no configuration yet, which is the case until META_LOGIN_CONFIG_ID is set.
+  const configId = (input.configId ?? process.env.META_LOGIN_CONFIG_ID ?? '').trim();
+  if (configId) {
+    url.searchParams.set('config_id', configId);
+  } else {
+    url.searchParams.set('scope', input.scopes.join(','));
+  }
   return url.toString();
 }
 

@@ -117,6 +117,20 @@ describe('the Graph API shape', () => {
     expect(url).toContain('scope=pages_manage_posts%2Cinstagram_content_publish');
     expect(url).toContain('state=st');
   });
+
+  it('uses the Business login configuration instead of a scope list when one is set', () => {
+    // Meta reads config_id and scope as alternatives. Sending a scope list to an app configured with a
+    // Facebook Login for Business configuration is the mismatch the review found.
+    const url = oauthDialogUrl({
+      appId: 'app',
+      redirectUri: 'https://app.example/api/social/oauth',
+      state: 'st',
+      scopes: ['pages_manage_posts'],
+      configId: '1234567890',
+    });
+    expect(url).toContain('config_id=1234567890');
+    expect(url).not.toContain('scope=');
+  });
 });
 
 describe('the webhook signature', () => {

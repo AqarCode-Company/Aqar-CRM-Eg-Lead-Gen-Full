@@ -634,7 +634,7 @@ const CONTACT_SORT_COLUMNS: Record<string, string> = {
   companyName: "coalesce(company.name_ar, company.name_en, '')",
   jobTitle: "coalesce(c.job_title, '')",
 };
-function contactSearchExpression(): string {
+export function contactSearchExpression(): string {
   const source = 'أإآٱىة٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹';
   const target = 'اااايه01234567890123456789';
   const marks = '[َ-ّْٰۖ-ۭـ]';
@@ -667,7 +667,13 @@ async function runContactsPage(user: AuthUser, body: ContactsPageBody): Promise<
     const expression = contactSearchExpression();
     for (const token of tokens) {
       params.push(token);
-      filters.push(`${expression} like '%' || ${params.length} || '%'`);
+      const primaryParam = params.length;
+      if (token.startsWith('ال') && token.length > 3) {
+        params.push(token.slice(2));
+        filters.push(`(${expression} like '%' || $${primaryParam} || '%' or ${expression} like '%' || $${params.length} || '%')`);
+      } else {
+        filters.push(`${expression} like '%' || $${primaryParam} || '%'`);
+      }
     }
   }
   const whereSql = filters.join(' and ');

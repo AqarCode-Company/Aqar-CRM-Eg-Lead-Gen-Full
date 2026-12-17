@@ -164,7 +164,11 @@ export async function authenticateRequest(
     return { status: 503, body: { error: 'Authentication service is temporarily unavailable.' } };
   }
   if (!user) return { status: 401, body: { error: 'Invalid or expired session.' } };
-  if (options.requireVerifiedEmail && !user.emailVerified) {
+  // Verified email is a mandatory boundary for every database/API identity.
+  // Keep the options argument for source compatibility, but do not allow callers
+  // to weaken this requirement.
+  void options;
+  if (!user.emailVerified) {
     return { status: 403, body: { error: 'Verify your email address to continue.' } };
   }
   return user;

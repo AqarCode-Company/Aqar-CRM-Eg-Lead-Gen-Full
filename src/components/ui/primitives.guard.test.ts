@@ -41,6 +41,14 @@ describe('form controls come from components/ui', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('keeps the textarea resize under our control', () => {
+    // The platform draws its own diagonal grip and lets a textarea be dragged wider than
+    // its column. The primitive allows vertical resize only, and caps it.
+    const source = readFileSync(join(UI_DIR, 'Primitives.tsx'), 'utf8');
+    expect(source).toMatch(/resize-y/);
+    expect(source).toMatch(/max-h-\[50vh\]/);
+  });
+
   it('has no raw form element outside the primitives', () => {
     // A raw <form> keeps the browser's own validation bubble, which draws in the
     // browser's language, ignores our RTL layout and our tokens. Every form goes

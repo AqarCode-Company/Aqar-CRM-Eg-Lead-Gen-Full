@@ -199,6 +199,20 @@ Firebase Hosting is still configured for this repo (`firebase.json`, project
 `studio-2123897958-2fe94`), but there is no firebase CLI and no stored credential in the agent
 environment, so it cannot be used as a stand-in while Vercel is limited.
 
+### 24. The textarea's resize handle was the platform's (defect 14)
+- Root cause: `Textarea` set no resize utility, so the browser drew its own diagonal grip and
+  allowed a horizontal drag that broke the column width.
+- Related: #13 below, closed in the same commit with evidence rather than a fix.
+- Fix: this commit — the primitive allows vertical resize only and caps it at `50vh`; a guard
+  test fails if the resize utility or the cap disappears from the primitive.
+- Verified: `tsc --noEmit` clean, `vitest run` 61 tests pass (the new guard case is one),
+  `vite build` green.
+
+### 13 closed without a fix: no radio or switch is needed
+- `Switch` already exists in the primitives (`role="switch"`), `Checkbox` is used in 13 places,
+  and nothing in `src` renders a radio input or a radio group. A radio primitive would be dead
+  code, so the entry is closed with that evidence rather than by building one.
+
 ## Open — platform controls
 
 | # | Control | Where | Status |
@@ -208,8 +222,8 @@ environment, so it cannot be used as a stand-in while Vercel is limited.
 | 10 | scrollbars inside our own surfaces | tables, boards, panels | **fixed** in `a3f1a44` (thin themed scrollbars on our scroll containers; page scrollbar stays native) |
 | 11 | autofill fills | every form | **fixed** in `a3f1a44` (token-safe inset shadow, text and caret colour) |
 | 12 | native validation bubbles | every form with `required` | **fixed** in the commit that adds `components/ui/Form.tsx` (`noValidate`, `aria-invalid`, one `role="alert"` message naming the missing fields) |
-| 13 | checkbox / radio / switch | `Checkbox` exists, no radio, no switch | **open** only if either is needed |
-| 14 | textarea resize handle | `Textarea` primitive | **open** — the handle is still the platform's |
+| 13 | checkbox / radio / switch | `Checkbox` exists, `Switch` exists, no radio is used anywhere | **closed** — nothing renders a radio, so no primitive is needed |
+| 14 | textarea resize handle | `Textarea` primitive | **fixed** — vertical resize only, capped at `50vh`, guarded by a test |
 
 Guard: `src/components/ui/primitives.guard.test.ts` fails, naming file and line, when a raw
 `input`, `select` or `textarea` appears outside `components/ui`, or when a raw input carries

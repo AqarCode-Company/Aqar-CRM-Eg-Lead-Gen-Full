@@ -108,23 +108,23 @@ describe('fetchCalendar', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
-  it('does not retry a 404, and says what the channel answered', async () => {
+  it('does not retry a 404, and answers with a code the screen words', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(new Response('Not found', { status: 404 }));
     const result = await fetchCalendar('https://ical.test/x.ics', fetchImpl as unknown as typeof fetch);
-    expect(result).toEqual({ ok: false, error: 'The calendar answered 404.' });
+    expect(result).toEqual({ ok: false, code: 'HTTP_404' });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
   it('refuses a page that is not a calendar', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(new Response('<html>login</html>', { status: 200 }));
     const result = await fetchCalendar('https://ical.test/x.ics', fetchImpl as unknown as typeof fetch);
-    expect(result).toEqual({ ok: false, error: 'That address did not answer with a calendar.' });
+    expect(result).toEqual({ ok: false, code: 'NOT_CALENDAR' });
   });
 
   it('gives up after the second failure', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(new Response('busy', { status: 503 }));
     const result = await fetchCalendar('https://ical.test/x.ics', fetchImpl as unknown as typeof fetch);
-    expect(result).toEqual({ ok: false, error: 'The calendar answered 503.' });
+    expect(result).toEqual({ ok: false, code: 'HTTP_5XX' });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 });

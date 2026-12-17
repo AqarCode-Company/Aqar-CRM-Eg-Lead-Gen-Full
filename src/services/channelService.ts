@@ -20,7 +20,8 @@ export interface ChannelFeed {
   companyName: string | null;
   takenNights: number;
   upcomingNights: string[];
-  outUrl: string | null;
+  /** The path of the feed we publish; the screen turns it into an address on its own host. */
+  outPath: string | null;
 }
 
 export interface ChannelOverview {
@@ -56,7 +57,7 @@ export async function addChannelFeed(input: {
   direction: 'in' | 'out';
   icsUrl?: string | null;
   companyId?: string | null;
-}): Promise<{ id: string; outUrl: string | null }> {
+}): Promise<{ id: string; outPath: string | null }> {
   return callApi('channel-feed-add', input);
 }
 
@@ -64,7 +65,7 @@ export async function removeChannelFeed(id: string): Promise<{ removed: string }
   return callApi('channel-feed-remove', { id });
 }
 
-export async function rotateChannelFeedToken(id: string): Promise<{ id: string; outUrl: string }> {
+export async function rotateChannelFeedToken(id: string): Promise<{ id: string; outPath: string }> {
   return callApi('channel-feed-rotate', { id });
 }
 

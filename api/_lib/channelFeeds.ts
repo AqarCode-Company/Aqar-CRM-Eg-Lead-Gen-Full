@@ -110,11 +110,20 @@ export function nightsFromIcs(document: string): string[] {
  * Reads one calendar. One retry, because a channel's calendar host drops connections often enough
  * that a single failure says nothing about the feed. The second failure is the answer.
  */
+export type CalendarErrorCode =
+  | 'HTTP_404'
+  | 'HTTP_4XX'
+  | 'HTTP_5XX'
+  | 'TIMEOUT'
+  | 'UNREACHABLE'
+  | 'NOT_CALENDAR'
+  | 'TOO_LARGE';
+
 export async function fetchCalendar(
   url: string,
   fetchImpl: typeof fetch = fetch,
-): Promise<{ ok: true; body: string } | { ok: false; error: string }> {
-  let lastError = '';
+): Promise<{ ok: true; body: string } | { ok: false; code: CalendarErrorCode }> {
+  let lastError: CalendarErrorCode = 'UNREACHABLE';
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
@@ -125,27 +134,29 @@ export async function fetchCalendar(
         headers: { Accept: 'text/calendar, text/plain;q=0.8, */*;q=0.5' },
       });
       if (!response.ok) {
-        lastError = `The calendar answered ${response.status}.`;
-        // A 404 or a 403 will not become a 200 on a second try: stop here and say so.
-        if (response.status >= 400 && response.status < 500) return { ok: false, error: lastError };
+        // A 404 or a 403 will not become a 200 on a second try: stop here and say so. The stored
+        // value is a code, not a sentence, so the screen words it in the reader's language.
+        if (response.status === 404) return { ok: false, code: 'HTTP_404' };
+        if (response.status >= 400 && response.status < 500) return { ok: false, code: 'HTTP_4XX' };
+        lastError = 'HTTP_5XX';
         continue;
       }
       const body = await response.text();
       if (body.length > MAX_CALENDAR_BYTES) {
-        return { ok: false, error: 'That calendar is larger than a listing feed should be.' };
+        return { ok: false, code: 'TOO_LARGE' };
       }
       if (!/BEGIN:VCALENDAR/i.test(body)) {
-        return { ok: false, error: 'That address did not answer with a calendar.' };
+        return { ok: false, code: 'NOT_CALENDAR' };
       }
       return { ok: true, body };
     } catch (error) {
       const aborted = error instanceof Error && error.name === 'AbortError';
-      lastError = aborted ? 'The calendar did not answer in time.' : 'The calendar could not be reached.';
+      lastError = aborted ? 'TIMEOUT' : 'UNREACHABLE';
     } finally {
       clearTimeout(timer);
     }
   }
-  return { ok: false, error: lastError || 'The calendar could not be read.' };
+  return { ok: false, code: lastError };
 }
 
 async function assertWritableWorkspace(workspaceId: string): Promise<DbApiResult | null> {
@@ -234,7 +245,7 @@ export async function channelFeedsOverview(user: AuthUser): Promise<DbApiResult>
       companyName: row.company_name,
       takenNights: held.length,
       upcomingNights: held.slice(0, 60),
-      outUrl: row.direction === 'out' && row.out_token ? outFeedUrl(row.out_token) : null,
+      outPath: row.direction === 'out' && row.out_token ? outFeedPath(row.out_token) : null,
     };
   });
 
@@ -288,7 +299,7 @@ export async function channelFeedAdd(user: AuthUser, raw: unknown): Promise<DbAp
     status: 200,
     body: {
       id,
-      outUrl: token ? outFeedUrl(token) : null,
+      outPath: token ? outFeedPath(token) : null,
       message: input.direction === 'out' ? 'Feed created. Paste its address into the channel.' : 'Feed added. Sync it to read the calendar.',
     },
   };
@@ -319,7 +330,7 @@ export async function channelFeedRotate(user: AuthUser, raw: unknown): Promise<D
     [token, id, user.uid],
   );
   if ((result.rowCount ?? 0) === 0) return fail(404, 'That published feed is not in this workspace.', 'FEED_UNKNOWN');
-  return { status: 200, body: { id, outUrl: outFeedUrl(token) } };
+  return { status: 200, body: { id, outPath: outFeedPath(token) } };
 }
 
 /**
@@ -359,9 +370,9 @@ export async function channelFeedSync(
     await pool.query(
       `update crm.channel_feeds set last_status = 'failed', last_error = $1, last_synced_at = now(), updated_at = now()
         where id = $2 and workspace_id = $3`,
-      [fetched.error, feed.id, user.uid],
+      [fetched.code, feed.id, user.uid],
     );
-    return { status: 200, body: { id: feed.id, ok: false, error: fetched.error, added: [], removed: [], taken: before.length } };
+    return { status: 200, body: { id: feed.id, ok: false, error: fetched.code, added: [], removed: [], taken: before.length } };
   }
 
   const after = nightsFromIcs(fetched.body);

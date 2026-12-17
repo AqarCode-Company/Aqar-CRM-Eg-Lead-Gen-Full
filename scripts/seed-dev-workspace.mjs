@@ -127,7 +127,7 @@ const OPPORTUNITIES = [
 const FEEDS = [
   ['booking', 'فندق كليوباترا ريزيدنس', 'كليوباترا ريزيدنس — غرف مزدوجة', 'in', 'https://ical.booking.com/v1/export?t=8f2b1c', 'ok', null, 2],
   ['airbnb', 'شقق مارينا فيو المفروشة', 'مارينا فيو — شقة ٣ غرف', 'in', 'https://www.airbnb.com/calendar/ical/7421139.ics?s=9d0e', 'ok', null, 5],
-  ['booking', 'فندق النيل بلازا', 'نيل بلازا — أجنحة النيل', 'in', 'https://ical.booking.com/v1/export?t=aa41d9', 'failed', 'الكالندر رجّع 404 — الرابط اتغيّر، خد الرابط الجديد من لوحة Booking.', 26],
+  ['booking', 'فندق النيل بلازا', 'نيل بلازا — أجنحة النيل', 'in', 'https://ical.booking.com/v1/export?t=aa41d9', 'failed', 'HTTP_404', 26],
   ['expedia', 'شاليهات سهل حشيش باي', 'سهل حشيش باي — شاليهات', 'in', 'https://ical.expedia.com/export/99112.ics', 'new', null, null],
   ['booking', 'فندق كليوباترا ريزيدنس', 'كليوباترا ريزيدنس — الفيد الكامل', 'out', null, 'ok', null, 2],
 ];
@@ -343,8 +343,16 @@ try {
     }
   }
 
+  const hasChannelTables = await client.query(
+    "select to_regclass('crm.channel_feeds') as feeds, to_regclass('crm.channel_feed_nights') as nights",
+  );
+  const channelTables = Boolean(hasChannelTables.rows[0]?.feeds && hasChannelTables.rows[0]?.nights);
+  if (!channelTables) {
+    console.log('crm.channel_feeds is not in this database yet (migration 0020); skipping the channel feeds.');
+  }
+
   let feedIndex = 0;
-  for (const [channel, companyName, listingName, direction, icsUrl, status, error, syncedHoursAgo] of FEEDS) {
+  for (const [channel, companyName, listingName, direction, icsUrl, status, error, syncedHoursAgo] of channelTables ? FEEDS : []) {
     feedIndex += 1;
     const feedId = id('feed', `${workspace}:${channel}:${listingName}:${direction}`);
     const outToken = direction === 'out' ? createHash('sha256').update(`${workspace}:${feedId}`).digest('hex').slice(0, 32) : null;

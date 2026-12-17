@@ -54,6 +54,13 @@ function upcomingDays(count = 28): string[] {
   return days;
 }
 
+/** The feed address on whatever host the app is actually served from. */
+function feedAddress(path: string | null): string | null {
+  if (!path) return null;
+  const origin = typeof window === 'undefined' ? '' : window.location.origin;
+  return path.startsWith('http') ? path : `${origin}${path}`;
+}
+
 function dayLabel(day: string, locale: 'ar' | 'en'): { weekday: string; day: string } {
   const date = new Date(`${day}T00:00:00Z`);
   const intlLocale = locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB-u-nu-latn';
@@ -210,6 +217,13 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
     }
   };
 
+  const errorText = (code: string | null): string | null => {
+    if (!code) return null;
+    const key = `channels.err.${code}`;
+    const worded = t(key);
+    return worded === key ? code : worded;
+  };
+
   const statusChip = (feed: ChannelFeed) => {
     if (feed.lastStatus === 'ok') return <StatusText tone="success">{t('channels.statusOk')}</StatusText>;
     if (feed.lastStatus === 'failed') return <StatusText tone="error">{t('channels.statusFailed')}</StatusText>;
@@ -294,13 +308,16 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                         dir="ltr"
                         className="max-w-full truncate rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 font-mono-tech text-[11px] text-[var(--muted-foreground)]"
                       >
-                        {feed.outUrl ?? '—'}
+                        {feedAddress(feed.outPath) ?? '—'}
                       </code>
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => feed.outUrl && void copy(feed.outUrl)}
-                        disabled={!feed.outUrl}
+                        onClick={() => {
+                          const address = feedAddress(feed.outPath);
+                          if (address) void copy(address);
+                        }}
+                        disabled={!feed.outPath}
                       >
                         <Copy className="me-1.5 h-3.5 w-3.5" />
                         {t('channels.copy')}
@@ -323,9 +340,6 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                         {t('channels.delete')}
                       </Button>
                     </div>
-                    {!overview.appUrlConfigured && (
-                      <p className="mt-2 text-[11px] text-[var(--warning)]">{t('channels.appUrlHint')}</p>
-                    )}
                   </div>
                 </div>
               ))}
@@ -393,7 +407,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                           </span>
                         </div>
                         {feed.lastStatus === 'failed' && feed.lastError && (
-                          <p className="mt-1.5 text-[11px] leading-5 text-[var(--error)]">{feed.lastError}</p>
+                          <p className="mt-1.5 text-[11px] leading-5 text-[var(--error)]">{errorText(feed.lastError)}</p>
                         )}
                       </button>
                       <div className="mt-2.5 flex items-center gap-2">
@@ -465,8 +479,8 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                           <div className="space-y-1">
                             {statusChip(feed)}
                             {feed.lastStatus === 'failed' && feed.lastError && (
-                              <div className="max-w-[240px] text-[11px] leading-4 text-[var(--error)]">
-                                {feed.lastError}
+                              <div className="max-w-[280px] text-[11px] leading-4 text-[var(--error)]">
+                                {errorText(feed.lastError)}
                               </div>
                             )}
                           </div>

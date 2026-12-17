@@ -150,7 +150,7 @@ async function verifyIdToken(idToken: string): Promise<AuthUser | null> {
 
 export async function authenticateRequest(
   headers: Record<string, string | string[] | undefined>,
-  options: { requireVerifiedEmail?: boolean } = {},
+  options: { requireVerifiedEmail?: boolean } = { requireVerifiedEmail: true },
 ): Promise<DbApiResult | AuthUser> {
   const header = headerValue(headers, 'authorization');
   const match = /^Bearer (.+)$/i.exec(header.trim());
@@ -173,7 +173,7 @@ export async function authenticateRequest(
 async function authenticate(
   headers: Record<string, string | string[] | undefined>,
 ): Promise<DbApiResult | AuthUser> {
-  return authenticateRequest(headers);
+  return authenticateRequest(headers, { requireVerifiedEmail: true });
 }
 
 // ---------------------------------------------------------------------------
@@ -1484,6 +1484,14 @@ async function runMarketInsights(user: AuthUser): Promise<DbApiResult> {
 // Entry point
 // ---------------------------------------------------------------------------
 
+export function safeDbApiError(action: string, error: unknown): DbApiResult {
+  console.error('db api error', action, error);
+  return {
+    status: 500,
+    body: { error: 'An unexpected error occurred. Please try again later.' },
+  };
+}
+
 export async function handleDbAction(
   action: string,
   body: unknown,
@@ -1524,8 +1532,6 @@ export async function handleDbAction(
     }
   } catch (err) {
     if (err instanceof DbError) return { status: err.status, body: { error: err.message } };
-    const message = err instanceof Error ? err.message : String(err);
-    console.error('db api error', action, message);
-    return { status: 500, body: { error: message } };
+    return safeDbApiError(action, err);
   }
 }

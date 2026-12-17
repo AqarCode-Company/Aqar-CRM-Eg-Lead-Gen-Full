@@ -276,7 +276,7 @@ export function AssistantWidget() {
   const noKey = settings ? !settings.hasKey : false;
 
   return (
-    <Card className="fixed bottom-5 end-5 z-40 flex h-[560px] w-[min(420px,calc(100vw-2.5rem))] flex-col overflow-hidden p-0 shadow-xl">
+    <Card className="fixed bottom-5 end-5 z-40 flex h-[var(--assistant-panel-block)] w-[var(--assistant-panel-inline)] flex-col overflow-hidden p-0 shadow-xl">
       <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-3 py-2">
         <div className="flex items-center gap-2">
           <MessageSquare className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
@@ -301,7 +301,7 @@ export function AssistantWidget() {
       </div>
 
       <div className="border-b border-[var(--border)] px-3 py-2">
-        <label className="block text-[11px] text-[var(--muted-foreground)]" htmlFor="assistant-model">
+        <label className="block text-2xs text-[var(--muted-foreground)]" htmlFor="assistant-model">
           {t('assistant.model')}
         </label>
         <Select
@@ -340,11 +340,11 @@ export function AssistantWidget() {
           ))}
         </Select>
         {answeredBy && answeredBy.startsWith(t('assistant.fellBack')) && (
-          <p className="mt-1 text-[11px] text-[var(--warning)]">{`${t('assistant.answeredBy')} ${answeredBy}`}</p>
+          <p className="mt-1 text-2xs text-[var(--warning)]">{`${t('assistant.answeredBy')} ${answeredBy}`}</p>
         )}
         <button
           type="button"
-          className="mt-1 text-[11px] text-[var(--accent)] hover:underline"
+          className="mt-1 text-2xs text-[var(--accent)] hover:underline"
           aria-expanded={detailsOpen ?? turns.length === 0}
           onClick={() => setDetailsOpen(!(detailsOpen ?? turns.length === 0))}
         >
@@ -353,15 +353,15 @@ export function AssistantWidget() {
         {(detailsOpen ?? turns.length === 0) && (
           <div>
         {catalogue && (
-          <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">
+          <p className="mt-1 text-2xs text-[var(--muted-foreground)]">
             {`${t('assistant.catalogueLine')} ${catalogue.counts.total} · ${catalogue.counts.free} ${t('assistant.free')} · ${catalogue.counts.paid} ${t('assistant.paid')}`}
           </p>
         )}
-        {catalogueError && <p className="mt-1 text-[11px] text-[var(--error)]">{catalogueError}</p>}
-        <p className="mt-2 text-[11px] leading-relaxed text-[var(--muted-foreground)]">
+        {catalogueError && <p className="mt-1 text-2xs text-[var(--error)]">{catalogueError}</p>}
+        <p className="mt-2 text-2xs leading-relaxed text-[var(--muted-foreground)]">
           {t('assistant.privacyNote')}
         </p>
-        <label className="mt-2 block text-[11px] text-[var(--muted-foreground)]" htmlFor="assistant-job">
+        <label className="mt-2 block text-2xs text-[var(--muted-foreground)]" htmlFor="assistant-job">
           {t('assistant.jobLabel')}
         </label>
         <Select id="assistant-job" value={job} onChange={(event) => setJob(String(event.target.value))} className="mt-1 w-full">
@@ -371,7 +371,7 @@ export function AssistantWidget() {
           ))}
         </Select>
         {answeredBy && (
-          <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">
+          <p className="mt-1 text-2xs text-[var(--muted-foreground)]">
             {`${t('assistant.answeredBy')} ${answeredBy}`}
             {skillsUsed.length > 0 ? ` · ${t('assistant.skillsUsed')}: ${skillsUsed.join('، ')}` : ''}
           </p>
@@ -388,7 +388,7 @@ export function AssistantWidget() {
           <div key={turn.id} className={turn.role === 'user' ? 'text-end' : 'text-start'}>
             <div
               className={[
-                'inline-block max-w-[92%] whitespace-pre-wrap rounded-lg px-3 py-2 text-xs',
+                'inline-block max-w-[var(--bubble-max-inline)] whitespace-pre-wrap rounded-lg px-3 py-2 text-xs',
                 turn.role === 'user'
                   ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
                   : turn.error
@@ -405,10 +405,10 @@ export function AssistantWidget() {
                     key={proposal.id}
                     className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2"
                   >
-                    <p className="text-[11px] font-semibold">{t('assistant.proposal')}</p>
+                    <p className="text-2xs font-semibold">{t('assistant.proposal')}</p>
                     <p className="mt-1 text-xs">{proposal.summary}</p>
                     {proposal.target && (
-                      <div className="mt-1 text-[11px] text-[var(--muted-foreground)]">
+                      <div className="mt-1 text-2xs text-[var(--muted-foreground)]">
                         {proposal.target.mode === 'new' ? (
                           <p>{`${t('assistant.target')}: ${t('assistant.targetNew')}`}</p>
                         ) : (
@@ -441,7 +441,7 @@ export function AssistantWidget() {
                       </div>
                     )}
                     {proposal.error && (
-                      <p className="mt-1 text-[11px] text-[var(--error)]">
+                      <p className="mt-1 text-2xs text-[var(--error)]">
                         {applyErrorText(t, proposal.errorCode)}
                       </p>
                     )}
@@ -461,7 +461,7 @@ export function AssistantWidget() {
                       >
                         {t('assistant.reject')}
                       </Button>
-                      <span className="text-[11px] text-[var(--muted-foreground)]">
+                      <span className="text-2xs text-[var(--muted-foreground)]">
                         {t(`assistant.status.${proposal.status}`)}
                       </span>
                     </div>
@@ -472,7 +472,7 @@ export function AssistantWidget() {
           </div>
         ))}
         {truncated && !sending && (
-          <p className="text-[11px] text-[var(--warning)]">{t('assistant.truncated')}</p>
+          <p className="text-2xs text-[var(--warning)]">{t('assistant.truncated')}</p>
         )}
         {sending && (
           <p className="text-xs text-[var(--muted-foreground)]">{t('assistant.thinking')}</p>
@@ -480,7 +480,7 @@ export function AssistantWidget() {
       </div>
 
       {(rateLimit || error || noKey || disabled) && (
-        <div className="border-t border-[var(--border)] px-3 py-2 text-[11px]">
+        <div className="border-t border-[var(--border)] px-3 py-2 text-2xs">
           {noKey && <p className="text-[var(--warning)]">{t('assistant.noKey')}</p>}
           {disabled && <p className="text-[var(--muted-foreground)]">{t('assistant.off')}</p>}
           {error && <p className="text-[var(--error)]">{error}</p>}
@@ -516,7 +516,7 @@ export function AssistantWidget() {
             placeholder={t('assistant.placeholder')}
             aria-label={t('assistant.placeholder')}
             disabled={disabled || noKey}
-            className="min-h-[44px] flex-1 resize-none"
+            className="min-h-[var(--composer-min-block)] flex-1 resize-none"
           />
           <Button
             onClick={() => void send()}
@@ -527,7 +527,7 @@ export function AssistantWidget() {
             <Send className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
-        <p className="mt-1 text-[10px] text-[var(--muted-foreground)]">{t('assistant.proposeNote')}</p>
+        <p className="mt-1 text-3xs text-[var(--muted-foreground)]">{t('assistant.proposeNote')}</p>
       </div>
     </Card>
   );

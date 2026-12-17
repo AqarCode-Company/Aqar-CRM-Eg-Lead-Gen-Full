@@ -163,7 +163,7 @@ export function QuickAddDialog({
     >
       <Form id="quick-add-form" onSubmit={(e) => void handleSubmit(e, false)} className="space-y-4">
         {errorMsg && (
-          <div className="rounded-lg border border-[var(--error)]/40 bg-[var(--error-muted)] p-3 text-xs text-[var(--error)]">
+          <div className="crm-alert" data-tone="error">
             {errorMsg}
           </div>
         )}
@@ -181,7 +181,7 @@ export function QuickAddDialog({
           />
         </FormField>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="crm-grid-2">
           <FormField label={t('companies.sector')} required>
             <Select value={sectorId} onChange={(e) => setSectorId(e.target.value)} required>
               {refs.sectors.map((s) => (
@@ -210,7 +210,7 @@ export function QuickAddDialog({
           </FormField>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="crm-grid-2">
           <FormField label={t('companies.governorate')}>
             <Select value={governorateId} onChange={(e) => setGovernorateId(e.target.value)}>
               <option value="">{t('common.none')}</option>
@@ -232,7 +232,7 @@ export function QuickAddDialog({
           </FormField>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="crm-grid-2">
           <FormField label={t('contacts.fullName')}>
             <Input
               value={contactName}
@@ -277,7 +277,7 @@ export function QuickAddDialog({
         </FormField>
 
         {duplicates.length > 0 && (
-          <div className="rounded-xl border border-[var(--warning)]/50 bg-[var(--warning-muted)] p-3.5 space-y-2">
+          <div className="crm-inset" data-tone="warning">
             <div className="flex items-center gap-2 text-xs font-semibold text-[var(--warning)]">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{t('companies.duplicateWarning')}</span>

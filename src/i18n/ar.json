@@ -72,6 +72,7 @@
     "prospects": "المحتملون",
     "websites": "المواقع",
     "channels": "مزامنة القنوات",
+    "style": "دليل الاستايل",
     "matching": "مطابقة الشغل"
   },
   "common": {
@@ -1366,7 +1367,13 @@
       "discipline": "التخصص",
       "builder": "الأداة",
       "copy": "انسخ البرومبت",
-      "copied": "اتنسخ."
+      "copied": "اتنسخ.",
+      "examplesTitle": "الأمثلة الستة",
+      "examplesHint": "كل مثال اتولّد من نفس المولّد، والأمر اللي جنبه بيعيد توليده بالظبط.",
+      "chars": "حرف",
+      "gate": "فيه بوابة",
+      "copyCommand": "انسخ الأمر",
+      "addonsLabel": "إضافات"
     },
     "tierIncludes": "اللي داخل في السعر",
     "tierExcludes": "اللي مش داخل",
@@ -1417,12 +1424,18 @@
       "error": {
         "unknown_tier": "الباقة دي مش موجودة في قايمة الأسعار.",
         "unknown_addon": "الإضافة دي مش موجودة في قايمة الأسعار.",
+        "unpriced_addon": "الإضافة دي بتتسعّر في عرض منفصل.",
         "discount_needs_attribution": "الخصم محتاج سبب واسم اللي عمله.",
         "discount_not_positive": "قيمة الخصم لازم تكون أكبر من صفر.",
         "discount_percent_over_100": "نسبة الخصم مش ممكن تزيد عن 100%.",
-        "discount_fixed_over_subtotal": "مبلغ الخصم أكبر من الإجمالي قبل الخصم."
+        "discount_fixed_over_subtotal": "مبلغ الخصم أكبر من الإجمالي قبل الخصم.",
+        "discount_below_floor": "الخصم ده بينزل تحت أرضية الباقة."
       },
-      "presets": "ابدأ من"
+      "presets": "ابدأ من",
+      "catalogue": "خصم من الكتالوج",
+      "pickPromo": "اختار خصم",
+      "catalogueActor": "الكتالوج",
+      "floor": "أرضية الباقة"
     },
     "proposal": {
       "title": "العرض للعميل",
@@ -1508,6 +1521,40 @@
     "wrongCredentials": "البريد أو كلمة السر غلط.",
     "tooManyAttempts": "محاولات كتير في وقت قصير. استنى شوية وجرّب تاني.",
     "generic": "مقدرناش نسجل الدخول. جرّب تاني."
+  },
+  "style": {
+    "title": "دليل الاستايل",
+    "description": "الشاشة دي متكتوبة من غير ولا سطر ستايل. كل حاجة فيها جايه من الطبقة المركزية، وده اللي بيخلي أي شاشة جديدة تطلع بنفس الشكل.",
+    "statProspects": "المحتملون",
+    "statQualified": "مؤهل",
+    "statOverdue": "متأخر",
+    "statStale": "راكد",
+    "tableTitle": "جدول من الطبقة",
+    "colName": "الاسم",
+    "colOwner": "المسؤول",
+    "colStage": "المرحلة",
+    "colValue": "القيمة",
+    "rowProspect": "فندق النيل",
+    "rowQualified": "فندق الأقصر",
+    "rowWon": "منتجع البحر",
+    "ownerTeam": "الفريق",
+    "ownerOwner": "أنا",
+    "stageProspect": "محتمل",
+    "stageQualified": "مؤهل",
+    "stageWon": "تم البيع",
+    "formTitle": "فورم من الطبقة",
+    "fieldName": "اسم الفرصة",
+    "fieldOwner": "المسؤول",
+    "formHint": "الحقول على نفس المسارات في كل شاشة",
+    "formSave": "حفظ",
+    "metaTitle": "بيانات ونوتس",
+    "noticeSuccess": "تم الحفظ",
+    "noticeBody": "النص ده شكل التنبيه الوحيد في التطبيق.",
+    "noticeWarning": "محتاج مراجعة قبل الإرسال.",
+    "noticeError": "مقدرناش نحفظ، جرّب تاني.",
+    "periodLabel": "الفترة",
+    "periodWeek": "الأسبوع",
+    "periodMonth": "الشهر"
   },
   "workMatch": {
     "title": "مطابقة الشغل",

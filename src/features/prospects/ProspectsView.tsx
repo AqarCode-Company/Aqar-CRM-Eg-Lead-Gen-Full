@@ -5,6 +5,8 @@ import { DataPagination } from '../../components/ui/DataWorkspace';
 import { useI18n } from '../../i18n/I18nContext';
 import { socialErrorText } from '../social/socialErrors';
 import { SocialNotice } from '../social/SocialNotice';
+import { Stat } from '../../components/ui/Layout';
+import { PageHeader } from '../../components/ui/Layout';
 import {
   fetchProspectOverview,
   fetchProspects,
@@ -41,11 +43,11 @@ const STAGE_CHOICES: Array<{ bucket: ProspectBucket; label: string; code: string
   { bucket: 'excluded', label: 'مستبعد', code: 'lost' },
 ];
 
-const BUCKET_TONE: Record<ProspectBucket, string> = {
-  likely: 'var(--info)',
-  responded: 'var(--warning)',
-  implemented: 'var(--success)',
-  excluded: 'var(--muted-foreground)',
+const BUCKET_TONE: Record<ProspectBucket, 'info' | 'warning' | 'success' | 'neutral'> = {
+  likely: 'info',
+  responded: 'warning',
+  implemented: 'success',
+  excluded: 'neutral',
 };
 
 function formatDate(value: string | null, locale: string): string {
@@ -120,60 +122,48 @@ export function ProspectsView() {
 
   return (
     <div className="crm-page-stack">
-      <header className="space-y-[var(--space-1)]">
-        <h1 className="text-xl font-semibold text-[var(--foreground)]">المحتملون</h1>
-        <p className="text-sm text-[var(--muted-foreground)]">
-          القاعدة كلها في الأربع حالات، ومن هنا تنقل أي سجل بينها.
-        </p>
-      </header>
+      <PageHeader
+        title="المحتملون"
+        description="القاعدة كلها في الأربع حالات، ومن هنا تنقل أي سجل بينها."
+      />
 
       {error && <SocialNotice tone="error">{error}</SocialNotice>}
       {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
 
-      <Card className="card-anatomy">
+      <Card className="crm-panel">
         <CardHeader>
           <CardTitle>المسار</CardTitle>
           <span className="text-xs text-[var(--muted-foreground)]">
             {loading ? t('common.loading') : `${total.toLocaleString('en-US')} سجل`}
           </span>
         </CardHeader>
-        <div className="grid gap-[var(--space-3)] sm:grid-cols-2 lg:grid-cols-4">
+        <div className="crm-grid-4">
           {(overview?.buckets ?? []).map((bucket) => {
             const share = total > 0 ? Math.round((bucket.count / total) * 100) : 0;
             const active = filters.bucket === bucket.key;
             return (
-              <button
+              <Stat
                 key={bucket.key}
-                type="button"
+                label={bucket.label}
+                hint={`${share}%`}
+                value={bucket.count.toLocaleString('en-US')}
+                share={share}
+                tone={BUCKET_TONE[bucket.key]}
                 onClick={() => setFilter('bucket', active ? '' : bucket.key)}
-                className="card-anatomy rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-secondary)]/40 text-start transition-colors hover:border-[var(--accent)]/45"
-                aria-pressed={active}
-              >
-                <div className="card-label">
-                  <span className="text-xs text-[var(--muted-foreground)]">{bucket.label}</span>
-                  <span className="text-xs text-[var(--muted-foreground)]">{share}%</span>
-                </div>
-                <div className="text-2xl font-semibold text-[var(--foreground)]">
-                  {bucket.count.toLocaleString('en-US')}
-                </div>
-                <div className="mt-[var(--space-2)] h-1.5 w-full overflow-hidden rounded-full bg-[var(--border)]">
-                  <div
-                    className="h-full rounded-full"
-                    style={{ width: `${share}%`, backgroundColor: BUCKET_TONE[bucket.key] }}
-                  />
-                </div>
-              </button>
+                pressed={active}
+              />
             );
           })}
         </div>
       </Card>
 
-      <Card className="card-anatomy">
+      <Card className="crm-panel">
         <CardHeader>
           <CardTitle>القائمة</CardTitle>
         </CardHeader>
-        <div className="grid gap-[var(--space-3)] sm:grid-cols-2 lg:grid-cols-5">
+        <div className="crm-grid-5">
           <Input
+            className="crm-filter-search"
             value={filters.search}
             onChange={(event) => setFilter('search', event.target.value)}
             placeholder="ابحث باسم الفندق"
@@ -223,7 +213,7 @@ export function ProspectsView() {
         </div>
 
         <div className="hidden md:block">
-        <Table className="min-w-[720px]">
+        <Table minInline="narrow">
             <thead>
               <tr className="text-xs text-[var(--muted-foreground)]">
                 <th scope="col" className="py-[var(--space-2)] text-start font-medium">الاسم</th>

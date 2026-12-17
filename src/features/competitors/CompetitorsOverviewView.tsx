@@ -132,10 +132,10 @@ export function CompetitorsOverviewView({
 
   return (
     <div className="crm-page-stack">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="crm-grid-5">
         {tiles.map((tile) => (
           <Card key={tile.label} className="p-4">
-            <p className="text-[11px] font-medium text-[var(--muted-foreground)]">{tile.label}</p>
+            <p className="text-2xs font-medium text-[var(--muted-foreground)]">{tile.label}</p>
             <p className="mt-1 font-mono-tech text-2xl font-semibold tabular-nums">
               {formatNumber(tile.value)}
             </p>
@@ -144,7 +144,7 @@ export function CompetitorsOverviewView({
       </div>
 
       <div className="crm-grid-2">
-        <Card className="p-4">
+        <Card className="crm-panel">
           <h3 className="text-sm font-semibold">{t('competitors.overviewByStatus')}</h3>
           <ul className="mt-3 space-y-2">
             {statusRows.map(([label, value]) => (
@@ -155,8 +155,8 @@ export function CompetitorsOverviewView({
                 </div>
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[var(--surface-muted)]">
                   <div
-                    className="h-full rounded-full bg-[var(--accent)]"
-                    style={{ width: `${Math.round((value / maxStatus) * 100)}%` }}
+                    className="crm-progress-fill h-full rounded-full bg-[var(--accent)]"
+                    style={{ '--meter-value': `${Math.round((value / maxStatus) * 100)}%` } as React.CSSProperties}
                   />
                 </div>
               </li>
@@ -164,7 +164,7 @@ export function CompetitorsOverviewView({
           </ul>
         </Card>
 
-        <Card className="p-4">
+        <Card className="crm-panel">
           <h3 className="text-sm font-semibold">{t('competitors.overviewFreshness')}</h3>
           <dl className="mt-3 space-y-2 text-xs">
             <div className="flex items-center justify-between">
@@ -192,7 +192,7 @@ export function CompetitorsOverviewView({
           </dl>
         </Card>
 
-        <Card className="p-4">
+        <Card className="crm-panel">
           <h3 className="text-sm font-semibold">{t('competitors.overviewByType')}</h3>
           <ul className="mt-3 space-y-2">
             {typeRows.length === 0 && (
@@ -206,8 +206,8 @@ export function CompetitorsOverviewView({
                 </div>
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[var(--surface-muted)]">
                   <div
-                    className="h-full rounded-full bg-[var(--accent)]"
-                    style={{ width: `${Math.round((value / maxType) * 100)}%` }}
+                    className="crm-progress-fill h-full rounded-full bg-[var(--accent)]"
+                    style={{ '--meter-value': `${Math.round((value / maxType) * 100)}%` } as React.CSSProperties}
                   />
                 </div>
               </li>
@@ -215,7 +215,7 @@ export function CompetitorsOverviewView({
           </ul>
         </Card>
 
-        <Card className="p-4">
+        <Card className="crm-panel">
           <h3 className="text-sm font-semibold">{t('competitors.overviewFindings')}</h3>
           <dl className="mt-3 space-y-2 text-xs">
             {Object.keys(data.findings.byStatus).length === 0 ? (
@@ -232,7 +232,7 @@ export function CompetitorsOverviewView({
         </Card>
       </div>
 
-      <Card className="p-4">
+      <Card className="crm-panel">
         <h3 className="text-sm font-semibold">{t('competitors.overviewRecent')}</h3>
         {data.recentlyUpdated.length === 0 ? (
           <p className="mt-2 text-xs text-[var(--muted-foreground)]">{t('competitors.noDataYet')}</p>

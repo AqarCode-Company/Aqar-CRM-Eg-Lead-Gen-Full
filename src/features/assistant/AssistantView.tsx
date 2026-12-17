@@ -21,6 +21,7 @@ import { SkillsPanel } from './SkillsPanel';
  * picks, but the screen says which one was actually tested on that work.
  */
 const RECOMMENDED_MODEL_ID = 'gemini-3.5-flash-lite';
+import { Inset } from '../../components/ui/Layout';
 import {
   API_TOKEN_SCOPES,
   fetchAssistantModels,
@@ -118,7 +119,7 @@ export function AssistantView() {
 
       <ProviderCard providers={settings?.providers ?? []} onChanged={() => void load()} />
 
-      <Card className="p-4">
+      <Card className="crm-panel">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
           <h2 className="text-sm font-semibold">{t('assistant.permissionsTitle')}</h2>
@@ -152,7 +153,7 @@ export function AssistantView() {
                 const [providerId, modelId] = String(event.target.value).split('::');
                 void updateAssistantSettings({ providerId, modelId }).then(setSettings);
               }}
-              className="min-w-[260px]"
+              className="min-w-[var(--control-min-width)]"
             >
               <option value="">{t('assistant.modelUnset')}</option>
               {catalogue?.groups.map((group) => (
@@ -175,7 +176,7 @@ export function AssistantView() {
             </Select>
           </label>
         </div>
-        <p className="mt-3 text-[11px] text-[var(--muted-foreground)]">
+        <p className="mt-3 text-2xs text-[var(--muted-foreground)]">
           {`${t('assistant.freeTierNote')} ${settings?.freeTier.perDayNew ?? 50} ${t('assistant.requestsPerDay')} · ${settings?.freeTier.perMinute ?? 20} ${t('assistant.requestsPerMinute')}`}
           {settings?.account?.freeModelDaily.limit
             ? ` · ${t('assistant.quotaUsed')} ${settings.account.freeModelDaily.used ?? 0} / ${settings.account.freeModelDaily.limit}`
@@ -185,7 +186,7 @@ export function AssistantView() {
           <p className="mt-1 text-xs text-[var(--warning)]">{t('assistant.noEncryption')}</p>
         )}
         {models.length > 0 && (
-          <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">
+          <p className="mt-1 text-2xs text-[var(--muted-foreground)]">
             {`${t('assistant.catalogueLine')} ${catalogue?.counts.total ?? 0} · ${catalogue?.counts.free ?? 0} ${t('assistant.free')} · ${catalogue?.counts.paid ?? 0} ${t('assistant.paid')} · ${catalogue?.counts.unpriced ?? 0} ${t('assistant.priceUnknown')}`}
           </p>
         )}
@@ -193,14 +194,14 @@ export function AssistantView() {
 
       <SkillsPanel catalogue={catalogue} />
 
-      <Card className="p-4">
+      <Card className="crm-panel">
         <div className="flex items-center gap-2">
           <Terminal className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
           <h2 className="text-sm font-semibold">{t('assistant.tokensTitle')}</h2>
         </div>
         <p className="mt-1 text-xs text-[var(--muted-foreground)]">{t('assistant.tokensBody')}</p>
         <div className="mt-3 flex flex-wrap items-end gap-2">
-          <FormField label={t('assistant.tokenLabel')} className="min-w-[200px] flex-1">
+          <FormField label={t('assistant.tokenLabel')} className="min-w-[var(--control-min-width)] flex-1">
             <Input
               value={tokenLabel}
               onChange={(event) => setTokenLabel(event.target.value)}
@@ -230,12 +231,12 @@ export function AssistantView() {
           ))}
         </div>
         {minted && (
-          <div className="mt-3 rounded-lg border border-[var(--accent)] p-2">
+          <Inset tone="accent" className="mt-3">
             <p className="text-xs">{t('assistant.tokenOnce')}</p>
             <code className="mt-1 block break-all text-xs" dir="ltr">
               {minted}
             </code>
-          </div>
+          </Inset>
         )}
         <div className="mt-3 space-y-2">
           {tokens.length === 0 && (
@@ -248,12 +249,12 @@ export function AssistantView() {
             >
               <div>
                 <p className="text-xs font-semibold">{token.label}</p>
-                <p className="text-[11px] text-[var(--muted-foreground)]" dir="ltr">
+                <p className="text-2xs text-[var(--muted-foreground)]" dir="ltr">
                   {`${token.prefix}… · ${token.scopes.join(', ')}`}
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] text-[var(--muted-foreground)]">
+                <span className="text-2xs text-[var(--muted-foreground)]">
                   {token.revokedAt ? t('assistant.revoked') : t('assistant.active')}
                 </span>
                 {!token.revokedAt && (

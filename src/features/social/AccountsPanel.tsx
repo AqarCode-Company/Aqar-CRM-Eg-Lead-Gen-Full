@@ -155,7 +155,7 @@ export function AccountsPanel() {
         <SocialNotice tone="warning">{t('social.accounts.encryptionMissing')}</SocialNotice>
       )}
 
-      <Card className="card-anatomy">
+      <Card className="crm-panel">
         <CardHeader>
           <CardTitle>{t('social.accounts.listTitle')}</CardTitle>
         </CardHeader>
@@ -212,11 +212,11 @@ export function AccountsPanel() {
         </CardContent>
       </Card>
 
-      <Card className="card-anatomy">
+      <Card className="crm-panel">
         <CardHeader>
           <CardTitle>{t('social.accounts.newTitle')}</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-3 md:grid-cols-2">
+        <CardContent className="crm-grid-2">
           <FormField label={t('social.accounts.platform')}>
             <Select value={platform} onValueChange={(value) => setPlatform(value as SocialPlatform)}>
               <option value="facebook_page">{t('social.accounts.facebook')}</option>
@@ -257,7 +257,7 @@ export function AccountsPanel() {
       </Card>
 
       {created && (
-        <Card className="card-anatomy">
+        <Card className="crm-panel">
           <CardHeader>
             <CardTitle>{t('social.accounts.connectTitle')}</CardTitle>
           </CardHeader>

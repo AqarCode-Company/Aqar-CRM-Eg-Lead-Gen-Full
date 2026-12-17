@@ -101,7 +101,7 @@ export function ProviderCard({
   };
 
   return (
-    <Card className="p-4">
+    <Card className="crm-panel">
       <div className="flex items-center gap-2">
         <Plug className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
         <h2 className="text-sm font-semibold">{t('assistant.providersTitle')}</h2>
@@ -124,13 +124,13 @@ export function ProviderCard({
                   {provider.label}{' '}
                   <Badge>{provider.kind === 'openrouter' ? 'OpenRouter' : 'OpenAI-compatible'}</Badge>
                 </p>
-                <p className="text-[11px] text-[var(--muted-foreground)]" dir="ltr">
+                <p className="text-2xs text-[var(--muted-foreground)]" dir="ltr">
                   {`${provider.baseUrl} · ${provider.modelsCount} ${t('assistant.modelsWord')} · ${provider.keyHint ?? ''}`}
                 </p>
-                <p className="text-[11px] text-[var(--muted-foreground)]">
+                <p className="text-2xs text-[var(--muted-foreground)]">
                   {`${t('assistant.selectable')} ${provider.selectable ?? 0} / ${provider.modelsCount}`}
                 </p>
-                <p className={`text-[11px] ${provider.lastTest ? (provider.lastTest.ok ? 'text-[var(--accent)]' : 'text-[var(--error)]') : 'text-[var(--muted-foreground)]'}`}>
+                <p className={`text-2xs ${provider.lastTest ? (provider.lastTest.ok ? 'text-[var(--accent)]' : 'text-[var(--error)]') : 'text-[var(--muted-foreground)]'}`}>
                   {provider.lastTest
                     ? `${t('assistant.lastTest')} ${provider.lastTest.at.slice(0, 16).replace('T', ' ')} · ${provider.lastTest.ok ? t('assistant.testOk') : providerTestFailure(provider.lastTest.error, t)}`
                     : t('assistant.neverTested')}
@@ -168,7 +168,7 @@ export function ProviderCard({
             <div className="mt-1 flex gap-3">
               <button
                 type="button"
-                className="text-[11px] text-[var(--accent)] hover:underline"
+                className="text-2xs text-[var(--accent)] hover:underline"
                 onClick={() => {
                   void refreshAssistantProviderModels(provider.id).then(onChanged);
                 }}
@@ -177,7 +177,7 @@ export function ProviderCard({
               </button>
               <button
                 type="button"
-                className="text-[11px] text-[var(--accent)] hover:underline"
+                className="text-2xs text-[var(--accent)] hover:underline"
                 onClick={() => {
                   void probeAssistantProvider(provider.id).then(onChanged);
                 }}
@@ -186,7 +186,7 @@ export function ProviderCard({
               </button>
               <button
                 type="button"
-                className="text-[11px] text-[var(--accent)] hover:underline"
+                className="text-2xs text-[var(--accent)] hover:underline"
                 onClick={() => {
                   void retestAssistantProvider(provider.id).then(onChanged, onChanged);
                 }}
@@ -198,7 +198,7 @@ export function ProviderCard({
         ))}
       </div>
 
-      <div className="mt-4 grid gap-2 sm:grid-cols-2">
+      <div className="mt-4 crm-grid-2">
         <label className="text-xs">
           <span className="text-[var(--muted-foreground)]">{t('assistant.providerKind')}</span>
           <Select

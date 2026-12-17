@@ -149,7 +149,7 @@ export function ConvertFindingDialog({
                 >
                   {item.nameAr ?? item.nameEn ?? item.id}
                   {item.currentStageCode && (
-                    <span className="ms-2 text-[11px] text-[var(--muted-foreground)]">
+                    <span className="ms-2 text-2xs text-[var(--muted-foreground)]">
                       {item.currentStageCode}
                     </span>
                   )}
@@ -163,7 +163,7 @@ export function ConvertFindingDialog({
             {t('competitors.convertChosen')}: {company.nameAr ?? company.nameEn ?? company.id}
           </p>
         )}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="crm-grid-2">
           <FormField label={t('competitors.convertSector')}>
             <Select value={sectorId} onChange={(event) => setSectorId(event.target.value)}>
               <option value="">—</option>

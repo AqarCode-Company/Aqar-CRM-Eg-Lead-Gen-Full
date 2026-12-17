@@ -210,13 +210,13 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
 
   return (
     <div className="crm-page-stack">
-      <Card className="p-4">
+      <Card className="crm-panel">
         <h2 className="text-lg font-semibold tracking-tight">{t('competitors.importTitle')}</h2>
         <p className="mt-1 text-sm text-[var(--muted-foreground)]">
           {t('competitors.importSubtitle')}
         </p>
 
-        <div className="mt-4 grid gap-3 lg:grid-cols-2">
+        <div className="mt-4 crm-grid-2">
           <div className="space-y-2">
             <FormField label={t('competitors.importSheetUrl')}>
               <Input
@@ -277,7 +277,7 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
 
       {sheet && (
         <>
-          <Card className="p-4">
+          <Card className="crm-panel">
             <div className="crm-page-header items-center">
               <div>
                 <h3 className="text-sm font-semibold">{t('competitors.importMapping')}</h3>
@@ -306,7 +306,7 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
               )}
             </div>
 
-            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-3 crm-grid-3">
               {sheet.headers.map((header) => (
                 <label key={header} className="flex items-center gap-2 text-xs">
                   <span className="w-32 shrink-0 truncate text-[var(--muted-foreground)]" title={header}>
@@ -346,7 +346,7 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
           </Card>
 
           {sheetResults.length > 0 && (
-            <Card className="p-4">
+            <Card className="crm-panel">
               <div className="crm-page-header items-center">
                 <h3 className="text-sm font-semibold">{t('competitors.importPreview')}</h3>
                 <div className="flex flex-wrap gap-3 text-xs">
@@ -375,7 +375,7 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
                 <div key={entry.sheet} className="mt-3 rounded-lg border border-[var(--border)] p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h4 className="text-xs font-semibold">{entry.sheet}</h4>
-                    <span className="text-[11px] text-[var(--muted-foreground)]">
+                    <span className="text-2xs text-[var(--muted-foreground)]">
                       {t('competitors.importReady')}: {entry.analysis.rows.length} ·{' '}
                       {t('competitors.importDuplicates')}: {entry.analysis.duplicates.length} ·{' '}
                       {t('competitors.importErrors')}: {entry.analysis.errors.length}

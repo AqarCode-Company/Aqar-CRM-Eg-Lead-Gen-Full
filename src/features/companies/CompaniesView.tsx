@@ -640,7 +640,7 @@ export function CompaniesView({
             value={searchInput}
             onChange={setSearchInput}
             placeholder={t('common.searchPlaceholder')}
-            className="w-full min-w-0 sm:w-auto sm:flex-1 sm:min-w-[220px]"
+            className="w-full min-w-0 sm:w-auto sm:flex-1 sm:min-w-[var(--control-min-width)]"
           />
 
           <div className="flex items-center gap-1.5">
@@ -661,7 +661,7 @@ export function CompaniesView({
 
           {savedViews.length > 0 && (
             <Select
-              className="w-auto min-w-[150px]"
+              className="w-auto min-w-[var(--control-min-width)]"
               value=""
               onChange={(e) => {
                 const view = savedViews.find((v) => v.id === e.target.value);
@@ -689,7 +689,7 @@ export function CompaniesView({
             <Filter className="w-4 h-4" />
             <span>{t('common.filter')}</span>
             {activeFilterItems.length > 0 && (
-              <span className="font-mono-tech tabular-nums text-[11px] opacity-85">
+              <span className="font-mono-tech tabular-nums text-2xs opacity-85">
                 ({activeFilterItems.length})
               </span>
             )}
@@ -707,7 +707,7 @@ export function CompaniesView({
         </div>
 
         {showFilters && (
-          <div className="pt-3 border-t border-[var(--border)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="pt-3 border-t border-[var(--border)] crm-grid-4">
             <FormField label={t('companies.sector')}>
               <Select
                 value={filters.sectorId ?? ''}
@@ -964,7 +964,7 @@ export function CompaniesView({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Select
-              className="w-auto min-w-[160px]"
+              className="w-auto min-w-[var(--control-min-width)]"
               value={bulkStageCode}
               onChange={(e) => {
                 setBulkStageCode(e.target.value);
@@ -1045,7 +1045,7 @@ export function CompaniesView({
                   setDraggedCompanyId(null);
                   if (target) void handleKanbanStageChange(target, stage.code);
                 }}
-                className={`w-76 shrink-0 rounded-xl border bg-[var(--surface)] shadow-[var(--shadow-card)] flex flex-col max-h-[72vh] transition-colors duration-150 ${
+                className={`w-76 shrink-0 rounded-xl border bg-[var(--surface)] shadow-[var(--shadow-card)] flex flex-col max-h-[var(--dialog-max-block)] transition-colors duration-150 ${
                   isDropTarget
                     ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]/25 bg-[var(--accent)]/5'
                     : 'border-[var(--border)]'
@@ -1055,7 +1055,7 @@ export function CompaniesView({
                   <span className="text-xs font-semibold text-[var(--foreground)] truncate">
                     {stage.label}
                   </span>
-                  <div className="flex items-center gap-2 text-[11px] font-mono-tech tabular-nums text-[var(--muted-foreground)] shrink-0">
+                  <div className="flex items-center gap-2 text-2xs font-mono-tech tabular-nums text-[var(--muted-foreground)] shrink-0">
                     {totalRooms > 0 && (
                       <span>
                         {formatNumber(totalRooms)} {t('companies.roomsUnit')}
@@ -1069,7 +1069,7 @@ export function CompaniesView({
 
                 <div className="p-2.5 space-y-2 overflow-y-auto flex-1">
                   {stageCompanies.length === 0 ? (
-                    <div className="py-8 text-center text-[11px] text-[var(--muted-foreground)]">
+                    <div className="py-8 text-center text-2xs text-[var(--muted-foreground)]">
                       {t('common.noData')}
                     </div>
                   ) : (
@@ -1098,10 +1098,10 @@ export function CompaniesView({
                             {c.nameAr || c.nameEn}
                           </button>
 
-                          <div className="text-[11px] text-[var(--muted-foreground)] flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                          <div className="text-2xs text-[var(--muted-foreground)] flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                             <span>{sector ? (locale === 'ar' ? sector.nameAr : sector.nameEn) : ''}</span>
                             <span>·</span>
-                            <span className="truncate max-w-[140px]">{loc.hierarchyLabel}</span>
+                            <span className="truncate max-w-[var(--fact-value-width)]">{loc.hierarchyLabel}</span>
                             {c.roomCount !== null && (
                               <>
                                 <span>·</span>
@@ -1113,7 +1113,7 @@ export function CompaniesView({
                           </div>
 
                           <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border)]/70">
-                            <div className="flex items-center gap-2 text-[11px]">
+                            <div className="flex items-center gap-2 text-2xs">
                               {telUrl && (
                                 <a
                                   href={telUrl}
@@ -1163,7 +1163,7 @@ export function CompaniesView({
                             </div>
 
                             <Select
-                              className="h-7 w-28 text-[11px]"
+                              className="h-7 w-28 text-2xs"
                               value={c.currentStageCode || 'new'}
                               onChange={(e) => void handleKanbanStageChange(c, e.target.value)}
                             >
@@ -1188,8 +1188,8 @@ export function CompaniesView({
           {/* Desktop Sortable Data Grid */}
           <div className="hidden lg:block">
             <Table
-              className="crm-uniform-table min-w-[66rem] text-start text-xs"
-              containerClassName="max-h-[min(70vh,calc(100dvh-22rem))]"
+              className="crm-uniform-table text-start text-xs"
+              scroll="default"
             >
               <thead>
                 <tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]">
@@ -1282,7 +1282,7 @@ export function CompaniesView({
                         >
                           <div className="crm-cell-line">{c.nameAr || c.nameEn}</div>
                           {c.nameAr && c.nameEn && (
-                            <div className="crm-cell-line text-[11px] text-[var(--muted-foreground)]">
+                            <div className="crm-cell-line text-2xs text-[var(--muted-foreground)]">
                               {c.nameEn}
                             </div>
                           )}
@@ -1294,7 +1294,7 @@ export function CompaniesView({
                       <td className="py-2.5 px-3 text-[var(--muted-foreground)]">
                         <div className="crm-cell-line max-w-36">{loc.hierarchyLabel}</div>
                         {loc.countryName && (
-                          <div className="text-[11px] text-[var(--muted-foreground)]/75">
+                          <div className="text-2xs text-[var(--muted-foreground)]/75">
                             {loc.countryName}
                           </div>
                         )}
@@ -1341,7 +1341,7 @@ export function CompaniesView({
                               target="_blank"
                               rel="noopener noreferrer"
                               onClick={(e) => e.stopPropagation()}
-                              className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--accent)] hover:underline whitespace-nowrap"
+                              className="inline-flex items-center gap-1 text-2xs font-medium text-[var(--accent)] hover:underline whitespace-nowrap"
                             >
                               <span>{t('companies.openDemo')}</span>
                               <ExternalLink className="w-3 h-3" />
@@ -1355,7 +1355,7 @@ export function CompaniesView({
                       <td className="py-2.5 px-3 font-mono-tech tabular-nums text-[var(--muted-foreground)] whitespace-nowrap">
                         {formatDateOnly(c.lastContactAt, locale, timezone)}
                       </td>
-                      <td className="py-2.5 px-3 text-[var(--muted-foreground)] max-w-[180px] truncate">
+                      <td className="py-2.5 px-3 text-[var(--muted-foreground)] max-w-[var(--fact-label-width)] truncate">
                         {c.nextAction || '—'}
                       </td>
                     </tr>

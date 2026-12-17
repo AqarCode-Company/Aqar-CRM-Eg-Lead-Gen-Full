@@ -262,7 +262,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
             ].map((stat) => (
               <Card key={stat.label} className="p-4 min-w-0">
                 <CardContent className="grid gap-1">
-                  <div className="text-[11px] leading-4 text-[var(--muted-foreground)]">{stat.label}</div>
+                  <div className="text-2xs leading-4 text-[var(--muted-foreground)]">{stat.label}</div>
                   <div
                     className={`text-sm font-semibold tabular-nums leading-5 sm:text-base ${
                       stat.tone === 'error' ? 'text-[var(--error)]' : 'text-[var(--foreground)]'
@@ -296,7 +296,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                 >
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold text-[var(--foreground)]">{feed.listingName}</span>
-                      <span className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-[11px] text-[var(--muted-foreground)]">
+                      <span className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-2xs text-[var(--muted-foreground)]">
                         {t(CHANNEL_LABEL[feed.channel])}
                       </span>
                       {statusChip(feed)}
@@ -308,7 +308,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                       >
                         {feedAddress(feed.outPath) ?? '—'}
                       </code>
-                      <div className="grid grid-cols-3 gap-1 sm:flex sm:flex-wrap sm:gap-2">
+                      <div className="sm:flex sm:flex-wrap sm:gap-2 crm-grid-3">
                         <Button
                           size="sm"
                           className="min-w-0 px-1 sm:px-3"
@@ -394,8 +394,8 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                           {statusChip(feed)}
                         </div>
                         <div className="crm-cell-line text-sm font-semibold text-[var(--foreground)]">{feed.listingName}</div>
-                        <div className="crm-cell-line h-4 text-[11px] text-[var(--muted-foreground)]">{feed.companyName}</div>
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[var(--muted-foreground)]">
+                        <div className="crm-cell-line h-4 text-2xs text-[var(--muted-foreground)]">{feed.companyName}</div>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-2xs text-[var(--muted-foreground)]">
                           <span>
                             {t('channels.colLastSync')}:{' '}
                             {feed.lastSyncedAt
@@ -406,7 +406,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                             {t('channels.colNights')}: {feed.takenNights}
                           </span>
                         </div>
-                        <p className="crm-cell-line h-4 text-[11px] leading-4 text-[var(--error)]">
+                        <p className="crm-cell-line h-4 text-2xs leading-4 text-[var(--error)]">
                           {feed.lastStatus === 'failed' ? errorText(feed.lastError) : null}
                         </p>
                       </button>
@@ -435,13 +435,13 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                 </ul>
 
                 <div className="hidden min-w-0 lg:block">
-                <Table className="crm-uniform-table min-w-[45rem] table-fixed text-start">
+                <Table className="crm-uniform-table table-fixed text-start" minInline="narrow">
                   <colgroup>
-                    <col className="w-[12%]" />
-                    <col className="w-[20%]" />
-                    <col className="w-[18%]" />
+                    <col className="crm-col-narrow" />
+                    <col className="crm-col-wide" />
+                    <col className="crm-col-wide" />
                     <col />
-                    <col className="w-[9%]" />
+                    <col className="crm-col-narrow" />
                     <col className="w-36" />
                   </colgroup>
                   <thead className="text-xs text-[var(--muted-foreground)]">
@@ -450,7 +450,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                       <TH>{t('channels.colListing')}</TH>
                       <TH>{t('channels.colLastSync')}</TH>
                       <TH>{t('channels.colStatus')}</TH>
-                      <TH style={{ textAlign: 'center' }}>{t('channels.colNights')}</TH>
+                      <TH className="text-center">{t('channels.colNights')}</TH>
                       <TH>{t('channels.colActions')}</TH>
                     </tr>
                   </thead>
@@ -475,7 +475,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                         <TD>
                           <div className="crm-cell-line text-sm text-[var(--foreground)]">{feed.listingName}</div>
                           {feed.companyName && (
-                            <div className="crm-cell-line text-[11px] text-[var(--muted-foreground)]">{feed.companyName}</div>
+                            <div className="crm-cell-line text-2xs text-[var(--muted-foreground)]">{feed.companyName}</div>
                           )}
                         </TD>
                         <TD className="whitespace-nowrap text-xs text-[var(--muted-foreground)]">
@@ -487,7 +487,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                           <div className="grid min-w-0 gap-1 leading-4">
                             {statusChip(feed)}
                             {feed.lastStatus === 'failed' && feed.lastError && (
-                              <div className="crm-cell-line text-[11px] leading-4 text-[var(--error)]">
+                              <div className="crm-cell-line text-2xs leading-4 text-[var(--error)]">
                                 {errorText(feed.lastError)}
                               </div>
                             )}
@@ -535,7 +535,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                     <div className="text-xs font-semibold text-[var(--foreground)]">
                       {t('channels.nightsTitle')} · {selected.listingName}
                     </div>
-                    <div className="flex items-center gap-3 text-[11px] text-[var(--muted-foreground)]">
+                    <div className="flex items-center gap-3 text-2xs text-[var(--muted-foreground)]">
                       <span className="flex items-center gap-1.5">
                         <span className="inline-block h-2.5 w-2.5 rounded-sm border border-[var(--accent)]/60 bg-[var(--accent)]/25" />
                         {t('channels.legendTaken')}
@@ -554,28 +554,28 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                       {errorText(selected.lastError)}
                     </p>
                   )}
-                  <div className="grid grid-cols-7 gap-1">
+                  <div className="crm-week-strip">
                     {upcomingDays().map((day) => {
                       const held = heldNights.has(day);
                       const { weekday, day: dayNumber } = dayLabel(day, locale);
                       return (
                         <div
                           key={day}
-                          className={`rounded-lg border px-1 py-1.5 text-center ${
+                          className={`min-w-0 rounded-lg border px-1 py-1.5 text-center ${
                             held
                               ? 'border-[var(--accent)]/50 bg-[var(--accent)]/15 text-[var(--foreground)]'
                               : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted-foreground)]'
                           }`}
                           title={day}
                         >
-                          <div className="text-[10px] leading-3">{weekday}</div>
+                          <div className="truncate text-3xs leading-3">{weekday}</div>
                           <div className="text-xs font-semibold tabular-nums">{dayNumber}</div>
                         </div>
                       );
                     })}
                   </div>
                   {heldNights.size === 0 && (
-                    <p className="mt-2 text-[11px] text-[var(--muted-foreground)]">{t('channels.nightsEmpty')}</p>
+                    <p className="mt-2 text-2xs text-[var(--muted-foreground)]">{t('channels.nightsEmpty')}</p>
                   )}
                 </div>
               )}

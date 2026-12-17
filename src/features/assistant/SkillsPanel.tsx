@@ -4,6 +4,7 @@ import { BookOpen, FlaskConical } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import { Badge } from '../../components/ui/Controls';
 import { Button, Card, FormField, Input, Progress, Select, Switch, Textarea } from '../../components/ui/Primitives';
+import { Inset } from '../../components/ui/Layout';
 import {
   deleteAssistantSkill,
   fetchSkillEvalHistory,
@@ -151,7 +152,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
   };
 
   return (
-    <Card className="p-4">
+    <Card className="crm-panel">
       <div className="flex items-center gap-2">
         <BookOpen className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
         <h2 className="text-sm font-semibold">{t('assistant.skillsTitle')}</h2>
@@ -160,7 +161,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
       {error && <p className="mt-2 text-xs text-[var(--error)]">{error}</p>}
 
       <div className="mt-3 flex flex-wrap items-end gap-2">
-        <FormField label={t('assistant.skillImportUrl')} className="min-w-[240px] flex-1">
+        <FormField label={t('assistant.skillImportUrl')} className="min-w-[var(--control-min-width)] flex-1">
           <Input value={importUrl} onChange={(event) => setImportUrl(event.target.value)} dir="ltr" placeholder="https://" />
         </FormField>
         <Button
@@ -177,12 +178,12 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
 
       <ul className="mt-3 flex flex-col gap-2">
         {skills.map((skill) => (
-          <li key={skill.id} className="rounded-lg border border-[var(--border)] p-3">
+          <li key={skill.id} className="crm-inset">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-medium">{skill.title}</span>
               <Badge>{jobLabel(skill.job)}</Badge>
               <Badge tone={skill.origin === 'imported' ? 'warning' : 'neutral'}>{t(originLabel[skill.origin])}</Badge>
-              <span className="text-[11px] text-[var(--muted-foreground)]">
+              <span className="text-2xs text-[var(--muted-foreground)]">
                 {`${t('assistant.skillVersion')} ${skill.version} · ${skill.tokens} ${t('assistant.skillTokens')}`}
               </span>
               <span className="ms-auto flex items-center gap-2">
@@ -195,7 +196,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
               </span>
             </div>
             {skill.sourceUrl && (
-              <p className="mt-1 break-all text-[11px] text-[var(--muted-foreground)]" dir="ltr">
+              <p className="mt-1 break-all text-2xs text-[var(--muted-foreground)]" dir="ltr">
                 {`${t('assistant.skillSource')}: ${skill.sourceUrl}${skill.sourceFetchedAt ? ` · ${t('assistant.skillFetched')} ${skill.sourceFetchedAt.slice(0, 10)}` : ''}`}
               </p>
             )}
@@ -212,7 +213,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
               <div className="mt-3 border-t border-[var(--border)] pt-3">
                 <p className="text-xs text-[var(--muted-foreground)]">{t('assistant.evalBody')}</p>
                 <div className="mt-2 flex flex-wrap items-end gap-2">
-                  <FormField label={t('assistant.evalModel')} className="min-w-[260px]">
+                  <FormField label={t('assistant.evalModel')} className="min-w-[var(--control-min-width)]">
                     <Select value={model} onChange={(event) => setModel(String(event.target.value))} placeholder={t('assistant.evalPickModel')}>
                       <option value="">{t('assistant.evalPickModel')}</option>
                       {verified.map((entry) => (
@@ -229,7 +230,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
                 {progress && (
                   <div className="mt-2">
                     <Progress value={progress.done} max={progress.total} />
-                    <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">{`${t('assistant.evalProgress')} ${progress.done} / ${progress.total}`}</p>
+                    <p className="mt-1 text-2xs text-[var(--muted-foreground)]">{`${t('assistant.evalProgress')} ${progress.done} / ${progress.total}`}</p>
                   </div>
                 )}
                 {runs.length === 0 && !progress && <p className="mt-2 text-xs text-[var(--muted-foreground)]">{t('assistant.evalNone')}</p>}
@@ -249,7 +250,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
                     {entry.problems.length > 0 && (
                       <details className="mt-1">
                         <summary className="cursor-pointer text-xs">{`${t('assistant.evalProblems')} (${entry.problems.length})`}</summary>
-                        <ul className="mt-1 flex flex-col gap-1 text-[11px]">
+                        <ul className="mt-1 flex flex-col gap-1 text-2xs">
                           {entry.problems.map((problem) => (
                             <li key={`${problem.caseId}-${problem.arm}`}>
                               <strong>{problem.caseLabel}</strong>
@@ -269,8 +270,8 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
       </ul>
 
       {draft && (
-        <div className="mt-3 flex flex-col gap-2 rounded-lg border border-[var(--accent)] p-3">
-          <div className="grid gap-2 sm:grid-cols-2">
+        <Inset tone="accent" className="mt-3">
+          <div className="crm-grid-2">
             <FormField label={t('assistant.skillTitle')}>
               <Input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
             </FormField>
@@ -303,7 +304,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
             </Button>
             <Button variant="secondary" onClick={() => setDraft(null)}>{t('assistant.skillCancel')}</Button>
           </div>
-        </div>
+        </Inset>
       )}
     </Card>
   );

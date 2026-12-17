@@ -128,7 +128,7 @@ export function JobsView() {
           <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">{t('jobs.subtitle')}</p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <label className="text-[11px] text-[var(--muted-foreground)]">
+          <label className="text-2xs text-[var(--muted-foreground)]">
             {t('jobs.perDomainCap')}
             <Select className="mt-1 w-40" value={cap} onChange={(event) => setCap(Number(event.target.value))}>
               {[1, 2, 3, 4, 5].map((value) => (
@@ -139,13 +139,13 @@ export function JobsView() {
           <Button size="sm" onClick={() => void create()} disabled={busy}>
             {t('jobs.create')}
           </Button>
-          <span className="text-[11px] text-[var(--muted-foreground)]">{t('jobs.capHint')}</span>
+          <span className="text-2xs text-[var(--muted-foreground)]">{t('jobs.capHint')}</span>
         </div>
         {error && <p className="text-xs text-[var(--error)]">{error}</p>}
       </Card>
 
       <div className="crm-grid-3">
-        <Card className="p-4 space-y-2 lg:col-span-1">
+        <Card className="crm-panel lg:col-span-1">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold">{t('jobs.list')}</h3>
             <button
@@ -172,9 +172,9 @@ export function JobsView() {
                 <span className="tabular-nums text-[var(--muted-foreground)]">{`${job.done + job.failed}/${job.total}`}</span>
               </div>
               <div className="mt-1 h-1.5 w-full rounded bg-[var(--muted)]">
-                <div className="h-1.5 rounded bg-[var(--accent)]" style={{ width: `${progress(job)}%` }} />
+                <div className="crm-progress-fill h-1.5 rounded bg-[var(--accent)]" style={{ '--meter-value': `${progress(job)}%` } as React.CSSProperties} />
               </div>
-              <div className="mt-1 text-[11px] text-[var(--muted-foreground)]">
+              <div className="mt-1 text-2xs text-[var(--muted-foreground)]">
                 {`${job.proposals} ${t('jobs.proposals')} · ${formatDateTime(new Date(job.created_at), locale)}`}
               </div>
             </button>
@@ -189,7 +189,7 @@ export function JobsView() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-semibold">{t(STATUS_KEY[selected.job.status])}</h3>
-                  <p className="mt-0.5 text-[11px] text-[var(--muted-foreground)]">
+                  <p className="mt-0.5 text-2xs text-[var(--muted-foreground)]">
                     {`${selected.job.done} ${t('jobs.doneWord')} · ${selected.job.failed} ${t('jobs.failedWord')} · ${selected.job.skipped} ${t('jobs.skippedWord')} · ${selected.job.proposals} ${t('jobs.proposals')} · ${t('jobs.perDomainCap')}: ${selected.job.per_domain_cap}`}
                   </p>
                 </div>
@@ -214,19 +214,19 @@ export function JobsView() {
                 </div>
               </div>
               <div className="h-2 w-full rounded bg-[var(--muted)]">
-                <div className="h-2 rounded bg-[var(--accent)]" style={{ width: `${progress(selected.job)}%` }} />
+                <div className="crm-progress-fill h-2 rounded bg-[var(--accent)]" style={{ '--meter-value': `${progress(selected.job)}%` } as React.CSSProperties} />
               </div>
-              <p className="text-[11px] text-[var(--muted-foreground)]">{t('jobs.nothingWritten')}</p>
+              <p className="text-2xs text-[var(--muted-foreground)]">{t('jobs.nothingWritten')}</p>
               <div className="max-h-96 overflow-auto divide-y divide-[var(--border)]">
                 {selected.items.map((item) => (
                   <div key={item.id} className="flex items-start justify-between gap-2 py-2 text-xs">
                     <div className="min-w-0">
                       <div className="truncate font-medium">{item.name_ar ?? item.company_id}</div>
-                      <div className="text-[11px] text-[var(--muted-foreground)]" dir="ltr">
+                      <div className="text-2xs text-[var(--muted-foreground)]" dir="ltr">
                         {`${item.domain ?? '—'}${item.error ? ` · ${item.error}` : ''}`}
                       </div>
                     </div>
-                    <span className="shrink-0 rounded-full bg-[var(--muted)] px-2 py-0.5 text-[11px]">
+                    <span className="shrink-0 rounded-full bg-[var(--muted)] px-2 py-0.5 text-2xs">
                       {t(`jobs.item.${item.status}`)}
                     </span>
                   </div>

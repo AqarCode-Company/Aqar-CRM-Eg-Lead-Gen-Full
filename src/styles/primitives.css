@@ -1,0 +1,493 @@
+/* ============================================================================
+   The primitives. Every layout a screen needs is one of these classes, and every
+   class is built from tokens only. A screen composes them (through components/ui)
+   instead of writing its own padding, gap, grid or card.
+   ============================================================================ */
+
+/* The card anatomy. Applied by `card-anatomy` on a Card: the padding is the token, and
+   the gap between the header and the body is the same everywhere. Rows inside the body
+   use `card-rows`, a label and its value use `card-label`. */
+.card-anatomy {
+  padding: var(--card-padding);
+}
+.card-anatomy > * + * {
+  margin-top: var(--card-header-gap);
+}
+.card-rows > * + * {
+  margin-top: var(--card-row-gap);
+}
+.card-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--card-label-gap);
+}
+.section-stack > * + * {
+  margin-top: var(--section-gap);
+}
+
+/* Workspace layout. Grid tracks mirror with the document direction; only the
+   content (not the viewport edge) decides where labels and amounts line up. */
+@layer components {
+  .crm-page-stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--section-gap);
+    min-inline-size: 0;
+  }
+
+  .crm-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .crm-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    min-inline-size: 0;
+    padding: var(--card-padding);
+    gap: var(--card-header-gap);
+  }
+
+  /* The shared tracks. A screen picks a count; the phone-first collapse, the gap and
+     the minmax(0,1fr) that keeps a wide cell from pushing the page sideways are here. */
+  .crm-grid-2, .crm-grid-3, .crm-grid-4, .crm-grid-5, .crm-grid-6 {
+    --crm-tracks: 1;
+    display: grid;
+    grid-template-columns: repeat(var(--crm-tracks), minmax(0, 1fr));
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+  .crm-grid-4, .crm-grid-5, .crm-grid-6 { --crm-tracks: 2; }
+
+  @media (min-width: 40rem) {
+    .crm-grid-2, .crm-grid-3, .crm-grid-5 { --crm-tracks: 2; }
+    .crm-grid-6 { --crm-tracks: 3; }
+  }
+  @media (min-width: 64rem) {
+    .crm-grid-3 { --crm-tracks: 3; }
+    .crm-grid-4 { --crm-tracks: 4; }
+    .crm-grid-5 { --crm-tracks: 5; }
+    .crm-grid-6 { --crm-tracks: 6; }
+  }
+
+  /* A panel is the one card. `data-flush` is for a panel whose body is a table or a
+     list that owns its own edges. */
+  .crm-panel[data-flush='true'] {
+    padding: 0;
+    gap: 0;
+  }
+
+  /* The page header text and the actions beside it. */
+  .crm-page-header-text {
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .crm-page-title {
+    margin: 0;
+    font-size: var(--text-page-title);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-snug);
+    color: var(--foreground);
+  }
+  .crm-page-subtitle {
+    margin: 0;
+    font-size: var(--text-page-subtitle);
+    line-height: var(--leading-snug);
+    color: var(--muted-foreground);
+  }
+  .crm-page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  /* A stack is the vertical rhythm inside a panel or a section. */
+  .crm-stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+  .crm-stack[data-space='loose'] { gap: var(--space-3); }
+  .crm-stack[data-space='section'] { gap: var(--section-gap); }
+
+  /* A toolbar is a row of controls that wraps rather than overflows. */
+  .crm-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+  .crm-toolbar > [data-toolbar-end] { margin-inline-start: auto; }
+
+  /* A notice. One shape, four tones, all from the semantic tokens. */
+  .crm-alert {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    border: var(--border-width, 1px) solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+    color: var(--foreground);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .crm-alert-title {
+    font-weight: var(--weight-semibold);
+  }
+  .crm-alert[data-tone='error'] {
+    border-color: color-mix(in oklab, var(--error) 40%, transparent);
+    background: var(--error-muted);
+    color: var(--error);
+  }
+  .crm-alert[data-tone='success'] {
+    border-color: color-mix(in oklab, var(--success) 40%, transparent);
+    background: var(--success-muted);
+    color: var(--success);
+  }
+  .crm-alert[data-tone='warning'] {
+    border-color: color-mix(in oklab, var(--warning) 45%, transparent);
+    background: var(--warning-muted);
+    color: var(--warning);
+  }
+  .crm-alert[data-tone='info'] {
+    border-color: color-mix(in oklab, var(--info) 40%, transparent);
+    background: var(--info-muted);
+    color: var(--info);
+  }
+
+  /* A block inside a panel: the bordered, padded box a screen uses for a group of
+     rows. One shape, one padding, one gap; the surface variant is for a box that
+     sits on the panel colour and needs the canvas behind it. */
+  .crm-inset {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius);
+    min-inline-size: 0;
+  }
+  .crm-inset[data-surface='canvas'] { background: var(--canvas); }
+  .crm-inset[data-surface='muted'] { background: color-mix(in oklab, var(--surface-muted) 40%, transparent); }
+  .crm-inset[data-tone='accent'] { border-color: var(--accent); }
+  .crm-inset[data-tone='error'] {
+    border-color: color-mix(in oklab, var(--error) 40%, transparent);
+    background: var(--error-muted);
+  }
+  .crm-inset[data-tone='warning'] {
+    border-color: color-mix(in oklab, var(--warning) 50%, transparent);
+    background: var(--warning-muted);
+  }
+
+  /* A status pill. The tone decides the colour; the screen never does. */
+  .crm-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
+    padding-block: var(--space-1);
+    border: var(--border-width, 1px) solid var(--border);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-snug);
+    color: var(--muted-foreground);
+    white-space: nowrap;
+  }
+  .crm-badge[data-tone='success'] { color: var(--success); border-color: color-mix(in oklab, var(--success) 45%, transparent); }
+  .crm-badge[data-tone='warning'] { color: var(--warning); border-color: color-mix(in oklab, var(--warning) 45%, transparent); }
+  .crm-badge[data-tone='error'] { color: var(--error); border-color: color-mix(in oklab, var(--error) 45%, transparent); }
+  .crm-badge[data-tone='info'] { color: var(--info); border-color: color-mix(in oklab, var(--info) 45%, transparent); }
+
+  /* Nothing to show yet: one centred block, one size, one colour. */
+  .crm-empty {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    padding-block: var(--space-8);
+    padding-inline: var(--space-4);
+    text-align: center;
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+    line-height: var(--leading-body);
+  }
+  .crm-empty-title {
+    color: var(--foreground);
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
+  }
+
+  /* A share of a whole. The value and the tone are the only things a caller sets,
+     and both arrive as named tokens rather than as a number written into a style. */
+  .crm-meter {
+    block-size: var(--space-2);
+    inline-size: 100%;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background: var(--border);
+  }
+  .crm-meter-fill {
+    display: block;
+    block-size: 100%;
+    inline-size: var(--meter-value, 0%);
+    border-radius: var(--radius-pill);
+    background: var(--meter-tone, var(--accent));
+  }
+  .crm-meter[data-tone='success'] { --meter-tone: var(--success); }
+  .crm-meter[data-tone='warning'] { --meter-tone: var(--warning); }
+  .crm-meter[data-tone='error'] { --meter-tone: var(--error); }
+  .crm-meter[data-tone='info'] { --meter-tone: var(--info); }
+
+  /* A headline figure with a label and a share under it. */
+  .crm-stat {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--card-padding);
+    border: var(--border-width, 1px) solid var(--border);
+    border-radius: var(--radius-card);
+    background: color-mix(in oklab, var(--surface-secondary) 40%, transparent);
+    text-align: start;
+    min-inline-size: 0;
+    transition: border-color var(--duration-ui) var(--ease-out);
+  }
+  .crm-stat:hover,
+  .crm-stat[aria-pressed='true'] {
+    border-color: color-mix(in oklab, var(--accent) 45%, transparent);
+  }
+  .crm-stat-label {
+    display: flex;
+    justify-self: stretch;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--card-label-gap);
+    font-size: var(--text-xs);
+    color: var(--muted-foreground);
+  }
+  .crm-stat-value {
+    display: block;
+    justify-self: stretch;
+    text-align: start;
+    font-size: var(--text-stat);
+    font-weight: var(--weight-semibold);
+    color: var(--foreground);
+  }
+
+
+  /* A table stops at the same height everywhere: the scroll box is one of three
+     named sizes, never a number written on the screen. */
+  .crm-table-scroll[data-scroll='default'] { max-block-size: var(--dialog-max-block); }
+  .crm-table-scroll[data-scroll='compact'] { max-block-size: var(--dialog-max-block-compact); }
+  .crm-table-scroll[data-scroll='tall'] { max-block-size: var(--dialog-max-block-tall); }
+
+  /* One column of a table, at one of the three widths the tables use. */
+  .crm-col-narrow { inline-size: var(--col-narrow); }
+  .crm-col-medium { inline-size: var(--col-medium); }
+  .crm-col-wide { inline-size: var(--col-wide); }
+
+  /* The week strip of the calendar: seven equal cells, always. */
+  .crm-week-strip {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+
+  /* A printed sheet's label/value pairs, in two auto columns. */
+  .crm-fact-pairs {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: var(--space-4);
+    row-gap: var(--space-1);
+  }
+
+  /* A kanban lane: one width for the header row and every lane under it. */
+  .crm-kanban-lane {
+    inline-size: var(--kanban-col);
+    min-inline-size: var(--kanban-col);
+  }
+
+  /* A fill whose width is measured at runtime reads the measurement as a custom
+     property, so the number never becomes a style the screen owns. */
+  .crm-progress-fill {
+    inline-size: var(--meter-value, 0%);
+  }
+
+  /* Label and value pairs, in the same tracks on every screen. */
+  .crm-meta {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1) var(--space-3);
+    margin: 0;
+    font-size: var(--text-xs);
+    min-inline-size: 0;
+  }
+  @media (min-width: 40rem) {
+    .crm-meta[data-columns='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .crm-meta[data-columns='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  .crm-meta-item {
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .crm-meta-term { color: var(--muted-foreground); }
+  .crm-meta-value {
+    margin: 0;
+    color: var(--foreground);
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Explicit form and fact rows are opt-in, not a positional rule for all forms.
+   A nested group can stay full width without breaking the shared field tracks. */
+.crm-form-rows, .crm-fact-list {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.crm-form-rows > [data-field-label] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-1) var(--space-3);
+  min-inline-size: 0;
+}
+
+.crm-form-rows > [data-field-label] > :nth-child(2) { min-inline-size: 0; }
+.crm-form-rows > [data-field-label] > :nth-child(n + 3) { grid-column: -2; }
+
+@media (min-width: 40rem) {
+  .crm-form-rows > [data-field-label] {
+    grid-template-columns: minmax(0, var(--field-label-width)) minmax(0, var(--field-control-width));
+  }
+  .crm-form-rows > [data-field-label] > label { align-self: center; }
+}
+
+.crm-control-compact { inline-size: min(100%, var(--control-compact-width)); }
+
+.crm-fact-list { gap: var(--space-2); }
+.crm-fact-row {
+  display: grid;
+  grid-template-columns: minmax(0, var(--fact-label-width)) minmax(0, var(--fact-value-width));
+  align-items: baseline;
+  justify-content: start;
+  gap: var(--space-3);
+}
+.crm-fact-row > * { min-inline-size: 0; overflow-wrap: anywhere; }
+.crm-fact-row > :nth-child(2) { text-align: end; font-variant-numeric: tabular-nums; }
+
+/* The launcher keeps its current size and offsets. Its scroll clearance uses
+   those same values, plus an extra gap and the device safe area. */
+:root {
+  --crm-gutter: var(--space-4);
+  --crm-launcher-size: 3rem;
+  --crm-launcher-bottom: 4rem;
+}
+@media (min-width: 40rem) {
+  :root { --crm-launcher-bottom: var(--launcher-bottom-wide); }
+}
+@media (min-width: 64rem) {
+  :root { --crm-gutter: var(--space-6); }
+}
+
+.crm-scroll-content {
+  padding-inline: var(--crm-gutter);
+  padding-block-start: var(--crm-gutter);
+  padding-block-end: calc(var(--crm-launcher-size) + var(--crm-launcher-bottom) + var(--space-2) + env(safe-area-inset-bottom, 0px));
+  scroll-padding-block-end: calc(var(--crm-launcher-size) + var(--crm-launcher-bottom) + var(--space-2) + env(safe-area-inset-bottom, 0px));
+  scrollbar-gutter: stable;
+}
+
+.crm-launcher {
+  inline-size: var(--crm-launcher-size);
+  block-size: var(--crm-launcher-size);
+  bottom: var(--crm-launcher-bottom);
+}
+
+.crm-record-stack > * + * { margin-block-start: var(--card-row-gap); }
+
+/* Tables opt into one two-line rhythm. Cell content that can be longer than
+   that is clamped deliberately in the view, with its detail retained there. */
+.crm-uniform-table > tbody > tr { block-size: var(--table-row-height); }
+.crm-uniform-table > :is(thead, tbody) > tr > :is(th, td) {
+  padding: var(--cell-pad-block) var(--cell-pad-inline);
+  vertical-align: middle;
+}
+.crm-cell-line {
+  display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crm-route-content { margin-block-end: var(--section-gap); }
+
+/* This tray can be wider than its host, but its own scroller takes the overflow.
+   The shell should never shift sideways to reveal one off-screen option. */
+.crm-segment-scroll {
+  inline-size: max-content;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+
+/* On a phone the tray wraps instead of scrolling. A clipped pill at the screen
+   edge reads as a broken control, not as a hint that more options exist. */
+@media (max-width: 39.999rem) {
+  .crm-segment-scroll {
+    inline-size: 100%;
+    overflow-x: visible;
+  }
+  .crm-segment-scroll > * {
+    inline-size: 100%;
+    flex-wrap: wrap;
+    /* The shell is a fixed single row at every width; once the pills wrap on a
+       phone it has to grow, or the second row spills outside the border. */
+    block-size: auto;
+  }
+}
+
+/* Printing a proposal: the sheet is the document. Every background goes transparent and only the sheet
+   gets paper back, because setting white on html and body loses to the container that paints the theme.
+   The containers that do not hold the sheet collapse, so the sheet starts at the top of the page. */
+
+/* Dense filter controls share a track width, instead of each select guessing its
+   own width from its label. On phones the search naturally takes the top row. */
+@layer components {
+  .crm-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+  .crm-filter-grid > * { min-inline-size: 0; }
+  .crm-filter-search { grid-column: 1 / -1; }
+  @media (min-width: 48rem) {
+    .crm-filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (min-width: 80rem) {
+    .crm-filter-grid {
+      --crm-filter-count: 2;
+      grid-template-columns: minmax(var(--filter-search-width), 2fr) repeat(var(--crm-filter-count), minmax(0, 1fr));
+    }
+    .crm-filter-grid:has(> :nth-child(4)) { --crm-filter-count: 3; }
+    .crm-filter-grid:has(> :nth-child(5)) { --crm-filter-count: 4; }
+    .crm-filter-grid:has(> :nth-child(6)) { --crm-filter-count: 5; }
+    .crm-filter-search { grid-column: auto; }
+  }
+}

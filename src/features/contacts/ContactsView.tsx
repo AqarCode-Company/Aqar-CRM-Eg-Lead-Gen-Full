@@ -63,7 +63,9 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [totalContacts, setTotalContacts] = useState(0);
   const [companyNameMap, setCompanyNameMap] = useState<Map<string, string>>(new Map());
-  const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
+  const [viewMode, setViewMode] = useState<'table' | 'cards'>(() =>
+    typeof window !== 'undefined' && window.matchMedia?.('(max-width: 39.99rem)').matches ? 'cards' : 'table',
+  );
 
   const [search, setSearch] = useState('');
   const [langFilter, setLangFilter] = useState<'' | 'ar' | 'en'>('');
@@ -277,16 +279,16 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
       </div>
 
       <Card className="crm-panel">
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="crm-filter-grid">
           <SearchInput
             value={search}
             onChange={setSearch}
             placeholder={t('common.search')}
-            className="w-full min-w-0 sm:w-auto sm:flex-1 sm:min-w-[220px]"
+            className="crm-filter-search w-full min-w-0"
           />
 
           <Select
-            className="w-36 text-xs"
+            className="w-full min-w-0 text-xs"
             value={langFilter}
             onChange={(e) => setLangFilter((e.target.value as 'ar' | 'en') || '')}
             aria-label={t('contacts.preferredLanguage')}
@@ -314,9 +316,9 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
             <span>{t('contacts.isPrimary')}</span>
           </label>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex min-w-0 items-center gap-2">
             <Select
-              className="w-36 text-xs"
+              className="w-full min-w-0 text-xs"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as ContactSortField)}
               aria-label={t('common.sortBy')}
@@ -355,7 +357,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
       ) : (
         <>
           {viewMode === 'table' ? (
-            <Table className="crm-uniform-table min-w-[48rem] text-start text-xs" containerClassName="max-h-[min(70vh,calc(100dvh-22rem))]">
+            <Table className="crm-uniform-table text-start text-xs" minInline="narrow" scroll="default">
                 <thead>
                   <tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                     <SortableTableHead
@@ -406,7 +408,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                           >
                             {ct.fullName}
                             {ct.isPrimary && (
-                              <span className="ms-1.5 text-[11px] font-normal text-[var(--accent)]">
+                              <span className="ms-1.5 text-2xs font-normal text-[var(--accent)]">
                                 · {t('contacts.isPrimary')}
                               </span>
                             )}

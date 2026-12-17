@@ -69,6 +69,7 @@ export interface KitExport {
     id: string;
     name: string;
     name_ar?: string;
+    slug?: string;
     vendor?: string;
     kind?: string;
     errors: Array<{
@@ -115,11 +116,32 @@ export interface KitExport {
     inputs?: Array<{ name: string; required?: boolean; type?: string; values?: string[] }>;
     rules?: string[];
     always_includes?: string[];
-    examples?: Array<Record<string, unknown>>;
+    /** The worked examples the generator ships, one file each. */
+    examples?: Array<{
+      id: string;
+      file: string;
+      tool_id: string;
+      tier_id?: string | null;
+      stack_id?: string | null;
+      addon_ids?: string[];
+      lang?: string;
+      prelude?: string;
+      error_filter?: string;
+      task?: string;
+      task_sha?: string;
+      build_key?: string;
+      generated_at?: string;
+      includes_gate?: boolean;
+      chars?: number;
+    }>;
   };
   client_facing: {
     tax?: { rate_percent?: number; price_basis?: string; vat_line_applies?: boolean; line_ar?: string; decision_ar?: string };
-    discounts?: unknown;
+    discounts?: {
+      promos?: Array<{ id: string; name_ar: string; percent: number; conditions_ar?: string[]; requires_any_addon?: string[] | null }>;
+      max_total_percent?: number;
+      tier_floors?: Array<{ tier: string; price: number; why_ar?: string }>;
+    };
     pricing?: unknown;
     quote_generator?: unknown;
     proposal?: unknown;
@@ -133,6 +155,8 @@ export interface KitExport {
 export const KIT = kit as unknown as KitExport;
 
 /** The version the app is rendering. Shown quietly so a stale copy is obvious. */
+export { addonUnitSuffix, addonPriceRange } from '../../types/websitePricing';
+
 export function kitStamp(): { version: string; checksum: string; generatedAt: string } {
   return {
     version: KIT.schema_version ?? 'unversioned',

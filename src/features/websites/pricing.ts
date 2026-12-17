@@ -1,4 +1,5 @@
 import { KIT } from './websitesData';
+import type { WebsiteAddon, WebsitePlan } from '../../types/websitePricing';
 
 /**
  * One pricing function, and the only place a quote number is calculated.
@@ -17,6 +18,11 @@ export interface PriceLine {
   amount: number;
   /** Extra pages, add-ons and the tier itself are all lines; the kind is what the proposal prints. */
   kind: 'tier' | 'addon' | 'pages';
+  unit?: string;
+  nameEn?: string;
+  nameAr?: string;
+  includesEn?: string[];
+  includesAr?: string[];
 }
 
 export interface Discount {
@@ -33,6 +39,8 @@ export interface Quote {
   subtotal: number;
   discount: { amount: number; kind: Discount['kind']; value: number; reason: string; actor: string } | null;
   total: number;
+  monthlyTotal?: number;
+  yearlyTotal?: number;
   /** What the client is told the price is good for. */
   validityDays: number;
   notes: string[];
@@ -41,10 +49,12 @@ export interface Quote {
 export type PricingErrorCode =
   | 'unknown_tier'
   | 'unknown_addon'
+  | 'unpriced_addon'
   | 'discount_needs_attribution'
   | 'discount_not_positive'
   | 'discount_percent_over_100'
-  | 'discount_fixed_over_subtotal';
+  | 'discount_fixed_over_subtotal'
+  | 'discount_below_floor';
 
 /** A quote that cannot be built. The code is what the screen translates; the message stays for the log. */
 export class PricingError extends Error {
@@ -57,24 +67,62 @@ export class PricingError extends Error {
   }
 }
 
+/** The five discounts the price list publishes, with the conditions attached to each. */
+export interface Promo {
+  id: string;
+  name_ar: string;
+  percent: number;
+  conditions_ar: string[];
+  requiresAnyAddon: string[] | null;
+}
+
+export function promos(): Promo[] {
+  const list = KIT.client_facing?.discounts?.promos ?? [];
+  return list.map((promo) => ({
+    id: promo.id,
+    name_ar: promo.name_ar,
+    percent: Number(promo.percent),
+    conditions_ar: promo.conditions_ar ?? [],
+    requiresAnyAddon: promo.requires_any_addon ?? null,
+  }));
+}
+
+/** A tier's floor: the price a discount is not allowed to take the work below. */
+export function tierFloor(tierId: string): number | null {
+  const floors = KIT.client_facing?.discounts?.tier_floors ?? [];
+  const match = floors.find((floor) => `tier:${floor.tier}` === tierId || floor.tier === tierId);
+  return match ? Number(match.price) : null;
+}
+
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
-export function tierPrice(tierId: string): { id: string; label: string; price: number; currency: string } {
+export function tierPrice(tierId: string, published?: readonly WebsitePlan[]): { id: string; label: string; price: number; currency: string; nameAr?: string; nameEn?: string; includesAr?: string[]; includesEn?: string[] } {
   const tier = KIT.tiers.find((entry) => entry.id === tierId);
   if (!tier) throw new PricingError('unknown_tier', `Unknown tier: ${tierId}`);
+  const planId = /^tier:t[0-3]-(design|start|dashboard|store)$/.exec(tier.id)?.[1];
+  const live = published?.find(({ id }) => id === planId);
+  if (published && !live) throw new PricingError('unknown_tier', 'Tier is missing from the published catalogue');
   return {
     id: tier.id,
-    label: tier.name_ar ?? tier.name ?? tier.id,
-    price: Number(tier.price),
+    label: live?.nameAr ?? tier.name_ar ?? tier.name ?? tier.id,
+    ...(live ? { nameAr: live.nameAr, nameEn: live.nameEn, includesAr: live.includesAr, includesEn: live.includesEn } : {}),
+    price: live?.priceEgp ?? Number(tier.price),
     currency: tier.currency || 'EGP',
   };
 }
 
-export function addonPrice(addonId: string): { id: string; label: string; price: number } {
+export function addonPrice(addonId: string, published?: readonly WebsiteAddon[]): Omit<PriceLine, 'kind' | 'amount'> & { price: number } {
+  if (published) {
+    const addon = published.find(({ id }) => id === addonId);
+    if (!addon) throw new PricingError('unknown_addon', `Unknown add-on: ${addonId}`);
+    if (addon.priceEgp === null) throw new PricingError('unpriced_addon', 'Add-on needs a separate quote.');
+    return { id: addon.id, label: addon.nameAr, nameAr: addon.nameAr, nameEn: addon.nameEn,
+      includesAr: addon.includesAr, includesEn: addon.includesEn, price: addon.priceEgp, unit: addon.unit };
+  }
   const addon = KIT.addons.find((entry) => entry.id === addonId);
   if (!addon) throw new PricingError('unknown_addon', `Unknown add-on: ${addonId}`);
-  const price = Number(addon.price_default ?? addon.price_low ?? 0);
-  return { id: addon.id, label: addon.name_ar ?? addon.name ?? addon.id, price };
+  if (typeof addon.price_default !== 'number') throw new PricingError('unpriced_addon', 'Add-on needs a separate quote.');
+  return { id: addon.id, label: addon.name_ar ?? addon.name ?? addon.id, price: addon.price_default, unit: addon.unit };
 }
 
 export interface QuoteInput {
@@ -84,11 +132,13 @@ export interface QuoteInput {
   extraPages?: number;
   discount?: Discount | null;
   validityDays?: number;
+  published?: { plans: readonly WebsitePlan[]; addons: readonly WebsiteAddon[] };
 }
 
 export function buildQuote(input: QuoteInput): Quote {
-  const tier = tierPrice(input.tierId);
-  const lines: PriceLine[] = [{ id: tier.id, label: tier.label, amount: round2(tier.price), kind: 'tier' }];
+  const tier = tierPrice(input.tierId, input.published?.plans);
+  const { price: tierAmount, currency: _currency, ...tierLine } = tier;
+  const lines: PriceLine[] = [{ ...tierLine, amount: round2(tierAmount), kind: 'tier' }];
   const notes: string[] = [];
 
   const extraPages = Math.max(0, Math.trunc(input.extraPages ?? 0));
@@ -102,12 +152,16 @@ export function buildQuote(input: QuoteInput): Quote {
     }
   }
 
-  for (const addonId of input.addonIds) {
-    const addon = addonPrice(addonId);
-    lines.push({ id: addon.id, label: addon.label, amount: round2(addon.price), kind: 'addon' });
+  for (const addonId of new Set(input.addonIds)) {
+    const { price, ...addon } = addonPrice(addonId, input.published?.addons);
+    lines.push({ ...addon, amount: round2(price), kind: 'addon' });
   }
 
-  const subtotal = round2(lines.reduce((sum, line) => sum + line.amount, 0));
+  const unitTotal = (unit: string) => round2(lines.reduce((sum, line) => sum + (line.unit === unit ? line.amount : 0), 0));
+  const deferred = new Set(['per_month', 'per_year', 'per_hour']);
+  const subtotal = round2(lines.reduce((sum, line) => sum + (line.unit && deferred.has(line.unit) ? 0 : line.amount), 0));
+  const monthlyTotal = unitTotal('per_month');
+  const yearlyTotal = unitTotal('per_year');
   let discount: Quote['discount'] = null;
 
   if (input.discount) {
@@ -133,10 +187,17 @@ export function buildQuote(input: QuoteInput): Quote {
   }
 
   const total = round2(Math.max(0, subtotal - (discount?.amount ?? 0)));
+  // A discount may not take the work below the tier's published floor.
+  const floor = tierFloor(input.tierId);
+  if (discount && floor !== null && total < floor) {
+    throw new PricingError('discount_below_floor', `A discount cannot take this tier below its floor of ${floor}`);
+  }
   return {
     currency: tier.currency,
     lines,
     subtotal,
+    monthlyTotal,
+    yearlyTotal,
     discount,
     total,
     validityDays: input.validityDays ?? 14,

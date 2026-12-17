@@ -549,7 +549,7 @@ export function CompanyDetailView({
           <div className="lg:col-span-3">
             <WebsiteBuilderField companyId={company.id} onChanged={onDataChanged} />
           </div>
-          <Card className="lg:col-span-2 p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+          <Card className="lg:col-span-2 p-5 text-sm crm-grid-2">
             <div>
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nameAr')}</div>
               <div className="mt-1 font-medium">{company.nameAr || '—'}</div>
@@ -734,7 +734,7 @@ export function CompanyDetailView({
               {t('common.noData')}
             </Card>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="crm-grid-2">
               {contacts.map((ct) => {
                 const cTel = buildTelUrl(ct.phoneE164, ct.phone);
                 const cWa = ct.hasWhatsapp ? buildWhatsAppUrl(ct.phoneE164) : null;
@@ -870,7 +870,7 @@ export function CompanyDetailView({
               records hold is still here to read, and it is named for what it is. */}
           <div className="pt-2">
             <h3 className="text-sm font-semibold">{t('companies.legacyActivities')}</h3>
-            <p className="mt-0.5 text-[11px] text-[var(--muted-foreground)]">{t('companies.legacyActivitiesHint')}</p>
+            <p className="mt-0.5 text-2xs text-[var(--muted-foreground)]">{t('companies.legacyActivitiesHint')}</p>
           </div>
           {activities.length === 0 ? (
             <Card className="p-6 text-center text-xs text-[var(--muted-foreground)]">

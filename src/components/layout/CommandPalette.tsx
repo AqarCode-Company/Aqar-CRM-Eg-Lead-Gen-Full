@@ -91,7 +91,7 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-[130] flex items-start justify-center bg-black/50 p-4 pt-[12vh] backdrop-blur-sm"
+      className="fixed inset-0 z-[var(--z-palette)] flex items-start justify-center bg-black/50 p-4 pt-[var(--palette-offset-block)] backdrop-blur-sm"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -132,7 +132,7 @@ export function CommandPalette({
             placeholder={placeholder}
             aria-label={placeholder}
           />
-          <kbd className="hidden rounded-md border border-[var(--border)] bg-[var(--canvas)] px-1.5 py-0.5 font-mono-tech text-[10px] text-[var(--muted-foreground)] sm:block">
+          <kbd className="hidden rounded-md border border-[var(--border)] bg-[var(--canvas)] px-1.5 py-0.5 font-mono-tech text-3xs text-[var(--muted-foreground)] sm:block">
             ESC
           </kbd>
         </div>
@@ -156,7 +156,7 @@ export function CommandPalette({
                 {showGroup && (
                   <div
                     role="presentation"
-                    className="px-2.5 pb-1 pt-2 text-[10px] font-medium tracking-wide text-[var(--muted-foreground)]"
+                    className="px-2.5 pb-1 pt-2 text-3xs font-medium tracking-wide text-[var(--muted-foreground)]"
                   >
                     {item.group}
                   </div>
@@ -178,7 +178,7 @@ export function CommandPalette({
                   {Icon && <Icon className="size-4 shrink-0 text-[var(--muted-foreground)]" />}
                   <span className="min-w-0 flex-1 truncate">{item.label}</span>
                   {item.hint && (
-                    <span className="shrink-0 font-mono-tech text-[10px] text-[var(--muted-foreground)]">
+                    <span className="shrink-0 font-mono-tech text-3xs text-[var(--muted-foreground)]">
                       {item.hint}
                     </span>
                   )}

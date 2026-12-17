@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Primitives';
+import { Badge } from '../../components/ui/Controls';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatDateTime } from '../../lib/formatting';
 import {
@@ -37,11 +38,11 @@ const REASON_KEYS = [
 ] as const;
 
 
-const STATUS_TONE: Record<MessageTemplate['status'], string> = {
-  approved: 'var(--success)',
-  pending: 'var(--warning)',
-  rejected: 'var(--error)',
-  paused: 'var(--muted-foreground)',
+const STATUS_TONE: Record<MessageTemplate['status'], 'success' | 'warning' | 'danger' | 'neutral'> = {
+  approved: 'success',
+  pending: 'warning',
+  rejected: 'danger',
+  paused: 'neutral',
 };
 
 export function TemplatesPanel() {
@@ -99,7 +100,7 @@ export function TemplatesPanel() {
       {error && <SocialNotice tone="error">{error}</SocialNotice>}
       {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
 
-      <Card className="card-anatomy">
+      <Card className="crm-panel">
         <CardHeader>
           <CardTitle>{t('social.templates.title')}</CardTitle>
         </CardHeader>
@@ -126,7 +127,7 @@ export function TemplatesPanel() {
       </Card>
 
       {templates.length === 0 ? (
-        <Card className="card-anatomy">
+        <Card className="crm-panel">
           <CardContent className="p-[var(--space-4)] text-sm leading-7 text-[var(--muted-foreground)]">
             {accounts.length === 0
               ? t('social.templates.emptyNoAccount')
@@ -143,15 +144,9 @@ export function TemplatesPanel() {
             </CardHeader>
             <CardContent className="card-rows">
               <div className="flex flex-wrap items-center gap-[var(--space-3)] text-xs">
-                <span
-                  className="rounded-full border px-[var(--space-2)] py-[var(--space-1)] font-medium"
-                  style={{
-                    color: STATUS_TONE[template.status],
-                    borderColor: STATUS_TONE[template.status],
-                  }}
-                >
+                <Badge tone={STATUS_TONE[template.status]}>
                   {t(`social.templates.status.${template.status}`)}
-                </span>
+                </Badge>
                 <span className="text-[var(--muted-foreground)]">{t(`social.templates.category.${template.category}`)}</span>
                 <span className="text-[var(--muted-foreground)]">{template.language}</span>
                 <span className="text-[var(--muted-foreground)]">

@@ -40,13 +40,13 @@ export function TabNav({
 
   return (
     <div className={`w-full min-w-0 overflow-x-auto ${className}`}>
-      <div className="flex w-max min-w-full sm:justify-start">
+      <div className="flex w-full min-w-0 flex-wrap sm:w-max sm:flex-nowrap sm:justify-start">
         <div className="w-1 shrink-0 sm:hidden" />
 
         <div
           role="tablist"
           aria-label={ariaLabel}
-          className="flex shrink-0 items-center gap-1 rounded-2xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] bg-[color-mix(in_oklab,var(--muted)_40%,transparent)] p-1"
+          className="flex w-full min-w-0 flex-wrap items-center gap-1 rounded-2xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] bg-[color-mix(in_oklab,var(--muted)_40%,transparent)] p-1 sm:w-auto sm:shrink-0"
           onKeyDown={(event) => {
             if (event.key === 'ArrowRight') {
               event.preventDefault();
@@ -87,7 +87,7 @@ export function TabNav({
                 <span className="relative z-10 whitespace-nowrap">{tab.label}</span>
                 {tab.badge != null && tab.badge !== 0 && (
                   <span
-                    className={`min-w-4 rounded-full px-1 py-1 text-center text-[10px] leading-none ${
+                    className={`min-w-4 rounded-full px-1 py-1 text-center text-3xs leading-none ${
                       active
                         ? 'bg-[color-mix(in_oklab,var(--primary)_20%,transparent)] text-[var(--primary)]'
                         : 'bg-[var(--muted)] text-[var(--muted-foreground)]'

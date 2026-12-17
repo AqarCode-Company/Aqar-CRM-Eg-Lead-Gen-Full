@@ -107,7 +107,7 @@ export function ApprovalPanel() {
       {error && <SocialNotice tone="error">{error}</SocialNotice>}
       {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
 
-      <Card className="card-anatomy">
+      <Card className="crm-panel">
         <CardHeader>
           <CardTitle>{t('social.approval.months')}</CardTitle>
         </CardHeader>
@@ -128,7 +128,7 @@ export function ApprovalPanel() {
       </Card>
 
       {posts.length === 0 ? (
-        <Card className="card-anatomy">
+        <Card className="crm-panel">
           <CardContent className="p-6 text-sm text-[var(--muted-foreground)]">{t('social.approval.nothing')}</CardContent>
         </Card>
       ) : (

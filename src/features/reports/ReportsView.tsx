@@ -90,7 +90,7 @@ export function ReportsView({ timezone }: { timezone: string }) {
           <Card className="overflow-hidden p-0">
             <Table
               className="text-start text-xs"
-              containerClassName="max-h-[min(60vh,calc(100dvh-24rem))] rounded-none border-0 shadow-none"
+              scroll="compact" containerClassName="rounded-none border-0 shadow-none"
             >
               <thead>
                 <tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]">
@@ -139,7 +139,7 @@ export function ReportsView({ timezone }: { timezone: string }) {
           </div>
           <pre
             dir="ltr"
-            className="max-h-[65vh] overflow-auto rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-4 text-xs font-mono-tech text-[var(--foreground)]"
+            className="max-h-[var(--dialog-max-block-compact)] overflow-auto rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-4 text-xs font-mono-tech text-[var(--foreground)]"
           >
             {openApiJson || 'OpenAPI spec unavailable'}
           </pre>

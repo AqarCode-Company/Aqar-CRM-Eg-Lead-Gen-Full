@@ -245,6 +245,22 @@ environment, so it cannot be used as a stand-in while Vercel is limited.
 - Still open for #6: the rows themselves are not paginated from the server, so the screen still
   loads 500 at once. That is the next commit.
 
+### 27. Spreadsheet parsing ran on the main thread (issue 13, CSV half)
+- Symptom: a large sheet froze the page while it parsed - no spinner, no scroll, no cancel.
+- Root cause: all three CSV paths in `importService` called `Papa.parse` inline on the main
+  thread: the file upload, the Google Sheets fetch and the pasted table.
+- Fix: this commit — `src/lib/csvParse.ts` runs the same `Papa.parse` call inside a module
+  worker (`csvParse.worker.ts`) and resolves with `{fields, rows}`; where `Worker` does not
+  exist, and if a worker fails to start, it parses on the main thread so an import never fails
+  because of the optimisation. All three call sites now go through it.
+- Verified: `src/lib/csvParse.test.ts`, four cases (headed sheet, empty-line skipping, pasted
+  delimiter guessing, Arabic headers); the existing `crm-core` contract test that parses the
+  78-row Cairo hospitality TSV still passes, which is the end-to-end proof that the refactor
+  did not change what the mapper receives. `tsc --noEmit` clean, `vitest run` 73 tests pass,
+  `vite build` green.
+- Still open for #13: XLSX parsing stays on the main thread. `xlsx` is loaded dynamically and
+  moving it into a worker is a separate change with its own bundle cost.
+
 ## Open — platform controls
 
 | # | Control | Where | Status |

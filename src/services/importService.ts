@@ -14,6 +14,7 @@ import {
   writeBatch,
 } from './pgClient';
 import Papa from 'papaparse';
+import { parseCsvOffMainThread } from '../lib/csvParse';
 import type { WorkBook } from 'xlsx';
 type XLSXModule = typeof import('xlsx');
 import { db } from '../firebase/config';
@@ -195,12 +196,9 @@ export async function parseSpreadsheetFile(file: File): Promise<ParsedSpreadshee
 
   if (ext === 'csv') {
     const text = new TextDecoder('utf-8').decode(buffer);
-    const parsed = Papa.parse<Record<string, string>>(text, {
-      header: true,
-      skipEmptyLines: true,
-    });
-    const headers = parsed.meta.fields ?? [];
-    const rows = parsed.data.map((r) => cleanRowObject(r));
+    const parsed = await parseCsvOffMainThread(text, { header: true, skipEmptyLines: true });
+    const headers = parsed.fields;
+    const rows = parsed.rows.map((r) => cleanRowObject(r));
     return {
       sourceType: 'csv',
       fileName: file.name,
@@ -289,7 +287,7 @@ export async function fetchPublicGoogleSheet(url: string, idToken: string): Prom
 
   const payload = (await resp.json()) as { csv: string; title: string };
   const fileHash = await sha256Hex(payload.csv);
-  const parsed = Papa.parse<Record<string, string>>(payload.csv, {
+  const parsed = await parseCsvOffMainThread(payload.csv, {
     header: true,
     skipEmptyLines: true,
   });
@@ -300,8 +298,8 @@ export async function fetchPublicGoogleSheet(url: string, idToken: string): Prom
     fileHash,
     sheetNames: ['Sheet1'],
     activeSheet: 'Sheet1',
-    headers: parsed.meta.fields ?? [],
-    rows: parsed.data.map((r) => cleanRowObject(r)),
+    headers: parsed.fields,
+    rows: parsed.rows.map((r) => cleanRowObject(r)),
   };
 }
 
@@ -315,15 +313,15 @@ export async function parsePastedTableText(
   }
 
   const fileHash = await sha256Hex(trimmed);
-  const parsed = Papa.parse<Record<string, string>>(trimmed, {
+  const parsed = await parseCsvOffMainThread(trimmed, {
     header: true,
     skipEmptyLines: 'greedy',
     delimitersToGuess: ['\t', ',', ';', '|'],
   });
 
-  const headers = (parsed.meta.fields ?? []).map((h) => h.trim()).filter(Boolean);
+  const headers = parsed.fields.map((h) => h.trim()).filter(Boolean);
   const firstHeader = headers[0];
-  const rows = parsed.data
+  const rows = parsed.rows
     .map((r) => cleanRowObject(r))
     .filter((r) => {
       const nonEmptyValues = Object.values(r).filter((v) => v.length > 0);

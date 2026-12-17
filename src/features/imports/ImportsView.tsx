@@ -266,7 +266,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       setDefaultRegionId('');
       setStep(2);
     } catch (err) {
-      showToast(formatAppError(err, locale), 'error');
+      if (!controller.signal.aborted) showToast(formatAppError(err, locale), 'error');
     } finally {
       setBusy(false);
       setParseController(null);

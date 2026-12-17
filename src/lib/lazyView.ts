@@ -16,7 +16,12 @@ const GUARD_KEY = 'aqar:chunk-reload';
 
 /** True for the specific failure a deploy causes, not for every error a chunk can throw. */
 export function isChunkLoadError(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error ?? '');
+  // Browsers throw a real Error, but a bundler's ChunkLoadError arrives as a plain object with a
+  // name and a message, so read both shapes rather than stringifying the object to "[object Object]".
+  const message =
+    error && typeof error === 'object'
+      ? `${(error as { name?: unknown }).name ?? ''} ${(error as { message?: unknown }).message ?? ''}`
+      : String(error ?? '');
   return (
     /Failed to fetch dynamically imported module/i.test(message) ||
     /Importing a module script failed/i.test(message) ||

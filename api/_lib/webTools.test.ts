@@ -123,3 +123,12 @@ describe('false positives seen on real company sites', () => {
     expect(f.facebook).toBeUndefined();
   });
 });
+
+describe('placeholder addresses', () => {
+  it('does not read a template address as the company email (seen on a real hotel site)', () => {
+    const f = extractCompanyFields([{ ok: true, url: 'https://h.example/', status: 200, observedAt: 'x', html: '<input placeholder="name@email.com"> <p>Write to info@realhotel.example</p>', text: 'name@email.com Write to info@realhotel.example' }]);
+    expect(f.email?.value).toBe('info@realhotel.example');
+    const only = extractCompanyFields([{ ok: true, url: 'https://h.example/', status: 200, observedAt: 'x', html: '<p>name@email.com</p>', text: 'name@email.com' }]);
+    expect(only.email).toBeUndefined();
+  });
+});

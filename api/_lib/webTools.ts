@@ -250,6 +250,7 @@ export function findPhone(text: string): { value: string; raw: string; index: nu
 }
 const RESERVED_HANDLES = /^(accounts?|login|signup|sharer|share|plugins|dialog|policies|policy|privacy|help|about|legal|terms|explore|reel|reels|stories|p|tr|intent|home|search|hashtag)$/i;
 const SOCIAL_HOSTS = /(^|\.)(facebook|instagram|twitter|x|linkedin|youtube|tiktok|wa|t)\.(com|me)$/i;
+const PLACEHOLDER_EMAIL = /@(email|example|domain|yourdomain|yourcompany|test|mail|sentry|wixpress)\.(com|org|net|io)$|^(name|user|your|youremail|email|example|test)@/i;
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|svg)$/i;
 
 function quoteAround(text: string, index: number, length: number): string {
@@ -271,10 +272,20 @@ export function extractCompanyFields(pages: Array<Extract<PageResult, { ok: true
       else if (fromText) out.phone = { value: fromText.value, quote: quoteAround(text, fromText.index, fromText.raw.length), ...source };
     }
     if (!out.email) {
-      const mailto = /href=["']mailto:([^"'?]+)/i.exec(page.html);
-      const hit = mailto ? EMAIL.exec(mailto[1]) : EMAIL.exec(text);
-      if (hit && !IMAGE_EXT.test(hit[0])) {
-        out.email = { value: hit[0].toLowerCase(), quote: mailto ? `mailto:${mailto[1]}` : quoteAround(text, hit.index, hit[0].length), ...source };
+      const usable = (address: string) => !IMAGE_EXT.test(address) && !PLACEHOLDER_EMAIL.test(address);
+      for (const mailto of page.html.matchAll(/href=["']mailto:([^"'?]+)/gi)) {
+        const hit = EMAIL.exec(mailto[1]);
+        if (hit && usable(hit[0])) {
+          out.email = { value: hit[0].toLowerCase(), quote: `mailto:${mailto[1]}`, ...source };
+          break;
+        }
+      }
+      if (!out.email) {
+        for (const hit of text.matchAll(new RegExp(EMAIL.source, 'g'))) {
+          if (!usable(hit[0])) continue;
+          out.email = { value: hit[0].toLowerCase(), quote: quoteAround(text, hit.index ?? 0, hit[0].length), ...source };
+          break;
+        }
       }
     }
     for (const { key, pattern } of SOCIAL) {

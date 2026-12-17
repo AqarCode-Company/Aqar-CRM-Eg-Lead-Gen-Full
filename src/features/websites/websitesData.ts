@@ -36,7 +36,20 @@ export interface KitExport {
     addon_ids?: string[];
     market_band?: { low?: number; high?: number; note_ar?: string };
   }>;
-  addons: Array<{ id: string; name_ar?: string; name?: string; price: number | null; price_note_ar?: string; description_ar?: string }>;
+  addons: Array<{
+    id: string;
+    name_ar?: string;
+    name?: string;
+    price: number | null;
+    price_note_ar?: string;
+    description_ar?: string;
+    /** An add-on carries a band, not one number: the default is what a quote uses. */
+    price_low?: number | null;
+    price_default?: number | null;
+    price_high?: number | null;
+    unit?: string;
+    applies_to_tier_ids?: string[];
+  }>;
   stacks: Array<{ id: string; name: string; name_ar?: string; why_ar?: string; tier_ids?: string[]; constraints?: string[]; forbidden?: string[]; commands?: Record<string, string> }>;
   disciplines: Array<{
     id: string;

@@ -50,7 +50,8 @@ describe('the assistant permission engine', () => {
 
   it('hands the model the same schemas it validates against', () => {
     const schemas = toolSchemas();
-    expect(schemas).toHaveLength(ASSISTANT_TOOLS.length);
+    // Server-only tools (enrich_company) are validated but never offered to the model.
+    expect(schemas).toHaveLength(ASSISTANT_TOOLS.filter((tool) => !tool.serverOnly).length);
     for (const schema of schemas) {
       expect(schema.type).toBe('function');
       expect(schema.function.parameters).toHaveProperty('properties');

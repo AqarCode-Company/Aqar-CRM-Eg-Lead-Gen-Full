@@ -39,6 +39,26 @@ html {
   --shadow-card: 0 1px 2px oklch(0 0 0 / 0.45), inset 0 1px 0 oklch(1 0 0 / 0.03);
   --shadow-popover: 0 16px 40px oklch(0 0 0 / 0.65), 0 0 0 1px oklch(1 0 0 / 0.04);
 
+  /* Spacing: one scale, 4 to 32. Nothing on the social screens uses a value that is
+     not one of these, and the card anatomy below is built from them. Tailwind steps
+     1,2,3,4,6,8 are the same numbers, so `gap-3` and `var(--space-3)` are one decision
+     written two ways. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Card anatomy, in one place: 16 inside the card, 12 between the header and the
+     body, 8 between rows, 4 between a label and its value. A card with four rows and
+     a card with six rows share the same rhythm because they share these rules. */
+  --card-padding: var(--space-4);
+  --card-header-gap: var(--space-3);
+  --card-row-gap: var(--space-2);
+  --card-label-gap: var(--space-1);
+  --section-gap: var(--space-6);
+
   /* Motion tokens: the same curves and durations src/lib/motion.ts uses, so CSS
      transitions and Motion variants cannot drift apart. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -295,4 +315,26 @@ select:-webkit-autofill {
 button:focus-visible:not([class*='focus-visible:']) {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
+}
+
+/* The card anatomy. Applied by `card-anatomy` on a Card: the padding is the token, and
+   the gap between the header and the body is the same everywhere. Rows inside the body
+   use `card-rows`, a label and its value use `card-label`. */
+.card-anatomy {
+  padding: var(--card-padding);
+}
+.card-anatomy > * + * {
+  margin-top: var(--card-header-gap);
+}
+.card-rows > * + * {
+  margin-top: var(--card-row-gap);
+}
+.card-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--card-label-gap);
+}
+.section-stack > * + * {
+  margin-top: var(--section-gap);
 }

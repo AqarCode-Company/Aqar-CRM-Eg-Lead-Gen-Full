@@ -14,6 +14,7 @@ import {
   type SocialPost,
 } from '../../services/socialService';
 import { socialErrorText } from './socialErrors';
+import { SocialNotice } from './SocialNotice';
 import { PostEditor } from './PostEditor';
 
 function nextMonth(): string {
@@ -142,11 +143,11 @@ export function CalendarPanel() {
   const planned = detail ? detail.posts.length : 0;
 
   return (
-    <div className="space-y-5">
-      {error && <StatusText tone="error" wrap>{error}</StatusText>}
-      {notice && <StatusText tone="success">{notice}</StatusText>}
+    <div className="section-stack">
+      {error && <SocialNotice tone="error">{error}</SocialNotice>}
+      {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
 
-      <Card>
+      <Card className="card-anatomy">
         <CardHeader>
           <CardTitle>{t('social.calendar.newTitle')}</CardTitle>
         </CardHeader>
@@ -195,7 +196,7 @@ export function CalendarPanel() {
       </Card>
 
       {calendars.length > 0 && (
-        <Card>
+        <Card className="card-anatomy">
           <CardHeader>
             <CardTitle>{t('social.calendar.existing')}</CardTitle>
           </CardHeader>
@@ -215,13 +216,13 @@ export function CalendarPanel() {
       )}
 
       {detail && (
-        <Card>
+        <Card className="card-anatomy">
           <CardHeader>
             <CardTitle>
               {detail.calendar.month} · {detail.calendar.display_name ?? ''}
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="card-rows">
             <div className="flex flex-wrap items-center gap-3">
               <Button onClick={() => void write()} loading={writing} disabled={filled >= planned}>
                 <Sparkles className="w-4 h-4" />

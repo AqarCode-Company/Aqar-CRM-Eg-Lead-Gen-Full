@@ -15,6 +15,7 @@ import {
   type SocialReply,
 } from '../../services/socialService';
 import { socialErrorText } from './socialErrors';
+import { SocialNotice } from './SocialNotice';
 
 /**
  * The inbox: a comment on a post, or a message in the Direct inbox.
@@ -126,11 +127,11 @@ export function InboxPanel() {
   };
 
   return (
-    <div className="space-y-5">
-      {error && <StatusText tone="error" wrap>{error}</StatusText>}
-      {notice && <StatusText tone="success">{notice}</StatusText>}
+    <div className="section-stack">
+      {error && <SocialNotice tone="error">{error}</SocialNotice>}
+      {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
 
-      <Card>
+      <Card className="card-anatomy">
         <CardHeader>
           <CardTitle>{t('social.inbox.title')}</CardTitle>
         </CardHeader>
@@ -160,7 +161,7 @@ export function InboxPanel() {
       </Card>
 
       {replies.length === 0 ? (
-        <Card>
+        <Card className="card-anatomy">
           <CardContent className="p-6 text-sm text-[var(--muted-foreground)]">{t('social.inbox.empty')}</CardContent>
         </Card>
       ) : (
@@ -172,7 +173,7 @@ export function InboxPanel() {
                 {reply.author_name ?? reply.author_external_id ?? ''}
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="card-rows">
               <div className="text-xs text-[var(--muted-foreground)]">
                 {formatDateTime(new Date(reply.received_at), locale)} · {t(`social.status.${reply.status}`)}
                 {reply.display_name ? ` · ${reply.display_name}` : ''}

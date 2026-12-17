@@ -3,6 +3,7 @@ import { Button, FormField, Input, StatusText, Textarea } from '../../components
 import { useI18n } from '../../i18n/I18nContext';
 import { updatePost, type SocialPost } from '../../services/socialService';
 import { socialErrorText } from './socialErrors';
+import { SocialNotice } from './SocialNotice';
 
 /**
  * One post, open for editing.
@@ -75,7 +76,7 @@ export function PostEditor({ post, onSaved }: { post: SocialPost; onSaved: (post
         </div>
       )}
       {post.error && <StatusText tone="error" wrap>{post.error}</StatusText>}
-      {error && <StatusText tone="error" wrap>{error}</StatusText>}
+      {error && <SocialNotice tone="error">{error}</SocialNotice>}
       {saved && <StatusText tone="success">{t('social.post.saved')}</StatusText>}
 
       <FormField label={t('social.post.headline')}>

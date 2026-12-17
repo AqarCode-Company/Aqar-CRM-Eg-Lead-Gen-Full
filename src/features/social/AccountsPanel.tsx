@@ -13,6 +13,7 @@ import {
   type SocialPlatform,
 } from '../../services/socialService';
 import { socialErrorText } from './socialErrors';
+import { SocialNotice } from './SocialNotice';
 
 /**
  * The accounts. A page is connected with a token, or through the OAuth route when the app is
@@ -147,18 +148,18 @@ export function AccountsPanel() {
   };
 
   return (
-    <div className="space-y-5">
-      {error && <StatusText tone="error" wrap>{error}</StatusText>}
-      {notice && <StatusText tone="success">{notice}</StatusText>}
+    <div className="section-stack">
+      {error && <SocialNotice tone="error">{error}</SocialNotice>}
+      {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
       {meta && !meta.encryptionConfigured && (
         <StatusText tone="warning">{t('social.accounts.encryptionMissing')}</StatusText>
       )}
 
-      <Card>
+      <Card className="card-anatomy">
         <CardHeader>
           <CardTitle>{t('social.accounts.listTitle')}</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="card-rows">
           {loading && <p className="text-sm text-[var(--muted-foreground)]">{t('common.loading')}</p>}
           {!loading && accounts.length === 0 && (
             <p className="text-sm text-[var(--muted-foreground)]">{t('social.accounts.empty')}</p>
@@ -211,7 +212,7 @@ export function AccountsPanel() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="card-anatomy">
         <CardHeader>
           <CardTitle>{t('social.accounts.newTitle')}</CardTitle>
         </CardHeader>
@@ -256,11 +257,11 @@ export function AccountsPanel() {
       </Card>
 
       {created && (
-        <Card>
+        <Card className="card-anatomy">
           <CardHeader>
             <CardTitle>{t('social.accounts.connectTitle')}</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="card-rows">
             <p className="text-xs text-[var(--muted-foreground)]">{t('social.accounts.tokenHint')}</p>
             <FormField label={t('social.accounts.externalId')}>
               <Input value={externalId} onChange={(event) => setExternalId(event.target.value)} placeholder="1234567890" />

@@ -11,6 +11,7 @@ import {
   type SocialPost,
 } from '../../services/socialService';
 import { socialErrorText } from './socialErrors';
+import { SocialNotice } from './SocialNotice';
 import { PostEditor } from './PostEditor';
 
 /**
@@ -102,11 +103,11 @@ export function ApprovalPanel() {
   };
 
   return (
-    <div className="space-y-5">
-      {error && <StatusText tone="error" wrap>{error}</StatusText>}
-      {notice && <StatusText tone="success">{notice}</StatusText>}
+    <div className="section-stack">
+      {error && <SocialNotice tone="error">{error}</SocialNotice>}
+      {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
 
-      <Card>
+      <Card className="card-anatomy">
         <CardHeader>
           <CardTitle>{t('social.approval.months')}</CardTitle>
         </CardHeader>
@@ -127,7 +128,7 @@ export function ApprovalPanel() {
       </Card>
 
       {posts.length === 0 ? (
-        <Card>
+        <Card className="card-anatomy">
           <CardContent className="p-6 text-sm text-[var(--muted-foreground)]">{t('social.approval.nothing')}</CardContent>
         </Card>
       ) : (
@@ -138,7 +139,7 @@ export function ApprovalPanel() {
                 {post.date} · {post.time} · {t(`social.formats.${post.format}`)}
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="card-rows">
               <PostEditor post={post} onSaved={onSaved} />
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" loading={busy === post.id} onClick={() => void approve(post.id)}>

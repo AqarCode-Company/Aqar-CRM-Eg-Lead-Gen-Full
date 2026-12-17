@@ -217,7 +217,7 @@ export function FormField({
       })
     : children;
   return (
-    <div className={cn('flex flex-col gap-1.5', className)} data-field-label={label}>
+    <div className={cn('flex flex-col gap-[var(--card-label-gap)]', className)} data-field-label={label}>
       <label id={labelId} className="text-xs font-medium text-[var(--muted-foreground)]">
         {label}
         {required && <span className="text-[var(--error)] ms-1">*</span>}

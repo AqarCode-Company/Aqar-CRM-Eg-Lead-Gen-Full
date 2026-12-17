@@ -11,6 +11,7 @@ import {
   type SocialReport,
 } from '../../services/socialService';
 import { socialErrorText } from './socialErrors';
+import { SocialNotice } from './SocialNotice';
 
 function lastMonth(): string {
   const now = new Date();
@@ -96,11 +97,11 @@ export function ReportPanel() {
   const scheduled = report?.posts.filter((entry) => entry.status === 'scheduled').reduce((sum, entry) => sum + entry.count, 0) ?? 0;
 
   return (
-    <div className="space-y-5">
-      {error && <StatusText tone="error" wrap>{error}</StatusText>}
-      {notice && <StatusText tone="success">{notice}</StatusText>}
+    <div className="section-stack">
+      {error && <SocialNotice tone="error">{error}</SocialNotice>}
+      {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
 
-      <Card>
+      <Card className="card-anatomy">
         <CardHeader>
           <CardTitle>{t('social.report.title')}</CardTitle>
         </CardHeader>
@@ -139,16 +140,16 @@ export function ReportPanel() {
 
       {report && (
         <div className="grid gap-4 md:grid-cols-2">
-          <Card>
+          <Card className="card-anatomy">
             <CardHeader>
               <CardTitle>{t('social.report.posts')}</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-1 text-sm">
-              <div className="flex justify-between">
+            <CardContent className="card-rows text-sm">
+              <div className="card-label">
                 <span className="text-[var(--muted-foreground)]">{t('social.report.publishedCount')}</span>
                 <span className="font-medium">{published}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="card-label">
                 <span className="text-[var(--muted-foreground)]">{t('social.status.scheduled')}</span>
                 <span className="font-medium">{scheduled}</span>
               </div>
@@ -163,24 +164,24 @@ export function ReportPanel() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="card-anatomy">
             <CardHeader>
               <CardTitle>{t('social.report.replies')}</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-1 text-sm">
-              <div className="flex justify-between">
+            <CardContent className="card-rows text-sm">
+              <div className="card-label">
                 <span className="text-[var(--muted-foreground)]">{t('social.report.received')}</span>
                 <span className="font-medium">{report.replies.received}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="card-label">
                 <span className="text-[var(--muted-foreground)]">{t('social.inbox.sent')}</span>
                 <span className="font-medium">{report.replies.sent}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="card-label">
                 <span className="text-[var(--muted-foreground)]">{t('social.report.waiting')}</span>
                 <span className="font-medium">{report.replies.waiting}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="card-label">
                 <span className="text-[var(--muted-foreground)]">{t('social.report.median')}</span>
                 <span className="font-medium">
                   {report.replies.median_minutes === null ? t('common.none') : Math.round(report.replies.median_minutes)}
@@ -189,48 +190,48 @@ export function ReportPanel() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="card-anatomy">
             <CardHeader>
               <CardTitle>{t('social.report.reach')}</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-1 text-sm">
-              <div className="flex justify-between">
+            <CardContent className="card-rows text-sm">
+              <div className="card-label">
                 <span className="text-[var(--muted-foreground)]">{t('social.report.reachLabel')}</span>
                 <span className="font-medium">{report.metrics.reach}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="card-label">
                 <span className="text-[var(--muted-foreground)]">{t('social.report.impressions')}</span>
                 <span className="font-medium">{report.metrics.impressions}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="card-label">
                 <span className="text-[var(--muted-foreground)]">{t('social.report.engagement')}</span>
                 <span className="font-medium">{report.metrics.engagements}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="card-label">
                 <span className="text-[var(--muted-foreground)]">{t('social.report.days')}</span>
                 <span className="font-medium">{report.metrics.days}</span>
               </div>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="card-anatomy">
             <CardHeader>
               <CardTitle>{t('social.report.adsTitle')}</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-1 text-sm">
-              <div className="flex justify-between">
+            <CardContent className="card-rows text-sm">
+              <div className="card-label">
                 <span className="text-[var(--muted-foreground)]">{t('social.report.spend')}</span>
                 <span className="font-medium">{(report.ads.spend_minor / 100).toFixed(2)}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="card-label">
                 <span className="text-[var(--muted-foreground)]">{t('social.report.impressions')}</span>
                 <span className="font-medium">{report.ads.impressions}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="card-label">
                 <span className="text-[var(--muted-foreground)]">{t('social.report.clicks')}</span>
                 <span className="font-medium">{report.ads.clicks}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="card-label">
                 <span className="text-[var(--muted-foreground)]">{t('social.report.results')}</span>
                 <span className="font-medium">{report.ads.results}</span>
               </div>
@@ -240,7 +241,7 @@ export function ReportPanel() {
             </CardContent>
           </Card>
 
-          <Card className="md:col-span-2">
+          <Card className="card-anatomy md:col-span-2">
             <CardHeader>
               <CardTitle>{t('social.report.gapsTitle')}</CardTitle>
             </CardHeader>

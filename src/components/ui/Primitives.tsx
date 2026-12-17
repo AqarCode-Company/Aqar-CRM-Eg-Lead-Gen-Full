@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
+import { Tooltip } from './Tooltip';
 import { IconButton } from './Controls';
 
 // =============================================================================
@@ -31,6 +32,7 @@ export function Button({
   disabled,
   className = '',
   children,
+  title,
   ...props
 }: ButtonProps) {
   const sizeCls =
@@ -53,7 +55,7 @@ export function Button({
       'bg-[var(--error-muted)] text-[var(--error)] border border-[var(--error)]/35 hover:bg-[var(--error)] hover:text-[var(--foreground)]',
   };
 
-  return (
+  const button = (
     <button
       disabled={disabled || loading}
       className={cn(
@@ -68,6 +70,11 @@ export function Button({
       {children}
     </button>
   );
+
+  // A `title` here used to fall through to the DOM and produce the browser's own
+  // grey tooltip. It now opens the design-system tooltip instead, on hover and on
+  // keyboard focus, and never reaches the element as a native attribute.
+  return title ? <Tooltip label={title}>{button}</Tooltip> : button;
 }
 
 // =============================================================================
@@ -843,18 +850,19 @@ export function DatePicker({
         </button>
 
         {value && clearable && !required && !disabled && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onChange('');
-            }}
-            aria-label={isArabic ? 'مسح التاريخ' : 'Clear date'}
-            title={isArabic ? 'مسح التاريخ' : 'Clear date'}
-            className="absolute end-2 p-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-secondary)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
+          <Tooltip label={isArabic ? 'مسح التاريخ' : 'Clear date'} side="top">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onChange('');
+              }}
+              aria-label={isArabic ? 'مسح التاريخ' : 'Clear date'}
+              className="absolute end-2 p-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-secondary)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </Tooltip>
         )}
       </div>
 
@@ -1008,15 +1016,16 @@ export function SearchInput({
         className="h-9 w-full rounded-lg border border-[var(--input)] bg-[var(--canvas)] ps-9 pe-8 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/60 transition-all duration-150 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20 focus:outline-none"
       />
       {value && (
-        <button
-          type="button"
-          onClick={() => onChange('')}
-          aria-label="Clear search"
-          title="Clear search"
-          className="absolute end-2 p-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-secondary)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-        >
-          <X className="w-3.5 h-3.5" />
-        </button>
+        <Tooltip label="Clear search" side="top">
+          <button
+            type="button"
+            onClick={() => onChange('')}
+            aria-label="Clear search"
+            className="absolute end-2 p-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-secondary)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </Tooltip>
       )}
     </div>
   );

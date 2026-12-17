@@ -128,6 +128,9 @@ export function Tooltip({
           ? { x: -2 }
           : { x: 2 };
 
+  // An empty label would open an empty bubble, so it renders the trigger alone.
+  if (!label) return <>{children}</>;
+
   return (
     <span
       ref={anchorRef}

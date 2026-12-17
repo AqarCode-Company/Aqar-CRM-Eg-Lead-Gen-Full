@@ -3,6 +3,7 @@ import { formatDateOnly, formatNumber } from '../../lib/formatting';
 import { cn } from '../../lib/cn';
 import { SortableTableHead, type SortDir } from '../../components/ui/DataWorkspace';
 import { Select, StatusText } from '../../components/ui/Primitives';
+import { Tooltip } from '../../components/ui/Tooltip';
 
 export type OppSortField =
   | 'updatedAt'
@@ -147,31 +148,30 @@ export function OpportunitiesTable({
               <tr key={opp.id} className="group">
                 <td className="sticky start-0 z-10 border-b border-[var(--border)] bg-[var(--surface)] px-3 py-0 align-middle group-hover:bg-[var(--surface-muted)]">
                   <div className="flex h-11 items-center">
-                    <button
-                      type="button"
-                      onClick={() => onSelectCompany(opp.companyId)}
-                      title={opp.companyName}
-                      className="w-full truncate text-start font-medium text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
-                    >
-                      {opp.companyName}
-                    </button>
+                    <Tooltip label={opp.companyName} side="top">
+                      <button
+                        type="button"
+                        onClick={() => onSelectCompany(opp.companyId)}
+                        className="w-full truncate text-start font-medium text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                      >
+                        {opp.companyName}
+                      </button>
+                    </Tooltip>
                   </div>
                 </td>
                 <td className="border-b border-[var(--border)] px-3 py-0 align-middle group-hover:bg-[var(--surface-muted)]">
-                  <div
-                    className="flex h-11 items-center truncate text-[var(--muted-foreground)]"
-                    title={opp.title}
-                  >
-                    {opp.title}
-                  </div>
+                  <Tooltip label={opp.title} side="top">
+                    <div className="flex h-11 w-full items-center truncate text-[var(--muted-foreground)]">
+                      {opp.title}
+                    </div>
+                  </Tooltip>
                 </td>
                 <td className="border-b border-[var(--border)] px-3 py-0 align-middle group-hover:bg-[var(--surface-muted)]">
-                  <div
-                    className="flex h-11 items-center truncate whitespace-nowrap"
-                    title={stageLabel(opp)}
-                  >
-                    {stageLabel(opp)}
-                  </div>
+                  <Tooltip label={stageLabel(opp)} side="top">
+                    <div className="flex h-11 w-full items-center truncate whitespace-nowrap">
+                      {stageLabel(opp)}
+                    </div>
+                  </Tooltip>
                 </td>
                 <td className="border-b border-[var(--border)] px-3 py-0 align-middle group-hover:bg-[var(--surface-muted)]">
                   <div className="flex h-11 items-center">
@@ -186,12 +186,11 @@ export function OpportunitiesTable({
                   </div>
                 </td>
                 <td className="border-b border-[var(--border)] px-3 py-0 align-middle group-hover:bg-[var(--surface-muted)]">
-                  <div
-                    className="flex h-11 items-center justify-end truncate font-mono-tech tabular-nums"
-                    title={valueLabel(opp)}
-                  >
-                    {valueLabel(opp)}
-                  </div>
+                  <Tooltip label={valueLabel(opp)} side="top">
+                    <div className="flex h-11 w-full items-center justify-end truncate font-mono-tech tabular-nums">
+                      {valueLabel(opp)}
+                    </div>
+                  </Tooltip>
                 </td>
                 <td className="border-b border-[var(--border)] px-3 py-0 align-middle group-hover:bg-[var(--surface-muted)]">
                   <div className="flex h-11 items-center whitespace-nowrap font-mono-tech tabular-nums text-[var(--muted-foreground)]">

@@ -215,25 +215,32 @@ export function AppShell({
           </div>
         )}
         <div className={`flex items-center gap-1.5 ${isCollapsed ? 'flex-col' : ''}`}>
-          <button
-            type="button"
-            onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
-            aria-label={locale === 'ar' ? 'Switch to English' : 'Switch to Arabic'}
-            className={`flex h-8 items-center justify-center gap-1.5 rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[11px] font-semibold text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] ${
-              isCollapsed ? 'w-8' : 'flex-1 px-2.5'
-            }`}
+          <Tooltip
+            label={locale === 'ar' ? 'Switch to English' : 'Switch to Arabic'}
+            side={isCollapsed ? 'right' : 'top'}
           >
-            <Languages className="size-3.5 shrink-0" />
-            {!isCollapsed && <span className="font-mono uppercase">{locale === 'ar' ? 'en' : 'ar'}</span>}
-          </button>
-          <button
-            type="button"
-            onClick={() => void signOut()}
-            aria-label={t('app.signOut')}
-            className="grid size-8 shrink-0 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[var(--error-muted)] hover:text-[var(--error)]"
-          >
-            <LogOut className="size-3.5" />
-          </button>
+            <button
+              type="button"
+              onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
+              aria-label={locale === 'ar' ? 'Switch to English' : 'Switch to Arabic'}
+              className={`flex h-8 items-center justify-center gap-1.5 rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[11px] font-semibold text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] ${
+                isCollapsed ? 'w-8' : 'flex-1 px-2.5'
+              }`}
+            >
+              <Languages className="size-3.5 shrink-0" />
+              {!isCollapsed && <span className="font-mono uppercase">{locale === 'ar' ? 'en' : 'ar'}</span>}
+            </button>
+          </Tooltip>
+          <Tooltip label={t('app.signOut')} side={isCollapsed ? 'right' : 'top'}>
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              aria-label={t('app.signOut')}
+              className="grid size-8 shrink-0 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[var(--error-muted)] hover:text-[var(--error)]"
+            >
+              <LogOut className="size-3.5" />
+            </button>
+          </Tooltip>
         </div>
       </div>
     </nav>
@@ -262,22 +269,29 @@ export function AppShell({
       <div className="flex min-w-0 flex-1 flex-col gap-2 p-2 lg:ps-0">
         <header className="relative z-30 flex shrink-0 items-center justify-between gap-2 rounded-2xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] bg-[color-mix(in_oklab,var(--background)_80%,transparent)] px-3 py-2 shadow-sm backdrop-blur-sm">
           <div className="flex min-w-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label={t('app.openNavigation')}
-              className="grid size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] lg:hidden"
+            <Tooltip label={t('app.openNavigation')} side="bottom">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label={t('app.openNavigation')}
+                className="grid size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] lg:hidden"
+              >
+                <Menu className="size-4" />
+              </button>
+            </Tooltip>
+            <Tooltip
+              label={collapsed ? t('app.expandSidebar') : t('app.collapseSidebar')}
+              side="bottom"
             >
-              <Menu className="size-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setCollapsed((c) => !c)}
-              aria-label={collapsed ? t('app.expandSidebar') : t('app.collapseSidebar')}
-              className="hidden size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] lg:grid"
-            >
-              <Menu className="size-4" />
-            </button>
+              <button
+                type="button"
+                onClick={() => setCollapsed((c) => !c)}
+                aria-label={collapsed ? t('app.expandSidebar') : t('app.collapseSidebar')}
+                className="hidden size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] lg:grid"
+              >
+                <Menu className="size-4" />
+              </button>
+            </Tooltip>
             <span className="truncate text-sm font-semibold tracking-tight text-[var(--foreground)]">
               {currentTitle}
             </span>

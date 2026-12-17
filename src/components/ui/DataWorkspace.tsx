@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
+import { Tooltip } from './Tooltip';
 import { FilterChip } from './Controls';
 import { formatNumber } from '../../lib/formatting';
 import { Button, Select } from './Primitives';
@@ -46,31 +47,34 @@ export function SortableTableHead({
   return (
     <th
       aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}
-      title={title}
       className={cn('py-2.5 px-3 font-medium whitespace-nowrap select-none', className)}
     >
-      <button
-        type="button"
-        onClick={onSort}
-        className={cn(
-          'inline-flex items-center gap-1.5 w-full rounded-md text-xs font-medium transition-colors duration-150 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]',
-          alignCls,
-          active
-            ? 'text-[var(--accent)]'
-            : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]',
-        )}
-      >
-        <span className="truncate">{label}</span>
-        {active ? (
-          dir === 'asc' ? (
-            <ArrowUp className="w-3.5 h-3.5 shrink-0 text-[var(--accent)]" />
+      {/* The short column label opens its full name on hover and on focus, so a
+          header no longer carries the browser's own tooltip. */}
+      <Tooltip label={title ?? label} side="top">
+        <button
+          type="button"
+          onClick={onSort}
+          className={cn(
+            'inline-flex items-center gap-1.5 w-full rounded-md text-xs font-medium transition-colors duration-150 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]',
+            alignCls,
+            active
+              ? 'text-[var(--accent)]'
+              : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]',
+          )}
+        >
+          <span className="truncate">{label}</span>
+          {active ? (
+            dir === 'asc' ? (
+              <ArrowUp className="w-3.5 h-3.5 shrink-0 text-[var(--accent)]" />
+            ) : (
+              <ArrowDown className="w-3.5 h-3.5 shrink-0 text-[var(--accent)]" />
+            )
           ) : (
-            <ArrowDown className="w-3.5 h-3.5 shrink-0 text-[var(--accent)]" />
-          )
-        ) : (
-          <ArrowUpDown className="w-3 h-3 shrink-0 opacity-40 group-hover:opacity-90 transition-opacity" />
-        )}
-      </button>
+            <ArrowUpDown className="w-3 h-3 shrink-0 opacity-40 group-hover:opacity-90 transition-opacity" />
+          )}
+        </button>
+      </Tooltip>
     </th>
   );
 }

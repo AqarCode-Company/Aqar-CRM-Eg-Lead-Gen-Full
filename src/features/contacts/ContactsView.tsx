@@ -421,33 +421,39 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                         <td className="py-2.5 px-3">
                           <div className="flex items-center justify-end gap-1.5">
                             {telUrl && (
-                              <a
-                                href={telUrl}
-                                className="p-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--accent)]"
-                                title={t('contacts.callNow')}
-                              >
-                                <Phone className="w-3.5 h-3.5 text-[var(--accent)]" />
-                              </a>
+                              <Tooltip label={t('contacts.callNow')} side="top">
+                                <a
+                                  href={telUrl}
+                                  aria-label={t('contacts.callNow')}
+                                  className="p-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--accent)]"
+                                >
+                                  <Phone className="w-3.5 h-3.5 text-[var(--accent)]" />
+                                </a>
+                              </Tooltip>
                             )}
                             {waUrl && (
-                              <a
-                                href={waUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="p-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--accent)]"
-                                title={t('contacts.whatsappOpen')}
-                              >
-                                <MessageSquare className="w-3.5 h-3.5 text-[var(--accent)]" />
-                              </a>
+                              <Tooltip label={t('contacts.whatsappOpen')} side="top">
+                                <a
+                                  href={waUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  aria-label={t('contacts.whatsappOpen')}
+                                  className="p-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--accent)]"
+                                >
+                                  <MessageSquare className="w-3.5 h-3.5 text-[var(--accent)]" />
+                                </a>
+                              </Tooltip>
                             )}
                             {ct.email && (
-                              <a
-                                href={`mailto:${encodeURIComponent(ct.email)}`}
-                                className="p-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--accent)]"
-                                title={ct.email}
-                              >
-                                <Mail className="w-3.5 h-3.5 text-[var(--muted-foreground)]" />
-                              </a>
+                              <Tooltip label={ct.email} side="top">
+                                <a
+                                  href={`mailto:${encodeURIComponent(ct.email)}`}
+                                  aria-label={ct.email}
+                                  className="p-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--accent)]"
+                                >
+                                  <Mail className="w-3.5 h-3.5 text-[var(--muted-foreground)]" />
+                                </a>
+                              </Tooltip>
                             )}
                           </div>
                         </td>

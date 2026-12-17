@@ -1001,6 +1001,7 @@ async function runGlobalSearch(user: AuthUser, body: GlobalSearchBody): Promise<
   const source = 'أإآٱىة٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹';
   const target = 'اااايه01234567890123456789';
   const marks = '[َ-ّْٰۖ-ۭـ]';
+  const opportunitySearchExpression = "lower(regexp_replace(translate(concat_ws(' ', opportunity.title, opportunity.company_name, opportunity.stage_code), '" + source + "', '" + target + "'), '" + marks + "', '', 'g'))";
   const [companies, contacts, opportunities] = await Promise.all([
     client.query(
       `select c.id, 'company' as type, coalesce(c.name_ar, c.name_en, '') as label,
@@ -1029,14 +1030,14 @@ async function runGlobalSearch(user: AuthUser, body: GlobalSearchBody): Promise<
       [user.uid, pattern],
     ),
     client.query(
-      `select opportunity.id, 'opportunity' as type,
-              coalesce(nullif(opportunity.title, ''), nullif(opportunity.company_name, ''), '') as label,
-              concat_ws(' · ', nullif(opportunity.company_name, ''), nullif(opportunity.stage_code, '')) as secondary,
-              opportunity.company_id, opportunity.updated_at as sort_at
-         from crm.opportunities opportunity
-        where opportunity.workspace_id = $1 and opportunity.is_deleted = false
-          and lower(regexp_replace(translate(concat_ws(' ', opportunity.title, opportunity.company_name, opportunity.stage_code), '' + source + '', '' + target + ''), '' + marks + '', '', 'g')) like $2
-        order by opportunity.updated_at desc nulls last, opportunity.id desc limit 5`,
+      "select opportunity.id, 'opportunity' as type, " +
+        "coalesce(nullif(opportunity.title, ''), nullif(opportunity.company_name, ''), '') as label, " +
+        "concat_ws(' · ', nullif(opportunity.company_name, ''), nullif(opportunity.stage_code, '')) as secondary, " +
+        "opportunity.company_id, opportunity.updated_at as sort_at " +
+        "from crm.opportunities opportunity " +
+        "where opportunity.workspace_id = $1 and opportunity.is_deleted = false and " +
+        opportunitySearchExpression + " like $2 " +
+        "order by opportunity.updated_at desc nulls last, opportunity.id desc limit 5",
       [user.uid, pattern],
     ),
   ]);

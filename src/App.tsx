@@ -305,6 +305,9 @@ function AuthenticatedWorkspace() {
         activeRoute={route}
         onNavigate={handleNavigate}
         onOpenQuickAdd={() => setQuickAddOpen(true)}
+        onSelectCompany={handleSelectCompany}
+        workspace={workspace}
+        refreshTick={refreshTick}
       >
         <Suspense fallback={<RouteLoadingFallback />}>
           {route === 'dashboard' && (

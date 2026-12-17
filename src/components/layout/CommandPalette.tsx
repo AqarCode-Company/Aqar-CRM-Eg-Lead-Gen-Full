@@ -12,6 +12,7 @@ export interface PaletteItem {
   group?: string;
   /** Trailing hint, kept for a real keyboard shortcut; never a repeated section name. */
   hint?: string;
+  searchText?: string;
   icon?: React.ComponentType<{ className?: string }>;
   onSelect: () => void;
 }
@@ -29,6 +30,9 @@ export function CommandPalette({
   title,
   placeholder,
   emptyLabel,
+  loading = false,
+  loadingLabel = 'Loading…',
+  onQueryChange,
 }: {
   open: boolean;
   onClose: () => void;
@@ -36,6 +40,9 @@ export function CommandPalette({
   title: string;
   placeholder: string;
   emptyLabel: string;
+  loading?: boolean;
+  loadingLabel?: string;
+  onQueryChange?: (query: string) => void;
 }) {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -46,7 +53,7 @@ export function CommandPalette({
   const filtered = useMemo(() => {
     const q = normalizeArabicText(query);
     if (!q) return items;
-    return items.filter((item) => normalizeArabicText(item.label).includes(q));
+    return items.filter((item) => normalizeArabicText([item.label, item.searchText ?? ''].join(' ')).includes(q));
   }, [items, query]);
 
   useEffect(() => {
@@ -71,7 +78,8 @@ export function CommandPalette({
 
   useEffect(() => {
     setActive(0);
-  }, [query]);
+    onQueryChange?.(query);
+  }, [query, onQueryChange]);
 
   if (!open) return null;
 
@@ -89,6 +97,7 @@ export function CommandPalette({
       }}
     >
       <div
+        id="crm-command-palette"
         ref={panelRef}
         tabIndex={-1}
         role="dialog"
@@ -129,7 +138,12 @@ export function CommandPalette({
         </div>
 
         <div id={listId} role="listbox" aria-label={title} className="max-h-80 overflow-y-auto p-1.5">
-          {filtered.length === 0 ? (
+          {loading && (
+            <div role="status" aria-live="polite" className="px-3 py-2 text-xs text-[var(--muted-foreground)]">
+              {loadingLabel}
+            </div>
+          )}
+          {filtered.length === 0 && !loading ? (
             <div className="px-3 py-6 text-center text-xs text-[var(--muted-foreground)]">
               {emptyLabel}
             </div>

@@ -25,6 +25,21 @@
     "searchTrigger": "بحث…",
     "paletteEmpty": "لا توجد شاشة بهذا الاسم",
     "paletteTitle": "التنقل السريع",
+    "searchResults": "نتائج البحث",
+    "searchType": {
+      "company": "شركة",
+      "contact": "جهة اتصال",
+      "opportunity": "فرصة تجارية"
+    },
+    "notifications": "التنبيهات",
+    "notificationsTitle": "التذكيرات والمتابعات المستحقة",
+    "notificationsEmpty": "لا توجد متابعات مستحقة خلال الأيام القادمة",
+    "notificationsError": "تعذر تحميل التذكيرات",
+    "overdue": "متأخرة",
+    "dueToday": "مستحقة اليوم",
+    "upcoming": "خلال 7 أيام",
+    "viewAllReminders": "عرض كل الأنشطة",
+    "closeNotifications": "إغلاق التذكيرات",
     "skipToContent": "تخطَّ إلى المحتوى"
   },
   "nav": {

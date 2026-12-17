@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Radar,
   Activity as ActivityIcon,
@@ -312,7 +312,7 @@ export function AppShell({
         {!isCollapsed && (
           <div className="mb-2 px-1">
             <div className="truncate text-xs font-medium text-[var(--foreground)]">
-              {user?.displayName || t('app.ownerFallback')}
+              {user?.displayName || t('nav.ownerFallback')}
             </div>
             <div className="truncate font-mono-tech text-[10px] text-[var(--muted-foreground)]">
               {user?.email}
@@ -499,7 +499,7 @@ export function AppShell({
                       <div className="text-sm font-semibold text-[var(--foreground)]">{t('app.notificationsTitle')}</div>
                       <div className="text-[10px] text-[var(--muted-foreground)]">{workspace.ownerName}</div>
                     </div>
-                    <button type="button" onClick={() => setNotificationsOpen(false)} aria-label={t('common.close')} className="grid size-7 place-items-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--surface-secondary)]">
+                    <button type="button" onClick={() => setNotificationsOpen(false)} aria-label={t('app.closeNotifications')} className="grid size-7 place-items-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--surface-secondary)]">
                       <X className="size-4" />
                     </button>
                   </div>

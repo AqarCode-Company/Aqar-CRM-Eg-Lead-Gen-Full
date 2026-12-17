@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut as firebaseSignOut, User } from 'firebase/auth';
+import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut as firebaseSignOut, User } from 'firebase/auth';
 import { auth, googleProvider } from './config';
 
 interface AuthContextValue {
@@ -8,6 +8,7 @@ interface AuthContextValue {
   signingIn: boolean;
   authError: string | null;
   signInWithGoogle: () => Promise<void>;
+  signInWithEmail: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -40,13 +41,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  /**
+   * Email and password, for the account a Meta reviewer signs in with. Firebase only lets an address
+   * sign in when it exists in the project, so this opens no public door: the accounts that can use it
+   * are the ones created in the console.
+   */
+  const signInWithEmail = useCallback(async (email: string, password: string) => {
+    setSigningIn(true);
+    setAuthError(null);
+    try {
+      await signInWithEmailAndPassword(auth, email.trim(), password);
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : '';
+      const code = (err as { code?: string }).code ?? '';
+      // The provider's wording never reaches the screen; the card says it in Arabic.
+      const messageAr = /invalid-credential|wrong-password|user-not-found|invalid-email/.test(code)
+        ? 'authError.wrongCredentials'
+        : /too-many-requests/.test(code)
+          ? 'authError.tooManyAttempts'
+          : 'authError.generic';
+      setAuthError(messageAr);
+      if (raw && typeof console !== 'undefined') console.error('Sign-in failed:', code || raw);
+    } finally {
+      setSigningIn(false);
+    }
+  }, []);
+
   const signOut = useCallback(async () => {
     await firebaseSignOut(auth);
   }, []);
 
   return (
     <AuthContext.Provider
-      value={{ user, authReady, signingIn, authError, signInWithGoogle, signOut }}
+      value={{ user, authReady, signingIn, authError, signInWithGoogle, signInWithEmail, signOut }}
     >
       {children}
     </AuthContext.Provider>

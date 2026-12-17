@@ -40,7 +40,11 @@
     "upcoming": "خلال 7 أيام",
     "viewAllReminders": "عرض كل الأنشطة",
     "closeNotifications": "إغلاق التذكيرات",
-    "skipToContent": "تخطَّ إلى المحتوى"
+    "skipToContent": "تخطَّ إلى المحتوى",
+    "orReviewAccount": "أو بحساب مراجعة",
+    "email": "البريد الإلكتروني",
+    "password": "كلمة السر",
+    "signInWithEmail": "تسجيل الدخول"
   },
   "nav": {
     "dashboard": "لوحة التحكم",
@@ -1377,5 +1381,10 @@
     "gates": "بواباته",
     "allBuilders": "كل الأدوات",
     "disciplineOnly": "المجال نفسه"
+  },
+  "authError": {
+    "wrongCredentials": "البريد أو كلمة السر غلط.",
+    "tooManyAttempts": "محاولات كتير في وقت قصير. استنى شوية وجرّب تاني.",
+    "generic": "مقدرناش نسجل الدخول. جرّب تاني."
   }
 }

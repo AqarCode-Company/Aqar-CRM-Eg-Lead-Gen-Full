@@ -293,9 +293,12 @@ export function resolveCollection(name: unknown): { table: string; scope: 'works
 
 class DbError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  /** A refusal the screen has to say in the owner's language carries a code; the message stays for logs. */
+  code?: string;
+  constructor(status: number, message: string, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -592,6 +595,12 @@ async function runWrite(user: AuthUser, body: { ops?: WriteOp[] }): Promise<DbAp
  */
 export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: WriteOp[]): Promise<void> {
   await ensureWorkspace(client, user);
+  // The demo workspace a reviewer signs into is read-only, refused here rather than in the screen so
+  // no route, dialog or agent can write into it. Reads stay open, so every tab still shows its data.
+  const workspace = await client.query<{ is_demo: boolean }>('select is_demo from crm.workspaces where id = $1', [user.uid]);
+  if (workspace.rows[0]?.is_demo) {
+    throw new DbError(403, 'This is a demo workspace: it can be read but not changed.', 'DEMO_READ_ONLY');
+  }
   for (const op of ops) {
       const { table, scope } = resolveCollection(op.collection);
       const id = String(op.id ?? '');
@@ -2057,7 +2066,9 @@ export async function handleDbAction(
         return { status: 404, body: { error: `Unknown action: ${action}` } };
     }
   } catch (err) {
-    if (err instanceof DbError) return { status: err.status, body: { error: err.message } };
+    if (err instanceof DbError) {
+      return { status: err.status, body: err.code ? { error: err.message, code: err.code } : { error: err.message } };
+    }
     return safeDbApiError(action, err);
   }
 }

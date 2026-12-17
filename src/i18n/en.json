@@ -40,7 +40,11 @@
     "upcoming": "Next 7 days",
     "viewAllReminders": "View all activities",
     "closeNotifications": "Close reminders",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "orReviewAccount": "Or with a review account",
+    "email": "Email",
+    "password": "Password",
+    "signInWithEmail": "Sign in"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -1377,5 +1381,10 @@
     "gates": "Its gates",
     "allBuilders": "All builders",
     "disciplineOnly": "Discipline"
+  },
+  "authError": {
+    "wrongCredentials": "That email or password is not right.",
+    "tooManyAttempts": "Too many attempts in a short time. Wait a moment and try again.",
+    "generic": "We could not sign you in. Try again."
   }
 }

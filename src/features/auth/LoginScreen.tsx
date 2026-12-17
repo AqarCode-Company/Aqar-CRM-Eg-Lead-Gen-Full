@@ -1,11 +1,17 @@
+import { useState } from 'react';
 import { Lock, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
-import { Button } from '../../components/ui/Primitives';
+import { Button, FormField, Input } from '../../components/ui/Primitives';
+import { Form } from '../../components/ui/Form';
 
 export function LoginScreen() {
-  const { signInWithGoogle, signingIn, authError } = useAuth();
+  const { signInWithGoogle, signInWithEmail, signingIn, authError } = useAuth();
   const { t, locale, setLocale } = useI18n();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  // The provider stores a key for its own refusals; anything else is already a sentence.
+  const authMessage = authError?.startsWith('authError.') ? t(authError) : authError;
 
   return (
     <div className="flex min-h-dvh flex-col justify-between bg-[var(--canvas)] p-6 text-[var(--foreground)]">
@@ -40,9 +46,9 @@ export function LoginScreen() {
           </p>
         </div>
 
-        {authError && (
-          <div className="rounded-lg border border-[var(--error)]/40 bg-[var(--error-muted)] p-3 text-xs text-[var(--error)]">
-            {authError}
+        {authMessage && (
+          <div role="alert" className="rounded-lg border border-[var(--error)]/40 bg-[var(--error-muted)] p-3 text-xs leading-6 text-[var(--error)]">
+            {authMessage}
           </div>
         )}
 
@@ -53,6 +59,45 @@ export function LoginScreen() {
         >
           {signingIn ? t('app.signingIn') : t('app.signInWithGoogle')}
         </Button>
+
+        {/* The reviewer a Meta review sends here signs in with an address and password made for that
+            review. It is a second door, not a replacement: the owner keeps signing in with Google. */}
+        <Form
+          className="space-y-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void signInWithEmail(email, password);
+          }}
+        >
+          <div className="flex items-center gap-3 text-[11px] text-[var(--muted-foreground)]">
+            <span className="h-px flex-1 bg-[var(--border)]" />
+            <span>{t('app.orReviewAccount')}</span>
+            <span className="h-px flex-1 bg-[var(--border)]" />
+          </div>
+          <FormField label={t('app.email')}>
+            <Input
+              type="email"
+              autoComplete="username"
+              dir="ltr"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+            />
+          </FormField>
+          <FormField label={t('app.password')}>
+            <Input
+              type="password"
+              autoComplete="current-password"
+              dir="ltr"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
+          </FormField>
+          <Button type="submit" loading={signingIn} className="w-full" variant="secondary">
+            {t('app.signInWithEmail')}
+          </Button>
+        </Form>
 
         <div className="border-t border-[var(--border)] pt-4 flex items-start gap-2.5 text-xs text-[var(--muted-foreground)]">
           <ShieldCheck className="w-4 h-4 text-[var(--accent)] shrink-0 mt-0.5" />

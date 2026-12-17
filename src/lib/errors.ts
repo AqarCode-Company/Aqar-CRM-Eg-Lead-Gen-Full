@@ -99,6 +99,13 @@ export function formatAppError(err: unknown, locale: 'ar' | 'en'): string {
   if (err instanceof AppError) {
     return err.getLocalized(locale);
   }
+  // A refusal the server names by code is said in the owner's language, not shown as the log line.
+  const code = err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code ?? '') : '';
+  if (code === 'DEMO_READ_ONLY') {
+    return locale === 'ar'
+      ? 'دي مساحة تجريبية للعرض بس، مفيش تعديل فيها. كل التبويبات بتتقري عادي.'
+      : 'This is a demo workspace: it can be read but not changed.';
+  }
   if (err instanceof Error) {
     if (isJsonPayload(err.message)) {
       if (err.message.includes('operationType')) {

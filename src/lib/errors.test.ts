@@ -52,3 +52,14 @@ describe('a wrapped service failure is reported for what it was', () => {
     expect(text).toContain('تعذّر إكمال العملية');
   });
 });
+
+describe('a refusal the server names by code', () => {
+  it('says the demo workspace is read-only instead of showing the log line', () => {
+    const err = Object.assign(new Error('This is a demo workspace: it can be read but not changed.'), {
+      code: 'DEMO_READ_ONLY',
+      status: 403,
+    });
+    expect(formatAppError(err, 'ar')).toContain('مساحة تجريبية');
+    expect(formatAppError(err, 'en')).toContain('demo workspace');
+  });
+});

@@ -308,19 +308,6 @@ export function AppShell({
                 {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
               </button>
             </Tooltip>
-            <Tooltip label={locale === 'ar' ? 'Switch to English' : 'Switch to Arabic'}>
-              <button
-                type="button"
-                onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
-                aria-label={locale === 'ar' ? 'Switch to English' : 'Switch to Arabic'}
-                className="flex h-8 items-center gap-1.5 rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] px-2.5 text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)]"
-              >
-                <Languages className="size-3.5 shrink-0" />
-                <span className="font-mono text-[11px] font-bold uppercase">
-                  {locale === 'ar' ? 'ar' : 'en'}
-                </span>
-              </button>
-            </Tooltip>
             <button
               type="button"
               onClick={onOpenQuickAdd}

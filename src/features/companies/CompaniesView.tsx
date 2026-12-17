@@ -588,19 +588,6 @@ export function CompaniesView({
               <option value="roomCount">{t('companies.sortOptions.roomCount')}</option>
               <option value="lastContactAt">{t('companies.sortOptions.lastContactAt')}</option>
             </Select>
-            <Button
-              variant="secondary"
-              size="icon"
-              onClick={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
-              title={sortDir === 'asc' ? t('common.ascending') : t('common.descending')}
-              aria-label={sortDir === 'asc' ? t('common.ascending') : t('common.descending')}
-            >
-              {sortDir === 'asc' ? (
-                <ArrowUpNarrowWide className="w-4 h-4 text-[var(--accent)]" />
-              ) : (
-                <ArrowDownWideNarrow className="w-4 h-4 text-[var(--accent)]" />
-              )}
-            </Button>
           </div>
 
           {savedViews.length > 0 && (

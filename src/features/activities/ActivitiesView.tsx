@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Form } from '../../components/ui/Form';
 import {
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
@@ -436,7 +437,7 @@ export function ActivitiesView({
         subtitle={completing?.companyName}
         maxWidthClass="max-w-md"
       >
-        <form onSubmit={(e) => void handleCompleteSubmit(e)} className="space-y-4">
+        <Form onSubmit={(e) => void handleCompleteSubmit(e)} className="space-y-4">
           <FormField label={t('activities.outcome')}>
             <Textarea
               value={outcome}
@@ -486,7 +487,7 @@ export function ActivitiesView({
               {t('common.confirm')}
             </Button>
           </div>
-        </form>
+        </Form>
       </Dialog>
     </div>
   );

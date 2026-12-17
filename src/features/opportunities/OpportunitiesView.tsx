@@ -42,6 +42,7 @@ import {
 } from '../../components/ui/Primitives';
 import { IconButton } from '../../components/ui/Controls';
 
+import { Form } from '../../components/ui/Form';
 interface OpportunitiesViewProps {
   refs: ReferenceDataBundle;
   onSelectCompany: (companyId: string) => void;
@@ -563,7 +564,7 @@ export function OpportunitiesView({
         }
         maxWidthClass="max-w-md"
       >
-        <form onSubmit={(e) => void confirmStagePrompt(e)} className="space-y-4">
+        <Form onSubmit={(e) => void confirmStagePrompt(e)} className="space-y-4">
           {stagePrompt?.targetStage.outcomeType === 'lost' && (
             <FormField label={t('opportunities.lostReason')} required>
               <Textarea
@@ -591,7 +592,7 @@ export function OpportunitiesView({
               {t('common.confirm')}
             </Button>
           </div>
-        </form>
+        </Form>
       </Dialog>
     </div>
   );

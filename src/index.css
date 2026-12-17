@@ -248,3 +248,16 @@ select:-webkit-autofill {
   background: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
   background-clip: content-box;
 }
+
+/* A required field the form rejected carries aria-invalid until it is filled. The ring
+   and the border come from the tokens so the state reads the same in both themes. */
+[aria-invalid='true'] {
+  border-color: var(--error);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--error) 45%, transparent);
+}
+
+[aria-invalid='true']:focus-visible,
+[aria-invalid='true']:focus {
+  border-color: var(--error);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--error) 30%, transparent);
+}

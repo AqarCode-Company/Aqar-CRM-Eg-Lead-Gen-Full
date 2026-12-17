@@ -199,7 +199,7 @@ export function FormField({
   className?: string;
 }) {
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
+    <div className={cn('flex flex-col gap-1.5', className)} data-field-label={label}>
       <label className="text-xs font-medium text-[var(--muted-foreground)]">
         {label}
         {required && <span className="text-[var(--error)] ms-1">*</span>}

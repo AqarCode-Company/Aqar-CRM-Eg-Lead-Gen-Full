@@ -9,6 +9,7 @@ import type { Company, ReferenceDataBundle, WebsiteStatus } from '../../types/cr
 import { useToast } from '../../components/feedback/ToastContext';
 import { Button, Checkbox, Dialog, FormField, Input, Select, Textarea } from '../../components/ui/Primitives';
 
+import { Form } from '../../components/ui/Form';
 interface QuickAddDialogProps {
   open: boolean;
   onClose: () => void;
@@ -154,7 +155,7 @@ export function QuickAddDialog({
         </div>
       }
     >
-      <form id="quick-add-form" onSubmit={(e) => void handleSubmit(e, false)} className="space-y-4">
+      <Form id="quick-add-form" onSubmit={(e) => void handleSubmit(e, false)} className="space-y-4">
         {errorMsg && (
           <div className="rounded-lg border border-[var(--error)]/40 bg-[var(--error-muted)] p-3 text-xs text-[var(--error)]">
             {errorMsg}
@@ -312,7 +313,7 @@ export function QuickAddDialog({
           </div>
         )}
 
-      </form>
+      </Form>
     </Dialog>
   );
 }

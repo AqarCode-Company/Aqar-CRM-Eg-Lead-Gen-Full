@@ -41,6 +41,23 @@ describe('form controls come from components/ui', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('has no raw form element outside the primitives', () => {
+    // A raw <form> keeps the browser's own validation bubble, which draws in the
+    // browser's language, ignores our RTL layout and our tokens. Every form goes
+    // through components/ui/Form, which sets noValidate and reports what is missing.
+    const offenders: string[] = [];
+    for (const file of walk(SRC)) {
+      if (file.startsWith(UI_DIR)) continue;
+      const rel = relative(SRC, file);
+      const source = readFileSync(file, 'utf8');
+      for (const match of source.matchAll(/<form\b/g)) {
+        const line = source.slice(0, match.index).split('\n').length;
+        offenders.push(`${rel}:${line} <form>`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
   it('never renders a native spinner or native picker by accident', () => {
     // type=number is allowed only inside Input, which hides the spinners and the wheel.
     const allowed = new Set(['components/ui/Primitives.tsx']);

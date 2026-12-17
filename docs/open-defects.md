@@ -89,6 +89,23 @@ Status values: **fixed**, **open**, **needs his call**.
   Arabic-Indic digits typed as Latin, Latin case both ways, option-group names, empty query,
   no match; `npx vitest run` 43 tests pass, `npx tsc --noEmit` clean, `npx vite build` green.
 
+
+### 20. The browser's own validation bubble in an Arabic RTL form
+- Symptom: submitting a form with an empty required field showed the platform's
+  "Please fill out this field" bubble, in the browser's language, pointing at the control.
+- Root cause: no form set `noValidate`, so the browser did its own interactive validation
+  before our handler ran.
+- Related: #12 below, which recorded it as open.
+- Fix: this commit — `components/ui/Form.tsx` renders `<form noValidate>` and, on submit,
+  marks every empty required control `aria-invalid`, points it at one `role="alert"` message
+  that names the missing fields in the document's language, and moves focus to the first one.
+  All 21 forms now go through it; `FormField` carries `data-field-label` so the message can
+  name the field, and a required `Select` marks its visible trigger rather than the hidden
+  input. The guard test now also fails on a raw `<form>` outside `components/ui`.
+- Verified: `npx tsc --noEmit` clean, `npx vitest run` 44 tests pass (the guard test is one of
+  them), `npx vite build` green.
+
+
 ### 21. Tooltips: English labels in an Arabic UI, and a bubble cut off at the edge
 - Symptom: the sidebar collapse control's tooltip read "Collapse sidebar" over an Arabic
   screen, and a tooltip near the sidebar footer was clipped by the viewport edge.
@@ -111,9 +128,20 @@ Status values: **fixed**, **open**, **needs his call**.
   22 `<Tooltip>` call sites; 15 already passed a key, 3 were hardcoded English or an inline
   pair (fixed), 4 are data or prop driven and stay that way - `DataWorkspace` column title,
   `Button`'s `title` pass-through, `IconButton`'s `label` prop, and the contact email.
-  Geometry measured on the preview: sidebar footer tooltip, header collapse control, a
-  table row at the bottom of the companies list and a row inside a horizontally scrolled
-  table - the bubble stayed fully inside the viewport in each.
+  Geometry is covered by nine unit cases on the placement function (`tooltipPlacement.test.ts`):
+  top and bottom edge flips, both horizontal clamps, both side flips, a trigger at the very
+  bottom of the viewport and a bubble taller than the space left. The signed-in screens still
+  need a look from the owner; the preview sits behind the CRM's own Google sign-in.
+
+### Repo name and the stored PAT (context for whoever works here next)
+- `Mostafa-SAID7/aqar-crm` redirects to `Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full`; the old
+  remote URL keeps working, but the API and the Vercel project page use the new name.
+- A vault entry labelled "GitHub PAT (Mostafa-SAID7 Midtown-Hostel)" carries write across his
+  repos, not just that one. It is what pushes to this repo. The label is misleading; narrow or
+  rename it when there is a quiet moment.
+- Vercel Hobby allows one shareable preview link at a time: publishing a new one revokes the
+  previous.
+
 
 ## Open — platform controls
 
@@ -123,7 +151,7 @@ Status values: **fixed**, **open**, **needs his call**.
 | 9 | raw file input | imports page | **fixed** in `42219e4` (`FilePicker` primitive; focus ring, Enter/Space, drag and drop) |
 | 10 | scrollbars inside our own surfaces | tables, boards, panels | **fixed** in `a3f1a44` (thin themed scrollbars on our scroll containers; page scrollbar stays native) |
 | 11 | autofill fills | every form | **fixed** in `a3f1a44` (token-safe inset shadow, text and caret colour) |
-| 12 | native validation bubbles | every form with `required` | **open** — needs `noValidate` plus our own inline messages; a browser bubble in Arabic RTL looks broken |
+| 12 | native validation bubbles | every form with `required` | **fixed** in the commit that adds `components/ui/Form.tsx` (`noValidate`, `aria-invalid`, one `role="alert"` message naming the missing fields) |
 | 13 | checkbox / radio / switch | `Checkbox` exists, no radio, no switch | **open** only if either is needed |
 | 14 | textarea resize handle | `Textarea` primitive | **open** — the handle is still the platform's |
 

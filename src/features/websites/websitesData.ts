@@ -30,6 +30,8 @@ export interface KitExport {
     pages?: { min?: number; max?: number; extra_page_price?: number };
     timeline_days?: number;
     revisions?: number;
+    /** The tier's own payment schedule, as percentages of the price. */
+    payment_split?: number[];
     design_limits_ar?: string[];
     includes_ar?: string[];
     excludes_ar?: string[];

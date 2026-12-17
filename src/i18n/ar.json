@@ -1420,6 +1420,14 @@
         "discount_percent_over_100": "نسبة الخصم مش ممكن تزيد عن 100%.",
         "discount_fixed_over_subtotal": "مبلغ الخصم أكبر من الإجمالي قبل الخصم."
       }
+    },
+    "proposal": {
+      "title": "العرض للعميل",
+      "client": "اسم العميل",
+      "clientPlaceholder": "اكتب اسم العميل زي ما هو في العقد",
+      "language": "لغة العرض",
+      "arabic": "عربي",
+      "english": "English"
     }
   },
   "authError": {

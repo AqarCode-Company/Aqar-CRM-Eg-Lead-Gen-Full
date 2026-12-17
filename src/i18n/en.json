@@ -1420,6 +1420,14 @@
         "discount_percent_over_100": "A percentage discount cannot exceed 100%.",
         "discount_fixed_over_subtotal": "A fixed discount cannot exceed the subtotal."
       }
+    },
+    "proposal": {
+      "title": "Client proposal",
+      "client": "Client name",
+      "clientPlaceholder": "The name as it appears on the contract",
+      "language": "Proposal language",
+      "arabic": "عربي",
+      "english": "English"
     }
   },
   "authError": {

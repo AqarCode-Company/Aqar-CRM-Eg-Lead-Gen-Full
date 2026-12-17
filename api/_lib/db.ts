@@ -17,6 +17,7 @@
  */
 import { Pool, type PoolClient } from 'pg';
 import { identityToolkitLookupUrl } from './authEmulator.js';
+import { publicWebsitePricing, websitePricingAdmin } from './websitePricing.js';
 import {
   decideProposal,
   deleteAssistantProvider,
@@ -1850,6 +1851,16 @@ export function safeDbApiError(action: string, error: unknown): DbApiResult {
   };
 }
 
+/** Only called by the public GET route; never includes editor identity or audit data. */
+export async function handlePublicWebsitePricing(): Promise<DbApiResult> {
+  try {
+    return await publicWebsitePricing(getPool());
+  } catch (error) {
+    console.error('Website pricing could not be loaded:', error);
+    return { status: 503, body: { code: 'unavailable', error: 'Website pricing is temporarily unavailable.' } };
+  }
+}
+
 export async function handleDbAction(
   action: string,
   body: unknown,
@@ -1876,6 +1887,14 @@ export async function handleDbAction(
   const payload = (body ?? {}) as Record<string, unknown>;
   try {
     switch (action) {
+      case 'website-pricing-access':
+        return await websitePricingAdmin(getPool, auth, tokenId, 'access', payload);
+      case 'website-pricing-admin':
+        return await websitePricingAdmin(getPool, auth, tokenId, 'read', payload);
+      case 'website-pricing-save':
+        return await websitePricingAdmin(getPool, auth, tokenId, 'save', payload);
+      case 'website-pricing-history':
+        return await websitePricingAdmin(getPool, auth, tokenId, 'history', payload);
       case 'assistant-propose':
         return tokenId
           ? await proposeViaToken(auth, payload, tokenId)

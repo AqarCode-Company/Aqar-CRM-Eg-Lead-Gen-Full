@@ -44,7 +44,10 @@ const WorkMatchView = lazyView(() =>
   import('./features/matching/WorkMatchView').then((module) => ({ default: module.WorkMatchView })),
 );
 const WebsitesView = lazyView(() =>
-  import('./features/websites/WebsitesView').then((module) => ({ default: module.WebsitesView })),
+  import('./features/websites/WebsitesLanding').then((module) => ({ default: module.WebsitesLanding })),
+);
+const WebsitePricing = lazyView(() =>
+  import('./features/websites/WebsitePricing').then((module) => ({ default: module.WebsitePricing })),
 );
 const ProspectsView = lazyView(() =>
   import('./features/prospects/ProspectsView').then((module) => ({ default: module.ProspectsView })),
@@ -211,20 +214,23 @@ function readLocation(): {
   route: NavRoute;
   companyId: string | null;
   competitorId: string | null;
+  websitePricing: boolean;
 } {
   const parts = window.location.pathname.split('/').filter(Boolean);
   const route = PATH_ROUTES.get(`/${parts[0] ?? ''}`) ?? 'dashboard';
   const companyId = route === 'companies' && parts[1] ? decodeURIComponent(parts[1]) : null;
   const competitorId =
     route === 'competitors' && parts[1] ? decodeURIComponent(parts[1]) : null;
-  return { route, companyId, competitorId };
+  return { route, companyId, competitorId, websitePricing: route === 'websites' && parts[1] === 'pricing' };
 }
 
 function locationPath(
   route: NavRoute,
   companyId: string | null,
   competitorId: string | null,
+  websitePricing: boolean,
 ): string {
+  if (route === 'websites' && websitePricing) return '/websites/pricing';
   if (route === 'companies' && companyId) return `/companies/${encodeURIComponent(companyId)}`;
   if (route === 'competitors' && competitorId)
     return `/competitors/${encodeURIComponent(competitorId)}`;
@@ -241,6 +247,7 @@ function AuthenticatedWorkspace() {
 
   const initialLocation = typeof window === 'undefined' ? null : readLocation();
   const [route, setRoute] = useState<NavRoute>(initialLocation?.route ?? 'dashboard');
+  const [websitePricing, setWebsitePricing] = useState(initialLocation?.websitePricing ?? false);
   const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(
     initialLocation?.companyId ?? null,
   );
@@ -257,7 +264,7 @@ function AuthenticatedWorkspace() {
   // Keep the address bar in step with the screen, without adding a history entry for a
   // render that did not change the address.
   useEffect(() => {
-    const next = locationPath(route, selectedCompanyId, selectedCompetitorId);
+    const next = locationPath(route, selectedCompanyId, selectedCompetitorId, websitePricing);
     if (window.location.pathname !== next) {
       window.history.pushState(
         { route, companyId: selectedCompanyId, competitorId: selectedCompetitorId },
@@ -265,13 +272,14 @@ function AuthenticatedWorkspace() {
         next,
       );
     }
-  }, [route, selectedCompanyId, selectedCompetitorId]);
+  }, [route, selectedCompanyId, selectedCompetitorId, websitePricing]);
 
   // The back and forward buttons re-read the address instead of keeping private state.
   useEffect(() => {
     const onPopState = () => {
       const next = readLocation();
       setRoute(next.route);
+      setWebsitePricing(next.websitePricing);
       setSelectedCompanyId(next.companyId);
       setSelectedCompetitorId(next.competitorId);
     };
@@ -366,6 +374,7 @@ function AuthenticatedWorkspace() {
   }
 
   const handleNavigate = (next: NavRoute) => {
+    setWebsitePricing(false);
     setRoute(next);
     setSelectedCompanyId(null);
   };
@@ -509,7 +518,7 @@ function AuthenticatedWorkspace() {
             ))}
 
           {route === 'prospects' && <ProspectsView />}
-          {route === 'websites' && <WebsitesView />}
+          {route === 'websites' && (websitePricing ? <WebsitePricing key={user.uid} timezone={workspace.timezone} /> : <WebsitesView />)}
 
           {route === 'channels' && <ChannelSyncView timezone={workspace.timezone} />}
           {route === 'matching' && <WorkMatchView timezone={workspace.timezone} />}

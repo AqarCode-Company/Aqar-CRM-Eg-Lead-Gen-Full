@@ -7,7 +7,7 @@ import { createServer as createViteServer } from 'vite';
 import { HEALTH_BODY, handleEmailSend, handleSheetsFetch } from './api/_lib/apiHandlers';
 import { handleResendWebhook } from './api/_lib/webhooks';
 import { OPENAPI_SPEC } from './api/_lib/openapiSpec';
-import { closeDbPool, handleDbAction } from './api/_lib/db';
+import { closeDbPool, handleDbAction, handlePublicWebsitePricing } from './api/_lib/db';
 import channelFeedHandler from './api/channels/feed';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -50,7 +50,14 @@ async function startServer() {
 
   // PostgreSQL data API. The browser never touches the database directly; every
   // read and write is authenticated here and scoped to the caller's workspace.
+  app.get('/api/db/website-pricing-public', async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const result = await handlePublicWebsitePricing();
+    res.status(result.status).json(result.body);
+  });
+
   app.post('/api/db/:action', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     const result = await handleDbAction(req.params.action, req.body, req.headers);
     res.status(result.status).json(result.body);
   });

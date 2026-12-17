@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import { handleDbAction } from '../_lib/db.js';
+import { handleDbAction, handlePublicWebsitePricing } from '../_lib/db.js';
 import { readJsonBody, sendJson } from '../_lib/http.js';
 
 /**
@@ -15,6 +15,12 @@ export default async function handler(
   // The router sets query.action; the URL is the fallback if it does not.
   const fromUrl = /\/api\/db\/([A-Za-z0-9-]+)/.exec(req.url ?? '')?.[1];
   const action = (Array.isArray(raw) ? raw[0] : raw) || fromUrl || '';
+  res.setHeader('Cache-Control', 'no-store');
+  if (action === 'website-pricing-public' && req.method === 'GET') {
+    const result = await handlePublicWebsitePricing();
+    sendJson(res, result.status, result.body);
+    return;
+  }
   if (req.method !== 'POST') {
     sendJson(res, 405, { error: 'Use POST.' });
     return;

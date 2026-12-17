@@ -338,19 +338,39 @@ async function ensureWorkspace(client: Pool | PoolClient, user: AuthUser): Promi
 // ---------------------------------------------------------------------------
 
 /**
- * Primary sort direction follows the requested order, but the deterministic
- * secondary key is always id DESC (see buildOrderBy). Keep those directions
- * separate or ascending pages can skip/repeat rows at a shared sort value.
- * The field is checked against the table column allow-list before this helper.
+ * Builds a lexicographic cursor predicate for the requested sort fields,
+ * followed by the deterministic id DESC tie-breaker from buildOrderBy.
+ * Fields must be validated against the table column allow-list by the caller.
+ * PostgreSQL's default NULL ordering is preserved (ASC NULLS LAST, DESC NULLS FIRST).
  */
 export function buildKeysetCursorPredicate(
-  field: string,
-  direction: 'asc' | 'desc',
-  valueParam: number,
+  order: Array<{
+    field: string;
+    direction: 'asc' | 'desc';
+    valueParam: number;
+    isNull: boolean;
+  }>,
   idParam: number,
 ): string {
-  const operator = direction === 'asc' ? '>' : '<';
-  return `(t.${field} ${operator} ${valueParam} OR (t.${field} = ${valueParam} AND t.id < ${idParam}))`;
+  const disjunctions: string[] = [];
+  const equalPrefix: string[] = [];
+
+  for (const clause of order) {
+    const value = `${clause.valueParam}`;
+    const afterValue = clause.isNull
+      ? clause.direction === 'desc'
+        ? `t.${clause.field} IS NOT NULL`
+        : 'false'
+      : clause.direction === 'asc'
+        ? `(t.${clause.field} > ${value} OR t.${clause.field} IS NULL)`
+        : `t.${clause.field} < ${value}`;
+
+    disjunctions.push(`(${[...equalPrefix, afterValue].join(' AND ')})`);
+    equalPrefix.push(`t.${clause.field} IS NOT DISTINCT FROM ${value}`);
+  }
+
+  disjunctions.push(`(${[...equalPrefix, `t.id < ${idParam}`].join(' AND ')})`);
+  return `(${disjunctions.join(' OR ')})`;
 }
 
 async function runQuery(user: AuthUser, body: QueryBody): Promise<DbApiResult> {
@@ -365,17 +385,43 @@ async function runQuery(user: AuthUser, body: QueryBody): Promise<DbApiResult> {
 
   const whereParts = [`t.${scope} = $1`, ...filters];
 
-  if (body.startAfter?.values) {
+  if (body.startAfter) {
     const columns = await tableColumns(client, table);
-    const field = body.orderBy?.[0]?.field ? toSnake(body.orderBy[0].field) : '';
-    const direction = body.orderBy?.[0]?.direction === 'asc' ? 'asc' : 'desc';
-    const cursorValue = body.startAfter.values[body.orderBy?.[0]?.field ?? ''];
-    if (field && columns.has(field) && cursorValue !== undefined) {
+    const cursorOrder: Array<{
+      field: string;
+      direction: 'asc' | 'desc';
+      valueParam: number;
+      isNull: boolean;
+    }> = [];
+
+    for (const clause of body.orderBy ?? []) {
+      const field = toSnake(String(clause.field ?? ''));
+      if (!columns.has(field)) {
+        throw new DbError(400, `Unknown cursor order field ${clause.field}`);
+      }
+
+      const cursorValue =
+        clause.field === 'id'
+          ? body.startAfter.id
+          : body.startAfter.values?.[clause.field];
+      if (cursorValue === undefined) {
+        throw new DbError(400, `Cursor is missing order value for ${clause.field}`);
+      }
+
       params.push(normalizeWhereValue(cursorValue));
-      const valueParam = params.length;
-      params.push(body.startAfter.id ?? '');
-      whereParts.push(buildKeysetCursorPredicate(field, direction, valueParam, params.length));
+      cursorOrder.push({
+        field,
+        direction: clause.direction === 'asc' ? 'asc' : 'desc',
+        valueParam: params.length,
+        isNull: cursorValue === null,
+      });
     }
+
+    if (!body.startAfter.id) {
+      throw new DbError(400, 'Cursor is missing document id');
+    }
+    params.push(body.startAfter.id);
+    whereParts.push(buildKeysetCursorPredicate(cursorOrder, params.length));
   }
 
   params.push(limit);

@@ -22,6 +22,8 @@ export interface AssistantTool {
   /** JSON Schema handed to the model. Derived from the same zod schema that validates the payload. */
   parameters: Record<string, unknown>;
   schema: z.ZodTypeAny;
+  /** True when only the server may create this proposal. It is never offered to the model. */
+  serverOnly?: boolean;
   /** One sentence for the proposal card. Built from the validated payload only. */
   summarise: (value: Record<string, unknown>) => string;
 }
@@ -165,6 +167,30 @@ export const ASSISTANT_TOOLS: AssistantTool[] = [
     summarise: (value) => `تسجيل نشاط (${String(value.type)})`,
   },
   {
+    name: 'enrich_company',
+    description: 'Server-side only: fields read from a company website, each with its quote, source and time.',
+    permission: 'propose',
+    serverOnly: true,
+    schema: z.object({
+      companyId: idLike,
+      website: z.string().trim().max(300),
+      fields: z
+        .record(
+          z.string().max(30),
+          z.object({
+            value: z.string().trim().min(1).max(300),
+            quote: z.string().trim().min(1).max(400),
+            sourceUrl: z.string().trim().url().max(500),
+            observedAt: z.string().trim().max(40),
+          }),
+        )
+        .refine((fields) => Object.keys(fields).length > 0, 'No field was found on the site.'),
+    }),
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
+    summarise: (value) =>
+      `بيانات من موقع الشركة (${String(value.website)}): ${Object.keys(value.fields as object).join('، ')}`,
+  },
+  {
     name: 'draft_email',
     description:
       'Propose an email draft for the owner to review and send himself. The assistant never sends.',
@@ -220,7 +246,7 @@ export function toolSchemas(only?: readonly string[]): Array<{
   type: 'function';
   function: { name: string; description: string; parameters: Record<string, unknown> };
 }> {
-  return ASSISTANT_TOOLS.filter((tool) => !only || only.includes(tool.name)).map((tool) => ({
+  return ASSISTANT_TOOLS.filter((tool) => !tool.serverOnly && (!only || only.includes(tool.name))).map((tool) => ({
     type: 'function' as const,
     function: {
       name: tool.name,

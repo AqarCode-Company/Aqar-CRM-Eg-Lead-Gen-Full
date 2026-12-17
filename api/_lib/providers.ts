@@ -326,6 +326,7 @@ export interface ConnectionTest {
 export async function testProviderConnection(
   config: ProviderConfig,
   fetcher: Fetcher = fetch,
+  options: { testModel?: string } = {},
 ): Promise<ConnectionTest> {
   const started = Date.now();
   let models: ProviderModel[];
@@ -344,11 +345,11 @@ export async function testProviderConnection(
   }
 
   const account = config.kind === 'openrouter' ? await fetchAccount(config.key, fetcher) : null;
-  const candidate =
+  const candidates =
     config.kind === 'openrouter'
-      ? models.find((model) => model.free)?.id ?? AUTO_FREE_MODEL
-      : models[0]?.id ?? null;
-  if (!candidate) {
+      ? [...new Set([AUTO_FREE_MODEL, ...models.filter((model) => model.free && !NOT_CHAT.test(model.id) && !/toolcall|tool-call/i.test(model.id)).slice(0, 2).map((model) => model.id)])]
+      : testCandidates(models, options.testModel);
+  if (candidates.length === 0) {
     return {
       ok: false,
       models: models.length,
@@ -360,24 +361,40 @@ export async function testProviderConnection(
     };
   }
 
-  const result = await chatWithProvider(
-    config,
-    {
-      model: candidate,
-      messages: [{ role: 'user', content: 'ping' }],
-      maxTokens: 8,
-    },
-    fetcher,
-  );
+  // A catalogue can list models a chat call cannot use (embeddings, image or audio models), so a
+  // failed first candidate is not a failed provider: try the next few before giving up.
+  let last: { id: string; ok: boolean; text: string; error: string | null } | null = null;
+  for (const candidate of candidates.slice(0, 4)) {
+    const result = await chatWithProvider(
+      config,
+      { model: candidate, messages: [{ role: 'user', content: 'ping' }], maxTokens: 8 },
+      fetcher,
+    );
+    last = { id: candidate, ok: result.ok, text: result.text, error: result.error };
+    if (result.ok) break;
+    // A bad key or a rate limit will not get better on another model.
+    if (result.status === 401 || result.status === 403 || result.status === 429) break;
+  }
   return {
-    ok: result.ok,
+    ok: Boolean(last?.ok),
     models: models.length,
     latencyMs: Date.now() - started,
-    modelId: candidate,
-    reply: result.ok ? result.text.slice(0, 120) : null,
-    error: result.ok ? null : result.error,
+    modelId: last?.id ?? null,
+    reply: last?.ok ? last.text.slice(0, 120) : null,
+    error: last?.ok ? null : (last?.error ?? 'The provider did not answer.'),
     account,
   };
+}
+
+const NOT_CHAT = /embed|aqa|imagen|veo|tts|image|audio|whisper|moderation|rerank|transcrib|live|robotics/i;
+
+/** Chat-looking models first, the owner's preferred one ahead of all, cheap-sounding names next. */
+export function testCandidates(models: ProviderModel[], preferred?: string): string[] {
+  const ids = models.map((model) => model.id);
+  const chat = ids.filter((id) => !NOT_CHAT.test(id));
+  const cheap = chat.filter((id) => /flash-lite|[-/]mini|[-/]small|[-/]lite|[-/]8b|instant|[-/]nano/i.test(id));
+  const ordered = [preferred && ids.includes(preferred) ? preferred : '', ...cheap, ...chat].filter(Boolean);
+  return [...new Set(ordered)];
 }
 
 // ---------------------------------------------------------------------------

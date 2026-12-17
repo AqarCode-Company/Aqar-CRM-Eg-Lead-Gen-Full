@@ -35,6 +35,7 @@ import { TOKEN_SCOPES, TOKEN_PREFIX, hashToken, type TokenScope } from './tokenA
 import { composeSystem } from './assistantPrompt';
 import { JOB_DEFINITIONS, isRealJob, type RealJob } from './assistantJobs';
 import { loadSkillsForPrompt } from './assistantSkills';
+import { enrichFromWebsite, newSession, type FetchSession } from './webTools';
 import { renderSkillsForPrompt, selectSkills } from './skills';
 import { encryptionConfigured, openSecret, sealSecret } from './secretBox';
 
@@ -283,7 +284,7 @@ export async function saveAssistantProvider(
   }
 
   const config: ProviderConfig = { id: id || randomUUID(), kind, label, baseUrl, key };
-  const test = await testProviderConnection(config, fetcher);
+  const test = await testProviderConnection(config, fetcher, { testModel: str(payload.testModel, 200) || undefined });
   if (!test.ok) {
     return {
       status: 422,
@@ -1116,4 +1117,41 @@ export async function probeAssistantProvider(
       unavailable: probed.filter((model) => model.probe?.status === 'unavailable').length,
     },
   };
+}
+
+/**
+ * Read one company's website and store what it states as a proposal, with the quote, source and
+ * time for every field. The owner presses this for one company; nothing runs by itself. The model
+ * is not involved: fields come from fixed patterns, so a page cannot instruct anything.
+ */
+export async function enrichCompanyFromWebsite(
+  user: AuthUser,
+  body: unknown,
+  session: FetchSession = newSession(),
+): Promise<DbApiResult> {
+  const companyId = str(asRecord(body).companyId, 120);
+  const pool = getDbPool();
+  const company = (
+    await pool.query<{ name_ar: string | null; name_en: string | null; website: string | null }>(
+      `select name_ar, name_en, website from crm.companies where id = $1 and workspace_id = $2 and is_deleted = false`,
+      [companyId, user.uid],
+    )
+  ).rows[0];
+  if (!company) return { status: 404, body: { error: 'No company with that id.' } };
+  if (!company.website?.trim()) return { status: 422, body: { error: 'This company has no website to read.' } };
+
+  const result = await enrichFromWebsite(company.website.trim(), session);
+  const found = Object.fromEntries(Object.entries(result.fields).filter(([, field]) => field));
+  if (Object.keys(found).length === 0) {
+    return { status: 200, body: { proposal: null, pages: result.pages, note: 'Nothing the site states matched; no field was filled.' } };
+  }
+  const validation = validateToolCall('enrich_company', { companyId, website: company.website.trim(), fields: found });
+  if (!validation.ok) return { status: 422, body: { error: validation.error, pages: result.pages } };
+  const id = randomUUID();
+  await pool.query(
+    `insert into crm.assistant_proposals (id, workspace_id, conversation_id, message_id, tool, summary, payload, status)
+     values ($1, $2, null, 'enrichment', 'enrich_company', $3, $4::jsonb, 'proposed')`,
+    [id, user.uid, validation.summary, JSON.stringify(validation.value)],
+  );
+  return { status: 200, body: { proposal: { id, summary: validation.summary, payload: validation.value }, pages: result.pages } };
 }

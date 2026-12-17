@@ -114,3 +114,18 @@ describe('cost accounting', () => {
     expect(model.providerId).toBe('p1');
   });
 });
+
+import { testCandidates } from './providers';
+describe('connection test candidates', () => {
+  const m = (id: string) => ({ id }) as never;
+  it('skips embedding and image models, tries the preferred one first', () => {
+    const ids = testCandidates(
+      [m('models/embedding-001'), m('gemini-2.5-flash'), m('imagen-4'), m('gemini-3.5-flash-lite'), m('gemini-pro')],
+      'gemini-pro',
+    );
+    expect(ids[0]).toBe('gemini-pro');
+    expect(ids).not.toContain('models/embedding-001');
+    expect(ids).not.toContain('imagen-4');
+    expect(ids.indexOf('gemini-3.5-flash-lite')).toBeLessThan(ids.indexOf('gemini-2.5-flash'));
+  });
+});

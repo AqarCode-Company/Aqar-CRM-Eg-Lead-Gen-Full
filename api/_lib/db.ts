@@ -25,6 +25,7 @@ import {
   listProposals,
   markProposalApplied,
   mintApiToken,
+  enrichCompanyFromWebsite,
   probeAssistantProvider,
   proposeViaToken,
   refreshProviderModels,
@@ -1860,6 +1861,8 @@ export async function handleDbAction(
         return await decideProposal(auth, payload);
       case 'assistant-proposal-applied':
         return await markProposalApplied(auth, payload);
+      case 'assistant-enrich-company':
+        return await enrichCompanyFromWebsite(auth, payload);
       case 'assistant-skills':
         return await listSkills(auth);
       case 'assistant-skill-get':

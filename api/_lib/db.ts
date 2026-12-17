@@ -53,6 +53,37 @@ import {
   saveCampaign,
   saveIcpProfile,
 } from './campaigns.js';
+import {
+  approvePosts,
+  createCalendar,
+  generateStep,
+  getCalendar,
+  listCalendars,
+  rejectPost,
+  schedulePost,
+  updatePost,
+} from './social.js';
+import { publishPost, tick } from './socialPublish.js';
+import {
+  draftReply,
+  ignoreReply,
+  listReplies,
+  marketLibrary,
+  monthlyReport,
+  saveReplyDraft,
+  sendReply,
+  syncAds,
+  syncMetrics,
+  syncReplies,
+} from './socialInbox.js';
+import {
+  completeOAuth as completeSocialOAuth,
+  connectSocialAccount,
+  disconnectSocialAccount,
+  listSocialAccounts,
+  oauthStart,
+  saveSocialAccount,
+} from './socialAccounts.js';
 
 export interface DbApiResult {
   status: number;
@@ -1947,6 +1978,65 @@ export async function handleDbAction(
         return await mintApiToken(auth, payload);
       case 'api-token-revoke':
         return await revokeApiToken(auth, payload);
+      // Social media service (db/migrations/0011). One account, a month of content, the owner's
+      // approval, then what goes out and what comes back. No action here spends money.
+      case 'social-accounts':
+        return await listSocialAccounts(auth);
+      case 'social-account-save':
+        return await saveSocialAccount(auth, payload);
+      case 'social-account-connect':
+        return await connectSocialAccount(auth, payload);
+      case 'social-account-disconnect':
+        return await disconnectSocialAccount(auth, payload);
+      case 'social-oauth-start':
+        return await oauthStart(auth, payload);
+      case 'social-oauth-complete':
+        return tokenId
+          ? { status: 403, body: { error: 'The Meta callback is a browser redirect, not an API call.' } }
+          : await completeSocialOAuth(
+              typeof payload.state === 'string' ? payload.state : '',
+              typeof payload.code === 'string' ? payload.code : '',
+            );
+      case 'social-calendars':
+        return await listCalendars(auth, payload);
+      case 'social-calendar-get':
+        return await getCalendar(auth, payload);
+      case 'social-calendar-create':
+        return await createCalendar(auth, payload);
+      case 'social-generate-step':
+        return await generateStep(auth, payload);
+      case 'social-post-update':
+        return await updatePost(auth, payload);
+      case 'social-post-approve':
+        return await approvePosts(auth, payload);
+      case 'social-post-reject':
+        return await rejectPost(auth, payload);
+      case 'social-post-schedule':
+        return await schedulePost(auth, payload);
+      case 'social-publish':
+        return await publishPost(auth, payload);
+      case 'social-tick':
+        return await tick(auth, payload);
+      case 'social-replies':
+        return await listReplies(auth, payload);
+      case 'social-replies-sync':
+        return await syncReplies(auth, payload);
+      case 'social-reply-draft':
+        return await draftReply(auth, payload);
+      case 'social-reply-save':
+        return await saveReplyDraft(auth, payload);
+      case 'social-reply-send':
+        return await sendReply(auth, payload);
+      case 'social-reply-ignore':
+        return await ignoreReply(auth, payload);
+      case 'social-metrics-sync':
+        return await syncMetrics(auth, payload);
+      case 'social-ads-sync':
+        return await syncAds(auth, payload);
+      case 'social-report':
+        return await monthlyReport(auth, payload);
+      case 'social-market':
+        return await marketLibrary();
       default:
         return { status: 404, body: { error: `Unknown action: ${action}` } };
     }

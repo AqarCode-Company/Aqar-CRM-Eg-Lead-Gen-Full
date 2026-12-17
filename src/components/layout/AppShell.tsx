@@ -22,6 +22,7 @@ import {
   ListChecks,
   Send,
   Sun,
+  Share2,
   Users,
   X,
 } from 'lucide-react';
@@ -50,6 +51,7 @@ export type NavRoute =
   | 'assistant'
   | 'campaigns'
   | 'jobs'
+  | 'social'
   | 'reports'
   | 'settings';
 
@@ -92,6 +94,7 @@ const NAV_GROUPS: Array<{ titleKey: string; items: NavEntry[] }> = [
       { route: 'assistant', labelKey: 'nav.assistant', icon: Sparkles },
       { route: 'campaigns', labelKey: 'nav.campaigns', icon: Send },
       { route: 'jobs', labelKey: 'nav.jobs', icon: ListChecks },
+      { route: 'social', labelKey: 'nav.social', icon: Share2 },
     ],
   },
   {

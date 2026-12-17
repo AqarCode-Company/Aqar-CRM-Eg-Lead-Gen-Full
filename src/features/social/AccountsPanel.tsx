@@ -1,0 +1,260 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link2, Unplug } from 'lucide-react';
+import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, Select, StatusText, Textarea } from '../../components/ui/Primitives';
+import { useI18n } from '../../i18n/I18nContext';
+import { fetchCampaignSignals, type CompanySignalsRow } from '../../services/campaignService';
+import {
+  connectAccount,
+  disconnectAccount,
+  fetchAccounts,
+  oauthStart,
+  saveAccount,
+  type SocialAccount,
+  type SocialPlatform,
+} from '../../services/socialService';
+
+/**
+ * The accounts. A page is connected with a token, or through the OAuth route when the app is
+ * configured; either way the token is checked against the page before it is stored, and the screen
+ * only ever learns that a token exists.
+ */
+export function AccountsPanel() {
+  const { t } = useI18n();
+  const [accounts, setAccounts] = useState<SocialAccount[]>([]);
+  const [companies, setCompanies] = useState<CompanySignalsRow[]>([]);
+  const [meta, setMeta] = useState<{ encryptionConfigured: boolean; oauthConfigured: boolean; graphVersion: string } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const [platform, setPlatform] = useState<SocialPlatform>('facebook_page');
+  const [companyId, setCompanyId] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [tone, setTone] = useState('');
+  const [audience, setAudience] = useState('');
+  const [facts, setFacts] = useState('');
+  const [avoid, setAvoid] = useState('');
+  const [token, setToken] = useState('');
+  const [externalId, setExternalId] = useState('');
+  const [created, setCreated] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const response = await fetchAccounts();
+      setAccounts(response.accounts);
+      setMeta({
+        encryptionConfigured: response.encryptionConfigured,
+        oauthConfigured: response.oauthConfigured,
+        graphVersion: response.graphVersion,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+    } finally {
+      setLoading(false);
+    }
+  }, [t]);
+
+  useEffect(() => {
+    void load();
+    fetchCampaignSignals()
+      .then((rows) => setCompanies(rows))
+      .catch(() => setCompanies([]));
+  }, [load]);
+
+  const create = async () => {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await saveAccount({
+        platform,
+        companyId: companyId || null,
+        displayName: displayName || null,
+        brandVoice: {
+          tone: tone || undefined,
+          audience: audience || undefined,
+          facts: facts.split('\n').map((line) => line.trim()).filter(Boolean),
+          avoid: avoid.split('\n').map((line) => line.trim()).filter(Boolean),
+        },
+      });
+      setCreated(response.account.id);
+      setNotice(t('social.accounts.saved'));
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const connect = async (id: string) => {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await connectAccount(id, token.trim(), externalId.trim());
+      setToken('');
+      setNotice(t('social.accounts.connected'));
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startOauth = async (id: string) => {
+    setError(null);
+    try {
+      const response = await oauthStart(id);
+      window.location.href = response.url;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+    }
+  };
+
+  const disconnect = async (id: string) => {
+    setBusy(true);
+    try {
+      await disconnectAccount(id);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('social.errors.generic'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      {error && <StatusText tone="error">{error}</StatusText>}
+      {notice && <StatusText tone="success">{notice}</StatusText>}
+      {meta && !meta.encryptionConfigured && (
+        <StatusText tone="warning">{t('social.accounts.encryptionMissing')}</StatusText>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('social.accounts.listTitle')}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {loading && <p className="text-sm text-[var(--muted-foreground)]">{t('common.loading')}</p>}
+          {!loading && accounts.length === 0 && (
+            <p className="text-sm text-[var(--muted-foreground)]">{t('social.accounts.empty')}</p>
+          )}
+          {accounts.map((account) => (
+            <div
+              key={account.id}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border)] p-3"
+            >
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-[var(--foreground)]">
+                  <span>{account.displayName || account.externalId || t('social.accounts.untitled')}</span>
+                  <span className="text-xs text-[var(--muted-foreground)]">
+                    {account.platform === 'facebook_page' ? t('social.accounts.facebook') : t('social.accounts.instagram')}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--muted-foreground)]">
+                  {account.companyName && <span>{account.companyName}</span>}
+                  <StatusText tone={account.status === 'connected' ? 'success' : 'warning'}>
+                    {account.status === 'connected' ? t('social.accounts.connectedStatus') : t('social.accounts.notConnected')}
+                  </StatusText>
+                  <span>
+                    {t('social.accounts.published')}: {account.published ?? 0}
+                  </span>
+                  <span>
+                    {t('social.accounts.inbox')}: {account.inbox ?? 0}
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {meta?.oauthConfigured && (
+                  <Button size="sm" variant="secondary" onClick={() => void startOauth(account.id)}>
+                    <Link2 className="w-4 h-4" />
+                    {t('social.accounts.oauth')}
+                  </Button>
+                )}
+                {account.hasToken ? (
+                  <Button size="sm" variant="ghost" onClick={() => void disconnect(account.id)} loading={busy}>
+                    <Unplug className="w-4 h-4" />
+                    {t('social.accounts.disconnect')}
+                  </Button>
+                ) : (
+                  <Button size="sm" variant="secondary" onClick={() => setCreated(account.id)}>
+                    {t('social.accounts.connect')}
+                  </Button>
+                )}
+              </div>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('social.accounts.newTitle')}</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-3 md:grid-cols-2">
+          <FormField label={t('social.accounts.platform')}>
+            <Select value={platform} onValueChange={(value) => setPlatform(value as SocialPlatform)}>
+              <option value="facebook_page">{t('social.accounts.facebook')}</option>
+              <option value="instagram_business">{t('social.accounts.instagram')}</option>
+            </Select>
+          </FormField>
+          <FormField label={t('social.accounts.company')}>
+            <Select value={companyId} onValueChange={setCompanyId}>
+              <option value="">{t('common.none')}</option>
+              {companies.map((company) => (
+                <option key={company.id} value={company.id}>
+                  {company.name_ar ?? company.id}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+          <FormField label={t('social.accounts.name')}>
+            <Input value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="فندق الدهب" />
+          </FormField>
+          <FormField label={t('social.accounts.tone')}>
+            <Input value={tone} onChange={(event) => setTone(event.target.value)} placeholder={t('social.accounts.toneHint')} />
+          </FormField>
+          <FormField label={t('social.accounts.audience')}>
+            <Input value={audience} onChange={(event) => setAudience(event.target.value)} placeholder={t('social.accounts.audienceHint')} />
+          </FormField>
+          <FormField label={t('social.accounts.facts')}>
+            <Textarea rows={3} value={facts} onChange={(event) => setFacts(event.target.value)} placeholder={t('social.accounts.factsHint')} />
+          </FormField>
+          <FormField label={t('social.accounts.avoid')}>
+            <Textarea rows={3} value={avoid} onChange={(event) => setAvoid(event.target.value)} placeholder={t('social.accounts.avoidHint')} />
+          </FormField>
+          <div className="flex items-end">
+            <Button onClick={() => void create()} loading={busy} disabled={!displayName && !companyId}>
+              {t('social.accounts.save')}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {created && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('social.accounts.connectTitle')}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-xs text-[var(--muted-foreground)]">{t('social.accounts.tokenHint')}</p>
+            <FormField label={t('social.accounts.externalId')}>
+              <Input value={externalId} onChange={(event) => setExternalId(event.target.value)} placeholder="1234567890" />
+            </FormField>
+            <FormField label={t('social.accounts.token')}>
+              <Input value={token} onChange={(event) => setToken(event.target.value)} placeholder="EAAG..." />
+            </FormField>
+            <Button onClick={() => void connect(created)} loading={busy} disabled={!token || !externalId}>
+              {t('social.accounts.connectNow')}
+            </Button>
+            {meta && <p className="text-xs text-[var(--muted-foreground)]">Graph {meta.graphVersion}</p>}
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

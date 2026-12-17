@@ -83,6 +83,11 @@ const CompetitorCompareView = lazy(() =>
     default: module.CompetitorCompareView,
   })),
 );
+const SocialView = lazy(() =>
+  import('./features/social/SocialView').then((module) => ({
+    default: module.SocialView,
+  })),
+);
 const JobsView = lazy(() =>
   import('./features/jobs/JobsView').then((module) => ({
     default: module.JobsView,
@@ -154,6 +159,7 @@ const ROUTE_PATHS: Record<NavRoute, string> = {
   assistant: '/assistant',
   campaigns: '/campaigns',
   jobs: '/jobs',
+  social: '/social',
   reports: '/reports',
   settings: '/settings',
 };
@@ -459,6 +465,8 @@ function AuthenticatedWorkspace() {
           {route === 'campaigns' && <CampaignsView />}
 
           {route === 'jobs' && <JobsView />}
+
+          {route === 'social' && <SocialView />}
 
           {route === 'reports' && <ReportsView timezone={workspace.timezone} />}
 

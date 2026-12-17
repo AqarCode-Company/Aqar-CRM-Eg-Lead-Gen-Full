@@ -1,0 +1,528 @@
+/**
+ * The inbox and the month's numbers.
+ *
+ * The inbox is one list whatever it came from: a comment on a post, or a direct message. Each one
+ * is read from Meta, drafted in the brand's voice, and sent only after the owner approves that
+ * exact text. A reply is never sent because a draft existed.
+ *
+ * The numbers are account-level, as Meta reports them for a day: reach, engagement, follows. Per
+ * post numbers and the bookings that came from them are not in here, and the report says so rather
+ * than adding a number it does not have.
+ */
+import { randomUUID } from 'node:crypto';
+import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
+import { chatCompletion } from './openrouter.js';
+import { resolveModelForCall } from './assistant.js';
+import { accountToken, asRecord, num, text } from './socialAccounts.js';
+import {
+  campaignInsights,
+  instagramInsights,
+  listComments,
+  listConversations,
+  pageInsights,
+  replyToComment,
+  sendInstagramMessage,
+} from './socialGraph.js';
+import { MARKET_ENTRIES } from './socialMarket.js';
+
+const REPLY_COLUMNS = `id, account_id, kind, external_id, parent_external_id, author_name,
+  author_external_id, body, permalink, received_at, draft, draft_source, status, sent_at,
+  external_reply_id, error`;
+
+export async function listReplies(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const status = text(payload.status, 20);
+  const accountId = text(payload.accountId, 80) || null;
+  const result = await getDbPool().query(
+    `select r.${REPLY_COLUMNS.split(', ').join(', r.')}, a.display_name, a.platform
+       from crm.social_replies r join crm.social_accounts a on a.id = r.account_id
+      where r.workspace_id = $1
+        and ($2::text is null or r.status = $2)
+        and ($3::text is null or r.account_id = $3)
+      order by case r.status when 'new' then 0 when 'drafted' then 1 when 'approved' then 2 else 3 end,
+               r.received_at desc
+      limit 100`,
+    [user.uid, status || null, accountId],
+  );
+  const counts = (
+    await getDbPool().query<{ status: string; count: number }>(
+      `select status, count(*)::int count from crm.social_replies where workspace_id = $1 group by status`,
+      [user.uid],
+    )
+  ).rows;
+  return { status: 200, body: { replies: result.rows, counts } };
+}
+
+/**
+ * Pull what came in since the last look: comments on the posts that are actually out, and the
+ * Instagram direct threads. Each is stored once (the unique key is the account and Meta's id), so
+ * running this again does not double the inbox.
+ */
+export async function syncReplies(user: AuthUser, body: unknown, fetcher: typeof fetch = fetch): Promise<DbApiResult> {
+  const accountId = text(asRecord(body).accountId, 80);
+  if (!accountId) return { status: 400, body: { code: 'no_account', error: 'Which account?' } };
+  const connected = await accountToken(user.uid, accountId);
+  if (!connected.ok) return connected.result;
+  const account = connected.account;
+  const token = connected.token;
+  const pool = getDbPool();
+
+  const posts = (
+    await pool.query<{ external_id: string }>(
+      `select external_id from crm.social_posts
+        where workspace_id = $1 and account_id = $2 and status = 'published' and external_id is not null
+        order by published_at desc nulls last limit 20`,
+      [user.uid, accountId],
+    )
+  ).rows;
+
+  let added = 0;
+  for (const post of posts) {
+    const comments = await listComments(post.external_id, token, fetcher);
+    for (const comment of comments.data?.data ?? []) {
+      if (!comment.id) continue;
+      const result = await pool.query(
+        `insert into crm.social_replies
+           (id, workspace_id, account_id, kind, external_id, parent_external_id, author_name,
+            author_external_id, body, permalink, received_at, status)
+         values ($1, $2, $3, 'comment', $4, $5, $6, $7, $8, $9, coalesce($10::timestamptz, now()), 'new')
+         on conflict (account_id, external_id) do nothing`,
+        [
+          randomUUID(),
+          user.uid,
+          accountId,
+          comment.id,
+          post.external_id,
+          comment.from?.name ?? null,
+          comment.from?.id ?? null,
+          comment.message ?? null,
+          comment.permalink_url ?? null,
+          comment.timestamp ?? null,
+        ],
+      );
+      added += result.rowCount ?? 0;
+    }
+  }
+
+  if (account.platform === 'instagram_business' && account.page_id) {
+    const threads = await listConversations(account.page_id, token, fetcher);
+    for (const thread of threads.data?.data ?? []) {
+      const person = thread.participants?.data?.[0];
+      for (const message of thread.messages?.data ?? []) {
+        if (!message.id) continue;
+        // The account's own messages are not inbound; only what the guest wrote belongs in the inbox.
+        if (message.from?.id && message.from.id === account.external_id) continue;
+        const result = await pool.query(
+          `insert into crm.social_replies
+             (id, workspace_id, account_id, kind, external_id, parent_external_id, author_name,
+              author_external_id, body, received_at, status)
+           values ($1, $2, $3, 'dm', $4, $5, $6, $7, $8, coalesce($9::timestamptz, now()), 'new')
+           on conflict (account_id, external_id) do nothing`,
+          [
+            randomUUID(),
+            user.uid,
+            accountId,
+            message.id,
+            message.from?.id ?? person?.id ?? null,
+            message.from?.username ?? person?.username ?? person?.name ?? null,
+            message.from?.id ?? person?.id ?? null,
+            message.message ?? null,
+            message.created_time ?? null,
+          ],
+        );
+        added += result.rowCount ?? 0;
+      }
+    }
+  }
+
+  return { status: 200, body: { added, checkedPosts: posts.length } };
+}
+
+/**
+ * A draft reply, in the page's own voice. It is stored as a draft, never as a sent message: the
+ * owner's approval is what makes it go out, one reply at a time.
+ */
+export async function draftReply(user: AuthUser, body: unknown, fetcher: typeof fetch = fetch): Promise<DbApiResult> {
+  const id = text(asRecord(body).id, 80);
+  if (!id) return { status: 400, body: { code: 'no_id', error: 'Which reply?' } };
+  const pool = getDbPool();
+  const row = (
+    await pool.query<{ id: string; account_id: string; kind: string; body: string | null; author_name: string | null; brand_voice: Record<string, unknown> | null; display_name: string | null; company_name: string | null }>(
+      `select r.id, r.account_id, r.kind, r.body, r.author_name, a.brand_voice, a.display_name, c.name_ar company_name
+         from crm.social_replies r
+         join crm.social_accounts a on a.id = r.account_id
+         left join crm.companies c on c.id = a.company_id
+        where r.id = $1 and r.workspace_id = $2`,
+      [id, user.uid],
+    )
+  ).rows[0];
+  if (!row) return { status: 404, body: { code: 'not_found', error: 'No such reply.' } };
+  if (!row.body) return { status: 409, body: { code: 'empty', error: 'There is no text to answer.' } };
+
+  const model = await resolveDefaultModel(user.uid);
+  if (!model.ok) return { status: model.status, body: { code: 'no_model', error: model.error } };
+
+  const voice = (row.brand_voice ?? {}) as { tone?: string; facts?: string[]; avoid?: string[] };
+  const facts = (voice.facts ?? []).filter(Boolean).join(' · ');
+  const avoid = (voice.avoid ?? []).filter(Boolean).join(' · ');
+  const answer = await chatCompletion({
+    key: model.config.key,
+    model: model.model.id,
+    baseUrl: model.config.baseUrl ?? undefined,
+    temperature: 0.4,
+    maxTokens: 400,
+    messages: [
+      {
+        role: 'system',
+        content: [
+          `أنت بتكتب رد باسم ${row.company_name ?? row.display_name ?? 'الصفحة'} على ${row.kind === 'dm' ? 'رسالة خاصة' : 'كومنت'}.`,
+          'الرد قصير: سطرين أو ثلاثة. عربي مصري، مؤدب، من غير مبالغة.',
+          'ممنوع تخترع سعر أو موعد أو سياسة. لو الضيف بيسأل عن حاجة مش في المعطيات، اسأله سؤال يوضح أو قوله إنك هتتأكد وترجعله.',
+          facts ? `حقائق مسموح استخدامها: ${facts}` : '',
+          avoid ? `ممنوع تقوله: ${avoid}` : '',
+          voice.tone ? `صوت البراند: ${voice.tone}` : '',
+          'رجّع نص الرد فقط، من غير أي شرح.',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      },
+      { role: 'user', content: `نص الرسالة: ${row.body}` },
+    ],
+  });
+  if (!answer.ok || !answer.text.trim()) {
+    return { status: 502, body: { code: 'model_failed', error: answer.error ?? 'The model returned nothing.' } };
+  }
+  const draft = answer.text.trim().slice(0, 1500);
+  await pool.query(
+    `update crm.social_replies set draft = $3, draft_source = 'assistant', status = 'drafted', updated_at = now()
+      where id = $1 and workspace_id = $2 and status in ('new', 'drafted')`,
+    [id, user.uid, draft],
+  );
+  return { status: 200, body: { draft } };
+}
+
+export async function saveReplyDraft(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const id = text(payload.id, 80);
+  const draft = text(payload.draft, 1500);
+  if (!id) return { status: 400, body: { code: 'no_id', error: 'Which reply?' } };
+  if (!draft) return { status: 400, body: { code: 'empty', error: 'The reply is empty.' } };
+  const result = await getDbPool().query(
+    `update crm.social_replies set draft = $3, draft_source = 'human', status = 'drafted', updated_at = now()
+      where id = $1 and workspace_id = $2 and status in ('new', 'drafted', 'approved')
+      returning id`,
+    [id, user.uid, draft],
+  );
+  if (!result.rowCount) return { status: 409, body: { code: 'locked', error: 'That reply cannot be edited now.' } };
+  return { status: 200, body: { draft } };
+}
+
+/** Approve the exact words, then send. One action does both, because a half-approved reply is nothing. */
+export async function sendReply(user: AuthUser, body: unknown, fetcher: typeof fetch = fetch): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const id = text(payload.id, 80);
+  if (!id) return { status: 400, body: { code: 'no_id', error: 'Which reply?' } };
+  const pool = getDbPool();
+  const row = (
+    await pool.query<{
+      id: string;
+      account_id: string;
+      kind: 'comment' | 'dm';
+      external_id: string;
+      parent_external_id: string | null;
+      draft: string | null;
+      status: string;
+      platform: string;
+      page_id: string | null;
+    }>(
+      `select r.id, r.account_id, r.kind, r.external_id, r.parent_external_id, r.draft, r.status,
+              a.platform, a.page_id
+         from crm.social_replies r join crm.social_accounts a on a.id = r.account_id
+        where r.id = $1 and r.workspace_id = $2`,
+      [id, user.uid],
+    )
+  ).rows[0];
+  if (!row) return { status: 404, body: { code: 'not_found', error: 'No such reply.' } };
+  if (row.status === 'sent') return { status: 409, body: { code: 'already_sent', error: 'This reply is already out.' } };
+  const words = text(payload.draft, 1500) || row.draft || '';
+  if (!words) return { status: 409, body: { code: 'no_draft', error: 'Write the reply first.' } };
+
+  const connected = await accountToken(user.uid, row.account_id);
+  if (!connected.ok) return connected.result;
+  const token = connected.token;
+
+  let sent: { ok: boolean; id?: string; error?: string };
+  if (row.kind === 'comment') {
+    const result = await replyToComment(
+      row.external_id,
+      token,
+      words,
+      row.platform === 'instagram_business' ? 'instagram' : 'facebook',
+      fetcher,
+    );
+    sent = { ok: result.ok, id: result.data?.id, error: result.error };
+  } else {
+    if (!row.parent_external_id || !row.page_id) {
+      return { status: 409, body: { code: 'no_recipient', error: 'This message has no sender id to answer.' } };
+    }
+    const result = await sendInstagramMessage(row.page_id, token, row.parent_external_id, words, fetcher);
+    sent = { ok: result.ok, id: result.data?.message_id, error: result.error };
+  }
+  if (!sent.ok) {
+    await pool.query(
+      `update crm.social_replies set status = 'failed', error = $3, updated_at = now()
+        where id = $1 and workspace_id = $2`,
+      [id, user.uid, (sent.error ?? 'Meta refused the reply.').slice(0, 500)],
+    );
+    return { status: 502, body: { code: 'send_failed', error: sent.error ?? 'Meta refused the reply.' } };
+  }
+  await pool.query(
+    `update crm.social_replies
+        set draft = $3, status = 'sent', sent_at = now(), external_reply_id = $4, error = null, updated_at = now()
+      where id = $1 and workspace_id = $2`,
+    [id, user.uid, words, sent.id ?? null],
+  );
+  return { status: 200, body: { sent: true, externalId: sent.id ?? null } };
+}
+
+export async function ignoreReply(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const id = text(asRecord(body).id, 80);
+  if (!id) return { status: 400, body: { code: 'no_id', error: 'Which reply?' } };
+  const result = await getDbPool().query(
+    `update crm.social_replies set status = 'ignored', updated_at = now()
+      where id = $1 and workspace_id = $2 and status in ('new', 'drafted')`,
+    [id, user.uid],
+  );
+  if (!result.rowCount) return { status: 409, body: { code: 'locked', error: 'That reply cannot be closed now.' } };
+  return { status: 200, body: { ignored: true } };
+}
+
+/** The account's own numbers for a month, one row per day. */
+export async function syncMetrics(user: AuthUser, body: unknown, fetcher: typeof fetch = fetch): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const accountId = text(payload.accountId, 80);
+  const month = text(payload.month, 7);
+  if (!accountId || !/^\d{4}-\d{2}$/.test(month)) {
+    return { status: 400, body: { code: 'bad_request', error: 'An account and a month (yyyy-mm) are needed.' } };
+  }
+  const connected = await accountToken(user.uid, accountId);
+  if (!connected.ok) return connected.result;
+  const account = connected.account;
+  const token = connected.token;
+  const [year, monthIndex] = month.split('-').map(Number);
+  const since = `${month}-01`;
+  const until = new Date(Date.UTC(year, monthIndex, 0)).toISOString().slice(0, 10);
+
+  const read =
+    account.platform === 'instagram_business'
+      ? await instagramInsights(account.external_id ?? '', token, since, until, fetcher)
+      : await pageInsights(account.external_id ?? '', token, since, until, fetcher);
+  if (!read.ok) return { status: 502, body: { code: 'graph_failed', error: read.error ?? 'Meta refused the read.' } };
+
+  const byDay = new Map<string, { impressions?: number; reach?: number; engagements?: number; profile_visits?: number }>();
+  for (const metric of read.data?.data ?? []) {
+    for (const point of metric.values ?? []) {
+      if (!point.end_time) continue;
+      const day = point.end_time.slice(0, 10);
+      const row = byDay.get(day) ?? {};
+      if (metric.name === 'page_impressions') row.impressions = point.value ?? 0;
+      if (metric.name === 'page_engaged_users') row.engagements = point.value ?? 0;
+      if (metric.name === 'reach') row.reach = point.value ?? 0;
+      if (metric.name === 'profile_views') row.profile_visits = point.value ?? 0;
+      byDay.set(day, row);
+    }
+  }
+  let written = 0;
+  for (const [day, values] of byDay) {
+    const result = await getDbPool().query(
+      `insert into crm.social_metrics
+         (id, workspace_id, account_id, day, source, impressions, reach, engagements, profile_visits, raw)
+       values ($1, $2, $3, $4, 'graph', $5, $6, $7, $8, $9::jsonb)
+       on conflict (account_id, day) do update
+          set impressions = excluded.impressions, reach = excluded.reach,
+              engagements = excluded.engagements, profile_visits = excluded.profile_visits,
+              raw = excluded.raw, fetched_at = now()`,
+      [
+        randomUUID(),
+        user.uid,
+        accountId,
+        day,
+        values.impressions ?? null,
+        values.reach ?? null,
+        values.engagements ?? null,
+        values.profile_visits ?? null,
+        JSON.stringify(values),
+      ],
+    );
+    written += result.rowCount ?? 0;
+  }
+  return { status: 200, body: { days: written, from: since, to: until } };
+}
+
+/** Ads, read only: what a campaign did in a period, from the ad account the owner names. */
+export async function syncAds(user: AuthUser, body: unknown, fetcher: typeof fetch = fetch): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const accountId = text(payload.accountId, 80);
+  const adAccountId = text(payload.adAccountId, 80);
+  const month = text(payload.month, 7);
+  if (!accountId || !adAccountId || !/^\d{4}-\d{2}$/.test(month)) {
+    return { status: 400, body: { code: 'bad_request', error: 'An account, an ad account and a month are needed.' } };
+  }
+  const connected = await accountToken(user.uid, accountId);
+  if (!connected.ok) return connected.result;
+  const [year, monthIndex] = month.split('-').map(Number);
+  const since = `${month}-01`;
+  const until = new Date(Date.UTC(year, monthIndex, 0)).toISOString().slice(0, 10);
+  const read = await campaignInsights(adAccountId, connected.token, { since, until }, fetcher);
+  if (!read.ok) return { status: 502, body: { code: 'graph_failed', error: read.error ?? 'Meta refused the read.' } };
+
+  let written = 0;
+  for (const row of read.data?.data ?? []) {
+    if (!row.campaign_id) continue;
+    const spend = Number(row.spend ?? 0);
+    const action = (row.actions ?? []).find((entry) => entry.action_type === 'offsite_conversion.fb_pixel_purchase')
+      ?? (row.actions ?? [])[0];
+    const result = await getDbPool().query(
+      `insert into crm.social_ad_reads
+         (id, workspace_id, account_id, campaign_external_id, name, status, spend_minor, currency,
+          impressions, clicks, results, result_label, period_start, period_end)
+       values ($1, $2, $3, $4, $5, null, $6, 'EGP', $7, $8, $9, $10, $11, $12)
+       on conflict (account_id, campaign_external_id, period_start, period_end) do update
+          set spend_minor = excluded.spend_minor, impressions = excluded.impressions,
+              clicks = excluded.clicks, results = excluded.results, result_label = excluded.result_label,
+              fetched_at = now()`,
+      [
+        randomUUID(),
+        user.uid,
+        accountId,
+        row.campaign_id,
+        row.campaign_name ?? null,
+        Number.isFinite(spend) ? Math.round(spend * 100) : null,
+        Number(row.impressions ?? 0) || null,
+        Number(row.clicks ?? 0) || null,
+        action ? Number(action.value ?? 0) || null : null,
+        action?.action_type ?? null,
+        since,
+        until,
+      ],
+    );
+    written += result.rowCount ?? 0;
+  }
+  return { status: 200, body: { campaigns: written, from: since, to: until } };
+}
+
+/**
+ * The month's report: what was published, what came back and how fast it was answered, what the
+ * account reached, and what the ads did. What it does not have, it says it does not have.
+ */
+export async function monthlyReport(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const accountId = text(payload.accountId, 80);
+  const month = text(payload.month, 7);
+  if (!accountId || !/^\d{4}-\d{2}$/.test(month)) {
+    return { status: 400, body: { code: 'bad_request', error: 'An account and a month (yyyy-mm) are needed.' } };
+  }
+  const pool = getDbPool();
+  const [year, monthIndex] = month.split('-').map(Number);
+  const start = `${month}-01`;
+  const end = new Date(Date.UTC(year, monthIndex, 0)).toISOString().slice(0, 10);
+
+  const posts = (
+    await pool.query<{ status: string; format: string; count: number }>(
+      `select status, format, count(*)::int count from crm.social_posts
+        where workspace_id = $1 and account_id = $2 and slot_date between $3 and $4
+        group by status, format`,
+      [user.uid, accountId, start, end],
+    )
+  ).rows;
+  const replies = (
+    await pool.query<{ received: number; sent: number; ignored: number; waiting: number; median_minutes: number | null }>(
+      `select count(*)::int received,
+              count(*) filter (where status = 'sent')::int sent,
+              count(*) filter (where status = 'ignored')::int ignored,
+              count(*) filter (where status in ('new', 'drafted', 'approved'))::int waiting,
+              percentile_cont(0.5) within group (
+                order by extract(epoch from (sent_at - received_at)) / 60
+              ) filter (where sent_at is not null) median_minutes
+         from crm.social_replies
+        where workspace_id = $1 and account_id = $2 and received_at::date between $3 and $4`,
+      [user.uid, accountId, start, end],
+    )
+  ).rows[0];
+  const metrics = (
+    await pool.query<{ impressions: number; reach: number; engagements: number; profile_visits: number; days: number }>(
+      `select coalesce(sum(impressions), 0)::int impressions, coalesce(sum(reach), 0)::int reach,
+              coalesce(sum(engagements), 0)::int engagements, coalesce(sum(profile_visits), 0)::int profile_visits,
+              count(*)::int days
+         from crm.social_metrics
+        where workspace_id = $1 and account_id = $2 and day between $3 and $4`,
+      [user.uid, accountId, start, end],
+    )
+  ).rows[0];
+  const ads = (
+    await pool.query<{ spend_minor: number; impressions: number; clicks: number; results: number; campaigns: number }>(
+      `select coalesce(sum(spend_minor), 0)::bigint spend_minor, coalesce(sum(impressions), 0)::bigint impressions,
+              coalesce(sum(clicks), 0)::bigint clicks, coalesce(sum(results), 0)::bigint results,
+              count(*)::int campaigns
+         from crm.social_ad_reads
+        where workspace_id = $1 and account_id = $2 and period_start >= $3 and period_end <= $4`,
+      [user.uid, accountId, start, end],
+    )
+  ).rows[0];
+
+  const gaps: string[] = [];
+  if (!metrics?.days) gaps.push('أرقام الوصول مش مسحوبة للشهر ده: شغّل "تحديث الأرقام" وهييجي من Meta.');
+  gaps.push('أرقام كل بوست لوحده مش مسحوبة؛ التقرير على مستوى الحساب.');
+  gaps.push('الحجوزات اللي جت من البوستات مش في التقرير: دي بتتجاب من محرك الحجز، مش من Meta.');
+
+  return {
+    status: 200,
+    body: {
+      month,
+      from: start,
+      to: end,
+      posts,
+      replies: replies ?? { received: 0, sent: 0, ignored: 0, waiting: 0, median_minutes: null },
+      metrics: metrics ?? { impressions: 0, reach: 0, engagements: 0, profile_visits: 0, days: 0 },
+      ads: ads ?? { spend_minor: 0, impressions: 0, clicks: 0, results: 0, campaigns: 0 },
+      gaps,
+    },
+  };
+}
+
+/** The market library, for the screen that shows what a post is answering. */
+export async function marketLibrary(): Promise<DbApiResult> {
+  return { status: 200, body: { entries: MARKET_ENTRIES } };
+}
+
+/** The workspace's default model, for the reply drafter. */
+async function resolveDefaultModel(
+  workspaceId: string,
+): Promise<
+  | { ok: true; config: { key: string; baseUrl: string | null }; model: { id: string } }
+  | { ok: false; status: number; error: string }
+> {
+  const pool = getDbPool();
+  const settings = (
+    await pool.query<{ provider_id: string | null; model_id: string | null }>(
+      `select provider_id, model_id from crm.assistant_settings where workspace_id = $1`,
+      [workspaceId],
+    )
+  ).rows[0];
+  const providers = (
+    await pool.query<{ id: string; models: unknown }>(
+      `select id, models from crm.assistant_providers
+        where workspace_id = $1 and enabled = true and key_ciphertext is not null
+        order by created_at asc`,
+      [workspaceId],
+    )
+  ).rows;
+  const active = providers.find((entry) => entry.id === settings?.provider_id) ?? providers[0];
+  if (!active) return { ok: false, status: 409, error: 'No assistant provider with a key. Add one in الإعدادات.' };
+  const models = Array.isArray(active.models) ? (active.models as Array<{ id?: string; probe?: { status?: string } }>) : [];
+  const model = models.find((entry) => entry.id && entry.probe?.status === 'ok') ?? models.find((entry) => entry.id);
+  if (!model?.id) return { ok: false, status: 409, error: 'The assistant provider has no model selected.' };
+  const resolved = await resolveModelForCall(workspaceId, active.id, model.id);
+  if (!resolved.ok) return { ok: false, status: resolved.status, error: resolved.error };
+  return { ok: true, config: { key: resolved.config.key, baseUrl: resolved.config.baseUrl ?? null }, model: { id: resolved.model.id } };
+}

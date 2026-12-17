@@ -95,6 +95,20 @@ Copy .env.example to .env. Keep secrets server-side and never expose them throug
 
 See .env.example for the complete variable list and inline notes. Never commit .env, credentials, service-account files, or production customer data.
 
+## Social media service
+
+A client's page, a month of content written in the brand's voice from the market pains in the
+research workbook, the owner's approval, then publishing to Facebook and Instagram, the comments and
+direct messages with a drafted answer, and the month's report. Ads are read only.
+
+Open **السوشيال ميديا** in the sidebar under **استخبارات السوق**. The parts that do not depend on Meta
+(accounts, the month's plan, the writing, the approval queue) work without a connection; publishing
+and answering need a connected page.
+
+- What is built, what Meta requires before it can post, and what it deliberately does not do:
+  `docs/social-media-service.md`
+- Data model: `db/migrations/0011_social.sql`
+
 ## Competitor intelligence
 
 The app carries a competitor module beside the CRM, for the vendors AqarCode sells against in the

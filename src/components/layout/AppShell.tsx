@@ -260,38 +260,61 @@ export function AppShell({
 
       {/* Main column */}
       <div className="flex min-w-0 flex-1 flex-col gap-2 p-2 lg:ps-0">
-        <header className="relative z-30 flex shrink-0 items-center justify-between gap-2 rounded-2xl border border-[var(--border)]/60 bg-[var(--canvas)]/80 px-3 py-2 shadow-sm backdrop-blur-sm">
+        <header className="relative z-30 flex shrink-0 items-center justify-between gap-2 rounded-2xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] bg-[color-mix(in_oklab,var(--background)_80%,transparent)] px-3 py-2 shadow-sm backdrop-blur-sm">
           <div className="flex min-w-0 items-center gap-2">
-            <IconButton
-              label={t('app.openNavigation')}
-              className="lg:hidden"
+            <button
+              type="button"
               onClick={() => setMobileMenuOpen(true)}
+              aria-label={t('app.openNavigation')}
+              className="grid size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] lg:hidden"
             >
-              <Menu className="h-4 w-4" />
-            </IconButton>
-            <IconButton
-              label={collapsed ? t('app.expandSidebar') : t('app.collapseSidebar')}
-              className="hidden lg:inline-flex"
+              <Menu className="size-4" />
+            </button>
+            <button
+              type="button"
               onClick={() => setCollapsed((c) => !c)}
+              aria-label={collapsed ? t('app.expandSidebar') : t('app.collapseSidebar')}
+              className="hidden size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] lg:grid"
             >
-              {collapsed ? <ChevronsRight className="h-4 w-4 rtl:rotate-180" /> : <ChevronsLeft className="h-4 w-4 rtl:rotate-180" />}
-            </IconButton>
+              <Menu className="size-4" />
+            </button>
             <span className="truncate text-sm font-semibold tracking-tight text-[var(--foreground)]">
               {currentTitle}
             </span>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <IconButton
-              label={theme === 'dark' ? t('app.switchToLight') : t('app.switchToDark')}
-              onClick={toggleTheme}
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Tooltip label={theme === 'dark' ? t('app.switchToLight') : t('app.switchToDark')}>
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={theme === 'dark' ? t('app.switchToLight') : t('app.switchToDark')}
+                className="grid size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)]"
+              >
+                {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
+              </button>
+            </Tooltip>
+            <Tooltip label={locale === 'ar' ? 'Switch to English' : 'Switch to Arabic'}>
+              <button
+                type="button"
+                onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
+                aria-label={locale === 'ar' ? 'Switch to English' : 'Switch to Arabic'}
+                className="flex h-8 items-center gap-1.5 rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] px-2.5 text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)]"
+              >
+                <Languages className="size-3.5 shrink-0" />
+                <span className="font-mono text-[11px] font-bold uppercase">
+                  {locale === 'ar' ? 'ar' : 'en'}
+                </span>
+              </button>
+            </Tooltip>
+            <button
+              type="button"
+              onClick={onOpenQuickAdd}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--primary)] px-3 py-1.5 text-sm font-medium text-[var(--primary-foreground)] shadow-sm transition-opacity hover:opacity-90"
             >
-              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </IconButton>
-            <Button size="sm" onClick={onOpenQuickAdd} className="h-8">
-              <Plus className="h-4 w-4 shrink-0" />
+              <Plus className="size-3.5" />
               <span className="hidden sm:inline">{t('nav.quickAdd')}</span>
-            </Button>
+            </button>
           </div>
         </header>
 

@@ -120,11 +120,13 @@ export function ProspectsView() {
 
   return (
     <div className="crm-page-stack">
-      <header className="space-y-[var(--space-1)]">
-        <h1 className="text-xl font-semibold text-[var(--foreground)]">المحتملون</h1>
-        <p className="text-sm text-[var(--muted-foreground)]">
-          القاعدة كلها في الأربع حالات، ومن هنا تنقل أي سجل بينها.
-        </p>
+      <header className="crm-page-header">
+        <div className="space-y-[var(--space-1)]">
+          <h1 className="text-xl font-semibold text-[var(--foreground)]">المحتملون</h1>
+          <p className="text-sm text-[var(--muted-foreground)]">
+            القاعدة كلها في الأربع حالات، ومن هنا تنقل أي سجل بينها.
+          </p>
+        </div>
       </header>
 
       {error && <SocialNotice tone="error">{error}</SocialNotice>}
@@ -137,7 +139,7 @@ export function ProspectsView() {
             {loading ? t('common.loading') : `${total.toLocaleString('en-US')} سجل`}
           </span>
         </CardHeader>
-        <div className="grid gap-[var(--space-3)] sm:grid-cols-2 lg:grid-cols-4">
+        <div className="crm-grid-4">
           {(overview?.buckets ?? []).map((bucket) => {
             const share = total > 0 ? Math.round((bucket.count / total) * 100) : 0;
             const active = filters.bucket === bucket.key;
@@ -149,12 +151,12 @@ export function ProspectsView() {
                 className="card-anatomy rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-secondary)]/40 text-start transition-colors hover:border-[var(--accent)]/45"
                 aria-pressed={active}
               >
-                <div className="card-label">
+                <div className="flex items-baseline gap-[var(--space-2)]">
+                  <span className="text-2xl font-semibold text-[var(--foreground)]">
+                    {bucket.count.toLocaleString('en-US')}
+                  </span>
                   <span className="text-xs text-[var(--muted-foreground)]">{bucket.label}</span>
-                  <span className="text-xs text-[var(--muted-foreground)]">{share}%</span>
-                </div>
-                <div className="text-2xl font-semibold text-[var(--foreground)]">
-                  {bucket.count.toLocaleString('en-US')}
+                  <span className="ms-auto text-xs text-[var(--muted-foreground)] opacity-70">{share}%</span>
                 </div>
                 <div className="mt-[var(--space-2)] h-1.5 w-full overflow-hidden rounded-full bg-[var(--border)]">
                   <div
@@ -172,8 +174,9 @@ export function ProspectsView() {
         <CardHeader>
           <CardTitle>القائمة</CardTitle>
         </CardHeader>
-        <div className="grid gap-[var(--space-3)] sm:grid-cols-2 lg:grid-cols-5">
+        <div className="crm-filter-grid">
           <Input
+            className="crm-filter-search"
             value={filters.search}
             onChange={(event) => setFilter('search', event.target.value)}
             placeholder="ابحث باسم الفندق"

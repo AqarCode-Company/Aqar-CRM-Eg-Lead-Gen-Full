@@ -387,7 +387,6 @@ button:focus-visible:not([class*='focus-visible:']) {
     gap: var(--space-3);
   }
   .crm-grid-4, .crm-grid-6 { --crm-tracks: 2; }
-
   @media (min-width: 40rem) {
     .crm-grid-2, .crm-grid-3 { --crm-tracks: 2; }
     .crm-grid-6 { --crm-tracks: 3; }
@@ -557,5 +556,33 @@ button:focus-visible:not([class*='focus-visible:']) {
     max-inline-size: none !important;
     margin: 0 !important;
     padding: 14mm !important;
+  }
+}
+
+
+/* Dense filter controls share a track width, instead of each select guessing its
+   own width from its label. On phones the search naturally takes the top row. */
+@layer components {
+  .crm-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+  .crm-filter-grid > * { min-inline-size: 0; }
+  .crm-filter-search { grid-column: 1 / -1; }
+  @media (min-width: 48rem) {
+    .crm-filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (min-width: 80rem) {
+    .crm-filter-grid {
+      --crm-filter-count: 2;
+      grid-template-columns: minmax(14rem, 2fr) repeat(var(--crm-filter-count), minmax(0, 1fr));
+    }
+    .crm-filter-grid:has(> :nth-child(4)) { --crm-filter-count: 3; }
+    .crm-filter-grid:has(> :nth-child(5)) { --crm-filter-count: 4; }
+    .crm-filter-grid:has(> :nth-child(6)) { --crm-filter-count: 5; }
+    .crm-filter-search { grid-column: auto; }
   }
 }

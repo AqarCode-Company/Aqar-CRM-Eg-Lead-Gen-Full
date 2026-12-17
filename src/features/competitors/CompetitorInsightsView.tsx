@@ -107,7 +107,7 @@ export function CompetitorInsightsView({ refreshTick }: { refreshTick: number })
         ))}
       </div>
 
-      <Card className="p-4">
+      <Card className="crm-panel">
         <h3 className="text-sm font-semibold">{t('competitors.insightsGapsTitle')}</h3>
         <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
           {t('competitors.insightsGapsBody')}
@@ -126,7 +126,7 @@ export function CompetitorInsightsView({ refreshTick }: { refreshTick: number })
         )}
       </Card>
 
-      <Card className="p-4">
+      <Card className="crm-panel">
         <h3 className="text-sm font-semibold">{t('competitors.insightsFreshnessTitle')}</h3>
         <ul className="mt-2 space-y-1 text-xs">
           <li className="flex items-center justify-between">

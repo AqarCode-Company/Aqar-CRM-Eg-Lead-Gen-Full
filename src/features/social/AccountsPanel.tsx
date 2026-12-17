@@ -155,7 +155,7 @@ export function AccountsPanel() {
         <SocialNotice tone="warning">{t('social.accounts.encryptionMissing')}</SocialNotice>
       )}
 
-      <Card className="card-anatomy">
+      <Card className="crm-panel">
         <CardHeader>
           <CardTitle>{t('social.accounts.listTitle')}</CardTitle>
         </CardHeader>
@@ -212,7 +212,7 @@ export function AccountsPanel() {
         </CardContent>
       </Card>
 
-      <Card className="card-anatomy">
+      <Card className="crm-panel">
         <CardHeader>
           <CardTitle>{t('social.accounts.newTitle')}</CardTitle>
         </CardHeader>
@@ -257,7 +257,7 @@ export function AccountsPanel() {
       </Card>
 
       {created && (
-        <Card className="card-anatomy">
+        <Card className="crm-panel">
           <CardHeader>
             <CardTitle>{t('social.accounts.connectTitle')}</CardTitle>
           </CardHeader>

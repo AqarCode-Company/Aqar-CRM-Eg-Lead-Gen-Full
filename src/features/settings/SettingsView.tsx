@@ -30,6 +30,7 @@ import type {
   Workspace,
 } from '../../types/crm';
 import { useToast } from '../../components/feedback/ToastContext';
+import { PageHeader } from '../../components/ui/Layout';
 import {
   Button,
   Card,
@@ -208,10 +209,7 @@ export function SettingsView({
 
   return (
     <div className="crm-page-stack">
-      <div>
-        <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('settings.title')}</h1>
-        <p className="mt-1 text-sm text-[var(--muted-foreground)]">{t('settings.subtitle')}</p>
-      </div>
+      <PageHeader title={t('settings.title')} description={t('settings.subtitle')} />
 
       {/* Tabs: same tray-and-pill primitive as company detail */}
       <TabNav

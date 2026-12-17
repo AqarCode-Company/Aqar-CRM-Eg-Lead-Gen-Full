@@ -114,7 +114,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
 
   return (
     <div className="crm-page-stack">
-      <Card className="p-4">
+      <Card className="crm-panel">
         <div className="flex items-center gap-2">
           <Columns3 className="h-4 w-4 text-[var(--accent)]" />
           <h2 className="text-lg font-semibold tracking-tight">{t('competitors.compareTitle')}</h2>

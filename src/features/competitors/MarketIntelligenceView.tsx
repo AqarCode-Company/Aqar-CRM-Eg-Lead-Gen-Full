@@ -133,7 +133,7 @@ export function MarketIntelligenceView({
   return (
     <div className="crm-page-stack">
       <div className="crm-grid-4">
-        <Card className="p-4">
+        <Card className="crm-panel">
           <p className="text-2xs font-medium text-[var(--muted-foreground)]">
             {t('competitors.intelOpenNeeds')}
           </p>
@@ -141,7 +141,7 @@ export function MarketIntelligenceView({
             {formatNumber(data.coverage.openNeeds)}
           </p>
         </Card>
-        <Card className="p-4">
+        <Card className="crm-panel">
           <p className="text-2xs font-medium text-[var(--muted-foreground)]">
             {t('competitors.intelPains')}
           </p>
@@ -149,7 +149,7 @@ export function MarketIntelligenceView({
             {formatNumber(data.coverage.pains)}
           </p>
         </Card>
-        <Card className="p-4">
+        <Card className="crm-panel">
           <p className="text-2xs font-medium text-[var(--muted-foreground)]">
             {t('competitors.intelOpenFindings')}
           </p>
@@ -157,7 +157,7 @@ export function MarketIntelligenceView({
             {formatNumber(data.coverage.openFindings)}
           </p>
         </Card>
-        <Card className="p-4">
+        <Card className="crm-panel">
           <p className="text-2xs font-medium text-[var(--muted-foreground)]">
             {t('competitors.intelConverted')}
           </p>

@@ -150,7 +150,7 @@ export function CompetitorDetailView({
 
   return (
     <div className="crm-page-stack">
-      <Card className="p-4">
+      <Card className="crm-panel">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <Button variant="ghost" size="sm" onClick={onBack} className="-ms-2 mb-1">
@@ -313,7 +313,7 @@ export function CompetitorDetailView({
             description={t('competitors.noDigitalBody')}
           />
         ) : (
-          <Card className="p-4">
+          <Card className="crm-panel">
             <dl className="text-xs crm-grid-3">
               {[
                 ['competitors.digitalWebsiteStatus', competitorLabel('sourceType', detail.digitalPresence.websiteStatus, t)],
@@ -517,7 +517,7 @@ export function CompetitorDetailView({
         ))}
 
       {detail.pricingObservations.length > 0 && tab === 'services' && (
-        <Card className="p-4">
+        <Card className="crm-panel">
           <h3 className="text-sm font-semibold">{t('competitors.pricingObservations')}</h3>
           <Table className="mt-2 text-xs">
             <thead>

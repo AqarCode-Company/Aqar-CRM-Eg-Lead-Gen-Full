@@ -148,7 +148,7 @@ export function CalendarPanel() {
       {error && <SocialNotice tone="error">{error}</SocialNotice>}
       {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
 
-      <Card className="card-anatomy">
+      <Card className="crm-panel">
         <CardHeader>
           <CardTitle>{t('social.calendar.newTitle')}</CardTitle>
         </CardHeader>
@@ -197,7 +197,7 @@ export function CalendarPanel() {
       </Card>
 
       {calendars.length > 0 && (
-        <Card className="card-anatomy">
+        <Card className="crm-panel">
           <CardHeader>
             <CardTitle>{t('social.calendar.existing')}</CardTitle>
           </CardHeader>
@@ -217,7 +217,7 @@ export function CalendarPanel() {
       )}
 
       {detail && (
-        <Card className="card-anatomy">
+        <Card className="crm-panel">
           <CardHeader>
             <CardTitle>
               {detail.calendar.month} · {detail.calendar.display_name ?? ''}

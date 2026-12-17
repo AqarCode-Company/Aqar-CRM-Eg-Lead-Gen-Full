@@ -151,7 +151,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
   };
 
   return (
-    <Card className="p-4">
+    <Card className="crm-panel">
       <div className="flex items-center gap-2">
         <BookOpen className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
         <h2 className="text-sm font-semibold">{t('assistant.skillsTitle')}</h2>

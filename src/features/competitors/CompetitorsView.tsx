@@ -140,7 +140,7 @@ export function CompetitorsView({
 
   return (
     <div className="crm-page-stack">
-      <Card className="p-4">
+      <Card className="crm-panel">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">

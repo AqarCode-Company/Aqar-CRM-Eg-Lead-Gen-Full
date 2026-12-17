@@ -6,6 +6,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { socialErrorText } from '../social/socialErrors';
 import { SocialNotice } from '../social/SocialNotice';
 import { Stat } from '../../components/ui/Layout';
+import { PageHeader } from '../../components/ui/Layout';
 import {
   fetchProspectOverview,
   fetchProspects,
@@ -121,17 +122,15 @@ export function ProspectsView() {
 
   return (
     <div className="crm-page-stack">
-      <header className="space-y-[var(--space-1)]">
-        <h1 className="text-xl font-semibold text-[var(--foreground)]">المحتملون</h1>
-        <p className="text-sm text-[var(--muted-foreground)]">
-          القاعدة كلها في الأربع حالات، ومن هنا تنقل أي سجل بينها.
-        </p>
-      </header>
+      <PageHeader
+        title="المحتملون"
+        description="القاعدة كلها في الأربع حالات، ومن هنا تنقل أي سجل بينها."
+      />
 
       {error && <SocialNotice tone="error">{error}</SocialNotice>}
       {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
 
-      <Card className="card-anatomy">
+      <Card className="crm-panel">
         <CardHeader>
           <CardTitle>المسار</CardTitle>
           <span className="text-xs text-[var(--muted-foreground)]">
@@ -158,7 +157,7 @@ export function ProspectsView() {
         </div>
       </Card>
 
-      <Card className="card-anatomy">
+      <Card className="crm-panel">
         <CardHeader>
           <CardTitle>القائمة</CardTitle>
         </CardHeader>

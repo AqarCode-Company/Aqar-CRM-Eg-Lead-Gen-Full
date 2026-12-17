@@ -102,7 +102,7 @@ export function ReportPanel() {
       {error && <SocialNotice tone="error">{error}</SocialNotice>}
       {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
 
-      <Card className="card-anatomy">
+      <Card className="crm-panel">
         <CardHeader>
           <CardTitle>{t('social.report.title')}</CardTitle>
         </CardHeader>
@@ -141,7 +141,7 @@ export function ReportPanel() {
 
       {report && (
         <div className="crm-grid-2">
-          <Card className="card-anatomy">
+          <Card className="crm-panel">
             <CardHeader>
               <CardTitle>{t('social.report.posts')}</CardTitle>
             </CardHeader>
@@ -165,7 +165,7 @@ export function ReportPanel() {
             </CardContent>
           </Card>
 
-          <Card className="card-anatomy">
+          <Card className="crm-panel">
             <CardHeader>
               <CardTitle>{t('social.report.replies')}</CardTitle>
             </CardHeader>
@@ -191,7 +191,7 @@ export function ReportPanel() {
             </CardContent>
           </Card>
 
-          <Card className="card-anatomy">
+          <Card className="crm-panel">
             <CardHeader>
               <CardTitle>{t('social.report.reach')}</CardTitle>
             </CardHeader>
@@ -215,7 +215,7 @@ export function ReportPanel() {
             </CardContent>
           </Card>
 
-          <Card className="card-anatomy">
+          <Card className="crm-panel">
             <CardHeader>
               <CardTitle>{t('social.report.adsTitle')}</CardTitle>
             </CardHeader>

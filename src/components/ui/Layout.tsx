@@ -30,19 +30,24 @@ export interface PageProps {
   children?: React.ReactNode;
 }
 
+export function PageHeader({ title, description, actions, children }: PageProps) {
+  return (
+    <header className="crm-page-header">
+      <div className="crm-page-header-text">
+        {title && <h1 className="crm-page-title">{title}</h1>}
+        {description && <p className="crm-page-subtitle">{description}</p>}
+        {children}
+      </div>
+      {actions && <div className="crm-page-actions">{actions}</div>}
+    </header>
+  );
+}
+
 export function Page({ title, description, actions, children }: PageProps) {
   const hasHeader = Boolean(title || description || actions);
   return (
     <div className="crm-page-stack">
-      {hasHeader && (
-        <header className="crm-page-header">
-          <div className="crm-page-header-text">
-            {title && <h1 className="crm-page-title">{title}</h1>}
-            {description && <p className="crm-page-subtitle">{description}</p>}
-          </div>
-          {actions && <div className="crm-page-actions">{actions}</div>}
-        </header>
-      )}
+      {hasHeader && <PageHeader title={title} description={description} actions={actions} />}
       {children}
     </div>
   );

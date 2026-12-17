@@ -118,7 +118,7 @@ export function AssistantView() {
 
       <ProviderCard providers={settings?.providers ?? []} onChanged={() => void load()} />
 
-      <Card className="p-4">
+      <Card className="crm-panel">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
           <h2 className="text-sm font-semibold">{t('assistant.permissionsTitle')}</h2>
@@ -193,7 +193,7 @@ export function AssistantView() {
 
       <SkillsPanel catalogue={catalogue} />
 
-      <Card className="p-4">
+      <Card className="crm-panel">
         <div className="flex items-center gap-2">
           <Terminal className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
           <h2 className="text-sm font-semibold">{t('assistant.tokensTitle')}</h2>

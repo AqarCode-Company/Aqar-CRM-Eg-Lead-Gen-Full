@@ -144,7 +144,7 @@ export function CompetitorsOverviewView({
       </div>
 
       <div className="crm-grid-2">
-        <Card className="p-4">
+        <Card className="crm-panel">
           <h3 className="text-sm font-semibold">{t('competitors.overviewByStatus')}</h3>
           <ul className="mt-3 space-y-2">
             {statusRows.map(([label, value]) => (
@@ -164,7 +164,7 @@ export function CompetitorsOverviewView({
           </ul>
         </Card>
 
-        <Card className="p-4">
+        <Card className="crm-panel">
           <h3 className="text-sm font-semibold">{t('competitors.overviewFreshness')}</h3>
           <dl className="mt-3 space-y-2 text-xs">
             <div className="flex items-center justify-between">
@@ -192,7 +192,7 @@ export function CompetitorsOverviewView({
           </dl>
         </Card>
 
-        <Card className="p-4">
+        <Card className="crm-panel">
           <h3 className="text-sm font-semibold">{t('competitors.overviewByType')}</h3>
           <ul className="mt-3 space-y-2">
             {typeRows.length === 0 && (
@@ -215,7 +215,7 @@ export function CompetitorsOverviewView({
           </ul>
         </Card>
 
-        <Card className="p-4">
+        <Card className="crm-panel">
           <h3 className="text-sm font-semibold">{t('competitors.overviewFindings')}</h3>
           <dl className="mt-3 space-y-2 text-xs">
             {Object.keys(data.findings.byStatus).length === 0 ? (
@@ -232,7 +232,7 @@ export function CompetitorsOverviewView({
         </Card>
       </div>
 
-      <Card className="p-4">
+      <Card className="crm-panel">
         <h3 className="text-sm font-semibold">{t('competitors.overviewRecent')}</h3>
         {data.recentlyUpdated.length === 0 ? (
           <p className="mt-2 text-xs text-[var(--muted-foreground)]">{t('competitors.noDataYet')}</p>

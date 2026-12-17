@@ -244,6 +244,7 @@
   }
   .crm-stat-label {
     display: flex;
+    justify-self: stretch;
     align-items: baseline;
     justify-content: space-between;
     gap: var(--card-label-gap);
@@ -251,6 +252,9 @@
     color: var(--muted-foreground);
   }
   .crm-stat-value {
+    display: block;
+    justify-self: stretch;
+    text-align: start;
     font-size: var(--text-stat);
     font-weight: var(--weight-semibold);
     color: var(--foreground);

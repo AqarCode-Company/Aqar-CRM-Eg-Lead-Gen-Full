@@ -100,7 +100,7 @@ export function TemplatesPanel() {
       {error && <SocialNotice tone="error">{error}</SocialNotice>}
       {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
 
-      <Card className="card-anatomy">
+      <Card className="crm-panel">
         <CardHeader>
           <CardTitle>{t('social.templates.title')}</CardTitle>
         </CardHeader>
@@ -127,7 +127,7 @@ export function TemplatesPanel() {
       </Card>
 
       {templates.length === 0 ? (
-        <Card className="card-anatomy">
+        <Card className="crm-panel">
           <CardContent className="p-[var(--space-4)] text-sm leading-7 text-[var(--muted-foreground)]">
             {accounts.length === 0
               ? t('social.templates.emptyNoAccount')

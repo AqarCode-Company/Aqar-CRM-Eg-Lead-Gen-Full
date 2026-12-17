@@ -73,7 +73,7 @@ export function CompetitorSettingsView({ refreshTick }: { refreshTick: number })
 
   return (
     <div className="crm-page-stack">
-      <Card className="p-4">
+      <Card className="crm-panel">
         <div className="flex items-center gap-2">
           <Settings2 className="h-4 w-4 text-[var(--accent)]" />
           <h2 className="text-lg font-semibold tracking-tight">{t('competitors.settingsTitle')}</h2>

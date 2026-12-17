@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Building2, Plus, Upload } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
@@ -6,8 +6,16 @@ import { formatDateTime, formatNumber } from '../../lib/formatting';
 import { DashboardMetrics, fetchDashboardMetrics } from '../../services/crmService';
 import type { CompanyFilterParams, ReferenceDataBundle } from '../../types/crm';
 import type { NavRoute } from '../../components/layout/AppShell';
-import { RevenueBreakdownChart } from '../../components/charts/RevenueBreakdownChart';
-import { RevenueForecastWidget } from '../../components/charts/RevenueForecastWidget';
+const RevenueBreakdownChart = lazy(() =>
+  import('../../components/charts/RevenueBreakdownChart').then((module) => ({
+    default: module.RevenueBreakdownChart,
+  })),
+);
+const RevenueForecastWidget = lazy(() =>
+  import('../../components/charts/RevenueForecastWidget').then((module) => ({
+    default: module.RevenueForecastWidget,
+  })),
+);
 import { Button, Card, EmptyState, ErrorState, LoadingState, StatusText } from '../../components/ui/Primitives';
 
 interface DashboardViewProps {
@@ -158,19 +166,21 @@ export function DashboardView({
       </div>
 
       {/* Revenue Breakdown Visualization (Recharts) */}
-      <RevenueBreakdownChart
-        metrics={metrics}
-        refs={refs}
-        onNavigateOpportunities={() => onNavigate('opportunities')}
-      />
+      <Suspense fallback={<LoadingState rows={2} />}>
+        <RevenueBreakdownChart
+          metrics={metrics}
+          refs={refs}
+          onNavigateOpportunities={() => onNavigate('opportunities')}
+        />
 
-      {/* Revenue Forecasting Widget */}
-      <RevenueForecastWidget
-        metrics={metrics}
-        refs={refs}
-        onNavigateOpportunities={() => onNavigate('opportunities')}
-        onSelectCompany={onSelectCompany}
-      />
+        {/* Revenue Forecasting Widget */}
+        <RevenueForecastWidget
+          metrics={metrics}
+          refs={refs}
+          onNavigateOpportunities={() => onNavigate('opportunities')}
+          onSelectCompany={onSelectCompany}
+        />
+      </Suspense>
 
       {metrics.totalCompanies === 0 ? (
         <EmptyState

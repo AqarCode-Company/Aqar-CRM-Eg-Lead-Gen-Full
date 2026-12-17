@@ -14,7 +14,8 @@ import {
   writeBatch,
 } from './pgClient';
 import Papa from 'papaparse';
-import * as XLSX from 'xlsx';
+import type { WorkBook } from 'xlsx';
+type XLSXModule = typeof import('xlsx');
 import { db } from '../firebase/config';
 import { handleFirestoreError, OperationType } from '../firebase/errors';
 import { inferLocationHierarchy } from '../lib/location';
@@ -62,7 +63,8 @@ export interface ParsedSpreadsheetData {
   activeSheet: string;
   headers: string[];
   rows: Array<Record<string, string>>;
-  workbook?: XLSX.WorkBook;
+  workbook?: WorkBook;
+  workbookParser?: XLSXModule;
 }
 
 export type DuplicateResolution = 'update' | 'skip' | 'insert_new';
@@ -210,10 +212,11 @@ export async function parseSpreadsheetFile(file: File): Promise<ParsedSpreadshee
     };
   }
 
+  const XLSX = await import('xlsx');
   const workbook = XLSX.read(buffer, { type: 'array' });
   const sheetNames = workbook.SheetNames;
   const firstSheet = sheetNames[0] || 'Sheet1';
-  const { headers, rows } = extractSheetData(workbook, firstSheet);
+  const { headers, rows } = extractSheetData(workbook, firstSheet, XLSX);
 
   return {
     sourceType: 'xlsx',
@@ -224,6 +227,7 @@ export async function parseSpreadsheetFile(file: File): Promise<ParsedSpreadshee
     headers,
     rows,
     workbook,
+    workbookParser: XLSX,
   };
 }
 
@@ -231,8 +235,8 @@ export function switchWorkbookSheet(
   data: ParsedSpreadsheetData,
   sheetName: string,
 ): ParsedSpreadsheetData {
-  if (!data.workbook || !data.sheetNames.includes(sheetName)) return data;
-  const { headers, rows } = extractSheetData(data.workbook, sheetName);
+  if (!data.workbook || !data.workbookParser || !data.sheetNames.includes(sheetName)) return data;
+  const { headers, rows } = extractSheetData(data.workbook, sheetName, data.workbookParser);
   return {
     ...data,
     activeSheet: sheetName,
@@ -242,8 +246,9 @@ export function switchWorkbookSheet(
 }
 
 function extractSheetData(
-  workbook: XLSX.WorkBook,
+  workbook: WorkBook,
   sheetName: string,
+  XLSX: XLSXModule,
 ): { headers: string[]; rows: Array<Record<string, string>> } {
   const sheet = workbook.Sheets[sheetName];
   if (!sheet) return { headers: [], rows: [] };

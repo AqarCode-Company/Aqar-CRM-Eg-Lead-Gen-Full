@@ -644,6 +644,24 @@ export function contactSearchExpression(): string {
     company.name_ar, company.name_en
   ), '${source}', '${target}'), '${marks}', '', 'g'))`;
 }
+export function buildContactsCursorPredicate(
+  sortColumn: string,
+  sortDirection: 'asc' | 'desc',
+  sortParam: number,
+  idParam: number,
+  sortValue: unknown,
+): string {
+  if (!Object.values(CONTACT_SORT_COLUMNS).includes(sortColumn)) {
+    throw new Error('Unsupported contacts cursor sort column.');
+  }
+  const comparison = sortDirection === 'asc' ? '>' : '<';
+  if (sortValue === null || sortValue === undefined) {
+    return `(${sortColumn} is null and c.id ${comparison} ${idParam})`;
+  }
+  return `((${sortColumn} ${comparison} ${sortParam} or ${sortColumn} is null)
+    or (${sortColumn} = ${sortParam} and c.id ${comparison} ${idParam}))`;
+}
+
 async function runContactsPage(user: AuthUser, body: ContactsPageBody): Promise<DbApiResult> {
   const client = getPool();
   await ensureWorkspace(client, user);

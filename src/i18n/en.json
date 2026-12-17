@@ -1411,7 +1411,15 @@
       "total": "Total",
       "validity": "Valid for",
       "failed": "We could not price this quote. Check the inputs.",
-      "summaryTitle": "Quote summary"
+      "summaryTitle": "Quote summary",
+      "error": {
+        "unknown_tier": "That tier is not in the price list.",
+        "unknown_addon": "That add-on is not in the price list.",
+        "discount_needs_attribution": "A discount needs a reason and a name.",
+        "discount_not_positive": "A discount must be greater than zero.",
+        "discount_percent_over_100": "A percentage discount cannot exceed 100%.",
+        "discount_fixed_over_subtotal": "A fixed discount cannot exceed the subtotal."
+      }
     }
   },
   "authError": {

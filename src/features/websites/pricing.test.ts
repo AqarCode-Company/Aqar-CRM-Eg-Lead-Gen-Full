@@ -35,13 +35,26 @@ describe('buildQuote', () => {
   });
 
   it('never lets a discount take a quote below zero', () => {
-    const quote = buildQuote({
+    // A full discount is legitimate and lands exactly on zero...
+    const free = buildQuote({
       tierId: 'tier:t1-start',
       addonIds: [],
-      discount: { kind: 'amount', value: 10_000_000, reason: 'خطأ إدخال', actor: 'mostafa' },
+      discount: { kind: 'amount', value: tierPrice('tier:t1-start').price, reason: 'عميل تجريبي', actor: 'mostafa' },
     });
-    expect(quote.discount?.amount).toBe(quote.subtotal);
-    expect(quote.total).toBe(0);
+    expect(free.discount?.amount).toBe(free.subtotal);
+    expect(free.total).toBe(0);
+    // ...and a discount bigger than the subtotal is refused, not silently shrunk to it.
+    let caught: PricingError | null = null;
+    try {
+      buildQuote({
+        tierId: 'tier:t1-start',
+        addonIds: [],
+        discount: { kind: 'amount', value: 10_000_000, reason: 'خطأ إدخال', actor: 'mostafa' },
+      });
+    } catch (err) {
+      caught = err as PricingError;
+    }
+    expect(caught?.code).toBe('discount_fixed_over_subtotal');
   });
 
   it('refuses a discount with no reason or no name, and one above 100%', () => {
@@ -66,5 +79,20 @@ describe('buildQuote', () => {
     const quote = buildQuote({ tierId: 'tier:t1-start', addonIds: [], extraPages: -3 });
     expect(quote.lines.some((line) => line.kind === 'pages')).toBe(false);
     expect(quote.subtotal).toBe(tierPrice('tier:t1-start').price);
+  });
+
+  it('names each refusal with a code the screen can translate', () => {
+    const codeOf = (input: Parameters<typeof buildQuote>[0]) => {
+      try {
+        buildQuote(input);
+        return null;
+      } catch (err) {
+        return (err as PricingError).code;
+      }
+    };
+    expect(codeOf({ tierId: 'tier:t1-start', addonIds: [], discount: { kind: 'percent', value: 5, reason: '', actor: 'x' } })).toBe('discount_needs_attribution');
+    expect(codeOf({ tierId: 'tier:t1-start', addonIds: [], discount: { kind: 'percent', value: 0, reason: 'ok', actor: 'x' } })).toBe('discount_not_positive');
+    expect(codeOf({ tierId: 'tier:t1-start', addonIds: [], discount: { kind: 'percent', value: 120, reason: 'ok', actor: 'x' } })).toBe('discount_percent_over_100');
+    expect(codeOf({ tierId: 'tier:nope', addonIds: [] })).toBe('unknown_tier');
   });
 });

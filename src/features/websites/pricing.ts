@@ -38,10 +38,22 @@ export interface Quote {
   notes: string[];
 }
 
+export type PricingErrorCode =
+  | 'unknown_tier'
+  | 'unknown_addon'
+  | 'discount_needs_attribution'
+  | 'discount_not_positive'
+  | 'discount_percent_over_100'
+  | 'discount_fixed_over_subtotal';
+
+/** A quote that cannot be built. The code is what the screen translates; the message stays for the log. */
 export class PricingError extends Error {
-  constructor(message: string) {
+  readonly code: PricingErrorCode;
+
+  constructor(code: PricingErrorCode, message: string) {
     super(message);
     this.name = 'PricingError';
+    this.code = code;
   }
 }
 
@@ -49,7 +61,7 @@ const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 export function tierPrice(tierId: string): { id: string; label: string; price: number; currency: string } {
   const tier = KIT.tiers.find((entry) => entry.id === tierId);
-  if (!tier) throw new PricingError(`Unknown tier: ${tierId}`);
+  if (!tier) throw new PricingError('unknown_tier', `Unknown tier: ${tierId}`);
   return {
     id: tier.id,
     label: tier.name_ar ?? tier.name ?? tier.id,
@@ -60,7 +72,7 @@ export function tierPrice(tierId: string): { id: string; label: string; price: n
 
 export function addonPrice(addonId: string): { id: string; label: string; price: number } {
   const addon = KIT.addons.find((entry) => entry.id === addonId);
-  if (!addon) throw new PricingError(`Unknown add-on: ${addonId}`);
+  if (!addon) throw new PricingError('unknown_addon', `Unknown add-on: ${addonId}`);
   const price = Number(addon.price_default ?? addon.price_low ?? 0);
   return { id: addon.id, label: addon.name_ar ?? addon.name ?? addon.id, price };
 }
@@ -100,9 +112,20 @@ export function buildQuote(input: QuoteInput): Quote {
 
   if (input.discount) {
     const { kind, value, reason, actor } = input.discount;
-    if (!reason.trim() || !actor.trim()) throw new PricingError('A discount needs a reason and a name');
-    if (!Number.isFinite(value) || value <= 0) throw new PricingError('A discount must be greater than zero');
-    if (kind === 'percent' && value > 100) throw new PricingError('A percentage discount cannot exceed 100%');
+    if (!reason.trim() || !actor.trim()) {
+      throw new PricingError('discount_needs_attribution', 'A discount needs a reason and a name');
+    }
+    if (!Number.isFinite(value) || value <= 0) {
+      throw new PricingError('discount_not_positive', 'A discount must be greater than zero');
+    }
+    if (kind === 'percent' && value > 100) {
+      throw new PricingError('discount_percent_over_100', 'A percentage discount cannot exceed 100%');
+    }
+    // A fixed discount larger than the subtotal is a data-entry mistake, not a free quote: refuse it rather
+    // than silently showing a smaller discount than the one typed.
+    if (kind === 'amount' && value > subtotal) {
+      throw new PricingError('discount_fixed_over_subtotal', 'A fixed discount cannot exceed the subtotal');
+    }
     const raw = kind === 'percent' ? (subtotal * value) / 100 : value;
     // A discount never turns the price negative and never takes the total above the list price.
     const amount = round2(Math.min(raw, subtotal));

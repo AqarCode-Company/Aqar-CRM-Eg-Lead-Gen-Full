@@ -3,7 +3,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, Sel
 import { Checkbox } from '../../components/ui/Choice';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatNumber } from '../../lib/formatting';
-import { PricingError, buildQuote } from './pricing';
+import { PricingError, buildQuote, type PricingErrorCode } from './pricing';
 import { KIT } from './websitesData';
 
 /**
@@ -13,6 +13,15 @@ import { KIT } from './websitesData';
  * subtracts or rounds anything itself, so the quote cannot disagree with the tier and add-on prices, and a
  * discount cannot quietly change what a line costs.
  */
+const ERROR_KEY: Record<PricingErrorCode, string> = {
+  unknown_tier: 'websites.quote.error.unknown_tier',
+  unknown_addon: 'websites.quote.error.unknown_addon',
+  discount_needs_attribution: 'websites.quote.error.discount_needs_attribution',
+  discount_not_positive: 'websites.quote.error.discount_not_positive',
+  discount_percent_over_100: 'websites.quote.error.discount_percent_over_100',
+  discount_fixed_over_subtotal: 'websites.quote.error.discount_fixed_over_subtotal',
+};
+
 export function QuoteBuilder() {
   const { t } = useI18n();
   const tiers = KIT.tiers;
@@ -51,7 +60,9 @@ export function QuoteBuilder() {
         error: null as string | null,
       };
     } catch (err) {
-      return { value: null, error: err instanceof PricingError ? err.message : t('websites.quote.failed') };
+      // The owner sees Arabic; the code is the only thing that decides the sentence, and the English
+      // message in PricingError never reaches the screen.
+      return { value: null, error: err instanceof PricingError ? t(ERROR_KEY[err.code]) : t('websites.quote.failed') };
     }
   }, [tierId, addonIds, extraPages, discountKind, discountValue, discountReason, discountActor, t]);
 

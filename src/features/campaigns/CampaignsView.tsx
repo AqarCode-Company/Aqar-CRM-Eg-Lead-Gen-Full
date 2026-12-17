@@ -292,7 +292,7 @@ export function CampaignsView() {
       </Card>
 
       <Card className="crm-panel">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h2 className="text-sm font-semibold">{t('campaigns.targets')}</h2>
           <span className="text-2xs text-[var(--muted-foreground)]">{t('campaigns.targetsHint')}</span>
         </div>

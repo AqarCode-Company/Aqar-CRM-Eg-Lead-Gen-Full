@@ -145,7 +145,7 @@ export function JobsView() {
       </Card>
 
       <div className="crm-grid-3">
-        <Card className="p-4 space-y-2 lg:col-span-1">
+        <Card className="crm-panel lg:col-span-1">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold">{t('jobs.list')}</h3>
             <button

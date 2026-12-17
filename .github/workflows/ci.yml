@@ -45,6 +45,11 @@ jobs:
 
       - name: Run unit and contract tests
         run: bun run test
+        env:
+          # Module initialization validates these values; tests do not contact Firebase.
+          VITE_FIREBASE_API_KEY: ci-placeholder-api-key
+          VITE_FIREBASE_PROJECT_ID: ci-placeholder-project
+          VITE_FIREBASE_APP_ID: ci-placeholder-app
 
       - name: Build production client
         run: bun run build

@@ -244,7 +244,7 @@ export function CampaignsView() {
   return (
     <div className="crm-page-stack">
       <Card className="crm-panel">
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="crm-grid-3">
           <label className="text-xs text-[var(--muted-foreground)]">
             {t('campaigns.name')}
             <Input className="mt-1 w-full" value={name} onChange={(event) => setName(event.target.value)} />
@@ -292,7 +292,7 @@ export function CampaignsView() {
       </Card>
 
       <Card className="crm-panel">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h2 className="text-sm font-semibold">{t('campaigns.targets')}</h2>
           <span className="text-[11px] text-[var(--muted-foreground)]">{t('campaigns.targetsHint')}</span>
         </div>

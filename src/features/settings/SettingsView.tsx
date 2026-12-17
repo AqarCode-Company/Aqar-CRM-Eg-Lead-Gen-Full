@@ -208,9 +208,11 @@ export function SettingsView({
 
   return (
     <div className="crm-page-stack">
-      <div>
-        <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('settings.title')}</h1>
-        <p className="mt-1 text-sm text-[var(--muted-foreground)]">{t('settings.subtitle')}</p>
+      <div className="crm-page-header">
+        <div className="space-y-[var(--space-1)]">
+          <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('settings.title')}</h1>
+          <p className="text-sm text-[var(--muted-foreground)]">{t('settings.subtitle')}</p>
+        </div>
       </div>
 
       {/* Tabs: same tray-and-pill primitive as company detail */}
@@ -393,7 +395,7 @@ export function SettingsView({
               }}
               className="space-y-3 pt-3 border-t border-[var(--border)]"
             >
-              <div className="grid grid-cols-2 gap-2">
+              <div className="crm-grid-2">
                 <FormField label="ISO (EG, AE)" required>
                   <Input dir="ltr" value={ctrCode} onChange={(e) => setCtrCode(e.target.value)} required />
                 </FormField>
@@ -401,7 +403,7 @@ export function SettingsView({
                   <Input dir="ltr" value={ctrCalling} onChange={(e) => setCtrCalling(e.target.value)} required />
                 </FormField>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="crm-grid-2">
                 <FormField label={t('companies.nameAr')} required>
                   <Input value={ctrAr} onChange={(e) => setCtrAr(e.target.value)} required />
                 </FormField>
@@ -409,7 +411,7 @@ export function SettingsView({
                   <Input dir="ltr" value={ctrEn} onChange={(e) => setCtrEn(e.target.value)} required />
                 </FormField>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="crm-grid-2">
                 <FormField label="Currency" required>
                   <Input dir="ltr" value={ctrCurrency} onChange={(e) => setCtrCurrency(e.target.value)} required />
                 </FormField>
@@ -464,7 +466,7 @@ export function SettingsView({
               }}
               className="space-y-3 pt-3 border-t border-[var(--border)]"
             >
-              <div className="grid grid-cols-2 gap-2">
+              <div className="crm-grid-2">
                 <FormField label={t('companies.country')}>
                   <Select value={regCountryId} onChange={(e) => setRegCountryId(e.target.value)}>
                     {refs.countries.map((c) => (
@@ -499,7 +501,7 @@ export function SettingsView({
                   </Select>
                 </FormField>
               )}
-              <div className="grid grid-cols-2 gap-2">
+              <div className="crm-grid-2">
                 <FormField label={t('companies.nameAr')} required>
                   <Input value={regAr} onChange={(e) => setRegAr(e.target.value)} required />
                 </FormField>
@@ -575,7 +577,7 @@ export function SettingsView({
               }}
               className="space-y-3"
             >
-              <div className="grid grid-cols-2 gap-2">
+              <div className="crm-grid-2">
                 <FormField label="Code" required>
                   <Input dir="ltr" value={stgCode} onChange={(e) => setStgCode(e.target.value)} required />
                 </FormField>

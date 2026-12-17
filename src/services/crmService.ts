@@ -22,6 +22,7 @@ import { db } from '../firebase/config';
 import { handleFirestoreError, OperationType } from '../firebase/errors';
 import { filterCompaniesList } from '../lib/company-query';
 import { ConflictAppError, ValidationAppError } from '../lib/errors';
+import { buildCompanyUpdateDiff } from '../lib/companyUpdateDiff';
 import { inferLocationHierarchy, resolveCompanyLocation } from '../lib/location';
 import {
   buildSearchText,
@@ -1291,9 +1292,61 @@ export async function updateCompany(
     updatedAt: serverTimestamp(),
   };
 
+  // Only the fields that actually changed are written. A blank field that came from a
+  // record the form could not resolve is therefore never written back as null, and an
+  // empty value reaches the database only when the user cleared a field that had one.
+  const { changed, derivedKeys } = buildCompanyUpdateDiff(
+    updateFields,
+    prev as unknown as Record<string, unknown>,
+    {
+      searchTokens: [
+        'nameAr',
+        'nameEn',
+        'propertyType',
+        'address',
+        'regionLabel',
+        'phone',
+        'phoneE164',
+        'email',
+        'website',
+        'demoUrl',
+        'tagIds',
+        'governorateId',
+        'cityId',
+      ],
+      searchText: [
+        'nameAr',
+        'nameEn',
+        'propertyType',
+        'address',
+        'regionLabel',
+        'phone',
+        'phoneE164',
+        'email',
+        'website',
+        'demoUrl',
+        'tagIds',
+        'governorateId',
+        'cityId',
+      ],
+      updatedAt: [],
+    },
+  );
+
+  const changedKeys = Object.keys(changed);
+  if (changedKeys.length === 0) {
+    // Nothing changed, so nothing is written and the record keeps its updatedAt.
+    return;
+  }
+
+  const writeFields: Record<string, unknown> = { ...changed };
+  for (const key of derivedKeys) {
+    writeFields[key] = (updateFields as unknown as Record<string, unknown>)[key];
+  }
+
   try {
     const batch = writeBatch(db);
-    batch.update(doc(col(ownerId, 'companies'), companyId), updateFields);
+    batch.update(doc(col(ownerId, 'companies'), companyId), writeFields);
     enqueueAuditLog(batch, ownerId, {
       actorLabel,
       action: 'update',
@@ -1315,7 +1368,7 @@ export async function updateCompany(
         websiteStatus: updateFields.websiteStatus,
         currentStageCode: updateFields.currentStageCode,
       },
-      changedFields: ['nameAr', 'nameEn', 'phoneE164', 'demoUrl', 'websiteStatus', 'currentStageCode'],
+      changedFields: changedKeys,
     });
     await batch.commit();
   } catch (err) {

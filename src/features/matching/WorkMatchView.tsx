@@ -365,6 +365,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
                           size="icon"
                           variant="ghost"
                           aria-label={t('workMatch.remove')}
+                          title={t('workMatch.remove')}
                           disabled={busyId === post.id}
                           onClick={() => void remove(post)}
                         >
@@ -468,6 +469,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
                 size="icon"
                 variant="ghost"
                 aria-label={t('workMatch.removeSkill')}
+                title={t('workMatch.removeSkill')}
                 onClick={() => setDraftSkills((current) => current.filter((_, position) => position !== index))}
               >
                 <Trash2 className="h-4 w-4" />

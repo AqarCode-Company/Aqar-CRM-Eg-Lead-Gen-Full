@@ -1473,7 +1473,9 @@
       "http": "The site answered with an error. Try the home page.",
       "notText": "That is not a text or HTML page.",
       "network": "The site did not answer in time."
-    }
+    },
+    "refusedPage": "The page requested",
+    "fetchedPage": "The page fetched"
   },
   "library": {
     "title": "Reference library",

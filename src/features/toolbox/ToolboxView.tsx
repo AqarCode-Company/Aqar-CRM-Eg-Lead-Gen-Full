@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Globe2, Link2, ScanSearch, ShieldCheck } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import { Form } from '../../components/ui/Form';
+import { WebsiteLink } from '../../components/ui/WebsiteLink';
 import { formatAppError } from '../../lib/errors';
 import { fetchOnePage, type FetchOutcome } from '../../services/webToolService';
 import {
@@ -124,8 +125,8 @@ export function ToolboxView() {
         <Card>
           <CardHeader>
             <CardTitle>{t('toolbox.refused')}</CardTitle>
-            <CardDescription className="font-mono-tech text-[11px]">
-              <span dir="ltr">{outcome.url}</span>
+            <CardDescription>
+              <WebsiteLink url={outcome.url} label={t('toolbox.refusedPage')} />
             </CardDescription>
           </CardHeader>
           <CardContent className="crm-panel">
@@ -142,8 +143,8 @@ export function ToolboxView() {
           <Card>
             <CardHeader>
               <CardTitle>{t('toolbox.resultTitle')}</CardTitle>
-              <CardDescription className="font-mono-tech text-[11px]">
-                <span dir="ltr">{outcome.url}</span>
+              <CardDescription>
+                <WebsiteLink url={outcome.url} label={t('toolbox.fetchedPage')} />
               </CardDescription>
             </CardHeader>
             <CardContent className="crm-panel">

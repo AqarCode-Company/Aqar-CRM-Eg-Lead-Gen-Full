@@ -8,6 +8,7 @@ import {
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
+import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import { formatDateOnly, formatDateTime, formatNumber } from '../../lib/formatting';
 import { matchesNormalizedQuery } from '../../lib/normalization';
 import { completeFollowUpAndScheduleNext, listActivities } from '../../services/crmService';
@@ -97,22 +98,30 @@ export function ActivitiesView({
     setPage(1);
   }, [mode]);
 
+  const [requestGuard] = useState(createRequestSequenceGuard);
+
   const load = async () => {
-    if (!user) return;
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+    const requestId = requestGuard.begin();
     setLoading(true);
     setError(null);
     try {
       const items = await listActivities(user.uid, 500);
+      if (!requestGuard.isCurrent(requestId)) return;
       setActivities(items);
     } catch (err) {
-      setError(formatAppError(err, locale));
+      if (requestGuard.isCurrent(requestId)) setError(formatAppError(err, locale));
     } finally {
-      setLoading(false);
+      if (requestGuard.isCurrent(requestId)) setLoading(false);
     }
   };
 
   useEffect(() => {
     void load();
+    return () => requestGuard.invalidate();
   }, [user?.uid, refreshTick]);
 
   const followUpsByBucket = useMemo(() => {

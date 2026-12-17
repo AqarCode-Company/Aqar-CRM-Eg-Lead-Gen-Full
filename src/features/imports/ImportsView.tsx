@@ -99,6 +99,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
   const [defaultRegionId, setDefaultRegionId] = useState('');
 
   const [analyzed, setAnalyzed] = useState<AnalyzedImportRow[]>([]);
+  const [analyzedPage, setAnalyzedPage] = useState(1);
   const [progress, setProgress] = useState<{ done: number; total: number }>({ done: 0, total: 0 });
   const [lastBatch, setLastBatch] = useState<ImportBatch | null>(null);
 
@@ -281,6 +282,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
         refs,
       );
       setAnalyzed(results);
+      setAnalyzedPage(1);
       setStep(4);
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
@@ -363,6 +365,13 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       setBusy(false);
     }
   };
+
+  const analyzedPageSize = 100;
+  const analyzedPageCount = Math.max(1, Math.ceil(analyzed.length / analyzedPageSize));
+  const pagedAnalyzed = useMemo(() => {
+    const start = (analyzedPage - 1) * analyzedPageSize;
+    return analyzed.slice(start, start + analyzedPageSize);
+  }, [analyzed, analyzedPage]);
 
   const counts = useMemo(() => {
     return {
@@ -740,7 +749,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
-                {analyzed.slice(0, 200).map((row) => (
+                {pagedAnalyzed.map((row) => (
                   <tr key={row.rowIndex}>
                     <td className="py-2 px-3 font-mono-tech tabular-nums">{row.rowIndex}</td>
                     <td className="py-2 px-3">
@@ -822,6 +831,36 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 ))}
               </tbody>
           </Table>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+            <span className="font-mono-tech tabular-nums">
+              {analyzed.length === 0 ? 0 : (analyzedPage - 1) * analyzedPageSize + 1}
+              {'–'}
+              {Math.min(analyzedPage * analyzedPageSize, analyzed.length)}
+              {' / '}
+              {analyzed.length}
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={analyzedPage <= 1}
+                onClick={() => setAnalyzedPage((page) => Math.max(1, page - 1))}
+              >
+                {t('common.previous')}
+              </Button>
+              <span className="font-mono-tech tabular-nums">{analyzedPage} / {analyzedPageCount}</span>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={analyzedPage >= analyzedPageCount}
+                onClick={() => setAnalyzedPage((page) => Math.min(analyzedPageCount, page + 1))}
+              >
+                {t('common.next')}
+              </Button>
+            </div>
+          </div>
         </Card>
       )}
 

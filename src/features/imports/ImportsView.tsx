@@ -461,6 +461,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                   className="w-48"
                   value={parsed.activeSheet}
                   onChange={(e) => void handleSwitchSheet(e.target.value)}
+                  disabled={busy}
                 >
                   {parsed.sheetNames.map((sn) => (
                     <option key={sn} value={sn}>

@@ -715,7 +715,7 @@
     "severityMedium": "Medium",
     "severityLow": "Low",
     "viewInsights": "Insights",
-    "viewSettings": "Settings",
+    "viewSettings": "Module",
     "insightsEmptyTitle": "No insights yet",
     "insightsEmptyBody": "Insights are computed from real records; add competitors first.",
     "insightsUncovered": "Needs with no coverage",

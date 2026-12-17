@@ -38,10 +38,10 @@ export function CompetitorInsightsView({ refreshTick }: { refreshTick: number })
         setInsights(nextInsights);
       })
       .catch((err) => {
-        if (!guard.isCurrent(requestId)) setError(formatAppError(err, locale));
+        if (guard.isCurrent(requestId)) setError(formatAppError(err, locale));
       })
       .finally(() => {
-        if (!guard.isCurrent(requestId)) setLoading(false);
+        if (guard.isCurrent(requestId)) setLoading(false);
       });
   }, [user, refreshTick, reload, locale, guard]);
 

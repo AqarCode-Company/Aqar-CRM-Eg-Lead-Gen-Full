@@ -681,6 +681,25 @@ async function fetchDashboardMetricsUncached(
     handleFirestoreError(err, OperationType.LIST, `workspaces/${ownerId}/dashboard`);
   }
 }
+// =============================================================================
+// Companies CRUD, Search & Pagination
+// =============================================================================
+export interface CompaniesPageParams {
+  filters: CompanyFilterParams;
+  page: number;
+  pageSize: number;
+  sortBy: CompanySortField;
+  sortDir: 'asc' | 'desc';
+  locale: 'ar' | 'en';
+  cursor?: { sortValue: string | number | null; id: string } | null;
+}
+export interface CompaniesPageResult {
+  items: Company[];
+  totalCount: number;
+  hasMore: boolean;
+  nextCursor: { sortValue: string | number | null; id: string } | null;
+}
+
 export async function listCompaniesPage(
   ownerId: string,
   params: CompaniesPageParams,

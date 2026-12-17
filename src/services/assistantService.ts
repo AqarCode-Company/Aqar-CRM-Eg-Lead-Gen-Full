@@ -255,13 +255,6 @@ export function decideAssistantProposal(
   return callApi('assistant-proposal-decide', { id, decision });
 }
 
-export function markAssistantProposalApplied(
-  id: string,
-  result: Record<string, unknown>,
-): Promise<{ id: string; status: string }> {
-  return callApi('assistant-proposal-applied', { id, result });
-}
-
 export interface ApiToken {
   id: string;
   label: string;

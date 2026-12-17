@@ -55,7 +55,7 @@ describe('API token authorization', () => {
     const t = make('t1', 'ws-a', 'aqc_one', all);
     const pool = fakePool([t]);
     for (const action of ['write', 'api-token-mint', 'api-token-revoke', 'api-tokens', 'assistant-provider-save',
-      'assistant-provider-delete', 'assistant-settings-update', 'assistant-proposal-decide', 'assistant-proposal-applied']) {
+      'assistant-provider-delete', 'assistant-settings-update', 'assistant-proposal-decide', 'assistant-proposal-apply']) {
       const d = await authorizeToken(pool, 'aqc_one', action, {});
       expect(d.ok, action).toBe(false);
     }

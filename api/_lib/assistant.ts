@@ -1079,7 +1079,7 @@ export async function proposeViaToken(
 
 /**
  * The owner's decision. `applied` is never set here: applying is the app's own action on the owner's
- * press, and it reports back through markProposalApplied once the CRM write has happened.
+ * press (proposalApply.ts), which sets `applied` in the same transaction as the write.
  */
 export async function decideProposal(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
@@ -1100,23 +1100,6 @@ export async function decideProposal(user: AuthUser, body: unknown): Promise<DbA
     return { status: 404, body: { error: 'No proposal waiting with that id.' } };
   }
   return { status: 200, body: { id, status: decision } };
-}
-
-export async function markProposalApplied(user: AuthUser, body: unknown): Promise<DbApiResult> {
-  const payload = asRecord(body);
-  const id = str(payload.id, 120);
-  if (!id) return { status: 400, body: { error: 'A proposal id is required.' } };
-  const result = await getDbPool().query(
-    `update crm.assistant_proposals
-        set status = 'applied', applied_at = now(), result = $3::jsonb
-      where id = $1 and workspace_id = $2 and status = 'approved'
-      returning id`,
-    [id, user.uid, JSON.stringify(asRecord(payload.result))],
-  );
-  if (result.rowCount === 0) {
-    return { status: 404, body: { error: 'No approved proposal with that id.' } };
-  }
-  return { status: 200, body: { id, status: 'applied' } };
 }
 
 // ---------------------------------------------------------------------------

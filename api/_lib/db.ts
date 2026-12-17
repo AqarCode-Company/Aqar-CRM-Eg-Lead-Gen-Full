@@ -23,7 +23,6 @@ import {
   getAssistantSettings,
   listApiTokens,
   listProposals,
-  markProposalApplied,
   mintApiToken,
   enrichCompanyFromWebsite,
   probeAssistantProvider,
@@ -1869,8 +1868,6 @@ export async function handleDbAction(
         return await listProposals(auth, payload);
       case 'assistant-proposal-decide':
         return await decideProposal(auth, payload);
-      case 'assistant-proposal-applied':
-        return await markProposalApplied(auth, payload);
       case 'assistant-proposal-apply':
         return await applyProposal(auth, payload);
       case 'assistant-enrich-company':

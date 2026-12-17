@@ -81,7 +81,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
   const [requestGuard] = useState(createRequestSequenceGuard);
   const cursorByPage = useRef(new Map<number, { sortValue: string | null; id: string } | null>([[1, null]]));
 
-  const load = async () => {
+  const load = async (signal?: AbortSignal) => {
     if (!user) {
       setContacts([]);
       setCompanyNameMap(new Map());
@@ -103,7 +103,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
         sortBy,
         sortDir,
         cursor: cursorByPage.current.get(page),
-      });
+      }, signal);
       if (!requestGuard.isCurrent(requestId)) return;
       if (result.nextCursor) cursorByPage.current.set(page + 1, result.nextCursor);
       else cursorByPage.current.delete(page + 1);
@@ -120,8 +120,12 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
   };
 
   useEffect(() => {
-    void load();
-    return () => requestGuard.invalidate();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => {
+      controller.abort();
+      requestGuard.invalidate();
+    };
   }, [user?.uid, refreshTick, page, pageSize, search, langFilter, whatsappOnly, primaryOnly, sortBy, sortDir]);
 
   const filteredSorted = contacts;

@@ -72,7 +72,8 @@
     "prospects": "Prospects",
     "websites": "Websites",
     "matching": "Work matching",
-    "toolbox": "Collection tools"
+    "toolbox": "Collection tools",
+    "library": "Reference library"
   },
   "common": {
     "save": "Save",
@@ -1472,6 +1473,34 @@
       "http": "The site answered with an error. Try the home page.",
       "notText": "That is not a text or HTML page.",
       "network": "The site did not answer in time."
+    }
+  },
+  "library": {
+    "title": "Reference library",
+    "subtitle": "The whole delivery catalogue: tiers and prices, addons, stacks, disciplines, gates, builder errors, contracts, competitors and docs — from the same kit file the site reads.",
+    "version": "Schema",
+    "entries": "Entries",
+    "search": "Search",
+    "searchPlaceholder": "Search the whole library…",
+    "searchResults": "Results:",
+    "noResults": "Nothing matched",
+    "noResultsDesc": "Try a shorter word, or pick a section above.",
+    "index": "Index",
+    "indexDesc": "Entries in this section:",
+    "detail": "Details",
+    "noFields": "This entry carries no extra detail in the kit.",
+    "sourcePath": "Source:",
+    "copyPath": "Copy path",
+    "section": {
+      "tiers": "Tiers",
+      "addons": "Addons",
+      "stacks": "Stacks",
+      "disciplines": "Disciplines",
+      "gates": "Gates",
+      "builders": "Builders",
+      "contracts": "Contracts",
+      "competitors": "Competitors",
+      "docs": "Docs"
     }
   }
 }

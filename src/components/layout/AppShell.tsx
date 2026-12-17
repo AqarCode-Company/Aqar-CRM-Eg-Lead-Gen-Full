@@ -10,6 +10,7 @@ import {
   CalendarClock,
   BriefcaseBusiness,
   ScanSearch,
+  Library,
   ChevronsLeft,
   ChevronsRight,
   FileSpreadsheet,
@@ -61,6 +62,7 @@ export type NavRoute =
   | 'websites'
   | 'matching'
   | 'toolbox'
+  | 'library'
   | 'reports'
   | 'settings';
 
@@ -108,6 +110,7 @@ const NAV_GROUPS: Array<{ titleKey: string; items: NavEntry[] }> = [
       { route: 'websites', labelKey: 'nav.websites', icon: Globe },
       { route: 'matching', labelKey: 'nav.matching', icon: BriefcaseBusiness },
       { route: 'toolbox', labelKey: 'nav.toolbox', icon: ScanSearch },
+      { route: 'library', labelKey: 'nav.library', icon: Library },
     ],
   },
   {

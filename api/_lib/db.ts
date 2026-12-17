@@ -627,6 +627,7 @@ async function runBoard(user: AuthUser): Promise<DbApiResult> {
 interface ContactsPageBody {
   page?: unknown; pageSize?: unknown; search?: unknown; langFilter?: unknown;
   whatsappOnly?: unknown; primaryOnly?: unknown; sortBy?: unknown; sortDir?: unknown;
+  cursor?: { sortValue?: unknown; id?: unknown } | null;
 }
 const CONTACT_SORT_COLUMNS: Record<string, string> = {
   updatedAt: 'c.updated_at',
@@ -686,25 +687,49 @@ async function runContactsPage(user: AuthUser, body: ContactsPageBody): Promise<
       where ${whereSql}`,
     params,
   );
-  const pageParams = [...params, pageSize, offset];
-  const rows = await client.query<{ id: string; doc: Record<string, unknown>; company_name: string }>(
+  const cursor = body.cursor && typeof body.cursor === 'object' ? body.cursor : null;
+  let cursorFilter = '';
+  const pageParams: unknown[] = [...params];
+  if (cursor) {
+    if (typeof cursor.id !== 'string' || !cursor.id || !Object.prototype.hasOwnProperty.call(cursor, 'sortValue')) {
+      throw new DbError(400, 'Invalid contacts page cursor.');
+    }
+    pageParams.push(cursor.sortValue ?? null);
+    const sortParam = pageParams.length;
+    pageParams.push(cursor.id);
+    const idParam = pageParams.length;
+    const comparison = sortDirection === 'asc' ? '>' : '<';
+    cursorFilter = cursor.sortValue === null || cursor.sortValue === undefined
+      ? ` and (${sortColumn} is null and c.id ${comparison} ${idParam})`
+      : ` and ((${sortColumn} ${comparison} ${sortParam} or ${sortColumn} is null)
+          or (${sortColumn} = ${sortParam} and c.id ${comparison} ${idParam}))`;
+  }
+  pageParams.push(pageSize + 1);
+  const rows = await client.query<{ id: string; doc: Record<string, unknown>; company_name: string; cursor_sort_value: unknown }>(
     `select c.id, to_jsonb(c) as doc,
-            coalesce(company.name_ar, company.name_en, '') as company_name
+            coalesce(company.name_ar, company.name_en, '') as company_name,
+            ${sortColumn} as cursor_sort_value
        from crm.contacts c
        left join crm.companies company
          on company.id = c.company_id and company.workspace_id = c.workspace_id
         and company.is_deleted = false
-      where ${whereSql}
-      order by ${sortColumn} ${sortDirection}, c.id ${sortDirection}
-      limit $${params.length + 1} offset $${params.length + 2}`,
+      where ${whereSql}${cursorFilter}
+      order by ${sortColumn} ${sortDirection} nulls last, c.id ${sortDirection}
+      limit ${pageParams.length}`,
     pageParams,
   );
   const totalCount = Number(countResult.rows[0]?.count ?? 0);
+  const hasMore = rows.rows.length > pageSize;
+  const visibleRows = hasMore ? rows.rows.slice(0, pageSize) : rows.rows;
+  const lastRow = visibleRows.at(-1);
+  const nextCursor = hasMore && lastRow
+    ? { sortValue: lastRow.cursor_sort_value, id: lastRow.id }
+    : null;
   return {
     status: 200,
     body: {
-      items: rows.rows.map((row) => ({ ...rowToDoc(row.doc), companyName: row.company_name })),
-      totalCount, page, pageSize, hasMore: offset + rows.rows.length < totalCount,
+      items: visibleRows.map((row) => ({ ...rowToDoc(row.doc), companyName: row.company_name })),
+      totalCount, page, pageSize, hasMore, nextCursor,
     },
   };
 }

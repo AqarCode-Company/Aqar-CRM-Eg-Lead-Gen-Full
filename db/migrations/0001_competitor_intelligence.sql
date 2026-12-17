@@ -299,12 +299,17 @@ create index if not exists competitor_findings_ws_competitor_idx
 -- ---------------------------------------------------------------------------
 
 -- The existing batch tables are company-shaped; an entity discriminator lets competitor imports
--- reuse the same history, row errors and undo without a second engine. Additive and defaulted, so
--- every existing row stays a company import.
-alter table crm.import_batches add column if not exists entity_type text not null default 'company';
-alter table crm.import_rows    add column if not exists entity_type text not null default 'company';
-create index if not exists import_batches_ws_entity_idx
-  on crm.import_batches (workspace_id, entity_type, created_at desc);
+-- reuse the same history, row errors and undo without a second engine.
+--
+-- The column is nullable with no default, and existing rows are backfilled explicitly. That is the
+-- shape this migration was actually run against production in on 2026-12-17: a NOT NULL default on
+-- a table with history forces a rewrite and hides the fact that the backfill is an assumption.
+alter table crm.import_batches add column if not exists entity_type text;
+alter table crm.import_rows    add column if not exists entity_type text;
+update crm.import_batches set entity_type = 'company' where entity_type is null;
+update crm.import_rows    set entity_type = 'company' where entity_type is null;
+create index if not exists import_batches_entity_type_idx
+  on crm.import_batches (workspace_id, entity_type);
 
 insert into crm.schema_migrations (version, note)
 values ('0001_competitor_intelligence', 'competitor module tables, evidence, intelligence and import discriminator')

@@ -175,13 +175,17 @@ export function CompetitorsOverviewView({
             </div>
             <div className="flex items-center justify-between">
               <dt className="text-[var(--muted-foreground)]">{t('competitors.overviewFresh30')}</dt>
-              <dd className="font-mono-tech tabular-nums">
+              <dd className="font-mono-tech tabular-nums text-[var(--success)]">
                 {formatNumber(data.freshness.verifiedLast30Days)}
               </dd>
             </div>
             <div className="flex items-center justify-between">
               <dt className="text-[var(--muted-foreground)]">{t('competitors.overviewStale90')}</dt>
-              <dd className="font-mono-tech tabular-nums">
+              <dd
+                className={`font-mono-tech tabular-nums ${
+                  data.freshness.staleOver90Days > 0 ? 'text-[var(--warning)] font-semibold' : ''
+                }`}
+              >
                 {formatNumber(data.freshness.staleOver90Days)}
               </dd>
             </div>
@@ -202,7 +206,7 @@ export function CompetitorsOverviewView({
                 </div>
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[var(--surface-muted)]">
                   <div
-                    className="h-full rounded-full bg-[var(--info)]"
+                    className="h-full rounded-full bg-[var(--accent)]"
                     style={{ width: `${Math.round((value / maxType) * 100)}%` }}
                   />
                 </div>

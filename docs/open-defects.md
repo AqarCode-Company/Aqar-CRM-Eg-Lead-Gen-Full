@@ -243,7 +243,11 @@ environment, so it cannot be used as a stand-in while Vercel is limited.
   "500 / 500" shape rejected, a stale total raised, a missing total, an empty filtered list);
   `tsc --noEmit` clean, `vitest run` 69 tests pass, `vite build` green.
 - Still open for #6: the rows themselves are not paginated from the server, so the screen still
-  loads 500 at once. That is the next commit.
+  loads the newest 500 while the header counts the whole list. Until the pagination design below
+  lands, the pagination footer under the table still pages that loaded window, so the header and
+  the footer are measuring different things - the header is the truth about the list, the footer
+  about the window. It is the visible half-state, and it is why pagination is one change rather
+  than three.
 
 ### 27. Spreadsheet parsing ran on the main thread (issue 13, CSV half)
 - Symptom: a large sheet froze the page while it parsed - no spinner, no scroll, no cancel.

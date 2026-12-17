@@ -432,6 +432,9 @@
   .crm-segment-scroll > * {
     inline-size: 100%;
     flex-wrap: wrap;
+    /* The shell is a fixed single row at every width; once the pills wrap on a
+       phone it has to grow, or the second row spills outside the border. */
+    block-size: auto;
   }
 }
 

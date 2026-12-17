@@ -161,7 +161,7 @@ export function CompetitorsView({
               setPage(1);
             }}
             placeholder={t('competitors.searchPlaceholder')}
-            className="min-w-[var(--control-min-width)] flex-1"
+            className="crm-filter-search"
           />
           <Select
             aria-label={t('competitors.filterStatus')}

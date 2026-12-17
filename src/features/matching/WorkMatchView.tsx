@@ -217,7 +217,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
             ].map((stat) => (
               <Card key={stat.label}>
                 <CardContent className="py-2.5">
-                  <div className="text-[11px] leading-4 text-[var(--muted-foreground)]">{stat.label}</div>
+                  <div className="text-2xs leading-4 text-[var(--muted-foreground)]">{stat.label}</div>
                   <div
                     className={`mt-0.5 text-sm font-semibold tabular-nums leading-5 sm:text-base ${
                       stat.tone === 'success'
@@ -246,7 +246,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
                 { value: 'shortlisted', label: t('workMatch.filterShortlisted') },
               ]}
             />
-            <div className="text-[11px] text-[var(--muted-foreground)]">
+            <div className="text-2xs text-[var(--muted-foreground)]">
               {t('workMatch.profileCount')} {data.skills.length}
             </div>
           </div>
@@ -274,12 +274,12 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
                             <h2 className="text-sm font-semibold text-[var(--foreground)]">{post.title}</h2>
                             {verdictChip(post.verdict)}
                             {post.status !== 'new' && (
-                              <span className="rounded-md border border-[var(--border)] bg-[var(--surface-secondary)] px-1.5 py-0.5 text-[11px] text-[var(--muted-foreground)]">
+                              <span className="rounded-md border border-[var(--border)] bg-[var(--surface-secondary)] px-1.5 py-0.5 text-2xs text-[var(--muted-foreground)]">
                                 {t(`workMatch.status.${post.status}`)}
                               </span>
                             )}
                           </div>
-                          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted-foreground)]">
+                          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-[var(--muted-foreground)]">
                             {post.budget && <span>{post.budget}</span>}
                             <span>{formatDateTime(new Date(post.createdAt), locale, timezone)}</span>
                             {post.sourceUrl && (
@@ -289,8 +289,8 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
                             )}
                           </div>
                         </div>
-                        <div className="crm-fact-row min-w-[7rem]">
-                          <span className="text-[10px] text-[var(--muted-foreground)]">{t('workMatch.fit')}</span>
+                        <div className="crm-fact-row min-w-[var(--control-compact-width)]">
+                          <span className="text-3xs text-[var(--muted-foreground)]">{t('workMatch.fit')}</span>
                           <span dir="ltr" className="text-lg font-semibold tabular-nums text-[var(--foreground)]">
                             {post.score}%
                           </span>
@@ -303,7 +303,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
                         {post.matched.map((skill) => (
                           <span
                             key={skill}
-                            className="rounded-md border border-[var(--success)]/35 bg-[var(--success-muted)] px-1.5 py-0.5 text-[11px] text-[var(--success)]"
+                            className="rounded-md border border-[var(--success)]/35 bg-[var(--success-muted)] px-1.5 py-0.5 text-2xs text-[var(--success)]"
                           >
                             {skill}
                           </span>
@@ -311,7 +311,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
                         {post.missingCore.map((skill) => (
                           <span
                             key={skill}
-                            className="rounded-md border border-[var(--warning)]/35 bg-[var(--warning-muted)] px-1.5 py-0.5 text-[11px] text-[var(--warning)]"
+                            className="rounded-md border border-[var(--warning)]/35 bg-[var(--warning-muted)] px-1.5 py-0.5 text-2xs text-[var(--warning)]"
                           >
                             {t('workMatch.missing')} {skill}
                           </span>
@@ -320,13 +320,13 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
 
                       {post.redFlags.length > 0 && (
                         <div className="rounded-lg border border-[var(--error)]/40 bg-[var(--error-muted)] p-2.5">
-                          <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold text-[var(--error)]">
+                          <div className="mb-1 flex items-center gap-1.5 text-2xs font-semibold text-[var(--error)]">
                             <ShieldAlert className="h-3.5 w-3.5" />
                             {t('workMatch.redFlags')}
                           </div>
                           <ul className="space-y-0.5">
                             {post.redFlags.map((flag) => (
-                              <li key={flag.code} className="flex items-center gap-1.5 text-[11px] text-[var(--error)]">
+                              <li key={flag.code} className="flex items-center gap-1.5 text-2xs text-[var(--error)]">
                                 <Flag className="h-3 w-3" />
                                 {flag.detail}
                               </li>

@@ -36,7 +36,11 @@ if (!files.length) {
   process.exit(1);
 }
 
-const client = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false } });
+const parsedUrl = new URL(url);
+const sslMode = parsedUrl.searchParams.get('sslmode');
+const isLoopback = ['localhost', '127.0.0.1', '::1'].includes(parsedUrl.hostname);
+const ssl = sslMode === 'disable' || (!sslMode && isLoopback) ? false : { rejectUnauthorized: false };
+const client = new pg.Client({ connectionString: url, ssl });
 await client.connect();
 
 try {

@@ -15,8 +15,7 @@ import {
 } from './pgClient';
 import Papa from 'papaparse';
 import { parseCsvOffMainThread } from '../lib/csvParse';
-import type { WorkBook } from 'xlsx';
-type XLSXModule = typeof import('xlsx');
+import { parseXlsxOffMainThread, type XlsxParseResult } from '../lib/xlsxParse';
 import { db } from '../firebase/config';
 import { handleFirestoreError, OperationType } from '../firebase/errors';
 import { inferLocationHierarchy } from '../lib/location';
@@ -64,8 +63,7 @@ export interface ParsedSpreadsheetData {
   activeSheet: string;
   headers: string[];
   rows: Array<Record<string, string>>;
-  workbook?: WorkBook;
-  workbookParser?: XLSXModule;
+  workbookBuffer?: ArrayBuffer;
 }
 
 export type DuplicateResolution = 'update' | 'skip' | 'insert_new';
@@ -210,56 +208,31 @@ export async function parseSpreadsheetFile(file: File): Promise<ParsedSpreadshee
     };
   }
 
-  const XLSX = await import('xlsx');
-  const workbook = XLSX.read(buffer, { type: 'array' });
-  const sheetNames = workbook.SheetNames;
-  const firstSheet = sheetNames[0] || 'Sheet1';
-  const { headers, rows } = extractSheetData(workbook, firstSheet, XLSX);
-
+  const parsed = await parseXlsxOffMainThread(buffer);
   return {
     sourceType: 'xlsx',
     fileName: file.name,
     fileHash,
-    sheetNames,
-    activeSheet: firstSheet,
-    headers,
-    rows,
-    workbook,
-    workbookParser: XLSX,
+    sheetNames: parsed.sheetNames,
+    activeSheet: parsed.activeSheet,
+    headers: parsed.headers,
+    rows: parsed.rows,
+    workbookBuffer: buffer,
   };
 }
 
-export function switchWorkbookSheet(
+export async function switchWorkbookSheet(
   data: ParsedSpreadsheetData,
   sheetName: string,
-): ParsedSpreadsheetData {
-  if (!data.workbook || !data.workbookParser || !data.sheetNames.includes(sheetName)) return data;
-  const { headers, rows } = extractSheetData(data.workbook, sheetName, data.workbookParser);
+): Promise<ParsedSpreadsheetData> {
+  if (!data.workbookBuffer || !data.sheetNames.includes(sheetName)) return data;
+  const parsed = await parseXlsxOffMainThread(data.workbookBuffer, sheetName);
   return {
     ...data,
-    activeSheet: sheetName,
-    headers,
-    rows,
+    activeSheet: parsed.activeSheet,
+    headers: parsed.headers,
+    rows: parsed.rows,
   };
-}
-
-function extractSheetData(
-  workbook: WorkBook,
-  sheetName: string,
-  XLSX: XLSXModule,
-): { headers: string[]; rows: Array<Record<string, string>> } {
-  const sheet = workbook.Sheets[sheetName];
-  if (!sheet) return { headers: [], rows: [] };
-  const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: '' });
-  const headersSet = new Set<string>();
-  for (const r of rawRows.slice(0, 10)) {
-    for (const k of Object.keys(r)) {
-      headersSet.add(k);
-    }
-  }
-  const headers = Array.from(headersSet);
-  const rows = rawRows.map((r) => cleanRowObject(r));
-  return { headers, rows };
 }
 
 function cleanRowObject(row: Record<string, unknown>): Record<string, string> {

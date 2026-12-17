@@ -776,7 +776,6 @@ export interface PaginatedCompaniesResult {
   items: Company[];
   lastCursor: DocumentSnapshot | null;
   hasMore: boolean;
-  nextCursor: { sortValue: string | null; id: string } | null;
 }
 
 export async function listAllCompanies(
@@ -1741,6 +1740,7 @@ export interface ContactsPageResult {
   companyNames: Record<string, string>;
   totalCount: number;
   hasMore: boolean;
+  nextCursor: { sortValue: string | null; id: string } | null;
 }
 
 export async function listContactsPage(

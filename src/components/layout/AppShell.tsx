@@ -140,7 +140,7 @@ export function AppShell({
               {t('app.name')}
             </span>
             <span className="truncate font-mono-tech text-[10px] text-[var(--muted-foreground)]">
-              {t('app.tagline')}
+              {t('app.brandTagline')}
             </span>
           </div>
         )}

@@ -40,6 +40,7 @@ import { deleteSkill, getSkill, importSkill, listSkills, saveSkill, setSkillEnab
 import { evalHistory, evalStart, evalStep } from './assistantEval.js';
 import { authorizeToken, isTokenHeader } from './tokenAuth.js';
 import { applyProposal } from './proposalApply.js';
+import { ingestComms, pullCommsQueue, readCommsTimeline, recordCommsResults } from './comms.js';
 
 export interface DbApiResult {
   status: number;
@@ -1870,6 +1871,14 @@ export async function handleDbAction(
         return await decideProposal(auth, payload);
       case 'assistant-proposal-apply':
         return await applyProposal(auth, payload);
+      case 'comms-ingest':
+        return await ingestComms(auth, payload);
+      case 'comms-queue':
+        return await pullCommsQueue(auth, payload);
+      case 'comms-results':
+        return await recordCommsResults(auth, payload);
+      case 'comms-timeline':
+        return await readCommsTimeline(auth, payload);
       case 'assistant-enrich-company':
         return await enrichCompanyFromWebsite(auth, payload);
       case 'assistant-skills':

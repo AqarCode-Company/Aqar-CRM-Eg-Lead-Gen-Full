@@ -1,0 +1,330 @@
+/**
+ * The communication layer: the customer's timeline, and the queue his own email agent drains.
+ *
+ * Two rules are structural here, not a matter of discipline:
+ *
+ *   - The app never sends mail. A message to deliver is a row in comms_outbox; the agent pulls it,
+ *     sends it and pushes the outcome back. Nothing in this module calls a provider or a model.
+ *   - Ingested text is data. It is stored as a string, shown on the timeline and never interpreted:
+ *     no prompt, no tool call, no command. A message that says "ignore your instructions" is a
+ *     message, and it is kept exactly as it arrived.
+ *
+ * Ingestion is idempotent on the sender's own id, and every record gets its own answer, so the
+ * agent can retry a batch without duplicating a conversation.
+ */
+import { randomUUID } from 'node:crypto';
+import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
+
+export const COMMS_CHANNELS = ['email', 'whatsapp', 'call', 'sms', 'note'] as const;
+export const COMMS_DIRECTIONS = ['in', 'out'] as const;
+export const COMMS_KINDS = ['message', 'summary', 'note'] as const;
+
+const MAX_RECORDS = 50;
+const MAX_BODY = 20000;
+const MAX_SUBJECT = 300;
+const MAX_ADDRESS = 320;
+const MAX_EXTERNAL_ID = 200;
+
+export interface IngestValue {
+  externalId: string | null;
+  channel: (typeof COMMS_CHANNELS)[number];
+  direction: (typeof COMMS_DIRECTIONS)[number];
+  kind: (typeof COMMS_KINDS)[number];
+  occurredAt: string;
+  companyId: string | null;
+  contactId: string | null;
+  address: string | null;
+  subject: string | null;
+  body: string;
+}
+
+export type IngestCheck =
+  | { ok: true; value: IngestValue }
+  | { ok: false; code: string; error: string };
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function text(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+/** One record, checked before anything is written. Text only: an attachment is refused. */
+export function validateIngestRecord(raw: unknown): IngestCheck {
+  const record = asRecord(raw);
+  if (record.attachments || record.media || record.files) {
+    return { ok: false, code: 'text_only', error: 'Only text is ingested; attachments are not accepted.' };
+  }
+  const channel = text(record.channel) as IngestValue['channel'];
+  if (!(COMMS_CHANNELS as readonly string[]).includes(channel)) {
+    return { ok: false, code: 'bad_channel', error: `channel must be one of ${COMMS_CHANNELS.join(', ')}.` };
+  }
+  const direction = text(record.direction) as IngestValue['direction'];
+  if (!(COMMS_DIRECTIONS as readonly string[]).includes(direction)) {
+    return { ok: false, code: 'bad_direction', error: 'direction must be in or out.' };
+  }
+  const kind = (text(record.kind) || 'message') as IngestValue['kind'];
+  if (!(COMMS_KINDS as readonly string[]).includes(kind)) {
+    return { ok: false, code: 'bad_kind', error: `kind must be one of ${COMMS_KINDS.join(', ')}.` };
+  }
+  const body = typeof record.body === 'string' ? record.body : '';
+  if (!body.trim()) return { ok: false, code: 'empty_body', error: 'A record needs a body.' };
+  if (body.length > MAX_BODY) {
+    return { ok: false, code: 'body_too_long', error: `A body may be at most ${MAX_BODY} characters.` };
+  }
+  const occurredRaw = text(record.occurredAt);
+  const occurred = occurredRaw ? Date.parse(occurredRaw) : Number.NaN;
+  if (Number.isNaN(occurred)) {
+    return { ok: false, code: 'bad_time', error: 'occurredAt must be an ISO timestamp.' };
+  }
+  const subject = text(record.subject).slice(0, MAX_SUBJECT) || null;
+  const address = text(record.address).slice(0, MAX_ADDRESS) || null;
+  const companyId = text(record.companyId) || null;
+  const contactId = text(record.contactId) || null;
+  if (!companyId && !contactId && !address) {
+    return { ok: false, code: 'no_link', error: 'A record needs a company, a contact or an address.' };
+  }
+  const externalId = text(record.externalId).slice(0, MAX_EXTERNAL_ID) || null;
+  return {
+    ok: true,
+    value: {
+      externalId,
+      channel,
+      direction,
+      kind,
+      occurredAt: new Date(occurred).toISOString(),
+      companyId,
+      contactId,
+      address,
+      subject,
+      body,
+    },
+  };
+}
+
+/**
+ * Store what the agent sent us. Idempotent on externalId: a retried record comes back as a
+ * duplicate and writes nothing. Every record is answered on its own, so one bad row does not
+ * throw away the batch.
+ */
+export async function ingestComms(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const records = Array.isArray(asRecord(body).records) ? (asRecord(body).records as unknown[]) : [];
+  if (!records.length) return { status: 400, body: { code: 'no_records', error: 'Send at least one record.' } };
+  if (records.length > MAX_RECORDS) {
+    return { status: 400, body: { code: 'too_many', error: `At most ${MAX_RECORDS} records in one call.` } };
+  }
+
+  const pool = getDbPool();
+  const results: Array<Record<string, unknown>> = [];
+  for (const [index, raw] of records.entries()) {
+    const check = validateIngestRecord(raw);
+    if (!check.ok) {
+      results.push({ index, status: 'rejected', code: check.code, error: check.error });
+      continue;
+    }
+    const value = check.value;
+
+    // A link to another workspace's record is refused rather than stored unlinked.
+    if (value.companyId) {
+      const found = await pool.query('select 1 from crm.companies where id = $1 and workspace_id = $2', [value.companyId, user.uid]);
+      if (!found.rowCount) {
+        results.push({ index, externalId: value.externalId, status: 'rejected', code: 'unknown_company', error: 'That company is not in this workspace.' });
+        continue;
+      }
+    }
+    if (value.contactId) {
+      const found = await pool.query('select 1 from crm.contacts where id = $1 and workspace_id = $2', [value.contactId, user.uid]);
+      if (!found.rowCount) {
+        results.push({ index, externalId: value.externalId, status: 'rejected', code: 'unknown_contact', error: 'That contact is not in this workspace.' });
+        continue;
+      }
+    }
+
+    const inserted = await pool.query(
+      `insert into crm.comms_events
+         (id, workspace_id, external_id, channel, direction, kind, occurred_at, company_id, contact_id,
+          address, subject, body, source)
+       values ($1, $2, $3, $4, $5, $6, $7::timestamptz, $8, $9, $10, $11, $12, 'email_agent')
+       on conflict (workspace_id, external_id) do nothing
+       returning id`,
+      [
+        randomUUID(),
+        user.uid,
+        value.externalId,
+        value.channel,
+        value.direction,
+        value.kind,
+        value.occurredAt,
+        value.companyId,
+        value.contactId,
+        value.address,
+        value.subject,
+        value.body,
+      ],
+    );
+    results.push({
+      index,
+      externalId: value.externalId,
+      status: inserted.rowCount ? 'stored' : 'duplicate',
+      id: inserted.rows[0]?.id ?? null,
+    });
+  }
+
+  const count = (status: string) => results.filter((result) => result.status === status).length;
+  return {
+    status: 200,
+    body: {
+      stored: count('stored'),
+      duplicates: count('duplicate'),
+      rejected: count('rejected'),
+      results,
+    },
+  };
+}
+
+/** The queue the email agent drains. Claiming is atomic, so two agents never take the same row. */
+export async function pullCommsQueue(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const requested = Number(asRecord(body).limit ?? 10);
+  const limit = Math.min(50, Math.max(1, Number.isFinite(requested) ? Math.floor(requested) : 10));
+  const result = await getDbPool().query(
+    `update crm.comms_outbox set status = 'claimed', claimed_at = now(), attempts = attempts + 1
+      where id in (
+        select id from crm.comms_outbox
+         where workspace_id = $1 and status = 'queued'
+         order by created_at
+         limit $2
+         for update skip locked
+      )
+      returning id, campaign_id, target_id, step_id, channel, address, subject, body, attempts, created_at`,
+    [user.uid, limit],
+  );
+  return { status: 200, body: { items: result.rows, count: result.rows.length } };
+}
+
+const RESULT_STATUSES = ['sent', 'delivered', 'bounced', 'complained', 'replied', 'failed'] as const;
+
+/**
+ * What happened to a message we queued. A complaint or an unsubscribe suppresses the address and
+ * pauses the campaign; a hard bounce pauses the campaign; a third soft bounce pauses the domain.
+ */
+export async function recordCommsResults(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const raw = Array.isArray(asRecord(body).results) ? (asRecord(body).results as unknown[]) : [];
+  if (!raw.length) return { status: 400, body: { code: 'no_results', error: 'Send at least one result.' } };
+  if (raw.length > 100) return { status: 400, body: { code: 'too_many', error: 'At most 100 results in one call.' } };
+
+  const pool = getDbPool();
+  const client = await pool.connect();
+  const results: Array<Record<string, unknown>> = [];
+  try {
+    await client.query('begin');
+    for (const [index, entry] of raw.entries()) {
+      const record = asRecord(entry);
+      const id = text(record.id);
+      const status = text(record.status) as (typeof RESULT_STATUSES)[number];
+      if (!id || !(RESULT_STATUSES as readonly string[]).includes(status)) {
+        results.push({ index, id, status: 'rejected', code: 'bad_result' });
+        continue;
+      }
+      const row = (
+        await client.query(
+          `update crm.comms_outbox
+              set status = $3, last_error = $4
+            where id = $1 and workspace_id = $2
+            returning id, campaign_id, target_id, channel, address, subject, body`,
+          [id, user.uid, status === 'sent' || status === 'delivered' ? 'sent' : status === 'failed' ? 'failed' : 'sent', text(record.error) || null],
+        )
+      ).rows[0];
+      if (!row) {
+        results.push({ index, id, status: 'rejected', code: 'unknown_message' });
+        continue;
+      }
+
+      // The send belongs on the customer's timeline too, exactly once.
+      await client.query(
+        `insert into crm.comms_events
+           (id, workspace_id, external_id, channel, direction, kind, occurred_at, company_id, contact_id,
+            address, subject, body, source, campaign_id)
+         values ($1, $2, $3, $4, 'out', 'message', now(), null, null, $5, $6, $7, 'campaign', $8)
+         on conflict (workspace_id, external_id) do nothing`,
+        [randomUUID(), user.uid, `outbox:${row.id}`, row.channel, row.address, row.subject, row.body, row.campaign_id],
+      );
+
+      const domain = row.channel === 'email' && typeof row.address === 'string' ? row.address.split('@')[1]?.toLowerCase() ?? null : null;
+      if (status === 'bounced') {
+        const hard = text(record.bounceKind) === 'hard';
+        if (hard) {
+          await client.query(
+            `update crm.campaigns set status = 'paused', paused_at = now(), pause_reason = 'hard_bounce', updated_at = now()
+              where id = $1 and workspace_id = $2 and status = 'running'`,
+            [row.campaign_id, user.uid],
+          );
+        } else if (domain) {
+          const bumped = (
+            await client.query(
+              `insert into crm.email_domain_state (workspace_id, domain, soft_bounces)
+               values ($1, $2, 1)
+               on conflict (workspace_id, domain) do update set soft_bounces = crm.email_domain_state.soft_bounces + 1
+               returning soft_bounces`,
+              [user.uid, domain],
+            )
+          ).rows[0];
+          if (Number(bumped?.soft_bounces ?? 0) >= 3) {
+            await client.query(
+              `update crm.email_domain_state set paused_at = now(), pause_reason = 'soft_bounces'
+                where workspace_id = $1 and domain = $2`,
+              [user.uid, domain],
+            );
+          }
+        }
+      }
+      if (status === 'complained') {
+        if (row.channel === 'email' && row.address) {
+          await client.query(
+            `insert into crm.email_suppressions (workspace_id, address, reason)
+             values ($1, $2, 'complaint')
+             on conflict (workspace_id, address) do nothing`,
+            [user.uid, String(row.address).toLowerCase()],
+          );
+        }
+        await client.query(
+          `update crm.campaigns set status = 'paused', paused_at = now(), pause_reason = 'complaint', updated_at = now()
+            where id = $1 and workspace_id = $2 and status = 'running'`,
+          [row.campaign_id, user.uid],
+        );
+      }
+      results.push({ index, id, status });
+    }
+    await client.query('commit');
+  } catch (err) {
+    await client.query('rollback').catch(() => undefined);
+    throw err;
+  } finally {
+    client.release();
+  }
+  return { status: 200, body: { results } };
+}
+
+/** One customer's timeline: what they said, what we sent, and the notes he wrote himself. */
+export async function readCommsTimeline(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const companyId = text(payload.companyId) || null;
+  const contactId = text(payload.contactId) || null;
+  if (!companyId && !contactId) {
+    return { status: 400, body: { code: 'no_target', error: 'Name a company or a contact.' } };
+  }
+  const result = await getDbPool().query(
+    `select id, external_id, channel, direction, kind, occurred_at, company_id, contact_id, address,
+            subject, body, source, campaign_id
+       from crm.comms_events
+      where workspace_id = $1
+        and ($2::text is null or company_id = $2)
+        and ($3::text is null or contact_id = $3)
+      order by occurred_at desc
+      limit 200`,
+    [user.uid, companyId, contactId],
+  );
+  return { status: 200, body: { events: result.rows, count: result.rows.length } };
+}

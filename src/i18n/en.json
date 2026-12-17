@@ -946,6 +946,7 @@
       "company_missing": "That company is no longer in your workspace.",
       "no_change": "The record already holds these values.",
       "apply_failed": "The change was not applied and nothing was written."
-    }
+    },
+    "privacyNote": "The assistant sends what it reads of your data to the provider you configured. Do not share what you do not want sent."
   }
 }

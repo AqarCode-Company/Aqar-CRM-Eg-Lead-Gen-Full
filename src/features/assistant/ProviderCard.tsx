@@ -86,6 +86,7 @@ export function ProviderCard({
         <h2 className="text-sm font-semibold">{t('assistant.providersTitle')}</h2>
       </div>
       <p className="mt-1 text-xs text-[var(--muted-foreground)]">{t('assistant.providersBody')}</p>
+      <p className="mt-2 text-xs leading-relaxed text-[var(--foreground)]">{t('assistant.privacyNote')}</p>
 
       <div className="mt-3 space-y-2">
         {providers.length === 0 && (

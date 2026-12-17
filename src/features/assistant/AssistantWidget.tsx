@@ -357,6 +357,9 @@ export function AssistantWidget() {
           </p>
         )}
         {catalogueError && <p className="mt-1 text-[11px] text-[var(--error)]">{catalogueError}</p>}
+        <p className="mt-2 text-[11px] leading-relaxed text-[var(--muted-foreground)]">
+          {t('assistant.privacyNote')}
+        </p>
         <label className="mt-2 block text-[11px] text-[var(--muted-foreground)]" htmlFor="assistant-job">
           {t('assistant.jobLabel')}
         </label>

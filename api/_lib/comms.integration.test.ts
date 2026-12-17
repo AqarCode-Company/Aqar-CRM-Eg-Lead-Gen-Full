@@ -1,0 +1,138 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { randomUUID } from 'node:crypto';
+
+const databaseUrl = process.env.TEST_DATABASE_URL;
+const integration = describe.skipIf(!databaseUrl);
+
+/**
+ * The communication layer against a real database, in a throwaway workspace: ingestion is
+ * idempotent per sender id, the queue is claimed atomically, and a complaint suppresses the
+ * address and pauses the campaign.
+ */
+integration('the communication layer', () => {
+  const run = randomUUID().slice(0, 8);
+  const ws = `commstest-${run}`;
+  const company = `${ws}-co`;
+  const user = { uid: ws, email: `${ws}@example.invalid`, emailVerified: true };
+  let mod: typeof import('./comms');
+  let pool: ReturnType<typeof import('./db').getDbPool>;
+  let campaignId = '';
+
+  const record = (overrides: Record<string, unknown> = {}) => ({
+    externalId: `msg-${Math.random().toString(36).slice(2)}`,
+    channel: 'email',
+    direction: 'in',
+    occurredAt: '2026-12-17T09:30:00.000Z',
+    companyId: company,
+    subject: 'استفسار',
+    body: 'هل لديكم غرف متاحة؟',
+    ...overrides,
+  });
+
+  beforeAll(async () => {
+    process.env.DATABASE_URL = databaseUrl;
+    const db = await import('./db');
+    mod = await import('./comms');
+    pool = db.getDbPool();
+    await pool.query('insert into crm.workspaces (id, owner_id, owner_email) values ($1,$1,$2)', [ws, `${ws}@example.invalid`]);
+    await pool.query(
+      `insert into crm.companies (id, workspace_id, name_ar, sector_id, country_id) values ($1,$2,'فندق الاختبار','t','t')`,
+      [company, ws],
+    );
+    campaignId = randomUUID();
+    await pool.query(
+      `insert into crm.campaigns (id, workspace_id, name, status) values ($1,$2,'حملة الاختبار','running')`,
+      [campaignId, ws],
+    );
+  });
+
+  afterAll(async () => {
+    await pool.query('delete from crm.workspaces where id = $1', [ws]);
+    await pool.end();
+  });
+
+  it('stores a message once, and answers a retry as a duplicate', async () => {
+    const one = record({ externalId: 'msg-fixed-1' });
+    const first = await mod.ingestComms(user, { records: [one] });
+    expect(first.status).toBe(200);
+    expect(first.body).toMatchObject({ stored: 1, duplicates: 0, rejected: 0 });
+    const again = await mod.ingestComms(user, { records: [one] });
+    expect(again.body).toMatchObject({ stored: 0, duplicates: 1, rejected: 0 });
+    const count = await pool.query('select count(*)::int as n from crm.comms_events where workspace_id = $1', [ws]);
+    expect(count.rows[0].n).toBe(1);
+  });
+
+  it('answers each record on its own, so one bad row does not sink the batch', async () => {
+    const result = await mod.ingestComms(user, {
+      records: [record({ externalId: 'msg-ok-2' }), record({ externalId: 'msg-bad-2', body: '' }), { channel: 'email' }],
+    });
+    expect(result.body).toMatchObject({ stored: 1, rejected: 2 });
+    const results = (result.body as { results: Array<{ status: string; code?: string }> }).results;
+    expect(results.map((entry) => entry.status)).toEqual(['stored', 'rejected', 'rejected']);
+  });
+
+  it('refuses a link to a company in another workspace', async () => {
+    const result = await mod.ingestComms(user, { records: [record({ companyId: 'not-mine' })] });
+    const results = (result.body as { results: Array<{ code?: string }> }).results;
+    expect(results[0]).toMatchObject({ status: 'rejected', code: 'unknown_company' });
+  });
+
+  it('claims a queued message once, so two agents never send it twice', async () => {
+    await pool.query(
+      `insert into crm.comms_outbox (id, workspace_id, campaign_id, channel, address, subject, body)
+       values ($1, $2, $3, 'email', 'info@arayikresort.com', 'مرحبا', 'نص الرسالة')`,
+      [`${ws}-out-1`, ws, campaignId],
+    );
+    const first = await mod.pullCommsQueue(user, { limit: 10 });
+    const firstItems = (first.body as { items: Array<{ id: string }> }).items;
+    expect(firstItems.map((item) => item.id)).toContain(`${ws}-out-1`);
+    const second = await mod.pullCommsQueue(user, { limit: 10 });
+    const secondItems = (second.body as { items: Array<{ id: string }> }).items;
+    expect(secondItems.map((item) => item.id)).not.toContain(`${ws}-out-1`);
+  });
+
+  it('records the outcome on the timeline, and a complaint suppresses the address and pauses the campaign', async () => {
+    const sent = await mod.recordCommsResults(user, { results: [{ id: `${ws}-out-1`, status: 'sent' }] });
+    expect(sent.status).toBe(200);
+    const timeline = await mod.readCommsTimeline(user, { companyId: company });
+    expect(timeline.status).toBe(200);
+
+    await pool.query(
+      `insert into crm.comms_outbox (id, workspace_id, campaign_id, channel, address, subject, body)
+       values ($1, $2, $3, 'email', 'Boss@ArayikResort.com', 'مرحبا', 'نص الرسالة')`,
+      [`${ws}-out-2`, ws, campaignId],
+    );
+    await mod.recordCommsResults(user, { results: [{ id: `${ws}-out-2`, status: 'complained' }] });
+    const suppression = await pool.query('select address, reason from crm.email_suppressions where workspace_id = $1', [ws]);
+    expect(suppression.rows).toEqual([{ address: 'boss@arayikresort.com', reason: 'complaint' }]);
+    const campaign = await pool.query('select status, pause_reason from crm.campaigns where id = $1', [campaignId]);
+    expect(campaign.rows[0]).toMatchObject({ status: 'paused', pause_reason: 'complaint' });
+  });
+
+  it('pauses a domain after three soft bounces and pauses the campaign on a hard one', async () => {
+    const soft = async (id: string) => {
+      await pool.query(
+        `insert into crm.comms_outbox (id, workspace_id, campaign_id, channel, address, body)
+         values ($1, $2, $3, 'email', 'x@soft.example', 'نص')`,
+        [id, ws, campaignId],
+      );
+      return mod.recordCommsResults(user, { results: [{ id, status: 'bounced', bounceKind: 'soft' }] });
+    };
+    await soft(`${ws}-soft-1`);
+    await soft(`${ws}-soft-2`);
+    await soft(`${ws}-soft-3`);
+    const domain = await pool.query('select soft_bounces, paused_at from crm.email_domain_state where workspace_id = $1 and domain = $2', [ws, 'soft.example']);
+    expect(domain.rows[0].soft_bounces).toBe(3);
+    expect(domain.rows[0].paused_at).not.toBeNull();
+
+    await pool.query('update crm.campaigns set status = $2 where id = $1', [campaignId, 'running']);
+    await pool.query(
+      `insert into crm.comms_outbox (id, workspace_id, campaign_id, channel, address, body)
+       values ($1, $2, $3, 'email', 'y@hard.example', 'نص')`,
+      [`${ws}-hard-1`, ws, campaignId],
+    );
+    await mod.recordCommsResults(user, { results: [{ id: `${ws}-hard-1`, status: 'bounced', bounceKind: 'hard' }] });
+    const paused = await pool.query('select status, pause_reason from crm.campaigns where id = $1', [campaignId]);
+    expect(paused.rows[0]).toMatchObject({ status: 'paused', pause_reason: 'hard_bounce' });
+  });
+});

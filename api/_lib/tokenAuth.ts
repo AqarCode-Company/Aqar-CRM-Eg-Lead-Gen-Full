@@ -20,6 +20,8 @@ export const TOKEN_SCOPES = [
   'proposals:read',
   'proposals:create',
   'assistant:chat',
+  'comms:write',
+  'comms:queue',
 ] as const;
 export type TokenScope = (typeof TOKEN_SCOPES)[number];
 
@@ -47,6 +49,9 @@ export const TOKEN_ACTIONS: Record<string, TokenScope> = {
   'assistant-proposals': 'proposals:read',
   'assistant-propose': 'proposals:create',
   'assistant-chat': 'assistant:chat',
+  'comms-ingest': 'comms:write',
+  'comms-queue': 'comms:queue',
+  'comms-results': 'comms:write',
 };
 
 /** Generic reads (`query`, `get`, `count`) are limited to these collections. */

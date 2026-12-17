@@ -381,8 +381,9 @@ button:focus-visible:not([class*='focus-visible:']) {
   }
 
   .crm-grid-2, .crm-grid-3, .crm-grid-4, .crm-grid-6 {
+    --crm-tracks: 1;
     display: grid;
-    grid-template-columns: repeat(var(--crm-tracks, 1), minmax(0, 1fr));
+    grid-template-columns: repeat(var(--crm-tracks), minmax(0, 1fr));
     gap: var(--space-3);
   }
   .crm-grid-4, .crm-grid-6 { --crm-tracks: 2; }

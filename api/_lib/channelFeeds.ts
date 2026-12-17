@@ -1,0 +1,455 @@
+/**
+ * Channel sync: the listing feeds a property reads, and the one it publishes back.
+ *
+ * Booking.com, Airbnb and Expedia each publish an iCalendar URL per listing. Reading one tells us
+ * which nights are already sold elsewhere; publishing one tells them which nights we sold. The
+ * parsing, the night arithmetic and the calendar we write live in channelSync.ts, which the feed
+ * route and the tests share. This module is the part that touches the database and the network:
+ * what the screen lists, adding and removing a feed, the manual sync, and the periodic pull.
+ *
+ * Two rules hold throughout:
+ *   * every statement is scoped by the caller's workspace id, never by a value from the body;
+ *   * a feed's nights are replaced wholesale on each successful sync, so a cancellation at the
+ *     channel frees the night here without anyone having to notice it.
+ */
+import { randomBytes } from 'node:crypto';
+import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
+import { nightsOf, parseIcs, reconcile } from './channelSync.js';
+
+export const CHANNELS = ['booking', 'airbnb', 'expedia', 'other'] as const;
+export type Channel = (typeof CHANNELS)[number];
+
+/** A calendar that is bigger than this is not a listing feed; refuse rather than read it. */
+const MAX_CALENDAR_BYTES = 512 * 1024;
+const FETCH_TIMEOUT_MS = 10_000;
+/** A feed older than this is pulled again by the scheduled run. */
+export const STALE_AFTER_MINUTES = 180;
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function text(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function fail(status: number, error: string, code?: string): DbApiResult {
+  return { status, body: code ? { error, code } : { error } };
+}
+
+export interface FeedInput {
+  channel: Channel;
+  listingName: string;
+  direction: 'in' | 'out';
+  icsUrl: string | null;
+  companyId: string | null;
+}
+
+/**
+ * Checks what the screen sent before anything reaches the database. The rules are the ones the
+ * table enforces, said in a way the screen can show: a feed you read needs an address, a feed you
+ * publish must not have one.
+ */
+export function validateFeedInput(
+  raw: unknown,
+): { ok: true; value: FeedInput } | { ok: false; error: string; code: string } {
+  const body = asRecord(raw);
+  const channel = text(body.channel) as Channel;
+  const listingName = text(body.listingName);
+  const direction = text(body.direction) || 'in';
+  const icsUrl = text(body.icsUrl) || null;
+  const companyId = text(body.companyId) || null;
+
+  if (!CHANNELS.includes(channel)) {
+    return { ok: false, error: 'Unknown channel.', code: 'CHANNEL_UNKNOWN' };
+  }
+  if (listingName.length < 2 || listingName.length > 120) {
+    return { ok: false, error: 'A listing name is needed, between 2 and 120 characters.', code: 'LISTING_NAME' };
+  }
+  if (direction !== 'in' && direction !== 'out') {
+    return { ok: false, error: 'A feed is either read from a channel or published to one.', code: 'DIRECTION' };
+  }
+  if (direction === 'in') {
+    if (!icsUrl) {
+      return { ok: false, error: 'Paste the calendar address the channel gave you.', code: 'ICS_URL_REQUIRED' };
+    }
+    let parsed: URL;
+    try {
+      parsed = new URL(icsUrl);
+    } catch {
+      return { ok: false, error: 'That is not a web address.', code: 'ICS_URL_INVALID' };
+    }
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return { ok: false, error: 'The calendar address has to start with http:// or https://.', code: 'ICS_URL_INVALID' };
+    }
+    if (icsUrl.length > 2000) {
+      return { ok: false, error: 'That address is too long.', code: 'ICS_URL_INVALID' };
+    }
+  }
+  return { ok: true, value: { channel, listingName, direction, icsUrl: direction === 'in' ? icsUrl : null, companyId } };
+}
+
+/** An opaque token for our own feed URL. Not derived from the workspace id. */
+export function newOutToken(): string {
+  return randomBytes(24).toString('hex');
+}
+
+/** The taken nights an iCalendar document describes, sorted. */
+export function nightsFromIcs(document: string): string[] {
+  const events = parseIcs(document);
+  const nights = new Set<string>();
+  for (const event of events) {
+    for (const night of nightsOf({ start: event.start, end: event.end })) nights.add(night);
+  }
+  return [...nights].sort();
+}
+
+/**
+ * Reads one calendar. One retry, because a channel's calendar host drops connections often enough
+ * that a single failure says nothing about the feed. The second failure is the answer.
+ */
+export type CalendarErrorCode =
+  | 'HTTP_404'
+  | 'HTTP_4XX'
+  | 'HTTP_5XX'
+  | 'TIMEOUT'
+  | 'UNREACHABLE'
+  | 'NOT_CALENDAR'
+  | 'TOO_LARGE';
+
+export async function fetchCalendar(
+  url: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ ok: true; body: string } | { ok: false; code: CalendarErrorCode }> {
+  let lastError: CalendarErrorCode = 'UNREACHABLE';
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    try {
+      const response = await fetchImpl(url, {
+        signal: controller.signal,
+        redirect: 'follow',
+        headers: { Accept: 'text/calendar, text/plain;q=0.8, */*;q=0.5' },
+      });
+      if (!response.ok) {
+        // A 404 or a 403 will not become a 200 on a second try: stop here and say so. The stored
+        // value is a code, not a sentence, so the screen words it in the reader's language.
+        if (response.status === 404) return { ok: false, code: 'HTTP_404' };
+        if (response.status >= 400 && response.status < 500) return { ok: false, code: 'HTTP_4XX' };
+        lastError = 'HTTP_5XX';
+        continue;
+      }
+      const body = await response.text();
+      if (body.length > MAX_CALENDAR_BYTES) {
+        return { ok: false, code: 'TOO_LARGE' };
+      }
+      if (!/BEGIN:VCALENDAR/i.test(body)) {
+        return { ok: false, code: 'NOT_CALENDAR' };
+      }
+      return { ok: true, body };
+    } catch (error) {
+      const aborted = error instanceof Error && error.name === 'AbortError';
+      lastError = aborted ? 'TIMEOUT' : 'UNREACHABLE';
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return { ok: false, code: lastError };
+}
+
+async function assertWritableWorkspace(workspaceId: string): Promise<DbApiResult | null> {
+  const result = await getDbPool().query<{ is_demo: boolean }>(
+    'select is_demo from crm.workspaces where id = $1',
+    [workspaceId],
+  );
+  if (result.rows[0]?.is_demo) {
+    return fail(403, 'This is a demo workspace: it can be read but not changed.', 'DEMO_READ_ONLY');
+  }
+  return null;
+}
+
+function appUrl(): string {
+  return (process.env.APP_URL ?? '').replace(/\/+$/, '');
+}
+
+/** The URL a property pastes into a channel. Relative when APP_URL is not configured. */
+export function outFeedPath(token: string): string {
+  return `/api/channels/feed?token=${encodeURIComponent(token)}`;
+}
+
+export function outFeedUrl(token: string): string {
+  const path = outFeedPath(token);
+  return appUrl() ? `${appUrl()}${path}` : path;
+}
+
+interface FeedRow {
+  id: string;
+  channel: string;
+  listing_name: string;
+  direction: string;
+  ics_url: string | null;
+  out_token: string | null;
+  last_synced_at: Date | null;
+  last_status: string;
+  last_error: string | null;
+  company_id: string | null;
+  company_name: string | null;
+}
+
+/**
+ * Everything the screen shows: the feeds, when each last synced, what each holds, and the URL of
+ * the one we publish. The nights come back as the next stretch from today, because that is the
+ * part a property cares about, plus a count of everything still held.
+ */
+export async function channelFeedsOverview(user: AuthUser): Promise<DbApiResult> {
+  const pool = getDbPool();
+  const feeds = await pool.query<FeedRow>(
+    `select f.id, f.channel, f.listing_name, f.direction, f.ics_url, f.out_token,
+            f.last_synced_at, f.last_status, f.last_error, f.company_id,
+            coalesce(nullif(c.name_ar, ''), c.name_en) as company_name
+       from crm.channel_feeds f
+       left join crm.companies c on c.id = f.company_id and c.workspace_id = f.workspace_id
+      where f.workspace_id = $1
+      order by f.direction, f.channel, f.listing_name`,
+    [user.uid],
+  );
+
+  const nights = await pool.query<{ feed_id: string; night: string }>(
+    `select feed_id, to_char(night, 'YYYY-MM-DD') as night
+       from crm.channel_feed_nights
+      where workspace_id = $1 and night >= current_date - 1
+      order by night`,
+    [user.uid],
+  );
+  const byFeed = new Map<string, string[]>();
+  for (const row of nights.rows) {
+    const list = byFeed.get(row.feed_id) ?? [];
+    list.push(row.night);
+    byFeed.set(row.feed_id, list);
+  }
+
+  const items = feeds.rows.map((row) => {
+    const held = byFeed.get(row.id) ?? [];
+    return {
+      id: row.id,
+      channel: row.channel,
+      listingName: row.listing_name,
+      direction: row.direction,
+      icsUrl: row.ics_url,
+      lastSyncedAt: row.last_synced_at ? row.last_synced_at.toISOString() : null,
+      lastStatus: row.last_status,
+      lastError: row.last_error,
+      companyId: row.company_id,
+      companyName: row.company_name,
+      takenNights: held.length,
+      upcomingNights: held.slice(0, 60),
+      outPath: row.direction === 'out' && row.out_token ? outFeedPath(row.out_token) : null,
+    };
+  });
+
+  return {
+    status: 200,
+    body: {
+      feeds: items,
+      staleAfterMinutes: STALE_AFTER_MINUTES,
+      serverTime: new Date().toISOString(),
+      appUrlConfigured: Boolean(appUrl()),
+    },
+  };
+}
+
+export async function channelFeedAdd(user: AuthUser, raw: unknown): Promise<DbApiResult> {
+  const refused = await assertWritableWorkspace(user.uid);
+  if (refused) return refused;
+
+  const checked = validateFeedInput(raw);
+  if (!checked.ok) return fail(400, checked.error, checked.code);
+  const input = checked.value;
+
+  const pool = getDbPool();
+  if (input.companyId) {
+    const company = await pool.query('select 1 from crm.companies where id = $1 and workspace_id = $2', [
+      input.companyId,
+      user.uid,
+    ]);
+    if (company.rowCount === 0) return fail(400, 'That company is not in this workspace.', 'COMPANY_UNKNOWN');
+  }
+
+  const existing = await pool.query<{ id: string }>(
+    `select id from crm.channel_feeds
+      where workspace_id = $1 and channel = $2 and listing_name = $3 and direction = $4`,
+    [user.uid, input.channel, input.listingName, input.direction],
+  );
+  if ((existing.rowCount ?? 0) > 0) {
+    return fail(409, 'That listing is already synced for this channel.', 'FEED_EXISTS');
+  }
+
+  const id = `feed_${randomBytes(9).toString('hex')}`;
+  const token = input.direction === 'out' ? newOutToken() : null;
+  await pool.query(
+    `insert into crm.channel_feeds
+       (id, workspace_id, company_id, channel, listing_name, direction, ics_url, out_token, last_status)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, 'new')`,
+    [id, user.uid, input.companyId, input.channel, input.listingName, input.direction, input.icsUrl, token],
+  );
+
+  return {
+    status: 200,
+    body: {
+      id,
+      outPath: token ? outFeedPath(token) : null,
+      message: input.direction === 'out' ? 'Feed created. Paste its address into the channel.' : 'Feed added. Sync it to read the calendar.',
+    },
+  };
+}
+
+export async function channelFeedRemove(user: AuthUser, raw: unknown): Promise<DbApiResult> {
+  const refused = await assertWritableWorkspace(user.uid);
+  if (refused) return refused;
+  const id = text(asRecord(raw).id);
+  if (!id) return fail(400, 'Which feed?', 'FEED_ID');
+  const result = await getDbPool().query('delete from crm.channel_feeds where id = $1 and workspace_id = $2', [
+    id,
+    user.uid,
+  ]);
+  if ((result.rowCount ?? 0) === 0) return fail(404, 'That feed is not in this workspace.', 'FEED_UNKNOWN');
+  return { status: 200, body: { removed: id } };
+}
+
+export async function channelFeedRotate(user: AuthUser, raw: unknown): Promise<DbApiResult> {
+  const refused = await assertWritableWorkspace(user.uid);
+  if (refused) return refused;
+  const id = text(asRecord(raw).id);
+  if (!id) return fail(400, 'Which feed?', 'FEED_ID');
+  const token = newOutToken();
+  const result = await getDbPool().query(
+    `update crm.channel_feeds set out_token = $1, updated_at = now()
+      where id = $2 and workspace_id = $3 and direction = 'out'`,
+    [token, id, user.uid],
+  );
+  if ((result.rowCount ?? 0) === 0) return fail(404, 'That published feed is not in this workspace.', 'FEED_UNKNOWN');
+  return { status: 200, body: { id, outPath: outFeedPath(token) } };
+}
+
+/**
+ * Reads one feed and replaces the nights it holds. The diff comes back so the screen can say what
+ * changed instead of only that something did.
+ */
+export async function channelFeedSync(
+  user: AuthUser,
+  raw: unknown,
+  fetchImpl: typeof fetch = fetch,
+): Promise<DbApiResult> {
+  const refused = await assertWritableWorkspace(user.uid);
+  if (refused) return refused;
+  const id = text(asRecord(raw).id);
+  if (!id) return fail(400, 'Which feed?', 'FEED_ID');
+
+  const pool = getDbPool();
+  const found = await pool.query<FeedRow>(
+    `select id, channel, listing_name, direction, ics_url, out_token, last_synced_at, last_status, last_error, company_id, null as company_name
+       from crm.channel_feeds where id = $1 and workspace_id = $2`,
+    [id, user.uid],
+  );
+  const feed = found.rows[0];
+  if (!feed) return fail(404, 'That feed is not in this workspace.', 'FEED_UNKNOWN');
+  if (feed.direction !== 'in' || !feed.ics_url) {
+    return fail(400, 'This feed is the one you publish; there is nothing to read.', 'FEED_OUTBOUND');
+  }
+
+  const known = await pool.query<{ night: string }>(
+    `select to_char(night, 'YYYY-MM-DD') as night from crm.channel_feed_nights where feed_id = $1`,
+    [feed.id],
+  );
+  const before = known.rows.map((row) => row.night);
+
+  const fetched = await fetchCalendar(feed.ics_url, fetchImpl);
+  if (!fetched.ok) {
+    await pool.query(
+      `update crm.channel_feeds set last_status = 'failed', last_error = $1, last_synced_at = now(), updated_at = now()
+        where id = $2 and workspace_id = $3`,
+      [fetched.code, feed.id, user.uid],
+    );
+    return { status: 200, body: { id: feed.id, ok: false, error: fetched.code, added: [], removed: [], taken: before.length } };
+  }
+
+  const after = nightsFromIcs(fetched.body);
+  const diff = reconcile(before, after);
+
+  const client = await pool.connect();
+  try {
+    await client.query('begin');
+    await client.query('delete from crm.channel_feed_nights where feed_id = $1 and workspace_id = $2', [
+      feed.id,
+      user.uid,
+    ]);
+    for (const night of after) {
+      await client.query(
+        `insert into crm.channel_feed_nights (feed_id, workspace_id, night, source)
+         values ($1, $2, $3, 'feed') on conflict (feed_id, night) do update set last_seen_at = now()`,
+        [feed.id, user.uid, night],
+      );
+    }
+    await client.query(
+      `update crm.channel_feeds
+          set last_status = 'ok', last_error = null, last_synced_at = now(), updated_at = now()
+        where id = $1 and workspace_id = $2`,
+      [feed.id, user.uid],
+    );
+    await client.query('commit');
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+
+  return {
+    status: 200,
+    body: {
+      id: feed.id,
+      ok: true,
+      added: diff.added,
+      removed: diff.removed,
+      taken: after.length,
+      syncedAt: new Date().toISOString(),
+    },
+  };
+}
+
+/**
+ * The scheduled pull. Every inbound feed that has never synced, or has not synced for
+ * STALE_AFTER_MINUTES, is read once. One failing feed does not stop the others, and the result is
+ * a summary the cron route returns.
+ */
+export async function syncStaleFeeds(
+  fetchImpl: typeof fetch = fetch,
+  now: Date = new Date(),
+): Promise<{ checked: number; ok: number; failed: number; failures: Array<{ id: string; error: string }> }> {
+  const pool = getDbPool();
+  const due = await pool.query<{ id: string; workspace_id: string }>(
+    `select id, workspace_id from crm.channel_feeds
+      where direction = 'in' and ics_url is not null
+        and (last_synced_at is null or last_synced_at < $1::timestamptz - ($2 || ' minutes')::interval)
+      order by last_synced_at nulls first
+      limit 50`,
+    [now.toISOString(), String(STALE_AFTER_MINUTES)],
+  );
+
+  let ok = 0;
+  let failed = 0;
+  const failures: Array<{ id: string; error: string }> = [];
+  for (const row of due.rows) {
+    const result = await channelFeedSync({ uid: row.workspace_id, email: null, emailVerified: true }, { id: row.id }, fetchImpl);
+    const body = result.body as { ok?: boolean; error?: string };
+    if (result.status === 200 && body.ok) {
+      ok += 1;
+    } else {
+      failed += 1;
+      failures.push({ id: row.id, error: body.error ?? 'Sync failed.' });
+    }
+  }
+  return { checked: due.rowCount ?? 0, ok, failed, failures };
+}

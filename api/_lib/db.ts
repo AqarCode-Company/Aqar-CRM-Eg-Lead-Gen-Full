@@ -43,6 +43,13 @@ import { authorizeToken, isTokenHeader } from './tokenAuth.js';
 import { applyProposal } from './proposalApply.js';
 import { ingestComms, logComms, pullCommsQueue, readCommsTimeline, recordCommsResults } from './comms.js';
 import { createExtractionJob, getJob, listJobs, runJobStep, stopJob } from './jobs.js';
+import {
+  channelFeedAdd,
+  channelFeedRemove,
+  channelFeedRotate,
+  channelFeedSync,
+  channelFeedsOverview,
+} from './channelFeeds.js';
 import { prospectSetStage, prospectsList, prospectsOverview } from './prospects.js';
 import { listTemplates, syncTemplates } from './messageTemplates.js';
 import {
@@ -1968,6 +1975,17 @@ export async function handleDbAction(
         return await prospectsList(auth, payload);
       case 'prospect-stage':
         return await prospectSetStage(auth, payload);
+      // Channel sync: the listing calendars a property reads, and the feed it publishes back.
+      case 'channel-feeds':
+        return await channelFeedsOverview(auth);
+      case 'channel-feed-add':
+        return await channelFeedAdd(auth, payload);
+      case 'channel-feed-remove':
+        return await channelFeedRemove(auth, payload);
+      case 'channel-feed-rotate':
+        return await channelFeedRotate(auth, payload);
+      case 'channel-feed-sync':
+        return await channelFeedSync(auth, payload);
       case 'jobs':
         return await listJobs(auth);
       case 'job-get':

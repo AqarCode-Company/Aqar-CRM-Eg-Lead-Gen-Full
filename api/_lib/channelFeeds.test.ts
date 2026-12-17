@@ -1,0 +1,150 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  CHANNELS,
+  fetchCalendar,
+  newOutToken,
+  nightsFromIcs,
+  outFeedPath,
+  outFeedUrl,
+  validateFeedInput,
+} from './channelFeeds';
+
+const CALENDAR = [
+  'BEGIN:VCALENDAR',
+  'VERSION:2.0',
+  'PRODID:-//Booking.com//Calendar//EN',
+  'BEGIN:VEVENT',
+  'UID:res-1',
+  'DTSTART;VALUE=DATE:20270103',
+  'DTEND;VALUE=DATE:20270106',
+  'SUMMARY:Reserved',
+  'END:VEVENT',
+  'BEGIN:VEVENT',
+  'UID:res-2',
+  'DTSTART;VALUE=DATE:20270110',
+  'DTEND;VALUE=DATE:20270112',
+  'SUMMARY:Reserved',
+  'END:VEVENT',
+  'END:VCALENDAR',
+].join('\r\n');
+
+describe('validateFeedInput', () => {
+  it('takes a readable feed with an https calendar', () => {
+    const result = validateFeedInput({
+      channel: 'booking',
+      listingName: 'فندق كليوباترا ريزيدنس',
+      direction: 'in',
+      icsUrl: 'https://ical.booking.com/v1/export?t=abc',
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.channel).toBe('booking');
+      expect(result.value.icsUrl).toBe('https://ical.booking.com/v1/export?t=abc');
+      expect(result.value.companyId).toBeNull();
+    }
+  });
+
+  it('refuses a feed to read that has no calendar address', () => {
+    const result = validateFeedInput({ channel: 'airbnb', listingName: 'Marina view', direction: 'in' });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.code).toBe('ICS_URL_REQUIRED');
+  });
+
+  it('refuses a calendar address that is not http or https', () => {
+    const result = validateFeedInput({
+      channel: 'airbnb',
+      listingName: 'Marina view',
+      direction: 'in',
+      icsUrl: 'file:///etc/passwd',
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.code).toBe('ICS_URL_INVALID');
+  });
+
+  it('drops any address on a feed we publish, so our own calendar is the only source', () => {
+    const result = validateFeedInput({
+      channel: 'booking',
+      listingName: 'Cleopatra residence',
+      direction: 'out',
+      icsUrl: 'https://ical.booking.com/v1/export?t=abc',
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.value.icsUrl).toBeNull();
+  });
+
+  it('refuses an unknown channel and a listing name that is too short', () => {
+    expect(validateFeedInput({ channel: 'agoda', listingName: 'X hotel', direction: 'in', icsUrl: 'https://a.test/x.ics' }).ok).toBe(false);
+    const short = validateFeedInput({ channel: 'other', listingName: 'X', direction: 'in', icsUrl: 'https://a.test/x.ics' });
+    expect(short.ok).toBe(false);
+    if (!short.ok) expect(short.code).toBe('LISTING_NAME');
+    expect(CHANNELS).toContain('expedia');
+  });
+});
+
+describe('nightsFromIcs', () => {
+  it('turns each stay into the nights it holds', () => {
+    expect(nightsFromIcs(CALENDAR)).toEqual([
+      '2027-01-03',
+      '2027-01-04',
+      '2027-01-05',
+      '2027-01-10',
+      '2027-01-11',
+    ]);
+  });
+
+  it('reads nothing out of something that is not a calendar', () => {
+    expect(nightsFromIcs('<html>not a calendar</html>')).toEqual([]);
+  });
+});
+
+describe('fetchCalendar', () => {
+  it('retries once and succeeds on the second answer', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('ECONNRESET'))
+      .mockResolvedValueOnce(new Response(CALENDAR, { status: 200 }));
+    const result = await fetchCalendar('https://ical.test/x.ics', fetchImpl as unknown as typeof fetch);
+    expect(result.ok).toBe(true);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not retry a 404, and answers with a code the screen words', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(new Response('Not found', { status: 404 }));
+    const result = await fetchCalendar('https://ical.test/x.ics', fetchImpl as unknown as typeof fetch);
+    expect(result).toEqual({ ok: false, code: 'HTTP_404' });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a page that is not a calendar', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(new Response('<html>login</html>', { status: 200 }));
+    const result = await fetchCalendar('https://ical.test/x.ics', fetchImpl as unknown as typeof fetch);
+    expect(result).toEqual({ ok: false, code: 'NOT_CALENDAR' });
+  });
+
+  it('gives up after the second failure', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(new Response('busy', { status: 503 }));
+    const result = await fetchCalendar('https://ical.test/x.ics', fetchImpl as unknown as typeof fetch);
+    expect(result).toEqual({ ok: false, code: 'HTTP_5XX' });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('out feed addresses', () => {
+  it('carries an opaque token and never the workspace id', () => {
+    const token = newOutToken();
+    expect(token).toMatch(/^[0-9a-f]{48}$/);
+    expect(outFeedPath(token)).toBe(`/api/channels/feed?token=${token}`);
+    expect(outFeedPath(token)).not.toContain('workspace');
+  });
+
+  it('stays relative when APP_URL is not configured, and absolute when it is', () => {
+    const token = 'abc123';
+    const before = process.env.APP_URL;
+    delete process.env.APP_URL;
+    expect(outFeedUrl(token)).toBe('/api/channels/feed?token=abc123');
+    process.env.APP_URL = 'https://crm.example.test/';
+    expect(outFeedUrl(token)).toBe('https://crm.example.test/api/channels/feed?token=abc123');
+    if (before === undefined) delete process.env.APP_URL;
+    else process.env.APP_URL = before;
+  });
+});

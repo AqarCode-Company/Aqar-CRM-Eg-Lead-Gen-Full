@@ -40,13 +40,13 @@ export function TabNav({
 
   return (
     <div className={`w-full min-w-0 overflow-x-auto ${className}`}>
-      <div className="flex w-max min-w-full sm:justify-start">
+      <div className="flex w-max min-w-full flex-wrap sm:flex-nowrap sm:justify-start">
         <div className="w-1 shrink-0 sm:hidden" />
 
         <div
           role="tablist"
           aria-label={ariaLabel}
-          className="flex shrink-0 items-center gap-1 rounded-2xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] bg-[color-mix(in_oklab,var(--muted)_40%,transparent)] p-1"
+          className="flex shrink-0 flex-wrap items-center gap-1 rounded-2xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] bg-[color-mix(in_oklab,var(--muted)_40%,transparent)] p-1"
           onKeyDown={(event) => {
             if (event.key === 'ArrowRight') {
               event.preventDefault();

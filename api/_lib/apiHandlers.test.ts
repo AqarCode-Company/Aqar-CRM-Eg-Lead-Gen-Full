@@ -1,0 +1,76 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('./db', () => ({
+  authenticateRequest: vi.fn(),
+}));
+
+import { authenticateRequest } from './db';
+import { handleEmailSend } from './apiHandlers';
+
+const authenticateMock = vi.mocked(authenticateRequest);
+const validBody = {
+  to: 'sales@example.com',
+  subject: 'AqarCode CRM follow-up',
+  body: 'Thank you for your time.',
+};
+
+describe('handleEmailSend authentication', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubEnv('RESEND_API_KEY', '');
+  });
+
+  it('rejects requests without a valid Firebase session', async () => {
+    authenticateMock.mockResolvedValue({
+      status: 401,
+      body: { error: 'Authentication required.' },
+    });
+
+    const result = await handleEmailSend(validBody, {});
+
+    expect(result.status).toBe(401);
+    expect(authenticateMock).toHaveBeenCalledWith({}, { requireVerifiedEmail: true });
+  });
+
+  it('rejects authenticated users whose email is not verified', async () => {
+    authenticateMock.mockResolvedValue({
+      status: 403,
+      body: { error: 'Verify your email address before sending CRM email.' },
+    });
+
+    const result = await handleEmailSend(validBody, {
+      authorization: 'Bearer unverified-token',
+    });
+
+    expect(result.status).toBe(403);
+  });
+
+  it('allows a verified user to use the configured client handoff mode', async () => {
+    authenticateMock.mockResolvedValue({
+      uid: 'firebase-user-1',
+      email: 'owner@example.com',
+      emailVerified: true,
+    } as never);
+
+    const result = await handleEmailSend(validBody, {
+      authorization: 'Bearer verified-token',
+    });
+
+    expect(result.status).toBe(200);
+    expect(result.body).toMatchObject({ sent: false, mode: 'client_handoff' });
+  });
+
+  it('validates the recipient after authentication', async () => {
+    authenticateMock.mockResolvedValue({
+      uid: 'firebase-user-1',
+      email: 'owner@example.com',
+      emailVerified: true,
+    } as never);
+
+    const result = await handleEmailSend({ ...validBody, to: 'not-an-email' }, {
+      authorization: 'Bearer verified-token',
+    });
+
+    expect(result.status).toBe(400);
+  });
+});

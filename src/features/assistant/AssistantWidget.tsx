@@ -265,7 +265,7 @@ export function AssistantWidget() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t('assistant.open')}
-        className="fixed bottom-16 end-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-foreground)] shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] sm:bottom-5"
+        className="crm-launcher fixed end-5 z-40 flex items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-foreground)] shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
       >
         <Sparkles className="h-5 w-5" aria-hidden="true" />
       </button>

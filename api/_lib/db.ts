@@ -784,6 +784,15 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
       [user.uid],
     )),
   ]);
+  const dashboardRowsReturned =
+    companyTotals.rows.length + websiteGroups.rows.length + regionGroups.rows.length +
+    opportunityGroups.rows.length + topDeals.rows.length + activityDue.rows.length +
+    imports.rows.length + activities.rows.length + audits.rows.length;
+  console.info('[dashboard-summary]', {
+    queryCount: dashboardQueryCount,
+    durationMs: Date.now() - dashboardStartedAt,
+    rowsReturned: dashboardRowsReturned,
+  });
   const row = companyTotals.rows[0] as Record<string, unknown> | undefined;
   const due = activityDue.rows[0] as Record<string, unknown> | undefined;
   return { status: 200, body: {

@@ -360,6 +360,7 @@
       "processing": "Processing",
       "completed": "Completed",
       "failed": "Failed",
+      "cancelled": "Cancelled",
       "undone": "Undone"
     }
   },

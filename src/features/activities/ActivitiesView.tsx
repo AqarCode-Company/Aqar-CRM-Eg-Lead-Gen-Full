@@ -105,6 +105,8 @@ export function ActivitiesView({
   const load = async () => {
     const signal = requestAbort.begin();
     if (!user) {
+      setActivities([]);
+      setError(null);
       setLoading(false);
       return;
     }

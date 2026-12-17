@@ -251,7 +251,7 @@ export function CompanyFormDialog({
     >
       <Form id="company-form" onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
         {errorMsg && (
-          <div className="rounded-lg border border-[var(--error)]/40 bg-[var(--error-muted)] p-3 text-xs text-[var(--error)]">
+          <div className="crm-alert" data-tone="error">
             {errorMsg}
           </div>
         )}
@@ -481,7 +481,7 @@ export function CompanyFormDialog({
         </FormField>
 
         {duplicates.length > 0 && !editingCompany && (
-          <div className="rounded-xl border border-[var(--warning)]/50 bg-[var(--warning-muted)] p-3.5 space-y-2">
+          <div className="crm-inset" data-tone="warning">
             <div className="flex items-center gap-2 text-xs font-semibold text-[var(--warning)]">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{t('companies.duplicateWarning')}</span>

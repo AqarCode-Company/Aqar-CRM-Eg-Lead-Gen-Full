@@ -326,7 +326,7 @@ export function EmailComposerDialog({
     >
       <Form onSubmit={(e) => void handleSendAndLog(e)} className="space-y-4">
         {errorMsg && (
-          <div className="rounded-lg border border-[var(--error)]/40 bg-[var(--error-muted)] p-3 text-xs text-[var(--error)]">
+          <div className="crm-alert" data-tone="error">
             {errorMsg}
           </div>
         )}

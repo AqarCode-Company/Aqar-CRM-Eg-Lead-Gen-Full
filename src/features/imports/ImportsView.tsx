@@ -953,25 +953,25 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
               </div>
 
               <div className="text-xs crm-grid-4">
-                <div className="rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-3">
+                <div className="crm-inset" data-surface="canvas">
                   <div className="text-[var(--muted-foreground)]">{t('imports.newRecords')}</div>
                   <div className="mt-1 text-lg font-mono-tech tabular-nums text-[var(--accent)]">
                     {lastBatch.createdCount}
                   </div>
                 </div>
-                <div className="rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-3">
+                <div className="crm-inset" data-surface="canvas">
                   <div className="text-[var(--muted-foreground)]">{t('imports.actions.update')}</div>
                   <div className="mt-1 text-lg font-mono-tech tabular-nums">
                     {lastBatch.updatedCount}
                   </div>
                 </div>
-                <div className="rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-3">
+                <div className="crm-inset" data-surface="canvas">
                   <div className="text-[var(--muted-foreground)]">{t('imports.actions.skip')}</div>
                   <div className="mt-1 text-lg font-mono-tech tabular-nums text-[var(--muted-foreground)]">
                     {lastBatch.skippedCount}
                   </div>
                 </div>
-                <div className="rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-3">
+                <div className="crm-inset" data-surface="canvas">
                   <div className="text-[var(--muted-foreground)]">{t('imports.invalidRows')}</div>
                   <div className="mt-1 text-lg font-mono-tech tabular-nums text-[var(--error)]">
                     {lastBatch.errorCount}

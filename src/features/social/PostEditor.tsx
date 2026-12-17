@@ -102,7 +102,7 @@ export function PostEditor({ post, onSaved }: { post: SocialPost; onSaved: (post
       </div>
 
       <div className="crm-grid-2">
-        <div className="space-y-2 rounded-lg border border-[var(--border)] p-3">
+        <div className="crm-inset">
           <div className="text-xs font-semibold text-[var(--foreground)]">{t('social.post.design')}</div>
           <FormField label={t('social.post.overlay')}>
             <Input value={overlay} onChange={(event) => setOverlay(event.target.value)} />
@@ -117,7 +117,7 @@ export function PostEditor({ post, onSaved }: { post: SocialPost; onSaved: (post
             <Input value={assetNote} onChange={(event) => setAssetNote(event.target.value)} />
           </FormField>
         </div>
-        <div className="space-y-2 rounded-lg border border-[var(--border)] p-3">
+        <div className="crm-inset">
           <div className="text-xs font-semibold text-[var(--foreground)]">{t('social.post.video')}</div>
           <FormField label={t('social.post.hook')}>
             <Input value={hook} onChange={(event) => setHook(event.target.value)} />

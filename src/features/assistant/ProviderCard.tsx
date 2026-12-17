@@ -28,6 +28,26 @@ import {
 type Kind = 'openrouter' | 'openai_compatible';
 
 /**
+ * A provider's failure, said in Arabic with what to do about it.
+ *
+ * A raw "HTTP 429" on his own key, in front of a client, is the kind of line that gets screenshotted and
+ * shouted about: it says nothing about whose fault it is or what to do next. The status is read here and
+ * turned into a sentence; the provider's own wording stays in the console.
+ */
+export function providerTestFailure(error: string | null | undefined, t: (key: string) => string): string {
+  const text = String(error ?? '');
+  const match = text.match(/\b(4\d\d|5\d\d)\b/);
+  const status = Number(match ? match[1] : 0);
+  if (status === 401 || status === 403) return t('assistant.testFailedAuth');
+  if (status === 402) return t('assistant.testFailedCredit');
+  if (status === 429) return t('assistant.testFailedRate');
+  if (status >= 500) return t('assistant.testFailedProvider');
+  if (/timeout|timed out|ETIMEDOUT/i.test(text)) return t('assistant.testFailedTimeout');
+  if (/fetch|network|ENOTFOUND|ECONN/i.test(text)) return t('assistant.testFailedNetwork');
+  return t('assistant.testFailedUnknown');
+}
+
+/**
  * Adding a provider is configuration, not code: a name, a base URL and a key. The provider is tested
  * before it is saved, so the list never holds something that was never proven to answer.
  */
@@ -112,7 +132,7 @@ export function ProviderCard({
                 </p>
                 <p className={`text-[11px] ${provider.lastTest ? (provider.lastTest.ok ? 'text-[var(--accent)]' : 'text-[var(--error)]') : 'text-[var(--muted-foreground)]'}`}>
                   {provider.lastTest
-                    ? `${t('assistant.lastTest')} ${provider.lastTest.at.slice(0, 16).replace('T', ' ')} · ${provider.lastTest.ok ? t('assistant.testOk') : `${t('assistant.testFailed')}: ${provider.lastTest.error ?? ''}`}`
+                    ? `${t('assistant.lastTest')} ${provider.lastTest.at.slice(0, 16).replace('T', ' ')} · ${provider.lastTest.ok ? t('assistant.testOk') : providerTestFailure(provider.lastTest.error, t)}`
                     : t('assistant.neverTested')}
                 </p>
               </div>

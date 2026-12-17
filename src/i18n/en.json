@@ -970,7 +970,14 @@
       "no_change": "The record already holds these values.",
       "apply_failed": "The change was not applied and nothing was written."
     },
-    "privacyNote": "The assistant sends what it reads of your data to the provider you configured. Do not share what you do not want sent."
+    "privacyNote": "The assistant sends what it reads of your data to the provider you configured. Do not share what you do not want sent.",
+    "testFailedAuth": "The key was rejected. Check it in the provider dashboard.",
+    "testFailedCredit": "The provider account is out of credit.",
+    "testFailedRate": "The provider is rate limiting right now. Wait a minute and try again.",
+    "testFailedProvider": "The provider is having a problem. Try again shortly.",
+    "testFailedTimeout": "The provider did not answer in time. Try again.",
+    "testFailedNetwork": "We could not reach the provider from the server. Check the API URL.",
+    "testFailedUnknown": "The test did not pass. Try again, and check the key and URL if it repeats."
   },
   "comms": {
     "title": "Customer timeline",

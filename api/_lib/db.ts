@@ -337,6 +337,22 @@ async function ensureWorkspace(client: Pool | PoolClient, user: AuthUser): Promi
 // Operations
 // ---------------------------------------------------------------------------
 
+/**
+ * Primary sort direction follows the requested order, but the deterministic
+ * secondary key is always id DESC (see buildOrderBy). Keep those directions
+ * separate or ascending pages can skip/repeat rows at a shared sort value.
+ * The field is checked against the table column allow-list before this helper.
+ */
+export function buildKeysetCursorPredicate(
+  field: string,
+  direction: 'asc' | 'desc',
+  valueParam: number,
+  idParam: number,
+): string {
+  const operator = direction === 'asc' ? '>' : '<';
+  return `(t.${field} ${operator} ${valueParam} OR (t.${field} = ${valueParam} AND t.id < ${idParam}))`;
+}
+
 async function runQuery(user: AuthUser, body: QueryBody): Promise<DbApiResult> {
   const { table, scope } = resolveCollection(body.collection);
   const client = getPool();
@@ -352,13 +368,13 @@ async function runQuery(user: AuthUser, body: QueryBody): Promise<DbApiResult> {
   if (body.startAfter?.values) {
     const columns = await tableColumns(client, table);
     const field = body.orderBy?.[0]?.field ? toSnake(body.orderBy[0].field) : '';
-    const direction = body.orderBy?.[0]?.direction === 'asc' ? '>' : '<';
+    const direction = body.orderBy?.[0]?.direction === 'asc' ? 'asc' : 'desc';
     const cursorValue = body.startAfter.values[body.orderBy?.[0]?.field ?? ''];
     if (field && columns.has(field) && cursorValue !== undefined) {
       params.push(normalizeWhereValue(cursorValue));
       const valueParam = params.length;
       params.push(body.startAfter.id ?? '');
-      whereParts.push(`(t.${field}, t.id) ${direction} ($${valueParam}, $${params.length})`);
+      whereParts.push(buildKeysetCursorPredicate(field, direction, valueParam, params.length));
     }
   }
 

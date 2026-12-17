@@ -94,3 +94,23 @@ Copy .env.example to .env. Keep secrets server-side and never expose them throug
 - RESEND_WEBHOOK_SECRET — verifies incoming Resend webhook signatures.
 
 See .env.example for the complete variable list and inline notes. Never commit .env, credentials, service-account files, or production customer data.
+
+## Competitor intelligence
+
+The app carries a competitor module beside the CRM, for the vendors AqarCode sells against in the
+Egyptian hotel market. Competitors are their own records, not companies: they reach the CRM only
+through an explicit relationship, such as the competitor that built a hotel's website.
+
+Open **المنافسون** in the sidebar under **استخبارات السوق**. The section holds the directory, an
+overview built from real counts, the workbook import centre, a side-by-side comparison, market
+intelligence (needs and pains in the market's own words), insights, and the module's settings.
+
+Findings are suggestions: they are detected from the needs, pains and capability records already in
+the database, and they stay `new` until a person approves them. Only an approved finding offers
+conversion into a real opportunity, and it writes through the same path a hand-typed opportunity
+does. Nothing is created automatically.
+
+- Data model, import rules and the findings engine: `docs/competitor-intelligence.md`
+- Acceptance against the brief: `docs/competitor-acceptance.md`
+- Audit of the brief against what was built: `docs/competitor-brief-audit.md`
+- Implementation report: `docs/competitor-final-report.md`

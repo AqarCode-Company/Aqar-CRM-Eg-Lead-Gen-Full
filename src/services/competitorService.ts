@@ -707,3 +707,56 @@ export async function createFindings(
   await batch.commit();
   return ids;
 }
+
+export interface CompetitorsPageParams {
+  search?: string;
+  status?: CompetitorStatus | 'all';
+  competitorType?: CompetitorType | 'all';
+  city?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface CompetitorsPageResult {
+  items: Competitor[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+}
+
+/**
+ * One page of the directory, filtered and paged by the server.
+ *
+ * The client never filters a full workspace in the browser: the predicates and the search
+ * normalisation run in SQL, so the page a person sees is the page the database returned.
+ */
+export async function listCompetitorsPage(
+  ownerId: string,
+  params: CompetitorsPageParams = {},
+): Promise<CompetitorsPageResult> {
+  const result = await callApi<{
+    items: Array<{ id: string; data: DocumentData }>;
+    totalCount: number;
+    page: number;
+    pageSize: number;
+    hasMore: boolean;
+  }>('competitors-page', {
+    ownerId,
+    filters: {
+      search: params.search ?? '',
+      status: params.status ?? 'all',
+      competitorType: params.competitorType ?? 'all',
+      city: params.city ?? '',
+    },
+    page: params.page ?? 1,
+    pageSize: params.pageSize ?? 25,
+  });
+  return {
+    items: (result.items ?? []).map((entry) => mapCompetitor(entry.id, entry.data)),
+    totalCount: Number(result.totalCount ?? 0),
+    page: Number(result.page ?? 1),
+    pageSize: Number(result.pageSize ?? 25),
+    hasMore: Boolean(result.hasMore),
+  };
+}

@@ -166,7 +166,7 @@ A requirement is only منفذ where something proves it: a file, a test, a comm
 | Requirement | Status | Evidence |
 | --- | --- | --- |
 | Firebase token verification, workspace isolation, server-side validation, SQL injection safety | منفذ | `authenticateRequest`, parameterised queries, zod validation. |
-| Safe file upload: file size and type restrictions | ناقص | `parseSpreadsheetFile` switches on extension and does not check size or MIME; no limit is enforced anywhere in the upload path. |
+| Safe file upload: file size and type restrictions | جزئي | **Corrected after re-reading the code:** size is enforced (25 MB, `MAX_IMPORT_FILE_SIZE_BYTES`) and rows are capped at 50,000. What was missing is the type check — an unknown extension fell through to the xlsx parser and MIME was never inspected. A guard (`assertSpreadsheetFileType`) now rejects a non-spreadsheet extension or MIME, with a test. |
 | Import data validation, audit logs | جزئي | Validation and the analyser exist; audit rows are written by the app import but not by the SQL import that populated production. |
 | Normalise names, validate URLs, detect duplicates, provenance, verification dates, missing vs unknown | منفذ | Normalised names, URL validation in schemas, duplicate skip, evidence links, tri-state capability cells that keep unknown distinct from no. |
 | Never silently replace verified data with lower-quality imports | منفذ | Import skips existing names rather than overwriting. |

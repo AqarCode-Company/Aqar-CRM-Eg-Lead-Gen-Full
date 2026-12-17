@@ -8,7 +8,7 @@ import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import {
   archiveCompetitor,
   createCompetitor,
-  listCompetitors,
+  listCompetitorsPage,
 } from '../../services/competitorService';
 import type { Competitor, CompetitorStatus, CompetitorType } from '../../types/competitor';
 import { useToast } from '../../components/feedback/ToastContext';
@@ -45,6 +45,9 @@ export function CompetitorsView({
   const { t, locale } = useI18n();
   const { showToast } = useToast();
   const [rows, setRows] = useState<Competitor[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [page, setPage] = useState(1);
+  const pageSize = 25;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -61,10 +64,11 @@ export function CompetitorsView({
     const requestId = guard.begin();
     setLoading(true);
     setError(null);
-    void listCompetitors(user.uid, { search, status, competitorType })
-      .then((next) => {
+    void listCompetitorsPage(user.uid, { search, status, competitorType, page, pageSize })
+      .then((result) => {
         if (!guard.isCurrent(requestId)) return;
-        setRows(next);
+        setRows(result.items);
+        setTotalCount(result.totalCount);
       })
       .catch((err) => {
         if (!guard.isCurrent(requestId)) return;
@@ -73,7 +77,7 @@ export function CompetitorsView({
       .finally(() => {
         if (guard.isCurrent(requestId)) setLoading(false);
       });
-  }, [user, search, status, competitorType, refreshTick, locale, guard]);
+  }, [user, search, status, competitorType, page, refreshTick, locale, guard]);
 
   const statusLabel = (value: CompetitorStatus): string =>
     value === 'active'
@@ -146,14 +150,20 @@ export function CompetitorsView({
         <div className="mt-4 flex flex-wrap items-end gap-2">
           <SearchInput
             value={search}
-            onChange={setSearch}
+            onChange={(value) => {
+              setSearch(value);
+              setPage(1);
+            }}
             placeholder={t('competitors.searchPlaceholder')}
             className="min-w-[240px] flex-1"
           />
           <Select
             aria-label={t('competitors.filterStatus')}
             value={status}
-            onChange={(event) => setStatus(event.target.value as CompetitorStatus | 'all')}
+            onChange={(event) => {
+              setStatus(event.target.value as CompetitorStatus | 'all');
+              setPage(1);
+            }}
             className="h-9 w-40"
           >
             <option value="all">{t('competitors.filterStatusAll')}</option>
@@ -164,7 +174,10 @@ export function CompetitorsView({
           <Select
             aria-label={t('competitors.filterType')}
             value={competitorType}
-            onChange={(event) => setCompetitorType(event.target.value as CompetitorType | 'all')}
+            onChange={(event) => {
+              setCompetitorType(event.target.value as CompetitorType | 'all');
+              setPage(1);
+            }}
             className="h-9 w-48"
           >
             <option value="all">{t('competitors.filterTypeAll')}</option>
@@ -302,8 +315,29 @@ export function CompetitorsView({
           </Table>
           <div className="flex items-center justify-between border-t border-[var(--border)] px-4 py-2 text-xs text-[var(--muted-foreground)]">
             <span>
-              {t('competitors.countLabel')}: {formatNumber(rows.length)}
+              {t('competitors.countLabel')}: {formatNumber(rows.length)} / {formatNumber(totalCount)}
             </span>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+              >
+                {t('common.previous')}
+              </Button>
+              <span className="font-mono-tech">
+                {formatNumber(page)} / {formatNumber(Math.max(1, Math.ceil(totalCount / pageSize)))}
+              </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={page * pageSize >= totalCount}
+                onClick={() => setPage((current) => current + 1)}
+              >
+                {t('common.next')}
+              </Button>
+            </div>
           </div>
         </Card>
       )}

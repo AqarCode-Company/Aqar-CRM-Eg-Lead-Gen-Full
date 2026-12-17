@@ -94,3 +94,28 @@ so the next detection run does not re-create it.
   removed from the screen rather than left as a field with no source.
 - The Vercel deployment is blocked by the account's build-rate limit, so the module is committed and
   verified locally and against the live database but not yet live at the production URL.
+
+## ERD
+
+```mermaid
+erDiagram
+  workspaces ||--o{ competitors : scopes
+  competitors ||--o{ competitor_services : offers
+  competitors ||--o{ competitor_market_presence : present_in
+  competitors ||--o| competitor_digital_presence : has
+  competitors ||--o{ competitor_tech_claims : claims
+  competitors ||--o{ competitor_reviews : reviewed_by
+  competitor_services ||--o{ competitor_pricing_observations : priced_by
+  competitors ||--o{ competitor_company_links : linked_to
+  companies ||--o{ competitor_company_links : linked_from
+  competitors ||--o{ competitor_evidence_links : supported_by
+  evidence_sources ||--o{ competitor_evidence_links : supports
+  evidence_sources ||--o{ market_needs : evidences
+  evidence_sources ||--o{ market_pains : evidences
+  competitors ||--o{ competitor_findings : produces
+  competitor_findings ||--o| opportunities : converted_into
+```
+
+`competitor_company_links` is the only edge between the competitor tables and the CRM's
+`companies`; `competitor_findings.converted_opportunity_id` is a recorded reference rather than a
+foreign key, so deleting an opportunity never destroys the history of the finding that produced it.

@@ -198,6 +198,29 @@ function throwIfImportAborted(signal?: AbortSignal): void {
   if (signal?.aborted) throw new DOMException('The operation was aborted.', 'AbortError');
 }
 
+const SPREADSHEET_EXTENSIONS = ['xlsx', 'xls', 'csv'];
+const SPREADSHEET_MIME = [
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-excel',
+  'text/csv',
+  'application/csv',
+  'text/plain',
+  'application/octet-stream',
+  '',
+];
+
+/** A picker's `accept` is a hint; this is the check. */
+export function assertSpreadsheetFileType(file: { name: string; type?: string }): void {
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+  if (!SPREADSHEET_EXTENSIONS.includes(ext)) {
+    throw new Error('صيغة الملف غير مدعومة. المسموح: xlsx أو xls أو csv');
+  }
+  const mime = (file.type ?? '').toLowerCase();
+  if (!SPREADSHEET_MIME.includes(mime)) {
+    throw new Error('نوع الملف لا يطابق جدول بيانات');
+  }
+}
+
 export async function parseSpreadsheetFile(
   file: File,
   signal?: AbortSignal,
@@ -206,6 +229,7 @@ export async function parseSpreadsheetFile(
   if (file.size > MAX_IMPORT_FILE_SIZE_BYTES) {
     throw new Error('The selected file is larger than the 25 MB import limit.');
   }
+  assertSpreadsheetFileType(file);
   throwIfImportAborted(signal);
   onProgress?.(0.05);
   const ext = file.name.split('.').pop()?.toLowerCase();

@@ -133,3 +133,14 @@ describe('competitor module flow', () => {
     expect(newCandidatesOnly(candidates, [rejected])).toHaveLength(0);
   });
 });
+
+
+describe('upload guard', () => {
+  it('accepts a spreadsheet and refuses anything else', async () => {
+    const { assertSpreadsheetFileType } = await import('../services/importService');
+    expect(() => assertSpreadsheetFileType({ name: 'a.xlsx', type: '' })).not.toThrow();
+    expect(() => assertSpreadsheetFileType({ name: 'a.csv', type: 'text/csv' })).not.toThrow();
+    expect(() => assertSpreadsheetFileType({ name: 'a.pdf', type: 'application/pdf' })).toThrow();
+    expect(() => assertSpreadsheetFileType({ name: 'a.csv', type: 'application/pdf' })).toThrow();
+  });
+});

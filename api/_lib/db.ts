@@ -1480,6 +1480,92 @@ async function runCompetitorCoverage(user: AuthUser): Promise<DbApiResult> {
   };
 }
 
+/** Arabic normalisation, applied inside SQL so the database does the matching, not the browser. */
+function competitorNormalizeSql(expression: string): string {
+  const source = 'أإآٱىة٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹';
+  const target = 'اااايه01234567890123456789';
+  const marks = '[َ-ّْٰۖ-ۭـ]';
+  return "lower(regexp_replace(translate(coalesce(" + expression + ", ''), '" + source + "', '" + target + "'), '" + marks + "', '', 'g'))";
+}
+
+export interface CompetitorPageBody {
+  filters?: { search?: unknown; status?: unknown; competitorType?: unknown; city?: unknown };
+  page?: unknown;
+  pageSize?: unknown;
+}
+
+/**
+ * One page of the competitor directory, filtered and paged in PostgreSQL.
+ *
+ * The search term is normalised by the same rules the client uses (أ/إ/آ → ا, ى → ي, ة → ه, marks
+ * and tatweel dropped), applied in SQL, so a query never pulls the workspace's competitors into the
+ * browser to filter them there.
+ */
+async function runCompetitorsPage(user: AuthUser, body: CompetitorPageBody): Promise<DbApiResult> {
+  const client = getPool();
+  await ensureWorkspace(client, user);
+  const filters = body.filters && typeof body.filters === 'object' ? body.filters : {};
+  const pageSize = Math.min(Math.max(Number(body.pageSize) || 25, 1), 100);
+  const page = Math.min(Math.max(Number(body.page) || 1, 1), 100_000);
+  const params: unknown[] = [user.uid];
+  const clauses = ['t.workspace_id = $1', 't.is_deleted = false'];
+  const add = (value: unknown) => {
+    params.push(value);
+    return '$' + params.length;
+  };
+
+  const search = typeof filters.search === 'string' ? filters.search.trim() : '';
+  if (search) {
+    const needle = add(
+      search
+        .normalize('NFKC')
+        .replace(/[أإآٱ]/g, 'ا')
+        .replace(/ى/g, 'ي')
+        .replace(/ة/g, 'ه')
+        .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+        .toLowerCase(),
+    );
+    clauses.push(
+      "(" + competitorNormalizeSql("t.display_name") + " like '%' || " + needle + " || '%'" +
+        " or " + competitorNormalizeSql("t.name_ar") + " like '%' || " + needle + " || '%'" +
+        " or " + competitorNormalizeSql("t.name_en") + " like '%' || " + needle + " || '%'" +
+        " or " + competitorNormalizeSql("t.search_text") + " like '%' || " + needle + " || '%'" +
+        " or " + competitorNormalizeSql("t.city") + " like '%' || " + needle + " || '%')",
+    );
+  }
+  const status = typeof filters.status === 'string' ? filters.status : '';
+  if (status && status !== 'all') clauses.push('t.status = ' + add(status));
+  const type = typeof filters.competitorType === 'string' ? filters.competitorType : '';
+  if (type && type !== 'all') clauses.push('t.competitor_type = ' + add(type));
+  const city = typeof filters.city === 'string' ? filters.city.trim() : '';
+  if (city) {
+    clauses.push(competitorNormalizeSql('t.city') + ' = ' + competitorNormalizeSql(add(city)));
+  }
+
+  const where = clauses.join(' and ');
+  const counted = await client.query(
+    'select count(*)::text as total from crm.competitors t where ' + where,
+    params,
+  );
+  const pageParams = params.concat([pageSize, (page - 1) * pageSize]);
+  const rows = await client.query(
+    'select to_jsonb(t) as doc from crm.competitors t where ' + where +
+      ' order by t.updated_at desc, t.id desc limit $' + (params.length + 1) + ' offset $' + (params.length + 2),
+    pageParams,
+  );
+  const total = Number(counted.rows[0]?.total ?? 0);
+  return {
+    status: 200,
+    body: {
+      items: rows.rows.map((row: { doc: Record<string, unknown> }) => rowToDoc(row.doc)),
+      totalCount: total,
+      page,
+      pageSize,
+      hasMore: page * pageSize < total,
+    },
+  };
+}
+
 async function runCompetitorDetail(user: AuthUser, body: CompetitorIdBody): Promise<DbApiResult> {
   const client = getPool();
   await ensureWorkspace(client, user);
@@ -1690,6 +1776,8 @@ export async function handleDbAction(
         return await runNotifications(auth, payload as NotificationsBody);
       case 'competitor-overview':
         return await runCompetitorOverview(auth);
+      case 'competitors-page':
+        return await runCompetitorsPage(auth, payload as CompetitorPageBody);
       case 'competitor-detail':
         return await runCompetitorDetail(auth, payload as CompetitorIdBody);
       case 'competitor-capability-coverage':

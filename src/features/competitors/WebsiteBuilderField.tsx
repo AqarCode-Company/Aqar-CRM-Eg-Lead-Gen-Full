@@ -180,11 +180,14 @@ export function WebsiteBuilderField({
                   className="w-full rounded-lg px-2 py-2 text-start text-sm hover:bg-[var(--surface-muted)]"
                 >
                   {competitor.displayName}
-                  {competitor.nameEn && competitor.nameEn !== competitor.displayName && (
-                    <span className="ms-2 text-[11px] text-[var(--muted-foreground)]">
-                      {competitor.nameEn}
-                    </span>
-                  )}
+                  {/* The second name is a translation, not a repeat: skip it when it says the same thing. */}
+                  {competitor.nameEn &&
+                    normalizeArabicText(competitor.nameEn) !==
+                      normalizeArabicText(competitor.displayName) && (
+                      <span className="ms-2 text-[11px] text-[var(--muted-foreground)]">
+                        {competitor.nameEn}
+                      </span>
+                    )}
                 </button>
               </li>
             ))}

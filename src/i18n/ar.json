@@ -695,6 +695,9 @@
     "builderCompanies": "شركات نفّذ لها",
     "builderCompaniesCount": "عدد الشركات المنفذة لها",
     "builderStage": "المرحلة",
-    "builderNoneLinked": "لا شركات مرتبطة بعد"
+    "builderNoneLinked": "لا شركات مرتبطة بعد",
+    "severityHigh": "عالية",
+    "severityMedium": "متوسطة",
+    "severityLow": "منخفضة"
   }
 }

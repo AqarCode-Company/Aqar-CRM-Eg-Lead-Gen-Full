@@ -73,6 +73,23 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
     }
   };
 
+  const typeLabel = (value: string | null): string => {
+    switch (value) {
+      case 'agency':
+        return t('competitors.typeAgency');
+      case 'saas_local':
+        return t('competitors.typeSaasLocal');
+      case 'saas_foreign':
+        return t('competitors.typeSaasForeign');
+      case 'freelancer':
+        return t('competitors.typeFreelancer');
+      case 'reseller':
+        return t('competitors.typeReseller');
+      default:
+        return t('competitors.typeOther');
+    }
+  };
+
   const triLabel = (state: string): string =>
     state === 'yes'
       ? t('competitors.triYes')
@@ -151,7 +168,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
                   <th key={column.id} scope="col" className="px-3 py-2.5 text-start font-medium">
                     <span className="font-semibold text-[var(--foreground)]">{column.name}</span>
                     <div className="text-[11px] font-normal">
-                      {competitorLabel('category', column.competitorType, t)}
+                      {typeLabel(column.competitorType)}
                     </div>
                   </th>
                 ))}

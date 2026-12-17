@@ -695,6 +695,9 @@
     "builderCompanies": "Companies it built for",
     "builderCompaniesCount": "Linked companies",
     "builderStage": "Stage",
-    "builderNoneLinked": "No linked companies yet"
+    "builderNoneLinked": "No linked companies yet",
+    "severityHigh": "High",
+    "severityMedium": "Medium",
+    "severityLow": "Low"
   }
 }

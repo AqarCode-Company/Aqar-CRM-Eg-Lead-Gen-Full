@@ -142,8 +142,19 @@ export function MarketIntelligenceView({ refreshTick }: { refreshTick: number })
                       {need.coveredBy ?? '—'}
                     </td>
                     <td className="px-3 py-2.5">
+                      {/* The gap is a sentence, not a status: it stays in text colour and the
+                          severity, which is a state, carries the one mark. */}
                       {need.gap ? (
-                        <StatusText tone={severityTone(need.severity)}>{need.gap}</StatusText>
+                        <div className="flex items-start gap-2">
+                          <StatusText tone={severityTone(need.severity)}>
+                            {need.severity === 'high'
+                              ? t('competitors.severityHigh')
+                              : need.severity === 'low'
+                                ? t('competitors.severityLow')
+                                : t('competitors.severityMedium')}
+                          </StatusText>
+                          <span className="text-[var(--foreground)]">{need.gap}</span>
+                        </div>
                       ) : (
                         '—'
                       )}

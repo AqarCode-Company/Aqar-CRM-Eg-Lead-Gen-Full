@@ -434,9 +434,10 @@ export function CompanyDetailView({
           </div>
 
           <div className="text-xs text-[var(--muted-foreground)] flex flex-wrap items-center gap-2">
-            <span>{sector ? (locale === 'ar' ? sector.nameAr : sector.nameEn) : '—'}</span>
-            <span>·</span>
-            <span>{resolvedLoc.fullLabel}</span>
+            {/* Only what the record holds: a missing sector leaves no placeholder and no stray separator. */}
+            {sector && <span>{locale === 'ar' ? sector.nameAr : sector.nameEn}</span>}
+            {sector && resolvedLoc.fullLabel && <span>·</span>}
+            {resolvedLoc.fullLabel && <span>{resolvedLoc.fullLabel}</span>}
             <span>·</span>
             <span className="text-[var(--accent)] font-medium">
               {currentStage

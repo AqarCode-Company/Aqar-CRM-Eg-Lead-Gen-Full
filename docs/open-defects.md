@@ -176,96 +176,65 @@ Status values: **fixed**, **open**, **needs his call**.
 - Verified: `tsc --noEmit` clean, `vitest run` 60 tests pass, `vite build` green. The rendered
   comparison on production is pending while Vercel is not deploying (see the note below).
 
-## Needs a screen once Vercel deploys again
+## Verification checklist for when Vercel deploys again
 
-Vercel's deployment rate limit for this project was reached at about 07:54 on 17 December, so
-main has moved ahead of production. Everything below is merged, type-checked, tested and built,
-but has not been seen rendered. Verify in one pass when deployments resume, in this order.
+Main has moved ahead of production since about 07:54 on 17 December (deployment rate limit), so
+everything below is type-checked, tested and built but unseen. Work down the list; each line says
+what to do and what a pass looks like. Anything that fails gets a defect entry with the commit.
 
-1. Header (b79f859): the search trigger with its ⌘K chip sits between the sidebar toggles and the
-   theme toggle; clicking it or pressing ⌘K opens the palette; typing filters it; arrows and Enter
-   move; Escape closes; the language toggle is still only in the sidebar footer.
-2. Card section headers (e9e8487): dashboard, imports and settings cards show their section titles
-   at the reference's base size with the muted description under them, with no clipping at 390.
-3. Tooltips (c84e1b4, 2f68ed0): sidebar footer tooltip, header collapse control, a row at the
-   bottom of the companies list and a row inside a horizontally scrolled table stay inside the
-   viewport; no English label in the Arabic UI.
-4. Forms (dfb13bd, 599df1f): submitting an empty required field shows our Arabic message naming the
-   fields, red outline and focus on the first, never the browser bubble.
-5. Select type-ahead (b8137df): typing a bare-alef, hamza-less, tatweel or taa-marbuta variant
-   matches the Arabic option list.
+**A. Header and palette** (b79f859, d97d62b)
+1. Load any screen at 1440. Pass: between the sidebar toggles and the theme toggle sits a search
+   field showing "بحث…" with a ⌘K chip; the old screen title is gone from the header.
+2. Click it. Pass: a dialog opens with the field focused; Escape closes it and focus returns to
+   the trigger. Fail: focus stays on the page behind, or Tab walks out of the dialog.
+3. Type "شرك" and "الشركات". Pass: both filter the same rows; arrows move the highlight and the
+   highlight is announced as the active option. Fail: nothing filters, or the highlight moves
+   without the list scrolling to it.
+4. Type a nonsense string. Pass: "لا توجد شاشة بهذا الاسم". Fail: an empty panel with no message.
+5. At 390 width: pass the trigger is still usable, the ⌘K chip is hidden, the palette is full
+   width and its list scrolls inside the panel.
 
-Firebase Hosting is still configured for this repo (`firebase.json`, project
-`studio-2123897958-2fe94`), but there is no firebase CLI and no stored credential in the agent
-environment, so it cannot be used as a stand-in while Vercel is limited.
+**B. Card section headers** (e9e8487)
+1. Dashboard, imports, settings at 1440 and 390. Pass: section titles inside cards are one step
+   larger than before, with the muted description directly under the title and no clipping at 390.
+2. Fail: a title wraps awkwardly, or a description sits beside the title instead of under it.
 
-### 24. The textarea's resize handle was the platform's (defect 14)
-- Root cause: `Textarea` set no resize utility, so the browser drew its own diagonal grip and
-  allowed a horizontal drag that broke the column width.
-- Related: #13 below, closed in the same commit with evidence rather than a fix.
-- Fix: this commit — the primitive allows vertical resize only and caps it at `50vh`; a guard
-  test fails if the resize utility or the cap disappears from the primitive.
-- Verified: `tsc --noEmit` clean, `vitest run` 61 tests pass (the new guard case is one),
-  `vite build` green.
+**C. Select type-ahead** (b8137df)
+1. Companies filter with an Arabic list: type "احمد" (no hamza), "الاقصر" (bare alef), "شركه"
+   (haa for taa marbuta), and a name containing tatweel. Pass: the matching option appears in all
+   four. Fail: any of them returns the empty state.
 
-### 13 closed without a fix: no radio or switch is needed
-- `Switch` already exists in the primitives (`role="switch"`), `Checkbox` is used in 13 places,
-  and nothing in `src` renders a radio input or a radio group. A radio primitive would be dead
-  code, so the entry is closed with that evidence rather than by building one.
+**D. Forms** (dfb13bd, 599df1f)
+1. Submit an empty required field in each of: add company, quick add, add contact, add opportunity,
+   saved view, settings owner name, imports URL. Pass: our message appears above the fields naming
+   them in Arabic, the empty control is outlined in the error colour, focus is on the first one,
+   and the browser's own bubble never appears.
+2. Fail: any browser bubble, or a message that names no fields.
 
-### 25. Accessibility audit, first slice (GitHub issue 12)
-- Scope: the checks a test can hold, taken before the visual ones so nothing regresses while
-  Vercel is not deploying.
-- Found: 20 `<th>` cells across `DataWorkspace`, `CompaniesView`, `ContactsView`, the settings
-  tables and the opportunity table carried no `scope`, so a screen reader announced a cell
-  without saying which column it belonged to. No `<img>` was missing `alt`, and every dialog
-  already carries `role="dialog"` with `aria-modal`.
-- Fix: this commit — `scope="col"` on the `Th` primitive and on all 20 raw header cells; a guard
-  test fails on any future `<th>` without `scope` or `<img>` without `alt`.
-- Still open for #12: the full keyboard and responsive pass per route, focus order in the
-  drawer and dialogs, and contrast measurement in both themes. Those need the screen, so they
-  sit in the verification queue.
-- Verified: `tsc --noEmit` clean, `vitest run` 62 tests pass, `vite build` green.
+**E. Tooltips** (c84e1b4, 2f68ed0)
+1. Hover the sidebar footer language toggle and the header collapse control. Pass: the bubble is
+   fully on screen, in Arabic, and flips rather than clipping at the edge.
+2. Hover a row action at the bottom of the companies list and one inside a horizontally scrolled
+   table. Pass: same - whole bubble, inside the viewport.
 
-### 26. The contacts header counted the page, not the list (issue 6, first half)
-- Symptom: the contacts screen read "500 / 500" while the workspace held 1,583 contacts.
-- Root cause: the header divided the visible rows by `contacts.length`, and `contacts` is one
-  page of 500 rows, so the page size was presented as the size of the list. The other agent's
-  merged commits removed the second capped company load, but the count still came from the page.
-- Related: #5 (companies) has the same shape but not the same bug - companies loads the whole
-  set, so its count is truthful and its problem is the size of the load.
-- Fix: this commit — `countContacts` asks the store for the real count with the same
-  `isDeleted == false` filter the list uses, the page and the count are fetched together under
-  the existing request guard, and `formatVisibleOfTotal` renders the pair. A total that lags
-  behind the rows is raised to the visible count instead of printing a number smaller than what
-  is on screen.
-- Verified: `src/lib/formatting.test.ts`, five cases (page against a larger total, the old
-  "500 / 500" shape rejected, a stale total raised, a missing total, an empty filtered list);
-  `tsc --noEmit` clean, `vitest run` 69 tests pass, `vite build` green.
-- Still open for #6: the rows themselves are not paginated from the server, so the screen still
-  loads the newest 500 while the header counts the whole list. Until the pagination design below
-  lands, the pagination footer under the table still pages that loaded window, so the header and
-  the footer are measuring different things - the header is the truth about the list, the footer
-  about the window. It is the visible half-state, and it is why pagination is one change rather
-  than three.
+**F. Keyboard and focus** (31a4a4f, b50ca70, b99f6f3, b8111fd, 114fbb7, 131ad19)
+1. Press Tab from a fresh load. Pass: a "تخطَّ إلى المحتوى" link appears first and moves focus to
+   the content.
+2. Tab through a view. Pass: every button shows a ring. Fail: a control takes focus with nothing
+   visible.
+3. Open any dialog, press Tab repeatedly. Pass: focus cycles inside the dialog only; Escape returns
+   it to the button that opened it.
+4. Trigger a toast. Pass: it announces once and its close control has a name in the accessibility
+   tree.
 
-### 27. Spreadsheet parsing ran on the main thread (issue 13, CSV half)
-- Symptom: a large sheet froze the page while it parsed - no spinner, no scroll, no cancel.
-- Root cause: all three CSV paths in `importService` called `Papa.parse` inline on the main
-  thread: the file upload, the Google Sheets fetch and the pasted table.
-- Fix: this commit — `src/lib/csvParse.ts` runs the same `Papa.parse` call inside a module
-  worker (`csvParse.worker.ts`) and resolves with `{fields, rows}`; where `Worker` does not
-  exist, and if a worker fails to start, it parses on the main thread so an import never fails
-  because of the optimisation. All three call sites now go through it.
-- Verified: `src/lib/csvParse.test.ts`, four cases (headed sheet, empty-line skipping, pasted
-  delimiter guessing, Arabic headers); the existing `crm-core` contract test that parses the
-  78-row Cairo hospitality TSV still passes, which is the end-to-end proof that the refactor
-  did not change what the mapper receives. `tsc --noEmit` clean, `vitest run` 73 tests pass,
-  `vite build` green.
-- Follow-up: the XLSX half landed separately in `4616df3` (another agent, same pattern: worker
-  plus main-thread fallback, the file's bytes kept on the parsed data so a sheet switch
-  re-parses them off the main thread). #13 is closed.
+**G. Textarea** (9099393)
+1. Drag the textarea grip sideways in a form. Pass: it does not resize horizontally; vertically it
+   grows and stops at half the viewport height.
 
+**H. Contacts count** (518033d)
+1. Open contacts. Pass: the header reads "N / 1,583" where N is the filtered count, not "N / 500".
+   The pagination footer still pages the loaded 500 - that half-state is expected until the
+   pagination design below lands.
 
 ## Pagination design for #5 and #6, to do with the screen available
 

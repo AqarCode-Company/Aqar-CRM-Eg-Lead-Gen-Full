@@ -39,7 +39,7 @@ for (const relativePath of requiredPublicFiles) {
 }
 
 const outputFiles = await walk(distDir);
-const textFiles = outputFiles.filter((file) => /\\.(?:html|css|js|mjs|json|webmanifest)$/i.test(file));
+const textFiles = outputFiles.filter((file) => /\.(?:html|css|js|mjs|json|webmanifest)$/i.test(file));
 for (const file of textFiles) {
   const content = await readFile(file, 'utf8');
   if (content.includes('/src/assets/')) {
@@ -52,7 +52,7 @@ if (emittedAssets.length === 0) {
   throw new Error('Vite did not emit any files into dist/assets.');
 }
 
-const hashedBundle = emittedAssets.some((file) => /\\.[A-Z0-9_-]{6,}\\.(?:js|css)$/i.test(path.basename(file)));
+const hashedBundle = emittedAssets.some((file) => /\.[A-Z0-9_-]{6,}\.(?:js|css)$/i.test(path.basename(file)));
 if (!hashedBundle) {
   throw new Error('No fingerprinted JavaScript or CSS bundle was found in dist/assets.');
 }

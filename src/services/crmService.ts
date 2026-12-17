@@ -20,7 +20,7 @@ import {
 } from './pgClient';
 import { db } from '../firebase/config';
 import { handleFirestoreError, OperationType } from '../firebase/errors';
-import { filterCompaniesList } from '../lib/company-query';
+import { filterCompaniesList, type CompanySortField } from '../lib/company-query';
 import { ConflictAppError, ValidationAppError } from '../lib/errors';
 import { buildCompanyUpdateDiff } from '../lib/companyUpdateDiff';
 import { inferLocationHierarchy, resolveCompanyLocation } from '../lib/location';
@@ -772,6 +772,46 @@ async function fetchDashboardMetricsUncached(
 // =============================================================================
 // Companies CRUD, Search & Pagination
 // =============================================================================
+export interface CompaniesPageParams {
+  filters: CompanyFilterParams;
+  page: number;
+  pageSize: number;
+  sortBy: CompanySortField;
+  sortDir: 'asc' | 'desc';
+  locale: 'ar' | 'en';
+  cursor?: { sortValue: string | number | null; id: string } | null;
+}
+export interface CompaniesPageResult {
+  items: Company[];
+  totalCount: number;
+  hasMore: boolean;
+  nextCursor: { sortValue: string | number | null; id: string } | null;
+}
+export async function listCompaniesPage(
+  ownerId: string,
+  params: CompaniesPageParams,
+): Promise<CompaniesPageResult> {
+  try {
+    const result = await callApi<{
+      items: Array<{ id: string; data: DocumentData }>;
+      totalCount: number;
+      hasMore: boolean;
+      nextCursor: { sortValue: string | number | null; id: string } | null;
+    }>('companies-page', {
+      ...params,
+      search: normalizeArabicText(params.filters.search),
+    });
+    return {
+      items: result.items.map((item) => mapCompany(item.id, item.data)),
+      totalCount: Number(result.totalCount ?? 0),
+      hasMore: Boolean(result.hasMore),
+      nextCursor: result.nextCursor ?? null,
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, `workspaces/${ownerId}/companies`);
+  }
+}
+
 export interface PaginatedCompaniesResult {
   items: Company[];
   lastCursor: DocumentSnapshot | null;

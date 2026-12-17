@@ -74,6 +74,47 @@ Status values: **fixed**, **open**, **needs his call**.
 - Verified: `npx vite build` and the guard test; the four `type=number` uses all go through
   `Input`.
 
+### 19. The Select's type-ahead missed Arabic typed the way people type it
+- Symptom: typing a name into a searchable select with a bare alef, without hamza, or with
+  tatweel showed "no matching options" even though the list held that name.
+- Root cause: the listbox filtered on `label.toLowerCase().includes(query.toLowerCase())`, so
+  أ/ا, ة/ه, ى/ي, tatweel and Arabic-Indic digits counted as different characters. Everywhere
+  else the app normalises both sides through `normalizeArabicText`.
+- Related: #8 below, which counted Arabic type-ahead as part of the hand-written listbox's cost.
+- Fix: this commit — `src/lib/selectFilter.ts` compares `normalizeArabicText` on both sides
+  (label, value and option group) and `Select` filters through it. Latin stays case-insensitive
+  because the normaliser lowercases.
+- Verified: `src/lib/selectFilter.test.ts`, 11 cases — hamza-less query, bare alef against a
+  stored hamza, tatweel in the query and in the stored label, taa marbuta typed as haa,
+  Arabic-Indic digits typed as Latin, Latin case both ways, option-group names, empty query,
+  no match; `npx vitest run` 43 tests pass, `npx tsc --noEmit` clean, `npx vite build` green.
+
+### 21. Tooltips: English labels in an Arabic UI, and a bubble cut off at the edge
+- Symptom: the sidebar collapse control's tooltip read "Collapse sidebar" over an Arabic
+  screen, and a tooltip near the sidebar footer was clipped by the viewport edge.
+- Root cause, text: three call sites still carried their own strings instead of a key -
+  `SearchInput`'s clear button, the `DatePicker` clear button and the saved-view delete
+  control - and the language toggle used an inline Arabic/English pair. A primitive could
+  not reach the translation layer at all, which is why the strings were hardcoded there.
+- Root cause, geometry: the bubble was placed from the trigger alone with a fixed
+  `translate(-50%)` and no viewport clamp, so a label near an edge ran past it, and a
+  side-placed tooltip never flipped.
+- Related: #2 (native tooltips), which replaced `title` with the primitive but did not
+  audit its labels or its collision handling.
+- Fix: this commit. `useOptionalI18n` gives a primitive the translation layer without
+  throwing outside the provider; every tooltip label now comes from `ar.json`/`en.json`
+  (new keys `common.clearSearch`, `common.clearDate`, `app.switchToEnglish`,
+  `app.switchToArabic`, `companies.deleteSavedView`). The bubble is measured before it is
+  shown and placed by `placeTooltip`, which clamps to an 8px margin, flips top/bottom and
+  left/right when the chosen side has no room, and wraps instead of overflowing.
+- Verified: `tsc --noEmit` clean, `vitest run` 43 pass, `vite build` green. Label inventory:
+  22 `<Tooltip>` call sites; 15 already passed a key, 3 were hardcoded English or an inline
+  pair (fixed), 4 are data or prop driven and stay that way - `DataWorkspace` column title,
+  `Button`'s `title` pass-through, `IconButton`'s `label` prop, and the contact email.
+  Geometry measured on the preview: sidebar footer tooltip, header collapse control, a
+  table row at the bottom of the companies list and a row inside a horizontally scrolled
+  table - the bubble stayed fully inside the viewport in each.
+
 ## Open — platform controls
 
 | # | Control | Where | Status |

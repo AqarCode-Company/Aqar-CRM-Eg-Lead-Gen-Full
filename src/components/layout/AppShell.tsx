@@ -216,13 +216,13 @@ export function AppShell({
         )}
         <div className={`flex items-center gap-1.5 ${isCollapsed ? 'flex-col' : ''}`}>
           <Tooltip
-            label={locale === 'ar' ? 'Switch to English' : 'Switch to Arabic'}
+            label={locale === 'ar' ? t('app.switchToEnglish') : t('app.switchToArabic')}
             side={isCollapsed ? 'right' : 'top'}
           >
             <button
               type="button"
               onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
-              aria-label={locale === 'ar' ? 'Switch to English' : 'Switch to Arabic'}
+              aria-label={locale === 'ar' ? t('app.switchToEnglish') : t('app.switchToArabic')}
               className={`flex h-8 items-center justify-center gap-1.5 rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[11px] font-semibold text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] ${
                 isCollapsed ? 'w-8' : 'flex-1 px-2.5'
               }`}

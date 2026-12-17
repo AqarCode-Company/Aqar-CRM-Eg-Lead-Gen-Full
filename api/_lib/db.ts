@@ -724,7 +724,7 @@ async function runCompaniesPage(user: AuthUser, body: CompaniesPageBody): Promis
   if (typeof filters.propertyType === 'string' && filters.propertyType.trim()) {
     const propertyType = normalizeCompanyFilterText(filters.propertyType);
     if (propertyType) {
-      const p = add(propertyType);
+      add(propertyType);
       const source = 'أإآٱىة٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹';
       const target = 'اااايه01234567890123456789';
       const marks = '[َ-ّْٰۖ-ۭـ]';

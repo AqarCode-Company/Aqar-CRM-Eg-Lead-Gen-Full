@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { SegmentedControl } from '../../components/ui/Primitives';
 import { useI18n } from '../../i18n/I18nContext';
+import { PageHeader } from '../../components/ui/Layout';
 
 const AccountsPanel = lazy(() => import('./AccountsPanel').then((module) => ({ default: module.AccountsPanel })));
 const CalendarPanel = lazy(() => import('./CalendarPanel').then((module) => ({ default: module.CalendarPanel })));
@@ -33,10 +34,7 @@ export function SocialView() {
 
   return (
     <div className="crm-page-stack">
-      <header className="space-y-1">
-        <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('social.title')}</h1>
-        <p className="text-sm text-[var(--muted-foreground)]">{t('social.subtitle')}</p>
-      </header>
+      <PageHeader title={t('social.title')} description={t('social.subtitle')} />
 
       <SegmentedControl<SocialTab>
         value={tab}

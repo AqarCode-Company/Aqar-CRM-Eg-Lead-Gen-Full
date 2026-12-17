@@ -140,7 +140,7 @@ export function CompetitorsView({
 
   return (
     <div className="crm-page-stack">
-      <Card className="p-4">
+      <Card className="crm-panel">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
@@ -153,7 +153,7 @@ export function CompetitorsView({
           </div>
           <Button onClick={() => setCreateOpen(true)}>{t('competitors.addCompetitor')}</Button>
         </div>
-        <div className="mt-4 flex flex-wrap items-end gap-2">
+        <div className="crm-filter-grid mt-4">
           <SearchInput
             value={search}
             onChange={(value) => {
@@ -161,7 +161,7 @@ export function CompetitorsView({
               setPage(1);
             }}
             placeholder={t('competitors.searchPlaceholder')}
-            className="min-w-[240px] flex-1"
+            className="crm-filter-search"
           />
           <Select
             aria-label={t('competitors.filterStatus')}
@@ -170,7 +170,7 @@ export function CompetitorsView({
               setStatus(event.target.value as CompetitorStatus | 'all');
               setPage(1);
             }}
-            className="h-9 w-40"
+            className="h-9"
           >
             <option value="all">{t('competitors.filterStatusAll')}</option>
             <option value="active">{t('competitors.statusActive')}</option>
@@ -184,7 +184,7 @@ export function CompetitorsView({
               setCompetitorType(event.target.value as CompetitorType | 'all');
               setPage(1);
             }}
-            className="h-9 w-48"
+            className="h-9"
           >
             <option value="all">{t('competitors.filterTypeAll')}</option>
             <option value="agency">{t('competitors.typeAgency')}</option>
@@ -236,7 +236,7 @@ export function CompetitorsView({
         <Card className="p-0">
           <Table
             className="text-start text-xs"
-            containerClassName="max-h-[min(70vh,calc(100dvh-22rem))] rounded-none border-0 shadow-none"
+            scroll="default" containerClassName="rounded-none border-0 shadow-none"
           >
             <thead>
               <tr className="text-[var(--muted-foreground)]">
@@ -286,7 +286,7 @@ export function CompetitorsView({
                       {competitor.displayName}
                     </button>
                     {competitor.nameEn && competitor.nameEn !== competitor.displayName && (
-                      <div className="text-[11px] text-[var(--muted-foreground)]">
+                      <div className="text-2xs text-[var(--muted-foreground)]">
                         {competitor.nameEn}
                       </div>
                     )}

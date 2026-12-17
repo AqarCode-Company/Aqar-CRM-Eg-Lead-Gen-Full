@@ -159,6 +159,11 @@ const ReportsView = lazyView(() =>
     default: module.ReportsView,
   })),
 );
+const StyleGuideView = lazyView(() =>
+  import('./features/style/StyleGuideView').then((module) => ({
+    default: module.StyleGuideView,
+  })),
+);
 const SettingsView = lazyView(() =>
   import('./features/settings/SettingsView').then((module) => ({
     default: module.SettingsView,
@@ -197,6 +202,7 @@ const ROUTE_PATHS: Record<NavRoute, string> = {
   matching: '/matching',
   reports: '/reports',
   settings: '/settings',
+  style: '/style',
 };
 
 const PATH_ROUTES = new Map(Object.entries(ROUTE_PATHS).map(([route, path]) => [path, route as NavRoute]));
@@ -517,6 +523,8 @@ function AuthenticatedWorkspace() {
           {route === 'social' && <SocialView />}
 
           {route === 'reports' && <ReportsView timezone={workspace.timezone} />}
+
+          {route === 'style' && <StyleGuideView />}
 
           {route === 'settings' && (
             <SettingsView

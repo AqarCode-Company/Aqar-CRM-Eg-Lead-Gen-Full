@@ -401,7 +401,7 @@ export function OpportunitiesView({
 
       {/* Search, Filters & Sort Toolbar */}
       <Card className="crm-panel">
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="crm-filter-grid">
           <SearchInput
             value={search}
             onChange={setSearch}
@@ -410,11 +410,11 @@ export function OpportunitiesView({
                 ? 'ابحث باسم الشركة أو عنوان الفرصة...'
                 : 'Search by company name or opportunity title...'
             }
-            className="w-full min-w-0 sm:w-auto sm:flex-1 sm:min-w-[220px]"
+            className="crm-filter-search w-full min-w-0"
           />
 
           <Select
-            className="w-44 text-xs"
+            className="w-full min-w-0 text-xs"
             value={sectorFilter}
             onChange={(e) => {
               setSectorFilter(e.target.value);
@@ -431,7 +431,7 @@ export function OpportunitiesView({
           </Select>
 
           <Select
-            className="w-36 text-xs"
+            className="w-full min-w-0 text-xs"
             value={statusFilter}
             onChange={(e) => setStatusFilter((e.target.value as OpportunityStatus) || '')}
             aria-label={t('opportunities.status')}
@@ -445,7 +445,7 @@ export function OpportunitiesView({
           </Select>
 
           <Select
-            className="w-40 text-xs"
+            className="w-full min-w-0 text-xs"
             value={stageFilter}
             onChange={(e) => setStageFilter(e.target.value)}
             aria-label={t('opportunities.stage')}
@@ -460,7 +460,7 @@ export function OpportunitiesView({
 
           {viewMode === 'kanban' && (
             <Select
-              className="w-44 text-xs"
+              className="w-full min-w-0 text-xs"
               value={grouping}
               onChange={(e) => setGrouping(e.target.value as BoardGrouping)}
               aria-label={t('opportunities.groupBy')}
@@ -472,9 +472,9 @@ export function OpportunitiesView({
             </Select>
           )}
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex min-w-0 items-center gap-2">
             <Select
-              className="w-40 text-xs"
+              className="w-full min-w-0 text-xs"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as OppSortField)}
               aria-label={t('common.sortBy')}
@@ -578,7 +578,7 @@ export function OpportunitiesView({
         }
         maxWidthClass="max-w-md"
       >
-        <Form onSubmit={(e) => void confirmStagePrompt(e)} className="space-y-4">
+        <Form onSubmit={(e) => void confirmStagePrompt(e)} className="crm-form-rows">
           {stagePrompt?.targetStage.outcomeType === 'lost' && (
             <FormField label={t('opportunities.lostReason')} required>
               <Textarea

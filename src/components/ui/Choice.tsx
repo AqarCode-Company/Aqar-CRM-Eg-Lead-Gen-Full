@@ -29,7 +29,7 @@ export const Checkbox = React.forwardRef<
           ref={ref}
           type="checkbox"
           disabled={disabled}
-          className="peer size-4 appearance-none rounded-[4px] border border-[var(--input)] bg-[var(--canvas)] transition-colors duration-150 checked:border-[var(--accent)] checked:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed"
+          className="peer size-4 appearance-none rounded-[var(--radius-xs)] border border-[var(--input)] bg-[var(--canvas)] transition-colors duration-150 checked:border-[var(--accent)] checked:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed"
           {...props}
         />
         <svg

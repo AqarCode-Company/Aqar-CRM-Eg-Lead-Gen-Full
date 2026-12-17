@@ -11,6 +11,12 @@ import { describe, expect, it } from 'vitest';
  * which is exactly how the native spinner arrows and the OS dropdown got in.
  */
 const SRC = join(process.cwd(), 'src');
+/** The whole stylesheet: the entry and the three files it imports. */
+function readStyles(): string {
+  return ['index.css', 'styles/tokens.css', 'styles/base.css', 'styles/primitives.css']
+    .map((file) => readFileSync(join(SRC, file), 'utf8'))
+    .join('\n');
+}
 const UI_DIR = join(SRC, 'components', 'ui');
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -80,7 +86,7 @@ describe('form controls come from components/ui', () => {
     // He has asked for this repeatedly: the arrows Chromium draws at the ends of a scrollbar. They are
     // killed in index.css and nowhere else, and the bar is themed for all three engines there too, so
     // a component that styles its own bar is a divergence and fails here.
-    const css = readFileSync(join(process.cwd(), 'src', 'index.css'), 'utf8');
+    const css = readStyles();
     expect(css).toMatch(/::-webkit-scrollbar-button\s*\{[^}]*display:\s*none/);
     expect(css).toMatch(/::-webkit-scrollbar-corner/);
     // The standard properties must stay inside the @supports guard: outside it, Chromium drops the
@@ -102,7 +108,7 @@ describe('form controls come from components/ui', () => {
     // Raw buttons in the views carry their own class strings and most of them never declared
     // a focus ring, so a keyboard user tabbed through them blind. The stylesheet covers any
     // button that does not set its own `focus-visible:` treatment.
-    const css = readFileSync(join(process.cwd(), 'src', 'index.css'), 'utf8');
+    const css = readStyles();
     expect(css).toMatch(/button:focus-visible:not\(\[class\*='focus-visible:'\]\)/);
   });
 
@@ -170,7 +176,7 @@ describe('form controls come from components/ui', () => {
     // its column. The primitive allows vertical resize only, and caps it.
     const source = readFileSync(join(UI_DIR, 'Primitives.tsx'), 'utf8');
     expect(source).toMatch(/resize-y/);
-    expect(source).toMatch(/max-h-\[50vh\]/);
+    expect(source).toMatch(/max-h-\[var\(--textarea-max-block\)\]/);
   });
 
   it('has no raw form element outside the primitives', () => {
@@ -225,7 +231,7 @@ describe('form controls come from components/ui', () => {
     // JetBrains Mono has no Arabic glyphs. Without a shaping Arabic family in the stack, any
     // Arabic string that lands in a mono slot (a palette hint, an error message) renders with
     // broken joins and clipped descenders.
-    const css = readFileSync(join(process.cwd(), 'src', 'index.css'), 'utf8');
+    const css = readStyles();
     const block = css.slice(css.indexOf('.font-mono-tech'));
     const stack = block.slice(0, block.indexOf('}'));
     expect(stack).toContain('IBM Plex Sans Arabic');
@@ -269,9 +275,9 @@ describe('the shell keeps the footer at the bottom of the body', () => {
   });
 
   it('stretches the content column and pushes the footer to its bottom', () => {
-    // The content column stretches and never widens the shell: min-w-0 came in with the shared
-    // layout so a wide table cannot push the footer off the bottom.
-    expect(shell).toMatch(/className="flex min-h-full[^"]*\bflex-col\b/);
+    const classLists = Array.from(shell.matchAll(/\bclassName="([^"]+)"/g), ([, value]) => value.split(/\s+/));
+    expect(classLists.some((classes) => classes.includes('crm-scroll-content'))).toBe(true);
+    expect(classLists.some((classes) => ['flex', 'min-h-full', 'flex-col'].every((token) => classes.includes(token)))).toBe(true);
     expect(shell).toMatch(/<footer className="mt-auto /);
   });
 

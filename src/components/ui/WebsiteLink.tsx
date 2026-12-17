@@ -40,7 +40,7 @@ export function WebsiteLink({
         <ExternalLink className="size-3 shrink-0 text-[var(--muted-foreground)]" aria-hidden="true" />
       </a>
       {showDomain && domain && (
-        <span dir="ltr" className="shrink-0 truncate text-[11px] text-[var(--muted-foreground)]">
+        <span dir="ltr" className="shrink-0 truncate text-2xs text-[var(--muted-foreground)]">
           {domain}
         </span>
       )}

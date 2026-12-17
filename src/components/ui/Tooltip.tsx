@@ -208,7 +208,7 @@ export function Tooltip({
             {open && (
               <div
                 aria-hidden="true"
-                className="pointer-events-none fixed z-[70]"
+                className="pointer-events-none fixed z-[var(--z-tooltip)]"
                 style={{
                   top: position?.top ?? 0,
                   left: position?.left ?? 0,
@@ -233,7 +233,7 @@ export function Tooltip({
                             ? 'center left'
                             : 'center right',
                   }}
-                  className="block max-w-[min(360px,calc(100vw-16px))] rounded-md border border-[var(--border)] bg-[var(--popover)] px-2 py-1 text-[11px] font-medium leading-snug text-[var(--foreground)] break-words shadow-[var(--shadow-popover)]"
+                  className="block max-w-[var(--tooltip-max-inline)] rounded-md border border-[var(--border)] bg-[var(--popover)] px-2 py-1 text-2xs font-medium leading-snug text-[var(--foreground)] break-words shadow-[var(--shadow-popover)]"
                 >
                   {label}
                 </motion.span>

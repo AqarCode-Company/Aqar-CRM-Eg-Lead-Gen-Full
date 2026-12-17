@@ -1,0 +1,280 @@
+/* ============================================================================
+   Element-level defaults: the document, scrollbars, autofill, focus and print.
+   Nothing here belongs to a screen; a screen that needs a look uses a primitive
+   from styles/primitives.css or a component from components/ui.
+   ============================================================================ */
+
+/* The page scrollbar is reserved rather than appearing and disappearing. Opening a
+   dialog, a drawer or any overlay that locks scrolling therefore changes nothing about
+   the width of the layout, which is what made the screen jump when a component opened. */
+html {
+  scrollbar-gutter: stable;
+}
+
+@layer base {
+  html {
+    background-color: var(--canvas);
+    color: var(--foreground);
+    font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, -apple-system, sans-serif;
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html[lang="en"] {
+    font-family: 'Inter', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'ss01', 'ss03';
+  }
+
+  body {
+    background-color: var(--canvas);
+    color: var(--foreground);
+    min-height: var(--min-viewport);
+    overflow-x: hidden;
+  }
+
+  /* Table scroll box: the header row stays with the data, and once the body is scrolled a hairline
+     plus a soft shadow separates it from the rows passing underneath. The rule is direction
+     agnostic: it pins to the block start, so RTL mirrors without extra utilities. */
+  /* The band behind the header is solid, not translucent: a row passing underneath must never
+     show through at the header's edge, in either theme. */
+  .crm-table thead {
+    background: var(--surface-secondary);
+  }
+
+  .crm-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--surface-secondary);
+    box-shadow: var(--shadow-hairline);
+  }
+
+  .crm-table[data-scrolled='true'] thead th {
+    box-shadow:
+      var(--shadow-hairline),
+      var(--shadow-table-head);
+  }
+
+  .font-mono-tech {
+    /* JetBrains Mono has no Arabic glyphs: without an Arabic family in the stack the browser
+       falls back to a mismatched font and Arabic hints render with broken joins and clipped
+       descenders. Digits and Latin still come from JetBrains Mono. */
+    font-family: 'JetBrains Mono', 'IBM Plex Sans Arabic', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  *:focus-visible {
+    outline: var(--border-width) solid var(--accent);
+    outline-offset: var(--focus-ring-offset);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: var(--motion-none) !important;
+    animation-duration: var(--motion-none) !important;
+  }
+}
+
+/* Custom minimal scrollbar, in one place for every scroll container in the app.
+   Order matters more than the values: Chromium ignores ::-webkit-scrollbar entirely once
+   scrollbar-width or scrollbar-color is set on the same element, and falls back to the platform bar
+   with its arrow buttons. So the standard properties are given only to engines that have no
+   ::-webkit-scrollbar to style (Firefox), and Chromium keeps the fully styled webkit bar. */
+@supports not selector(::-webkit-scrollbar) {
+  html,
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+}
+
+/* Custom minimal scrollbar */
+::-webkit-scrollbar {
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
+}
+
+::-webkit-scrollbar-track {
+  background: var(--canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: var(--radius-pill);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-foreground);
+}
+
+/* Chromium draws little arrow buttons at the ends of a scrollbar. This app never wants
+   them: hide the buttons and keep the thin themed bar. */
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Firefox: same thin, themed bar as Chromium. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+/* A modal's scroll area keeps a gutter so the content does not shift when the bar
+   appears, and it is clipped by the panel's rounded corners instead of drawing over
+   them. */
+.dialog-body {
+  scrollbar-gutter: stable;
+}
+
+.dialog-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Chrome paints autofilled fields with its own yellow and blue and its own text colour,
+   which breaks every token on the form. The inset shadow repaints the field in our canvas
+   colour without changing the layout, and the fill colour is set back to the token. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--foreground);
+  -webkit-box-shadow: 0 0 0 var(--autofill-spread) var(--canvas) inset;
+  box-shadow: 0 0 0 var(--autofill-spread) var(--canvas) inset;
+  caret-color: var(--foreground);
+  transition: background-color var(--autofill-delay) ease-in-out;
+}
+
+/* Scrollbars inside our own surfaces are part of the design. The page scrollbar stays
+   native, with the gutter already reserved. */
+.overflow-y-auto,
+.overflow-x-auto,
+.overflow-auto {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--muted-foreground) 35%, transparent) transparent;
+}
+
+.overflow-y-auto::-webkit-scrollbar,
+.overflow-x-auto::-webkit-scrollbar,
+.overflow-auto::-webkit-scrollbar {
+  width: var(--scrollbar-size-surface);
+  height: var(--scrollbar-size-surface);
+}
+
+.overflow-y-auto::-webkit-scrollbar-track,
+.overflow-x-auto::-webkit-scrollbar-track,
+.overflow-auto::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.overflow-y-auto::-webkit-scrollbar-thumb,
+.overflow-x-auto::-webkit-scrollbar-thumb,
+.overflow-auto::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--muted-foreground) 35%, transparent);
+  border-radius: var(--radius-pill);
+  border: var(--border-width) solid transparent;
+  background-clip: content-box;
+}
+
+.overflow-y-auto::-webkit-scrollbar-thumb:hover,
+.overflow-x-auto::-webkit-scrollbar-thumb:hover,
+.overflow-auto::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
+  background-clip: content-box;
+}
+
+/* A required field the form rejected carries aria-invalid until it is filled. The ring
+   and the border come from the tokens so the state reads the same in both themes. */
+[aria-invalid='true'] {
+  border-color: var(--error);
+  box-shadow: var(--shadow-invalid-edge);
+}
+
+[aria-invalid='true']:focus-visible,
+[aria-invalid='true']:focus {
+  border-color: var(--error);
+  box-shadow: var(--shadow-invalid-ring);
+}
+
+/* Keyboard focus for every button that does not declare its own treatment.
+   The primitives and the shared controls set a ring through Tailwind; the raw buttons left in
+   the views did not, so a keyboard user tabbed through controls with no visible focus at all.
+   Scoping to buttons without a `focus-visible:` utility leaves the designed rings untouched. */
+button:focus-visible:not([class*='focus-visible:']) {
+  outline: var(--border-width) solid var(--ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  * {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  /* Every element is transparent, so the page itself is what shows: give the page paper. */
+  html,
+  body {
+    background: var(--paper) !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .proposal-paper,
+  .proposal-paper * {
+    visibility: visible !important;
+  }
+
+  .crm-scroll-content {
+    overflow: visible !important;
+    padding: 0 !important;
+    scrollbar-gutter: auto;
+  }
+
+  .crm-scroll-content :has(.proposal-paper) {
+    display: block !important;
+    min-block-size: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .crm-scroll-content :not(.proposal-paper, .proposal-paper *, :has(.proposal-paper)) {
+    display: none !important;
+  }
+
+  .proposal-paper {
+    position: static !important;
+    background: var(--paper) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    /* The sheet is the page: it fills A4 so no canvas shows under it. */
+    min-block-size: auto;
+    max-inline-size: none !important;
+    margin: 0 !important;
+    padding: var(--paper-margin) !important;
+  }
+}

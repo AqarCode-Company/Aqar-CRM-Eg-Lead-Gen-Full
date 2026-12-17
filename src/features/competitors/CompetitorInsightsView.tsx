@@ -94,7 +94,7 @@ export function CompetitorInsightsView({ refreshTick }: { refreshTick: number })
       <div className="crm-grid-4">
         {cards.map((card) => (
           <Card key={card.label} className="p-4">
-            <p className="text-[11px] font-medium text-[var(--muted-foreground)]">{card.label}</p>
+            <p className="text-2xs font-medium text-[var(--muted-foreground)]">{card.label}</p>
             <p
               className={`mt-1 font-mono-tech text-2xl font-semibold tabular-nums ${
                 card.tone === 'warning' ? 'text-[var(--warning)]' : ''
@@ -102,12 +102,12 @@ export function CompetitorInsightsView({ refreshTick }: { refreshTick: number })
             >
               {formatNumber(card.value)}
             </p>
-            <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">{card.note}</p>
+            <p className="mt-1 text-2xs text-[var(--muted-foreground)]">{card.note}</p>
           </Card>
         ))}
       </div>
 
-      <Card className="p-4">
+      <Card className="crm-panel">
         <h3 className="text-sm font-semibold">{t('competitors.insightsGapsTitle')}</h3>
         <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
           {t('competitors.insightsGapsBody')}
@@ -126,7 +126,7 @@ export function CompetitorInsightsView({ refreshTick }: { refreshTick: number })
         )}
       </Card>
 
-      <Card className="p-4">
+      <Card className="crm-panel">
         <h3 className="text-sm font-semibold">{t('competitors.insightsFreshnessTitle')}</h3>
         <ul className="mt-2 space-y-1 text-xs">
           <li className="flex items-center justify-between">
@@ -146,7 +146,7 @@ export function CompetitorInsightsView({ refreshTick }: { refreshTick: number })
             <span className="font-mono-tech tabular-nums">{formatNumber(unverified)}</span>
           </li>
         </ul>
-        <p className="mt-2 text-[11px] text-[var(--muted-foreground)]">
+        <p className="mt-2 text-2xs text-[var(--muted-foreground)]">
           {t('competitors.insightsFreshnessBody')}
         </p>
       </Card>

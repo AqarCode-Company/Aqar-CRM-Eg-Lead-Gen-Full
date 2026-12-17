@@ -4,6 +4,7 @@ import { ArrowDownLeft, ArrowUpRight, Plus } from 'lucide-react';
 import { Button, Card, Select, Textarea } from '../../components/ui/Primitives';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatDateTime } from '../../lib/formatting';
+import { Inset } from '../../components/ui/Layout';
 import {
   fetchCompanyTimeline,
   logInteraction,
@@ -65,11 +66,11 @@ export function CompanyTimeline({ companyId }: { companyId: string }) {
   const when = (iso: string) => formatDateTime(new Date(iso), locale);
 
   return (
-    <Card className="p-4 space-y-3">
+    <Card className="crm-panel">
       <div className="flex items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold">{t('comms.title')}</h3>
-          <p className="mt-0.5 text-[11px] text-[var(--muted-foreground)]">{t('comms.subtitle')}</p>
+          <p className="mt-0.5 text-2xs text-[var(--muted-foreground)]">{t('comms.subtitle')}</p>
         </div>
         <Button size="sm" variant="outline" onClick={() => setOpen((value) => !value)}>
           <Plus className="h-3.5 w-3.5" />
@@ -78,9 +79,9 @@ export function CompanyTimeline({ companyId }: { companyId: string }) {
       </div>
 
       {open && (
-        <div className="rounded-lg border border-[var(--border)] p-3 space-y-2">
-          <div className="grid grid-cols-2 gap-2">
-            <label className="text-[11px] text-[var(--muted-foreground)]">
+        <Inset>
+          <div className="crm-grid-2">
+            <label className="text-2xs text-[var(--muted-foreground)]">
               {t('comms.channel')}
               <Select
                 className="mt-1 w-full"
@@ -93,7 +94,7 @@ export function CompanyTimeline({ companyId }: { companyId: string }) {
                 <option value="note">{t('comms.channels.note')}</option>
               </Select>
             </label>
-            <label className="text-[11px] text-[var(--muted-foreground)]">
+            <label className="text-2xs text-[var(--muted-foreground)]">
               {t('comms.direction')}
               <Select
                 className="mt-1 w-full"
@@ -119,7 +120,7 @@ export function CompanyTimeline({ companyId }: { companyId: string }) {
               {t('common.cancel')}
             </Button>
           </div>
-        </div>
+        </Inset>
       )}
 
       {error && <p className="text-xs text-[var(--error)]">{error}</p>}
@@ -137,7 +138,7 @@ export function CompanyTimeline({ companyId }: { companyId: string }) {
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-medium ${
                         inward
                           ? 'bg-[var(--accent)]/15 text-[var(--accent)]'
                           : 'bg-[var(--muted)] text-[var(--muted-foreground)]'
@@ -146,14 +147,14 @@ export function CompanyTimeline({ companyId }: { companyId: string }) {
                       {inward ? <ArrowDownLeft className="h-3 w-3" /> : <ArrowUpRight className="h-3 w-3" />}
                       {t(`comms.directions.${event.direction}`)}
                     </span>
-                    <span className="text-[11px] text-[var(--muted-foreground)]">
+                    <span className="text-2xs text-[var(--muted-foreground)]">
                       {t(`comms.channels.${event.channel}`)}
                     </span>
                     {event.source === 'campaign' && (
-                      <span className="text-[11px] text-[var(--muted-foreground)]">· {t('comms.fromCampaign')}</span>
+                      <span className="text-2xs text-[var(--muted-foreground)]">· {t('comms.fromCampaign')}</span>
                     )}
                   </div>
-                  <span className="text-[11px] tabular-nums text-[var(--muted-foreground)]">{when(event.occurred_at)}</span>
+                  <span className="text-2xs tabular-nums text-[var(--muted-foreground)]">{when(event.occurred_at)}</span>
                 </div>
                 {event.subject && <p className="mt-1 text-sm font-medium">{event.subject}</p>}
                 <p className="mt-1 whitespace-pre-wrap text-sm text-[var(--foreground)]">{event.body}</p>

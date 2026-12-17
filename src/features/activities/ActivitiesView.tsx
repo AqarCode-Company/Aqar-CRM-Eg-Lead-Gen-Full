@@ -303,7 +303,7 @@ export function ActivitiesView({
 
       {/* Search, Type, Status & Sort Toolbar */}
       <Card className="crm-panel">
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="crm-filter-grid">
           <SearchInput
             value={search}
             onChange={setSearch}
@@ -312,11 +312,11 @@ export function ActivitiesView({
                 ? 'ابحث باسم الشركة أو ملخص النشاط...'
                 : 'Search by company name or activity summary...'
             }
-            className="w-full min-w-0 sm:w-auto sm:flex-1 sm:min-w-[220px]"
+            className="crm-filter-search w-full min-w-0"
           />
 
           <Select
-            className="w-40 text-xs"
+            className="w-full min-w-0 text-xs"
             value={typeFilter}
             onChange={(e) => setTypeFilter((e.target.value as ActivityType) || '')}
             aria-label={t('activities.type')}
@@ -331,7 +331,7 @@ export function ActivitiesView({
 
           {mode === 'activities' && (
             <Select
-              className="w-36 text-xs"
+              className="w-full min-w-0 text-xs"
               value={statusFilter}
               onChange={(e) => setStatusFilter((e.target.value as 'open' | 'completed') || '')}
               aria-label={t('opportunities.status')}
@@ -342,9 +342,9 @@ export function ActivitiesView({
             </Select>
           )}
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex min-w-0 items-center gap-2">
             <Select
-              className="w-40 text-xs"
+              className="w-full min-w-0 text-xs"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as ActivitySortField)}
               aria-label={t('common.sortBy')}
@@ -451,7 +451,7 @@ export function ActivitiesView({
         subtitle={completing?.companyName}
         maxWidthClass="max-w-md"
       >
-        <Form onSubmit={(e) => void handleCompleteSubmit(e)} className="space-y-4">
+        <Form onSubmit={(e) => void handleCompleteSubmit(e)} className="crm-form-rows">
           <FormField label={t('activities.outcome')}>
             <Textarea
               value={outcome}
@@ -460,7 +460,7 @@ export function ActivitiesView({
             />
           </FormField>
 
-          <div className="border-t border-[var(--border)] pt-3 space-y-3">
+          <div className="crm-form-rows border-t border-[var(--border)] pt-3">
             <div className="text-xs font-semibold text-[var(--foreground)]">
               {t('activities.scheduleNext')}
             </div>

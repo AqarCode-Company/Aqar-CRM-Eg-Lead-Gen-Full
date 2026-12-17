@@ -118,7 +118,7 @@ export function ProposalSheet({
   return (
     <article
       dir={lang === 'ar' ? 'rtl' : 'ltr'}
-      className="proposal-paper mx-auto w-full max-w-[52rem] rounded-xl border border-neutral-300 bg-white p-[var(--space-6)] text-neutral-900 shadow-sm"
+      className="proposal-paper mx-auto w-full max-w-[var(--proposal-width)] rounded-xl border border-neutral-300 bg-white p-[var(--space-6)] text-neutral-900 shadow-sm"
       aria-label={copy.documentTitle}
     >
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-neutral-200 pb-[var(--space-4)]">
@@ -126,7 +126,7 @@ export function ProposalSheet({
           <div className="text-lg font-semibold tracking-tight">AqarCode</div>
           <div className="text-sm text-neutral-500">{copy.documentTitle}</div>
         </div>
-        <dl className="grid grid-cols-[auto_auto] gap-x-4 gap-y-1 text-xs">
+        <dl className="crm-fact-pairs text-xs">
           <dt className="text-neutral-500">{copy.number}</dt>
           <dd className="font-mono tabular-nums text-neutral-900">{doc.number}</dd>
           <dt className="text-neutral-500">{copy.issued}</dt>

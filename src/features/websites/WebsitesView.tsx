@@ -13,6 +13,7 @@ import {
 } from '../../components/ui/Primitives';
 import { useI18n } from '../../i18n/I18nContext';
 import { QuoteBuilder } from './QuoteBuilder';
+import { PageHeader } from '../../components/ui/Layout';
 import {
   KIT,
   boundaryLine,
@@ -94,13 +95,11 @@ export function WebsitesView() {
 
   return (
     <div className="section-stack">
-      <header className="space-y-1">
-        <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('websites.title')}</h1>
-        <p className="text-sm text-[var(--muted-foreground)]">{t('websites.subtitle')}</p>
-        <p className="text-[11px] text-[var(--muted-foreground)]" dir="ltr">
+      <PageHeader title={t('websites.title')} description={t('websites.subtitle')}>
+        <p className="text-2xs text-[var(--muted-foreground)]" dir="ltr">
           kit {stamp.version} · {stamp.checksum.slice(0, 12)}
         </p>
-      </header>
+      </PageHeader>
 
       <SegmentedControl<string>
         value={disciplineId}
@@ -119,7 +118,7 @@ export function WebsitesView() {
 
       {section === 'overview' && discipline && (
         <div className="section-stack">
-          <Card className="card-anatomy">
+          <Card className="crm-panel">
             <CardHeader>
               <CardTitle>{discipline.name_ar ?? discipline.name_en ?? discipline.id}</CardTitle>
             </CardHeader>
@@ -189,9 +188,9 @@ export function WebsitesView() {
 
       {section === 'errors' && (
         <div className="section-stack">
-          <Card className="card-anatomy">
+          <Card className="crm-panel">
             <CardContent className="card-rows">
-              <div className="grid gap-[var(--space-3)] md:grid-cols-2">
+              <div className="crm-grid-2">
                 <FormField label={t('websites.prompt.builder')}>
                   <Select value={builderId} onValueChange={setBuilderId}>
                     <option value="">{t('websites.allBuilders')}</option>
@@ -234,7 +233,7 @@ export function WebsitesView() {
             </Card>
           ))}
           {scopedErrors.length === 0 && (
-            <Card className="card-anatomy">
+            <Card className="crm-panel">
               <CardContent className="p-[var(--space-4)] text-sm text-[var(--muted-foreground)]">{t('websites.noResults')}</CardContent>
             </Card>
           )}
@@ -242,7 +241,7 @@ export function WebsitesView() {
       )}
 
       {section === 'prompt' && (
-        <Card className="card-anatomy">
+        <Card className="crm-panel">
           <CardHeader>
             <CardTitle>
               {t('websites.prompt.title')} · {disciplineName(disciplineId)}
@@ -261,7 +260,7 @@ export function WebsitesView() {
             {boundaryLine(disciplineId) && (
               <p className="text-xs leading-6 text-[var(--muted-foreground)]">{boundaryLine(disciplineId)}</p>
             )}
-            <p dir="ltr" className="max-h-[28rem] overflow-y-auto whitespace-pre-wrap rounded-lg border border-[var(--border)] bg-[var(--surface)] p-[var(--space-3)] text-start text-sm leading-6">
+            <p dir="ltr" className="max-h-[var(--code-max-block)] overflow-y-auto whitespace-pre-wrap rounded-lg border border-[var(--border)] bg-[var(--surface)] p-[var(--space-3)] text-start text-sm leading-6">
               {prompt}
             </p>
             <div className="flex items-center gap-[var(--space-2)]">
@@ -339,7 +338,7 @@ export function WebsitesView() {
 
       {section === 'client' && (
         <div className="section-stack">
-          <Card className="card-anatomy">
+          <Card className="crm-panel">
             <CardHeader>
               <CardTitle>{t('websites.client.tax')}</CardTitle>
             </CardHeader>

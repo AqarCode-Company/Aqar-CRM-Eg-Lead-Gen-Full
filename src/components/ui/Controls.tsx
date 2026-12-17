@@ -97,7 +97,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium leading-5 whitespace-nowrap',
+        'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-2xs font-medium leading-5 whitespace-nowrap',
         TONE_CLASSES[tone],
         className,
       )}
@@ -121,7 +121,7 @@ export function StatusPill({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap',
+        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-2xs font-medium whitespace-nowrap',
         TONE_CLASSES[tone],
         className,
       )}
@@ -134,68 +134,7 @@ export function StatusPill({
 
 // =============================================================================
 // Tabs
-// =============================================================================
-
-export interface TabItem<T extends string = string> {
-  value: T;
-  label: string;
-  count?: number;
-}
-
-export function Tabs<T extends string>({
-  items,
-  value,
-  onChange,
-  className = '',
-  label,
-}: {
-  items: TabItem<T>[];
-  value: T;
-  onChange: (value: T) => void;
-  className?: string;
-  label?: string;
-}) {
-  return (
-    <div
-      role="tablist"
-      aria-label={label}
-      className={cn(
-        'inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-secondary)]/60 p-1',
-        className,
-      )}
-    >
-      {items.map((item) => {
-        const active = item.value === value;
-        return (
-          <button
-            key={item.value}
-            role="tab"
-            type="button"
-            aria-selected={active}
-            onClick={() => onChange(item.value)}
-            className={cn(
-              'inline-flex items-center gap-1.5 rounded-md px-3 h-7 text-xs font-medium transition-colors duration-150 cursor-pointer',
-              active
-                ? 'bg-[var(--surface)] text-[var(--foreground)] shadow-xs'
-                : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]',
-              FOCUS_RING,
-            )}
-          >
-            {item.label}
-            {typeof item.count === 'number' && (
-              <span className="text-[10px] tabular-nums text-[var(--muted-foreground)]">
-                {item.count}
-              </span>
-            )}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-// =============================================================================
-// Pagination
+// ======================================================================// Pagination
 // =============================================================================
 
 export function Pagination({
@@ -292,7 +231,7 @@ export function FilterChip({
           onClick={onClear}
           aria-label={clearLabel ?? `Clear ${label}`}
           className={cn(
-            'grid h-4 w-4 place-items-center rounded-full text-[10px] leading-none hover:bg-[var(--surface-muted)] cursor-pointer',
+            'grid h-4 w-4 place-items-center rounded-full text-3xs leading-none hover:bg-[var(--surface-muted)] cursor-pointer',
             FOCUS_RING,
           )}
         >
@@ -310,9 +249,17 @@ export function FilterChip({
 export function Table({
   className = '',
   containerClassName = '',
+  scroll = 'none',
+  minInline = 'none',
   children,
   ...props
-}: React.TableHTMLAttributes<HTMLTableElement> & { containerClassName?: string }) {
+}: React.TableHTMLAttributes<HTMLTableElement> & {
+  containerClassName?: string;
+  /** How tall the scroll box may get before the rows scroll inside it. */
+  scroll?: 'none' | 'default' | 'compact' | 'tall';
+  /** How wide the table is before the box scrolls sideways. */
+  minInline?: 'none' | 'narrow' | 'wide';
+}) {
   // The table owns its own scroll box: the header sticks to the top of that box and the
   // horizontal scrollbar sits at the bottom of it, so neither one scrolls away with the page.
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -331,12 +278,22 @@ export function Table({
     <div
       ref={wrapRef}
       data-scrolled={scrolled ? 'true' : 'false'}
+      data-scroll={scroll === 'none' ? undefined : scroll}
       className={cn(
         'crm-table relative w-full overflow-auto overscroll-contain rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]',
+        scroll !== 'none' && 'crm-table-scroll',
         containerClassName,
       )}
     >
-      <table className={cn('w-full border-collapse text-sm', className)} {...props}>
+      <table
+        className={cn(
+          'w-full border-collapse text-sm',
+          minInline === 'narrow' && 'min-w-[var(--table-min-inline-narrow)]',
+          minInline === 'wide' && 'min-w-[var(--table-min-inline-wide)]',
+          className,
+        )}
+        {...props}
+      >
         {children}
       </table>
     </div>
@@ -345,7 +302,7 @@ export function Table({
 
 export function THead({ children }: { children: React.ReactNode }) {
   return (
-    <thead className="text-[11px] uppercase tracking-wide text-[var(--muted-foreground)]">
+    <thead className="text-2xs uppercase tracking-wide text-[var(--muted-foreground)]">
       {children}
     </thead>
   );

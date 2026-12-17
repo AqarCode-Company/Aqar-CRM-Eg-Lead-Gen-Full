@@ -184,7 +184,7 @@ export function WebsiteBuilderField({
                   {competitor.nameEn &&
                     normalizeArabicText(competitor.nameEn) !==
                       normalizeArabicText(competitor.displayName) && (
-                      <span className="ms-2 text-[11px] text-[var(--muted-foreground)]">
+                      <span className="ms-2 text-2xs text-[var(--muted-foreground)]">
                         {competitor.nameEn}
                       </span>
                     )}

@@ -47,7 +47,7 @@ export function Button({
 
   const variantMap: Record<NonNullable<ButtonProps['variant']>, string> = {
     primary:
-      'bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold shadow-sm hover:brightness-105 active:scale-[0.99] border border-transparent',
+      'bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold shadow-sm hover:brightness-105 active:scale-[var(--press-scale)] border border-transparent',
     secondary:
       'bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] shadow-xs hover:bg-[var(--surface-muted)] hover:border-[var(--muted-foreground)]/60',
     outline:
@@ -323,7 +323,7 @@ export const Textarea = React.forwardRef<
     <textarea
       ref={ref}
       className={cn(
-        'min-h-[88px] w-full resize-y max-h-[50vh] rounded-lg border border-[var(--border)] bg-[var(--surface)] p-[var(--space-3)] text-sm leading-6 text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/70 transition-colors duration-150 hover:border-[var(--accent)]/40 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20 focus:outline-none disabled:opacity-50',
+        'min-h-[var(--textarea-min-block)] w-full resize-y max-h-[var(--textarea-max-block)] rounded-lg border border-[var(--border)] bg-[var(--surface)] p-[var(--space-3)] text-sm leading-6 text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/70 transition-colors duration-150 hover:border-[var(--accent)]/40 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20 focus:outline-none disabled:opacity-50',
         className,
       )}
       {...props}
@@ -701,7 +701,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
                   return (
                     <React.Fragment key={`${opt.value}-${idx}`}>
                       {showGroup && (
-                        <div className="px-2.5 pt-2 pb-1 text-[10px] font-semibold text-[var(--muted-foreground)]">
+                        <div className="px-2.5 pt-2 pb-1 text-3xs font-semibold text-[var(--muted-foreground)]">
                           {opt.group}
                         </div>
                       )}
@@ -996,7 +996,7 @@ export function DatePicker({
               {(isArabic ? WEEKDAYS_AR : WEEKDAYS_EN).map((wd) => (
                 <div
                   key={wd}
-                  className="h-7 flex items-center justify-center text-[11px] font-medium text-[var(--muted-foreground)]"
+                  className="h-7 flex items-center justify-center text-2xs font-medium text-[var(--muted-foreground)]"
                 >
                   {wd}
                 </div>
@@ -1041,7 +1041,7 @@ export function DatePicker({
                     onChange(todayIso);
                     setOpen(false);
                   }}
-                  className="px-2 py-1 rounded-md text-[11px] font-medium bg-[var(--surface-secondary)] text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                  className="px-2 py-1 rounded-md text-2xs font-medium bg-[var(--surface-secondary)] text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
                 >
                   {isArabic ? 'اليوم' : 'Today'}
                 </button>
@@ -1053,7 +1053,7 @@ export function DatePicker({
                     onChange(toIsoDateStr(nextWeek));
                     setOpen(false);
                   }}
-                  className="px-2 py-1 rounded-md text-[11px] font-medium bg-[var(--surface-secondary)] text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                  className="px-2 py-1 rounded-md text-2xs font-medium bg-[var(--surface-secondary)] text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
                 >
                   {isArabic ? '+٧ أيام' : '+7 days'}
                 </button>
@@ -1065,7 +1065,7 @@ export function DatePicker({
                     onChange('');
                     setOpen(false);
                   }}
-                  className="px-2 py-1 rounded-md text-[11px] text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer"
+                  className="px-2 py-1 rounded-md text-2xs text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer"
                 >
                   {isArabic ? 'مسح' : 'Clear'}
                 </button>
@@ -1148,7 +1148,7 @@ export function Checkbox({
         onCheckedChange(!checked);
       }}
       className={cn(
-        'relative inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] disabled:opacity-45 disabled:pointer-events-none',
+        'relative inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[var(--radius-xs)] border transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] disabled:opacity-45 disabled:pointer-events-none',
         // A 16px box is a hard tap target on a phone. The extra hit area is invisible and
         // belongs to the control, so the visual size stays the same.
         'before:absolute before:-inset-1 before:content-[""]',
@@ -1158,7 +1158,7 @@ export function Checkbox({
         className,
       )}
     >
-      {checked && <Check className="w-3 h-3 stroke-[3]" />}
+      {checked && <Check className="w-3 h-3 stroke-[var(--icon-stroke-strong)]" />}
     </button>
   );
 }
@@ -1349,7 +1349,7 @@ export function DropdownMenuContent({
       }
       style={style}
       className={cn(
-        'min-w-[200px] rounded-xl border border-[var(--border)] bg-[var(--popover)] p-1.5 text-[var(--popover-foreground)] shadow-[var(--shadow-popover)] backdrop-blur-md',
+        'min-w-[var(--control-min-width)] rounded-xl border border-[var(--border)] bg-[var(--popover)] p-1.5 text-[var(--popover-foreground)] shadow-[var(--shadow-popover)] backdrop-blur-md',
         className,
       )}
     >
@@ -1367,7 +1367,7 @@ export function DropdownMenuLabel({
   className?: string;
 }) {
   return (
-    <div className={cn('px-2.5 py-1.5 text-[11px] font-semibold text-[var(--muted-foreground)]', className)}>
+    <div className={cn('px-2.5 py-1.5 text-2xs font-semibold text-[var(--muted-foreground)]', className)}>
       {children}
     </div>
   );
@@ -1445,8 +1445,8 @@ export function Progress({
       className={cn('h-2 w-full overflow-hidden rounded-full bg-[var(--canvas)] border border-[var(--border)]', className)}
     >
       <div
-        className={cn('h-full rounded-full transition-all duration-300', fillCls[tone])}
-        style={{ width: `${pct}%` }}
+        className={cn('crm-progress-fill h-full rounded-full transition-all duration-300', fillCls[tone])}
+        style={{ '--meter-value': `${pct}%` } as React.CSSProperties}
       />
     </div>
   );
@@ -1618,7 +1618,7 @@ export function Dialog({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: reduce ? 0 : DURATION.ui, ease: EASE_OUT }}
         className={cn(
-          'w-full max-h-[90vh] flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[0_24px_60px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.04)]',
+          'w-full max-h-[var(--dialog-max-block)] flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[0_24px_60px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.04)]',
           maxWidthClass,
         )}
       >

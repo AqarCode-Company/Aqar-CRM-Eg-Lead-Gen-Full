@@ -6,7 +6,7 @@ import { formatNumber } from '../../lib/formatting';
 import { PricingError, buildQuote, type PricingErrorCode } from './pricing';
 import { ProposalSheet } from './ProposalSheet';
 import { PRESETS, type QuotePreset } from './presets';
-import { KIT } from './websitesData';
+import { KIT, addonPriceRange, addonUnitSuffix } from './websitesData';
 
 /**
  * A quote, built from the price list and nothing else.
@@ -25,7 +25,7 @@ const ERROR_KEY: Record<PricingErrorCode, string> = {
 };
 
 export function QuoteBuilder() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const tiers = KIT.tiers;
   const [tierId, setTierId] = useState(tiers[0]?.id ?? '');
   const [addonIds, setAddonIds] = useState<string[]>([]);
@@ -39,6 +39,14 @@ export function QuoteBuilder() {
 
   // Only the add-ons the price list says apply to this tier are offered; a price list that says an add-on
   // does not apply to a tier is a decision, not a suggestion.
+  const addonHint = (addon: (typeof KIT.addons)[number], currency: string) => {
+    const defaultPrice = Number(addon.price_default ?? addon.price_low ?? 0);
+    const suffix = addonUnitSuffix(addon.unit, locale);
+    const band = addonPriceRange(addon);
+    const range = band.low === null ? '' : ` · ${formatNumber(band.low)}–${formatNumber(band.high ?? 0)}`;
+    return `${formatNumber(defaultPrice)} ${currency}${suffix ? ` ${suffix}` : ''}${range}`;
+  };
+
   const availableAddons = useMemo(
     () => KIT.addons.filter((addon) => !addon.applies_to_tier_ids?.length || addon.applies_to_tier_ids.includes(tierId)),
     [tierId],
@@ -123,7 +131,7 @@ export function QuoteBuilder() {
 
           <div className="space-y-[var(--space-3)]">
             <div className="text-xs font-medium text-[var(--muted-foreground)]">{t('websites.quote.addons')}</div>
-            <div className="grid gap-[var(--space-3)] md:grid-cols-2">
+            <div className="crm-grid-2">
               {availableAddons.map((addon) => (
                 <Checkbox
                   key={addon.id}
@@ -134,7 +142,7 @@ export function QuoteBuilder() {
                     )
                   }
                   label={addon.name_ar ?? addon.name ?? addon.id}
-                  hint={`${formatNumber(Number(addon.price_default ?? addon.price_low ?? 0))} ${quote.value?.currency ?? 'EGP'}`}
+                  hint={addonHint(addon, quote.value?.currency ?? 'EGP')}
                 />
               ))}
             </div>

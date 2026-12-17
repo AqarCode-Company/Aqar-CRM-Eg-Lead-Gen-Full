@@ -201,7 +201,7 @@ export function DataPagination({
 
         {onPageSizeChange && (
           <div className="flex items-center gap-1.5">
-            <span className="text-[11px]">{locale === 'ar' ? 'الصفوف:' : 'Rows:'}</span>
+            <span className="text-2xs">{locale === 'ar' ? 'الصفوف:' : 'Rows:'}</span>
             <Select
               className="h-8 w-20 text-xs"
               value={String(pageSize)}
@@ -253,7 +253,7 @@ export function DataPagination({
                 type="button"
                 onClick={() => onPageChange(item)}
                 className={cn(
-                  'h-8 min-w-[32px] px-2 rounded-lg text-xs font-mono-tech tabular-nums transition-colors cursor-pointer',
+                  'h-8 min-w-[var(--control-min-width-xs)] px-2 rounded-lg text-xs font-mono-tech tabular-nums transition-colors cursor-pointer',
                   item === safePage
                     ? 'bg-[var(--accent)] text-[var(--accent-foreground)] font-semibold'
                     : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-secondary)]',

@@ -251,12 +251,12 @@ export function CompanyFormDialog({
     >
       <Form id="company-form" onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
         {errorMsg && (
-          <div className="rounded-lg border border-[var(--error)]/40 bg-[var(--error-muted)] p-3 text-xs text-[var(--error)]">
+          <div className="crm-alert" data-tone="error">
             {errorMsg}
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="crm-grid-2">
           <FormField label={t('companies.nameAr')}>
             <Input
               value={nameAr}
@@ -274,7 +274,7 @@ export function CompanyFormDialog({
           </FormField>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="crm-grid-3">
           <FormField label={t('companies.sector')} required>
             <Select value={sectorId} onChange={(e) => setSectorId(e.target.value)} required>
               {refs.sectors.map((s) => (
@@ -317,7 +317,7 @@ export function CompanyFormDialog({
           </FormField>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="crm-grid-3">
           <FormField label={t('companies.governorate')}>
             <Select
               value={governorateId}
@@ -355,7 +355,7 @@ export function CompanyFormDialog({
           </FormField>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="crm-grid-3">
           <FormField label={t('companies.propertyType')}>
             <Input
               value={propertyType}
@@ -384,7 +384,7 @@ export function CompanyFormDialog({
           </FormField>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="crm-grid-2">
           <FormField label={t('companies.phone')}>
             <Input
               dir="ltr"
@@ -404,7 +404,7 @@ export function CompanyFormDialog({
           </FormField>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="crm-grid-2">
           <FormField label={t('companies.website')}>
             <Input
               dir="ltr"
@@ -442,7 +442,7 @@ export function CompanyFormDialog({
           <Input value={address} onChange={(e) => setAddress(e.target.value)} />
         </FormField>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="crm-grid-2">
           <FormField label={t('companies.nextAction')}>
             <Input value={nextAction} onChange={(e) => setNextAction(e.target.value)} />
           </FormField>
@@ -481,7 +481,7 @@ export function CompanyFormDialog({
         </FormField>
 
         {duplicates.length > 0 && !editingCompany && (
-          <div className="rounded-xl border border-[var(--warning)]/50 bg-[var(--warning-muted)] p-3.5 space-y-2">
+          <div className="crm-inset" data-tone="warning">
             <div className="flex items-center gap-2 text-xs font-semibold text-[var(--warning)]">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{t('companies.duplicateWarning')}</span>

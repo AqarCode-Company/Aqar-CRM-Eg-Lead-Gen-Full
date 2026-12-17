@@ -6,6 +6,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { TabNav } from '../../components/ui/TabNav';
 import { Form } from '../../components/ui/Form';
 import { formatAppError } from '../../lib/errors';
+import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import { formatDateTime } from '../../lib/formatting';
 import {
   createApiToken,
@@ -112,10 +113,24 @@ export function SettingsView({
   const [tokenLabel, setTokenLabel] = useState('');
   const [tokenScopes, setTokenScopes] = useState<ApiScope[]>(['read', 'write']);
   const [createdPlaintextToken, setCreatedPlaintextToken] = useState<string | null>(null);
+  const [tokenRequestGuard] = useState(createRequestSequenceGuard);
 
   useEffect(() => {
-    if (!user) return;
-    void listApiTokens(user.uid).then(setTokens).catch(() => {});
+    if (!user) {
+      setTokens([]);
+      return;
+    }
+    const requestId = tokenRequestGuard.begin();
+    void listApiTokens(user.uid)
+      .then((items) => {
+        if (tokenRequestGuard.isCurrent(requestId)) setTokens(items);
+      })
+      .catch((err) => {
+        if (tokenRequestGuard.isCurrent(requestId)) {
+          showToast(formatAppError(err, locale), 'error');
+        }
+      });
+    return () => tokenRequestGuard.invalidate();
   }, [user?.uid]);
 
   const handleSavePrefs = async (e: React.FormEvent) => {

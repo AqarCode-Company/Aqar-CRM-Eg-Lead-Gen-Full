@@ -760,7 +760,7 @@ export function CompanyDetailView({
                       {cTel && (
                         <a
                           href={cTel}
-                          className="p-2 rounded-lg border border-[var(--border)] hover:border-[var(--accent)]"
+                          className="crm-tile"
                           title={t('contacts.callNow')}
                         >
                           <Phone className="w-3.5 h-3.5 text-[var(--accent)]" />
@@ -771,7 +771,7 @@ export function CompanyDetailView({
                           href={cWa}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="p-2 rounded-lg border border-[var(--border)] hover:border-[var(--accent)]"
+                          className="crm-tile"
                           title={t('contacts.whatsappOpen')}
                         >
                           <MessageSquare className="w-3.5 h-3.5 text-[var(--accent)]" />
@@ -781,7 +781,7 @@ export function CompanyDetailView({
                         <button
                           type="button"
                           onClick={() => openEmailComposer(ct.email)}
-                          className="p-2 rounded-lg border border-[var(--border)] hover:border-[var(--accent)] cursor-pointer"
+                          className="crm-tile cursor-pointer"
                           title={t('companies.quickEmail')}
                         >
                           <Mail className="w-3.5 h-3.5 text-[var(--accent)]" />
@@ -794,7 +794,7 @@ export function CompanyDetailView({
                           await softDeleteContact(user.uid, user.email || user.uid, ct);
                           await load();
                         }}
-                        className="p-2 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer"
+                        className="crm-tile crm-tile-danger cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -934,7 +934,7 @@ export function CompanyDetailView({
                         href={att.externalUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="p-2 rounded-lg border border-[var(--border)] hover:border-[var(--accent)]"
+                        className="crm-tile"
                       >
                         <ExternalLink className="w-3.5 h-3.5 text-[var(--accent)]" />
                       </a>
@@ -946,7 +946,7 @@ export function CompanyDetailView({
                         await deleteAttachmentMetadata(user.uid, att.id);
                         await load();
                       }}
-                      className="p-2 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer"
+                      className="crm-tile crm-tile-danger cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

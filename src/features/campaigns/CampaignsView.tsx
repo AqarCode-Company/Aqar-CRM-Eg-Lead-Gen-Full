@@ -373,7 +373,7 @@ export function CampaignsView() {
           </Button>
         </div>
         {steps.map((step, index) => (
-          <div key={index} className="rounded-lg border border-[var(--border)] p-3 space-y-2">
+          <div key={index} className="crm-inset">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-2xs text-[var(--muted-foreground)]">{`${t('campaigns.step')} ${index + 1}`}</span>
               <Select

@@ -442,7 +442,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                                 <a
                                   href={telUrl}
                                   aria-label={t('contacts.callNow')}
-                                  className="p-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--accent)]"
+                                  className="crm-tile crm-tile-tight"
                                 >
                                   <Phone className="w-3.5 h-3.5 text-[var(--accent)]" />
                                 </a>
@@ -455,7 +455,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   aria-label={t('contacts.whatsappOpen')}
-                                  className="p-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--accent)]"
+                                  className="crm-tile crm-tile-tight"
                                 >
                                   <MessageSquare className="w-3.5 h-3.5 text-[var(--accent)]" />
                                 </a>
@@ -466,7 +466,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                                 <a
                                   href={`mailto:${encodeURIComponent(ct.email)}`}
                                   aria-label={ct.email}
-                                  className="p-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--accent)]"
+                                  className="crm-tile crm-tile-tight"
                                 >
                                   <Mail className="w-3.5 h-3.5 text-[var(--muted-foreground)]" />
                                 </a>
@@ -577,7 +577,7 @@ export function ContactGridCard({
               <a
                 href={telUrl}
                 aria-label={t('contacts.callNow')}
-                className="p-2 rounded-lg border border-[var(--border)] hover:border-[var(--accent)] inline-flex"
+                className="crm-tile inline-flex"
               >
                 <Phone className="w-3.5 h-3.5 text-[var(--accent)]" aria-hidden="true" />
               </a>
@@ -590,7 +590,7 @@ export function ContactGridCard({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={t('contacts.whatsappOpen')}
-                className="p-2 rounded-lg border border-[var(--border)] hover:border-[var(--accent)] inline-flex"
+                className="crm-tile inline-flex"
               >
                 <MessageSquare className="w-3.5 h-3.5 text-[var(--accent)]" aria-hidden="true" />
               </a>

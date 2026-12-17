@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   analyzeCompetitorRows,
+  findEmptyMappedFields,
   mapCompetitorType,
   matchNamesAcrossTabs,
   normalizeCompetitorName,
   parseCapabilityCell,
+  parsePackageName,
   parsePublishedPrice,
   suggestCompetitorColumnMapping,
 } from './competitorImport';
@@ -197,5 +199,42 @@ describe('row analysis', () => {
     const result = analyzeCompetitorRows(rows, mapping);
     expect(result.rows[0].sourceUrl).toBe('https://d-eclare.com/services/hotel-website');
     expect(result.rows[1].weakness).toBe('بدون لوحة تحكم');
+  });
+});
+
+describe('package names in a published price', () => {
+  it('names the package when the cell names exactly one', () => {
+    const result = parsePackageName('الباقة الأساسية 1,500 ج.م شهرياً');
+    expect(result.packageName).toBe('الباقة الأساسية');
+    expect(result.conditions).toBeNull();
+  });
+
+  it('refuses to attach a multi-package price to one of its packages', () => {
+    const text = 'Starter 3,299 ج.م شهرياً (حتى 20 غرفة)، Professional 6,499 ج.م شهرياً، Enterprise بالاتفاق';
+    const result = parsePackageName(text);
+    expect(result.packageName).toBeNull();
+    expect(result.conditions).toBe(text);
+  });
+
+  it('leaves a plain price without a package alone', () => {
+    expect(parsePackageName('من 12,000 إلى 26,000 ج.م').packageName).toBeNull();
+    expect(parsePackageName('').packageName).toBeNull();
+  });
+});
+
+describe('mapped columns that carry nothing', () => {
+  it('names a mapped column that is empty on every row', () => {
+    const rows = [
+      { المنافس: 'D-Eclare', النوع: 'وكالة', المدينة: '' },
+      { المنافس: 'Diafa PMS', النوع: 'SaaS', المدينة: '' },
+    ];
+    const mapping = suggestCompetitorColumnMapping(['المنافس', 'النوع', 'المدينة']);
+    expect(findEmptyMappedFields(rows, mapping)).toEqual(['city']);
+  });
+
+  it('says nothing when every mapped column carries a value somewhere', () => {
+    const rows = [{ المنافس: 'D-Eclare', النوع: 'وكالة', المدينة: 'القاهرة' }];
+    const mapping = suggestCompetitorColumnMapping(['المنافس', 'النوع', 'المدينة']);
+    expect(findEmptyMappedFields(rows, mapping)).toEqual([]);
   });
 });

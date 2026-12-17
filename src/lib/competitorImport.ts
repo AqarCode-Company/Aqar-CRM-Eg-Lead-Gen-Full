@@ -144,6 +144,49 @@ export function parsePublishedPrice(rawText: string | null | undefined): ParsedP
   };
 }
 
+const PACKAGE_LABELS =
+  /(Starter|Basic|Pro|Professional|Growth|Business|Enterprise|Premium|Plus|Free|الباقة الأساسية|الباقة المتقدمة|الباقة الاحترافية)/giu;
+
+/**
+ * The package a price belongs to, only where the sheet names one.
+ *
+ * "Starter 3,299 ج.م شهرياً (حتى 20 غرفة)، Professional 6,499 ج.م" is three packages in one cell,
+ * so it has no single package name; the naming goes into the conditions verbatim instead. Naming
+ * one of them would attach the whole price range to a package it does not describe.
+ */
+export function parsePackageName(rawText: string | null | undefined): {
+  packageName: string | null;
+  conditions: string | null;
+} {
+  const text = (rawText ?? '').trim();
+  if (!text) return { packageName: null, conditions: null };
+  const names = Array.from(new Set((text.match(PACKAGE_LABELS) ?? []).map((name) => name.trim())));
+  if (names.length === 0) return { packageName: null, conditions: null };
+  if (names.length === 1) return { packageName: names[0], conditions: null };
+  return { packageName: null, conditions: text };
+}
+
+/**
+ * A mapped column that comes back empty on every row is a mapping bug, not a fact about the market.
+ *
+ * Returns the mapped fields whose column had no value in any row, so an import can refuse to call
+ * itself complete while a whole column it claims to read is being dropped.
+ */
+export function findEmptyMappedFields(
+  rows: Array<Record<string, string>>,
+  mapping: Record<string, CompetitorImportField>,
+): CompetitorImportField[] {
+  const mapped = Array.from(
+    new Set(Object.values(mapping).filter((field) => field !== 'ignore')),
+  );
+  return mapped.filter((field) =>
+    rows.every((row) => {
+      const header = Object.keys(mapping).find((key) => mapping[key] === field);
+      return !header || !(row[header] ?? '').trim();
+    }),
+  );
+}
+
 export type CapabilityState = 'yes' | 'partial' | 'no' | 'unknown';
 
 export interface CapabilityCell {

@@ -651,6 +651,15 @@
     "capWhatsappBooking": "حجز على واتساب",
     "capTaxInvoice": "فاتورة/التزام ضريبي",
     "capArabicSupport": "دعم عربي",
-    "capCodeOwnership": "ملكية الكود"
+    "capCodeOwnership": "ملكية الكود",
+    "viewCompare": "المقارنة",
+    "compareTitle": "مقارنة المنافسين",
+    "compareSubtitle": "اختر منافسين اثنين إلى أربعة لعرض ما يقدّمه كل منهم جنبًا إلى جنب.",
+    "compareAction": "قارن",
+    "compareSelected": "المحدد",
+    "compareEmptyTitle": "لم تُجرَ مقارنة بعد",
+    "compareEmptyBody": "اختر منافسين ثم اضغط قارن.",
+    "compareAttribute": "البند",
+    "compareMissing": "بيانات ناقصة"
   }
 }

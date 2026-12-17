@@ -651,6 +651,15 @@
     "capWhatsappBooking": "WhatsApp booking",
     "capTaxInvoice": "Invoice / tax handling",
     "capArabicSupport": "Arabic support",
-    "capCodeOwnership": "Code ownership"
+    "capCodeOwnership": "Code ownership",
+    "viewCompare": "Compare",
+    "compareTitle": "Compare competitors",
+    "compareSubtitle": "Pick two to four competitors to see what each of them actually offers, side by side.",
+    "compareAction": "Compare",
+    "compareSelected": "Selected",
+    "compareEmptyTitle": "No comparison yet",
+    "compareEmptyBody": "Choose competitors, then compare.",
+    "compareAttribute": "Attribute",
+    "compareMissing": "Missing data"
   }
 }

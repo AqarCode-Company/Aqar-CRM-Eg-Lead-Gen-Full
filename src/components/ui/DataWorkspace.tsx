@@ -201,6 +201,7 @@ export function DataPagination({
           disabled={safePage <= 1}
           onClick={() => onPageChange(1)}
           aria-label={locale === 'ar' ? 'الصفحة الأولى' : 'First page'}
+          title={locale === 'ar' ? 'الصفحة الأولى' : 'First page'}
         >
           <FirstIcon className="w-3.5 h-3.5" />
         </Button>
@@ -260,6 +261,7 @@ export function DataPagination({
           disabled={safePage >= totalPages}
           onClick={() => onPageChange(totalPages)}
           aria-label={locale === 'ar' ? 'الصفحة الأخيرة' : 'Last page'}
+          title={locale === 'ar' ? 'الصفحة الأخيرة' : 'Last page'}
         >
           <LastIcon className="w-3.5 h-3.5" />
         </Button>

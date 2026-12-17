@@ -76,6 +76,7 @@ import {
   Select,
   StatusText,
 } from '../../components/ui/Primitives';
+import { Tooltip } from '../../components/ui/Tooltip';
 import { CompanyFormDialog } from './CompanyFormDialog';
 
 interface CompaniesViewProps {
@@ -859,18 +860,20 @@ export function CompaniesView({
                 >
                   {sv.name}
                 </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    if (!user) return;
-                    await deleteSavedView(user.uid, sv.id);
-                    setSavedViews((prev) => prev.filter((item) => item.id !== sv.id));
-                  }}
-                  className="text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer"
-                  aria-label="Delete saved view"
-                >
-                  ×
-                </button>
+                <Tooltip label={locale === 'ar' ? 'حذف العرض المحفوظ' : 'Delete saved view'} side="top">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!user) return;
+                      await deleteSavedView(user.uid, sv.id);
+                      setSavedViews((prev) => prev.filter((item) => item.id !== sv.id));
+                    }}
+                    className="text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer"
+                    aria-label="Delete saved view"
+                  >
+                    ×
+                  </button>
+                </Tooltip>
               </div>
             ))}
           </div>

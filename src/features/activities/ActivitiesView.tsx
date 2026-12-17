@@ -9,7 +9,7 @@ import {
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
-import { createRequestSequenceGuard } from '../../lib/requestSequence';
+import { createAbortableRequestController, createRequestSequenceGuard } from '../../lib/requestSequence';
 import { formatDateOnly, formatDateTime, formatNumber } from '../../lib/formatting';
 import { matchesNormalizedQuery } from '../../lib/normalization';
 import { completeFollowUpAndScheduleNext, listActivities } from '../../services/crmService';
@@ -100,8 +100,10 @@ export function ActivitiesView({
   }, [mode]);
 
   const [requestGuard] = useState(createRequestSequenceGuard);
+  const [requestAbort] = useState(createAbortableRequestController);
 
   const load = async () => {
+    const signal = requestAbort.begin();
     if (!user) {
       setLoading(false);
       return;
@@ -110,7 +112,7 @@ export function ActivitiesView({
     setLoading(true);
     setError(null);
     try {
-      const items = await listActivities(user.uid, 500);
+      const items = await listActivities(user.uid, 500, signal);
       if (!requestGuard.isCurrent(requestId)) return;
       setActivities(items);
     } catch (err) {
@@ -122,7 +124,10 @@ export function ActivitiesView({
 
   useEffect(() => {
     void load();
-    return () => requestGuard.invalidate();
+    return () => {
+      requestAbort.abort();
+      requestGuard.invalidate();
+    };
   }, [user?.uid, refreshTick]);
 
   const followUpsByBucket = useMemo(() => {

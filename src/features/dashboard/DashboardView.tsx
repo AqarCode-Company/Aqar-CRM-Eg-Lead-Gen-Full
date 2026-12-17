@@ -4,7 +4,7 @@ import { Building2, Plus, Upload } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatDateTime, formatNumber } from '../../lib/formatting';
-import { createRequestSequenceGuard } from '../../lib/requestSequence';
+import { createAbortableRequestController, createRequestSequenceGuard } from '../../lib/requestSequence';
 import { DashboardMetrics, fetchDashboardMetrics } from '../../services/crmService';
 import type { CompanyFilterParams, ReferenceDataBundle } from '../../types/crm';
 import type { NavRoute } from '../../components/layout/AppShell';
@@ -45,8 +45,10 @@ export function DashboardView({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [requestGuard] = useState(createRequestSequenceGuard);
+  const [requestAbort] = useState(createAbortableRequestController);
 
   const load = async () => {
+    const signal = requestAbort.begin();
     if (!user) {
       setLoading(false);
       return;
@@ -55,7 +57,7 @@ export function DashboardView({
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchDashboardMetrics(user.uid, refs, 'ar');
+      const data = await fetchDashboardMetrics(user.uid, refs, 'ar', signal);
       if (!requestGuard.isCurrent(requestId)) return;
       setMetrics(data);
     } catch (err) {
@@ -69,7 +71,10 @@ export function DashboardView({
 
   useEffect(() => {
     void load();
-    return () => requestGuard.invalidate();
+    return () => {
+      requestAbort.abort();
+      requestGuard.invalidate();
+    };
   }, [user?.uid, refreshTick]);
 
   if (loading) return <LoadingState rows={6} />;

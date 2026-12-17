@@ -12,7 +12,7 @@ import {
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
-import { createRequestSequenceGuard } from '../../lib/requestSequence';
+import { createAbortableRequestController, createRequestSequenceGuard } from '../../lib/requestSequence';
 import { buildContactExportRows, exportRowsToCsv } from '../../lib/export-utils';
 import { formatNumber, formatVisibleOfTotal } from '../../lib/formatting';
 import { buildTelUrl, buildWhatsAppUrl } from '../../lib/phone';
@@ -79,9 +79,11 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
   const [error, setError] = useState<string | null>(null);
 
   const [requestGuard] = useState(createRequestSequenceGuard);
+  const [requestAbort] = useState(createAbortableRequestController);
   const cursorByPage = useRef(new Map<number, { sortValue: string | null; id: string } | null>([[1, null]]));
 
   const load = async () => {
+    const signal = requestAbort.begin();
     if (!user) {
       setContacts([]);
       setCompanyNameMap(new Map());
@@ -103,7 +105,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
         sortBy,
         sortDir,
         cursor: cursorByPage.current.get(page),
-      });
+      }, signal);
       if (!requestGuard.isCurrent(requestId)) return;
       if (result.nextCursor) cursorByPage.current.set(page + 1, result.nextCursor);
       else cursorByPage.current.delete(page + 1);
@@ -121,7 +123,10 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
 
   useEffect(() => {
     void load();
-    return () => requestGuard.invalidate();
+    return () => {
+      requestAbort.abort();
+      requestGuard.invalidate();
+    };
   }, [user?.uid, refreshTick, page, pageSize, search, langFilter, whatsappOnly, primaryOnly, sortBy, sortDir]);
 
   const filteredSorted = contacts;

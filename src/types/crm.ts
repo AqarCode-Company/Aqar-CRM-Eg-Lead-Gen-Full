@@ -12,7 +12,7 @@ export type ActivityType =
   | 'task'
   | 'stage_change';
 export type ImportSourceType = 'xlsx' | 'csv' | 'google_sheets';
-export type ImportBatchStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'undone';
+export type ImportBatchStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled' | 'undone';
 export type ImportRowStatus = 'created' | 'updated' | 'skipped' | 'error' | 'undone';
 export type ApiScope = 'read' | 'write' | 'admin';
 export type ActorType = 'user' | 'api' | 'assistant' | 'system';

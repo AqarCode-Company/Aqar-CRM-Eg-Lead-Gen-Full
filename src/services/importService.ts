@@ -704,9 +704,31 @@ export async function executeImportBatch(
   analyzedRows: AnalyzedImportRow[],
   refs: ReferenceDataBundle,
   onProgress?: (processed: number, total: number) => void,
+  signal?: AbortSignal,
 ): Promise<ImportBatch> {
   const batchId = makeId();
   const batchRef = doc(collection(db, 'workspaces', ownerId, 'importBatches'), batchId);
+  let createdCount = 0;
+  let updatedCount = 0;
+  let skippedCount = 0;
+  let errorCount = 0;
+  const markCancelled = async (): Promise<ImportBatch> => {
+    const finalBatch = writeBatch(db);
+    finalBatch.update(batchRef, {
+      status: 'cancelled',
+      createdCount,
+      updatedCount,
+      skippedCount,
+      errorCount,
+      updatedAt: serverTimestamp(),
+    });
+    await finalBatch.commit();
+    return {
+      id: batchId, ownerId, ...meta, status: 'cancelled',
+      totalRows: analyzedRows.length, createdCount, updatedCount, skippedCount, errorCount,
+      undoneAt: null, createdAt: new Date(), updatedAt: new Date(),
+    };
+  };
 
   try {
     await setDoc(batchRef, {
@@ -730,14 +752,10 @@ export async function executeImportBatch(
     });
 
     const gov = refs.regions.find((r) => r.id === meta.defaultRegionId);
-    let createdCount = 0;
-    let updatedCount = 0;
-    let skippedCount = 0;
-    let errorCount = 0;
-
     // Process in safe chunks of 100 rows (max ~220 writes per batch < 500 Firestore limit)
     const CHUNK_SIZE = 100;
     for (let i = 0; i < analyzedRows.length; i += CHUNK_SIZE) {
+      if (signal?.aborted) return await markCancelled();
       const chunk = analyzedRows.slice(i, i + CHUNK_SIZE);
       const batch = writeBatch(db);
 
@@ -987,6 +1005,8 @@ export async function executeImportBatch(
       onProgress?.(Math.min(i + chunk.length, analyzedRows.length), analyzedRows.length);
     }
 
+    if (signal?.aborted) return await markCancelled();
+
     const finalBatch = writeBatch(db);
     finalBatch.update(batchRef, {
       status: 'completed',
@@ -1029,6 +1049,7 @@ export async function executeImportBatch(
       updatedAt: new Date(),
     };
   } catch (err) {
+    if (signal?.aborted) return await markCancelled();
     handleFirestoreError(err, OperationType.WRITE, `workspaces/${ownerId}/importBatches/${batchId}`);
   }
 }
@@ -1160,10 +1181,11 @@ export async function undoImportBatch(
   }
 }
 
-export async function listImportBatches(ownerId: string): Promise<ImportBatch[]> {
+export async function listImportBatches(ownerId: string, signal?: AbortSignal): Promise<ImportBatch[]> {
   try {
     const snap = await getDocs(
       query(collection(db, 'workspaces', ownerId, 'importBatches'), orderBy('createdAt', 'desc'), limit(25)),
+      { signal },
     );
     return snap.docs.map((b) => {
       const d = b.data();
@@ -1193,10 +1215,11 @@ export async function listImportBatches(ownerId: string): Promise<ImportBatch[]>
   }
 }
 
-export async function listMappingTemplates(ownerId: string): Promise<MappingTemplate[]> {
+export async function listMappingTemplates(ownerId: string, signal?: AbortSignal): Promise<MappingTemplate[]> {
   try {
     const snap = await getDocs(
       query(collection(db, 'workspaces', ownerId, 'mappingTemplates'), limit(30)),
+      { signal },
     );
     return snap.docs.map((d) => {
       const data = d.data();

@@ -239,15 +239,16 @@ async function authHeaders(): Promise<Record<string, string>> {
   return { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 }
 
-export async function callApi<T>(action: string, body: unknown): Promise<T> {
-  return post<T>(action, body);
+export async function callApi<T>(action: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  return post<T>(action, body, signal);
 }
 
-async function post<T>(action: string, body: unknown): Promise<T> {
+async function post<T>(action: string, body: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch(`${BASE}/${action}`, {
     method: 'POST',
     headers: await authHeaders(),
     body: JSON.stringify(body),
+    signal,
   });
   const text = await response.text();
   let parsed: unknown = null;
@@ -325,31 +326,31 @@ function queryBody(q: Query): Record<string, unknown> {
   };
 }
 
-export async function getDocs(ref: Query | CollectionReference): Promise<QuerySnapshot> {
+export async function getDocs(ref: Query | CollectionReference, options?: { signal?: AbortSignal }): Promise<QuerySnapshot> {
   const collectionRef = requireCollection(ref);
   assertOwnWorkspace(collectionRef);
   const q = ref instanceof Query ? ref : new Query(collectionRef, []);
   const body = queryBody(q);
-  const result = await post<{ docs: WireDoc[] }>('query', body);
+  const result = await post<{ docs: WireDoc[] }>('query', body, options?.signal);
   return new QuerySnapshot(result.docs.map((item) => new QueryDocumentSnapshot(item.id, item.data)));
 }
 
-export async function getDoc(ref: DocumentReference): Promise<DocumentSnapshot> {
+export async function getDoc(ref: DocumentReference, options?: { signal?: AbortSignal }): Promise<DocumentSnapshot> {
   const result = await post<{ doc: WireDoc | null }>('get', {
     collection: ref.collectionName,
     id: ref.id,
-  });
+  }, options?.signal);
   return new DocumentSnapshot(ref.id, result.doc ? result.doc.data : null);
 }
 
-export async function getCountFromServer(ref: Query | CollectionReference): Promise<AggregateQuerySnapshot> {
+export async function getCountFromServer(ref: Query | CollectionReference, options?: { signal?: AbortSignal }): Promise<AggregateQuerySnapshot> {
   const collectionRef = requireCollection(ref);
   const q = ref instanceof Query ? ref : new Query(collectionRef, []);
   const body = queryBody(q);
   const result = await post<{ count: number }>('count', {
     collection: body.collection,
     where: body.where,
-  });
+  }, options?.signal);
   return new AggregateQuerySnapshot(Number(result.count ?? 0));
 }
 

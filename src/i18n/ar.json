@@ -362,6 +362,7 @@
       "processing": "جاري المعالجة",
       "completed": "مكتمل",
       "failed": "فشل",
+      "cancelled": "تم الإلغاء",
       "undone": "تم التراجع"
     }
   },

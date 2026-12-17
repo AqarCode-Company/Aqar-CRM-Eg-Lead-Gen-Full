@@ -21,7 +21,7 @@ import {
   CompanySortField,
 } from '../../lib/company-query';
 import { formatAppError } from '../../lib/errors';
-import { createRequestSequenceGuard } from '../../lib/requestSequence';
+import { createAbortableRequestController, createRequestSequenceGuard } from '../../lib/requestSequence';
 import {
   buildCompanyExportRows,
   exportRowsToCsv,
@@ -146,6 +146,7 @@ export function CompaniesView({
   }, [initialFilters]);
 
   const [requestGuard] = useState(createRequestSequenceGuard);
+  const [requestAbort] = useState(createAbortableRequestController);
   const cursorByPage = useRef(new Map<number, { sortValue: string | number | null; id: string } | null>([[1, null]]));
   const [debouncedSearch, setDebouncedSearch] = useState(searchInput);
 
@@ -155,6 +156,7 @@ export function CompaniesView({
   }, [searchInput]);
 
   const loadCompanies = async () => {
+    const signal = requestAbort.begin();
     if (!user) {
       setLoading(false);
       return;
@@ -171,7 +173,7 @@ export function CompaniesView({
         sortDir,
         locale,
         cursor: cursorByPage.current.get(page),
-      });
+      }, signal);
       if (!requestGuard.isCurrent(requestId)) return;
       setAllCompanies(result.items);
       setTotalCompanyCount(result.totalCount);
@@ -186,7 +188,10 @@ export function CompaniesView({
 
   useEffect(() => {
     void loadCompanies();
-    return () => requestGuard.invalidate();
+    return () => {
+      requestAbort.abort();
+      requestGuard.invalidate();
+    };
   }, [
     user?.uid, refreshTick, filters, debouncedSearch, page, pageSize, sortBy, sortDir, locale,
   ]);

@@ -404,7 +404,9 @@ export function fetchDashboardMetrics(
   ownerId: string,
   refs?: ReferenceDataBundle,
   locale: 'ar' | 'en' = 'ar',
+  signal?: AbortSignal,
 ): Promise<DashboardMetrics> {
+  if (signal) return fetchDashboardMetricsUncached(ownerId, refs, locale, signal);
   const cacheKey = `${ownerId}:${locale}`;
   const inFlight = dashboardMetricsInFlight.get(cacheKey);
   if (inFlight) return inFlight;
@@ -426,6 +428,7 @@ async function fetchDashboardMetricsUncached(
   ownerId: string,
   refs?: ReferenceDataBundle,
   locale: 'ar' | 'en' = 'ar',
+  signal?: AbortSignal,
 ): Promise<DashboardMetrics> {
   try {
     const now = new Date();
@@ -466,7 +469,7 @@ async function fetchDashboardMetricsUncached(
         startOfToday: startOfToday.toISOString(),
         endOfToday: endOfToday.toISOString(),
         next7Days: next7Days.toISOString(),
-      }),
+      }, signal),
       (result) => result.opportunityGroups.length + result.websiteCounts.length +
         result.regionGroups.length + result.recentImports.length +
         result.recentActivities.length + result.recentAuditLogs.length,
@@ -701,6 +704,7 @@ export interface CompaniesPageResult {
 export async function listCompaniesPage(
   ownerId: string,
   params: CompaniesPageParams,
+  signal?: AbortSignal,
 ): Promise<CompaniesPageResult> {
   try {
     const result = await callApi<{
@@ -711,7 +715,7 @@ export async function listCompaniesPage(
     }>('companies-page', {
       ...params,
       search: normalizeArabicText(params.filters.search),
-    });
+    }, signal);
     return {
       items: result.items.map((item) => mapCompany(item.id, item.data)),
       totalCount: Number(result.totalCount ?? 0),
@@ -1697,6 +1701,7 @@ export interface ContactsPageResult {
 export async function listContactsPage(
   ownerId: string,
   filters: ContactsPageParams,
+  signal?: AbortSignal,
 ): Promise<ContactsPageResult> {
   try {
     const result = await callApi<{
@@ -1707,7 +1712,7 @@ export async function listContactsPage(
     }>('contacts-page', {
       ...filters,
       search: normalizeArabicText(filters.search),
-    });
+    }, signal);
     const companyNames: Record<string, string> = {};
     const items = result.items.map((item) => {
       if (item.companyName) companyNames[String(item.data.companyId ?? '')] = item.companyName;
@@ -1850,13 +1855,13 @@ export interface BoardBundle {
  * fields it groups by, and the headline counts computed as SQL aggregates on
  * the server instead of shipping rows the browser would only count.
  */
-export async function fetchBoardData(ownerId: string): Promise<BoardBundle> {
+export async function fetchBoardData(ownerId: string, signal?: AbortSignal): Promise<BoardBundle> {
   try {
     const response = await callApi<{
       opportunities: Array<{ id: string; data: DocumentData }>;
       companies: Array<{ id: string; data: DocumentData }>;
       counts: BoardBundle['counts'];
-    }>('board', {});
+    }>('board', {}, signal);
     return {
       opportunities: response.opportunities.map((doc) => mapOpportunity(doc.id, doc.data)),
       companies: response.companies.map((doc) => ({
@@ -2057,10 +2062,11 @@ export async function transitionOpportunityStage(
 // =============================================================================
 // Activities & Follow-Ups
 // =============================================================================
-export async function listActivities(ownerId: string, maxRows = 150): Promise<Activity[]> {
+export async function listActivities(ownerId: string, maxRows = 150, signal?: AbortSignal): Promise<Activity[]> {
   try {
     const snap = await getDocs(
       query(col(ownerId, 'activities'), orderBy('occurredAt', 'desc'), limit(maxRows)),
+      { signal },
     );
     return snap.docs.map((d) => mapActivity(d.id, d.data()));
   } catch (err) {
@@ -2584,10 +2590,11 @@ export async function revokeApiToken(
 // =============================================================================
 // Audit Logs Query
 // =============================================================================
-export async function listAuditLogs(ownerId: string, maxRows = 100): Promise<AuditLog[]> {
+export async function listAuditLogs(ownerId: string, maxRows = 100, signal?: AbortSignal): Promise<AuditLog[]> {
   try {
     const snap = await getDocs(
       query(col(ownerId, 'auditLogs'), orderBy('createdAt', 'desc'), limit(maxRows)),
+      { signal },
     );
     return snap.docs.map((d) => {
       const data = d.data();

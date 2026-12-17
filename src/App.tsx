@@ -9,6 +9,7 @@ import type { NavRoute } from './components/layout/AppShell';
 import { LoadingState, SegmentedControl } from './components/ui/Primitives';
 import { AuthProvider, useAuth } from './firebase/AuthProvider';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
+import { formatAppError } from './lib/errors';
 import { fetchReferenceData } from './services/crmService';
 import { ensureWorkspaceAndSeed } from './services/seedService';
 import type { CompanyFilterParams, ReferenceDataBundle, Workspace } from './types/crm';
@@ -218,11 +219,11 @@ function locationPath(
 
 function AuthenticatedWorkspace() {
   const { user, authReady } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [refs, setRefs] = useState<ReferenceDataBundle | null>(null);
-  const [bootError, setBootError] = useState<string | null>(null);
+  const [bootError, setBootError] = useState<unknown>(null);
 
   const initialLocation = typeof window === 'undefined' ? null : readLocation();
   const [route, setRoute] = useState<NavRoute>(initialLocation?.route ?? 'dashboard');
@@ -293,7 +294,9 @@ function AuthenticatedWorkspace() {
         }
       } catch (err) {
         if (!cancelled) {
-          setBootError(err instanceof Error ? err.message : 'Failed to initialize workspace');
+          // The message never reaches the screen raw: a payload from the service is a JSON dump the
+          // owner cannot act on, so it is said in his language like every other failure.
+          setBootError(err);
         }
       }
     })();
@@ -329,8 +332,8 @@ function AuthenticatedWorkspace() {
       <div className="min-h-dvh bg-[var(--canvas)] p-6 flex items-center justify-center">
         <div className="max-w-lg w-full rounded-xl border border-[var(--error)]/40 bg-[var(--surface)] p-6 space-y-3">
           <h2 className="text-base font-semibold text-[var(--error)]">{t('common.error')}</h2>
-          <p className="text-xs font-mono-tech text-[var(--muted-foreground)] break-words">
-            {bootError}
+          <p className="text-sm leading-6 text-[var(--muted-foreground)] break-words">
+            {formatAppError(bootError, locale)}
           </p>
         </div>
       </div>

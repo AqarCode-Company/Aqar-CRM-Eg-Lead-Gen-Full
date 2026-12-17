@@ -244,7 +244,20 @@ export async function authenticateRequest(
   // to weaken this requirement.
   void options;
   if (!user.emailVerified) {
-    return { status: 403, body: { error: 'Verify your email address to continue.' } };
+    // The reviewer account the Meta review signs in with is made in the Firebase console, which sends
+    // a verification link to an address nobody can open. It is exempt for one reason only: its
+    // workspace is the demo workspace, where every write is already refused. Any other unverified
+    // identity is still stopped here.
+    let demo: { rows: Array<{ is_demo: boolean }> } | null = null;
+    try {
+      demo = await getPool().query<{ is_demo: boolean }>('select is_demo from crm.workspaces where id = $1', [user.uid]);
+    } catch {
+      // No database to ask means no exemption to grant: this stays closed.
+      demo = null;
+    }
+    if (!demo?.rows[0]?.is_demo) {
+      return { status: 403, body: { error: 'Verify your email address to continue.' } };
+    }
   }
   return user;
 }

@@ -1732,6 +1732,7 @@ export interface ContactsPageParams {
   primaryOnly: boolean;
   sortBy: 'updatedAt' | 'fullName' | 'companyName' | 'jobTitle';
   sortDir: 'asc' | 'desc';
+  cursor?: { sortValue: string | null; id: string } | null;
 }
 
 export interface ContactsPageResult {
@@ -1739,6 +1740,7 @@ export interface ContactsPageResult {
   companyNames: Record<string, string>;
   totalCount: number;
   hasMore: boolean;
+  nextCursor: { sortValue: string | null; id: string } | null;
 }
 
 export async function listContactsPage(
@@ -1750,6 +1752,7 @@ export async function listContactsPage(
       items: Array<{ id: string; data: DocumentData; companyName: string }>;
       totalCount: number;
       hasMore: boolean;
+      nextCursor: { sortValue: string | null; id: string } | null;
     }>('contacts-page', {
       ...filters,
       search: normalizeArabicText(filters.search),
@@ -1764,6 +1767,7 @@ export async function listContactsPage(
       companyNames,
       totalCount: Number(result.totalCount ?? 0),
       hasMore: Boolean(result.hasMore),
+      nextCursor: result.nextCursor ?? null,
     };
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, `workspaces/${ownerId}/contacts`);

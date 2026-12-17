@@ -35,6 +35,7 @@ import {
 } from '../../services/importService';
 import type { ImportBatch, MappingTemplate, ReferenceDataBundle } from '../../types/crm';
 import { useToast } from '../../components/feedback/ToastContext';
+import { Table } from '../../components/ui/Controls';
 import {
   Button,
   Card,
@@ -489,8 +490,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-lg border border-[var(--border)]">
-            <table className="w-full text-start border-collapse text-xs">
+          <Table className="text-start text-xs" containerClassName="max-h-[min(60vh,calc(100dvh-24rem))]">
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--canvas)] text-[var(--muted-foreground)]">
                   {parsed.headers.map((h) => (
@@ -511,8 +511,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+          </Table>
         </Card>
       )}
 
@@ -663,8 +662,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
             </div>
           </div>
 
-          <div className="overflow-x-auto max-h-[55vh] rounded-lg border border-[var(--border)]">
-            <table className="w-full text-start border-collapse text-xs">
+          <Table className="text-start text-xs" containerClassName="max-h-[55vh]">
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--canvas)] text-[var(--muted-foreground)]">
                   <th scope="col" className="py-2 px-3 text-start">#</th>
@@ -756,8 +754,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+          </Table>
         </Card>
       )}
 

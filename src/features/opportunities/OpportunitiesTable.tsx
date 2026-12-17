@@ -2,6 +2,7 @@ import type { Opportunity, PipelineStage } from '../../types/crm';
 import { formatDateOnly, formatNumber } from '../../lib/formatting';
 import { cn } from '../../lib/cn';
 import { SortableTableHead, type SortDir } from '../../components/ui/DataWorkspace';
+import { Table } from '../../components/ui/Controls';
 import { Select, StatusText } from '../../components/ui/Primitives';
 import { Tooltip } from '../../components/ui/Tooltip';
 
@@ -79,8 +80,10 @@ export function OpportunitiesTable({
   return (
     <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
       {/* Wide screens: the grid. */}
-      <div className="hidden max-h-[calc(100dvh-17rem)] overflow-auto overscroll-contain lg:block">
-        <table className="w-full min-w-[64rem] table-fixed border-separate border-spacing-0 text-xs">
+      <Table
+        className="min-w-[64rem] table-fixed border-separate border-spacing-0 text-xs"
+        containerClassName="hidden max-h-[calc(100dvh-17rem)] lg:block"
+      >
           <colgroup>
             <col className="w-[17%]" />
             <col className="w-[17%]" />
@@ -210,8 +213,7 @@ export function OpportunitiesTable({
               </tr>
             ))}
           </tbody>
-        </table>
-      </div>
+      </Table>
 
       {/* Narrow screens: one stacked row per opportunity, no sideways scrolling. */}
       <ul className="divide-y divide-[var(--border)] lg:hidden">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { FileCode2, Shield } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
+import { Table } from '../../components/ui/Controls';
 import { formatAppError } from '../../lib/errors';
 import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import { formatDateTime } from '../../lib/formatting';
@@ -85,8 +86,11 @@ export function ReportsView({ timezone }: { timezone: string }) {
         logs.length === 0 ? (
           <EmptyState icon={Shield} title={t('common.noData')} />
         ) : (
-          <Card className="overflow-x-auto">
-            <table className="w-full text-start border-collapse text-xs">
+          <Card className="overflow-hidden p-0">
+            <Table
+              className="text-start text-xs"
+              containerClassName="max-h-[min(60vh,calc(100dvh-24rem))] rounded-none border-0 shadow-none"
+            >
               <thead>
                 <tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                   <th scope="col" className="py-2.5 px-3 text-start font-medium">{t('common.createdAt')}</th>
@@ -113,7 +117,7 @@ export function ReportsView({ timezone }: { timezone: string }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Table>
           </Card>
         )
       ) : (

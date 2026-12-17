@@ -48,6 +48,7 @@ import type {
   WebsiteStatus,
 } from '../../types/crm';
 import { useToast } from '../../components/feedback/ToastContext';
+import { Table } from '../../components/ui/Controls';
 import {
   ActiveFilterBar,
   ActiveFilterItem,
@@ -1137,8 +1138,11 @@ export function CompaniesView({
       ) : (
         <>
           {/* Desktop Sortable Data Grid */}
-          <div className="hidden lg:block rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)] overflow-x-auto">
-            <table className="w-full text-start border-collapse text-xs">
+          <div className="hidden lg:block">
+            <Table
+              className="text-start text-xs"
+              containerClassName="max-h-[min(70vh,calc(100dvh-22rem))]"
+            >
               <thead className="bg-[var(--surface-secondary)]/70">
                 <tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                   <th scope="col" className="p-3 w-10 text-center">
@@ -1314,7 +1318,7 @@ export function CompaniesView({
                   );
                 })}
               </tbody>
-            </table>
+            </Table>
           </div>
 
           {/* Mobile Vertical Cards (No horizontal scrolling) */}

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { cn } from '../../lib/cn';
 import { Tooltip } from './Tooltip';
 
@@ -309,11 +309,33 @@ export function FilterChip({
 
 export function Table({
   className = '',
+  containerClassName = '',
   children,
   ...props
-}: React.TableHTMLAttributes<HTMLTableElement>) {
+}: React.TableHTMLAttributes<HTMLTableElement> & { containerClassName?: string }) {
+  // The table owns its own scroll box: the header sticks to the top of that box and the
+  // horizontal scrollbar sits at the bottom of it, so neither one scrolls away with the page.
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const onScroll = () => setScrolled(wrap.scrollTop > 1);
+    onScroll();
+    wrap.addEventListener('scroll', onScroll, { passive: true });
+    return () => wrap.removeEventListener('scroll', onScroll);
+  }, []);
+
   return (
-    <div className="w-full overflow-x-auto">
+    <div
+      ref={wrapRef}
+      data-scrolled={scrolled ? 'true' : 'false'}
+      className={cn(
+        'crm-table relative w-full overflow-auto overscroll-contain rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]',
+        containerClassName,
+      )}
+    >
       <table className={cn('w-full border-collapse text-sm', className)} {...props}>
         {children}
       </table>

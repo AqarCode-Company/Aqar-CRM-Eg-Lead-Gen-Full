@@ -8,6 +8,23 @@ Status values: **fixed**, **open**, **needs his call**.
 
 ## Fixed
 
+### 40. "The header scrolls away and the scrollbar sits under all the rows"
+- Symptom: on the companies grid the column headers left the screen with the rows, and the
+  horizontal scrollbar was only reachable at the bottom of the whole data set.
+- Root cause: every screen hand-wrote its own table wrapper, most with `overflow-x-auto` only, so
+  the scroll box grew with the rows and nothing pinned the header.
+- Fix: `Table` in `src/components/ui/Controls.tsx` is now the scroll box - `overflow-auto` with
+  `overscroll-contain`, the rounded container, hairline border and card shadow, an optional
+  `containerClassName` for the height, and a `data-scrolled` flag from its own scroll listener.
+  `src/index.css` pins `.crm-table thead th` to the block start with the muted header background
+  and adds a soft shadow under it once the body is scrolled. All seven hand-written tables
+  (Companies, Contacts, Opportunities, Imports x2, Reports) now render through it, and the guard
+  test fails on a raw `<table>` outside the primitive.
+- Verified: local headless render at 1440 in both themes with the body scrolled (header pinned,
+  shadow on), at 390 (scroll contained, page width unchanged), and the opportunity board table
+  scrolling 1162px of rows inside a 626px box. Opportunities uses stacked cards below `lg`, so the
+  narrow screenshot shows cards rather than a table.
+
 ### 38. Escape from a dialog left focus on the body
 - Symptom: closing the quick-add dialog with Escape dropped focus on `document.body`, so the next
   Tab started from the top of the page instead of the button that opened it.

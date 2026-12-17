@@ -173,4 +173,21 @@ describe('form controls come from components/ui', () => {
     const stack = block.slice(0, block.indexOf('}'));
     expect(stack).toContain('IBM Plex Sans Arabic');
   });
+
+  it('renders every table through the table primitive', () => {
+    // A hand-written table wrapper scrolls with the page, so the header and the horizontal
+    // scrollbar leave the screen. The primitive owns the scroll box and the sticky header.
+    const allowed = new Set(['components/ui/Controls.tsx']);
+    const offenders: string[] = [];
+    for (const file of walk(SRC)) {
+      const rel = relative(SRC, file);
+      if (allowed.has(rel)) continue;
+      const source = readFileSync(file, 'utf8');
+      for (const match of source.matchAll(/<table\b/g)) {
+        const line = source.slice(0, match.index).split('\n').length;
+        offenders.push(`${rel}:${line} raw <table>`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
 });

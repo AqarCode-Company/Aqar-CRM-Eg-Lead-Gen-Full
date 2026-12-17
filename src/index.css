@@ -126,6 +126,23 @@ html:not(.dark) {
     overflow-x: hidden;
   }
 
+  /* Table scroll box: the header row stays with the data, and once the body is scrolled a hairline
+     plus a soft shadow separates it from the rows passing underneath. The rule is direction
+     agnostic: it pins to the block start, so RTL mirrors without extra utilities. */
+  .crm-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--surface-secondary);
+    box-shadow: inset 0 -1px 0 var(--border);
+  }
+
+  .crm-table[data-scrolled='true'] thead th {
+    box-shadow:
+      inset 0 -1px 0 var(--border),
+      0 8px 16px -12px rgb(0 0 0 / 0.55);
+  }
+
   .font-mono-tech {
     /* JetBrains Mono has no Arabic glyphs: without an Arabic family in the stack the browser
        falls back to a mismatched font and Arabic hints render with broken joins and clipped

@@ -36,6 +36,7 @@ import {
   SortableTableHead,
   SortDir,
 } from '../../components/ui/DataWorkspace';
+import { Table } from '../../components/ui/Controls';
 import {
   Button,
   Card,
@@ -343,8 +344,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
       ) : (
         <>
           {viewMode === 'table' ? (
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)] overflow-x-auto">
-              <table className="w-full text-start border-collapse text-xs">
+            <Table className="text-start text-xs" containerClassName="max-h-[min(70vh,calc(100dvh-22rem))]">
                 <thead className="bg-[var(--surface-secondary)]/70">
                   <tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                     <SortableTableHead
@@ -465,8 +465,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                     );
                   })}
                 </tbody>
-              </table>
-            </div>
+            </Table>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               {pagedContacts.map((ct) => (

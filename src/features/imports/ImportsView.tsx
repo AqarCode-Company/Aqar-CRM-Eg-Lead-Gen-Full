@@ -173,11 +173,18 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
     }
   };
 
-  const handleSwitchSheet = (sheetName: string) => {
-    if (!parsed) return;
-    const next = switchWorkbookSheet(parsed, sheetName);
-    setParsed(next);
-    setMapping(suggestColumnMapping(next.headers));
+  const handleSwitchSheet = async (sheetName: string) => {
+    if (!parsed || busy) return;
+    setBusy(true);
+    try {
+      const next = await switchWorkbookSheet(parsed, sheetName);
+      setParsed(next);
+      setMapping(suggestColumnMapping(next.headers));
+    } catch (err) {
+      showToast(formatAppError(err, locale), 'error');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handlePasteParse = async (e: React.FormEvent) => {
@@ -453,7 +460,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 <Select
                   className="w-48"
                   value={parsed.activeSheet}
-                  onChange={(e) => handleSwitchSheet(e.target.value)}
+                  onChange={(e) => void handleSwitchSheet(e.target.value)}
                 >
                   {parsed.sheetNames.map((sn) => (
                     <option key={sn} value={sn}>

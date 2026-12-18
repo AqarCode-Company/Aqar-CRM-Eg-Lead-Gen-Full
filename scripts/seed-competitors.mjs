@@ -22,6 +22,10 @@ import { writeFileSync } from 'node:fs';
 
 const CDP_PORT = Number(process.env.RIG_CDP ?? 9222);
 const APP = process.env.RIG_APP ?? 'http://127.0.0.1:3000';
+/** The only project this script will write to. Anything else is not the rig. */
+const RIG_PROJECT = process.env.RIG_PROJECT ?? 'demo-aqarcode';
+/** The only hosts that can be the rig: a loopback name, nothing else. */
+const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 class Cdp {
@@ -120,6 +124,36 @@ const COMPETITORS = [
   },
 ];
 
+/**
+ * Refuse to run anywhere but the local rig.
+ *
+ * This script creates records. One wrong environment variable and it would put invented
+ * companies into a real CRM, where the names saying "وهمية" would not undo the damage. So it
+ * identifies the environment positively and stops: the app has to be on loopback, the auth
+ * emulator has to be connected and on loopback, and the project has to be the rig's project.
+ * A failed check exits non-zero before anything is written.
+ */
+function refuse(reason, detail) {
+  process.stderr.write(
+    'seed-competitors: refusing to run.\n' +
+      `  reason: ${reason}\n` +
+      (detail ? `  detail: ${detail}\n` : '') +
+      `  this script only writes to the local rig: loopback host, auth emulator on loopback,\n` +
+      `  and project "${RIG_PROJECT}". It will not touch any other environment.\n`,
+  );
+  process.exit(1);
+}
+
+let appUrl;
+try {
+  appUrl = new URL(APP);
+} catch {
+  refuse('RIG_APP is not a URL', APP);
+}
+if (!LOOPBACK.has(appUrl.hostname)) {
+  refuse('the app is not on a loopback host', `${appUrl.hostname} is not the local rig`);
+}
+
 const targets = await (await fetch(`http://127.0.0.1:${CDP_PORT}/json/list`)).json();
 const page = targets.find((t) => t.type === 'page');
 if (!page) throw new Error('no page target in the rig browser');
@@ -132,6 +166,37 @@ await cdp.send('Runtime.enable');
 await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
 await cdp.send('Page.navigate', { url: `${APP}/competitors` });
 await sleep(6000);
+
+// The environment check, in the page, against the app's own configuration. Everything the
+// script writes afterwards depends on this having passed.
+const identity = await cdp.eval(`(async () => {
+  const { auth } = await import('/src/firebase/config.ts');
+  const emulator = auth.emulatorConfig ?? null;
+  return {
+    origin: location.origin,
+    projectId: auth.app?.options?.projectId ?? auth.config?.projectId ?? null,
+    emulatorHost: emulator?.host ?? null,
+    emulatorPort: emulator?.port ?? null,
+    hasUser: Boolean(auth.currentUser?.uid),
+  };
+})()`);
+
+if (!identity || typeof identity !== 'object' || identity.error) {
+  refuse('the app did not answer the identity check', JSON.stringify(identity));
+}
+if (identity.origin !== appUrl.origin) {
+  refuse('the page is not the app the script was pointed at', `${identity.origin} vs ${appUrl.origin}`);
+}
+if (identity.projectId !== RIG_PROJECT) {
+  refuse('the project is not the rig project', `${identity.projectId} is not ${RIG_PROJECT}`);
+}
+if (!identity.emulatorHost || !LOOPBACK.has(identity.emulatorHost)) {
+  refuse('the auth emulator is not connected on loopback', `host ${identity.emulatorHost}`);
+}
+if (!identity.hasUser) {
+  refuse('nobody is signed in, so there is no workspace to seed');
+}
+process.stdout.write(`seed-competitors: rig confirmed (${identity.origin}, project ${identity.projectId}, emulator ${identity.emulatorHost}:${identity.emulatorPort})\n`);
 
 const payload = JSON.stringify(COMPETITORS);
 const created = await cdp.eval(`(async () => {

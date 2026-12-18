@@ -1,5 +1,7 @@
 import React from 'react';
 import { cn } from '../../lib/cn';
+import { PageHeader } from './PageHeader';
+import type { PageHeaderProps } from './PageHeader';
 
 /**
  * The page kit.
@@ -20,34 +22,30 @@ type Tone = 'neutral' | 'success' | 'warning' | 'error' | 'info';
 // The page
 // =============================================================================
 
-export interface PageProps {
-  /** The screen name. Rendered as the one h1 on the page. */
-  title?: React.ReactNode;
-  /** One line under the title saying what the screen is for. */
-  description?: React.ReactNode;
-  /** Buttons or a segmented control, placed at the end of the header row. */
-  actions?: React.ReactNode;
-  children?: React.ReactNode;
-}
+/**
+ * The header itself lives in `components/ui/PageHeader.tsx`, the one implementation the
+ * whole app uses. It is re-exported here because this is where the page kit is imported
+ * from, and a screen that already imports `Page` or `Panel` from here should not need a
+ * second import line for its header.
+ */
+export { PageHeader } from './PageHeader';
+export type { PageHeaderProps, PageHeaderBack } from './PageHeader';
 
-export function PageHeader({ title, description, actions, children }: PageProps) {
-  return (
-    <header className="crm-page-header">
-      <div className="crm-page-header-text">
-        {title && <h1 className="crm-page-title">{title}</h1>}
-        {description && <p className="crm-page-subtitle">{description}</p>}
-        {children}
-      </div>
-      {actions && <div className="crm-page-actions">{actions}</div>}
-    </header>
-  );
-}
+/** The props of a page: the header's props, which is what a page is written from. */
+export type PageProps = PageHeaderProps;
 
-export function Page({ title, description, actions, children }: PageProps) {
-  const hasHeader = Boolean(title || description || actions);
+export function Page({ title, subtitle, description, actions, children }: PageHeaderProps) {
+  const hasHeader = Boolean(title || subtitle || description || actions);
   return (
     <div className="crm-page-stack">
-      {hasHeader && <PageHeader title={title} description={description} actions={actions} />}
+      {hasHeader && (
+        <PageHeader
+          title={title}
+          subtitle={subtitle}
+          description={description}
+          actions={actions}
+        />
+      )}
       {children}
     </div>
   );

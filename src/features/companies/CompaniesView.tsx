@@ -1218,7 +1218,7 @@ export function CompaniesView({
                     dir={sortDir}
                     onSort={() => handleSort('location')}
                   />
-                  <th scope="col" className="text-start font-medium whitespace-nowrap">
+                  <th scope="col" className="text-start font-medium whitespace-normal">
                     {t('companies.propertyType')}
                   </th>
                   <SortableTableHead
@@ -1228,7 +1228,7 @@ export function CompaniesView({
                     onSort={() => handleSort('roomCount')}
                     align="end"
                   />
-                  <th scope="col" className="text-start font-medium whitespace-nowrap">
+                  <th scope="col" className="text-start font-medium whitespace-normal">
                     {t('companies.phone')}
                   </th>
                   <SortableTableHead
@@ -1249,7 +1249,7 @@ export function CompaniesView({
                     dir={sortDir}
                     onSort={() => handleSort('lastContactAt')}
                   />
-                  <th scope="col" className="text-start font-medium whitespace-nowrap">
+                  <th scope="col" className="text-start font-medium whitespace-normal">
                     {t('companies.nextAction')}
                   </th>
                 </tr>
@@ -1288,8 +1288,10 @@ export function CompaniesView({
                           )}
                         </button>
                       </td>
-                      <td className="text-[var(--muted-foreground)] whitespace-nowrap">
-                        {sector ? (locale === 'ar' ? sector.nameAr : sector.nameEn) : '—'}
+                      <td className="text-[var(--muted-foreground)]">
+                        <div className="crm-cell-line max-w-28">
+                          {sector ? (locale === 'ar' ? sector.nameAr : sector.nameEn) : '—'}
+                        </div>
                       </td>
                       <td className="text-[var(--muted-foreground)]">
                         <div className="crm-cell-line max-w-36">{loc.hierarchyLabel}</div>

@@ -420,7 +420,7 @@ html[lang='en'] {
      scrolls and reads the same way because of it. */
   --table-row-height: 3.75rem;
   --cell-pad-block: var(--space-2);
-  --cell-pad-inline: var(--space-3);
+  --cell-pad-inline: var(--space-2);
 
   /* Column widths for the tables that need one fixed column. */
   --col-narrow: 10%;

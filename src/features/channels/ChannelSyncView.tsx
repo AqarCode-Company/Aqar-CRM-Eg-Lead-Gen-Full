@@ -442,7 +442,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                 </ul>
 
                 <div className="hidden min-w-0 lg:block">
-                <Table className="crm-uniform-table table-fixed text-start" minInline="narrow">
+                <Table className="crm-cell-pad crm-uniform-table table-fixed text-start" minInline="narrow">
                   <colgroup>
                     <col className="crm-col-narrow" />
                     <col className="crm-col-wide" />

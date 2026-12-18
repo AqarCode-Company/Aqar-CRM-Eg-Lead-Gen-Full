@@ -93,6 +93,9 @@ export function useMotionPrefs(): MotionPrefs {
     return () => query.removeEventListener('change', sync);
   }, []);
 
-  const reduce = prefersReduced === true;
+  // Motion preference is unknown during the first render/hydration. Fail closed until
+  // the browser resolves it so decorative movement never flashes before the user
+  // preference is applied. `false` is the only state that opts into movement.
+  const reduce = prefersReduced !== false;
   return { reduce, hoverEnabled: canHover && !reduce };
 }

@@ -1580,6 +1580,7 @@ export function Dialog({
   // Dialogs fade and lift in on the shared UI curve; reduced motion keeps the fade
   // but drops the transform, so nothing moves on screen.
   const reduce = useReducedMotion();
+  const canAnimate = reduce === false;
   // Capture the opener during render, before the panel's own autoFocus runs: an effect-time
   // capture already sees the first field inside the dialog and loses the trigger.
   const openerRef = useRef<HTMLElement | null>(null);
@@ -1626,7 +1627,7 @@ export function Dialog({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: reduce ? 0 : DURATION.ui, ease: EASE_OUT }}
+          transition={{ duration: canAnimate ? DURATION.ui : 0, ease: EASE_OUT }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
           role="dialog"
           aria-modal="true"
@@ -1640,9 +1641,9 @@ export function Dialog({
           <motion.div
             ref={panelRef}
             tabIndex={-1}
-            initial={{ opacity: 0, scale: reduce ? 1 : 0.96, y: reduce ? 0 : 8 }}
+            initial={{ opacity: 0, scale: canAnimate ? 0.96 : 1, y: canAnimate ? 8 : 0 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: reduce ? 1 : 0.985, y: reduce ? 0 : 4 }}
+            exit={{ opacity: 0, scale: canAnimate ? 0.985 : 1, y: canAnimate ? 4 : 0 }}
             transition={{ duration: reduce ? 0 : DURATION.ui, ease: EASE_OUT }}
             className={cn(
               'w-full max-h-[var(--dialog-max-block)] flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[0_24px_60px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.04)]',

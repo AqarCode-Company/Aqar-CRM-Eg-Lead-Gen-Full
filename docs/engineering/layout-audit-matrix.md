@@ -42,13 +42,17 @@
 | LAY-005 | Medium | Page-level consistency | Several feature screens compose shared `crm-page-stack`/panels but also use local Tailwind spacing and custom flex/grid compositions. This is not automatically wrong; equivalent sections need visual comparison before migrating. | Audit remaining occurrences and normalize only verified equivalent patterns; preserve intentional board/form layouts. |
 | LAY-006 | Medium | Dense tables / boards | Companies and opportunities include deliberately wide Kanban/table surfaces; opportunities board uses an internal horizontal scroller, while Companies contains a horizontally scrolling board with fixed-width lanes. | Validate scroll containment and mobile affordances in browser; do not force these into ordinary responsive grids. |
 | LAY-007 | Medium | AppShell viewport | Main route scroll content currently uses page-level `overflow-x-hidden`; this may conceal child overflow if a child lacks its own intended scroll container. | No AppShell change made because PR #92 is a separate workstream. Browser-test actual overflow and coordinate any proven fix rather than masking it here. |
+| LAY-008 | Medium | KPI card consistency | Dashboard, competitor overview/insights/intelligence, and matching used different card padding, label typography, and value sizing for comparable statistic groups despite an existing shared `.crm-stat` foundation. | Migrated those comparable KPI groups to shared `.crm-stat`, `.crm-stat-label`, and `.crm-stat-value` classes. Intentionally excluded channel sync's last-sync timestamp tile because it is descriptive date content rather than a headline metric; verify visual consistency separately. |
+| LAY-009 | Low | Reports OpenAPI panel | OpenAPI panel heading used a non-wrapping flex row with an endpoint label and external action, risking collision at narrow widths. | Enabled wrapping, gap, and min-width safeguards; endpoint label can break safely and its icon no longer shrinks. |
 
 ## Remaining audit work
 
-- [ ] Inspect the remaining feature component source files and every nested/conditional subview not yet reviewed.
+- [x] Inspect source-level grid usage across primary routes and identify KPI/filter/wizard groups that should remain distinct.
+- [ ] Inspect remaining nested/conditional subviews and public/legal page components.
 - [ ] Record exact per-page grid/card/filter/table exceptions and whether each is intentional.
 - [ ] Inspect public/legal page components and global overlays.
 - [ ] Add tests for shared layout contracts where the current test setup supports reliable assertions.
+- [ ] Verify KPI groups visually at phone/tablet/desktop widths; shared classes are aligned at source level but not yet browser-verified.
 - [ ] Capture browser evidence for every route and viewport in the PR requirements.
 - [ ] Validate RTL/LTR and longer Arabic/English labels.
 - [ ] Run and record test, lint, typecheck, style-layer, and production build commands.

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useReducedMotion } from 'motion/react';
 import {
   Bar,
   BarChart,
@@ -115,6 +116,13 @@ export function RevenueBreakdownChart({
   const hasAnyRevenue =
     stageData.some((d) => d.estimatedValue > 0 || d.weightedValue > 0) ||
     sectorData.some((d) => d.openValue > 0 || d.wonValue > 0);
+  const hasPresentedRevenueChart = useRef(false);
+  const reduceMotion = useReducedMotion();
+  const animateChart = reduceMotion === false && hasAnyRevenue && !hasPresentedRevenueChart.current;
+
+  useEffect(() => {
+    if (hasAnyRevenue) hasPresentedRevenueChart.current = true;
+  }, [hasAnyRevenue]);
 
   return (
     <Card className="crm-panel">
@@ -208,6 +216,9 @@ export function RevenueBreakdownChart({
                     fill={palette.revenue}
                     radius={[4, 4, 0, 0]}
                     maxBarSize={44}
+                    isAnimationActive={animateChart}
+                    animationDuration={500}
+                    animationEasing="ease-out"
                   />
                   <Bar
                     dataKey="weightedValue"
@@ -215,6 +226,9 @@ export function RevenueBreakdownChart({
                     fill={palette.profit}
                     radius={[4, 4, 0, 0]}
                     maxBarSize={44}
+                    isAnimationActive={animateChart}
+                    animationDuration={500}
+                    animationEasing="ease-out"
                   />
                 </BarChart>
               ) : (
@@ -254,6 +268,9 @@ export function RevenueBreakdownChart({
                     fill={palette.profit}
                     radius={[4, 4, 0, 0]}
                     maxBarSize={44}
+                    isAnimationActive={animateChart}
+                    animationDuration={500}
+                    animationEasing="ease-out"
                   />
                   <Bar
                     dataKey="wonValue"
@@ -261,6 +278,9 @@ export function RevenueBreakdownChart({
                     fill={palette.revenue}
                     radius={[4, 4, 0, 0]}
                     maxBarSize={44}
+                    isAnimationActive={animateChart}
+                    animationDuration={500}
+                    animationEasing="ease-out"
                   />
                 </BarChart>
               )}

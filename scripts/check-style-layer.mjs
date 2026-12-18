@@ -138,6 +138,38 @@ export function lintFile(relPath, source) {
       TIME.lastIndex = 0;
       COLOUR_FN.lastIndex = 0;
     });
+  // 0. The scrollbar. Chromium drops ::-webkit-scrollbar the moment the standard
+  //    properties are set on the same element, and then draws the platform bar with its
+  //    arrow buttons. So scrollbar-width and scrollbar-color may appear only inside the
+  //    @supports block that targets engines without ::-webkit-scrollbar.
+  if (relPath.endsWith('.css')) {
+    const supportsAt = source.indexOf('@supports not selector(::-webkit-scrollbar)');
+    let supportsEnd = source.length;
+    if (supportsAt !== -1) {
+      let depth = 0;
+      for (let i = source.indexOf('{', supportsAt); i < source.length; i += 1) {
+        if (source[i] === '{') depth += 1;
+        else if (source[i] === '}') {
+          depth -= 1;
+          if (depth === 0) {
+            supportsEnd = i;
+            break;
+          }
+        }
+      }
+    }
+    for (const match of source.matchAll(/scrollbar-(?:width|color)\s*:/g)) {
+      const inside = supportsAt !== -1 && match.index > supportsAt && match.index < supportsEnd;
+      if (!inside) {
+        push(
+          match.index,
+          'native-scrollbar',
+          'scrollbar-width/scrollbar-color outside the @supports guard. On Chromium that drops the styled bar and brings back the platform one with its arrow buttons.',
+        );
+      }
+    }
+  }
+
     return problems;
   }
 

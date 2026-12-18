@@ -233,11 +233,77 @@ async function keyboardWalk(page) {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     window.scrollTo(0, 0);
   });
+
+  // Snapshot how every tabbable element looks when it is NOT focused. A focus indicator is a
+  // visible change, so it is measured as a difference from this baseline rather than by looking
+  // for one particular CSS property: the app draws some rings with box-shadow, some with a border
+  // and a background, and the platform draws its own outline on a plain link.
+  const baseline = await page.evaluate(() => {
+    const style = (el) => {
+      const computed = getComputedStyle(el);
+      return [
+        computed.outlineStyle,
+        computed.outlineWidth,
+        computed.outlineColor,
+        computed.boxShadow,
+        computed.borderColor,
+        computed.backgroundColor,
+        computed.clipPath,
+        computed.visibility,
+      ].join('|');
+    };
+    const els = Array.from(document.querySelectorAll('a[href], button, input, select, textarea, [tabindex]'))
+      .filter((el) => el.tabIndex >= 0);
+    return els.map((el, index) => {
+      el.setAttribute('data-a11y-idx', String(index));
+      return { index, style: style(el) };
+    });
+  });
+  const baselineByIndex = new Map(baseline.map((entry) => [entry.index, entry.style]));
+
   const stops = [];
   for (let index = 0; index < TAB_STOPS; index += 1) {
     await page.keyboard.press('Tab');
-    await sleep(40);
-    const stop = await page.evaluate(describeFocus);
+    // Two frames: the focus-visible style is applied on the next paint, not on the key event.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const stop = await page.evaluate((snapshot) => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return { atBody: true };
+      const computed = getComputedStyle(el);
+      const style = [
+        computed.outlineStyle,
+        computed.outlineWidth,
+        computed.outlineColor,
+        computed.boxShadow,
+        computed.borderColor,
+        computed.backgroundColor,
+        computed.clipPath,
+        computed.visibility,
+      ].join('|');
+      const idx = el.getAttribute('data-a11y-idx');
+      const before = idx === null ? undefined : snapshot[idx];
+      const name =
+        el.getAttribute('aria-label') ||
+        el.getAttribute('aria-labelledby') ||
+        (el.labels && el.labels[0] ? el.labels[0].textContent.trim() : '') ||
+        el.textContent.trim() ||
+        el.getAttribute('placeholder') ||
+        el.getAttribute('title') ||
+        '';
+      const rect = el.getBoundingClientRect();
+      return {
+        atBody: false,
+        tag: el.tagName.toLowerCase(),
+        role: el.getAttribute('role') ?? '',
+        name: name.replace(/\s+/g, ' ').slice(0, 60),
+        tabindex: el.getAttribute('tabindex') ?? '',
+        // "changed" means the browser drew something different for this element when it took focus.
+        ring: before === undefined ? 'unmeasured' : style !== before ? 'changed' : 'none',
+        inHidden: Boolean(el.closest('[aria-hidden="true"]')),
+        w: Math.round(rect.width),
+        h: Math.round(rect.height),
+      };
+    }, Object.fromEntries(baselineByIndex));
     if (stop.atBody) break;
     stops.push(stop);
     // A dialog or the palette swallows the rest of the walk; that is the dialog pass's job.
@@ -487,17 +553,34 @@ async function kanbanKeyboardPass(page) {
     target.selector,
     target.label,
   ).catch(() => {});
-  result.stageChanged = await page.$eval(
-    target.selector,
-    (el, before) => el.innerText.trim() !== before,
-    target.label,
-  );
+  // The card re-renders when its stage changes, and the marker attribute goes with it, so the
+  // reading is guarded rather than thrown: a missing control is a note, not the end of the run.
+  result.stageChanged = await page
+    .evaluate(
+      (query, before) => {
+        const control = document.querySelector(query);
+        return Boolean(control && control.innerText.trim() !== before);
+      },
+      target.selector,
+      target.label,
+    )
+    .catch(() => false);
   if (!result.stageChanged) {
     result.notes.push('Enter on the focused next-stage button did not change the displayed card stage');
   } else {
     // Restore through the same custom combobox keyboard interaction, not a database write
     // helper or a mouse click. The highlighted option starts at the current stage.
-    await page.evaluate((query) => document.querySelector(query)?.focus(), target.selector);
+    // Re-mark the control on the re-rendered card before restoring.
+    await page
+      .evaluate((query) => {
+        const button = document.querySelector(query);
+        const card = button?.closest('.group.relative');
+        const combobox = card?.querySelector('button[role="combobox"][aria-label*="—"]');
+        if (combobox) combobox.setAttribute('data-a11y-stage-target', '1');
+      }, buttonSelector)
+      .catch(() => {});
+    await page.waitForSelector(target.selector, { timeout: 5000 }).catch(() => {});
+    await page.evaluate((query) => document.querySelector(query)?.focus(), target.selector).catch(() => {});
     await page.keyboard.press('Enter');
     await page.waitForSelector('[role="listbox"]', { timeout: 3000 });
     const options = await page.$eval('[role="listbox"] [role="option"]', (nodes) =>

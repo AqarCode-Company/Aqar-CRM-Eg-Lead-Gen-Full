@@ -436,7 +436,14 @@ html[lang='en'] {
 
   /* The table rhythm: a row is one height, a cell is one padding, and the whole app
      scrolls and reads the same way because of it. */
-  --table-row-height: 3.75rem;
+  --table-row-height: 4rem;
+  /* The table's header row, and how many whole rows a scroll box shows. A box sized by a
+     percentage of the window cuts the row at its bottom edge; sized from these two it
+     always ends between two rows, so the last row on screen is a whole one. */
+  --table-head-block: 42px;
+  --table-visible-rows: 5;
+  --table-visible-rows-compact: 3;
+  --table-visible-rows-tall: 8;
   --cell-pad-block: var(--space-2);
   --cell-pad-inline: var(--space-2);
 

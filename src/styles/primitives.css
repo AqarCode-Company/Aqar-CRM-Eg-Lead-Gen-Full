@@ -362,9 +362,15 @@
 
   /* A table stops at the same height everywhere: the scroll box is one of three
      named sizes, never a number written on the screen. */
-  .crm-table-scroll[data-scroll='default'] { max-block-size: var(--dialog-max-block); }
-  .crm-table-scroll[data-scroll='compact'] { max-block-size: var(--dialog-max-block-compact); }
-  .crm-table-scroll[data-scroll='tall'] { max-block-size: var(--dialog-max-block-tall); }
+  .crm-table-scroll[data-scroll='default'] {
+    max-block-size: calc(var(--table-head-block) + var(--table-row-height) * var(--table-visible-rows) + 2 * var(--border-width));
+  }
+  .crm-table-scroll[data-scroll='compact'] {
+    max-block-size: calc(var(--table-head-block) + var(--table-row-height) * var(--table-visible-rows-compact) + 2 * var(--border-width));
+  }
+  .crm-table-scroll[data-scroll='tall'] {
+    max-block-size: calc(var(--table-head-block) + var(--table-row-height) * var(--table-visible-rows-tall) + 2 * var(--border-width));
+  }
 
   /* One column of a table, at one of the three widths the tables use. */
   .crm-col-narrow { inline-size: var(--col-narrow); }
@@ -730,9 +736,11 @@
      same edge, so the bar keeps that corner clear instead of putting the page buttons
      underneath it. */
   .crm-data-pagination {
-    position: sticky;
-    inset-block-end: 0;
-    z-index: var(--z-sticky);
+    /* In flow, below the table. It used to stick to the bottom edge of the scroll region,
+       which put the bar over the last rows: at rest a row sat behind it and the row under
+       it was sliced by the panel edge. The table's own box ends between two rows now, so
+       the bar has a clean line to sit under. */
+    position: static;
     margin-block-start: var(--space-2);
     padding-inline-start: var(--space-4);
     padding-inline-end: calc(var(--crm-launcher-size) + var(--space-3));

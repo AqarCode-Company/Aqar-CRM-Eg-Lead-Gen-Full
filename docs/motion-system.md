@@ -38,6 +38,7 @@ The canonical source is `src/lib/motion.ts`. Current values include:
 | `DURATION.tooltip` | 140ms |
 | `DURATION.ui` | 180ms |
 | `DURATION.route` | 200ms |
+| `DURATION.surface` | 260ms |
 | `DURATION.lane` | 240ms |
 | `DURATION.entrance` | 320ms |
 | `DURATION.data` | 500ms |
@@ -48,7 +49,7 @@ Existing exports include `EASE_OUT`, `EASE_IN_OUT`, `enterFrom`, `enterFromReduc
 
 - Routes: implemented a 200ms fade and 6px vertical entrance on the route boundary, keyed by route plus selected company/competitor detail and website-pricing subroute. It does not introduce exit delays, preserves the existing lazy chunks and browser history/popstate handlers, and only enables movement after the reduced-motion preference explicitly resolves to allow it.
 - Dashboard: KPI cards use a 320ms restrained entrance; values remain exact (no count-up). Revenue bars use a 500ms first-data reveal only, with reduced-motion support and no replay when switching chart modes. Never show misleading intermediate business values.
-- Sidebar/drawers: the existing mobile navigation remains a CSS-driven directional drawer with RTL-aware translate utilities, a focus trap, Escape handling and close-on-navigation. Keep it CSS-driven rather than adding a second Motion layer; browser verification of its 220–280ms behavior remains pending.
+- Sidebar/drawers: the existing mobile navigation remains a CSS-driven directional drawer with RTL-aware translate utilities, a 260ms surface-token transform, a focus trap, Escape handling and close-on-navigation. Keep it CSS-driven rather than adding a second Motion layer; browser verification remains pending.
 - Cards/lists: restrained entrance and at most 1–2px hover lift. Stagger short lists only.
 - Tables: CSS hover/selection feedback; do not animate every row/cell or table height.
 - Dialogs: 180–240ms; dropdowns 140–180ms. The shared `Dialog`, `DropdownMenuContent`, and custom `Select` now animate entry/exit on the shared UI curve. Dialog focus trapping and body scroll lock remain active during exit; dropdown/select preserve their menu/listbox semantics, keyboard handlers and RTL positioning. Keep Escape, nested surface safety, and focus restoration intact.

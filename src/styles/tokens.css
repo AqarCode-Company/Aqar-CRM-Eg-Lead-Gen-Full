@@ -177,6 +177,23 @@ html:not(.dark) {
   --min-viewport: 100vh;
   --paper-margin: 14mm;
 
+  /* The shell. Every page — signed in or not — sits in one frame: a sidebar column, a
+     header row, the single scrolling region, and a footer row below it. The footer is a
+     row of its own and never a child of the scroller, which is what used to let it ride
+     up over the content on a short page. The footer is one thin row: it costs vertical
+     space on a phone, and it gives that space back to the field being typed in. */
+  --shell-block: 100dvh;
+  --shell-gutter: var(--space-2);
+  --shell-canvas: color-mix(in oklab, var(--surface-muted) 45%, var(--canvas));
+  --shell-edge: color-mix(in oklab, var(--border) 60%, transparent);
+  --shell-row-background: color-mix(in oklab, var(--background) 80%, transparent);
+  --shell-footer-block: 2.25rem;
+  --shell-footer-gap: var(--space-3);
+  --shell-scrim: oklch(0 0 0 / 0.6);
+  --blur-shell: 4px;
+  --radius-shell: 1rem;
+  --legal-measure: 48rem;
+
   /* The two form tracks: a label column and a control column, the same on every
      form in the app. */
   --filter-search-width: 14rem;

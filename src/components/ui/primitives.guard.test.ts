@@ -410,6 +410,16 @@ describe('a failure reaches the screen in the owner language', () => {
   });
 });
 
+describe('motion preference safety', () => {
+  it('does not enable decorative movement before the user preference resolves', () => {
+    const motion = readFileSync(join(SRC, 'lib', 'motion.ts'), 'utf8');
+    // useReducedMotion can be null during initial render/hydration. Only an explicit
+    // false means the browser has resolved that the user allows full motion.
+    expect(motion).toMatch(/const reduce = prefersReduced !== false;/);
+    expect(motion).toMatch(/hoverEnabled: canHover && !reduce/);
+  });
+});
+
 describe('the three boundary levels exist', () => {
   const app = readFileSync(join(SRC, 'App.tsx'), 'utf8');
 

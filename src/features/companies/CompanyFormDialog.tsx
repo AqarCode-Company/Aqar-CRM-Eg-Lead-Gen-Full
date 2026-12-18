@@ -422,7 +422,7 @@ export function CompanyFormDialog({
               {(['none', 'outdated', 'active', 'ota_only', 'unknown'] as WebsiteStatus[]).map(
                 (st) => (
                   <option key={st} value={st}>
-                    {websiteStatusLabel(st, t)}
+                    {websiteStatusLabel(st, t, locale)}
                   </option>
                 ),
               )}

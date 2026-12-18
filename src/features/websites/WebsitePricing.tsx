@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowUpRight, History } from 'lucide-react';
 import { Form } from '../../components/ui/Form';
 import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, LoadingState, Textarea } from '../../components/ui/Primitives';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { PageHeaderActions } from '../../components/ui/PageHeaderActions';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatDateTime } from '../../lib/formatting';
@@ -11,8 +13,6 @@ import type { EditableWebsitePlan, WebsitePlanFields, WebsitePlanId, WebsitePric
 
 const words = {
   en: {
-    title: 'Website pricing', back: 'Back to Websites',
-    intro: 'Edit the four plans on the public site. Saves publish immediately. Saudi and US prices are quoted separately.',
     tour: 'Edit website pricing', select: 'Pick a plan',
     nameEn: 'English name', nameAr: 'Arabic name', priceEgp: 'Price (EGP)', deliveryDays: 'Delivery (business days)',
     includesEn: 'Included in English', includesAr: 'Included in Arabic', hint: 'One item per line, up to 12 per language.',
@@ -26,8 +26,6 @@ const words = {
     reload: 'Reload published plan', loading: 'Loading website pricing',
   },
   ar: {
-    title: 'أسعار الموقع', back: 'الرجوع للمواقع',
-    intro: 'عدّل الباقات الأربع على الموقع العام. الحفظ ينشر التعديلات فورًا. أسعار الريال والدولار بتتحدد في عرض السعر.',
     tour: 'تعديل أسعار الموقع', select: 'اختار باقة',
     nameEn: 'الاسم بالإنجليزي', nameAr: 'الاسم بالعربي', priceEgp: 'السعر (جنيه مصري)', deliveryDays: 'مدة التسليم (أيام عمل)',
     includesEn: 'الباقة بتشمل إيه بالإنجليزي', includesAr: 'الباقة بتشمل إيه بالعربي', hint: 'بند واحد في كل سطر، لحد ١٢ بند لكل لغة.',
@@ -214,7 +212,7 @@ function PlanForm({ plan, update, reload, timezone }: { plan: EditableWebsitePla
 }
 
 export function WebsitePricing({ timezone }: { timezone: string }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const { user } = useAuth();
   const copy = words[locale];
   const [tab, setTab] = useState<'plans' | 'addons'>('plans');
@@ -232,16 +230,18 @@ export function WebsitePricing({ timezone }: { timezone: string }) {
   const plan = plans?.find(({ id }) => id === selected);
   const refresh = () => { setPlans(null); setStatus(null); setReload((n) => n + 1); };
 
-  return <div className="section-stack min-w-0">
-    <a href="/websites" className="self-start text-sm font-medium text-[var(--accent)] underline underline-offset-4">{copy.back}</a>
-    <header className="space-y-[var(--space-1)]">
-      <h1 className="text-xl font-semibold text-[var(--foreground)]">{copy.title}</h1>
-      {tab === 'plans' && <p className="max-w-2xl text-sm text-[var(--muted-foreground)]">{copy.intro}</p>}
-    </header>
-    <div className="flex flex-wrap gap-[var(--space-2)]" aria-label={copy.title} role="group">
-      <Button type="button" size="sm" variant={tab === 'plans' ? 'primary' : 'outline'} aria-pressed={tab === 'plans'} onClick={() => setTab('plans')}>{locale === 'ar' ? 'الباقات' : 'Plans'}</Button>
-      <Button type="button" size="sm" variant={tab === 'addons' ? 'primary' : 'outline'} aria-pressed={tab === 'addons'} onClick={() => setTab('addons')}>{locale === 'ar' ? 'الإضافات' : 'Add-ons'}</Button>
-    </div>
+  return <div className="crm-page-stack min-w-0">
+    <PageHeader
+      back={{ label: t('websites.pricing.back'), href: '/websites' }}
+      title={t('websites.pricing.title')}
+      subtitle={tab === 'plans' ? t('websites.pricing.intro') : undefined}
+      actions={
+        <PageHeaderActions>
+          <Button type="button" size="sm" variant={tab === 'plans' ? 'primary' : 'outline'} aria-pressed={tab === 'plans'} onClick={() => setTab('plans')}>{locale === 'ar' ? 'الباقات' : 'Plans'}</Button>
+          <Button type="button" size="sm" variant={tab === 'addons' ? 'primary' : 'outline'} aria-pressed={tab === 'addons'} onClick={() => setTab('addons')}>{locale === 'ar' ? 'الإضافات' : 'Add-ons'}</Button>
+        </PageHeaderActions>
+      }
+    />
     {tab === 'addons' ? <WebsiteAddonsEditor timezone={timezone} /> : status ? <div className="flex flex-wrap items-center gap-[var(--space-3)]" role="alert">{copy[status]}{status !== 'denied' && <Button type="button" variant="outline" onClick={refresh}>{copy.retry}</Button>}</div> : plans && plan ? <>
       <div className="crm-grid-4 min-w-0" role="group" aria-label={copy.select}>
         {plans.map((item) => <Button key={item.id} variant={selected === item.id ? 'secondary' : 'outline'}

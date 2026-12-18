@@ -26,6 +26,7 @@ import {
   LoadingState,
   StatusText,
 } from '../../components/ui/Primitives';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 /**
  * What the market says it needs and what it complains about, in its own words.
@@ -132,6 +133,8 @@ export function MarketIntelligenceView({
 
   return (
     <div className="crm-page-stack">
+      <PageHeader title={t('competitors.viewIntel')} />
+
       <div className="crm-grid-4">
         <Card className="crm-panel">
           <p className="text-2xs font-medium text-[var(--muted-foreground)]">

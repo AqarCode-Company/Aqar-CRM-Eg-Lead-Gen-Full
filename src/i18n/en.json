@@ -1445,6 +1445,11 @@
       "arabic": "عربي",
       "english": "English",
       "print": "Print / PDF"
+    },
+    "pricing": {
+      "title": "Website pricing",
+      "back": "Back to Websites",
+      "intro": "Edit the four plans on the public site. Saves publish immediately. Saudi and US prices are quoted separately."
     }
   },
   "channels": {
@@ -1610,5 +1615,9 @@
     "weightGood": "Important",
     "weightNice": "Nice to have",
     "statusSaved": "Status changed"
+  },
+  "prospects": {
+    "title": "Prospects",
+    "subtitle": "The whole base in four stages; move any record between them from here."
   }
 }

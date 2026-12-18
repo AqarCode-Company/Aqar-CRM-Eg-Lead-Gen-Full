@@ -15,6 +15,8 @@ import {
   LoadingState,
   SegmentedControl,
 } from '../../components/ui/Primitives';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { PageHeaderActions } from '../../components/ui/PageHeaderActions';
 
 export function ReportsView({ timezone }: { timezone: string }) {
   const { user } = useAuth();
@@ -63,21 +65,22 @@ export function ReportsView({ timezone }: { timezone: string }) {
 
   return (
     <div className="crm-page-stack">
-      <div className="crm-page-header">
-        <div>
-          <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('reports.title')}</h1>
-          <p className="mt-1 text-sm text-[var(--muted-foreground)]">{t('reports.subtitle')}</p>
-        </div>
-
-        <SegmentedControl
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: 'audit', label: t('reports.auditLogTab') },
-            { value: 'openapi', label: t('reports.apiDocsTab') },
-          ]}
-        />
-      </div>
+      <PageHeader
+        title={t('reports.title')}
+        subtitle={t('reports.subtitle')}
+        actions={
+          <PageHeaderActions>
+          <SegmentedControl
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'audit', label: t('reports.auditLogTab') },
+              { value: 'openapi', label: t('reports.apiDocsTab') },
+            ]}
+          />
+          </PageHeaderActions>
+        }
+      />
 
       {loading ? (
         <LoadingState rows={6} />

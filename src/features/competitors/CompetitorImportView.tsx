@@ -35,6 +35,7 @@ import {
   Select,
   Textarea,
 } from '../../components/ui/Primitives';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 const FIELDS: CompetitorImportField[] = [
   'ignore',
@@ -210,13 +211,13 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
 
   return (
     <div className="crm-page-stack">
-      <Card className="crm-panel">
-        <h2 className="text-lg font-semibold tracking-tight">{t('competitors.importTitle')}</h2>
-        <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-          {t('competitors.importSubtitle')}
-        </p>
+      <PageHeader
+        title={t('competitors.importTitle')}
+        subtitle={t('competitors.importSubtitle')}
+      />
 
-        <div className="mt-4 crm-grid-2">
+      <Card className="crm-panel">
+        <div className="crm-grid-2">
           <div className="space-y-2">
             <FormField label={t('competitors.importSheetUrl')}>
               <Input

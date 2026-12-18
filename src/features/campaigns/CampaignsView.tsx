@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { formatAppError } from '../../lib/errors';
 import { Check, Plus, Send, Trash2, X } from 'lucide-react';
 import { Button, Card, Input, Select, Textarea } from '../../components/ui/Primitives';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   DEFAULT_ICP,
@@ -243,6 +244,8 @@ export function CampaignsView() {
 
   return (
     <div className="crm-page-stack">
+      <PageHeader title={t('nav.campaigns')} />
+
       <Card className="crm-panel">
         <div className="crm-grid-3">
           <label className="text-xs text-[var(--muted-foreground)]">

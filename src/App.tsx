@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { MotionConfig } from 'motion/react';
+import { motion, MotionConfig, useReducedMotion } from 'motion/react';
 import { lazyView } from './lib/lazyView';
 import { ViewBoundary } from './components/feedback/ViewBoundary';
 import type { ComponentType } from 'react';
@@ -241,6 +241,7 @@ function locationPath(
 function AuthenticatedWorkspace() {
   const { user, authReady } = useAuth();
   const { t, locale } = useI18n();
+  const canAnimateRoutes = useReducedMotion() === false;
 
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [refs, setRefs] = useState<ReferenceDataBundle | null>(null);
@@ -406,6 +407,12 @@ function AuthenticatedWorkspace() {
         <Suspense fallback={<RouteLoadingFallback />}>
           {/* The route's own boundary: a view that throws leaves the sidebar, the header and the rest of
               the app usable, and the reader can move to another screen instead of losing the tab. */}
+          <motion.div
+            key={`${route}:${selectedCompanyId ?? ''}:${selectedCompetitorId ?? ''}:${websitePricing}`}
+            initial={{ opacity: 0, y: canAnimateRoutes ? 6 : 0 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: canAnimateRoutes ? 0.2 : 0, ease: [0.23, 1, 0.32, 1] }}
+          >
           <ViewBoundary where={`route:${route}`}>
           {route === 'dashboard' && (
             <DashboardView
@@ -545,6 +552,7 @@ function AuthenticatedWorkspace() {
             />
           )}
           </ViewBoundary>
+          </motion.div>
         </Suspense>
       </AppShell>
 

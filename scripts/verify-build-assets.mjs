@@ -78,7 +78,7 @@ for (const route of publicSeoRoutes) {
     '<link rel="canonical" href="' + route.canonical + '" />',
     'Missing or incorrect canonical URL in dist/' + route.path,
   );
-  if ((html.match(/<link rel="canonical"\\b/gi) ?? []).length !== 1) {
+  if ((html.match(/<link\\s+rel="canonical"/gi) ?? []).length !== 1) {
     throw new Error('Each public route must contain exactly one canonical link: dist/' + route.path);
   }
   assertIncludes(

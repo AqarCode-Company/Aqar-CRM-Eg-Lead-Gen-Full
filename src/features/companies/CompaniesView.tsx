@@ -159,6 +159,11 @@ export function CompaniesView({
   const loadCompanies = async () => {
     const signal = requestAbort.begin();
     if (!user) {
+      setAllCompanies([]);
+      setTotalCompanyCount(0);
+      setSelectedIds([]);
+      cursorByPage.current = new Map([[1, null]]);
+      setError(null);
       setLoading(false);
       return;
     }

@@ -12,7 +12,11 @@ if (!url) {
   process.exit(1);
 }
 const sql = fs.readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8');
-const client = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false } });
+const parsedUrl = new URL(url);
+const sslMode = parsedUrl.searchParams.get('sslmode');
+const isLoopback = ['localhost', '127.0.0.1', '::1'].includes(parsedUrl.hostname);
+const ssl = sslMode === 'disable' || (!sslMode && isLoopback) ? false : { rejectUnauthorized: false };
+const client = new pg.Client({ connectionString: url, ssl });
 await client.connect();
 const host = new URL(url).hostname;
 await client.query(sql);

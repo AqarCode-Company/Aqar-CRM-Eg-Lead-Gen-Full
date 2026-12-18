@@ -163,12 +163,18 @@ function getPool(): Pool {
   if (!connectionString) {
     throw new Error('DATABASE_URL is not set');
   }
+  const parsedUrl = new URL(connectionString);
+  const sslMode = parsedUrl.searchParams.get('sslmode');
+  const isLoopback = ['localhost', '127.0.0.1', '::1'].includes(parsedUrl.hostname);
+  const ssl = sslMode === 'disable' || (!sslMode && isLoopback)
+    ? false
+    : { rejectUnauthorized: false };
   pool = new Pool({
     connectionString,
     max: 4,
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 10_000,
-    ssl: connectionString.includes('sslmode=disable') ? undefined : { rejectUnauthorized: false },
+    ssl,
   });
   return pool;
 }

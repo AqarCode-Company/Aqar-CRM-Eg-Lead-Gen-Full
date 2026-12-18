@@ -282,7 +282,8 @@ export function Tooltip({
         if (lastPointerType.current !== 'touch') show(true);
       }}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+        const nextTarget = event.relatedTarget as Node | null;
+        if (!event.currentTarget.contains(nextTarget) && nextTarget !== bubbleRef.current) {
           lastPointerType.current = null;
           hide();
         }
@@ -312,6 +313,9 @@ export function Tooltip({
                   tabIndex={0}
                   onPointerEnter={() => clearOpenTimer()}
                   onPointerLeave={hide}
+                  onBlur={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) hide();
+                  }}
                   initial={
                     instant || reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94, ...offset }
                   }

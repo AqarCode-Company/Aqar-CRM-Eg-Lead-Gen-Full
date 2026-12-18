@@ -118,11 +118,13 @@ export function RevenueBreakdownChart({
     sectorData.some((d) => d.openValue > 0 || d.wonValue > 0);
   const hasPresentedRevenueChart = useRef(false);
   const reduceMotion = useReducedMotion();
-  const animateChart = reduceMotion === false && hasAnyRevenue && !hasPresentedRevenueChart.current;
+  const motionPreferenceReady = reduceMotion !== null;
+  const animateChart =
+    motionPreferenceReady && reduceMotion === false && hasAnyRevenue && !hasPresentedRevenueChart.current;
 
   useEffect(() => {
-    if (hasAnyRevenue) hasPresentedRevenueChart.current = true;
-  }, [hasAnyRevenue]);
+    if (motionPreferenceReady && hasAnyRevenue) hasPresentedRevenueChart.current = true;
+  }, [hasAnyRevenue, motionPreferenceReady]);
 
   return (
     <Card className="crm-panel">

@@ -332,7 +332,7 @@ export function Tooltip({
                             ? 'center left'
                             : 'center right',
                   }}
-                  className="pointer-events-auto block max-w-[var(--tooltip-max-inline)] max-h-[calc(100dvh-16px)] overflow-y-auto whitespace-normal break-words rounded-md border border-[var(--border)] bg-[var(--popover)] px-2 py-1 text-2xs font-medium leading-snug text-[var(--foreground)] shadow-[var(--shadow-popover)]"
+                  className="pointer-events-auto block max-w-[var(--tooltip-max-inline)] max-h-[var(--tooltip-max-block)] overflow-y-auto whitespace-normal break-words rounded-md border border-[var(--border)] bg-[var(--popover)] px-2 py-1 text-2xs font-medium leading-snug text-[var(--foreground)] shadow-[var(--shadow-popover)]"
                 >
                   {label}
                 </motion.span>

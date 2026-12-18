@@ -1294,7 +1294,7 @@ export function CompaniesView({
                       <td className="text-[var(--muted-foreground)]">
                         <div className="crm-cell-line max-w-36">{loc.hierarchyLabel}</div>
                         {loc.countryName && (
-                          <div className="text-2xs text-[var(--muted-foreground)]/75">
+                          <div className="text-2xs text-[var(--muted-foreground)]">
                             {loc.countryName}
                           </div>
                         )}

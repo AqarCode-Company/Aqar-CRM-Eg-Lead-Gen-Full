@@ -138,6 +138,7 @@ html:not(.dark) {
 :root {
   /* Type: the sizes a page actually uses, plus two leadings and one weight. */
   --text-page-title: 1.25rem;
+  --text-panel-title: 1rem;
   --text-page-subtitle: 0.875rem;
   --text-stat: 1.5rem;
   --leading-snug: 1.5;

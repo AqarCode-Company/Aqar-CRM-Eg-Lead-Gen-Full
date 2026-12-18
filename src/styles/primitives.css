@@ -96,6 +96,15 @@
     line-height: var(--leading-snug);
     color: var(--foreground);
   }
+  /* A panel's own heading: below the page title, above body text. PanelTitle in
+     components/ui/Layout.tsx emits this class, and until now nothing defined it. */
+  .crm-panel-title {
+    margin: 0;
+    font-size: var(--text-panel-title);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-snug);
+    color: var(--foreground);
+  }
   .crm-page-subtitle {
     margin: 0;
     font-size: var(--text-page-subtitle);

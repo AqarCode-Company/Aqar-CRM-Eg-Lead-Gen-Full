@@ -191,7 +191,7 @@ export function DataPagination({
   const LastIcon = isRtl ? ChevronsLeft : ChevronsRight;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs text-[var(--muted-foreground)] shadow-[var(--shadow-card)]">
+    <div className="crm-data-pagination flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2.5 text-xs text-[var(--muted-foreground)] shadow-[var(--shadow-card)]">
       <div className="flex flex-wrap items-center gap-3">
         <span className="font-mono-tech tabular-nums">
           {locale === 'ar'

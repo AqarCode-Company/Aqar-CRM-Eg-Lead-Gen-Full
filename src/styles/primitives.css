@@ -429,8 +429,13 @@
 .crm-scroll-content {
   padding-inline: var(--crm-gutter);
   padding-block-start: var(--crm-gutter);
-  padding-block-end: calc(var(--crm-launcher-size) + var(--crm-launcher-bottom) + var(--space-2) + env(safe-area-inset-bottom, 0px));
-  scroll-padding-block-end: calc(var(--crm-launcher-size) + var(--crm-launcher-bottom) + var(--space-2) + env(safe-area-inset-bottom, 0px));
+  /* The end of the list has to be reachable above the launcher. The launcher floats over
+     the footer's row now, so the room the scroller reserves is the bubble's clearance
+     minus the row the footer already occupies. Without that subtraction every list ends
+     one footer-row further down than it used to, and the pagination row drops below the
+     fold on screens where it was visible before. */
+  padding-block-end: calc(var(--crm-launcher-size) + var(--crm-launcher-bottom) + var(--space-2) - var(--shell-footer-block) - var(--shell-gutter) + env(safe-area-inset-bottom, 0px));
+  scroll-padding-block-end: calc(var(--crm-launcher-size) + var(--crm-launcher-bottom) + var(--space-2) - var(--shell-footer-block) - var(--shell-gutter) + env(safe-area-inset-bottom, 0px));
   scrollbar-gutter: stable;
 }
 
@@ -653,6 +658,21 @@
     border-radius: var(--radius-shell);
     background: var(--canvas);
     box-shadow: var(--shadow-card);
+  }
+
+  /* The pagination belongs to the list and has to be reachable at rest, not at the end
+     of a scroll. It sticks to the bottom edge of the scroll region, so it is on screen
+     the moment a list opens, whatever the list's length, and settles into its own place
+     when the reader reaches the end. The launcher floats in the inline-end corner of the
+     same edge, so the bar keeps that corner clear instead of putting the page buttons
+     underneath it. */
+  .crm-data-pagination {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: var(--z-sticky);
+    margin-block-start: var(--space-2);
+    padding-inline-start: var(--space-4);
+    padding-inline-end: calc(var(--crm-launcher-size) + var(--space-3));
   }
 
   /* The footer: one thin row, pinned by the grid, never taller than a line of small

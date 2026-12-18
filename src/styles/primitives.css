@@ -423,14 +423,13 @@
 .crm-fact-row > :nth-child(2) { text-align: end; font-variant-numeric: tabular-nums; }
 
 /* The launcher keeps its current size and offsets. Its scroll clearance uses
-   those same values, plus an extra gap and the device safe area. */
+   those same values, plus an extra gap and the device safe area. The bottom offset is
+   measured from the shell's footer row, so the bubble floats above the footer instead of
+   sitting on top of it, at every width. */
 :root {
   --crm-gutter: var(--space-4);
   --crm-launcher-size: 3rem;
-  --crm-launcher-bottom: 4rem;
-}
-@media (min-width: 40rem) {
-  :root { --crm-launcher-bottom: var(--launcher-bottom-wide); }
+  --crm-launcher-bottom: calc(var(--shell-footer-block) + var(--shell-gutter) + var(--space-2));
 }
 @media (min-width: 64rem) {
   :root { --crm-gutter: var(--space-6); }
@@ -439,8 +438,13 @@
 .crm-scroll-content {
   padding-inline: var(--crm-gutter);
   padding-block-start: var(--crm-gutter);
-  padding-block-end: calc(var(--crm-launcher-size) + var(--crm-launcher-bottom) + var(--space-2) + env(safe-area-inset-bottom, 0px));
-  scroll-padding-block-end: calc(var(--crm-launcher-size) + var(--crm-launcher-bottom) + var(--space-2) + env(safe-area-inset-bottom, 0px));
+  /* The end of the list has to be reachable above the launcher. The launcher floats over
+     the footer's row now, so the room the scroller reserves is the bubble's clearance
+     minus the row the footer already occupies. Without that subtraction every list ends
+     one footer-row further down than it used to, and the pagination row drops below the
+     fold on screens where it was visible before. */
+  padding-block-end: calc(var(--crm-launcher-size) + var(--crm-launcher-bottom) + var(--space-2) - var(--shell-footer-block) - var(--shell-gutter) + env(safe-area-inset-bottom, 0px));
+  scroll-padding-block-end: calc(var(--crm-launcher-size) + var(--crm-launcher-bottom) + var(--space-2) - var(--shell-footer-block) - var(--shell-gutter) + env(safe-area-inset-bottom, 0px));
   scrollbar-gutter: stable;
 }
 
@@ -523,5 +527,385 @@
     .crm-filter-grid:has(> :nth-child(5)) { --crm-filter-count: 4; }
     .crm-filter-grid:has(> :nth-child(6)) { --crm-filter-count: 5; }
     .crm-filter-search { grid-column: auto; }
+  }
+}
+
+/* ============================================================================
+   The shell.
+
+   Every page sits in one frame: a sidebar column, a content column of three rows —
+   the header, the one scrolling region, and the footer. Only the middle row scrolls.
+
+   The footer used to be the last child of the scroller, pushed down with mt-auto, so
+   on a short page it floated in the middle of the screen and on a long one it sat
+   under the last row of content instead of on the bottom edge. It is a row of its own
+   now: the grid holds it against the bottom of the window whatever the content does,
+   and nothing has to remember to push it there.
+
+   Both the signed-in app and the public pages (privacy policy, terms, data deletion)
+   are built from this block, so a visitor with no account sees the same chrome.
+   ============================================================================ */
+@layer components {
+  .crm-shell {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    /* One row, exactly as tall as the window. Without this the row is sized by its
+       content, the content column grows past the viewport, and the footer — the last row
+       of that column — lands below the bottom edge where nobody can see it. */
+    grid-template-rows: minmax(0, 1fr);
+    block-size: var(--shell-block);
+    inline-size: 100%;
+    overflow: hidden;
+    background: var(--shell-canvas);
+    color: var(--foreground);
+  }
+  @media (min-width: 64rem) {
+    .crm-shell {
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+    }
+  }
+
+  /* The content column. `minmax(0, 1fr)` on the middle row is what lets the scroller
+     shrink instead of pushing the footer off the bottom of the window. */
+  .crm-shell-content {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: var(--shell-gutter);
+    min-block-size: 0;
+    min-inline-size: 0;
+    padding: var(--shell-gutter);
+  }
+  @media (min-width: 64rem) {
+    /* The sidebar already holds the gutter on its end side. */
+    .crm-shell-content {
+      padding-inline-start: 0;
+    }
+  }
+
+  .crm-shell-sidebar {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: var(--z-sidebar);
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-2);
+    transition:
+      inline-size var(--duration-ui) var(--ease-out),
+      transform var(--duration-ui) var(--ease-out);
+  }
+  @media (min-width: 64rem) {
+    .crm-shell-sidebar {
+      position: relative;
+      inset-block: auto;
+    }
+  }
+
+  .crm-shell-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-scrim);
+    background: var(--shell-scrim);
+    backdrop-filter: blur(var(--blur-shell));
+  }
+  @media (min-width: 64rem) {
+    .crm-shell-scrim {
+      display: none;
+    }
+  }
+
+  .crm-shell-header {
+    position: relative;
+    z-index: var(--z-panel);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid var(--shell-edge);
+    border-radius: var(--radius-shell);
+    background: var(--shell-row-background);
+    box-shadow: var(--shadow-card);
+    backdrop-filter: blur(var(--blur-shell));
+  }
+
+  .crm-shell-header-title {
+    min-inline-size: 0;
+    overflow: hidden;
+    font-size: var(--text-page-subtitle);
+    font-weight: var(--weight-semibold);
+    color: var(--foreground);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .crm-shell-header-action {
+    flex-shrink: 0;
+    padding: var(--space-1) var(--space-3);
+    border: var(--border-width) solid color-mix(in oklab, var(--primary) 35%, transparent);
+    border-radius: var(--radius-input);
+    font-size: var(--text-2xs);
+    color: var(--primary);
+    text-decoration: none;
+  }
+  .crm-shell-header-action:hover,
+  .crm-shell-header-action:focus-visible {
+    background: color-mix(in oklab, var(--primary) 12%, transparent);
+  }
+
+  /* The one scrolling region in the shell. Everything a route renders goes in here,
+     and nothing else does: the header above and the footer below are rows, not
+     passengers. */
+  .crm-shell-scroll {
+    min-block-size: 0;
+    min-inline-size: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    border: var(--border-width) solid var(--shell-edge);
+    border-radius: var(--radius-shell);
+    background: var(--canvas);
+    box-shadow: var(--shadow-card);
+  }
+
+  /* The pagination belongs to the list and has to be reachable at rest, not at the end
+     of a scroll. It sticks to the bottom edge of the scroll region, so it is on screen
+     the moment a list opens, whatever the list's length, and settles into its own place
+     when the reader reaches the end. The launcher floats in the inline-end corner of the
+     same edge, so the bar keeps that corner clear instead of putting the page buttons
+     underneath it. */
+  .crm-data-pagination {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: var(--z-sticky);
+    margin-block-start: var(--space-2);
+    padding-inline-start: var(--space-4);
+    padding-inline-end: calc(var(--crm-launcher-size) + var(--space-3));
+  }
+
+  /* The footer: one thin row, pinned by the grid, never taller than a line of small
+     text. It is a link row for the public pages and for the app alike. */
+  .crm-shell-footer {
+    display: flex;
+    align-items: center;
+    gap: var(--shell-footer-gap);
+    min-block-size: var(--shell-footer-block);
+    padding-inline: var(--space-3);
+    padding-block: var(--space-1);
+    overflow: hidden;
+    border: var(--border-width) solid var(--shell-edge);
+    border-radius: var(--radius-shell);
+    background: var(--shell-row-background);
+    box-shadow: var(--shadow-card);
+    font-size: var(--text-3xs);
+    line-height: var(--leading-snug);
+    color: var(--muted-foreground);
+  }
+  @media (min-width: 40rem) {
+    .crm-shell-footer {
+      font-size: var(--text-2xs);
+    }
+  }
+  .crm-shell-footer-nav {
+    display: flex;
+    align-items: center;
+    gap: var(--shell-footer-gap);
+    margin-inline-start: auto;
+    min-inline-size: 0;
+  }
+  .crm-shell-footer :is(a, span) {
+    color: inherit;
+    white-space: nowrap;
+  }
+  .crm-shell-footer a {
+    text-decoration: none;
+  }
+  .crm-shell-footer a:hover,
+  .crm-shell-footer a:focus-visible {
+    color: var(--foreground);
+  }
+
+  /* A field with focus owns the bottom of the screen: on a phone the keyboard covers
+     the footer anyway, and the row it gives back is the row the field needs. It comes
+     back the moment the field loses focus — one rule, so every page inherits it and
+     no page writes it. */
+  @supports selector(:has(*)) {
+    .crm-shell:has(:is(input, textarea, select, [contenteditable='true']):focus) .crm-shell-footer {
+      display: none;
+    }
+  }
+
+  /* The first focusable thing on the page, ahead of the sidebar in DOM order. */
+  .crm-skip-link {
+    position: absolute;
+    z-index: var(--z-skip);
+    inline-size: var(--border-width);
+    block-size: var(--border-width);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .crm-skip-link:focus-visible {
+    inset-block-start: var(--space-3);
+    inset-inline-start: var(--space-3);
+    inline-size: auto;
+    block-size: auto;
+    padding: var(--space-2) var(--space-3);
+    clip-path: none;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-input);
+    background: var(--popover);
+    color: var(--foreground);
+    font-size: var(--text-page-subtitle);
+  }
+
+  /* The sidebar's card. The app navigation and the public navigation are the same
+     panel, so the legal pages do not read as a different site. */
+  .crm-shell-nav {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-block-size: 0;
+    overflow: hidden;
+    border: var(--border-width) solid var(--shell-edge);
+    border-radius: var(--radius-shell);
+    background: var(--sidebar);
+    box-shadow: var(--shadow-card);
+  }
+  .crm-shell-nav-body {
+    flex: 1;
+    min-block-size: 0;
+    overflow-y: auto;
+    padding-inline: var(--space-2);
+    padding-block-end: var(--space-2);
+  }
+  .crm-shell-nav-group + .crm-shell-nav-group {
+    margin-block-start: var(--space-2);
+  }
+  .crm-shell-nav-title {
+    margin: 0;
+    padding-inline: var(--space-3);
+    padding-block: var(--space-1);
+    font-size: var(--text-3xs);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: color-mix(in oklab, var(--muted-foreground) 60%, transparent);
+  }
+  .crm-shell-nav-link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    border-radius: var(--radius-input);
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-page-subtitle);
+    font-weight: var(--weight-semibold);
+    color: var(--muted-foreground);
+    text-decoration: none;
+  }
+  .crm-shell-nav-link:hover,
+  .crm-shell-nav-link:focus-visible {
+    background: color-mix(in oklab, var(--muted) 60%, transparent);
+    color: var(--foreground);
+  }
+  .crm-shell-nav-link[aria-current='page'] {
+    background: color-mix(in oklab, var(--primary) 10%, transparent);
+    color: var(--primary);
+  }
+
+  /* The brand lockup: the tile and the two lines, in the sidebar of both shells. */
+  .crm-shell-brand-row {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+  .crm-shell-brand {
+    display: flex;
+    min-inline-size: 0;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--foreground);
+    text-decoration: none;
+  }
+  .crm-shell-brand-tile {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    inline-size: var(--space-8);
+    block-size: var(--space-8);
+    border-radius: var(--radius-input);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: var(--text-3xs);
+    font-weight: var(--weight-semibold);
+  }
+  .crm-shell-brand-text {
+    display: flex;
+    min-inline-size: 0;
+    flex-direction: column;
+    line-height: var(--leading-snug);
+  }
+  .crm-shell-brand-name {
+    font-size: var(--text-page-subtitle);
+    font-weight: var(--weight-semibold);
+  }
+  .crm-shell-brand-tagline {
+    font-size: var(--text-3xs);
+    color: var(--muted-foreground);
+  }
+
+  /* The public pages: the same card, the same measure, one readable column. */
+  .crm-legal-page {
+    display: grid;
+    gap: var(--space-2);
+    max-inline-size: var(--legal-measure);
+  }
+  .crm-legal-title {
+    margin: 0;
+    font-size: var(--text-page-title);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-snug);
+  }
+  .crm-legal-updated {
+    margin: 0;
+    font-size: var(--text-2xs);
+    color: var(--muted-foreground);
+  }
+  .crm-legal-body {
+    display: grid;
+    gap: var(--section-gap);
+    max-inline-size: var(--legal-measure);
+  }
+}
+
+/* Printing a proposal: the sheet is the document, so the shell gets out of the way
+   instead of being printed around it. */
+@media print {
+  .crm-shell {
+    display: block;
+    block-size: auto;
+    overflow: visible;
+    background: transparent;
+  }
+  .crm-shell-content {
+    display: block;
+    padding: 0;
+  }
+  .crm-shell-sidebar,
+  .crm-shell-header,
+  .crm-shell-footer,
+  .crm-shell-scrim,
+  .crm-skip-link {
+    display: none;
+  }
+  .crm-shell-scroll {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
   }
 }

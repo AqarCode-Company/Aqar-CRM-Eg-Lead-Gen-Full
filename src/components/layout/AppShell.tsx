@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { LEGAL_LINKS } from '../../legal/legalConfig';
 import {
   Radar,
   Activity as ActivityIcon,
@@ -40,6 +39,7 @@ import { Sparkles } from 'lucide-react';
 import { Tooltip } from '../ui/Tooltip';
 import { useFocusTrap } from '../ui/useFocusTrap';
 import { CommandPalette, type PaletteItem } from './CommandPalette';
+import { ShellBrand, ShellFrame } from './ShellFrame';
 import { applyTheme, readTheme, type ThemeMode } from '../../lib/theme';
 import { createAbortableRequestController, createRequestSequenceGuard } from '../../lib/requestSequence';
 import { fetchNotifications, searchGlobalRecords, type GlobalSearchResult, type NotificationSnapshot } from '../../services/crmService';
@@ -271,23 +271,15 @@ export function AppShell({
   const sidebarContent = (isCollapsed: boolean) => (
     <nav
       aria-label={t('nav.mainNavigation')}
-      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] bg-[var(--sidebar)] shadow-sm"
+      className="crm-shell-nav"
     >
-      {/* Brand lockup: filled tile plus a two-line name, as in the reference */}
-      <div className={`flex shrink-0 items-center px-3 py-3 ${isCollapsed ? 'justify-center' : 'gap-2.5'}`}>
-        <div className="grid size-7 shrink-0 place-items-center rounded-xl bg-[var(--primary)] shadow-sm">
-          <span className="font-mono-tech text-3xs font-bold text-[var(--primary-foreground)]">AC</span>
-        </div>
-        {!isCollapsed && (
-          <div className="flex min-w-0 flex-col leading-tight">
-            <span className="truncate text-sm font-semibold tracking-tight text-[var(--foreground)]">
-              {t('app.name')}
-            </span>
-            <span className="truncate font-mono-tech text-3xs text-[var(--muted-foreground)]">
-              {t('app.brandTagline')}
-            </span>
-          </div>
-        )}
+      {/* Brand lockup: the shared one, so the public pages cannot drift into a second lockup. */}
+      <div className="crm-shell-brand-row">
+        <ShellBrand
+          name={t('app.name')}
+          tagline={isCollapsed ? undefined : t('app.brandTagline')}
+          compact={isCollapsed}
+        />
         <button
           type="button"
           onClick={() => setMobileMenuOpen(false)}
@@ -299,15 +291,13 @@ export function AppShell({
       </div>
 
       {/* Sections */}
-      <div className="flex-1 space-y-3 overflow-y-auto px-2 pb-2">
+      <div className="crm-shell-nav-body">
         {NAV_GROUPS.map((group) => (
-          <div key={group.titleKey}>
+          <div key={group.titleKey} className="crm-shell-nav-group">
             {isCollapsed ? (
               <div className="mx-2 my-1 h-px bg-[color-mix(in_oklab,var(--border)_50%,transparent)]" />
             ) : (
-              <p className="mb-1.5 px-3 text-3xs font-semibold uppercase tracking-[var(--tracking-caps)] text-[color-mix(in_oklab,var(--muted-foreground)_60%,transparent)]">
-                {t(group.titleKey)}
-              </p>
+              <p className="crm-shell-nav-title">{t(group.titleKey)}</p>
             )}
             <ul className="space-y-0.5">
               {group.items.map(({ route, labelKey, icon: Icon }) => {
@@ -429,227 +419,198 @@ export function AppShell({
     (notifications?.dueTodayCount ?? 0) + (notifications?.upcomingCount ?? 0);
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden print:block print:h-auto print:overflow-visible bg-[color-mix(in_oklab,var(--surface-muted)_45%,var(--canvas))] text-[var(--foreground)]">
-      {/* First focusable element on the page: the sidebar comes before the main column in DOM
-          order, so the skip link has to sit here to be reachable with the first Tab. */}
-      <a
-        href="#crm-main"
-        className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-[var(--z-skip)] focus:rounded-xl focus:border focus:border-[var(--border)] focus:bg-[var(--popover)] focus:px-3 focus:py-2 focus:text-sm focus:text-[var(--foreground)]"
-      >
-        {t('app.skipToContent')}
-      </a>
-
-      {/* Mobile backdrop */}
-      {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 z-[var(--z-scrim)] bg-black/60 backdrop-blur-sm lg:hidden"
-          onClick={() => setMobileMenuOpen(false)}
-        />
-      )}
-
-      {/* Sidebar: fixed drawer on phones, in-flow column from lg up */}
-      <aside data-print="hide"
-        id="crm-primary-navigation"
-        ref={mobileNavigationRef}
-        role={mobileMenuOpen ? 'dialog' : undefined}
-        aria-label={t('nav.mainNavigation')}
-        aria-modal={mobileMenuOpen || undefined}
-        tabIndex={-1}
-        className={`fixed inset-y-0 start-0 z-[var(--z-sidebar)] flex shrink-0 flex-col p-2 transition-[width,transform] duration-300 ease-in-out lg:relative lg:translate-x-0 ${
-          collapsed ? 'lg:w-[var(--sidebar-width-collapsed)]' : 'lg:w-[var(--sidebar-width)]'
-        } ${mobileMenuOpen ? 'w-64 translate-x-0' : '-translate-x-full rtl:translate-x-full lg:translate-x-0 rtl:lg:translate-x-0'}`}
-      >
-        {sidebarContent(collapsed)}
-      </aside>
-
-      {/* Main column */}
-      <div className="flex min-w-0 flex-1 flex-col gap-2 p-2 lg:ps-0">
-        <header className="relative z-30 flex shrink-0 print:hidden items-center justify-between gap-2 rounded-2xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] bg-[color-mix(in_oklab,var(--background)_80%,transparent)] px-3 py-2 shadow-sm backdrop-blur-sm">
-          <div className="flex shrink-0 items-center gap-2">
-            <Tooltip label={t('app.openNavigation')} side="bottom">
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(true)}
-                aria-label={t('app.openNavigation')}
-                aria-expanded={mobileMenuOpen}
-                aria-controls="crm-primary-navigation"
-                className="grid size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] lg:hidden"
-              >
-                <Menu className="size-4" />
-              </button>
-            </Tooltip>
-            <Tooltip
-              label={collapsed ? t('app.expandSidebar') : t('app.collapseSidebar')}
-              side="bottom"
+    <>
+      <ShellFrame
+        skipLabel={t('app.skipToContent')}
+        sidebar={
+          <>
+            {/* Phones and tablets: the sidebar is a drawer over a scrim, and it closes on
+                navigation or Escape. From lg up it is a column of the shell. */}
+            {mobileMenuOpen && (
+              <div className="crm-shell-scrim" onClick={() => setMobileMenuOpen(false)} />
+            )}
+            <aside
+              id="crm-primary-navigation"
+              ref={mobileNavigationRef}
+              role={mobileMenuOpen ? 'dialog' : undefined}
+              aria-label={t('nav.mainNavigation')}
+              aria-modal={mobileMenuOpen || undefined}
+              tabIndex={-1}
+              data-print="hide"
+              className={`crm-shell-sidebar ${
+                collapsed ? 'lg:w-[var(--sidebar-width-collapsed)]' : 'lg:w-[var(--sidebar-width)]'
+              } ${mobileMenuOpen ? 'w-64 translate-x-0' : '-translate-x-full rtl:translate-x-full lg:translate-x-0 rtl:lg:translate-x-0'}`}
             >
+              {sidebarContent(collapsed)}
+            </aside>
+          </>
+        }
+        header={
+          <>
+              <div className="flex shrink-0 items-center gap-2">
+                <Tooltip label={t('app.openNavigation')} side="bottom">
+                  <button
+                    type="button"
+                    onClick={() => setMobileMenuOpen(true)}
+                    aria-label={t('app.openNavigation')}
+                    aria-expanded={mobileMenuOpen}
+                    aria-controls="crm-primary-navigation"
+                    className="grid size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] lg:hidden"
+                  >
+                    <Menu className="size-4" />
+                  </button>
+                </Tooltip>
+                <Tooltip
+                  label={collapsed ? t('app.expandSidebar') : t('app.collapseSidebar')}
+                  side="bottom"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setCollapsed((c) => !c)}
+                    aria-label={collapsed ? t('app.expandSidebar') : t('app.collapseSidebar')}
+                    className="hidden size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] lg:grid"
+                  >
+                    <Menu className="size-4" />
+                  </button>
+                </Tooltip>
+              </div>
+
               <button
                 type="button"
-                onClick={() => setCollapsed((c) => !c)}
-                aria-label={collapsed ? t('app.expandSidebar') : t('app.collapseSidebar')}
-                className="hidden size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] lg:grid"
+                onClick={() => setPaletteOpen(true)}
+                aria-label={t('app.searchTrigger')}
+                aria-expanded={paletteOpen}
+                aria-controls="crm-command-palette"
+                aria-keyshortcuts="Meta+K Control+K"
+                className="flex min-w-0 max-w-sm flex-1 items-center gap-2.5 rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] bg-[color-mix(in_oklab,var(--muted)_40%,transparent)] px-3 py-1.5 text-start transition-all hover:border-[color-mix(in_oklab,var(--ring)_40%,transparent)] hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
               >
-                <Menu className="size-4" />
+                <Search className="size-3.5 shrink-0 text-[var(--muted-foreground)]" />
+                <span className="truncate text-sm text-[var(--muted-foreground)]">
+                  {t('app.searchTrigger')}
+                </span>
+                <kbd className="ms-auto hidden rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 font-mono-tech text-3xs text-[var(--muted-foreground)] sm:block">
+                  ⌘K
+                </kbd>
               </button>
-            </Tooltip>
-          </div>
 
-          <button
-            type="button"
-            onClick={() => setPaletteOpen(true)}
-            aria-label={t('app.searchTrigger')}
-            aria-expanded={paletteOpen}
-            aria-controls="crm-command-palette"
-            aria-keyshortcuts="Meta+K Control+K"
-            className="flex min-w-0 max-w-sm flex-1 items-center gap-2.5 rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] bg-[color-mix(in_oklab,var(--muted)_40%,transparent)] px-3 py-1.5 text-start transition-all hover:border-[color-mix(in_oklab,var(--ring)_40%,transparent)] hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-          >
-            <Search className="size-3.5 shrink-0 text-[var(--muted-foreground)]" />
-            <span className="truncate text-sm text-[var(--muted-foreground)]">
-              {t('app.searchTrigger')}
-            </span>
-            <kbd className="ms-auto hidden rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 font-mono-tech text-3xs text-[var(--muted-foreground)] sm:block">
-              ⌘K
-            </kbd>
-          </button>
+              <div className="hidden min-w-0 flex-1 items-center gap-2 ps-2 text-xs text-[var(--muted-foreground)] md:flex">
+                <span className="max-w-36 truncate font-medium text-[var(--foreground)]">{workspace.ownerName || t('app.ownerFallback')}</span>
+                <ChevronRight className="size-3 shrink-0" />
+                <span className="truncate">{t(activeRouteLabel)}</span>
+              </div>
 
-          <div className="hidden min-w-0 flex-1 items-center gap-2 ps-2 text-xs text-[var(--muted-foreground)] md:flex">
-            <span className="max-w-36 truncate font-medium text-[var(--foreground)]">{workspace.ownerName || t('app.ownerFallback')}</span>
-            <ChevronRight className="size-3 shrink-0" />
-            <span className="truncate">{t(activeRouteLabel)}</span>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-1.5">
-            <div className="relative">
-              <Tooltip label={t('app.notifications')}>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <div className="relative">
+                  <Tooltip label={t('app.notifications')}>
+                    <button
+                      type="button"
+                      onClick={() => setNotificationsOpen((open) => !open)}
+                      aria-label={`${t('app.notifications')}: ${notificationCount}`}
+                      aria-expanded={notificationsOpen}
+                      aria-controls="crm-notifications-panel"
+                      className="relative grid size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)]"
+                    >
+                      <Bell className="size-4" />
+                      {notificationCount > 0 && (
+                        <span aria-live="polite" className="absolute -end-1 -top-1 min-w-4 rounded-full bg-[var(--error)] px-1 text-center font-mono-tech text-3xs leading-4 text-white">
+                          {notificationCount > 99 ? '99+' : notificationCount}
+                        </span>
+                      )}
+                    </button>
+                  </Tooltip>
+                  {notificationsOpen && (
+                    <div
+                      id="crm-notifications-panel"
+                      role="dialog"
+                      aria-label={t('app.notificationsTitle')}
+                      className="absolute end-0 top-full z-[var(--z-menu)] mt-2 w-[var(--menu-width)] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--popover)] shadow-[var(--shadow-popover)]"
+                    >
+                      <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-3">
+                        <div>
+                          <div className="text-sm font-semibold text-[var(--foreground)]">{t('app.notificationsTitle')}</div>
+                          <div className="text-3xs text-[var(--muted-foreground)]">{workspace.ownerName || workspace.ownerEmail}</div>
+                        </div>
+                        <button type="button" onClick={() => setNotificationsOpen(false)} aria-label={t('app.closeNotifications')} className="grid size-7 place-items-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--surface-secondary)]">
+                          <X className="size-4" />
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5 border-b border-[var(--border)] p-2">
+                        <div className="rounded-lg bg-[var(--surface-secondary)] p-2">
+                          <div className="font-mono-tech text-base font-semibold text-[var(--error)]">{notifications?.overdueCount ?? 0}</div>
+                          <div className="text-3xs text-[var(--muted-foreground)]">{t('app.overdue')}</div>
+                        </div>
+                        <div className="rounded-lg bg-[var(--surface-secondary)] p-2">
+                          <div className="font-mono-tech text-base font-semibold text-[var(--foreground)]">{notifications?.dueTodayCount ?? 0}</div>
+                          <div className="text-3xs text-[var(--muted-foreground)]">{t('app.dueToday')}</div>
+                        </div>
+                        <div className="rounded-lg bg-[var(--surface-secondary)] p-2">
+                          <div className="font-mono-tech text-base font-semibold text-[var(--foreground)]">{notifications?.upcomingCount ?? 0}</div>
+                          <div className="text-3xs text-[var(--muted-foreground)]">{t('app.upcoming')}</div>
+                        </div>
+                      </div>
+                      <div className="max-h-72 overflow-y-auto p-1.5">
+                        {notificationsLoading ? (
+                          <div role="status" className="px-3 py-5 text-center text-xs text-[var(--muted-foreground)]">{t('common.loading')}</div>
+                        ) : notificationsError ? (
+                          <div className="px-3 py-5 text-center text-xs text-[var(--error)]">{t('app.notificationsError')}</div>
+                        ) : (notifications?.items.length ?? 0) === 0 ? (
+                          <div className="px-3 py-5 text-center text-xs text-[var(--muted-foreground)]">{t('app.notificationsEmpty')}</div>
+                        ) : (
+                          notifications?.items.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                setNotificationsOpen(false);
+                                onNavigate('activities');
+                              }}
+                              className="flex w-full items-start gap-2 rounded-xl px-2.5 py-2 text-start transition-colors hover:bg-[var(--surface-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                            >
+                              <span className="mt-1 size-2 shrink-0 rounded-full bg-[var(--warning)]" />
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-xs font-medium text-[var(--foreground)]">{item.summary}</span>
+                                <span className="block truncate text-3xs text-[var(--muted-foreground)]">{item.companyName}</span>
+                              </span>
+                              <span className="shrink-0 font-mono-tech text-3xs text-[var(--muted-foreground)]">
+                                {item.dueAt ? new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(item.dueAt) : ''}
+                              </span>
+                            </button>
+                          ))
+                        )}
+                      </div>
+                      <div className="border-t border-[var(--border)] p-2">
+                        <button type="button" onClick={() => { setNotificationsOpen(false); onNavigate('activities'); }} className="w-full rounded-lg px-2 py-2 text-xs font-medium text-[var(--primary)] hover:bg-[var(--surface-secondary)]">
+                          {t('app.viewAllReminders')}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <Tooltip label={theme === 'dark' ? t('app.switchToLight') : t('app.switchToDark')}>
+                  <button
+                    type="button"
+                    onClick={toggleTheme}
+                    aria-label={theme === 'dark' ? t('app.switchToLight') : t('app.switchToDark')}
+                    className="grid size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)]"
+                  >
+                    {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
+                  </button>
+                </Tooltip>
                 <button
                   type="button"
-                  onClick={() => setNotificationsOpen((open) => !open)}
-                  aria-label={`${t('app.notifications')}: ${notificationCount}`}
-                  aria-expanded={notificationsOpen}
-                  aria-controls="crm-notifications-panel"
-                  className="relative grid size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)]"
+                  onClick={onOpenQuickAdd}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--primary)] px-3 py-1.5 text-sm font-medium text-[var(--primary-foreground)] shadow-sm transition-opacity hover:opacity-90"
                 >
-                  <Bell className="size-4" />
-                  {notificationCount > 0 && (
-                    <span aria-live="polite" className="absolute -end-1 -top-1 min-w-4 rounded-full bg-[var(--error)] px-1 text-center font-mono-tech text-3xs leading-4 text-white">
-                      {notificationCount > 99 ? '99+' : notificationCount}
-                    </span>
-                  )}
+                  <Plus className="size-3.5" />
+                  <span className="hidden sm:inline">{t('nav.quickAdd')}</span>
                 </button>
-              </Tooltip>
-              {notificationsOpen && (
-                <div
-                  id="crm-notifications-panel"
-                  role="dialog"
-                  aria-label={t('app.notificationsTitle')}
-                  className="absolute end-0 top-full z-[var(--z-menu)] mt-2 w-[var(--menu-width)] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--popover)] shadow-[var(--shadow-popover)]"
-                >
-                  <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-3">
-                    <div>
-                      <div className="text-sm font-semibold text-[var(--foreground)]">{t('app.notificationsTitle')}</div>
-                      <div className="text-3xs text-[var(--muted-foreground)]">{workspace.ownerName || workspace.ownerEmail}</div>
-                    </div>
-                    <button type="button" onClick={() => setNotificationsOpen(false)} aria-label={t('app.closeNotifications')} className="grid size-7 place-items-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--surface-secondary)]">
-                      <X className="size-4" />
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-3 gap-1.5 border-b border-[var(--border)] p-2">
-                    <div className="rounded-lg bg-[var(--surface-secondary)] p-2">
-                      <div className="font-mono-tech text-base font-semibold text-[var(--error)]">{notifications?.overdueCount ?? 0}</div>
-                      <div className="text-3xs text-[var(--muted-foreground)]">{t('app.overdue')}</div>
-                    </div>
-                    <div className="rounded-lg bg-[var(--surface-secondary)] p-2">
-                      <div className="font-mono-tech text-base font-semibold text-[var(--foreground)]">{notifications?.dueTodayCount ?? 0}</div>
-                      <div className="text-3xs text-[var(--muted-foreground)]">{t('app.dueToday')}</div>
-                    </div>
-                    <div className="rounded-lg bg-[var(--surface-secondary)] p-2">
-                      <div className="font-mono-tech text-base font-semibold text-[var(--foreground)]">{notifications?.upcomingCount ?? 0}</div>
-                      <div className="text-3xs text-[var(--muted-foreground)]">{t('app.upcoming')}</div>
-                    </div>
-                  </div>
-                  <div className="max-h-72 overflow-y-auto p-1.5">
-                    {notificationsLoading ? (
-                      <div role="status" className="px-3 py-5 text-center text-xs text-[var(--muted-foreground)]">{t('common.loading')}</div>
-                    ) : notificationsError ? (
-                      <div className="px-3 py-5 text-center text-xs text-[var(--error)]">{t('app.notificationsError')}</div>
-                    ) : (notifications?.items.length ?? 0) === 0 ? (
-                      <div className="px-3 py-5 text-center text-xs text-[var(--muted-foreground)]">{t('app.notificationsEmpty')}</div>
-                    ) : (
-                      notifications?.items.map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => {
-                            setNotificationsOpen(false);
-                            onNavigate('activities');
-                          }}
-                          className="flex w-full items-start gap-2 rounded-xl px-2.5 py-2 text-start transition-colors hover:bg-[var(--surface-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-                        >
-                          <span className="mt-1 size-2 shrink-0 rounded-full bg-[var(--warning)]" />
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-xs font-medium text-[var(--foreground)]">{item.summary}</span>
-                            <span className="block truncate text-3xs text-[var(--muted-foreground)]">{item.companyName}</span>
-                          </span>
-                          <span className="shrink-0 font-mono-tech text-3xs text-[var(--muted-foreground)]">
-                            {item.dueAt ? new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(item.dueAt) : ''}
-                          </span>
-                        </button>
-                      ))
-                    )}
-                  </div>
-                  <div className="border-t border-[var(--border)] p-2">
-                    <button type="button" onClick={() => { setNotificationsOpen(false); onNavigate('activities'); }} className="w-full rounded-lg px-2 py-2 text-xs font-medium text-[var(--primary)] hover:bg-[var(--surface-secondary)]">
-                      {t('app.viewAllReminders')}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-            <Tooltip label={theme === 'dark' ? t('app.switchToLight') : t('app.switchToDark')}>
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={theme === 'dark' ? t('app.switchToLight') : t('app.switchToDark')}
-                className="grid size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)]"
-              >
-                {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
-              </button>
-            </Tooltip>
-            <button
-              type="button"
-              onClick={onOpenQuickAdd}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--primary)] px-3 py-1.5 text-sm font-medium text-[var(--primary-foreground)] shadow-sm transition-opacity hover:opacity-90"
-            >
-              <Plus className="size-3.5" />
-              <span className="hidden sm:inline">{t('nav.quickAdd')}</span>
-            </button>
-          </div>
-        </header>
-
-        <main id="crm-main" tabIndex={-1} className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--border)]/60 bg-[var(--canvas)] shadow-sm print:block print:h-auto print:overflow-visible print:border-0 print:shadow-none">
-          <div className="crm-scroll-content min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto print:overflow-visible print:p-0">
-            {/* The content column is at least as tall as the space it scrolls in, so the footer sits on
-                the bottom edge of the body on a short page and after the content on a long one. Without
-                this the footer floats under the skeleton rows in the middle of the screen. */}
-            <div className="flex min-h-full flex-col">
-              <div className="crm-route-content min-w-0">{children}</div>
-              {/* The public pages have to be reachable from inside the product too, not only from a
-                  link someone was given. */}
-              <footer className="mt-auto flex flex-wrap items-center gap-4 print:hidden border-t border-[var(--border)] pt-3">
-                <span className="text-xs text-[var(--muted-foreground)]">AqarCode</span>
-                {LEGAL_LINKS.map((link) => (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    className="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-                  >
-                    {link.label}
-                  </a>
-                ))}
-              </footer>
-            </div>
-          </div>
-        </main>
-      </div>
+              </div>
+        
+          </>
+        }
+      >
+        <div className="crm-route-content min-w-0">{children}</div>
+      </ShellFrame>
 
       <CommandPalette
         open={paletteOpen}
@@ -662,6 +623,6 @@ export function AppShell({
         placeholder={t('app.searchTrigger')}
         emptyLabel={t('app.paletteEmpty')}
       />
-    </div>
+    </>
   );
 }

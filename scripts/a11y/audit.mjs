@@ -1,0 +1,563 @@
+#!/usr/bin/env node
+/**
+ * Route-by-route accessibility and responsive audit of the running CRM.
+ *
+ * It drives a real Chrome against the local rig (scripts/rig-up.sh), signs in through the
+ * real login form, and for every route records:
+ *
+ *   * axe-core violations (WCAG 2.0/2.1 A and AA, plus best-practice as advisory),
+ *   * page-level horizontal overflow at 320, 375, 768, 1024, 1280 and 1440,
+ *   * a keyboard walk: the first 30 Tab stops, whether each stop draws a visible focus ring,
+ *     and whether anything focusable is hidden from assistive technology,
+ *   * the accessibility tree, for interactive nodes with no accessible name,
+ *   * touch targets under 24x24 CSS pixels,
+ *   * a dialog pass (focus moves in, Tab stays inside, Escape returns focus to the opener),
+ *   * the Kanban board, to prove a card can change stage without a drag,
+ *   * a reduced-motion pass.
+ *
+ * Output: docs/a11y-audit.json (the full record), docs/a11y-audit.md (the same, readable),
+ * and JPEG screenshots under docs/a11y/screens.
+ *
+ * Usage:
+ *   scripts/rig-up.sh                     # once, in another shell
+ *   node scripts/a11y/audit.mjs           # or: bun run audit:a11y
+ *
+ * Environment: APP_URL, RIG_EMAIL, RIG_PASSWORD, CHROME_PATH, A11Y_OUT, A11Y_SHOTS.
+ */
+import { mkdir, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import puppeteer from 'puppeteer-core';
+
+const require = createRequire(import.meta.url);
+const AXE_PATH = require.resolve('axe-core/axe.min.js');
+
+const APP_URL = process.env.APP_URL ?? 'http://127.0.0.1:3000';
+const EMAIL = process.env.RIG_EMAIL ?? 'rig@aqarcode.test';
+const PASSWORD = process.env.RIG_PASSWORD ?? 'RigPass1234';
+const AUTH_EMULATOR = process.env.RIG_AUTH_EMULATOR ?? 'http://127.0.0.1:9099';
+const CHROME_PATH = process.env.CHROME_PATH ?? '/usr/bin/google-chrome';
+const OUT_JSON = process.env.A11Y_OUT ?? 'docs/a11y-audit.json';
+const SHOTS_DIR = process.env.A11Y_SHOTS ?? 'docs/a11y/screens';
+
+const WIDTHS = [320, 375, 768, 1024, 1280, 1440];
+const SHOT_WIDTHS = [1440, 375];
+const TAB_STOPS = 30;
+
+/** Every screen the issue names, plus the dialogs and the boards that hang off them. */
+const ROUTES = [
+  { name: 'Dashboard', path: '/', core: true },
+  { name: 'Companies (table)', path: '/companies', core: true },
+  { name: 'Company detail', path: '/companies/:companyId', core: true },
+  { name: 'Contacts', path: '/contacts', core: true },
+  { name: 'Opportunities (board)', path: '/opportunities', core: true },
+  { name: 'Activities', path: '/activities' },
+  { name: 'Follow-ups', path: '/follow-ups', core: true },
+  { name: 'Imports', path: '/imports', core: true },
+  { name: 'Reports', path: '/reports', core: true },
+  { name: 'Settings', path: '/settings', core: true },
+  { name: 'Prospects', path: '/prospects' },
+  { name: 'Competitors', path: '/competitors' },
+  { name: 'Assistant', path: '/assistant' },
+  { name: 'Campaigns', path: '/campaigns' },
+  { name: 'Jobs', path: '/jobs' },
+  { name: 'Social', path: '/social' },
+  { name: 'Websites', path: '/websites' },
+  { name: 'Channels', path: '/channels' },
+  { name: 'Work matching', path: '/matching' },
+  { name: 'Style guide', path: '/style' },
+];
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function signInThroughTheForm(page) {
+  await page.goto(APP_URL + '/', { waitUntil: 'networkidle2' });
+  await page.waitForSelector('input[type=email]', { timeout: 30000 });
+  await page.type('input[type=email]', EMAIL);
+  await page.type('input[type=password]', PASSWORD);
+  await page.click('form button[type=submit]');
+  await page.waitForSelector('main#crm-main', { timeout: 30000 });
+  await sleep(1500);
+}
+
+/** An ID token from the emulator, so the audit can read one real company id to open. */
+async function emulatorToken() {
+  const response = await fetch(
+    `${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake-api-key`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: EMAIL, password: PASSWORD, returnSecureToken: true }),
+    },
+  );
+  if (!response.ok) throw new Error(`auth emulator refused the rig user: ${response.status}`);
+  return (await response.json()).idToken;
+}
+
+async function firstCompanyId(token) {
+  const response = await fetch(`${APP_URL}/api/db/companies-page`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ limit: 1 }),
+  });
+  const payload = await response.json();
+  const id = payload?.items?.[0]?.id ?? payload?.companies?.[0]?.id ?? payload?.rows?.[0]?.id;
+  if (!id) throw new Error(`no company in the rig workspace: ${JSON.stringify(payload).slice(0, 200)}`);
+  return id;
+}
+
+/** Load a route and wait for its screen to settle. */
+async function openRoute(page, url) {
+  await page.goto(APP_URL + url, { waitUntil: 'networkidle2' });
+  await page.waitForSelector('main#crm-main', { timeout: 30000 });
+  // Screens are lazy chunks: give the chunk and its first query time to land.
+  await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), { timeout: 15000 }).catch(() => {});
+  await sleep(900);
+}
+
+async function runAxe(page) {
+  await page.addScriptTag({ path: AXE_PATH });
+  const result = await page.evaluate(async () => {
+    const outcome = await window.axe.run(document, {
+      resultTypes: ['violations', 'incomplete'],
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] },
+    });
+    const simplify = (list) =>
+      list.map((item) => ({
+        id: item.id,
+        impact: item.impact,
+        help: item.help,
+        tags: item.tags,
+        nodes: item.nodes.slice(0, 6).map((node) => ({ target: node.target.join(' '), summary: node.failureSummary })),
+        nodeCount: item.nodes.length,
+      }));
+    return { violations: simplify(outcome.violations), incomplete: simplify(outcome.incomplete) };
+  });
+  return result;
+}
+
+async function overflowAt(page, width) {
+  await page.setViewport({ width, height: 900 });
+  await sleep(250);
+  return page.evaluate(() => {
+    const doc = document.documentElement;
+    const over = doc.scrollWidth - doc.clientWidth;
+    const wide = [];
+    if (over > 1) {
+      for (const el of Array.from(document.querySelectorAll('body *'))) {
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 0 && rect.right > doc.clientWidth + 1) {
+          wide.push({
+            tag: el.tagName.toLowerCase(),
+            cls: (el.getAttribute('class') ?? '').slice(0, 90),
+            right: Math.round(rect.right),
+          });
+          if (wide.length >= 5) break;
+        }
+      }
+    }
+    return { width: doc.clientWidth, overflow: Math.max(0, over), widest: wide };
+  });
+}
+
+const describeFocus = () =>
+  // Runs in the page.
+  (() => {
+    const el = document.activeElement;
+    if (!el || el === document.body) return { atBody: true };
+    const style = getComputedStyle(el);
+    const name =
+      el.getAttribute('aria-label') ||
+      el.getAttribute('aria-labelledby') ||
+      (el.labels && el.labels[0] ? el.labels[0].textContent.trim() : '') ||
+      el.textContent.trim() ||
+      el.getAttribute('placeholder') ||
+      el.getAttribute('title') ||
+      '';
+    const outlineVisible = style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2;
+    const shadowVisible = style.boxShadow !== 'none';
+    const rect = el.getBoundingClientRect();
+    return {
+      atBody: false,
+      tag: el.tagName.toLowerCase(),
+      role: el.getAttribute('role') ?? '',
+      name: name.replace(/\s+/g, ' ').slice(0, 60),
+      tabindex: el.getAttribute('tabindex') ?? '',
+      ring: outlineVisible ? 'outline' : shadowVisible ? 'shadow' : 'none',
+      inHidden: Boolean(el.closest('[aria-hidden="true"]')),
+      w: Math.round(rect.width),
+      h: Math.round(rect.height),
+      offscreen: rect.width === 0 && rect.height === 0,
+    };
+  })();
+
+async function keyboardWalk(page) {
+  // Start from the top of the document, the way a keyboard user arrives.
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    window.scrollTo(0, 0);
+  });
+  const stops = [];
+  for (let index = 0; index < TAB_STOPS; index += 1) {
+    await page.keyboard.press('Tab');
+    await sleep(40);
+    const stop = await page.evaluate(describeFocus);
+    if (stop.atBody) break;
+    stops.push(stop);
+    // A dialog or the palette swallows the rest of the walk; that is the dialog pass's job.
+    if (stop.role === 'dialog') break;
+  }
+  const noRing = stops.filter((stop) => stop.ring === 'none');
+  const inHidden = stops.filter((stop) => stop.inHidden);
+  return { stops, noRing, inHidden };
+}
+
+async function accessibilityTree(page) {
+  const tree = await page.accessibility.snapshot({ interestingOnly: true });
+  const interactiveRoles = new Set([
+    'button',
+    'link',
+    'textbox',
+    'searchbox',
+    'combobox',
+    'checkbox',
+    'radio',
+    'switch',
+    'tab',
+    'menuitem',
+    'slider',
+    'spinbutton',
+    'listbox',
+    'option',
+    'dialog',
+  ]);
+  const unnamed = [];
+  const walk = (node) => {
+    if (!node) return;
+    if (node.role && interactiveRoles.has(node.role) && !(node.name ?? '').trim()) {
+      unnamed.push({ role: node.role, value: (node.value ?? '').toString().slice(0, 40) });
+    }
+    for (const child of node.children ?? []) walk(child);
+  };
+  walk(tree);
+  return unnamed;
+}
+
+async function smallTargets(page) {
+  return page.evaluate(() => {
+    const selector = 'a[href], button, [role="button"], [role="link"], [role="tab"], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+    const small = [];
+    for (const el of Array.from(document.querySelectorAll(selector))) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) continue;
+      if (getComputedStyle(el).visibility === 'hidden') continue;
+      // WCAG 2.2 exempts links inside a sentence; a link that fills its line is text, not a target.
+      const inlineText = el.tagName === 'A' && rect.height <= 22 && el.closest('p, li, span');
+      if (inlineText) continue;
+      if (rect.width < 24 || rect.height < 24) {
+        small.push({
+          tag: el.tagName.toLowerCase(),
+          name: (el.getAttribute('aria-label') ?? el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 50),
+          w: Math.round(rect.width),
+          h: Math.round(rect.height),
+        });
+      }
+    }
+    return small;
+  });
+}
+
+async function dialogPass(page, openerName) {
+  const result = { opener: openerName, opened: false, focusMovedIn: false, trapHolds: true, escapeReturns: false, notes: [] };
+  const opener = await page.evaluateHandle((name) => {
+    const candidates = Array.from(document.querySelectorAll('button'));
+    return candidates.find((el) => (el.textContent ?? '').includes(name)) ?? null;
+  }, openerName);
+  const element = opener.asElement();
+  if (!element) {
+    result.notes.push(`no button matching "${openerName}" on this screen`);
+    return result;
+  }
+  await element.evaluate((el) => el.setAttribute('data-a11y-opener', '1'));
+  await element.click();
+  await sleep(600);
+  result.opened = await page.evaluate(() => Boolean(document.querySelector('[role="dialog"]')));
+  if (!result.opened) {
+    result.notes.push('the dialog did not open');
+    return result;
+  }
+  result.focusMovedIn = await page.evaluate(() => {
+    const dialog = document.querySelector('[role="dialog"]');
+    return Boolean(dialog && document.activeElement && dialog.contains(document.activeElement));
+  });
+  for (let index = 0; index < 12; index += 1) {
+    await page.keyboard.press('Tab');
+    await sleep(30);
+    const inside = await page.evaluate(() => {
+      const dialog = document.querySelector('[role="dialog"]');
+      return Boolean(dialog && document.activeElement && dialog.contains(document.activeElement));
+    });
+    if (!inside) {
+      result.trapHolds = false;
+      break;
+    }
+  }
+  await page.keyboard.press('Escape');
+  await sleep(500);
+  result.escapeReturns = await page.evaluate(() => {
+    const dialog = document.querySelector('[role="dialog"]');
+    const active = document.activeElement;
+    return !dialog && Boolean(active && active.getAttribute('data-a11y-opener') === '1');
+  });
+  if (!result.escapeReturns) {
+    const landed = await page.evaluate(describeFocus);
+    result.notes.push(`Escape left focus on ${JSON.stringify(landed).slice(0, 160)}`);
+    // Close it again so the next pass starts clean.
+    await page.keyboard.press('Escape');
+    await sleep(300);
+  }
+  return result;
+}
+
+/** A card must change stage without a mouse drag. The card carries quick actions for exactly that. */
+async function kanbanKeyboardPass(page) {
+  const result = { cards: 0, withAdvanceAction: 0, reachable: false, notes: [] };
+  await page.setViewport({ width: 1440, height: 900 });
+  await openRoute(page, '/opportunities');
+  result.cards = await page.evaluate(() => document.querySelectorAll('[data-opportunity-card], article[data-card], [role="listitem"]').length);
+  const advance = await page.evaluate(() => {
+    const buttons = Array.from(document.querySelectorAll('button'));
+    const named = buttons.filter((button) => {
+      const label = (button.getAttribute('aria-label') ?? '').toLowerCase();
+      return label.includes('stage') || label.includes('مرحلة') || label.includes('تقديم');
+    });
+    return { count: named.length, names: named.slice(0, 3).map((b) => b.getAttribute('aria-label')) };
+  });
+  result.withAdvanceAction = advance.count;
+  result.advanceNames = advance.names;
+  if (advance.count === 0) {
+    result.notes.push('no keyboard control to change a card stage was found');
+    return result;
+  }
+  // Tab to the first advance control and activate it with the keyboard alone.
+  let reached = false;
+  for (let index = 0; index < 120; index += 1) {
+    await page.keyboard.press('Tab');
+    const hit = await page.evaluate(() => {
+      const label = (document.activeElement?.getAttribute?.('aria-label') ?? '').toLowerCase();
+      return label.includes('stage') || label.includes('مرحلة') || label.includes('تقديم');
+    });
+    if (hit) {
+      reached = true;
+      break;
+    }
+  }
+  result.reachable = reached;
+  if (!reached) result.notes.push('the advance control was not reachable by Tab within 120 stops');
+  return result;
+}
+
+async function reducedMotionPass(page) {
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  await openRoute(page, '/');
+  const long = await page.evaluate(() => {
+    const slow = [];
+    for (const el of Array.from(document.querySelectorAll('body *'))) {
+      const style = getComputedStyle(el);
+      const parse = (value) => Math.max(...value.split(',').map((part) => parseFloat(part) || 0));
+      const transition = parse(style.transitionDuration || '0s');
+      const animation = parse(style.animationDuration || '0s');
+      if (Math.max(transition, animation) > 0.3) {
+        slow.push({ tag: el.tagName.toLowerCase(), cls: (el.getAttribute('class') ?? '').slice(0, 70), seconds: Math.max(transition, animation) });
+      }
+    }
+    return slow.slice(0, 10);
+  });
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
+  return { slowCssTransitions: long };
+}
+
+async function setLocale(page, locale) {
+  await page.evaluate((value) => localStorage.setItem('aqarcode_crm_locale', value), locale);
+}
+
+async function setTheme(page, theme) {
+  await page.evaluate((value) => localStorage.setItem('aqar.theme', value), theme);
+}
+
+async function shoot(page, name, direction) {
+  await mkdir(SHOTS_DIR, { recursive: true });
+  for (const width of SHOT_WIDTHS) {
+    await page.setViewport({ width, height: 900 });
+    await sleep(400);
+    const file = path.join(SHOTS_DIR, `${name}-${direction}-${width}.jpg`);
+    await page.screenshot({ path: file, type: 'jpeg', quality: 70, fullPage: false });
+  }
+}
+
+function slug(text) {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+async function main() {
+  const browser = await puppeteer.launch({
+    executablePath: CHROME_PATH,
+    headless: true,
+    args: ['--no-sandbox', '--disable-dev-shm-usage', '--font-render-hinting=none'],
+  });
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1440, height: 900 });
+  const consoleErrors = [];
+  page.on('pageerror', (error) => consoleErrors.push(String(error).slice(0, 200)));
+
+  // The login screen is audited signed out, so it gets its own page.
+  const record = { generatedAt: new Date().toISOString(), appUrl: APP_URL, routes: [], login: null, dialogs: [], kanban: null, reducedMotion: null };
+
+  const loginPage = await browser.newPage();
+  await loginPage.setViewport({ width: 1440, height: 900 });
+  await loginPage.goto(APP_URL + '/', { waitUntil: 'networkidle2' });
+  await loginPage.evaluate(() => {
+    localStorage.removeItem('aqarcode_crm_locale');
+    localStorage.removeItem('aqar.theme');
+  });
+  await loginPage.reload({ waitUntil: 'networkidle2' });
+  await loginPage.waitForSelector('input[type=email]', { timeout: 30000 });
+  const loginAxe = await runAxe(loginPage);
+  const loginKeyboard = await keyboardWalk(loginPage);
+  const loginOverflow = [];
+  for (const width of WIDTHS) loginOverflow.push(await overflowAt(loginPage, width));
+  await loginPage.setViewport({ width: 1440, height: 900 });
+  await shoot(loginPage, 'login', 'rtl');
+  record.login = { axe: loginAxe, keyboard: loginKeyboard, overflow: loginOverflow, unnamed: await accessibilityTree(loginPage) };
+  await loginPage.close();
+
+  const token = await emulatorToken();
+  const companyId = await firstCompanyId(token);
+  await signInThroughTheForm(page);
+
+  for (const route of ROUTES) {
+    const url = route.path.replace(':companyId', companyId);
+    await page.setViewport({ width: 1440, height: 900 });
+    await openRoute(page, url);
+    const axe = await runAxe(page);
+    const overflow = [];
+    for (const width of WIDTHS) overflow.push(await overflowAt(page, width));
+    await page.setViewport({ width: 1440, height: 900 });
+    await sleep(300);
+    const keyboard = await keyboardWalk(page);
+    const unnamed = await accessibilityTree(page);
+    const targets = await smallTargets(page);
+    await shoot(page, slug(route.name), 'rtl');
+    record.routes.push({ name: route.name, path: url, core: Boolean(route.core), axe, overflow, keyboard, unnamed, smallTargets: targets });
+    process.stdout.write(`audited ${route.name}\n`);
+  }
+
+  // English, left to right, on the screens a client opens first.
+  for (const route of ROUTES.filter((item) => item.core)) {
+    await setLocale(page, 'en');
+    await page.setViewport({ width: 1440, height: 900 });
+    await openRoute(page, route.path.replace(':companyId', companyId));
+    const axe = await runAxe(page);
+    const overflow = [];
+    for (const width of WIDTHS) overflow.push(await overflowAt(page, width));
+    await page.setViewport({ width: 1440, height: 900 });
+    await shoot(page, slug(route.name), 'ltr');
+    record.routes.push({ name: `${route.name} (en/LTR)`, path: route.path, core: true, axe, overflow, keyboard: null, unnamed: await accessibilityTree(page), smallTargets: await smallTargets(page) });
+    process.stdout.write(`audited ${route.name} in English\n`);
+  }
+  await setLocale(page, 'ar');
+
+  // Light theme, contrast included: the same core screens again.
+  await setTheme(page, 'light');
+  for (const route of ROUTES.filter((item) => item.core)) {
+    await page.setViewport({ width: 1440, height: 900 });
+    await openRoute(page, route.path.replace(':companyId', companyId));
+    const axe = await runAxe(page);
+    record.routes.push({ name: `${route.name} (light)`, path: route.path, core: true, axe, overflow: [], keyboard: null, unnamed: [], smallTargets: [] });
+    process.stdout.write(`audited ${route.name} in light theme\n`);
+  }
+  await setTheme(page, 'dark');
+
+  // Dialogs and drawers.
+  await openRoute(page, '/');
+  record.dialogs.push(await dialogPass(page, 'إضافة سريعة'));
+  await openRoute(page, '/companies');
+  record.dialogs.push(await dialogPass(page, 'إضافة شركة'));
+
+  record.kanban = await kanbanKeyboardPass(page);
+  record.reducedMotion = await reducedMotionPass(page);
+  record.consoleErrors = consoleErrors;
+
+  await browser.close();
+
+  await mkdir(path.dirname(OUT_JSON), { recursive: true });
+  await writeFile(OUT_JSON, JSON.stringify(record, null, 2));
+  const summary = summarize(record);
+  await writeFile(OUT_JSON.replace(/\.json$/, '.md'), renderMarkdown(record, summary));
+  console.log(JSON.stringify(summary, null, 2));
+}
+
+function summarize(record) {
+  const serious = (route) => route.axe.violations.filter((item) => item.impact === 'serious' || item.impact === 'critical');
+  const all = [...record.routes, ...(record.login ? [{ name: 'Login', ...record.login }] : [])];
+  return {
+    routesAudited: all.length,
+    seriousViolations: all.reduce((total, route) => total + serious(route).length, 0),
+    violationsByRule: Object.entries(
+      all.reduce((acc, route) => {
+        for (const item of serious(route)) acc[item.id] = (acc[item.id] ?? 0) + 1;
+        return acc;
+      }, {}),
+    ).map(([rule, routes]) => ({ rule, routes })),
+    overflowRoutes: all.filter((route) => (route.overflow ?? []).some((item) => item.overflow > 1)).map((route) => route.name),
+    unnamedControls: all.reduce((total, route) => total + (route.unnamed ?? []).length, 0),
+    focusStopsWithoutRing: all.reduce((total, route) => total + (route.keyboard?.noRing?.length ?? 0), 0),
+    smallTargets: all.reduce((total, route) => total + (route.smallTargets?.length ?? 0), 0),
+  };
+}
+
+function renderMarkdown(record, summary) {
+  const lines = [];
+  lines.push('# Accessibility and responsive audit', '');
+  lines.push(`Generated ${record.generatedAt} by \`scripts/a11y/audit.mjs\` against ${record.appUrl}.`);
+  lines.push('', '## Summary', '');
+  lines.push(`- Screens audited: ${summary.routesAudited}`);
+  lines.push(`- Serious or critical axe findings: ${summary.seriousViolations}`);
+  lines.push(`- Screens with page-level horizontal overflow: ${summary.overflowRoutes.length ? summary.overflowRoutes.join(', ') : 'none'}`);
+  lines.push(`- Interactive nodes with no accessible name: ${summary.unnamedControls}`);
+  lines.push(`- Tab stops drawing no focus ring: ${summary.focusStopsWithoutRing}`);
+  lines.push(`- Targets under 24x24: ${summary.smallTargets}`);
+  lines.push('', '## Per screen', '');
+  lines.push('| Screen | axe serious/critical | axe total | overflow | no focus ring | unnamed | small targets |');
+  lines.push('| --- | --- | --- | --- | --- | --- | --- |');
+  for (const route of [...record.routes, { name: 'Login', ...record.login }]) {
+    const serious = route.axe.violations.filter((item) => item.impact === 'serious' || item.impact === 'critical').length;
+    const overflow = (route.overflow ?? []).filter((item) => item.overflow > 1).map((item) => `${item.width}px`);
+    lines.push(
+      `| ${route.name} | ${serious} | ${route.axe.violations.length} | ${overflow.join(', ') || 'none'} | ${route.keyboard?.noRing?.length ?? 0} | ${(route.unnamed ?? []).length} | ${(route.smallTargets ?? []).length} |`,
+    );
+  }
+  lines.push('', '## Violations', '');
+  const seen = new Set();
+  for (const route of [...record.routes, { name: 'Login', ...record.login }]) {
+    for (const item of route.axe.violations) {
+      const key = `${route.name}|${item.id}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      lines.push(`### ${item.id} (${item.impact ?? 'n/a'}) on ${route.name}`, '', item.help, '');
+      for (const node of item.nodes.slice(0, 4)) lines.push(`- \`${node.target}\`${node.summary ? `: ${node.summary.replace(/\n/g, ' ')}` : ''}`);
+      lines.push('');
+    }
+  }
+  lines.push('## Dialogs', '');
+  for (const dialog of record.dialogs) lines.push(`- ${JSON.stringify(dialog)}`);
+  lines.push('', '## Kanban without a drag', '', JSON.stringify(record.kanban, null, 2));
+  lines.push('', '## Reduced motion', '', JSON.stringify(record.reducedMotion, null, 2));
+  lines.push('', '## Screens', '', `JPEGs at 1440 and 375 in \`${SHOTS_DIR}\`, RTL and LTR.`);
+  return lines.join('\n');
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

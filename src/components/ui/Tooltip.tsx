@@ -106,8 +106,8 @@ export function placeTooltip(
   const rawTop = anchor.top + anchor.height / 2 - bubble.height / 2;
 
   return {
-    top: clamp(rawTop, margin, viewport.height - bubble.height - margin),
-    left: clamp(rawLeft, margin, viewport.width - bubble.width - margin),
+    top: clamp(rawTop, minTop + margin, maxBottom - bubble.height - margin),
+    left: clamp(rawLeft, minLeft + margin, maxRight - bubble.width - margin),
     placement,
   };
 }
@@ -268,6 +268,9 @@ export function Tooltip({
       ref={anchorRef}
       className="relative inline-flex"
       aria-describedby={open && !isValidElement(children) ? tooltipId : undefined}
+      onPointerDown={(event) => {
+        lastPointerType.current = event.pointerType;
+      }}
       onPointerEnter={(event) => {
         lastPointerType.current = event.pointerType;
         if (event.pointerType !== 'touch') show();
@@ -279,7 +282,10 @@ export function Tooltip({
         if (lastPointerType.current !== 'touch') show(true);
       }}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) hide();
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          lastPointerType.current = null;
+          hide();
+        }
       }}
       onKeyDown={(event) => {
         lastPointerType.current = null;

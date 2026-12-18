@@ -192,6 +192,14 @@ html {
   --scrollbar-inset: var(--border-width);
 }
 
+/* Chrome paints its own resize grip in the corner of a resizable textarea: two light
+   diagonal lines that sit over the field's rounded corner and read as a stray mark on a
+   dark surface. The field keeps its resize behaviour, the platform's mark does not come
+   with it. */
+textarea::-webkit-resizer {
+  display: none;
+}
+
 /* A required field the form rejected carries aria-invalid until it is filled. The ring
    and the border come from the tokens so the state reads the same in both themes. */
 [aria-invalid='true'] {

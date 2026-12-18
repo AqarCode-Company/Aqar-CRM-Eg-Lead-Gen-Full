@@ -25,6 +25,8 @@ export const DURATION = {
   tooltip: 0.14,
   /** Default UI transition. */
   ui: 0.18,
+  /** Route content entrance; no exit delay or navigation lock. */
+  route: 0.2,
   /** Lane collapse/expand: on-screen movement, still under 300ms. */
   lane: 0.24,
 } as const;

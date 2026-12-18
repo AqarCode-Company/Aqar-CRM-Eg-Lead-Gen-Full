@@ -1,3 +1,5 @@
+import { handleMetaWebhook } from './api/_lib/socialWebhooks';
+import { handleTelegramWebhook } from './api/_lib/telegramChatbot';
 import 'dotenv/config';
 import { createServer as createHttpServer } from 'node:http';
 import express from 'express';
@@ -27,12 +29,28 @@ async function startServer() {
     res.status(result.status).json(result.body);
   });
 
+  app.all('/api/webhooks/meta', express.raw({ type: '*/*', limit: '2mb' }), async (req, res) => {
+    if (req.method !== 'POST' && req.method !== 'GET') return res.status(405).json({ error: 'GET or POST required.' });
+    const raw = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : '';
+    const query: Record<string, string | string[] | undefined> = {};
+    for (const [key, value] of Object.entries(req.query)) if (typeof value === 'string') query[key] = value;
+    const result = await handleMetaWebhook({ method: req.method, query, rawBody: raw, headers: req.headers });
+    if (req.method === 'GET' && result.status === 200 && typeof result.body === 'string') return res.status(200).type('text').send(result.body);
+    return res.status(result.status).json(result.body);
+  });
+
   app.use(express.json({ limit: '2mb' }));
 
   // Private noindex header across application
   app.use((_req, res, next) => {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     next();
+  });
+
+  app.post('/api/webhooks/telegram', async (req, res) => {
+    const result = await handleTelegramWebhook({ accountId: typeof req.query.account === 'string' ? req.query.account : '',
+      secret: req.get('x-telegram-bot-api-secret-token') ?? '', body: req.body });
+    res.status(result.status).json(result.body);
   });
 
   app.get('/api/health', (_req, res) => {

@@ -8,34 +8,19 @@
  *
  * Nothing here sends anything.
  */
-import { randomUUID } from 'node:crypto';
 import { getDbPool } from './db.js';
 import { openSecret } from './secretBox.js';
 import { storeWhatsappMedia } from './mediaStore.js';
 import { graphBase } from './socialGraph.js';
 
-/** Meta allows free-form replies for this long after the customer's last inbound message. */
-export const WINDOW_HOURS = 24;
-/** A human replying inside this window silences the bot until the conversation is closed. */
-export const HUMAN_ACTIVE_MINUTES = 30;
-
-export function windowExpiry(lastInboundAt: Date | string | null): Date | null {
-  if (!lastInboundAt) return null;
-  const base = typeof lastInboundAt === 'string' ? new Date(lastInboundAt) : lastInboundAt;
-  if (Number.isNaN(base.getTime())) return null;
-  return new Date(base.getTime() + WINDOW_HOURS * 60 * 60 * 1000);
-}
-
-/** Inside the window a free-form reply is legal; outside it a template is required. */
-export function replyMode(lastInboundAt: Date | string | null, now: Date = new Date()): 'free_form' | 'template' {
-  const expiry = windowExpiry(lastInboundAt);
-  if (!expiry) return 'template';
-  return now.getTime() <= expiry.getTime() ? 'free_form' : 'template';
-}
+import { chatbotTransaction, dispatchChatbotReply } from './chatbotRuntime.js';
+import { storeRoutedInbound } from './channelInbound.js';
+export * from './channelPolicy.js';
 
 export interface WhatsAppMessage {
   waMessageId: string;
   phoneNumberId: string;
+  wabaId: string | null;
   from: string;
   timestamp: Date;
   type: string;
@@ -68,7 +53,7 @@ interface MetaValue {
 
 /** Meta's WhatsApp webhook, read into the two event kinds this service acts on. */
 export function readWhatsappPayload(payload: unknown): WhatsAppPayload {
-  const body = (payload ?? {}) as { entry?: Array<{ changes?: Array<{ value?: MetaValue }> }> };
+  const body = (payload ?? {}) as { entry?: Array<{ id?: string; changes?: Array<{ value?: MetaValue }> }> };
   const out: WhatsAppPayload = { messages: [], statuses: [] };
   for (const entry of body.entry ?? []) {
     for (const change of entry.changes ?? []) {
@@ -97,6 +82,7 @@ export function readWhatsappPayload(payload: unknown): WhatsAppPayload {
         out.messages.push({
           waMessageId: id,
           phoneNumberId,
+          wabaId: typeof entry.id === 'string' ? entry.id : null,
           from,
           timestamp: new Date(Number(message.timestamp ?? 0) * 1000),
           type,
@@ -123,70 +109,6 @@ export function readWhatsappPayload(payload: unknown): WhatsAppPayload {
   return out;
 }
 
-/** The six reasons a conversation goes to a human, in the order the document lists them. */
-export const HANDOFF_RULES = [
-  { code: 'asked_for_human', why: 'العميل طلب التكلم مع حد' },
-  { code: 'price_or_discount', why: 'سأل عن سعر أو خصم أو تعاقد' },
-  { code: 'complaint', why: 'شكوى أو كلام غاضب' },
-  { code: 'low_confidence_twice', why: 'البوت مش لاقي إجابة واثقة مرتين ورا بعض' },
-  { code: 'human_active', why: 'موظف رد في آخر ٣٠ دقيقة' },
-  { code: 'out_of_scope', why: 'طلب خارج نطاق البوت' },
-] as const;
-
-export type HandoffCode = (typeof HANDOFF_RULES)[number]['code'];
-
-const HUMAN_WORDS = ['موظف', 'حد بشري', 'اتكلم مع حد', 'أتكلم مع حد', 'مسؤول', 'human', 'agent', 'representative'];
-const PRICE_WORDS = ['سعر', 'أسعار', 'كام', 'بكام', 'خصم', 'تخفيض', 'عرض سعر', 'تعاقد', 'price', 'discount', 'quote'];
-const COMPLAINT_WORDS = ['شكوى', 'زعلان', 'مش راضي', 'سيء', 'وحش', 'مضايق', 'complaint', 'refund', 'استرجاع'];
-const SCOPE_WORDS = ['محامي', 'قانوني', 'قضية', 'جهة رسمية', 'نيابة', 'شكوى رسمية', 'legal', 'lawsuit', 'police'];
-
-/** Every price, discount and delivery promise the bot may never write. */
-const FORBIDDEN = [
-  /\d+\s*(جنيه|ج\.م|egp|ريال|sar|دولار|usd|\$)/i,
-  /(خصم|تخفيض|عرض خاص|discount|promo)/i,
-  /(ضمان|مضمون|أرخص سعر|best price|guarantee)/i,
-  /(توصيل|نسلم|هنسلم|delivery within)/i,
-];
-
-export function forbiddenClaim(text: string): string | null {
-  const found = FORBIDDEN.find((pattern) => pattern.test(text));
-  return found ? String(found) : null;
-}
-
-export interface HandoffInput {
-  text: string;
-  /** How many answers in a row the bot could not give with confidence, including this one. */
-  lowConfidenceStreak: number;
-  /** When a human last replied in this conversation, if ever. */
-  lastHumanReplyAt?: Date | string | null;
-  /** True when the draft carries a price, a discount or a delivery promise. */
-  draftHasForbiddenClaim: boolean;
-  now?: Date;
-}
-
-/** The first rule that fires, so the log names one reason rather than a pile. */
-export function handoffReason(input: HandoffInput): HandoffCode | null {
-  const text = (input.text ?? '').toLowerCase();
-  if (HUMAN_WORDS.some((word) => text.includes(word))) return 'asked_for_human';
-  if (COMPLAINT_WORDS.some((word) => text.includes(word))) return 'complaint';
-  if (SCOPE_WORDS.some((word) => text.includes(word))) return 'out_of_scope';
-  if (PRICE_WORDS.some((word) => text.includes(word))) return 'price_or_discount';
-  if (input.draftHasForbiddenClaim) return 'price_or_discount';
-  if (input.lowConfidenceStreak >= 2) return 'low_confidence_twice';
-  if (input.lastHumanReplyAt) {
-    const at = typeof input.lastHumanReplyAt === 'string' ? new Date(input.lastHumanReplyAt) : input.lastHumanReplyAt;
-    const now = input.now ?? new Date();
-    if (!Number.isNaN(at.getTime()) && now.getTime() - at.getTime() <= HUMAN_ACTIVE_MINUTES * 60_000) {
-      return 'human_active';
-    }
-  }
-  return null;
-}
-
-export function handoffLabel(code: HandoffCode): string {
-  return HANDOFF_RULES.find((rule) => rule.code === code)?.why ?? code;
-}
-
 /**
  * Store one inbound WhatsApp message: find the client number it arrived on, move the conversation's
  * window, write the unified row, and mark a handoff when a rule fires.
@@ -194,7 +116,7 @@ export function handoffLabel(code: HandoffCode): string {
  * A message for a phone_number_id this workspace never connected is counted and dropped: Meta must
  * not retry forever for a number nobody claimed.
  */
-export async function storeWhatsappEvents(payload: unknown): Promise<{
+export async function storeWhatsappEvents(payload: unknown, fetcher: typeof fetch = fetch, clock = () => new Date()): Promise<{
   stored: number;
   statuses: number;
   unknown: number;
@@ -212,112 +134,50 @@ export async function storeWhatsappEvents(payload: unknown): Promise<{
   let unknown = 0;
   let handoffs = 0;
   for (const message of parsed.messages) {
-    const account = await pool.query<{ id: string; workspace_id: string; credentials_ciphertext: string | null }>(
-      "select id, workspace_id, credentials_ciphertext from crm.channel_accounts where channel = 'whatsapp' and external_key = $1 limit 1",
-      [message.phoneNumberId],
-    );
-    if (!account.rowCount) {
-      unknown += 1;
+    const now = clock();
+    // Malformed/future timestamps must not manufacture a longer messaging window.
+    if (!Number.isFinite(message.timestamp.getTime()) || message.timestamp.getTime() <= 0 || message.timestamp > now) continue;
+    const inbound = await chatbotTransaction(async (client) => {
+      const account = (await client.query<{ id: string; workspace_id: string; credentials_ciphertext: string | null }>(
+        `select id, workspace_id, credentials_ciphertext from crm.channel_accounts
+          where channel = 'whatsapp' and external_key = $1 and (settings->>'waba_id' is null or settings->>'waba_id' = $2)`,
+        [message.phoneNumberId, message.wabaId],
+      )).rows[0];
+      if (!account) return null;
+      if (message.wabaId) await client.query(`update crm.channel_accounts set status = 'connected', updated_at = now(),
+          settings = settings || jsonb_build_object('onboarding_state', 'connected', 'first_webhook_at', now())
+        where workspace_id = $1 and id = $2 and status = 'pending' and settings->>'onboarding_state' = 'awaiting_webhook'
+          and settings->>'waba_id' = $3 and $4::timestamptz >= date_trunc('second', (settings->>'verified_at')::timestamptz)`,
+      [account.workspace_id, account.id, message.wabaId, message.timestamp]);
+      return storeRoutedInbound(client, account, { providerId: message.waMessageId, externalContact: message.from,
+        displayName: message.profileName, kind: message.type, text: message.text,
+        timestamp: message.timestamp, mediaId: message.mediaId, mediaMime: message.mediaMime, raw: message.raw }, now);
+    });
+    if (!inbound) { unknown += 1; continue; }
+    if (inbound.duplicate) {
+      if (inbound.pendingId) handoffs += await dispatchChatbotReply(inbound.pendingId, fetcher, clock);
       continue;
     }
-    const accountId = account.rows[0].id;
-    const workspaceId = account.rows[0].workspace_id;
-    const conversation = await pool.query<{ id: string; low_confidence_streak: number }>(
-      `insert into crm.channel_conversations
-         (id, workspace_id, channel_account_id, external_contact, display_name, last_inbound_at, window_expires_at)
-       values ($1, $2, $3, $4, $5, $6, $7)
-       on conflict (channel_account_id, external_contact) do update
-          set last_inbound_at = greatest(coalesce(crm.channel_conversations.last_inbound_at, excluded.last_inbound_at), excluded.last_inbound_at),
-              window_expires_at = greatest(coalesce(crm.channel_conversations.window_expires_at, excluded.window_expires_at), excluded.window_expires_at),
-              display_name = coalesce(excluded.display_name, crm.channel_conversations.display_name),
-              updated_at = now()
-       returning id, low_confidence_streak`,
-      [
-        randomUUID(),
-        workspaceId,
-        accountId,
-        message.from,
-        message.profileName,
-        message.timestamp,
-        windowExpiry(message.timestamp),
-      ],
-    );
-    const conversationId = conversation.rows[0].id;
-    const result = await pool.query(
-      `insert into crm.channel_messages
-         (id, workspace_id, channel_account_id, conversation_id, direction, external_id, external_contact,
-          author_name, kind, body, media_id, media_mime, received_at, status, raw)
-       values ($1, $2, $3, $4, 'in', $5, $6, $7, $8, $9, $10, $11, $12, 'new', $13::jsonb)
-       on conflict (channel_account_id, external_id) do nothing`,
-      [
-        randomUUID(),
-        workspaceId,
-        accountId,
-        conversationId,
-        message.waMessageId,
-        message.from,
-        message.profileName,
-        message.type,
-        message.text || `[${message.type}]`,
-        message.mediaId,
-        message.mediaMime,
-        message.timestamp,
-        JSON.stringify(message.raw),
-      ],
-    );
-    stored += result.rowCount ?? 0;
-    // The message is already stored; the attachment is copied afterwards, so a bucket that is down or
-    // not configured costs the file, not the conversation. Meta's URLs expire, so a failure here means
-    // the media is fetched again from the media id, which stays in the raw payload.
-    if (message.mediaId && account.rows[0].credentials_ciphertext) {
+    stored += 1;
+    handoffs += inbound.handoffs;
+    if (inbound.pending) handoffs += await dispatchChatbotReply(inbound.messageId, fetcher, clock);
+    // Attachments are best-effort; storage cannot prevent the text or handoff from being committed.
+    if (message.mediaId && inbound.account.credentials_ciphertext) {
       let token = '';
-      try {
-        token = openSecret(account.rows[0].credentials_ciphertext);
-      } catch {
-        token = '';
-      }
+      try { token = openSecret(inbound.account.credentials_ciphertext); } catch { /* No usable credential. */ }
       if (token) {
-        const stored = await storeWhatsappMedia({
-          mediaId: message.mediaId,
-          mime: message.mediaMime,
-          token,
-          channelAccountId: accountId,
-          graphBase: graphBase(),
-        });
-        if (stored.ok) {
-          await pool.query(
-            "update crm.channel_messages set media_path = $3, updated_at = now() where channel_account_id = $1 and external_id = $2",
-            [accountId, message.waMessageId, stored.key],
-          );
-        }
+        const media = await storeWhatsappMedia({ mediaId: message.mediaId, mime: message.mediaMime, token,
+          channelAccountId: inbound.account.id, graphBase: graphBase() });
+        if (media.ok) await pool.query('update crm.channel_messages set media_path = $2, updated_at = now() where id = $1',
+          [inbound.messageId, media.key]);
       }
-    }
-    const reason = handoffReason({
-      text: message.text,
-      lowConfidenceStreak: conversation.rows[0].low_confidence_streak ?? 0,
-      draftHasForbiddenClaim: false,
-    });
-    if (reason) {
-      const inserted = await pool.query(
-        `insert into crm.channel_handoffs (id, workspace_id, conversation_id, reason, detail)
-         select $1, $2, $3, $4, $5
-          where not exists (
-            select 1 from crm.channel_handoffs h
-             where h.conversation_id = $3 and h.reason = $4 and h.resolved_at is null)`,
-        [randomUUID(), workspaceId, conversationId, reason, message.text.slice(0, 500)],
-      );
-      handoffs += inserted.rowCount ?? 0;
-      await pool.query(
-        'update crm.channel_conversations set needs_human = true, updated_at = now() where id = $1',
-        [conversationId],
-      );
     }
   }
   for (const status of parsed.statuses) {
     const result = await pool.query(
       `update crm.channel_messages m set delivery_status = $2, updated_at = now()
          from crm.channel_accounts a
-        where a.id = m.channel_account_id and a.external_key = $3 and m.external_id = $1`,
+        where a.id = m.channel_account_id and a.channel = 'whatsapp' and a.external_key = $3 and m.external_id = $1`,
       [status.waMessageId, status.status, status.phoneNumberId],
     );
     statuses += result.rowCount ?? 0;

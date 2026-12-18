@@ -714,7 +714,7 @@ export function CompanyDetailView({
       )}
 
       {tab === 'contacts' && (
-        <div className="space-y-3">
+        <div className="crm-stack" data-space="loose">
           <div className="flex justify-end">
             <Button size="sm" onClick={() => setContactOpen(true)}>
               <Plus className="w-4 h-4" />
@@ -732,7 +732,7 @@ export function CompanyDetailView({
                 const cWa = ct.hasWhatsapp ? buildWhatsAppUrl(ct.phoneE164) : null;
                 return (
                   <Card key={ct.id} className="p-4 flex items-start justify-between gap-3">
-                    <div className="space-y-1">
+                    <div className="crm-stack" data-space="tight">
                       <div className="text-sm font-semibold text-[var(--foreground)]">
                         {ct.fullName}{' '}
                         {ct.isPrimary && (
@@ -800,7 +800,7 @@ export function CompanyDetailView({
       )}
 
       {tab === 'opportunities' && (
-        <div className="space-y-3">
+        <div className="crm-stack" data-space="loose">
           <div className="flex justify-end">
             <Button size="sm" onClick={() => setOppOpen(true)}>
               <Plus className="w-4 h-4" />
@@ -815,7 +815,7 @@ export function CompanyDetailView({
             <div className="space-y-2.5">
               {opportunities.map((opp) => (
                 <Card key={opp.id} className="p-4 flex flex-wrap items-center justify-between gap-4">
-                  <div className="space-y-1">
+                  <div className="crm-stack" data-space="tight">
                     <div className="text-sm font-semibold text-[var(--foreground)]">
                       {opp.title}
                     </div>
@@ -856,7 +856,7 @@ export function CompanyDetailView({
       )}
 
       {tab === 'timeline' && (
-        <div className="space-y-3">
+        <div className="crm-stack" data-space="loose">
           <CompanyTimeline companyId={company.id} />
           {/* One way in: the card above writes every new interaction. What the old activity
               records hold is still here to read, and it is named for what it is. */}
@@ -899,7 +899,7 @@ export function CompanyDetailView({
       )}
 
       {tab === 'attachments' && (
-        <div className="space-y-3">
+        <div className="crm-stack" data-space="loose">
           <div className="flex justify-end">
             <Button size="sm" onClick={() => setAttOpen(true)}>
               <Paperclip className="w-4 h-4" />

@@ -154,7 +154,7 @@ export function OpportunitiesTable({
                     <button
                       type="button"
                       onClick={() => onSelectCompany(opp.companyId)}
-                      className="w-full truncate text-start font-medium text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                      className="w-full truncate text-start font-medium text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
                     >
                       {opp.companyName}
                     </button>
@@ -239,7 +239,7 @@ export function OpportunitiesTable({
 
             <div className="flex items-center justify-between gap-2 text-2xs">
               <span className="truncate text-[var(--muted-foreground)]">{stageLabel(opp)}</span>
-              <span className="shrink-0 font-mono-tech tabular-nums text-[var(--accent)]">
+              <span className="shrink-0 font-mono-tech tabular-nums text-[var(--accent-text)]">
                 {valueLabel(opp)}
               </span>
             </div>

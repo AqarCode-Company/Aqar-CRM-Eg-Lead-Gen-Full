@@ -123,7 +123,7 @@ export function CompanyTimeline({ companyId }: { companyId: string }) {
         </Inset>
       )}
 
-      {error && <p className="text-xs text-[var(--error)]">{error}</p>}
+      {error && <p className="text-xs text-[var(--error-text)]">{error}</p>}
 
       {loading ? (
         <p className="text-xs text-[var(--muted-foreground)]">{t('common.loading')}</p>
@@ -140,7 +140,7 @@ export function CompanyTimeline({ companyId }: { companyId: string }) {
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-medium ${
                         inward
-                          ? 'bg-[var(--accent)]/15 text-[var(--accent)]'
+                          ? 'bg-[var(--accent)]/15 text-[var(--accent-text)]'
                           : 'bg-[var(--muted)] text-[var(--muted-foreground)]'
                       }`}
                     >

@@ -391,12 +391,12 @@ export function ActivitiesView({
                     <button
                       type="button"
                       onClick={() => onSelectCompany(act.companyId)}
-                      className="font-semibold text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                      className="font-semibold text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
                     >
                       {act.companyName}
                     </button>
                     <span className="text-[var(--muted-foreground)]">·</span>
-                    <span className="text-[var(--accent)]">{t(`activities.types.${act.type}`)}</span>
+                    <span className="text-[var(--accent-text)]">{t(`activities.types.${act.type}`)}</span>
                     <span className="text-[var(--muted-foreground)]">·</span>
                     <StatusText tone={act.isCompleted ? 'success' : 'warning'}>
                       {act.isCompleted ? t('common.completed') : t('common.open')}
@@ -406,7 +406,7 @@ export function ActivitiesView({
                   <div className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)] flex flex-wrap gap-3">
                     <span>{formatDateTime(act.occurredAt, locale, timezone)}</span>
                     {act.dueAt && (
-                      <span className="text-[var(--warning)]">
+                      <span className="text-[var(--warning-text)]">
                         {t('activities.dueAt')}: {formatDateOnly(act.dueAt, locale, timezone)}
                       </span>
                     )}
@@ -424,7 +424,7 @@ export function ActivitiesView({
                       setNextDue('');
                     }}
                   >
-                    <CheckCircle2 className="w-4 h-4 text-[var(--accent)]" />
+                    <CheckCircle2 className="w-4 h-4 text-[var(--accent-text)]" />
                     <span>{t('activities.completeAction')}</span>
                   </Button>
                 )}

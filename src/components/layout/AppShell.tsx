@@ -311,11 +311,11 @@ export function AppShell({
                       isCollapsed ? 'mx-auto size-9 justify-center' : 'w-full gap-2.5 px-3 py-2'
                     } ${
                       active
-                        ? 'bg-[color-mix(in_oklab,var(--primary)_10%,transparent)] text-[var(--primary)] ring-1 ring-[color-mix(in_oklab,var(--primary)_20%,transparent)]'
+                        ? 'bg-[color-mix(in_oklab,var(--primary)_10%,transparent)] text-[var(--accent-text-strong)] ring-1 ring-[color-mix(in_oklab,var(--primary)_20%,transparent)]'
                         : 'text-[var(--muted-foreground)] hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)]'
                     }`}
                   >
-                    <Icon className={`size-4 shrink-0 ${active ? 'text-[var(--primary)]' : ''}`} />
+                    <Icon className={`size-4 shrink-0 ${active ? 'text-[var(--primary-text)]' : ''}`} />
                     {!isCollapsed && <span className="truncate text-sm font-medium">{t(labelKey)}</span>}
                   </button>
                 );
@@ -370,7 +370,7 @@ export function AppShell({
               type="button"
               onClick={() => void signOut()}
               aria-label={t('app.signOut')}
-              className="grid size-8 shrink-0 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[var(--error-muted)] hover:text-[var(--error)]"
+              className="grid size-8 shrink-0 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[var(--error-muted)] hover:text-[var(--error-text)]"
             >
               <LogOut className="size-3.5" />
             </button>
@@ -536,7 +536,7 @@ export function AppShell({
                       </div>
                       <div className="grid grid-cols-3 gap-1.5 border-b border-[var(--border)] p-2">
                         <div className="rounded-lg bg-[var(--surface-secondary)] p-2">
-                          <div className="font-mono-tech text-base font-semibold text-[var(--error)]">{notifications?.overdueCount ?? 0}</div>
+                          <div className="font-mono-tech text-base font-semibold text-[var(--error-text)]">{notifications?.overdueCount ?? 0}</div>
                           <div className="text-3xs text-[var(--muted-foreground)]">{t('app.overdue')}</div>
                         </div>
                         <div className="rounded-lg bg-[var(--surface-secondary)] p-2">
@@ -552,7 +552,7 @@ export function AppShell({
                         {notificationsLoading ? (
                           <div role="status" className="px-3 py-5 text-center text-xs text-[var(--muted-foreground)]">{t('common.loading')}</div>
                         ) : notificationsError ? (
-                          <div className="px-3 py-5 text-center text-xs text-[var(--error)]">{t('app.notificationsError')}</div>
+                          <div className="px-3 py-5 text-center text-xs text-[var(--error-text)]">{t('app.notificationsError')}</div>
                         ) : (notifications?.items.length ?? 0) === 0 ? (
                           <div className="px-3 py-5 text-center text-xs text-[var(--muted-foreground)]">{t('app.notificationsEmpty')}</div>
                         ) : (
@@ -579,7 +579,7 @@ export function AppShell({
                         )}
                       </div>
                       <div className="border-t border-[var(--border)] p-2">
-                        <button type="button" onClick={() => { setNotificationsOpen(false); onNavigate('activities'); }} className="w-full rounded-lg px-2 py-2 text-xs font-medium text-[var(--primary)] hover:bg-[var(--surface-secondary)]">
+                        <button type="button" onClick={() => { setNotificationsOpen(false); onNavigate('activities'); }} className="w-full rounded-lg px-2 py-2 text-xs font-medium text-[var(--primary-text)] hover:bg-[var(--surface-secondary)]">
                           {t('app.viewAllReminders')}
                         </button>
                       </div>

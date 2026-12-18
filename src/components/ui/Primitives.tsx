@@ -55,7 +55,7 @@ export function Button({
     ghost:
       'bg-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-muted)] border border-transparent',
     danger:
-      'bg-[var(--error-muted)] text-[var(--error)] border border-[var(--error)]/35 hover:bg-[var(--error)] hover:text-[var(--foreground)]',
+      'bg-[var(--error-muted)] text-[var(--error-text)] border border-[var(--error)]/35 hover:bg-[var(--error)] hover:text-[var(--foreground)]',
   };
 
   const button = (
@@ -220,10 +220,10 @@ export function FormField({
     <div className={cn('flex flex-col gap-[var(--card-label-gap)]', className)} data-field-label={label}>
       <label id={labelId} className="text-xs font-medium text-[var(--muted-foreground)]">
         {label}
-        {required && <span className="text-[var(--error)] ms-1">*</span>}
+        {required && <span className="text-[var(--error-text)] ms-1">*</span>}
       </label>
       {child}
-      {error && <span className="text-xs text-[var(--error)]">{error}</span>}
+      {error && <span className="text-xs text-[var(--error-text)]">{error}</span>}
     </div>
   );
 }
@@ -641,7 +641,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
         <ChevronDown
           className={cn(
             'w-3.5 h-3.5 text-[var(--muted-foreground)] shrink-0 transition-transform duration-150',
-            open && 'rotate-180 text-[var(--accent)]',
+            open && 'rotate-180 text-[var(--accent-text)]',
           )}
         />
       </button>
@@ -722,14 +722,14 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
                         className={cn(
                           'w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-start text-xs transition-colors duration-100 cursor-pointer disabled:opacity-40 disabled:pointer-events-none',
                           isSelected
-                            ? 'bg-[var(--accent)]/14 text-[var(--accent)] font-semibold'
+                            ? 'bg-[var(--accent)]/14 text-[var(--accent-text)] font-semibold'
                             : isHighlighted
                               ? 'bg-[var(--surface-secondary)] text-[var(--foreground)]'
                               : 'text-[var(--foreground)] hover:bg-[var(--surface-secondary)]',
                         )}
                       >
                         <span className="truncate">{opt.label}</span>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />}
+                        {isSelected && <Check className="w-3.5 h-3.5 text-[var(--accent-text)] shrink-0" />}
                       </button>
                     </React.Fragment>
                   );
@@ -1025,7 +1025,7 @@ export function DatePicker({
                       isSelected
                         ? 'bg-[var(--accent)] text-[var(--accent-foreground)] font-semibold'
                         : isToday
-                          ? 'border border-[var(--accent)]/60 text-[var(--accent)] hover:bg-[var(--surface-secondary)]'
+                          ? 'border border-[var(--accent)]/60 text-[var(--accent-text)] hover:bg-[var(--surface-secondary)]'
                           : inMonth
                             ? 'text-[var(--foreground)] hover:bg-[var(--surface-secondary)]'
                             : 'text-[var(--muted-foreground)]/40 hover:bg-[var(--surface-secondary)]/50',
@@ -1045,7 +1045,7 @@ export function DatePicker({
                     onChange(todayIso);
                     setOpen(false);
                   }}
-                  className="px-2 py-1 rounded-md text-2xs font-medium bg-[var(--surface-secondary)] text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                  className="px-2 py-1 rounded-md text-2xs font-medium bg-[var(--surface-secondary)] text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
                 >
                   {isArabic ? 'اليوم' : 'Today'}
                 </button>
@@ -1057,7 +1057,7 @@ export function DatePicker({
                     onChange(toIsoDateStr(nextWeek));
                     setOpen(false);
                   }}
-                  className="px-2 py-1 rounded-md text-2xs font-medium bg-[var(--surface-secondary)] text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                  className="px-2 py-1 rounded-md text-2xs font-medium bg-[var(--surface-secondary)] text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
                 >
                   {isArabic ? '+7 أيام' : '+7 days'}
                 </button>
@@ -1069,7 +1069,7 @@ export function DatePicker({
                     onChange('');
                     setOpen(false);
                   }}
-                  className="px-2 py-1 rounded-md text-2xs text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer"
+                  className="px-2 py-1 rounded-md text-2xs text-[var(--muted-foreground)] hover:text-[var(--error-text)] cursor-pointer"
                 >
                   {isArabic ? 'مسح' : 'Clear'}
                 </button>
@@ -1274,6 +1274,8 @@ export function DropdownMenuTrigger({
 }) {
   const ctx = useContext(DropdownContext);
   if (!ctx) return <>{children}</>;
+  // a11y-ok: the control is the child (a Button); this wrapper only catches a click that lands on
+  // the padding around it, and the child keeps the keyboard path.
   return (
     <div
       className={cn('inline-flex', className)}
@@ -1408,7 +1410,7 @@ export function DropdownMenuItem({
       className={cn(
         'w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-start text-xs font-medium transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:pointer-events-none',
         danger
-          ? 'text-[var(--error)] hover:bg-[var(--error-muted)]'
+          ? 'text-[var(--error-text)] hover:bg-[var(--error-muted)]'
           : 'text-[var(--foreground)] hover:bg-[var(--surface-secondary)]',
         className,
       )}
@@ -1531,10 +1533,10 @@ export function StatusText({
 }) {
   const toneClass: Record<string, string> = {
     neutral: 'text-[var(--muted-foreground)]',
-    success: 'text-[var(--success)]',
-    warning: 'text-[var(--warning)]',
-    error: 'text-[var(--error)]',
-    info: 'text-[var(--info)]',
+    success: 'text-[var(--success-text)]',
+    warning: 'text-[var(--warning-text)]',
+    error: 'text-[var(--error-text)]',
+    info: 'text-[var(--info-text)]',
   };
   return (
     <span className={cn('text-xs font-medium', wrap ? 'whitespace-normal break-words' : 'whitespace-nowrap', toneClass[tone])}>
@@ -1753,7 +1755,7 @@ export function ErrorState({
 }) {
   return (
     <div className="rounded-xl border border-[var(--error)]/40 bg-[var(--error-muted)] p-4 flex items-center justify-between gap-4">
-      <p className="text-sm text-[var(--error)]">{message}</p>
+      <p className="text-sm text-[var(--error-text)]">{message}</p>
       {onRetry && retryLabel && (
         <Button variant="secondary" size="sm" onClick={onRetry}>
           {retryLabel}

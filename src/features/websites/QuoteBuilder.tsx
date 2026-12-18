@@ -252,12 +252,12 @@ export function QuoteBuilder() {
                   <span className="text-[var(--muted-foreground)]">
                     {t('websites.quote.discount')} · {quote.value.discount.reason} · {quote.value.discount.actor}
                   </span>
-                  <span className="font-mono-tech tabular-nums text-[var(--error)]">− {money(quote.value.discount.amount)}</span>
+                  <span className="font-mono-tech tabular-nums text-[var(--error-text)]">− {money(quote.value.discount.amount)}</span>
                 </div>
               )}
               <div className="flex items-center justify-between gap-[var(--space-3)] text-base font-semibold">
                 <span>{locale === 'ar' ? 'إجمالي المشروع (مرة واحدة)' : 'One-time project total'}</span>
-                <span className="font-mono-tech tabular-nums text-[var(--accent)]">{money(quote.value.total)}</span>
+                <span className="font-mono-tech tabular-nums text-[var(--accent-text)]">{money(quote.value.total)}</span>
               </div>
               {!!quote.value.monthlyTotal && <div className="flex items-center justify-between gap-[var(--space-3)] text-base font-semibold">
                 <span>{locale === 'ar' ? 'الإجمالي الشهري' : 'Monthly total'}</span>

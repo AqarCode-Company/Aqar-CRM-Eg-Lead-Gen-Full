@@ -118,13 +118,13 @@ export function AssistantView() {
     <div className="crm-page-stack">
       <PageHeader title={t('assistant.title')} />
 
-      {error && <p className="text-xs text-[var(--error)]">{error}</p>}
+      {error && <p className="text-xs text-[var(--error-text)]">{error}</p>}
 
       <ProviderCard providers={settings?.providers ?? []} onChanged={() => void load()} />
 
       <Card className="crm-panel">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+          <ShieldCheck className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
           <h2 className="text-sm font-semibold">{t('assistant.permissionsTitle')}</h2>
         </div>
         <p className="mt-1 text-xs text-[var(--muted-foreground)]">{t('assistant.permissionsBody')}</p>
@@ -186,7 +186,7 @@ export function AssistantView() {
             : ''}
         </p>
         {!settings?.encryptionConfigured && (
-          <p className="mt-1 text-xs text-[var(--warning)]">{t('assistant.noEncryption')}</p>
+          <p className="mt-1 text-xs text-[var(--warning-text)]">{t('assistant.noEncryption')}</p>
         )}
         {models.length > 0 && (
           <p className="mt-1 text-2xs text-[var(--muted-foreground)]">
@@ -199,7 +199,7 @@ export function AssistantView() {
 
       <Card className="crm-panel">
         <div className="flex items-center gap-2">
-          <Terminal className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+          <Terminal className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
           <h2 className="text-sm font-semibold">{t('assistant.tokensTitle')}</h2>
         </div>
         <p className="mt-1 text-xs text-[var(--muted-foreground)]">{t('assistant.tokensBody')}</p>

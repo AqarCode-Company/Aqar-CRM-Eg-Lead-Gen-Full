@@ -141,7 +141,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
           </span>
         </div>
 
-        {error && <p className="mt-2 text-xs text-[var(--error)]">{error}</p>}
+        {error && <p className="mt-2 text-xs text-[var(--error-text)]">{error}</p>}
       </Card>
 
       {!columns && (

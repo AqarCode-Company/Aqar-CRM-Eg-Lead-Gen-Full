@@ -136,7 +136,7 @@ export const Form = React.forwardRef<HTMLFormElement, FormProps>(function Form(
           id={messageId}
           role="alert"
           aria-live="assertive"
-          className="rounded-lg border border-[var(--error)]/40 bg-[var(--error-muted)] px-3 py-2 text-xs leading-relaxed text-[var(--error)]"
+          className="rounded-lg border border-[var(--error)]/40 bg-[var(--error-muted)] px-3 py-2 text-xs leading-relaxed text-[var(--error-text)]"
         >
           {message}
         </div>

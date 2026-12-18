@@ -206,6 +206,7 @@ export function CompetitorsView({
       ) : rows.length === 0 ? (
         <EmptyState
           icon={Building2}
+          headingLevel={2}
           title={
             search || status !== 'all' || competitorType !== 'all'
               ? t('competitors.noMatchTitle')
@@ -283,7 +284,7 @@ export function CompetitorsView({
                     <button
                       type="button"
                       onClick={() => onOpenCompetitor(competitor.id)}
-                      className="text-start font-semibold text-[var(--foreground)] hover:text-[var(--accent)]"
+                      className="text-start font-semibold text-[var(--foreground)] hover:text-[var(--accent-text)]"
                     >
                       {competitor.displayName}
                     </button>

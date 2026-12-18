@@ -357,7 +357,7 @@ export function EmailComposerDialog({
           <DropdownMenu>
             <DropdownMenuTrigger>
               <Button variant="secondary" size="sm" type="button" className="h-9">
-                <FileText className="w-3.5 h-3.5 text-[var(--accent)]" />
+                <FileText className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                 <span>{t('email.templates')}</span>
                 <ChevronDown className="w-3.5 h-3.5 opacity-70" />
               </Button>
@@ -367,7 +367,7 @@ export function EmailComposerDialog({
               <DropdownMenuSeparator />
               {EMAIL_TEMPLATES.map((tpl) => (
                 <DropdownMenuItem key={tpl.id} onClick={() => applyTemplate(tpl)}>
-                  <Mail className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+                  <Mail className="w-3.5 h-3.5 text-[var(--accent-text)] shrink-0" />
                   <span className="truncate">
                     {locale === 'ar' ? tpl.labelAr : tpl.labelEn}
                   </span>
@@ -440,7 +440,7 @@ export function EmailComposerDialog({
           {toEmail.trim() ? (
             <a
               href={mailtoHref}
-              className="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] hover:text-[var(--accent)]"
+              className="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] hover:text-[var(--accent-text)]"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span>{t('email.openInMailApp')}</span>

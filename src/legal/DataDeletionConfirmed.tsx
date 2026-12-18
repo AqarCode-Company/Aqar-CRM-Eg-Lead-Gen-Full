@@ -31,7 +31,7 @@ export function DataDeletionConfirmed() {
         <p>
           إزالة التطبيق من فيسبوك لا تحذف حسابك في {LEGAL.product} إن كان لديك حساب مستقل؛ لحذف
           الحساب نفسه استخدم صفحة{' '}
-          <a className="text-[var(--accent)]" href="/data-deletion">
+          <a className="text-[var(--accent-text)]" href="/data-deletion">
             حذف البيانات
           </a>
           .

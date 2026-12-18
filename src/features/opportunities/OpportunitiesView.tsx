@@ -497,9 +497,9 @@ export function OpportunitiesView({
               onClick={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
             >
               {sortDir === 'asc' ? (
-                <ArrowUpNarrowWide className="w-4 h-4 text-[var(--accent)]" />
+                <ArrowUpNarrowWide className="w-4 h-4 text-[var(--accent-text)]" />
               ) : (
-                <ArrowDownWideNarrow className="w-4 h-4 text-[var(--accent)]" />
+                <ArrowDownWideNarrow className="w-4 h-4 text-[var(--accent-text)]" />
               )}
             </IconButton>
           </div>

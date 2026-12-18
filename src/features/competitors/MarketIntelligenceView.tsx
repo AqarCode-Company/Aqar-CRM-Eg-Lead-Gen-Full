@@ -294,7 +294,7 @@ export function MarketIntelligenceView({
             </Button>
             <span className="text-xs text-[var(--muted-foreground)]">{t('competitors.detectHint')}</span>
           </div>
-          {notice && <span className="text-xs text-[var(--accent)]">{notice}</span>}
+          {notice && <span className="text-xs text-[var(--accent-text)]">{notice}</span>}
         </div>
       )}
 

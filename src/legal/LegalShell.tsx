@@ -45,7 +45,7 @@ export function LegalContact() {
     <LegalSection title="التواصل">
       <p>
         لأي سؤال عن هذه الصفحة أو عن بياناتك، اكتب إلى{' '}
-        <a className="text-[var(--accent)]" href={`mailto:${LEGAL.supportEmail}`}>
+        <a className="text-[var(--accent-text)]" href={`mailto:${LEGAL.supportEmail}`}>
           {LEGAL.supportEmail}
         </a>
         .

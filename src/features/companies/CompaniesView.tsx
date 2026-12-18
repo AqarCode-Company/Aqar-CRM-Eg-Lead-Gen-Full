@@ -615,11 +615,11 @@ export function CompaniesView({
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => handleExport('csv')}>
-                  <Download className="w-3.5 h-3.5 text-[var(--accent)]" />
+                  <Download className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                   <span>{t('common.exportCsv')}</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => handleExport('xlsx')}>
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-[var(--info)]" />
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-[var(--info-text)]" />
                   <span>{t('common.exportXlsx')}</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -912,7 +912,7 @@ export function CompaniesView({
                     setFilters(f);
                     setSearchInput(f.search ?? '');
                   }}
-                  className="text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                  className="text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
                 >
                   {sv.name}
                 </button>
@@ -924,7 +924,7 @@ export function CompaniesView({
                       await deleteSavedView(user.uid, sv.id);
                       setSavedViews((prev) => prev.filter((item) => item.id !== sv.id));
                     }}
-                    className="text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer"
+                    className="text-[var(--muted-foreground)] hover:text-[var(--error-text)] cursor-pointer"
                     aria-label={t('companies.deleteSavedView')}
                   >
                     ×
@@ -947,7 +947,7 @@ export function CompaniesView({
               <button
                 type="button"
                 onClick={toggleSelectAllPage}
-                className="text-[var(--accent)] hover:underline cursor-pointer"
+                className="text-[var(--accent-text)] hover:underline cursor-pointer"
               >
                 {locale === 'ar'
                   ? `تحديد شركات الصفحة الحالية (${formatNumber(pagedCompanies.length)})`
@@ -1093,7 +1093,7 @@ export function CompaniesView({
                           <button
                             type="button"
                             onClick={() => onSelectCompany(c.id)}
-                            className="text-start text-xs font-semibold text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer block truncate w-full"
+                            className="text-start text-xs font-semibold text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer block truncate w-full"
                           >
                             {c.nameAr || c.nameEn}
                           </button>
@@ -1118,7 +1118,7 @@ export function CompaniesView({
                                 <a
                                   href={telUrl}
                                   onClick={(e) => e.stopPropagation()}
-                                  className="text-[var(--muted-foreground)] hover:text-[var(--accent)]"
+                                  className="text-[var(--muted-foreground)] hover:text-[var(--accent-text)]"
                                   title={t('companies.quickCall')}
                                 >
                                   <Phone className="w-3.5 h-3.5" />
@@ -1130,7 +1130,7 @@ export function CompaniesView({
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={(e) => e.stopPropagation()}
-                                  className="text-[var(--muted-foreground)] hover:text-[var(--accent)]"
+                                  className="text-[var(--muted-foreground)] hover:text-[var(--accent-text)]"
                                   title={t('companies.quickWhatsApp')}
                                 >
                                   <MessageSquare className="w-3.5 h-3.5" />
@@ -1154,7 +1154,7 @@ export function CompaniesView({
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={(e) => e.stopPropagation()}
-                                  className="inline-flex items-center gap-1 font-medium text-[var(--accent)] hover:underline"
+                                  className="inline-flex items-center gap-1 font-medium text-[var(--accent-text)] hover:underline"
                                 >
                                   <span>{t('companies.openDemo')}</span>
                                   <ExternalLink className="w-3 h-3" />
@@ -1278,7 +1278,7 @@ export function CompaniesView({
                         <button
                           type="button"
                           onClick={() => onSelectCompany(c.id)}
-                          className="block max-w-40 text-start text-[var(--foreground)] hover:text-[var(--accent)] transition-colors duration-150 cursor-pointer"
+                          className="block max-w-40 text-start text-[var(--foreground)] hover:text-[var(--accent-text)] transition-colors duration-150 cursor-pointer"
                         >
                           <div className="crm-cell-line">{c.nameAr || c.nameEn}</div>
                           {c.nameAr && c.nameEn && (
@@ -1294,7 +1294,7 @@ export function CompaniesView({
                       <td className="py-2.5 px-3 text-[var(--muted-foreground)]">
                         <div className="crm-cell-line max-w-36">{loc.hierarchyLabel}</div>
                         {loc.countryName && (
-                          <div className="text-2xs text-[var(--muted-foreground)]/75">
+                          <div className="text-2xs text-[var(--muted-foreground)]">
                             {loc.countryName}
                           </div>
                         )}
@@ -1341,7 +1341,7 @@ export function CompaniesView({
                               target="_blank"
                               rel="noopener noreferrer"
                               onClick={(e) => e.stopPropagation()}
-                              className="inline-flex items-center gap-1 text-2xs font-medium text-[var(--accent)] hover:underline whitespace-nowrap"
+                              className="inline-flex items-center gap-1 text-2xs font-medium text-[var(--accent-text)] hover:underline whitespace-nowrap"
                             >
                               <span>{t('companies.openDemo')}</span>
                               <ExternalLink className="w-3 h-3" />
@@ -1376,7 +1376,7 @@ export function CompaniesView({
                     <button
                       type="button"
                       onClick={() => onSelectCompany(c.id)}
-                      className="text-start font-semibold text-sm text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                      className="text-start font-semibold text-sm text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
                     >
                       {c.nameAr || c.nameEn}
                     </button>
@@ -1411,7 +1411,7 @@ export function CompaniesView({
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 font-medium text-[var(--accent)] hover:underline"
+                          className="inline-flex items-center gap-1 font-medium text-[var(--accent-text)] hover:underline"
                         >
                           <span>{t('companies.openDemo')}</span>
                           <ExternalLink className="w-3 h-3" />

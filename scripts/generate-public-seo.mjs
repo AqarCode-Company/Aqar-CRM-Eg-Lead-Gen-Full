@@ -63,7 +63,6 @@ for (const page of pages) {
     .replace('</head>', [
       meta('og:url', canonical, 'property'),
       meta('og:locale', 'ar_EG', 'property'),
-      meta('twitter:card', 'summary'),
       meta('twitter:title', page.title),
       meta('twitter:description', page.description),
       `<link rel="canonical" href="${escapeHtml(canonical)}" />`,

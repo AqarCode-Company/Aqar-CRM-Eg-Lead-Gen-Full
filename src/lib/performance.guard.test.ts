@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 const ROOT = process.cwd();
 const dbSource = readFileSync(join(ROOT, 'api', '_lib', 'db.ts'), 'utf8');
 const seedSource = readFileSync(join(ROOT, 'src', 'services', 'seedService.ts'), 'utf8');
+const appSource = readFileSync(join(ROOT, 'src', 'App.tsx'), 'utf8');
 
 function functionBody(source: string, start: string, end: string): string {
   const startIndex = source.indexOf(start);
@@ -52,4 +53,19 @@ describe('authenticated CRM read-path performance guards', () => {
     expect(bootstrap).toContain('seedReferenceCollections(ownerId)');
     expect(bootstrap).toContain('CURRENT_SEED_VERSION');
   });
-});
+
+  it('mounts the authenticated shell before reference-data completion', () => {
+    const bootstrap = functionBody(
+      appSource,
+      'const ws = await ensureWorkspaceAndSeed(',
+      '      } catch (err) {',
+    );
+    expect(bootstrap.indexOf('setWorkspace(ws)')).toBeGreaterThanOrEqual(0);
+    expect(bootstrap.indexOf('setWorkspace(ws)')).toBeLessThan(
+      bootstrap.indexOf('await fetchReferenceData(user.uid)'),
+    );
+    expect(appSource).toContain('if (!workspace)');
+    expect(appSource).toContain('{!refs ? (');
+    expect(appSource).toContain('{quickAddOpen && refs && (');
+  });
+}

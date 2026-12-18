@@ -191,7 +191,7 @@ Update this section in every implementation session.
 - **Last completed step (2026-12-18):** Re-read PR #93, its audit matrix and continuation checklist; compared its branch with current `main`; confirmed PR #100 has merged and identified active overlapping work in #101/#102/#104/#106. Inspected current-main source for legal pages and their shared public shell, login, QuickAddDialog, AssistantWidget, ToastProvider, ViewBoundary and ErrorBoundary. Added the source-inspection checkpoint to the audit matrix without marking any browser checks complete.
 - **Next step:** Inspect remaining nested/conditional feature states and the unreviewed AppShell overlays (command palette, notifications, mobile navigation); inspect every legal page's content/layout styles and the latest merged accessibility audit artifacts; then reconcile this branch with current `main` only after reviewing the intervening commits and preserving open PR work.
 - **Verification status:** No new browser screenshots, runtime checks, test run, style check, typecheck, lint, or production build were run in this continuation. Existing browser/viewport matrix remains pending. Do not claim visual verification from source inspection.
-- **Integration status:** Latest compare is 16 commits ahead / 53 behind `main`. PR #100 is merged; #101/#102/#104/#106 remain open and have overlapping shared-file scope. Keep this PR Draft and do not merge until safe synchronization and all acceptance evidence are complete.
+- **Integration status:** Latest compare is 22 commits ahead / 58 behind `main`. PR #100 is merged; #101/#102/#104/#106 remain open and have overlapping shared-file scope. Keep this PR Draft and do not merge until safe synchronization and all acceptance evidence are complete.
 - **Known limitation:** Static GitHub source inspection does not prove rendered behavior. Browser screenshots and viewport validation must be performed in a real browser environment before claiming completion.
 
 ## Definition of done
@@ -209,7 +209,7 @@ Inspected current-main source (not a rendered browser session):
 - `AppShell` route integration was inspected, but command palette, notifications and mobile-navigation internals still need dedicated review.
 - Candidate only (not confirmed): validate the toast container's `inset-inline-end` + `w-full` sizing at narrow widths before deciding whether a layout correction is needed.
 
-Integration guardrail: PR #100 is merged. The PR #93 branch is 16 commits ahead / 53 behind current `main`; open PRs #101/#102/#104/#106 overlap shared styles and feature files. Review the intervening commits and preserve those parallel changes before attempting synchronization or any overlapping edits.
+Integration guardrail: PR #100 is merged. The PR #93 branch is 22 commits ahead / 58 behind current `main`; open PRs #101/#102/#104/#106 overlap shared styles and feature files. Review the intervening commits and preserve those parallel changes before attempting synchronization or any overlapping edits.
 
 
 ## Browser evidence imported — 2026-12-18

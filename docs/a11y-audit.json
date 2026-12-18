@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T20:16:27.275Z",
+  "generatedAt": "2026-12-18T20:31:31.174Z",
   "appUrl": "http://127.0.0.1:3000",
   "routes": [
     {
@@ -27,11 +27,11 @@
             ],
             "nodes": [
               {
-                "target": "tspan[x=\"236.33333333333334\"][dy=\"0.71em\"]",
+                "target": "tspan[x=\"193.25\"][dy=\"0.71em\"]",
                 "summary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
               },
               {
-                "target": "tspan[x=\"925.6666666666667\"][dy=\"0.71em\"]",
+                "target": "tspan[x=\"968.75\"][dy=\"0.71em\"]",
                 "summary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
               },
               {
@@ -476,7 +476,52 @@
       "core": true,
       "axe": {
         "violations": [],
-        "incomplete": []
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "tags": [
+              "cat.color",
+              "wcag2aa",
+              "wcag143",
+              "TTv5",
+              "TT13.c",
+              "EN-301-549",
+              "EN-9.1.4.3",
+              "ACT",
+              "RGAAv4",
+              "RGAA-3.2.1"
+            ],
+            "nodes": [
+              {
+                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(4) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
+                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+              },
+              {
+                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(5) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
+                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+              },
+              {
+                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(6) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
+                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+              },
+              {
+                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(7) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
+                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+              },
+              {
+                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(8) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
+                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+              },
+              {
+                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(9) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
+                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+              }
+            ],
+            "nodeCount": 10
+          }
+        ]
       },
       "overflow": [
         {
@@ -862,21 +907,39 @@
         },
         {
           "tag": "button",
-          "name": "فندق أزور بلو الغردقة",
+          "name": "عميل اختبار 1797625765046",
           "w": 16,
           "h": 16
         },
         {
           "tag": "button",
-          "name": "فندق أزور بلو الغردقة",
-          "w": 103,
+          "name": "عميل اختبار 1797625765046",
+          "w": 160,
           "h": 21
         },
         {
-          "tag": "a",
-          "name": "",
-          "w": 12,
-          "h": 12
+          "tag": "button",
+          "name": "عميل اختبار 1797625412068",
+          "w": 16,
+          "h": 16
+        },
+        {
+          "tag": "button",
+          "name": "عميل اختبار 1797625412068",
+          "w": 160,
+          "h": 21
+        },
+        {
+          "tag": "button",
+          "name": "عميل اختبار 1797625400460",
+          "w": 16,
+          "h": 16
+        },
+        {
+          "tag": "button",
+          "name": "عميل اختبار 1797625400460",
+          "w": 160,
+          "h": 21
         },
         {
           "tag": "button",
@@ -1048,6 +1111,24 @@
         },
         {
           "tag": "button",
+          "name": "فندق أزور بلو الغردقة",
+          "w": 16,
+          "h": 16
+        },
+        {
+          "tag": "button",
+          "name": "فندق أزور بلو الغردقة",
+          "w": 103,
+          "h": 21
+        },
+        {
+          "tag": "a",
+          "name": "",
+          "w": 12,
+          "h": 12
+        },
+        {
+          "tag": "button",
           "name": "1",
           "w": 24,
           "h": 32
@@ -1075,37 +1156,10 @@
     },
     {
       "name": "Company detail",
-      "path": "/companies/cmp_0de063f2cbb4",
+      "path": "/companies/32c716d9-bae7-4606-aea5-102c8a521797",
       "core": true,
       "axe": {
-        "violations": [
-          {
-            "id": "button-name",
-            "impact": "critical",
-            "help": "Buttons must have discernible text",
-            "tags": [
-              "cat.name-role-value",
-              "wcag2a",
-              "wcag412",
-              "section508",
-              "section508.22.a",
-              "TTv5",
-              "TT6.a",
-              "EN-301-549",
-              "EN-9.4.1.2",
-              "ACT",
-              "RGAAv4",
-              "RGAA-11.9.1"
-            ],
-            "nodes": [
-              {
-                "target": ".bg-\\[var\\(--error-muted\\)\\]",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              }
-            ],
-            "nodeCount": 1
-          }
-        ],
+        "violations": [],
         "incomplete": []
       },
       "overflow": [
@@ -1463,25 +1517,20 @@
           },
           {
             "atBody": false,
-            "tag": "a",
+            "tag": "button",
             "role": "",
-            "name": "اتصال",
+            "name": "إرسال بريد",
             "tabindex": "",
             "ring": "changed",
             "inHidden": false,
-            "w": 76,
+            "w": 104,
             "h": 36
           }
         ],
         "noRing": [],
         "inHidden": []
       },
-      "unnamed": [
-        {
-          "role": "button",
-          "value": ""
-        }
-      ],
+      "unnamed": [],
       "smallTargets": [
         {
           "tag": "a",
@@ -2114,6 +2163,14 @@
             ],
             "nodes": [
               {
+                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(2) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab > .tabular-nums.font-mono-tech.justify-between > .text-\\[var\\(--accent-text\\)\\].font-medium.truncate",
+                "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+              },
+              {
+                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(2) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab > .tabular-nums.font-mono-tech.justify-between > .text-2xs.text-\\[var\\(--muted-foreground\\)\\].shrink-0",
+                "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+              },
+              {
                 "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(1) > .tabular-nums.font-mono-tech.justify-between > .text-\\[var\\(--accent-text\\)\\].font-medium.truncate",
                 "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
               },
@@ -2128,17 +2185,9 @@
               {
                 "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(2) > .tabular-nums.font-mono-tech.justify-between > .text-\\[var\\(--accent-text\\)\\].font-medium.truncate",
                 "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
-              },
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(2) > .tabular-nums.font-mono-tech.justify-between > .text-2xs.text-\\[var\\(--muted-foreground\\)\\].shrink-0",
-                "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
-              },
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(2) > .h-8.ps-3.pe-2\\.5 > .flex-1.min-w-0.text-\\[var\\(--foreground\\)\\]",
-                "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
               }
             ],
-            "nodeCount": 9
+            "nodeCount": 11
           }
         ]
       },
@@ -2520,6 +2569,12 @@
         },
         {
           "tag": "button",
+          "name": "فندق أزور بلو الغردقة",
+          "w": 196,
+          "h": 21
+        },
+        {
+          "tag": "button",
           "name": "شركة الرواد للتطوير العقاري",
           "w": 196,
           "h": 21
@@ -2533,12 +2588,6 @@
         {
           "tag": "button",
           "name": "شركة النخبة لإدارة الأملاك",
-          "w": 196,
-          "h": 21
-        },
-        {
-          "tag": "button",
-          "name": "فندق أزور بلو الغردقة",
           "w": 196,
           "h": 21
         },
@@ -2973,18 +3022,6 @@
         },
         {
           "tag": "button",
-          "name": "فندق أزور بلو الغردقة",
-          "w": 105,
-          "h": 21
-        },
-        {
-          "tag": "button",
-          "name": "فندق أزور بلو الغردقة",
-          "w": 105,
-          "h": 21
-        },
-        {
-          "tag": "button",
           "name": "فندق كليوباترا ريزيدنس",
           "w": 117,
           "h": 21
@@ -3123,13 +3160,13 @@
         },
         {
           "tag": "button",
-          "name": "1",
-          "w": 24,
-          "h": 32
+          "name": "شركة الرواد للتطوير العقاري",
+          "w": 134,
+          "h": 21
         },
         {
           "tag": "button",
-          "name": "2",
+          "name": "1",
           "w": 24,
           "h": 32
         },
@@ -4750,7 +4787,40 @@
       "core": false,
       "axe": {
         "violations": [],
-        "incomplete": []
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "tags": [
+              "cat.color",
+              "wcag2aa",
+              "wcag143",
+              "TTv5",
+              "TT13.c",
+              "EN-301-549",
+              "EN-9.1.4.3",
+              "ACT",
+              "RGAAv4",
+              "RGAA-3.2.1"
+            ],
+            "nodes": [
+              {
+                "target": "tr:nth-child(1) > .pe-\\[var\\(--space-3\\)\\]:nth-child(1)",
+                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+              },
+              {
+                "target": "tr:nth-child(2) > .pe-\\[var\\(--space-3\\)\\]:nth-child(1)",
+                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+              },
+              {
+                "target": "tr:nth-child(3) > .pe-\\[var\\(--space-3\\)\\]:nth-child(1)",
+                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+              }
+            ],
+            "nodeCount": 3
+          }
+        ]
       },
       "overflow": [
         {
@@ -5098,7 +5168,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "محتمل17%2",
+            "name": "محتمل13%2",
             "tabindex": "",
             "ring": "changed",
             "inHidden": false,
@@ -5109,7 +5179,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "رد42%5",
+            "name": "رد60%9",
             "tabindex": "",
             "ring": "changed",
             "inHidden": false,
@@ -6384,6 +6454,24 @@
           "name": "تخطَّ إلى المحتوى",
           "w": 1,
           "h": 1
+        },
+        {
+          "tag": "button",
+          "name": "إزالة",
+          "w": 22,
+          "h": 22
+        },
+        {
+          "tag": "button",
+          "name": "إزالة",
+          "w": 22,
+          "h": 22
+        },
+        {
+          "tag": "button",
+          "name": "إزالة",
+          "w": 22,
+          "h": 22
         },
         {
           "tag": "a",
@@ -8857,23 +8945,23 @@
                 "summary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
               },
               {
-                "target": "tspan[x=\"236.33333333333334\"][dy=\"0.71em\"]",
+                "target": "tspan[x=\"193.25\"][dy=\"0.71em\"]",
                 "summary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
               },
               {
-                "target": "tspan[x=\"581\"][dy=\"0.71em\"]",
+                "target": "tspan[x=\"451.75\"][dy=\"0.71em\"]",
                 "summary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
               },
               {
-                "target": "tspan[x=\"925.6666666666667\"][dy=\"0.71em\"]",
+                "target": "tspan[x=\"710.25\"][dy=\"0.71em\"]",
                 "summary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
               },
               {
-                "target": "text[y=\"232\"][orientation=\"left\"][width=\"60\"] > tspan[dy=\"0.355em\"]",
-                "summary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+                "target": "tspan[x=\"968.75\"][dy=\"0.71em\"]",
+                "summary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
               }
             ],
-            "nodeCount": 10
+            "nodeCount": 11
           }
         ]
       },
@@ -9003,7 +9091,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "Total Companies12",
+            "name": "Total Companies15",
             "tabindex": "",
             "ring": "changed",
             "inHidden": false,
@@ -9025,7 +9113,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "Added This Week12",
+            "name": "Added This Week15",
             "tabindex": "",
             "ring": "changed",
             "inHidden": false,
@@ -9091,7 +9179,7 @@
             "atBody": false,
             "tag": "svg",
             "role": "application",
-            "name": "ProposalWonQualified0150,000300,000450,000600,000",
+            "name": "ProposalContactedWonQualified0150,000300,000450,000600,000",
             "tabindex": "0",
             "ring": "changed",
             "inHidden": false,
@@ -9168,7 +9256,18 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "Proposal4",
+            "name": "Proposal3",
+            "tabindex": "",
+            "ring": "changed",
+            "inHidden": false,
+            "w": 293,
+            "h": 42
+          },
+          {
+            "atBody": false,
+            "tag": "button",
+            "role": "",
+            "name": "Contacted1",
             "tabindex": "",
             "ring": "changed",
             "inHidden": false,
@@ -9201,7 +9300,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "Unknown7",
+            "name": "Active Website7",
             "tabindex": "",
             "ring": "changed",
             "inHidden": false,
@@ -9212,7 +9311,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "No Website5",
+            "name": "No Website8",
             "tabindex": "",
             "ring": "changed",
             "inHidden": false,
@@ -9223,18 +9322,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "الغردقة، البحر الأحمر2",
-            "tabindex": "",
-            "ring": "changed",
-            "inHidden": false,
-            "w": 293,
-            "h": 42
-          },
-          {
-            "atBody": false,
-            "tag": "button",
-            "role": "",
-            "name": "الإسكندرية، الإسكندرية1",
+            "name": "Unspecified3",
             "tabindex": "",
             "ring": "changed",
             "inHidden": false,
@@ -9302,52 +9390,7 @@
       "path": "/companies",
       "core": true,
       "axe": {
-        "violations": [
-          {
-            "id": "color-contrast",
-            "impact": "serious",
-            "help": "Elements must meet minimum color contrast ratio thresholds",
-            "tags": [
-              "cat.color",
-              "wcag2aa",
-              "wcag143",
-              "TTv5",
-              "TT13.c",
-              "EN-301-549",
-              "EN-9.1.4.3",
-              "ACT",
-              "RGAAv4",
-              "RGAA-3.2.1"
-            ],
-            "nodes": [
-              {
-                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(1) > td:nth-child(4) > .text-\\[var\\(--muted-foreground\\)\\]\\/75.text-2xs",
-                "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.74 (foreground color: #746f67, background color: #15120e, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
-              },
-              {
-                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(2) > td:nth-child(4) > .text-\\[var\\(--muted-foreground\\)\\]\\/75.text-2xs",
-                "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.74 (foreground color: #746f67, background color: #15120e, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
-              },
-              {
-                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(3) > td:nth-child(4) > .text-\\[var\\(--muted-foreground\\)\\]\\/75.text-2xs",
-                "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.74 (foreground color: #746f67, background color: #15120e, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
-              },
-              {
-                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(4) > td:nth-child(4) > .text-\\[var\\(--muted-foreground\\)\\]\\/75.text-2xs",
-                "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.74 (foreground color: #746f67, background color: #15120e, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
-              },
-              {
-                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(5) > td:nth-child(4) > .text-\\[var\\(--muted-foreground\\)\\]\\/75.text-2xs",
-                "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.74 (foreground color: #746f67, background color: #15120e, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
-              },
-              {
-                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(6) > td:nth-child(4) > .text-\\[var\\(--muted-foreground\\)\\]\\/75.text-2xs",
-                "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.74 (foreground color: #746f67, background color: #15120e, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
-              }
-            ],
-            "nodeCount": 12
-          }
-        ],
+        "violations": [],
         "incomplete": []
       },
       "overflow": [
@@ -9542,18 +9585,62 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "فندق أزور بلو الغردقة",
+            "name": "عميل اختبار 1797625765046",
             "tabindex": "",
             "ring": "changed",
             "inHidden": false,
-            "w": 113,
+            "w": 176,
             "h": 21
           },
           {
             "atBody": false,
             "tag": "button",
             "role": "checkbox",
-            "name": "فندق أزور بلو الغردقة",
+            "name": "عميل اختبار 1797625765046",
+            "tabindex": "",
+            "ring": "changed",
+            "inHidden": false,
+            "w": 16,
+            "h": 16
+          },
+          {
+            "atBody": false,
+            "tag": "button",
+            "role": "",
+            "name": "عميل اختبار 1797625412068",
+            "tabindex": "",
+            "ring": "changed",
+            "inHidden": false,
+            "w": 176,
+            "h": 21
+          },
+          {
+            "atBody": false,
+            "tag": "button",
+            "role": "checkbox",
+            "name": "عميل اختبار 1797625412068",
+            "tabindex": "",
+            "ring": "changed",
+            "inHidden": false,
+            "w": 16,
+            "h": 16
+          },
+          {
+            "atBody": false,
+            "tag": "button",
+            "role": "",
+            "name": "عميل اختبار 1797625400460",
+            "tabindex": "",
+            "ring": "changed",
+            "inHidden": false,
+            "w": 176,
+            "h": 21
+          },
+          {
+            "atBody": false,
+            "tag": "button",
+            "role": "checkbox",
+            "name": "عميل اختبار 1797625400460",
             "tabindex": "",
             "ring": "changed",
             "inHidden": false,
@@ -9669,50 +9756,6 @@
             "inHidden": false,
             "w": 16,
             "h": 16
-          },
-          {
-            "atBody": false,
-            "tag": "button",
-            "role": "",
-            "name": "شركة النخبة لإدارة الأملاك",
-            "tabindex": "",
-            "ring": "changed",
-            "inHidden": false,
-            "w": 134,
-            "h": 21
-          },
-          {
-            "atBody": false,
-            "tag": "button",
-            "role": "checkbox",
-            "name": "شركة النخبة لإدارة الأملاك",
-            "tabindex": "",
-            "ring": "changed",
-            "inHidden": false,
-            "w": 16,
-            "h": 16
-          },
-          {
-            "atBody": false,
-            "tag": "button",
-            "role": "",
-            "name": "منتجع لافيتا باي",
-            "tabindex": "",
-            "ring": "changed",
-            "inHidden": false,
-            "w": 86,
-            "h": 21
-          },
-          {
-            "atBody": false,
-            "tag": "button",
-            "role": "checkbox",
-            "name": "منتجع لافيتا باي",
-            "tabindex": "",
-            "ring": "changed",
-            "inHidden": false,
-            "w": 16,
-            "h": 16
           }
         ],
         "noRing": [],
@@ -9745,13 +9788,37 @@
         },
         {
           "tag": "button",
-          "name": "فندق أزور بلو الغردقة",
-          "w": 113,
+          "name": "عميل اختبار 1797625765046",
+          "w": 176,
           "h": 21
         },
         {
           "tag": "button",
-          "name": "فندق أزور بلو الغردقة",
+          "name": "عميل اختبار 1797625765046",
+          "w": 16,
+          "h": 16
+        },
+        {
+          "tag": "button",
+          "name": "عميل اختبار 1797625412068",
+          "w": 176,
+          "h": 21
+        },
+        {
+          "tag": "button",
+          "name": "عميل اختبار 1797625412068",
+          "w": 16,
+          "h": 16
+        },
+        {
+          "tag": "button",
+          "name": "عميل اختبار 1797625400460",
+          "w": 176,
+          "h": 21
+        },
+        {
+          "tag": "button",
+          "name": "عميل اختبار 1797625400460",
           "w": 16,
           "h": 16
         },
@@ -9888,6 +9955,18 @@
           "h": 16
         },
         {
+          "tag": "button",
+          "name": "فندق أزور بلو الغردقة",
+          "w": 113,
+          "h": 21
+        },
+        {
+          "tag": "button",
+          "name": "فندق أزور بلو الغردقة",
+          "w": 16,
+          "h": 16
+        },
+        {
           "tag": "a",
           "name": "سياسة الخصوصية",
           "w": 69,
@@ -9913,34 +9992,7 @@
       "path": "/companies/:companyId",
       "core": true,
       "axe": {
-        "violations": [
-          {
-            "id": "button-name",
-            "impact": "critical",
-            "help": "Buttons must have discernible text",
-            "tags": [
-              "cat.name-role-value",
-              "wcag2a",
-              "wcag412",
-              "section508",
-              "section508.22.a",
-              "TTv5",
-              "TT6.a",
-              "EN-301-549",
-              "EN-9.4.1.2",
-              "ACT",
-              "RGAAv4",
-              "RGAA-11.9.1"
-            ],
-            "nodes": [
-              {
-                "target": ".bg-\\[var\\(--error-muted\\)\\]",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              }
-            ],
-            "nodeCount": 1
-          }
-        ],
+        "violations": [],
         "incomplete": []
       },
       "overflow": [
@@ -10056,17 +10108,6 @@
           },
           {
             "atBody": false,
-            "tag": "a",
-            "role": "",
-            "name": "Call",
-            "tabindex": "",
-            "ring": "changed",
-            "inHidden": false,
-            "w": 67,
-            "h": 36
-          },
-          {
-            "atBody": false,
             "tag": "button",
             "role": "",
             "name": "Send Email",
@@ -10091,7 +10132,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "",
+            "name": "Delete",
             "tabindex": "",
             "ring": "changed",
             "inHidden": false,
@@ -10119,28 +10160,6 @@
             "inHidden": false,
             "w": 153,
             "h": 36
-          },
-          {
-            "atBody": false,
-            "tag": "button",
-            "role": "",
-            "name": "info8@example.test",
-            "tabindex": "",
-            "ring": "changed",
-            "inHidden": false,
-            "w": 171,
-            "h": 21
-          },
-          {
-            "atBody": false,
-            "tag": "a",
-            "role": "",
-            "name": "-.example",
-            "tabindex": "",
-            "ring": "changed",
-            "inHidden": false,
-            "w": 63,
-            "h": 21
           },
           {
             "atBody": false,
@@ -10194,10 +10213,6 @@
         {
           "role": "button",
           "value": ""
-        },
-        {
-          "role": "button",
-          "value": ""
         }
       ],
       "smallTargets": [
@@ -10212,18 +10227,6 @@
           "name": "Companies Directory",
           "w": 131,
           "h": 17
-        },
-        {
-          "tag": "button",
-          "name": "info8@example.test",
-          "w": 171,
-          "h": 21
-        },
-        {
-          "tag": "a",
-          "name": "-.example",
-          "w": 63,
-          "h": 21
         },
         {
           "tag": "input",
@@ -10857,6 +10860,18 @@
             ],
             "nodes": [
               {
+                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(2) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab > .tabular-nums.font-mono-tech.justify-between > .text-\\[var\\(--accent-text\\)\\].font-medium.truncate",
+                "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+              },
+              {
+                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(2) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab > .tabular-nums.font-mono-tech.justify-between > .text-2xs.text-\\[var\\(--muted-foreground\\)\\].shrink-0",
+                "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+              },
+              {
+                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(2) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab > .h-8.ps-3.pe-2\\.5 > .flex-1.min-w-0.text-\\[var\\(--foreground\\)\\]",
+                "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+              },
+              {
                 "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(1) > .tabular-nums.font-mono-tech.justify-between > .text-\\[var\\(--accent-text\\)\\].font-medium.truncate",
                 "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
               },
@@ -10867,21 +10882,9 @@
               {
                 "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(1) > .h-8.ps-3.pe-2\\.5 > .flex-1.min-w-0.text-\\[var\\(--foreground\\)\\]",
                 "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
-              },
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(2) > .tabular-nums.font-mono-tech.justify-between > .text-\\[var\\(--accent-text\\)\\].font-medium.truncate",
-                "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
-              },
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(2) > .tabular-nums.font-mono-tech.justify-between > .text-2xs.text-\\[var\\(--muted-foreground\\)\\].shrink-0",
-                "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
-              },
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(2) > .h-8.ps-3.pe-2\\.5 > .flex-1.min-w-0.text-\\[var\\(--foreground\\)\\]",
-                "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
               }
             ],
-            "nodeCount": 9
+            "nodeCount": 12
           }
         ]
       },
@@ -11088,6 +11091,61 @@
             "atBody": false,
             "tag": "div",
             "role": "",
+            "name": "فندق أزور بلو الغردقةإدارة سوشيال ميديا36,000 EGP30%Contacte",
+            "tabindex": "0",
+            "ring": "changed",
+            "inHidden": false,
+            "w": 265,
+            "h": 134
+          },
+          {
+            "atBody": false,
+            "tag": "button",
+            "role": "",
+            "name": "فندق أزور بلو الغردقة",
+            "tabindex": "",
+            "ring": "changed",
+            "inHidden": false,
+            "w": 179,
+            "h": 17
+          },
+          {
+            "atBody": false,
+            "tag": "button",
+            "role": "",
+            "name": "Open company",
+            "tabindex": "",
+            "ring": "changed",
+            "inHidden": false,
+            "w": 24,
+            "h": 24
+          },
+          {
+            "atBody": false,
+            "tag": "button",
+            "role": "",
+            "name": "Advance to next stage",
+            "tabindex": "",
+            "ring": "changed",
+            "inHidden": false,
+            "w": 24,
+            "h": 24
+          },
+          {
+            "atBody": false,
+            "tag": "button",
+            "role": "combobox",
+            "name": "Opportunity stage — إدارة سوشيال ميديا",
+            "tabindex": "",
+            "ring": "changed",
+            "inHidden": false,
+            "w": 239,
+            "h": 32
+          },
+          {
+            "atBody": false,
+            "tag": "div",
+            "role": "",
             "name": "شركة الرواد للتطوير العقاريموقع مشروع + هوية بصرية250,000 EG",
             "tabindex": "0",
             "ring": "changed",
@@ -11193,61 +11251,6 @@
             "inHidden": false,
             "w": 239,
             "h": 32
-          },
-          {
-            "atBody": false,
-            "tag": "div",
-            "role": "",
-            "name": "شركة النخبة لإدارة الأملاكلوحة إدارة أملاك180,000 EGP30%Qual",
-            "tabindex": "0",
-            "ring": "changed",
-            "inHidden": false,
-            "w": 265,
-            "h": 134
-          },
-          {
-            "atBody": false,
-            "tag": "button",
-            "role": "",
-            "name": "شركة النخبة لإدارة الأملاك",
-            "tabindex": "",
-            "ring": "changed",
-            "inHidden": false,
-            "w": 179,
-            "h": 17
-          },
-          {
-            "atBody": false,
-            "tag": "button",
-            "role": "",
-            "name": "Open company",
-            "tabindex": "",
-            "ring": "changed",
-            "inHidden": false,
-            "w": 24,
-            "h": 24
-          },
-          {
-            "atBody": false,
-            "tag": "button",
-            "role": "",
-            "name": "Advance to next stage",
-            "tabindex": "",
-            "ring": "changed",
-            "inHidden": false,
-            "w": 24,
-            "h": 24
-          },
-          {
-            "atBody": false,
-            "tag": "button",
-            "role": "combobox",
-            "name": "Opportunity stage — لوحة إدارة أملاك",
-            "tabindex": "",
-            "ring": "changed",
-            "inHidden": false,
-            "w": 239,
-            "h": 32
           }
         ],
         "noRing": [],
@@ -11268,6 +11271,12 @@
         },
         {
           "tag": "button",
+          "name": "فندق أزور بلو الغردقة",
+          "w": 179,
+          "h": 17
+        },
+        {
+          "tag": "button",
           "name": "شركة الرواد للتطوير العقاري",
           "w": 179,
           "h": 17
@@ -11281,12 +11290,6 @@
         {
           "tag": "button",
           "name": "شركة النخبة لإدارة الأملاك",
-          "w": 179,
-          "h": 17
-        },
-        {
-          "tag": "button",
-          "name": "فندق أزور بلو الغردقة",
           "w": 179,
           "h": 17
         },
@@ -11965,12 +11968,12 @@
             "atBody": false,
             "tag": "div",
             "role": "",
-            "name": "CreatedActorActionEntityChanged Fields18 Dec 2026, 22:14rig@",
+            "name": "CreatedActorActionEntityChanged Fields18 Dec 2026, 22:29rig@",
             "tabindex": "",
             "ring": "unmeasured",
             "inHidden": false,
             "w": 325,
-            "h": 201
+            "h": 379
           },
           {
             "atBody": false,
@@ -12177,7 +12180,7 @@
             "atBody": false,
             "tag": "input",
             "role": "",
-            "name": "_r_8_",
+            "name": "_r_d_",
             "tabindex": "",
             "ring": "changed",
             "inHidden": false,
@@ -12188,7 +12191,7 @@
             "atBody": false,
             "tag": "button",
             "role": "combobox",
-            "name": "_r_9_",
+            "name": "_r_e_",
             "tabindex": "",
             "ring": "changed",
             "inHidden": false,
@@ -12199,7 +12202,7 @@
             "atBody": false,
             "tag": "button",
             "role": "combobox",
-            "name": "_r_a_",
+            "name": "_r_f_",
             "tabindex": "",
             "ring": "changed",
             "inHidden": false,
@@ -12210,7 +12213,7 @@
             "atBody": false,
             "tag": "button",
             "role": "combobox",
-            "name": "_r_b_",
+            "name": "_r_g_",
             "tabindex": "",
             "ring": "changed",
             "inHidden": false,
@@ -12346,11 +12349,11 @@
             ],
             "nodes": [
               {
-                "target": "tspan[x=\"236.33333333333334\"][dy=\"0.71em\"]",
+                "target": "tspan[x=\"193.25\"][dy=\"0.71em\"]",
                 "summary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
               },
               {
-                "target": "tspan[x=\"925.6666666666667\"][dy=\"0.71em\"]",
+                "target": "tspan[x=\"968.75\"][dy=\"0.71em\"]",
                 "summary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
               },
               {
@@ -12814,11 +12817,31 @@
             ],
             "nodes": [
               {
-                "target": ".min-w-\\[var\\(--control-min-width-xs\\)\\]",
-                "summary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(4) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
+                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+              },
+              {
+                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(5) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
+                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+              },
+              {
+                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(6) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
+                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+              },
+              {
+                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(7) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
+                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+              },
+              {
+                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(8) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
+                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+              },
+              {
+                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(9) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
+                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
               }
             ],
-            "nodeCount": 1
+            "nodeCount": 11
           }
         ]
       },
@@ -13206,21 +13229,39 @@
         },
         {
           "tag": "button",
-          "name": "فندق أزور بلو الغردقة",
+          "name": "عميل اختبار 1797625765046",
           "w": 16,
           "h": 16
         },
         {
           "tag": "button",
-          "name": "فندق أزور بلو الغردقة",
-          "w": 103,
+          "name": "عميل اختبار 1797625765046",
+          "w": 160,
           "h": 21
         },
         {
-          "tag": "a",
-          "name": "",
-          "w": 12,
-          "h": 12
+          "tag": "button",
+          "name": "عميل اختبار 1797625412068",
+          "w": 16,
+          "h": 16
+        },
+        {
+          "tag": "button",
+          "name": "عميل اختبار 1797625412068",
+          "w": 160,
+          "h": 21
+        },
+        {
+          "tag": "button",
+          "name": "عميل اختبار 1797625400460",
+          "w": 16,
+          "h": 16
+        },
+        {
+          "tag": "button",
+          "name": "عميل اختبار 1797625400460",
+          "w": 160,
+          "h": 21
         },
         {
           "tag": "button",
@@ -13392,6 +13433,24 @@
         },
         {
           "tag": "button",
+          "name": "فندق أزور بلو الغردقة",
+          "w": 16,
+          "h": 16
+        },
+        {
+          "tag": "button",
+          "name": "فندق أزور بلو الغردقة",
+          "w": 103,
+          "h": 21
+        },
+        {
+          "tag": "a",
+          "name": "",
+          "w": 12,
+          "h": 12
+        },
+        {
+          "tag": "button",
           "name": "1",
           "w": 24,
           "h": 32
@@ -13422,34 +13481,7 @@
       "path": "/companies/:companyId",
       "core": true,
       "axe": {
-        "violations": [
-          {
-            "id": "button-name",
-            "impact": "critical",
-            "help": "Buttons must have discernible text",
-            "tags": [
-              "cat.name-role-value",
-              "wcag2a",
-              "wcag412",
-              "section508",
-              "section508.22.a",
-              "TTv5",
-              "TT6.a",
-              "EN-301-549",
-              "EN-9.4.1.2",
-              "ACT",
-              "RGAAv4",
-              "RGAA-11.9.1"
-            ],
-            "nodes": [
-              {
-                "target": ".bg-\\[var\\(--error-muted\\)\\]",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              }
-            ],
-            "nodeCount": 1
-          }
-        ],
+        "violations": [],
         "incomplete": []
       },
       "overflow": [
@@ -13807,25 +13839,20 @@
           },
           {
             "atBody": false,
-            "tag": "a",
+            "tag": "button",
             "role": "",
-            "name": "اتصال",
+            "name": "إرسال بريد",
             "tabindex": "",
             "ring": "changed",
             "inHidden": false,
-            "w": 76,
+            "w": 104,
             "h": 36
           }
         ],
         "noRing": [],
         "inHidden": []
       },
-      "unnamed": [
-        {
-          "role": "button",
-          "value": ""
-        }
-      ],
+      "unnamed": [],
       "smallTargets": [
         {
           "tag": "a",
@@ -14483,6 +14510,14 @@
             ],
             "nodes": [
               {
+                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(2) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab > .tabular-nums.font-mono-tech.justify-between > .text-\\[var\\(--accent-text\\)\\].font-medium.truncate",
+                "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+              },
+              {
+                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(2) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab > .tabular-nums.font-mono-tech.justify-between > .text-2xs.text-\\[var\\(--muted-foreground\\)\\].shrink-0",
+                "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+              },
+              {
                 "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(1) > .tabular-nums.font-mono-tech.justify-between > .text-\\[var\\(--accent-text\\)\\].font-medium.truncate",
                 "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
               },
@@ -14497,17 +14532,9 @@
               {
                 "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(2) > .tabular-nums.font-mono-tech.justify-between > .text-\\[var\\(--accent-text\\)\\].font-medium.truncate",
                 "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
-              },
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(2) > .tabular-nums.font-mono-tech.justify-between > .text-2xs.text-\\[var\\(--muted-foreground\\)\\].shrink-0",
-                "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
-              },
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(2) > .h-8.ps-3.pe-2\\.5 > .flex-1.min-w-0.text-\\[var\\(--foreground\\)\\]",
-                "summary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
               }
             ],
-            "nodeCount": 9
+            "nodeCount": 11
           }
         ]
       },
@@ -14889,6 +14916,12 @@
         },
         {
           "tag": "button",
+          "name": "فندق أزور بلو الغردقة",
+          "w": 196,
+          "h": 21
+        },
+        {
+          "tag": "button",
           "name": "شركة الرواد للتطوير العقاري",
           "w": 196,
           "h": 21
@@ -14902,12 +14935,6 @@
         {
           "tag": "button",
           "name": "شركة النخبة لإدارة الأملاك",
-          "w": 196,
-          "h": 21
-        },
-        {
-          "tag": "button",
-          "name": "فندق أزور بلو الغردقة",
           "w": 196,
           "h": 21
         },
@@ -16524,7 +16551,7 @@
             "atBody": false,
             "tag": "input",
             "role": "",
-            "name": "_r_d_",
+            "name": "_r_8_",
             "tabindex": "",
             "ring": "changed",
             "inHidden": false,

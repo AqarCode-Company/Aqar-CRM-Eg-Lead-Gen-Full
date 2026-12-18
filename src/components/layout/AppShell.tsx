@@ -572,7 +572,7 @@ export function AppShell({
                                 <span className="block truncate text-3xs text-[var(--muted-foreground)]">{item.companyName}</span>
                               </span>
                               <span className="shrink-0 font-mono-tech text-3xs text-[var(--muted-foreground)]">
-                                {item.dueAt ? new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(item.dueAt) : ''}
+                                {item.dueAt ? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }).format(item.dueAt) : ''}
                               </span>
                             </button>
                           ))

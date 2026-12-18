@@ -417,6 +417,14 @@ describe('motion preference safety', () => {
     // false means the browser has resolved that the user allows full motion.
     expect(motion).toMatch(/const reduce = prefersReduced !== false;/);
     expect(motion).toMatch(/hoverEnabled: canHover && !reduce/);
+
+    const primitives = readFileSync(join(UI_DIR, 'Primitives.tsx'), 'utf8');
+    expect(primitives).toMatch(/const canAnimate = reduce === false;/);
+    expect(primitives).toMatch(/duration: canAnimate \? DURATION\.ui : 0/);
+
+    const toasts = readFileSync(join(SRC, 'components', 'feedback', 'ToastContext.tsx'), 'utf8');
+    expect(toasts).toMatch(/const canAnimate = reduceMotion === false;/);
+    expect(toasts).toMatch(/duration: canAnimate \? 0\.18 : 0/);
   });
 });
 

@@ -191,9 +191,9 @@ export function DashboardView({
                   ? 'text-[var(--warning)]'
                   : 'text-[var(--foreground)]';
           return (
-            <Card key={kpi.label} onClick={kpi.onClick} className="crm-panel">
-              <div className="min-h-8 text-xs leading-4 text-[var(--muted-foreground)]">{kpi.label}</div>
-              <div className={`text-2xl font-semibold tabular-nums font-mono-tech ${valColor}`}>
+            <Card key={kpi.label} onClick={kpi.onClick} className="crm-stat">
+              <div className="crm-stat-label min-h-8 leading-4">{kpi.label}</div>
+              <div className={`crm-stat-value font-mono-tech tabular-nums ${valColor}`}>
                 {formatNumber(kpi.value)}
               </div>
             </Card>

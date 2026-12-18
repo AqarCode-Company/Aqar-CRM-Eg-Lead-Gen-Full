@@ -92,8 +92,8 @@ export function Card({
   className?: string;
   onClick?: () => void;
 }) {
-  const baseCls =
-    'rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--card-foreground)] shadow-[var(--shadow-card)]';
+  // The card anatomy lives in the stylesheet; this is the component that applies it.
+  const baseCls = 'crm-card text-[var(--card-foreground)]';
 
   if (onClick) {
     return (

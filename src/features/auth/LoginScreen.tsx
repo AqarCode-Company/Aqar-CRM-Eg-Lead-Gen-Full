@@ -17,7 +17,7 @@ export function LoginScreen() {
     <div className="flex min-h-dvh flex-col justify-between bg-[var(--canvas)] p-6 text-[var(--foreground)]">
       <div className="flex items-center justify-between max-w-5xl w-full mx-auto">
         <div className="flex items-center gap-2.5">
-          <div className="h-9 w-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs flex items-center justify-center text-[var(--accent)] font-mono-tech text-sm font-semibold">
+          <div className="crm-card h-9 w-9 flex items-center justify-center text-[var(--accent)] font-mono-tech text-sm font-semibold">
             AC
           </div>
           <span className="text-sm font-semibold tracking-tight">{t('app.name')}</span>
@@ -32,7 +32,7 @@ export function LoginScreen() {
         </button>
       </div>
 
-      <div className="max-w-md w-full mx-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)] p-7 space-y-6">
+      <div className="max-w-md w-full mx-auto crm-card p-7 space-y-6">
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
             <Lock className="w-3.5 h-3.5 text-[var(--accent)]" />

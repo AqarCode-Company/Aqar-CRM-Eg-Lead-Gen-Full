@@ -154,7 +154,7 @@ export function KanbanBoard({
   // over the corners, so a hard edge pokes out past the curve.
   return (
     <div
-      className="max-h-[var(--dialog-max-block-tall)] min-h-[var(--kanban-min-block)] overflow-auto overscroll-contain snap-x snap-proximity [scroll-padding-inline:var(--space-3)] rounded-xl border border-[var(--border)] bg-[var(--surface)]/25"
+      className="max-h-[var(--dialog-max-block-tall)] min-h-[var(--kanban-min-block)] overflow-auto overscroll-contain snap-x snap-proximity [scroll-padding-inline:var(--space-3)] crm-card" data-surface="faint"
     >
       <div className="min-w-max">
         {/* Sticky stage header: one row, the same width and gaps as every lane below. */}
@@ -203,7 +203,7 @@ export function KanbanBoard({
               className="px-3 pt-3"
             >
               {showLaneChrome && (
-                <div className="mb-2 rounded-xl border border-[var(--border)] bg-[color-mix(in_oklab,var(--surface-secondary)_55%,transparent)] px-2.5 py-1.5">
+                <div className="mb-2 crm-card px-2.5 py-1.5" data-surface="faint-secondary">
                   <div className="sticky start-0 z-10 flex w-fit items-center gap-2">
                   <button
                     type="button"
@@ -469,7 +469,7 @@ function OpportunityCard({
       whileHover={hoverEnabled ? { y: -2, scale: 1.004, transition: SPRING_LIFT } : undefined}
       whileTap={reduce ? undefined : { scale: 0.995, transition: { duration: DURATION.press } }}
       className={cn(
-        'group relative rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 space-y-2 shadow-[var(--shadow-card)]',
+        'group relative crm-card p-3 space-y-2',
         'cursor-grab active:cursor-grabbing',
         dragging && 'opacity-60',
       )}

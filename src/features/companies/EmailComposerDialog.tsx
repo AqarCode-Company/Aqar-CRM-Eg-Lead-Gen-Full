@@ -409,7 +409,7 @@ export function EmailComposerDialog({
           />
         </FormField>
 
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-3.5 space-y-3">
+        <div className="crm-card p-3.5 space-y-3" data-surface="canvas">
           <label className="flex items-center gap-2.5 text-xs font-medium text-[var(--foreground)] cursor-pointer">
             <Checkbox
               checked={scheduleFollowUp}

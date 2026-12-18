@@ -142,7 +142,8 @@ export function ReportsView({ timezone }: { timezone: string }) {
           </div>
           <pre
             dir="ltr"
-            className="max-h-[var(--dialog-max-block-compact)] overflow-auto rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-4 text-xs font-mono-tech text-[var(--foreground)]"
+            className="max-h-[var(--dialog-max-block-compact)] overflow-auto crm-card p-4 text-xs font-mono-tech text-[var(--foreground)]"
+            data-surface="canvas"
           >
             {openApiJson || 'OpenAPI spec unavailable'}
           </pre>

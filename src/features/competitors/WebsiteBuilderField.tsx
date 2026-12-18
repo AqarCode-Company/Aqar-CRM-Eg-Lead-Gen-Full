@@ -98,7 +98,7 @@ export function WebsiteBuilderField({
   };
 
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+    <div className="crm-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="text-xs text-[var(--muted-foreground)]">

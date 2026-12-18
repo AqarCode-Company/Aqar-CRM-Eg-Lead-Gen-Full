@@ -42,7 +42,7 @@ import { CommandPalette, type PaletteItem } from './CommandPalette';
 import { ShellBrand, ShellFrame } from './ShellFrame';
 import { applyTheme, readTheme, type ThemeMode } from '../../lib/theme';
 import { createAbortableRequestController, createRequestSequenceGuard } from '../../lib/requestSequence';
-import { fetchNotifications, searchGlobalRecords, type GlobalSearchResult, type NotificationSnapshot } from '../../services/crmService';
+import type { GlobalSearchResult, NotificationSnapshot } from '../../services/crmService';
 import type { Workspace } from '../../types/crm';
 
 export type NavRoute =
@@ -192,6 +192,8 @@ export function AppShell({
       const requestId = searchGuard.begin();
       setSearchLoading(true);
       try {
+        const { searchGlobalRecords } = await import('../../services/crmService');
+        if (signal.aborted || !searchGuard.isCurrent(requestId)) return;
         const results = await searchGlobalRecords(user.uid, query, signal);
         if (searchGuard.isCurrent(requestId)) setSearchResults(results);
       } catch {
@@ -214,6 +216,8 @@ export function AppShell({
     setNotificationsLoading(true);
     setNotificationsError(false);
     try {
+      const { fetchNotifications } = await import('../../services/crmService');
+      if (signal.aborted || !notificationsGuard.isCurrent(requestId)) return;
       const result = await fetchNotifications(user.uid, signal);
       if (notificationsGuard.isCurrent(requestId)) setNotifications(result);
     } catch {

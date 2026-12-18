@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
+import { DURATION } from '../../lib/motion';
 import {
   Bar,
   BarChart,
@@ -219,7 +220,7 @@ export function RevenueBreakdownChart({
                     radius={[4, 4, 0, 0]}
                     maxBarSize={44}
                     isAnimationActive={animateChart}
-                    animationDuration={500}
+                    animationDuration={DURATION.data}
                     animationEasing="ease-out"
                   />
                   <Bar
@@ -229,7 +230,7 @@ export function RevenueBreakdownChart({
                     radius={[4, 4, 0, 0]}
                     maxBarSize={44}
                     isAnimationActive={animateChart}
-                    animationDuration={500}
+                    animationDuration={DURATION.data}
                     animationEasing="ease-out"
                   />
                 </BarChart>
@@ -271,7 +272,7 @@ export function RevenueBreakdownChart({
                     radius={[4, 4, 0, 0]}
                     maxBarSize={44}
                     isAnimationActive={animateChart}
-                    animationDuration={500}
+                    animationDuration={DURATION.data}
                     animationEasing="ease-out"
                   />
                   <Bar
@@ -281,7 +282,7 @@ export function RevenueBreakdownChart({
                     radius={[4, 4, 0, 0]}
                     maxBarSize={44}
                     isAnimationActive={animateChart}
-                    animationDuration={500}
+                    animationDuration={DURATION.data}
                     animationEasing="ease-out"
                   />
                 </BarChart>

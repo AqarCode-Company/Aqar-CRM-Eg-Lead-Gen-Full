@@ -228,7 +228,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
                       | { state: string; note: string | null }
                       | undefined;
                     return (
-                      <td key={column.id} className="px-3 py-2" title={flag?.note ?? undefined}>
+                      <td key={column.id} title={flag?.note ?? undefined}>
                         {flag ? triLabel(flag.state) : t('competitors.triUnknown')}
                       </td>
                     );

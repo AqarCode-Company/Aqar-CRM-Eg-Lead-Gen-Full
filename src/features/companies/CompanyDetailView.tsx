@@ -594,7 +594,7 @@ export function CompanyDetailView({
             </div>
             <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.websiteStatus')}</div>
-              <div className="">{websiteStatusLabel(company.websiteStatus, t, locale)}</div>
+              <div>{websiteStatusLabel(company.websiteStatus, t, locale)}</div>
             </div>
             <div className="sm:col-span-2 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)]/40 p-3.5 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -659,7 +659,7 @@ export function CompanyDetailView({
             </div>
             <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.propertyType')}</div>
-              <div className="">{company.propertyType || '—'}</div>
+              <div>{company.propertyType || '—'}</div>
             </div>
             <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.roomCount')}</div>
@@ -667,7 +667,7 @@ export function CompanyDetailView({
             </div>
             <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.source')}</div>
-              <div className="">
+              <div>
                 {source ? (locale === 'ar' ? source.nameAr : source.nameEn) : '—'}
               </div>
             </div>
@@ -679,7 +679,7 @@ export function CompanyDetailView({
             </div>
             <div className="crm-stack sm:col-span-2" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.address')}</div>
-              <div className="">{company.address || '—'}</div>
+              <div>{company.address || '—'}</div>
             </div>
             <div className="crm-stack sm:col-span-2" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('common.notes')}</div>

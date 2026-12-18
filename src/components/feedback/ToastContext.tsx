@@ -42,7 +42,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         className="fixed bottom-4 end-4 z-[var(--z-toast)] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
       >
         <AnimatePresence initial={false}>
-        {toasts.map((toast) => {
+          {toasts.map((toast) => {
           const borderCls =
             toast.tone === 'error'
               ? 'border-[var(--error)]/60 text-[var(--error)]'
@@ -69,7 +69,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               </button>
             </motion.div>
           );
-        })}
+          })}
         </AnimatePresence>
       </div>
     </ToastContext.Provider>

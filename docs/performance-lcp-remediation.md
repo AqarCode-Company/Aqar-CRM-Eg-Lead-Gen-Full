@@ -87,3 +87,5 @@ Reported trace: LCP 5,754 ms; element render delay 5,448 ms; one /api/db/get req
 
 - Added in-flight Firebase token-verification coalescing so concurrent first-load collection requests share one Identity Toolkit lookup rather than stampeding the auth endpoint. The existing verified-email check and five-minute successful-token cache are unchanged.
 - The authenticated shell now receives provisional, non-authoritative display defaults immediately after Firebase reports an authenticated user. It is keyed to the current UID to prevent a previous account's workspace shell from being shown during account changes; authoritative workspace data replaces the provisional values after bootstrap. Private route data remains blocked until reference data is ready.
+
+- Font trace follow-up: the shared page title is semibold (600), while the Arabic preload previously covered only weight 400. Added the local Arabic 600 face to the locale-aware early preload set and added a regression guard tying the page-title weight to that preload. This is a targeted discovery fix; deployed waterfall confirmation is still required.

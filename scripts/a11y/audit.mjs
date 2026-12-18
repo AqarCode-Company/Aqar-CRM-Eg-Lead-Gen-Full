@@ -422,9 +422,9 @@ async function kanbanKeyboardPass(page) {
   const result = { cards: 0, withAdvanceAction: 0, reachable: false, notes: [] };
   await page.setViewport({ width: 1440, height: 900 });
   await openRoute(page, '/opportunities');
-  // Every rendered OpportunityCard owns a native stage selector. Counting these is tied
-  // to the actual component contract, unlike generic list-item selectors that missed it.
-  result.cards = await page.evaluate(() => document.querySelectorAll('select[aria-label*="—"]').length);
+  // Every rendered OpportunityCard owns a custom combobox trigger for its stage. Count
+  // that component contract, not generic list-item selectors that miss the cards.
+  result.cards = await page.evaluate(() => document.querySelectorAll('button[role="combobox"][aria-label*="—"]').length);
   const advance = await page.evaluate(() => {
     const buttons = Array.from(document.querySelectorAll(
       'button[aria-label="المرحلة التالية"], button[aria-label="Advance to next stage"]',
@@ -438,19 +438,22 @@ async function kanbanKeyboardPass(page) {
     return result;
   }
   // The card's advance button is revealed when focus enters the card. Tab to that exact
-  // action (not the stage dropdown), activate it, verify the card's stage changes, then
-  // restore the original value so the audit leaves the workspace unchanged.
+  // action (not the stage combobox), activate it, verify the displayed stage changes, then
+  // restore the original option with keyboard input so the audit leaves the workspace unchanged.
   const buttonSelector = 'button[aria-label="المرحلة التالية"], button[aria-label="Advance to next stage"]';
   const target = await page.evaluate((query) => {
     const button = document.querySelector(query);
     const card = button?.closest('.group.relative');
-    const select = card?.querySelector('select[aria-label*="—"]');
-    if (!select) return null;
-    select.setAttribute('data-a11y-stage-target', '1');
-    return { value: select.value, selector: 'select[data-a11y-stage-target="1"]' };
+    const combobox = card?.querySelector('button[role="combobox"][aria-label*="—"]');
+    if (!combobox) return null;
+    combobox.setAttribute('data-a11y-stage-target', '1');
+    return {
+      label: combobox.innerText.trim(),
+      selector: 'button[role="combobox"][data-a11y-stage-target="1"]',
+    };
   }, buttonSelector);
   if (!target) {
-    result.notes.push('the next-stage button was not associated with its opportunity card stage selector');
+    result.notes.push('the next-stage button was not associated with its opportunity card combobox');
     return result;
   }
   let reached = false;
@@ -469,23 +472,52 @@ async function kanbanKeyboardPass(page) {
   }
   await page.keyboard.press('Enter');
   await page.waitForFunction(
-    (query, before) => document.querySelector(query)?.value !== before,
+    (query, before) => {
+      const control = document.querySelector(query);
+      return Boolean(control && control.innerText.trim() !== before);
+    },
     { timeout: 5000 },
     target.selector,
-    target.value,
+    target.label,
   ).catch(() => {});
-  result.stageChanged = await page.$eval(target.selector, (el, before) => el.value !== before, target.value);
+  result.stageChanged = await page.$eval(
+    target.selector,
+    (el, before) => el.innerText.trim() !== before,
+    target.label,
+  );
   if (!result.stageChanged) {
-    result.notes.push('Enter on the focused next-stage button did not change the card stage');
+    result.notes.push('Enter on the focused next-stage button did not change the displayed card stage');
   } else {
-    await page.select(target.selector, target.value);
-    await page.waitForFunction(
-      (query, value) => document.querySelector(query)?.value === value,
-      { timeout: 5000 },
-      target.selector,
-      target.value,
+    // Restore through the same custom combobox keyboard interaction, not a database write
+    // helper or a mouse click. The highlighted option starts at the current stage.
+    await page.evaluate((query) => document.querySelector(query)?.focus(), target.selector);
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('[role="listbox"]', { timeout: 3000 });
+    const options = await page.$eval('[role="listbox"] [role="option"]', (nodes) =>
+      nodes.map((node) => ({
+        label: (node.textContent ?? '').trim(),
+        selected: node.getAttribute('aria-selected') === 'true',
+      })),
     );
-    result.stageRestored = true;
+    const originalIndex = options.findIndex((option) => option.label === target.label);
+    const currentIndex = options.findIndex((option) => option.selected);
+    if (originalIndex < 0 || currentIndex < 0) {
+      result.notes.push('could not identify the original and current stage options to restore the audit fixture');
+      await page.keyboard.press('Escape');
+    } else {
+      const key = originalIndex < currentIndex ? 'ArrowUp' : 'ArrowDown';
+      for (let index = 0; index < Math.abs(originalIndex - currentIndex); index += 1) {
+        await page.keyboard.press(key);
+      }
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(
+        (query, label) => document.querySelector(query)?.innerText.trim() === label,
+        { timeout: 5000 },
+        target.selector,
+        target.label,
+      );
+      result.stageRestored = true;
+    }
   }
   return result;
 }

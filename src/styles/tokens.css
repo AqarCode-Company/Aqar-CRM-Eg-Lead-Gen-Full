@@ -168,6 +168,19 @@
   --accent: oklch(0.75 0.15 155);
   --accent-foreground: oklch(0.14 0.01 155);
 
+  /* Text variants. In this theme they are the fill tokens unchanged, so nothing moves here.
+     The light theme darkens them, because a colour that is legible as a fill or a chip is not
+     legible as 11px text on a light surface. Fill tokens themselves are never altered. */
+  --accent-text: var(--accent);
+  /* For text on a tint of the accent itself (an active nav item): same hue, darker, because the
+     tint moves the background towards the text. */
+  --accent-text-strong: var(--accent);
+  --success-text: var(--success);
+  --warning-text: var(--warning);
+  --error-text: var(--error);
+  --info-text: var(--info);
+  --primary-text: var(--primary);
+
   /* Harmonized semantic tokens */
   --success: oklch(0.75 0.15 155);
   --success-muted: oklch(0.75 0.15 155 / 0.14);
@@ -261,6 +274,18 @@ html:not(.dark) {
   --info: oklch(0.64 0.15 220);
   --info-muted: oklch(0.64 0.15 220 / 0.12);
 
+  /* Text variants, derived from the same hues. Measured against the darkest light surface text can
+     land on (--surface-secondary, luminance 0.831) rather than the lightest, so a card, a table row
+     and the canvas all pass: accent 4.63, success 4.63, warning 4.63, error 4.66, info 4.68. The
+     fills above are untouched. */
+  --accent-text: oklch(0.505 0.125 155);
+  --accent-text-strong: oklch(0.475 0.11 155);   /* 4.6:1 on a 10% or 20% accent tint */
+  --success-text: oklch(0.505 0.125 155);
+  --warning-text: oklch(0.525 0.11 72);
+  --error-text: oklch(0.545 0.22 25);
+  --info-text: oklch(0.51 0.09 220);
+  --primary-text: oklch(0.505 0.125 155);
+
   --popover: oklch(0.996 0.006 88);
   --input: oklch(0.915 0.018 86);
 
@@ -268,6 +293,13 @@ html:not(.dark) {
   --sidebar-foreground: oklch(0.18 0.02 82);
   --sidebar-accent: oklch(0.925 0.026 86);
   --sidebar-border: oklch(0.89 0.02 86);
+}
+
+/* The brand tile is a filled square with near-white initials on it. In this theme the fill token
+   measures 3.27:1 against those initials, so the tile takes the darker text variant as its
+   background. The fill token itself is untouched and every other surface keeps it. */
+html:not(.dark) .crm-shell-brand-tile {
+  background: var(--accent-text);
 }
 /* Tailwind's own vocabulary, mapped onto the same names, so `text-sm` and
    `font-semibold` are reads of this file rather than values of their own.

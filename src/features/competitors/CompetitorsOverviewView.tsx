@@ -178,7 +178,7 @@ export function CompetitorsOverviewView({
             </div>
             <div className="flex items-center justify-between">
               <dt className="text-[var(--muted-foreground)]">{t('competitors.overviewFresh30')}</dt>
-              <dd className="font-mono-tech tabular-nums text-[var(--success)]">
+              <dd className="font-mono-tech tabular-nums text-[var(--success-text)]">
                 {formatNumber(data.freshness.verifiedLast30Days)}
               </dd>
             </div>
@@ -186,7 +186,7 @@ export function CompetitorsOverviewView({
               <dt className="text-[var(--muted-foreground)]">{t('competitors.overviewStale90')}</dt>
               <dd
                 className={`font-mono-tech tabular-nums ${
-                  data.freshness.staleOver90Days > 0 ? 'text-[var(--warning)] font-semibold' : ''
+                  data.freshness.staleOver90Days > 0 ? 'text-[var(--warning-text)] font-semibold' : ''
                 }`}
               >
                 {formatNumber(data.freshness.staleOver90Days)}
@@ -246,7 +246,7 @@ export function CompetitorsOverviewView({
                 <button
                   type="button"
                   onClick={() => onOpenCompetitor(row.id)}
-                  className="truncate text-start font-medium hover:text-[var(--accent)]"
+                  className="truncate text-start font-medium hover:text-[var(--accent-text)]"
                 >
                   {row.displayName}
                 </button>

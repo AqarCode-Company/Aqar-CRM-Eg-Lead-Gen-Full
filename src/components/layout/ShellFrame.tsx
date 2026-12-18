@@ -82,7 +82,7 @@ export function ShellBrand({
   compact?: boolean;
 }) {
   return (
-    <a href="/" className="crm-shell-brand" aria-label={name}>
+    <a href="/" className="crm-shell-brand">
       <span className="crm-shell-brand-tile font-mono-tech">AC</span>
       {compact ? null : (
         <span className="crm-shell-brand-text">

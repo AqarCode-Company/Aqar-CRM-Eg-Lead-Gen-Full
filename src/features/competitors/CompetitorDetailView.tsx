@@ -194,7 +194,7 @@ export function CompetitorDetailView({
               href={competitor.website}
               target="_blank"
               rel="noreferrer noopener"
-              className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline"
+              className="inline-flex items-center gap-1 text-[var(--accent-text)] hover:underline"
             >
               <span dir="ltr">{bareDomain(competitor.website)}</span>
               <ExternalLink className="h-3 w-3" />
@@ -347,7 +347,7 @@ export function CompetitorDetailView({
                       href={url}
                       target="_blank"
                       rel="noreferrer noopener"
-                      className="text-[var(--accent)] hover:underline"
+                      className="text-[var(--accent-text)] hover:underline"
                       dir="ltr"
                     >
                       {network}
@@ -368,7 +368,7 @@ export function CompetitorDetailView({
                           href={claim.sourceUrl}
                           target="_blank"
                           rel="noreferrer noopener"
-                          className="ms-1 text-[var(--accent)] hover:underline"
+                          className="ms-1 text-[var(--accent-text)] hover:underline"
                         >
                           {t('competitors.source')}
                         </a>
@@ -406,7 +406,7 @@ export function CompetitorDetailView({
                         href={row.url}
                         target="_blank"
                         rel="noreferrer noopener"
-                        className="text-[var(--accent)] hover:underline"
+                        className="text-[var(--accent-text)] hover:underline"
                       >
                         {row.title ?? row.url}
                       </a>

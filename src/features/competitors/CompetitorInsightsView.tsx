@@ -100,7 +100,7 @@ export function CompetitorInsightsView({ refreshTick }: { refreshTick: number })
             <p className="text-2xs font-medium text-[var(--muted-foreground)]">{card.label}</p>
             <p
               className={`mt-1 font-mono-tech text-2xl font-semibold tabular-nums ${
-                card.tone === 'warning' ? 'text-[var(--warning)]' : ''
+                card.tone === 'warning' ? 'text-[var(--warning-text)]' : ''
               }`}
             >
               {formatNumber(card.value)}

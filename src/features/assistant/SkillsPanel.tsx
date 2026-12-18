@@ -154,11 +154,11 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
   return (
     <Card className="crm-panel">
       <div className="flex items-center gap-2">
-        <BookOpen className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+        <BookOpen className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
         <h2 className="text-sm font-semibold">{t('assistant.skillsTitle')}</h2>
       </div>
       <p className="mt-1 text-xs text-[var(--muted-foreground)]">{t('assistant.skillsBody')}</p>
-      {error && <p className="mt-2 text-xs text-[var(--error)]">{error}</p>}
+      {error && <p className="mt-2 text-xs text-[var(--error-text)]">{error}</p>}
 
       <div className="mt-3 flex flex-wrap items-end gap-2">
         <FormField label={t('assistant.skillImportUrl')} className="min-w-[var(--control-min-width)] flex-1">
@@ -229,7 +229,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
                 </div>
                 {progress && (
                   <div className="mt-2">
-                    <Progress value={progress.done} max={progress.total} />
+                    <Progress value={progress.done} max={progress.total} label={t('assistant.evalProgress')} />
                     <p className="mt-1 text-2xs text-[var(--muted-foreground)]">{`${t('assistant.evalProgress')} ${progress.done} / ${progress.total}`}</p>
                   </div>
                 )}

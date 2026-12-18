@@ -27,7 +27,7 @@ export function DataDeletion() {
         {LEGAL.supportEmail ? (
           <p>
             عنوان الطلبات:{' '}
-            <a className="text-[var(--accent)]" href={`mailto:${LEGAL.supportEmail}`}>
+            <a className="text-[var(--accent-text)]" href={`mailto:${LEGAL.supportEmail}`}>
               {LEGAL.supportEmail}
             </a>
           </p>

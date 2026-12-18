@@ -207,7 +207,7 @@ export function InboxPanel({ onOpenTemplates }: { onOpenTemplates?: () => void }
                 {formatDateTime(new Date(reply.received_at), locale)} · {t(`social.status.${reply.status}`)}
                 {reply.display_name ? ` · ${reply.display_name}` : ''}
               </div>
-              <p className="rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-3 text-sm leading-6">
+              <p className="rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-3 text-sm leading-relaxed">
                 {reply.body}
               </p>
               {reply.permalink && (

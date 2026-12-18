@@ -23,25 +23,38 @@
     <meta name="apple-mobile-web-app-title" content="AqarCode CRM" />
     <meta name="application-name" content="AqarCode CRM" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
-  </head>
+    <!-- The faces are local, subset, and declared in src/styles/tokens.css; nothing is
+         fetched from a font CDN any more. The two files a first paint needs are preloaded by
+         the script below, because which of them is needed depends on the saved language. -->
     <script>
-      // Apply the saved theme before first paint so a reload never flashes the wrong surface.
+      // Settle the language and the theme before first paint, so a reload never flashes the
+      // wrong direction, the wrong type scale or the wrong surface.
       (function () {
+        var locale = 'ar';
         try {
+          if (localStorage.getItem('aqarcode_crm_locale') === 'en') locale = 'en';
           if (localStorage.getItem('aqar.theme') === 'light') {
             document.documentElement.classList.remove('dark');
             document.documentElement.style.colorScheme = 'light';
           }
         } catch (e) {}
+        document.documentElement.lang = locale;
+        document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
+        var faces = locale === 'ar'
+          ? ['ibm-plex-sans-arabic-400-arabic', 'ibm-plex-sans-latin']
+          : ['ibm-plex-sans-latin'];
+        for (var i = 0; i < faces.length; i += 1) {
+          var link = document.createElement('link');
+          link.rel = 'preload';
+          link.as = 'font';
+          link.type = 'font/woff2';
+          link.crossOrigin = 'anonymous';
+          link.href = '/fonts/' + faces[i] + '.woff2';
+          document.head.appendChild(link);
+        }
       })();
     </script>
-  <body class="bg-[var(--canvas)] text-[var(--foreground)] antialiased selection:bg-[var(--accent)]/25 selection:text-[var(--foreground)]">
+  </head>  <body class="bg-[var(--canvas)] text-[var(--foreground)] antialiased selection:bg-[var(--accent)]/25 selection:text-[var(--foreground)]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

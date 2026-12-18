@@ -15,15 +15,26 @@ html {
   html {
     background-color: var(--canvas);
     color: var(--foreground);
-    font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, -apple-system, sans-serif;
+    /* Arabic is the base: the Arabic face leads the stack, and its own leading. */
+    font-family: var(--font-arabic);
+    font-variant-numeric: var(--numeric-body);
     color-scheme: dark;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  html[lang="en"] {
-    font-family: 'Inter', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'ss01', 'ss03';
+  /* English swaps the stack, not the scale: the same steps, one pixel down and with
+     the Latin leading, come from tokens.css. Inter's stylistic sets are gone with
+     Inter; Plex Sans needs none of them to read as Plex Sans. */
+  html[lang='en'] {
+    font-family: var(--font-latin);
+  }
+
+  /* Arabic is never tracked: letter-spacing severs the joins that make the script
+     readable, and the tracking scale is 0 for this language. Stated here as well as
+     in the tokens because it is a rule about the script, not a value. */
+  html[lang='ar'] {
+    letter-spacing: 0;
   }
 
   body {
@@ -56,22 +67,50 @@ html {
       var(--shadow-table-head);
   }
 
+  /* Numbers in a table line up in a column: tabular figures are the table's default,
+     and a cell that is not a number is unaffected. */
+  .crm-table {
+    font-variant-numeric: var(--numeric-tabular);
+  }
+
   .font-mono-tech {
-    /* JetBrains Mono has no Arabic glyphs: without an Arabic family in the stack the browser
+    /* Plex Mono has no Arabic glyphs: without an Arabic family in the stack the browser
        falls back to a mismatched font and Arabic hints render with broken joins and clipped
-       descenders. Digits and Latin still come from JetBrains Mono. */
-    font-family: 'JetBrains Mono', 'IBM Plex Sans Arabic', ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-variant-numeric: tabular-nums;
+       descenders. Digits and Latin still come from Plex Mono. */
+    font-family: var(--font-code);
+    font-variant-numeric: var(--numeric-tabular);
   }
 
   .tabular-nums {
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: var(--numeric-tabular);
   }
 
   *:focus-visible {
     outline: var(--border-width) solid var(--accent);
     outline-offset: var(--focus-ring-offset);
   }
+}
+
+/* Tailwind's numeric leadings (leading-3 … leading-9) are fixed rem values, so at 13px
+   Arabic leading-3 is a 1.2 ratio and the joins close up. They are remapped here onto the
+   script-aware scale, so any that remain (the shell still writes one) follow the same
+   leading as everything else instead of a number chosen for Latin at one size. The rule is
+   unlayered on purpose: a layered one would lose to the utility it is replacing. New code
+   names the leading, and the guard refuses a numeric one in a screen or a shared control. */
+.leading-3,
+.leading-4 {
+  line-height: var(--leading-snug);
+}
+
+.leading-5,
+.leading-6 {
+  line-height: var(--leading-relaxed);
+}
+
+.leading-7,
+.leading-8,
+.leading-9 {
+  line-height: var(--leading-loose);
 }
 
 @media (prefers-reduced-motion: reduce) {

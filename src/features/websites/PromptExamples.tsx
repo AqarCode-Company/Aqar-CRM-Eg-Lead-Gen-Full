@@ -30,7 +30,7 @@ export function PromptExamples() {
         <CardTitle>{t('websites.prompt.examplesTitle')}</CardTitle>
       </CardHeader>
       <CardContent className="card-rows">
-        <p className="text-xs leading-6 text-[var(--muted-foreground)]">{t('websites.prompt.examplesHint')}</p>
+        <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{t('websites.prompt.examplesHint')}</p>
         <div className="crm-grid-2">
           {rows.map((row) => (
             <div key={row.id} className="flex flex-col gap-[var(--space-2)] rounded-lg border border-[var(--border)] bg-[var(--surface)] p-[var(--space-3)]">

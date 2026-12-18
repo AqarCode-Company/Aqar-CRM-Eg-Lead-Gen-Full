@@ -41,8 +41,8 @@ export const Checkbox = React.forwardRef<
         </svg>
       </span>
       <span className="min-w-0">
-        <span className="block leading-6">{label}</span>
-        {hint ? <span className="block text-xs leading-5 text-[var(--muted-foreground)]">{hint}</span> : null}
+        <span className="block leading-relaxed">{label}</span>
+        {hint ? <span className="block text-xs leading-normal text-[var(--muted-foreground)]">{hint}</span> : null}
       </span>
     </label>
   );
@@ -72,8 +72,8 @@ export const Radio = React.forwardRef<
         <span className="pointer-events-none absolute size-2 rounded-full bg-[var(--accent)] opacity-0 peer-checked:opacity-100" />
       </span>
       <span className="min-w-0">
-        <span className="block leading-6">{label}</span>
-        {hint ? <span className="block text-xs leading-5 text-[var(--muted-foreground)]">{hint}</span> : null}
+        <span className="block leading-relaxed">{label}</span>
+        {hint ? <span className="block text-xs leading-normal text-[var(--muted-foreground)]">{hint}</span> : null}
       </span>
     </label>
   );
@@ -130,8 +130,8 @@ export const Switch = React.forwardRef<
       )}
     >
       <span className="min-w-0">
-        <span className="block leading-6">{label}</span>
-        {hint ? <span className="block text-xs leading-5 text-[var(--muted-foreground)]">{hint}</span> : null}
+        <span className="block leading-relaxed">{label}</span>
+        {hint ? <span className="block text-xs leading-normal text-[var(--muted-foreground)]">{hint}</span> : null}
       </span>
       <span className="relative inline-flex h-5 w-9 shrink-0 items-center">
         <input

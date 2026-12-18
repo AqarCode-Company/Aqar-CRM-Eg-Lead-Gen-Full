@@ -18,6 +18,15 @@
  *     screens. The count per file is recorded in `scripts/style-layer-baseline.json`
  *     and may only go down. A file that adds one, or a new file that starts with any,
  *     fails. This is how the remaining debt stays visible and can never grow.
+ *
+ *   - type: the same rule, applied to the type. A family, a size, a weight, a leading,
+ *     a tracking or a figure set written where it is used is a second scale, and two
+ *     scales are how Arabic and English drifted apart. Type is read from tokens.css
+ *     (which sets a different scale per script) and the guard refuses the rest: a raw
+ *     font stack, an off-scale size or weight, a fixed rem leading, a hand-picked
+ *     arbitrary type value, a type declaration in a stylesheet that does not read a
+ *     token, a font file the token file declares but does not ship, a font fetched from
+ *     a CDN, and a date or a figure formatted in a locale that does not pin Latin digits.
  */
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -43,6 +52,76 @@ const COLOUR_FN = /\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(/gi;
 const VAR_REF = /\b(?:var|env|attr)\(/i;
 const SPACING_UTIL =
   /(?:^|[\s"'`])(?:-)?(?:p|px|py|ps|pe|pt|pb|pl|pr|m|mx|my|ms|me|mt|mb|ml|mr|gap|gap-x|gap-y|space-x|space-y|inset|top|bottom|start|end)-(?:\d+(?:\.\d+)?|px|\[[^\]]+\])(?=[\s"'`}]|$)/g;
+
+/**
+ * Type is chosen from the scale in tokens.css, never written where it is used.
+ *
+ * `text-[13px]` and `leading-4` look harmless and are how a second scale starts: the
+ * first is a size nobody decided, the second is a fixed rem line-height that is right
+ * for one script and cramped for the other. The three lists below are the only values a
+ * screen may name, and every one of them is a token read in tokens.css.
+ */
+const TYPE_SIZES = new Set(['3xs', '2xs', 'xs', 'sm', 'base', 'lg', 'xl', '2xl']);
+const TYPE_LEADINGS = new Set(['none', 'tight', 'snug', 'normal', 'relaxed', 'loose']);
+const TYPE_WEIGHTS = new Set(['normal', 'medium', 'semibold', 'bold']);
+
+/** A declaration that sets type: its value has to be a token, in any stylesheet but the token file. */
+/** A type declaration, found anywhere in a sheet rather than only at the start of a line. */
+const TYPE_DECL_G =
+  /(?:^|[;{])\s*(font-family|font-size|font-weight|font-stretch|line-height|letter-spacing|font-variant-numeric|font-feature-settings|font-variation-settings|font-display)\s*:\s*([^;{}]+)/g;
+
+/** The two classes that pull in a font stack nobody chose. */
+const RAW_FAMILY = /^font-(sans|serif)$/;
+const RAW_WEIGHT = /^font-(thin|extralight|light|extrabold|black)$/;
+const OFF_SCALE_SIZE = /^text-(?:[4-9]xs|[3-9]xl)$/;
+const NUMERIC_LEADING = /^leading-(?:\d+(?:\.\d+)?)$/;
+
+/** Every className string in a file, with the offset it starts at. */
+function classStrings(source) {
+  const blocks = [];
+  for (const match of source.matchAll(/className=(?:"([^"]*)"|\{`([^`]*)`\}|\{'([^']*)'\})/g)) {
+    blocks.push({ at: match.index, text: match[1] ?? match[2] ?? match[3] ?? '' });
+  }
+  return blocks;
+}
+
+/**
+ * A number rendered in a locale that does not force Latin digits.
+ *
+ * The app formats its dates and figures as Latin digits in both languages (see
+ * src/lib/formatting.ts). `ar-EG` alone asks ICU for Arabic-Indic digits, which is how
+ * a table ends up with two digit sets on one screen, and a bare `toLocaleString()` takes
+ * the browser's own locale and does the same thing on an Egyptian machine.
+ */
+function numeralProblems(relPath, source) {
+  const problems = [];
+  const seen = new Set();
+  const push = (line, message) => {
+    if (seen.has(line)) return;
+    seen.add(line);
+    problems.push({ file: relPath, line, rule: 'locale-digits', message });
+  };
+  source.split('\n').forEach((text, i) => {
+    if (!/\bIntl\.|toLocale/.test(text) || /-u-nu-latn/.test(text)) return;
+    // A Collator compares text; it never renders a digit.
+    if (/Intl\.Collator/.test(text)) return;
+    for (const match of text.matchAll(/(['"])(ar(?:-[A-Za-z]{2,4})?)\1/g)) {
+      // `locale === 'ar'` chooses a locale; it does not render one.
+      if (/[=!]==?\s*$/.test(text.slice(0, match.index))) continue;
+      push(
+        i + 1,
+        `'${match[2]}' does not pin the numbering system, so ICU renders Arabic-Indic digits here. Use '${match[2]}-u-nu-latn' (or a helper in src/lib/formatting.ts).`,
+      );
+    }
+  });
+  for (const match of source.matchAll(/\.toLocale(?:String|DateString|TimeString)\(\s*\)/g)) {
+    push(
+      lineOf(source, match.index),
+      'toLocale*() with no locale takes the browser\'s, which renders Arabic-Indic digits on an Egyptian machine. Name the locale with -u-nu-latn.',
+    );
+  }
+  return problems;
+}
 
 function walk(dir, out = []) {
   if (!existsSync(dir)) return out;
@@ -83,6 +162,39 @@ function styleBlocks(source) {
 }
 
 
+/**
+ * The faces themselves: every file the token file declares has to be in public/fonts,
+ * and nothing may pull a font from a CDN. A missing file is a silent fallback to the
+ * system font, which is the one failure that looks like a design choice.
+ */
+export function checkFonts(root = REPO_ROOT) {
+  const problems = [];
+  const tokens = readFileSync(join(root, TOKEN_FILE), 'utf8');
+  for (const match of tokens.matchAll(/url\('([^']+)'\)/g)) {
+    const rel = match[1].replace(/^\//, '');
+    if (existsSync(join(root, 'public', rel))) continue;
+    problems.push({
+      file: TOKEN_FILE,
+      line: lineOf(tokens, match.index),
+      rule: 'missing-font',
+      message: `${match[1]} is declared here but is not in public/. A missing file falls back to the system face without saying so.`,
+    });
+  }
+  const htmlPath = join(root, 'index.html');
+  if (existsSync(htmlPath)) {
+    const html = readFileSync(htmlPath, 'utf8');
+    for (const match of html.matchAll(/fonts\.(?:googleapis|gstatic)\.com/g)) {
+      problems.push({
+        file: 'index.html',
+        line: lineOf(html, match.index),
+        rule: 'font-cdn',
+        message: 'The faces are self-hosted in public/fonts and declared in tokens.css. A font CDN puts a third party on the critical path and a second copy of the face in the page.',
+      });
+    }
+  }
+  return problems;
+}
+
 /** Every source file the guard reads, relative to the repo root. */
 export function sourceFiles(root = REPO_ROOT) {
   return walk(join(root, 'src'))
@@ -111,6 +223,10 @@ export function lintFile(relPath, source) {
   const isCss = relPath.endsWith('.css');
   const isUi = relPath.startsWith(UI_DIR);
   const isFeature = relPath.startsWith('src/features/');
+  // A screen or a shared control is where new type gets written, so the numeric-leading
+  // rule covers those. The shell's own class strings move with PR #92, and its one
+  // leading-4 is remapped onto the scale in base.css in the meantime.
+  const isScreenOrControl = isFeature || isUi;
 
   if (relPath === TOKEN_FILE) return problems;
 
@@ -137,7 +253,25 @@ export function lintFile(relPath, source) {
       HEX.lastIndex = 0;
       TIME.lastIndex = 0;
       COLOUR_FN.lastIndex = 0;
+
+      // 0b. Type declarations read tokens. A family, a size, a weight, a leading, a
+      //     tracking or a figure set written here is a second scale, and a second scale
+      //     is how the two languages drifted apart in the first place. Scanned over the
+      //     whole sheet rather than per line, so a declaration written on the same line as
+      //     its selector is held to the same rule.
     });
+    const withoutComments = source.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '));
+    for (const decl of withoutComments.matchAll(TYPE_DECL_G)) {
+      const value = decl[2].trim();
+      const keyword = /^(?:inherit|initial|unset|revert|revert-layer|normal|none|auto|0)$/.test(value);
+      if (keyword || VAR_REF.test(value)) continue;
+      problems.push({
+        file: relPath,
+        line: lineOf(source, decl.index),
+        rule: 'raw-type',
+        message: `${decl[1]}: ${value} — a type value comes from tokens.css (var(--font-arabic), var(--text-sm), var(--leading-snug), var(--font-weight-semibold), var(--tracking-caps)). Add the token there if it is missing.`,
+      });
+    }
   // 0. The scrollbar. Chromium drops ::-webkit-scrollbar the moment the standard
   //    properties are set on the same element, and then draws the platform bar with its
   //    arrow buttons. So scrollbar-width and scrollbar-color may appear only inside the
@@ -239,6 +373,44 @@ export function lintFile(relPath, source) {
     }
   }
 
+  // 6. Type is read from the scale. A class that carries its own number is a size or a
+  //    line-height nobody decided, and a family class is a stack that skips the tokens.
+  for (const block of classStrings(source)) {
+    for (const raw of block.text.split(/\s+/)) {
+      const token = raw.replace(/^[a-z0-9@:-]+:/g, '').replace(/^!/, '');
+      if (!token) continue;
+      if (RAW_FAMILY.test(token)) {
+        push(block.at, 'raw-font-family', `${token} picks a font stack outside the tokens. The family comes from html[lang] in base.css (--font-arabic, --font-latin); a code run uses font-mono-tech.`);
+      } else if (RAW_WEIGHT.test(token)) {
+        push(block.at, 'off-scale-weight', `${token} is a weight the app does not ship in either script. Use font-normal, font-medium, font-semibold or font-bold.`);
+      } else if (OFF_SCALE_SIZE.test(token)) {
+        push(block.at, 'off-scale-size', `${token} is not a step of the scale. The steps are 3xs, 2xs, xs, sm, base, lg, xl, 2xl, and each one is set per script in tokens.css.`);
+      } else if (NUMERIC_LEADING.test(token) && isScreenOrControl) {
+        push(block.at, 'raw-leading', `${token} is a fixed rem line-height, so it is right for one script and cramped for the other. Use leading-tight, leading-snug, leading-normal, leading-relaxed or leading-loose.`);
+      } else if (/^(?:leading|tracking|font)-\[/.test(token)) {
+        const inner = token.slice(token.indexOf('[') + 1, -1);
+        if (!isTokenReference(inner)) {
+          push(block.at, 'raw-type', `[${inner}] is a hand-picked type value. Read the token (var(--leading-…), var(--tracking-…)) instead.`);
+        }
+      } else if (/^leading-(.+)$/.test(token) && !NUMERIC_LEADING.test(token)) {
+        const step = token.slice('leading-'.length);
+        if (!TYPE_LEADINGS.has(step)) {
+          push(block.at, 'off-scale-leading', `${token} is not a step of the leading scale. The steps are none, tight, snug, normal, relaxed, loose.`);
+        }
+      }
+    }
+  }
+
+  // 7. A weight that is not one of the four the two families carry.
+  for (const match of source.matchAll(/\bfont-weight\s*:\s*(\d+)/g)) {
+    if (!['400', '500', '600', '700'].includes(match[1])) {
+      push(match.index, 'off-scale-weight', `font-weight ${match[1]} is not in the ramp both scripts ship (400, 500, 600, 700).`);
+    }
+  }
+
+  // 8. Numerals stay Latin in both languages.
+  problems.push(...numeralProblems(relPath, source));
+
   return problems;
 }
 
@@ -263,7 +435,7 @@ export function loadBaseline(path = BASELINE_PATH) {
 
 /** Every problem in the repo, plus the ratchet result. */
 export function checkRepo(root = REPO_ROOT, baseline = loadBaseline(join(root, 'scripts', 'style-layer-baseline.json'))) {
-  const problems = [];
+  const problems = [...checkFonts(root)];
   const ratchet = [];
 
   for (const relPath of sourceFiles(root)) {

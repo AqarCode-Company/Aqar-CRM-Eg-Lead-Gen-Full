@@ -360,7 +360,7 @@ export function Skeleton({ className = '' }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={cn('animate-pulse rounded-md bg-[var(--surface-secondary)]', className)}
+      className={cn('motion-safe:animate-pulse rounded-md bg-[var(--surface-secondary)]', className)}
     />
   );
 }

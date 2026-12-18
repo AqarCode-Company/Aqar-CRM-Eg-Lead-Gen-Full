@@ -36,6 +36,7 @@
     gap: var(--section-gap);
     min-inline-size: 0;
   }
+  .crm-page-stack > * { min-inline-size: 0; }
 
   .crm-page-header {
     display: flex;
@@ -43,7 +44,9 @@
     align-items: flex-end;
     justify-content: space-between;
     gap: var(--space-3);
+    min-inline-size: 0;
   }
+  .crm-page-header > * { min-inline-size: 0; }
 
   .crm-panel {
     display: grid;
@@ -61,6 +64,9 @@
     display: grid;
     grid-template-columns: repeat(var(--crm-tracks), minmax(0, 1fr));
     gap: var(--space-3);
+    min-inline-size: 0;
+  }
+  .crm-grid-2 > *, .crm-grid-3 > *, .crm-grid-4 > *, .crm-grid-5 > *, .crm-grid-6 > * {
     min-inline-size: 0;
   }
   @media (min-width: 40rem) {

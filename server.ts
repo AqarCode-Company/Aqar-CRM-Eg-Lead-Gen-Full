@@ -75,8 +75,10 @@ async function startServer() {
   });
 
   app.post('/api/db/:action', async (req, res) => {
+    const requestStartedAt = Date.now();
     res.setHeader('Cache-Control', 'no-store');
     const result = await handleDbAction(req.params.action, req.body, req.headers);
+    res.setHeader('Server-Timing', `dbapi;dur=${Math.max(0, Date.now() - requestStartedAt)}`);
     res.status(result.status).json(result.body);
   });
 

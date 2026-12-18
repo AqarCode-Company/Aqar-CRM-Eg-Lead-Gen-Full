@@ -441,6 +441,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
   const [highlightedIdx, setHighlightedIdx] = useState(-1);
   const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({});
   const reduceMotion = useReducedMotion();
+  const canAnimate = reduceMotion === false;
 
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -669,10 +670,10 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
             }
             style={menuStyle}
             onKeyDown={handleKeyDown}
-            initial={{ opacity: 0, y: reduceMotion ? 0 : -4, scale: reduceMotion ? 1 : 0.985 }}
+            initial={{ opacity: 0, y: canAnimate ? -4 : 0, scale: canAnimate ? 0.985 : 1 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: reduceMotion ? 0 : -3, scale: reduceMotion ? 1 : 0.99 }}
-            transition={{ duration: reduceMotion ? 0 : DURATION.ui, ease: EASE_OUT }}
+            exit={{ opacity: 0, y: canAnimate ? -3 : 0, scale: canAnimate ? 0.99 : 1 }}
+            transition={{ duration: canAnimate ? DURATION.ui : 0, ease: EASE_OUT }}
             className="flex flex-col rounded-xl border border-[var(--border)] bg-[var(--popover)] p-1.5 text-[var(--popover-foreground)] shadow-[var(--shadow-popover)] backdrop-blur-md overflow-hidden"
           >
             {showSearch && (
@@ -1303,6 +1304,7 @@ export function DropdownMenuContent({
   const ctx = useContext(DropdownContext);
   const [style, setStyle] = useState<React.CSSProperties>({});
   const reduceMotion = useReducedMotion();
+  const canAnimate = reduceMotion === false;
 
   useEffect(() => {
     if (!ctx?.open) return;
@@ -1359,10 +1361,10 @@ export function DropdownMenuContent({
             'rtl'
           }
           style={style}
-          initial={{ opacity: 0, y: reduceMotion ? 0 : -4, scale: reduceMotion ? 1 : 0.985 }}
+          initial={{ opacity: 0, y: canAnimate ? -4 : 0, scale: canAnimate ? 0.985 : 1 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: reduceMotion ? 0 : -3, scale: reduceMotion ? 1 : 0.99 }}
-          transition={{ duration: reduceMotion ? 0 : DURATION.ui, ease: EASE_OUT }}
+          exit={{ opacity: 0, y: canAnimate ? -3 : 0, scale: canAnimate ? 0.99 : 1 }}
+          transition={{ duration: canAnimate ? DURATION.ui : 0, ease: EASE_OUT }}
           className={cn(
             'min-w-[var(--control-min-width)] rounded-xl border border-[var(--border)] bg-[var(--popover)] p-1.5 text-[var(--popover-foreground)] shadow-[var(--shadow-popover)] backdrop-blur-md',
             className,

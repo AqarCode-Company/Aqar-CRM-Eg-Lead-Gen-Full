@@ -62,7 +62,6 @@ describe('tooltip placement', () => {
     const p = placeTooltip(anchorAt(400, 600), { width: 120, height: 780 }, 'top', viewport);
     expect(p.top).toBeGreaterThanOrEqual(8);
   });
-});
 
   it('uses the side with more room when neither side can fit the full bubble', () => {
     const p = placeTooltip(anchorAt(18, 600), { width: 180, height: 120 }, 'top', {

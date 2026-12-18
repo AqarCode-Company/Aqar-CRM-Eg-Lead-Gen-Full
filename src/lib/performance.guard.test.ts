@@ -6,6 +6,7 @@ const ROOT = process.cwd();
 const dbSource = readFileSync(join(ROOT, 'api', '_lib', 'db.ts'), 'utf8');
 const seedSource = readFileSync(join(ROOT, 'src', 'services', 'seedService.ts'), 'utf8');
 const appSource = readFileSync(join(ROOT, 'src', 'App.tsx'), 'utf8');
+const htmlSource = readFileSync(join(ROOT, 'index.html'), 'utf8');
 
 function functionBody(source: string, start: string, end: string): string {
   const startIndex = source.indexOf(start);
@@ -63,6 +64,17 @@ describe('authenticated CRM read-path performance guards', () => {
     expect(authSection).toContain('tokenVerificationInFlight');
     expect(authSection).toContain('if (inFlight) return inFlight');
     expect(authSection).toContain('tokenVerificationInFlight.delete(idToken)');
+  });
+
+
+  it('preloads the Arabic semibold face used by the shared page title', () => {
+    const titleStyles = readFileSync(
+      join(ROOT, 'src', 'styles', 'primitives.css'),
+      'utf8',
+    );
+    expect(titleStyles).toMatch(/\.crm-page-title\s*\{[^}]*font-weight:\s*var\(--font-weight-semibold\)/);
+    expect(htmlSource).toContain('ibm-plex-sans-arabic-600-arabic');
+    expect(htmlSource).toContain("link.as = 'font'");
   });
 
   it('mounts the authenticated shell before API and reference-data completion', () => {

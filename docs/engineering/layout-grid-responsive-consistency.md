@@ -22,7 +22,30 @@ Use the supplied four-card RTL KPI screenshot as a visual reference for comparab
 
 ## Route and surface inventory
 
-Inspect actual router configuration and add any missing route/surface here.
+Initial route mapping was read from `src/App.tsx` (`ROUTE_PATHS`, `readLocation`, and the route render switch). This is a router-level inventory only; nested feature components and conditional states still require file-by-file audit.
+
+- [x] Dashboard (`/`)
+- [x] Prospects (`/prospects`)
+- [x] Companies (`/companies`) and dynamic company detail (`/companies/:companyId`)
+- [x] Contacts (`/contacts`)
+- [x] Opportunities (`/opportunities`)
+- [x] Activities (`/activities`)
+- [x] Follow-ups (`/follow-ups`)
+- [x] Imports (`/imports`)
+- [x] Competitors (`/competitors`) and dynamic competitor detail (`/competitors/:competitorId`)
+- [x] Assistant (`/assistant`)
+- [x] Campaigns (`/campaigns`)
+- [x] Jobs (`/jobs`)
+- [x] Social (`/social`)
+- [x] Websites (`/websites`) and pricing (`/websites/pricing`)
+- [x] Channels (`/channels`)
+- [x] Matching (`/matching`)
+- [x] Reports (`/reports`)
+- [x] Settings (`/settings`)
+- [x] Style Guide (`/style`)
+- [x] Public routes: `/privacy-policy`, `/terms`, `/data-deletion`, `/data-deletion/confirmed`
+
+Inspect actual router configuration and add any missing route/surface here. The checked route entries above mean only that the URL mappings were identified, not that their visual audits are complete.
 
 - [ ] Dashboard and KPI/statistics groups
 - [ ] Prospects
@@ -159,9 +182,10 @@ Inspect and evolve existing foundations before introducing abstractions:
 
 Update this section in every implementation session.
 
-- **Status:** Not started — requirements baseline committed; implementation and browser verification are still pending.
-- **Last completed step:** Repository state reviewed; open PRs #91 (tooltip positioning) and #92 (AppShell) identified as separate workstreams. This task must remain isolated from those branches.
-- **Next step:** Complete actual route/component inventory from the current router, then build the audit matrix and identify the highest-impact shared root causes.
+- **Status:** In progress — requirements baseline and first shared grid correction committed; full route-by-route remediation and browser verification remain pending.
+- **Last completed step:** Read the route map/render switch in `src/App.tsx`; identified the main authenticated routes, company/competitor detail routes, website pricing route, and public/legal routes. Updated shared `.crm-grid-*` breakpoints so all grids start at one column on narrow phones, grow to two/three columns at tablet widths, and only expand five/six-column layouts at wide desktop widths. This removes the prior forced two-column layout for `.crm-grid-4/5/6` below 40rem and avoids prematurely forcing five/six tracks at 64rem.
+- **Next step:** Inventory each route's actual feature component, nested tabs/dialogs, and grid/card usage; build the route-by-route audit matrix; then continue shared fixes and page migrations.
+- **Verification status:** No browser screenshots, runtime checks, automated tests, style check, typecheck, lint, or production build have been run in this environment. Do not claim the grid change is visually verified until these are run.
 - **Known limitation:** Static GitHub source inspection does not prove rendered behavior. Browser screenshots and viewport validation must be performed in a real browser environment before claiming completion.
 
 ## Definition of done

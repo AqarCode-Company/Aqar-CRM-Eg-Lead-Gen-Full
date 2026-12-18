@@ -1,0 +1,77 @@
+# Production LCP Remediation — PR #108
+
+## Objective
+Remediate the reported production Largest Contentful Paint regression without weakening authentication, workspace isolation, correctness, accessibility, RTL/LTR behavior, or route functionality.
+
+Reported trace: LCP 5,754 ms; element render delay 5,448 ms; one /api/db/get request around 1.7 s TTFB; main-thread compilation/execution; IBM Plex Arabic font discovered around 5.6 s. These are investigation leads, not proof of root cause. Establish a repeatable baseline and attribute time to browser scheduling, auth, API, database, fonts, and rendering.
+
+## 1. Instrument and reproduce
+- Capture production-like cold and warm navigations to Opportunities and the default route.
+- Record LCP element, TTFB, resource load delay/duration, element render delay, CLS, INP/TBT, JS transfer/parse/evaluate, request count/waterfall, and cache headers.
+- Test first visit, authenticated reload, warm navigation, new workspace, and seeded/large workspace.
+- Add safe server timing for authentication, pool acquisition, SQL duration, row count, and handler duration. Never log tokens, PII, SQL parameters, or record contents.
+- Exclude browser extensions from the primary baseline; report their overhead separately.
+
+## 2. API and database critical path
+- Trace /api/db/get and /api/db/query through Firebase token verification, Neon pool acquisition, workspace checks, schema metadata lookups, SQL execution, serialization, and transfer.
+- Remove avoidable sequential DB round trips from read paths. Read endpoints must not upsert users/workspaces as a side effect; preserve workspace provisioning in an explicit authenticated bootstrap/write path and retain tenant scoping on every SQL query.
+- Audit workspace bootstrap for repeated get calls and sequential dependencies. Reduce redundant reads while preserving first-run seeding, idempotency, and concurrent first-login safety.
+- Measure reference-data fan-out and consolidate only where it demonstrably reduces latency without changing response contracts.
+- Review query plans and indexes for measured hot reads; use bounded projections, aggregates, pagination, and indexes based on evidence.
+- Add request coalescing or short-lived caching only for immutable/reference data with workspace scoping, explicit invalidation, and no stale authorization/business-state leakage.
+- Add tests for tenant isolation, first-login bootstrap, seed idempotency, parallel first-login races, query correctness, and errors.
+
+## 3. Render useful content earlier
+- Audit authenticated bootstrap. Current code awaits ensureWorkspaceAndSeed() and then fetchReferenceData() before mounting AppShell and the route.
+- Identify the minimum data needed to render the shell/header and stable route loading state. Do not block first useful paint on unrelated dashboard, notification, or global reference data.
+- Separate shell readiness from route-data readiness where safe. Never render private records before authenticated state is established.
+- Start independent requests concurrently only when there is no data dependency. Reference seeding must remain ahead of reads that require seeded records.
+- Use route-level loading boundaries and layout-stable skeletons instead of a global spinner.
+- Preserve direct route navigation and reload behavior.
+
+## 4. JavaScript and main-thread work
+- Inspect production bundle composition and identify actual initial-entry contributors, especially Firebase, Motion, icons, charts, spreadsheet parsing, and Opportunities-only dependencies.
+- Preserve route-level lazy loading; move dependencies behind route boundaries when they are not needed for shell/first route.
+- Add manual chunk boundaries only when measured to improve the waterfall; avoid duplicated React/runtime modules.
+- Audit icon imports and large utility imports for tree-shaking.
+- Reduce synchronous startup work, expensive render derivations, and long tasks. Defer non-critical/below-fold widgets until after useful paint or user intent.
+- Add bundle-size reporting/budgets with a documented baseline and regression threshold.
+
+## 5. Fonts, CSS, and assets
+- Verify deployed font URLs, status/content types, cache headers, transfer sizes, initiator timing, and actual face/weight/subset used by the LCP text.
+- Ensure preload matches the exact font face used; avoid duplicate or unused preloads and preloading every weight.
+- Keep font-display: swap and metric-compatible fallbacks; text must not wait for font download.
+- Prefer parser-discoverable static preload links when locale is deterministic. When locale is storage-selected, validate early locale resolution and preload timing.
+- Do not add same-origin preconnect as a substitute for fixing discovery. Add cross-origin preconnect only when a measured external origin is on the critical path.
+- Audit critical CSS and render-blocking resources; preserve current architecture unless measurements prove a split helps.
+- Verify immutable caching for hashed assets and conservative/no-cache behavior for HTML.
+
+## 6. Verification and acceptance
+- Run typechecks, lint, unit/contract/integration tests, security checks, migrations, and production build.
+- Verify deployed Chromium build with cold/warm cache, Arabic RTL and English LTR, desktop/mobile widths.
+- Verify reduced motion, keyboard navigation, auth/session transitions, direct Opportunities route, empty/error states, and no console/network errors.
+- Attach before/after traces and bundle/network evidence from the same environment and scenario.
+- Target LCP <= 2,500 ms at p75 for the agreed representative production profile. Report p50/p75 and sample count; never claim this from one local run.
+- Keep PR Draft until browser evidence and required checks are available.
+
+## Guardrails
+- No speculative SSR migration or API response preload: link preload cannot safely preload authenticated user-scoped API data.
+- No public caching of private CRM responses.
+- No weakening of Firebase authentication, verified-email requirements, workspace scoping, or demo read-only behavior.
+- No broad query cache without write invalidation and workspace isolation.
+- No removal of audit/data integrity/business workflows to optimize a synthetic score.
+- Every optimization must be measurable and regression-tested.
+
+## Initial code findings
+1. AuthenticatedWorkspace currently awaits ensureWorkspaceAndSeed() then fetchReferenceData() before mounting AppShell and the route.
+2. ensureWorkspaceAndSeed() performs repeated workspace reads (initial/current/final) and conditionally seeds; existing-workspace startup should be checked for redundant reads.
+3. Server runQuery, runGet, and runCount call ensureWorkspace(), which performs sequential user/workspace upserts on every read. This is avoidable latency-sensitive work, but removal requires an explicit provisioning invariant and regression tests.
+4. Reference bootstrap issues six collection queries in parallel; each server read currently repeats workspace upserts.
+5. index.html already resolves locale early and injects font preloads; CSS uses local fonts and font-display: swap. Verify deployed timing before changing strategy.
+6. Route views already use lazy imports, and dashboard chart widgets are lazy. Inspect the actual build manifest before adding more splitting.
+
+## Progress log
+- Initial source inspection: findings 1–6 confirmed as code paths requiring validation.
+- Production baseline/browser acceptance: pending.
+- API/database changes and tests: pending.
+- Bundle/font changes and before/after evidence: pending.

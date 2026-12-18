@@ -428,6 +428,11 @@ describe('motion preference safety', () => {
     const toasts = readFileSync(join(SRC, 'components', 'feedback', 'ToastContext.tsx'), 'utf8');
     expect(toasts).toMatch(/const canAnimate = reduceMotion === false;/);
     expect(toasts).toMatch(/duration: canAnimate \? 0\.18 : 0/);
+
+    const assistant = readFileSync(join(SRC, 'features', 'assistant', 'AssistantWidget.tsx'), 'utf8');
+    expect(assistant).toMatch(/const canAnimateTurns = useReducedMotion\(\) === false;/);
+    expect(assistant).toMatch(/<AnimatePresence initial=\{false\}>[\s\S]*?turns\.map/);
+    expect(assistant).toMatch(/duration: canAnimateTurns \? DURATION\.ui : 0/);
   });
 });
 

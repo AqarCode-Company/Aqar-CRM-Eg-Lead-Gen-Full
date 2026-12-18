@@ -1294,6 +1294,7 @@ export function DropdownMenuContent({
 }) {
   const ctx = useContext(DropdownContext);
   const [style, setStyle] = useState<React.CSSProperties>({});
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (!ctx?.open) return;
@@ -1336,25 +1337,33 @@ export function DropdownMenuContent({
     };
   }, [ctx?.open, align]);
 
-  if (!ctx?.open || typeof document === 'undefined') return null;
+  if (!ctx || typeof document === 'undefined') return null;
 
   return createPortal(
-    <div
-      ref={ctx.menuRef}
-      role="menu"
-      dir={
-        ctx.triggerRef.current?.closest('[dir]')?.getAttribute('dir') ||
-        document.documentElement.dir ||
-        'rtl'
-      }
-      style={style}
-      className={cn(
-        'min-w-[var(--control-min-width)] rounded-xl border border-[var(--border)] bg-[var(--popover)] p-1.5 text-[var(--popover-foreground)] shadow-[var(--shadow-popover)] backdrop-blur-md',
-        className,
+    <AnimatePresence initial={false}>
+      {ctx.open && (
+        <motion.div
+          ref={ctx.menuRef}
+          role="menu"
+          dir={
+            ctx.triggerRef.current?.closest('[dir]')?.getAttribute('dir') ||
+            document.documentElement.dir ||
+            'rtl'
+          }
+          style={style}
+          initial={{ opacity: 0, y: reduceMotion ? 0 : -4, scale: reduceMotion ? 1 : 0.985 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: reduceMotion ? 0 : -3, scale: reduceMotion ? 1 : 0.99 }}
+          transition={{ duration: reduceMotion ? 0 : DURATION.ui, ease: EASE_OUT }}
+          className={cn(
+            'min-w-[var(--control-min-width)] rounded-xl border border-[var(--border)] bg-[var(--popover)] p-1.5 text-[var(--popover-foreground)] shadow-[var(--shadow-popover)] backdrop-blur-md',
+            className,
+          )}
+        >
+          {children}
+        </motion.div>
       )}
-    >
-      {children}
-    </div>,
+    </AnimatePresence>,
     document.body,
   );
 }

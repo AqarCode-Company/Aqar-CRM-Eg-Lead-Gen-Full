@@ -65,8 +65,11 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_test?sslmode=disable
 
+      - name: Run tooltip placement regression tests
+        run: bun run test -- src/components/ui/tooltipPlacement.test.ts
+
       - name: Run unit, contract, and PostgreSQL integration tests
-        run: bun run test -- --reporter=json --outputFile=/tmp/vitest.json
+        run: bun run test -- --reporter=default --reporter=json --outputFile=/tmp/vitest.json
         env:
           # Module initialization validates these values; tests do not contact Firebase.
           VITE_FIREBASE_API_KEY: ci-placeholder-api-key

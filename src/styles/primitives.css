@@ -889,7 +889,12 @@
   .crm-shell {
     display: block;
     block-size: auto;
-    overflow: visible;
+    /* The closed mobile sidebar is fixed and translated off-canvas; a transform on a fixed element
+       still extends the document's scrollable area, so a 320px screen could be dragged sideways into
+       empty space. clip, not hidden: it trims the inline axis without making this a scroll container,
+       so the page still scrolls vertically and sticky children keep working. */
+    overflow-x: clip;
+    overflow-y: visible;
     background: transparent;
   }
   .crm-shell-content {

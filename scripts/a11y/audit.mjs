@@ -387,7 +387,10 @@ async function dialogPass(page, openerName) {
   // is still not a complete keyboard focus trap.
   if (result.trapHolds) {
     for (let index = 0; index < 12; index += 1) {
-      await page.keyboard.press('Shift+Tab');
+      // Puppeteer has no "Shift+Tab" key name; the modifier is held down explicitly.
+      await page.keyboard.down('Shift');
+      await page.keyboard.press('Tab');
+      await page.keyboard.up('Shift');
       await sleep(30);
       const inside = await page.evaluate(() => {
         const dialog = document.querySelector('[role="dialog"]');

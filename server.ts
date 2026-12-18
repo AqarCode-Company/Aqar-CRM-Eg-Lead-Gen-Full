@@ -45,7 +45,7 @@ async function startServer() {
   // Keep this allowlist aligned with scripts/generate-public-seo.mjs and PUBLIC_PAGES in src/App.tsx.
   const indexablePublicPaths = new Set(['/privacy-policy', '/terms', '/data-deletion']);
   app.use((req, res, next) => {
-    const pathname = req.path.replace(/\\/+$/, '') || '/';
+    const pathname = req.path.replace(/\/+$/, '') || '/';
     if (!indexablePublicPaths.has(pathname)) {
       res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     }

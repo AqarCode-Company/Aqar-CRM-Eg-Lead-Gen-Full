@@ -440,6 +440,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
   const [query, setQuery] = useState('');
   const [highlightedIdx, setHighlightedIdx] = useState(-1);
   const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({});
+  const reduceMotion = useReducedMotion();
 
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -654,10 +655,11 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
         />
       )}
 
-      {open &&
-        typeof document !== 'undefined' &&
+      {typeof document !== 'undefined' &&
         createPortal(
-          <div
+          <AnimatePresence initial={false}>
+            {open && (
+          <motion.div
             ref={menuRef}
             role="listbox"
             dir={
@@ -667,6 +669,10 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
             }
             style={menuStyle}
             onKeyDown={handleKeyDown}
+            initial={{ opacity: 0, y: reduceMotion ? 0 : -4, scale: reduceMotion ? 1 : 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: reduceMotion ? 0 : -3, scale: reduceMotion ? 1 : 0.99 }}
+            transition={{ duration: reduceMotion ? 0 : DURATION.ui, ease: EASE_OUT }}
             className="flex flex-col rounded-xl border border-[var(--border)] bg-[var(--popover)] p-1.5 text-[var(--popover-foreground)] shadow-[var(--shadow-popover)] backdrop-blur-md overflow-hidden"
           >
             {showSearch && (
@@ -732,7 +738,9 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
                 })
               )}
             </div>
-          </div>,
+          </motion.div>
+            )}
+          </AnimatePresence>,
           document.body,
         )}
     </>

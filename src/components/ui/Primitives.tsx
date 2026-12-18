@@ -408,6 +408,8 @@ export interface SelectProps {
   searchable?: boolean;
   className?: string;
   'aria-label'?: string;
+  /** FormField hands the visible label's id down; a combobox takes its name from it. */
+  'aria-labelledby'?: string;
   children?: React.ReactNode;
 }
 
@@ -425,6 +427,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
     searchable,
     className = '',
     'aria-label': ariaLabel,
+    'aria-labelledby': labelledBy,
     children,
   },
   ref,
@@ -609,6 +612,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-label={ariaLabel}
+        aria-labelledby={labelledBy}
         disabled={disabled}
         onClick={(e) => {
           e.stopPropagation();
@@ -1421,11 +1425,14 @@ export function Progress({
   value,
   max = 100,
   tone = 'accent',
+  label,
   className = '',
 }: {
   value: number;
   max?: number;
   tone?: 'accent' | 'info' | 'warning' | 'error';
+  /** Required: a progressbar announces nothing but "progress bar" without it. */
+  label: string;
   className?: string;
 }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
@@ -1439,6 +1446,7 @@ export function Progress({
   return (
     <div
       role="progressbar"
+      aria-label={label}
       aria-valuenow={Math.round(pct)}
       aria-valuemin={0}
       aria-valuemax={100}
@@ -1697,18 +1705,22 @@ export function EmptyState({
   title,
   description,
   action,
+  headingLevel = 3,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   title: string;
   description?: string;
   action?: React.ReactNode;
+  /** The card around it supplies the h2; a screen whose only content is this passes 2. */
+  headingLevel?: 2 | 3;
 }) {
+  const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-6 py-12 text-center shadow-[var(--shadow-card)]">
       <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] text-[var(--muted-foreground)]">
         <Icon className="w-5 h-5" />
       </div>
-      <h3 className="text-sm font-semibold text-[var(--foreground)]">{title}</h3>
+      <Heading className="text-sm font-semibold text-[var(--foreground)]">{title}</Heading>
       {description && (
         <p className="mt-1 max-w-md text-xs text-[var(--muted-foreground)]">{description}</p>
       )}

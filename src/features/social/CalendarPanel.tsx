@@ -235,7 +235,7 @@ export function CalendarPanel() {
                 </Button>
               )}
               <div className="min-w-[var(--control-min-width)] flex-1">
-                <Progress value={filled} max={Math.max(planned, 1)} />
+                <Progress value={filled} max={Math.max(planned, 1)} label={`${t('social.calendar.progress')} ${filled}/${planned}`} />
               </div>
               <span className="text-xs text-[var(--muted-foreground)]">
                 {filled}/{planned}

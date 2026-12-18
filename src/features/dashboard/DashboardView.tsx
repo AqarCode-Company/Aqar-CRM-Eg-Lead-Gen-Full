@@ -24,6 +24,7 @@ const RevenueForecastWidget = lazy(() =>
 import { Button, Card, EmptyState, ErrorState, LoadingState, StatusText } from '../../components/ui/Primitives';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { PageHeaderActions } from '../../components/ui/PageHeaderActions';
+import { websiteStatusLabel } from '../../lib/companyLabels';
 
 interface DashboardViewProps {
   refs: ReferenceDataBundle;
@@ -288,7 +289,7 @@ export function DashboardView({
                     onClick={() => onNavigateCompaniesWithFilter({ websiteStatus: item.status })}
                     className="flex w-full items-center justify-between rounded-lg px-2 py-2.5 text-sm transition-colors duration-150 cursor-pointer hover:bg-[color-mix(in_oklab,var(--surface-secondary)_60%,transparent)] hover:text-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                   >
-                    <span>{t(`companies.websiteStatuses.${item.status}`)}</span>
+                    <span>{websiteStatusLabel(t, item.status)}</span>
                     <span className="font-mono-tech tabular-nums text-[var(--muted-foreground)]">
                       {formatNumber(item.count)}
                     </span>

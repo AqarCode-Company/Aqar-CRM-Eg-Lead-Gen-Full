@@ -11,6 +11,7 @@ import { useToast } from '../../components/feedback/ToastContext';
 import { Button, Checkbox, Dialog, FormField, Input, Select, Textarea } from '../../components/ui/Primitives';
 
 import { Form } from '../../components/ui/Form';
+import { websiteStatusLabel } from '../../lib/companyLabels';
 interface QuickAddDialogProps {
   open: boolean;
   onClose: () => void;
@@ -248,7 +249,7 @@ export function QuickAddDialog({
             >
               {(['unknown', 'none', 'outdated', 'ota_only', 'active'] as WebsiteStatus[]).map((st) => (
                 <option key={st} value={st}>
-                  {t(`companies.websiteStatuses.${st}`)}
+                  {websiteStatusLabel(t, st)}
                 </option>
               ))}
             </Select>

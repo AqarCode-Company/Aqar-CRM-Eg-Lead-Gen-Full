@@ -52,6 +52,7 @@ import { FilePicker } from '../../components/ui/FilePicker';
 
 import { Form } from '../../components/ui/Form';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { websiteStatusLabel } from '../../lib/companyLabels';
 interface ImportsViewProps {
   refs: ReferenceDataBundle;
   timezone: string;
@@ -786,7 +787,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                         {[
                           row.regionLabel,
                           row.propertyType,
-                          t(`companies.websiteStatuses.${row.websiteStatus}`),
+                          websiteStatusLabel(t, row.websiteStatus),
                         ]
                           .filter(Boolean)
                           .join(' · ')}

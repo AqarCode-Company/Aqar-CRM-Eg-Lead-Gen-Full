@@ -303,7 +303,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
                         </div>
                       </div>
 
-                      <Progress value={post.score} />
+                      <Progress value={post.score} label={`${t('workMatch.fit')} ${post.score}%`} />
 
                       <div className="flex flex-wrap items-center gap-1.5">
                         {post.matched.map((skill) => (

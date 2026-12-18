@@ -229,7 +229,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
                 </div>
                 {progress && (
                   <div className="mt-2">
-                    <Progress value={progress.done} max={progress.total} />
+                    <Progress value={progress.done} max={progress.total} label={t('assistant.evalProgress')} />
                     <p className="mt-1 text-2xs text-[var(--muted-foreground)]">{`${t('assistant.evalProgress')} ${progress.done} / ${progress.total}`}</p>
                   </div>
                 )}

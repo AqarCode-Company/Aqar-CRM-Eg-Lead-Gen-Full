@@ -162,7 +162,7 @@ export function RevenueForecastWidget({
                           </span>
                         </div>
                       </div>
-                      <Progress value={pctOfMax} max={100} tone={tone} />
+                      <Progress value={pctOfMax} max={100} tone={tone} label={stageText} />
                     </div>
                   );
                 })}

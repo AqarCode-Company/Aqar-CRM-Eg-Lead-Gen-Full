@@ -1,13 +1,13 @@
 # Accessibility and responsive audit
 
-Generated 2026-12-18T19:20:00.838Z by `scripts/a11y/audit.mjs` against http://127.0.0.1:3000.
+Generated 2026-12-18T19:25:26.923Z by `scripts/a11y/audit.mjs` against http://127.0.0.1:3000.
 
 ## Summary
 
 - Screens audited: 39
-- Serious or critical axe findings: 93
+- Serious or critical axe findings: 77
 - Screens with page-level horizontal overflow: none
-- Interactive nodes with no accessible name: 42
+- Interactive nodes with no accessible name: 16
 - Tab stops drawing no focus ring: 44
 - Targets under 24x24: 281
 
@@ -15,55 +15,47 @@ Generated 2026-12-18T19:20:00.838Z by `scripts/a11y/audit.mjs` against http://12
 
 | Screen | axe serious/critical | axe total | overflow | no focus ring | unnamed | small targets |
 | --- | --- | --- | --- | --- | --- | --- |
-| Dashboard | 3 | 3 | none | 2 | 0 | 7 |
+| Dashboard | 2 | 2 | none | 2 | 0 | 7 |
 | Companies (table) | 2 | 2 | none | 2 | 0 | 37 |
-| Company detail | 3 | 3 | none | 2 | 1 | 6 |
+| Company detail | 2 | 2 | none | 2 | 0 | 6 |
 | Contacts | 2 | 2 | none | 2 | 0 | 31 |
-| Opportunities (board) | 3 | 3 | none | 2 | 8 | 12 |
+| Opportunities (board) | 2 | 2 | none | 2 | 0 | 12 |
 | Activities | 2 | 2 | none | 2 | 0 | 29 |
 | Follow-ups | 2 | 3 | none | 2 | 0 | 4 |
-| Imports | 3 | 3 | none | 3 | 0 | 2 |
+| Imports | 2 | 2 | none | 3 | 0 | 2 |
 | Reports | 2 | 3 | none | 2 | 0 | 4 |
-| Settings | 3 | 3 | none | 2 | 3 | 1 |
+| Settings | 2 | 2 | none | 2 | 0 | 1 |
 | Prospects | 2 | 2 | none | 4 | 0 | 5 |
 | Competitors | 2 | 3 | none | 2 | 0 | 4 |
 | Assistant | 2 | 2 | none | 2 | 0 | 10 |
 | Campaigns | 3 | 3 | none | 2 | 2 | 4 |
 | Jobs | 2 | 3 | none | 2 | 0 | 5 |
-| Social | 3 | 3 | none | 2 | 2 | 4 |
+| Social | 2 | 2 | none | 2 | 0 | 4 |
 | Websites | 2 | 2 | none | 2 | 0 | 4 |
 | Channels | 2 | 2 | none | 2 | 0 | 4 |
 | Work matching | 2 | 3 | none | 2 | 0 | 4 |
 | Style guide | 2 | 2 | none | 2 | 0 | 1 |
-| Dashboard (en/LTR) | 3 | 3 | none | 0 | 1 | 7 |
+| Dashboard (en/LTR) | 2 | 2 | none | 0 | 1 | 7 |
 | Companies (table) (en/LTR) | 2 | 2 | none | 0 | 4 | 28 |
-| Company detail (en/LTR) | 3 | 3 | none | 0 | 2 | 9 |
+| Company detail (en/LTR) | 2 | 2 | none | 0 | 1 | 9 |
 | Contacts (en/LTR) | 2 | 2 | none | 0 | 3 | 30 |
-| Opportunities (board) (en/LTR) | 3 | 3 | none | 0 | 9 | 12 |
+| Opportunities (board) (en/LTR) | 2 | 2 | none | 0 | 1 | 12 |
 | Follow-ups (en/LTR) | 2 | 3 | none | 0 | 1 | 4 |
-| Imports (en/LTR) | 3 | 3 | none | 0 | 1 | 5 |
+| Imports (en/LTR) | 2 | 2 | none | 0 | 1 | 5 |
 | Reports (en/LTR) | 2 | 3 | none | 0 | 1 | 4 |
-| Settings (en/LTR) | 3 | 3 | none | 0 | 4 | 4 |
-| Dashboard (light) | 3 | 3 | none | 0 | 0 | 0 |
+| Settings (en/LTR) | 2 | 2 | none | 0 | 1 | 4 |
+| Dashboard (light) | 2 | 2 | none | 0 | 0 | 0 |
 | Companies (table) (light) | 2 | 2 | none | 0 | 0 | 0 |
-| Company detail (light) | 3 | 3 | none | 0 | 0 | 0 |
+| Company detail (light) | 2 | 2 | none | 0 | 0 | 0 |
 | Contacts (light) | 2 | 2 | none | 0 | 0 | 0 |
-| Opportunities (board) (light) | 3 | 3 | none | 0 | 0 | 0 |
+| Opportunities (board) (light) | 2 | 2 | none | 0 | 0 | 0 |
 | Follow-ups (light) | 2 | 3 | none | 0 | 0 | 0 |
-| Imports (light) | 3 | 3 | none | 0 | 0 | 0 |
+| Imports (light) | 2 | 2 | none | 0 | 0 | 0 |
 | Reports (light) | 2 | 3 | none | 0 | 0 | 0 |
-| Settings (light) | 3 | 3 | none | 0 | 0 | 0 |
-| Login | 0 | 2 | none | 1 | 0 | 0 |
+| Settings (light) | 2 | 2 | none | 0 | 0 | 0 |
+| Login | 0 | 0 | none | 1 | 0 | 0 |
 
 ## Violations
-
-### aria-progressbar-name (serious) on Dashboard
-
-ARIA progressbar nodes must have an accessible name
-
-- `.space-y-1\.5:nth-child(1) > .h-2.overflow-hidden[role="progressbar"]`: Fix any of the following:   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute
-- `.space-y-1\.5:nth-child(2) > .h-2.overflow-hidden[role="progressbar"]`: Fix any of the following:   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute
-- `.space-y-1\.5:nth-child(3) > .h-2.overflow-hidden[role="progressbar"]`: Fix any of the following:   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute
 
 ### color-contrast (serious) on Dashboard
 
@@ -75,8 +67,6 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.px-2\.5`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
 
 ### color-contrast (serious) on Companies (table)
@@ -89,15 +79,7 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `button[aria-label="التبديل إلى الإنجليزية"]`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
-
-### button-name (critical) on Company detail
-
-Buttons must have discernible text
-
-- `.bg-\[var\(--error-muted\)\]`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
 
 ### color-contrast (serious) on Company detail
 
@@ -109,8 +91,6 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.h-8`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.text-start`: Fix any of the following:   Text inside the element is not included in the accessible name
 
 ### color-contrast (serious) on Contacts
@@ -123,18 +103,7 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `button[aria-label="التبديل إلى الإنجليزية"]`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
-
-### button-name (critical) on Opportunities (board)
-
-Buttons must have discernible text
-
-- `.flex-col.transition-colors.crm-kanban-lane:nth-child(2) > .p-2\.5.space-y-2.flex-1 > .group.p-3.cursor-grab > .h-8.ps-3.pe-2\.5`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
-- `.flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(1) > .h-8.ps-3.pe-2\.5`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
-- `.flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(2) > .h-8.ps-3.pe-2\.5`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
-- `.flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(3) > .h-8.ps-3.pe-2\.5`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
 
 ### color-contrast (serious) on Opportunities (board)
 
@@ -146,8 +115,6 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.px-2\.5`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
 
 ### color-contrast (serious) on Activities
@@ -160,8 +127,6 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `button[aria-label="التبديل إلى الإنجليزية"]`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
 
 ### color-contrast (serious) on Follow-ups
@@ -180,8 +145,6 @@ Heading levels should only increase by one
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.text-2xs`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
 
 ### color-contrast (serious) on Imports
@@ -194,15 +157,7 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.h-8`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
-
-### nested-interactive (serious) on Imports
-
-Interactive controls must not be nested
-
-- `.border-dashed`: Fix any of the following:   Element has focusable descendants. Move them outside of the element, or remove them.
 
 ### color-contrast (serious) on Reports
 
@@ -220,17 +175,7 @@ Heading levels should only increase by one
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.text-2xs`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
-
-### button-name (critical) on Settings
-
-Buttons must have discernible text
-
-- `div[data-field-label="اللغة"] > .ps-3.pe-2\.5.focus-visible\:border-\[var\(--accent\)\]`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
-- `div[data-field-label="المنطقة الزمنية"] > .ps-3.pe-2\.5.focus-visible\:border-\[var\(--accent\)\]`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
-- `div[data-field-label="عدد السجلات في الصفحة"] > .ps-3.pe-2\.5.focus-visible\:border-\[var\(--accent\)\]`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
 
 ### color-contrast (serious) on Settings
 
@@ -242,8 +187,6 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.h-8`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.hover\:border-\[color-mix\(in_oklab\,var\(--ring\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
 
 ### color-contrast (serious) on Prospects
@@ -256,8 +199,6 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `button[aria-label="التبديل إلى الإنجليزية"]`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
 
 ### color-contrast (serious) on Competitors
@@ -276,8 +217,6 @@ Heading levels should only increase by one
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.text-2xs`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
 
 ### color-contrast (serious) on Assistant
@@ -290,8 +229,6 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.h-8`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
 
 ### button-name (critical) on Campaigns
@@ -311,8 +248,6 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.h-8`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
 
 ### color-contrast (serious) on Jobs
@@ -331,16 +266,7 @@ Heading levels should only increase by one
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.h-8`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
-
-### button-name (critical) on Social
-
-Buttons must have discernible text
-
-- `div[data-field-label="المنصة"] > .ps-3.pe-2\.5.hover\:border-\[var\(--muted-foreground\)\]\/60`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
-- `div[data-field-label="العميل (شركة في الـCRM)"] > .ps-3.pe-2\.5.hover\:border-\[var\(--muted-foreground\)\]\/60`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
 
 ### color-contrast (serious) on Social
 
@@ -352,8 +278,6 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.text-2xs`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
 
 ### color-contrast (serious) on Websites
@@ -366,8 +290,6 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.px-2\.5`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
 
 ### color-contrast (serious) on Channels
@@ -380,8 +302,6 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.h-8`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
 
 ### color-contrast (serious) on Work matching
@@ -400,8 +320,6 @@ Heading levels should only increase by one
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.px-2\.5`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
 
 ### color-contrast (serious) on Style guide
@@ -414,17 +332,7 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.h-8`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
-
-### aria-progressbar-name (serious) on Dashboard (en/LTR)
-
-ARIA progressbar nodes must have an accessible name
-
-- `.space-y-1\.5:nth-child(1) > .h-2.overflow-hidden[role="progressbar"]`: Fix any of the following:   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute
-- `.space-y-1\.5:nth-child(2) > .h-2.overflow-hidden[role="progressbar"]`: Fix any of the following:   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute
-- `.space-y-1\.5:nth-child(3) > .h-2.overflow-hidden[role="progressbar"]`: Fix any of the following:   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute
 
 ### color-contrast (serious) on Dashboard (en/LTR)
 
@@ -438,8 +346,6 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.px-2\.5`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
 
 ### color-contrast (serious) on Companies (table) (en/LTR)
@@ -455,15 +361,7 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `button[aria-label="Switch to Arabic"]`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
-
-### button-name (critical) on Company detail (en/LTR)
-
-Buttons must have discernible text
-
-- `.bg-\[var\(--error-muted\)\]`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
 
 ### color-contrast (serious) on Company detail (en/LTR)
 
@@ -477,8 +375,6 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.h-8`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.text-start`: Fix any of the following:   Text inside the element is not included in the accessible name
 
 ### color-contrast (serious) on Contacts (en/LTR)
@@ -493,18 +389,7 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `button[aria-label="Switch to Arabic"]`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
-
-### button-name (critical) on Opportunities (board) (en/LTR)
-
-Buttons must have discernible text
-
-- `.flex-col.transition-colors.crm-kanban-lane:nth-child(2) > .p-2\.5.space-y-2.flex-1 > .group.p-3.cursor-grab > .h-8.ps-3.pe-2\.5`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
-- `.flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(1) > .h-8.ps-3.pe-2\.5`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
-- `.flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(2) > .h-8.ps-3.pe-2\.5`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
-- `.flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(3) > .h-8.ps-3.pe-2\.5`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
 
 ### color-contrast (serious) on Opportunities (board) (en/LTR)
 
@@ -518,8 +403,6 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.px-2\.5`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
 
 ### color-contrast (serious) on Follow-ups (en/LTR)
@@ -540,8 +423,6 @@ Heading levels should only increase by one
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.text-2xs`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
 
 ### color-contrast (serious) on Imports (en/LTR)
@@ -556,15 +437,7 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.h-8`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
-
-### nested-interactive (serious) on Imports (en/LTR)
-
-Interactive controls must not be nested
-
-- `.border-dashed`: Fix any of the following:   Element has focusable descendants. Move them outside of the element, or remove them.
 
 ### color-contrast (serious) on Reports (en/LTR)
 
@@ -584,17 +457,7 @@ Heading levels should only increase by one
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.text-2xs`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
-
-### button-name (critical) on Settings (en/LTR)
-
-Buttons must have discernible text
-
-- `div[data-field-label="Language"] > .ps-3.pe-2\.5.focus-visible\:border-\[var\(--accent\)\]`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
-- `div[data-field-label="Default Timezone"] > .ps-3.pe-2\.5.focus-visible\:border-\[var\(--accent\)\]`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
-- `div[data-field-label="Rows Per Page"] > .ps-3.pe-2\.5.focus-visible\:border-\[var\(--accent\)\]`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
 
 ### color-contrast (serious) on Settings (en/LTR)
 
@@ -608,17 +471,7 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.h-8`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.hover\:border-\[color-mix\(in_oklab\,var\(--ring\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
-
-### aria-progressbar-name (serious) on Dashboard (light)
-
-ARIA progressbar nodes must have an accessible name
-
-- `.space-y-1\.5:nth-child(1) > .h-2.overflow-hidden[role="progressbar"]`: Fix any of the following:   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute
-- `.space-y-1\.5:nth-child(2) > .h-2.overflow-hidden[role="progressbar"]`: Fix any of the following:   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute
-- `.space-y-1\.5:nth-child(3) > .h-2.overflow-hidden[role="progressbar"]`: Fix any of the following:   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute
 
 ### color-contrast (serious) on Dashboard (light)
 
@@ -633,8 +486,6 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.px-2\.5`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
 
 ### color-contrast (serious) on Companies (table) (light)
@@ -648,15 +499,7 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `button[aria-label="التبديل إلى الإنجليزية"]`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
-
-### button-name (critical) on Company detail (light)
-
-Buttons must have discernible text
-
-- `.bg-\[var\(--error-muted\)\]`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
 
 ### color-contrast (serious) on Company detail (light)
 
@@ -671,8 +514,6 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.h-8`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.text-start`: Fix any of the following:   Text inside the element is not included in the accessible name
 
 ### color-contrast (serious) on Contacts (light)
@@ -688,18 +529,7 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `button[aria-label="التبديل إلى الإنجليزية"]`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
-
-### button-name (critical) on Opportunities (board) (light)
-
-Buttons must have discernible text
-
-- `.flex-col.transition-colors.crm-kanban-lane:nth-child(2) > .p-2\.5.space-y-2.flex-1 > .group.p-3.cursor-grab > .h-8.ps-3.pe-2\.5`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
-- `.flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(1) > .h-8.ps-3.pe-2\.5`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
-- `.flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(2) > .h-8.ps-3.pe-2\.5`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
-- `.flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(3) > .h-8.ps-3.pe-2\.5`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
 
 ### color-contrast (serious) on Opportunities (board) (light)
 
@@ -714,8 +544,6 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.px-2\.5`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
 
 ### color-contrast (serious) on Follow-ups (light)
@@ -735,8 +563,6 @@ Heading levels should only increase by one
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.text-2xs`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
 
 ### color-contrast (serious) on Imports (light)
@@ -750,15 +576,7 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.h-8`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
-
-### nested-interactive (serious) on Imports (light)
-
-Interactive controls must not be nested
-
-- `.border-dashed`: Fix any of the following:   Element has focusable descendants. Move them outside of the element, or remove them.
 
 ### color-contrast (serious) on Reports (light)
 
@@ -777,17 +595,7 @@ Heading levels should only increase by one
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.text-2xs`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
-
-### button-name (critical) on Settings (light)
-
-Buttons must have discernible text
-
-- `div[data-field-label="اللغة"] > .ps-3.pe-2\.5.focus-visible\:border-\[var\(--accent\)\]`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
-- `div[data-field-label="المنطقة الزمنية"] > .ps-3.pe-2\.5.focus-visible\:border-\[var\(--accent\)\]`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
-- `div[data-field-label="عدد السجلات في الصفحة"] > .ps-3.pe-2\.5.focus-visible\:border-\[var\(--accent\)\]`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
 
 ### color-contrast (serious) on Settings (light)
 
@@ -801,24 +609,7 @@ Elements must meet minimum color contrast ratio thresholds
 
 Elements must have their visible text as part of their accessible name
 
-- `.crm-shell-brand`: Fix any of the following:   Text inside the element is not included in the accessible name
-- `.h-8`: Fix any of the following:   Text inside the element is not included in the accessible name
 - `.hover\:border-\[color-mix\(in_oklab\,var\(--ring\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
-
-### landmark-one-main (moderate) on Login
-
-Document should have one main landmark
-
-- `html`: Fix all of the following:   Document does not have a main landmark
-
-### region (moderate) on Login
-
-All page content should be contained by landmarks
-
-- `.gap-2\.5.items-center.flex`: Fix any of the following:   Some page content is not contained by landmarks
-- `.gap-2.text-xs.items-center > span`: Fix any of the following:   Some page content is not contained by landmarks
-- `h1`: Fix any of the following:   Some page content is not contained by landmarks
-- `p`: Fix any of the following:   Some page content is not contained by landmarks
 
 ## Dialogs
 
@@ -829,13 +620,13 @@ All page content should be contained by landmarks
 
 {
   "cards": 0,
-  "withAdvanceAction": 9,
+  "withAdvanceAction": 17,
   "reachable": true,
   "notes": [],
   "advanceNames": [
     "المرحلة",
     "المرحلة التالية",
-    "المرحلة التالية"
+    "مرحلة الفرصة — إدارة سوشيال ميديا"
   ]
 }
 

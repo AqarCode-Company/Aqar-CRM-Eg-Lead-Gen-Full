@@ -543,6 +543,7 @@ function OpportunityCard({
 
       <Select
         className="h-8 w-full text-2xs"
+        aria-label={`${t('opportunities.stageSelect')} — ${opp.title}`}
         value={opp.stageCode}
         onChange={(event) => {
           const next = selectStages.find((s) => s.code === event.target.value);

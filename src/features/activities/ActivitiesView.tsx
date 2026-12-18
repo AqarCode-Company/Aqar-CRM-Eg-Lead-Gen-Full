@@ -368,6 +368,7 @@ export function ActivitiesView({
       ) : filteredSorted.length === 0 ? (
         <EmptyState
           icon={CalendarClock}
+          headingLevel={2}
           title={t('common.noData')}
           action={
             activeFilterItems.length > 0 ? (

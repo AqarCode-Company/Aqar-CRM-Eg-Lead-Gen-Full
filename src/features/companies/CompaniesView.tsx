@@ -82,6 +82,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { PageHeaderActions } from '../../components/ui/PageHeaderActions';
 import { PageHeaderBadge } from '../../components/ui/PageHeaderBadge';
 import { CompanyFormDialog } from './CompanyFormDialog';
+import { websiteStatusLabel } from '../../lib/companyLabels';
 
 interface CompaniesViewProps {
   refs: ReferenceDataBundle;
@@ -381,7 +382,7 @@ export function CompaniesView({
       items.push({
         key: 'websiteStatus',
         label: t('companies.websiteStatus'),
-        value: t(`companies.websiteStatuses.${filters.websiteStatus}`),
+        value: websiteStatusLabel(t, filters.websiteStatus),
         onClear: () => updateFilterPatch({ websiteStatus: '' }),
       });
     }
@@ -787,7 +788,7 @@ export function CompaniesView({
                 {(['none', 'outdated', 'active', 'ota_only', 'unknown'] as WebsiteStatus[]).map(
                   (st) => (
                     <option key={st} value={st}>
-                      {t(`companies.websiteStatuses.${st}`)}
+                      {websiteStatusLabel(t, st)}
                     </option>
                   ),
                 )}
@@ -1319,7 +1320,7 @@ export function CompaniesView({
                                     : 'neutral'
                               }
                             >
-                              {t(`companies.websiteStatuses.${c.websiteStatus}`)}
+                              {websiteStatusLabel(t, c.websiteStatus)}
                             </StatusText>
                             {c.website && (
                               <a
@@ -1400,7 +1401,7 @@ export function CompaniesView({
                             : 'neutral'
                       }
                     >
-                      {t(`companies.websiteStatuses.${c.websiteStatus}`)}
+                      {websiteStatusLabel(t, c.websiteStatus)}
                     </StatusText>
                     {c.demoUrl && (
                       <>

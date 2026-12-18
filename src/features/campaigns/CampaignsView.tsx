@@ -381,6 +381,7 @@ export function CampaignsView() {
               <span className="text-2xs text-[var(--muted-foreground)]">{`${t('campaigns.step')} ${index + 1}`}</span>
               <Select
                 className="w-32"
+                aria-label={`${t('campaigns.stepChannel')} ${index + 1}`}
                 value={step.channel}
                 onChange={(event) => updateStep(index, { channel: event.target.value as CampaignStepInput['channel'] })}
               >
@@ -390,6 +391,7 @@ export function CampaignsView() {
               </Select>
               <Select
                 className="w-32"
+                aria-label={`${t('campaigns.stepRegister')} ${index + 1}`}
                 value={step.register}
                 onChange={(event) => updateStep(index, { register: event.target.value as CampaignStepInput['register'] })}
               >

@@ -71,6 +71,7 @@ import {
 } from '../../components/ui/Primitives';
 import { CompanyFormDialog } from './CompanyFormDialog';
 import { EmailComposerDialog } from './EmailComposerDialog';
+import { websiteStatusLabel } from '../../lib/companyLabels';
 
 type DetailTab = 'overview' | 'contacts' | 'opportunities' | 'timeline' | 'attachments' | 'history';
 
@@ -501,7 +502,7 @@ export function CompanyDetailView({
                 <span>{t('common.restore')}</span>
               </Button>
             ) : (
-              <Button variant="danger" size="sm" onClick={() => setDeleteOpen(true)}>
+              <Button variant="danger" size="sm" aria-label={t('common.delete')} onClick={() => setDeleteOpen(true)}>
                 <Trash2 className="w-3.5 h-3.5" />
               </Button>
             )}
@@ -593,7 +594,7 @@ export function CompanyDetailView({
             </div>
             <div>
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.websiteStatus')}</div>
-              <div className="mt-1">{t(`companies.websiteStatuses.${company.websiteStatus}`)}</div>
+              <div className="mt-1">{websiteStatusLabel(t, company.websiteStatus)}</div>
             </div>
             <div className="sm:col-span-2 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)]/40 p-3.5 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">

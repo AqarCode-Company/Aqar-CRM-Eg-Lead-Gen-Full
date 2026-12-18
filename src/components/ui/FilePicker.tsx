@@ -35,7 +35,7 @@ export function FilePicker({
         'flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border)] bg-[var(--canvas)] p-8 text-center transition-colors duration-150',
         disabled
           ? 'opacity-50'
-          : 'cursor-pointer hover:border-[var(--accent)] focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent)]/20',
+          : 'hover:border-[var(--accent)] focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent)]/20',
         className,
       )}
       onDragOver={(event) => {
@@ -48,21 +48,20 @@ export function FilePicker({
         const file = event.dataTransfer.files?.[0];
         if (file) onFile(file);
       }}
-      onClick={() => inputRef.current?.click()}
-      role="button"
-      tabIndex={disabled ? -1 : 0}
-      aria-disabled={disabled}
-      onKeyDown={(event) => {
-        if (disabled) return;
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          inputRef.current?.click();
-        }
-      }}
     >
-      {icon && <div className="mb-2 text-[var(--muted-foreground)]">{icon}</div>}
-      <span className="text-xs font-medium text-[var(--foreground)]">{title}</span>
-      {hint && <span className="mt-1 text-2xs text-[var(--muted-foreground)]">{hint}</span>}
+      {/* The dropzone itself is not a control: a focusable role=button wrapping the file input
+          gave assistive technology two nested controls and one of them had no name. The visible
+          area is the button, and the input stays a sibling. */}
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => inputRef.current?.click()}
+        className="flex w-full flex-col items-center justify-center gap-1 rounded-lg text-center cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+      >
+        {icon && <div className="mb-2 text-[var(--muted-foreground)]">{icon}</div>}
+        <span className="text-xs font-medium text-[var(--foreground)]">{title}</span>
+        {hint && <span className="mt-1 text-2xs text-[var(--muted-foreground)]">{hint}</span>}
+      </button>
       <label htmlFor={inputId} className="sr-only">
         {title}
       </label>

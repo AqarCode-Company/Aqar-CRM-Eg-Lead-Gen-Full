@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T19:20:00.838Z",
+  "generatedAt": "2026-12-18T19:25:26.923Z",
   "appUrl": "http://127.0.0.1:3000",
   "routes": [
     {
@@ -8,35 +8,6 @@
       "core": true,
       "axe": {
         "violations": [
-          {
-            "id": "aria-progressbar-name",
-            "impact": "serious",
-            "help": "ARIA progressbar nodes must have an accessible name",
-            "tags": [
-              "cat.aria",
-              "wcag2a",
-              "wcag111",
-              "EN-301-549",
-              "EN-9.1.1.1",
-              "RGAAv4",
-              "RGAA-11.1.1"
-            ],
-            "nodes": [
-              {
-                "target": ".space-y-1\\.5:nth-child(1) > .h-2.overflow-hidden[role=\"progressbar\"]",
-                "summary": "Fix any of the following:\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute"
-              },
-              {
-                "target": ".space-y-1\\.5:nth-child(2) > .h-2.overflow-hidden[role=\"progressbar\"]",
-                "summary": "Fix any of the following:\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute"
-              },
-              {
-                "target": ".space-y-1\\.5:nth-child(3) > .h-2.overflow-hidden[role=\"progressbar\"]",
-                "summary": "Fix any of the following:\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute"
-              }
-            ],
-            "nodeCount": 3
-          },
           {
             "id": "color-contrast",
             "impact": "serious",
@@ -76,19 +47,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".px-2\\.5",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": [
@@ -188,7 +151,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -428,7 +391,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "التبديل إلى الإنجليزية",
+            "name": "EN — التبديل إلى الإنجليزية",
             "tabindex": "",
             "ring": "outline",
             "inHidden": false,
@@ -550,7 +513,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -652,19 +615,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": "button[aria-label=\"التبديل إلى الإنجليزية\"]",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": [
@@ -764,7 +719,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -1004,7 +959,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "التبديل إلى الإنجليزية",
+            "name": "EN — التبديل إلى الإنجليزية",
             "tabindex": "",
             "ring": "outline",
             "inHidden": false,
@@ -1126,7 +1081,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -1370,32 +1325,6 @@
       "axe": {
         "violations": [
           {
-            "id": "button-name",
-            "impact": "critical",
-            "help": "Buttons must have discernible text",
-            "tags": [
-              "cat.name-role-value",
-              "wcag2a",
-              "wcag412",
-              "section508",
-              "section508.22.a",
-              "TTv5",
-              "TT6.a",
-              "EN-301-549",
-              "EN-9.4.1.2",
-              "ACT",
-              "RGAAv4",
-              "RGAA-11.9.1"
-            ],
-            "nodes": [
-              {
-                "target": ".bg-\\[var\\(--error-muted\\)\\]",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              }
-            ],
-            "nodeCount": 1
-          },
-          {
             "id": "color-contrast",
             "impact": "serious",
             "help": "Elements must meet minimum color contrast ratio thresholds",
@@ -1434,19 +1363,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".h-8",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".text-start",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -1501,7 +1422,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -1741,7 +1662,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "التبديل إلى الإنجليزية",
+            "name": "EN — التبديل إلى الإنجليزية",
             "tabindex": "",
             "ring": "outline",
             "inHidden": false,
@@ -1863,7 +1784,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -1874,12 +1795,7 @@
         ],
         "inHidden": []
       },
-      "unnamed": [
-        {
-          "role": "button",
-          "value": ""
-        }
-      ],
+      "unnamed": [],
       "smallTargets": [
         {
           "tag": "a",
@@ -1964,19 +1880,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": "button[aria-label=\"التبديل إلى الإنجليزية\"]",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -2031,7 +1939,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -2271,7 +2179,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "التبديل إلى الإنجليزية",
+            "name": "EN — التبديل إلى الإنجليزية",
             "tabindex": "",
             "ring": "outline",
             "inHidden": false,
@@ -2393,7 +2301,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -2601,52 +2509,6 @@
       "axe": {
         "violations": [
           {
-            "id": "button-name",
-            "impact": "critical",
-            "help": "Buttons must have discernible text",
-            "tags": [
-              "cat.name-role-value",
-              "wcag2a",
-              "wcag412",
-              "section508",
-              "section508.22.a",
-              "TTv5",
-              "TT6.a",
-              "EN-301-549",
-              "EN-9.4.1.2",
-              "ACT",
-              "RGAAv4",
-              "RGAA-11.9.1"
-            ],
-            "nodes": [
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(2) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab > .h-8.ps-3.pe-2\\.5",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              },
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(1) > .h-8.ps-3.pe-2\\.5",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              },
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(2) > .h-8.ps-3.pe-2\\.5",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              },
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(3) > .h-8.ps-3.pe-2\\.5",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              },
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(5) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(1) > .h-8.ps-3.pe-2\\.5",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              },
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(5) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(2) > .h-8.ps-3.pe-2\\.5",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              }
-            ],
-            "nodeCount": 8
-          },
-          {
             "id": "color-contrast",
             "impact": "serious",
             "help": "Elements must meet minimum color contrast ratio thresholds",
@@ -2685,19 +2547,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".px-2\\.5",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": [
@@ -2797,7 +2651,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -3037,7 +2891,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "التبديل إلى الإنجليزية",
+            "name": "EN — التبديل إلى الإنجليزية",
             "tabindex": "",
             "ring": "outline",
             "inHidden": false,
@@ -3159,7 +3013,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -3170,40 +3024,7 @@
         ],
         "inHidden": []
       },
-      "unnamed": [
-        {
-          "role": "combobox",
-          "value": "تم التواصل"
-        },
-        {
-          "role": "combobox",
-          "value": "مؤهل"
-        },
-        {
-          "role": "combobox",
-          "value": "مؤهل"
-        },
-        {
-          "role": "combobox",
-          "value": "مؤهل"
-        },
-        {
-          "role": "combobox",
-          "value": "عرض سعر"
-        },
-        {
-          "role": "combobox",
-          "value": "عرض سعر"
-        },
-        {
-          "role": "combobox",
-          "value": "عرض سعر"
-        },
-        {
-          "role": "combobox",
-          "value": "تم البيع"
-        }
-      ],
+      "unnamed": [],
       "smallTargets": [
         {
           "tag": "a",
@@ -3324,19 +3145,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": "button[aria-label=\"التبديل إلى الإنجليزية\"]",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -3391,7 +3204,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -3631,7 +3444,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "التبديل إلى الإنجليزية",
+            "name": "EN — التبديل إلى الإنجليزية",
             "tabindex": "",
             "ring": "outline",
             "inHidden": false,
@@ -3753,7 +3566,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -4003,19 +3816,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".text-2xs",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -4070,7 +3875,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -4310,7 +4115,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "التبديل إلى الإنجليزية",
+            "name": "EN — التبديل إلى الإنجليزية",
             "tabindex": "",
             "ring": "outline",
             "inHidden": false,
@@ -4432,7 +4237,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -4516,39 +4321,8 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".h-8",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              }
-            ],
-            "nodeCount": 3
-          },
-          {
-            "id": "nested-interactive",
-            "impact": "serious",
-            "help": "Interactive controls must not be nested",
-            "tags": [
-              "cat.keyboard",
-              "wcag2a",
-              "wcag412",
-              "TTv5",
-              "TT6.a",
-              "EN-301-549",
-              "EN-9.4.1.2",
-              "RGAAv4",
-              "RGAA-7.1.1"
-            ],
-            "nodes": [
-              {
-                "target": ".border-dashed",
-                "summary": "Fix any of the following:\n  Element has focusable descendants. Move them outside of the element, or remove them."
               }
             ],
             "nodeCount": 1
@@ -4606,7 +4380,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -4846,7 +4620,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "التبديل إلى الإنجليزية",
+            "name": "EN — التبديل إلى الإنجليزية",
             "tabindex": "",
             "ring": "outline",
             "inHidden": false,
@@ -4928,14 +4702,14 @@
           },
           {
             "atBody": false,
-            "tag": "div",
-            "role": "button",
-            "name": "اختر ملف .xlsx أو .xls أو .csvأو أفلت الملف هنااختر ملف .xls",
-            "tabindex": "0",
+            "tag": "button",
+            "role": "",
+            "name": "اختر ملف .xlsx أو .xls أو .csvأو أفلت الملف هنا",
+            "tabindex": "",
             "ring": "shadow",
             "inHidden": false,
-            "w": 534,
-            "h": 146,
+            "w": 468,
+            "h": 88,
             "offscreen": false
           },
           {
@@ -4968,7 +4742,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -5068,19 +4842,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".text-2xs",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -5135,7 +4901,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -5375,7 +5141,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "التبديل إلى الإنجليزية",
+            "name": "EN — التبديل إلى الإنجليزية",
             "tabindex": "",
             "ring": "outline",
             "inHidden": false,
@@ -5497,7 +5263,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -5543,40 +5309,6 @@
       "axe": {
         "violations": [
           {
-            "id": "button-name",
-            "impact": "critical",
-            "help": "Buttons must have discernible text",
-            "tags": [
-              "cat.name-role-value",
-              "wcag2a",
-              "wcag412",
-              "section508",
-              "section508.22.a",
-              "TTv5",
-              "TT6.a",
-              "EN-301-549",
-              "EN-9.4.1.2",
-              "ACT",
-              "RGAAv4",
-              "RGAA-11.9.1"
-            ],
-            "nodes": [
-              {
-                "target": "div[data-field-label=\"اللغة\"] > .ps-3.pe-2\\.5.focus-visible\\:border-\\[var\\(--accent\\)\\]",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              },
-              {
-                "target": "div[data-field-label=\"المنطقة الزمنية\"] > .ps-3.pe-2\\.5.focus-visible\\:border-\\[var\\(--accent\\)\\]",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              },
-              {
-                "target": "div[data-field-label=\"عدد السجلات في الصفحة\"] > .ps-3.pe-2\\.5.focus-visible\\:border-\\[var\\(--accent\\)\\]",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              }
-            ],
-            "nodeCount": 3
-          },
-          {
             "id": "color-contrast",
             "impact": "serious",
             "help": "Elements must meet minimum color contrast ratio thresholds",
@@ -5615,19 +5347,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".h-8",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".hover\\:border-\\[color-mix\\(in_oklab\\,var\\(--ring\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -5682,7 +5406,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -5922,7 +5646,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "التبديل إلى الإنجليزية",
+            "name": "EN — التبديل إلى الإنجليزية",
             "tabindex": "",
             "ring": "outline",
             "inHidden": false,
@@ -6018,7 +5742,7 @@
             "atBody": false,
             "tag": "input",
             "role": "",
-            "name": "_r_d_",
+            "name": "_r_8_",
             "tabindex": "",
             "ring": "shadow",
             "inHidden": false,
@@ -6044,7 +5768,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -6055,20 +5779,7 @@
         ],
         "inHidden": []
       },
-      "unnamed": [
-        {
-          "role": "combobox",
-          "value": "العربية"
-        },
-        {
-          "role": "combobox",
-          "value": "Africa/Cairo (UTC+2)"
-        },
-        {
-          "role": "combobox",
-          "value": "50"
-        }
-      ],
+      "unnamed": [],
       "smallTargets": [
         {
           "tag": "a",
@@ -6123,19 +5834,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": "button[aria-label=\"التبديل إلى الإنجليزية\"]",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -6190,7 +5893,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -6430,7 +6133,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "التبديل إلى الإنجليزية",
+            "name": "EN — التبديل إلى الإنجليزية",
             "tabindex": "",
             "ring": "outline",
             "inHidden": false,
@@ -6552,7 +6255,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -6682,19 +6385,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".text-2xs",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -6749,7 +6444,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -6989,7 +6684,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "التبديل إلى الإنجليزية",
+            "name": "EN — التبديل إلى الإنجليزية",
             "tabindex": "",
             "ring": "outline",
             "inHidden": false,
@@ -7111,7 +6806,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -7195,19 +6890,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".h-8",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -7262,7 +6949,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -7502,7 +7189,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "التبديل إلى الإنجليزية",
+            "name": "EN — التبديل إلى الإنجليزية",
             "tabindex": "",
             "ring": "outline",
             "inHidden": false,
@@ -7624,7 +7311,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -7774,19 +7461,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".h-8",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -7841,7 +7520,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -8081,7 +7760,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "التبديل إلى الإنجليزية",
+            "name": "EN — التبديل إلى الإنجليزية",
             "tabindex": "",
             "ring": "outline",
             "inHidden": false,
@@ -8203,7 +7882,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -8312,19 +7991,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".h-8",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -8379,7 +8050,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -8619,7 +8290,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "التبديل إلى الإنجليزية",
+            "name": "EN — التبديل إلى الإنجليزية",
             "tabindex": "",
             "ring": "outline",
             "inHidden": false,
@@ -8741,7 +8412,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -8793,36 +8464,6 @@
       "axe": {
         "violations": [
           {
-            "id": "button-name",
-            "impact": "critical",
-            "help": "Buttons must have discernible text",
-            "tags": [
-              "cat.name-role-value",
-              "wcag2a",
-              "wcag412",
-              "section508",
-              "section508.22.a",
-              "TTv5",
-              "TT6.a",
-              "EN-301-549",
-              "EN-9.4.1.2",
-              "ACT",
-              "RGAAv4",
-              "RGAA-11.9.1"
-            ],
-            "nodes": [
-              {
-                "target": "div[data-field-label=\"المنصة\"] > .ps-3.pe-2\\.5.hover\\:border-\\[var\\(--muted-foreground\\)\\]\\/60",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              },
-              {
-                "target": "div[data-field-label=\"العميل (شركة في الـCRM)\"] > .ps-3.pe-2\\.5.hover\\:border-\\[var\\(--muted-foreground\\)\\]\\/60",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              }
-            ],
-            "nodeCount": 2
-          },
-          {
             "id": "color-contrast",
             "impact": "serious",
             "help": "Elements must meet minimum color contrast ratio thresholds",
@@ -8861,19 +8502,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".text-2xs",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -8928,7 +8561,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -9168,7 +8801,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "التبديل إلى الإنجليزية",
+            "name": "EN — التبديل إلى الإنجليزية",
             "tabindex": "",
             "ring": "outline",
             "inHidden": false,
@@ -9290,7 +8923,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -9301,16 +8934,7 @@
         ],
         "inHidden": []
       },
-      "unnamed": [
-        {
-          "role": "combobox",
-          "value": "صفحة فيسبوك"
-        },
-        {
-          "role": "combobox",
-          "value": "لا يوجد"
-        }
-      ],
+      "unnamed": [],
       "smallTargets": [
         {
           "tag": "a",
@@ -9383,19 +9007,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".px-2\\.5",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -9450,7 +9066,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -9690,7 +9306,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "التبديل إلى الإنجليزية",
+            "name": "EN — التبديل إلى الإنجليزية",
             "tabindex": "",
             "ring": "outline",
             "inHidden": false,
@@ -9812,7 +9428,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -9896,19 +9512,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".h-8",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -9963,7 +9571,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -10203,7 +9811,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "التبديل إلى الإنجليزية",
+            "name": "EN — التبديل إلى الإنجليزية",
             "tabindex": "",
             "ring": "outline",
             "inHidden": false,
@@ -10325,7 +9933,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -10425,19 +10033,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".px-2\\.5",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -10492,7 +10092,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -10732,7 +10332,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "التبديل إلى الإنجليزية",
+            "name": "EN — التبديل إلى الإنجليزية",
             "tabindex": "",
             "ring": "outline",
             "inHidden": false,
@@ -10854,7 +10454,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -10938,19 +10538,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".h-8",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -11005,7 +10597,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -11245,7 +10837,7 @@
             "atBody": false,
             "tag": "button",
             "role": "",
-            "name": "التبديل إلى الإنجليزية",
+            "name": "EN — التبديل إلى الإنجليزية",
             "tabindex": "",
             "ring": "outline",
             "inHidden": false,
@@ -11367,7 +10959,7 @@
             "atBody": false,
             "tag": "a",
             "role": "",
-            "name": "AqarCode CRM",
+            "name": "ACAqarCode CRMإدارة علاقات العملاء",
             "tabindex": "",
             "ring": "none",
             "inHidden": false,
@@ -11394,35 +10986,6 @@
       "core": true,
       "axe": {
         "violations": [
-          {
-            "id": "aria-progressbar-name",
-            "impact": "serious",
-            "help": "ARIA progressbar nodes must have an accessible name",
-            "tags": [
-              "cat.aria",
-              "wcag2a",
-              "wcag111",
-              "EN-301-549",
-              "EN-9.1.1.1",
-              "RGAAv4",
-              "RGAA-11.1.1"
-            ],
-            "nodes": [
-              {
-                "target": ".space-y-1\\.5:nth-child(1) > .h-2.overflow-hidden[role=\"progressbar\"]",
-                "summary": "Fix any of the following:\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute"
-              },
-              {
-                "target": ".space-y-1\\.5:nth-child(2) > .h-2.overflow-hidden[role=\"progressbar\"]",
-                "summary": "Fix any of the following:\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute"
-              },
-              {
-                "target": ".space-y-1\\.5:nth-child(3) > .h-2.overflow-hidden[role=\"progressbar\"]",
-                "summary": "Fix any of the following:\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute"
-              }
-            ],
-            "nodeCount": 3
-          },
           {
             "id": "color-contrast",
             "impact": "serious",
@@ -11470,19 +11033,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".px-2\\.5",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": [
@@ -11681,19 +11236,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": "button[aria-label=\"Switch to Arabic\"]",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -11927,32 +11474,6 @@
       "axe": {
         "violations": [
           {
-            "id": "button-name",
-            "impact": "critical",
-            "help": "Buttons must have discernible text",
-            "tags": [
-              "cat.name-role-value",
-              "wcag2a",
-              "wcag412",
-              "section508",
-              "section508.22.a",
-              "TTv5",
-              "TT6.a",
-              "EN-301-549",
-              "EN-9.4.1.2",
-              "ACT",
-              "RGAAv4",
-              "RGAA-11.9.1"
-            ],
-            "nodes": [
-              {
-                "target": ".bg-\\[var\\(--error-muted\\)\\]",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              }
-            ],
-            "nodeCount": 1
-          },
-          {
             "id": "color-contrast",
             "impact": "serious",
             "help": "Elements must meet minimum color contrast ratio thresholds",
@@ -11999,19 +11520,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".h-8",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".text-start",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -12050,10 +11563,6 @@
       ],
       "keyboard": null,
       "unnamed": [
-        {
-          "role": "button",
-          "value": ""
-        },
         {
           "role": "button",
           "value": ""
@@ -12169,19 +11678,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": "button[aria-label=\"Switch to Arabic\"]",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -12423,52 +11924,6 @@
       "axe": {
         "violations": [
           {
-            "id": "button-name",
-            "impact": "critical",
-            "help": "Buttons must have discernible text",
-            "tags": [
-              "cat.name-role-value",
-              "wcag2a",
-              "wcag412",
-              "section508",
-              "section508.22.a",
-              "TTv5",
-              "TT6.a",
-              "EN-301-549",
-              "EN-9.4.1.2",
-              "ACT",
-              "RGAAv4",
-              "RGAA-11.9.1"
-            ],
-            "nodes": [
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(2) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab > .h-8.ps-3.pe-2\\.5",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              },
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(1) > .h-8.ps-3.pe-2\\.5",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              },
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(2) > .h-8.ps-3.pe-2\\.5",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              },
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(3) > .h-8.ps-3.pe-2\\.5",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              },
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(5) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(1) > .h-8.ps-3.pe-2\\.5",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              },
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(5) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(2) > .h-8.ps-3.pe-2\\.5",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              }
-            ],
-            "nodeCount": 8
-          },
-          {
             "id": "color-contrast",
             "impact": "serious",
             "help": "Elements must meet minimum color contrast ratio thresholds",
@@ -12515,19 +11970,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".px-2\\.5",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": [
@@ -12614,38 +12061,6 @@
         {
           "role": "button",
           "value": ""
-        },
-        {
-          "role": "combobox",
-          "value": "Contacted"
-        },
-        {
-          "role": "combobox",
-          "value": "Qualified"
-        },
-        {
-          "role": "combobox",
-          "value": "Qualified"
-        },
-        {
-          "role": "combobox",
-          "value": "Qualified"
-        },
-        {
-          "role": "combobox",
-          "value": "Proposal"
-        },
-        {
-          "role": "combobox",
-          "value": "Proposal"
-        },
-        {
-          "role": "combobox",
-          "value": "Proposal"
-        },
-        {
-          "role": "combobox",
-          "value": "Won"
         }
       ],
       "smallTargets": [
@@ -12792,19 +12207,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".text-2xs",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -12928,39 +12335,8 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".h-8",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              }
-            ],
-            "nodeCount": 3
-          },
-          {
-            "id": "nested-interactive",
-            "impact": "serious",
-            "help": "Interactive controls must not be nested",
-            "tags": [
-              "cat.keyboard",
-              "wcag2a",
-              "wcag412",
-              "TTv5",
-              "TT6.a",
-              "EN-301-549",
-              "EN-9.4.1.2",
-              "RGAAv4",
-              "RGAA-7.1.1"
-            ],
-            "nodes": [
-              {
-                "target": ".border-dashed",
-                "summary": "Fix any of the following:\n  Element has focusable descendants. Move them outside of the element, or remove them."
               }
             ],
             "nodeCount": 1
@@ -13109,19 +12485,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".text-2xs",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -13199,40 +12567,6 @@
       "axe": {
         "violations": [
           {
-            "id": "button-name",
-            "impact": "critical",
-            "help": "Buttons must have discernible text",
-            "tags": [
-              "cat.name-role-value",
-              "wcag2a",
-              "wcag412",
-              "section508",
-              "section508.22.a",
-              "TTv5",
-              "TT6.a",
-              "EN-301-549",
-              "EN-9.4.1.2",
-              "ACT",
-              "RGAAv4",
-              "RGAA-11.9.1"
-            ],
-            "nodes": [
-              {
-                "target": "div[data-field-label=\"Language\"] > .ps-3.pe-2\\.5.focus-visible\\:border-\\[var\\(--accent\\)\\]",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              },
-              {
-                "target": "div[data-field-label=\"Default Timezone\"] > .ps-3.pe-2\\.5.focus-visible\\:border-\\[var\\(--accent\\)\\]",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              },
-              {
-                "target": "div[data-field-label=\"Rows Per Page\"] > .ps-3.pe-2\\.5.focus-visible\\:border-\\[var\\(--accent\\)\\]",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              }
-            ],
-            "nodeCount": 3
-          },
-          {
             "id": "color-contrast",
             "impact": "serious",
             "help": "Elements must meet minimum color contrast ratio thresholds",
@@ -13279,19 +12613,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".h-8",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".hover\\:border-\\[color-mix\\(in_oklab\\,var\\(--ring\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -13333,18 +12659,6 @@
         {
           "role": "button",
           "value": ""
-        },
-        {
-          "role": "combobox",
-          "value": "العربية"
-        },
-        {
-          "role": "combobox",
-          "value": "Africa/Cairo (UTC+2)"
-        },
-        {
-          "role": "combobox",
-          "value": "50"
         }
       ],
       "smallTargets": [
@@ -13380,35 +12694,6 @@
       "core": true,
       "axe": {
         "violations": [
-          {
-            "id": "aria-progressbar-name",
-            "impact": "serious",
-            "help": "ARIA progressbar nodes must have an accessible name",
-            "tags": [
-              "cat.aria",
-              "wcag2a",
-              "wcag111",
-              "EN-301-549",
-              "EN-9.1.1.1",
-              "RGAAv4",
-              "RGAA-11.1.1"
-            ],
-            "nodes": [
-              {
-                "target": ".space-y-1\\.5:nth-child(1) > .h-2.overflow-hidden[role=\"progressbar\"]",
-                "summary": "Fix any of the following:\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute"
-              },
-              {
-                "target": ".space-y-1\\.5:nth-child(2) > .h-2.overflow-hidden[role=\"progressbar\"]",
-                "summary": "Fix any of the following:\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute"
-              },
-              {
-                "target": ".space-y-1\\.5:nth-child(3) > .h-2.overflow-hidden[role=\"progressbar\"]",
-                "summary": "Fix any of the following:\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute"
-              }
-            ],
-            "nodeCount": 3
-          },
           {
             "id": "color-contrast",
             "impact": "serious",
@@ -13468,19 +12753,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".px-2\\.5",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": [
@@ -13584,19 +12861,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": "button[aria-label=\"التبديل إلى الإنجليزية\"]",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": [
@@ -13658,32 +12927,6 @@
       "axe": {
         "violations": [
           {
-            "id": "button-name",
-            "impact": "critical",
-            "help": "Buttons must have discernible text",
-            "tags": [
-              "cat.name-role-value",
-              "wcag2a",
-              "wcag412",
-              "section508",
-              "section508.22.a",
-              "TTv5",
-              "TT6.a",
-              "EN-301-549",
-              "EN-9.4.1.2",
-              "ACT",
-              "RGAAv4",
-              "RGAA-11.9.1"
-            ],
-            "nodes": [
-              {
-                "target": ".bg-\\[var\\(--error-muted\\)\\]",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              }
-            ],
-            "nodeCount": 1
-          },
-          {
             "id": "color-contrast",
             "impact": "serious",
             "help": "Elements must meet minimum color contrast ratio thresholds",
@@ -13742,19 +12985,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".h-8",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".text-start",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -13829,19 +13064,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": "button[aria-label=\"التبديل إلى الإنجليزية\"]",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": [
@@ -13882,52 +13109,6 @@
       "core": true,
       "axe": {
         "violations": [
-          {
-            "id": "button-name",
-            "impact": "critical",
-            "help": "Buttons must have discernible text",
-            "tags": [
-              "cat.name-role-value",
-              "wcag2a",
-              "wcag412",
-              "section508",
-              "section508.22.a",
-              "TTv5",
-              "TT6.a",
-              "EN-301-549",
-              "EN-9.4.1.2",
-              "ACT",
-              "RGAAv4",
-              "RGAA-11.9.1"
-            ],
-            "nodes": [
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(2) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab > .h-8.ps-3.pe-2\\.5",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              },
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(1) > .h-8.ps-3.pe-2\\.5",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              },
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(2) > .h-8.ps-3.pe-2\\.5",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              },
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(3) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(3) > .h-8.ps-3.pe-2\\.5",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              },
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(5) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(1) > .h-8.ps-3.pe-2\\.5",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              },
-              {
-                "target": ".flex-col.transition-colors.crm-kanban-lane:nth-child(5) > .p-2\\.5.space-y-2.flex-1 > .group.p-3.cursor-grab:nth-child(2) > .h-8.ps-3.pe-2\\.5",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              }
-            ],
-            "nodeCount": 8
-          },
           {
             "id": "color-contrast",
             "impact": "serious",
@@ -13979,19 +13160,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".px-2\\.5",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": [
@@ -14111,19 +13284,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".text-2xs",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -14182,39 +13347,8 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".h-8",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              }
-            ],
-            "nodeCount": 3
-          },
-          {
-            "id": "nested-interactive",
-            "impact": "serious",
-            "help": "Interactive controls must not be nested",
-            "tags": [
-              "cat.keyboard",
-              "wcag2a",
-              "wcag412",
-              "TTv5",
-              "TT6.a",
-              "EN-301-549",
-              "EN-9.4.1.2",
-              "RGAAv4",
-              "RGAA-7.1.1"
-            ],
-            "nodes": [
-              {
-                "target": ".border-dashed",
-                "summary": "Fix any of the following:\n  Element has focusable descendants. Move them outside of the element, or remove them."
               }
             ],
             "nodeCount": 1
@@ -14292,19 +13426,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".text-2xs",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".bg-\\[color-mix\\(in_oklab\\,var\\(--muted\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -14320,40 +13446,6 @@
       "core": true,
       "axe": {
         "violations": [
-          {
-            "id": "button-name",
-            "impact": "critical",
-            "help": "Buttons must have discernible text",
-            "tags": [
-              "cat.name-role-value",
-              "wcag2a",
-              "wcag412",
-              "section508",
-              "section508.22.a",
-              "TTv5",
-              "TT6.a",
-              "EN-301-549",
-              "EN-9.4.1.2",
-              "ACT",
-              "RGAAv4",
-              "RGAA-11.9.1"
-            ],
-            "nodes": [
-              {
-                "target": "div[data-field-label=\"اللغة\"] > .ps-3.pe-2\\.5.focus-visible\\:border-\\[var\\(--accent\\)\\]",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              },
-              {
-                "target": "div[data-field-label=\"المنطقة الزمنية\"] > .ps-3.pe-2\\.5.focus-visible\\:border-\\[var\\(--accent\\)\\]",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              },
-              {
-                "target": "div[data-field-label=\"عدد السجلات في الصفحة\"] > .ps-3.pe-2\\.5.focus-visible\\:border-\\[var\\(--accent\\)\\]",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              }
-            ],
-            "nodeCount": 3
-          },
           {
             "id": "color-contrast",
             "impact": "serious",
@@ -14401,19 +13493,11 @@
             ],
             "nodes": [
               {
-                "target": ".crm-shell-brand",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
-                "target": ".h-8",
-                "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-              },
-              {
                 "target": ".hover\\:border-\\[color-mix\\(in_oklab\\,var\\(--ring\\)_40\\%\\,transparent\\)\\]",
                 "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
               }
             ],
-            "nodeCount": 3
+            "nodeCount": 1
           }
         ],
         "incomplete": []
@@ -14426,62 +13510,7 @@
   ],
   "login": {
     "axe": {
-      "violations": [
-        {
-          "id": "landmark-one-main",
-          "impact": "moderate",
-          "help": "Document should have one main landmark",
-          "tags": [
-            "cat.semantics",
-            "best-practice"
-          ],
-          "nodes": [
-            {
-              "target": "html",
-              "summary": "Fix all of the following:\n  Document does not have a main landmark"
-            }
-          ],
-          "nodeCount": 1
-        },
-        {
-          "id": "region",
-          "impact": "moderate",
-          "help": "All page content should be contained by landmarks",
-          "tags": [
-            "cat.keyboard",
-            "best-practice",
-            "RGAAv4",
-            "RGAA-9.2.1"
-          ],
-          "nodes": [
-            {
-              "target": ".gap-2\\.5.items-center.flex",
-              "summary": "Fix any of the following:\n  Some page content is not contained by landmarks"
-            },
-            {
-              "target": ".gap-2.text-xs.items-center > span",
-              "summary": "Fix any of the following:\n  Some page content is not contained by landmarks"
-            },
-            {
-              "target": "h1",
-              "summary": "Fix any of the following:\n  Some page content is not contained by landmarks"
-            },
-            {
-              "target": "p",
-              "summary": "Fix any of the following:\n  Some page content is not contained by landmarks"
-            },
-            {
-              "target": ".gap-3",
-              "summary": "Fix any of the following:\n  Some page content is not contained by landmarks"
-            },
-            {
-              "target": "div[data-field-label=\"البريد الإلكتروني\"]",
-              "summary": "Fix any of the following:\n  Some page content is not contained by landmarks"
-            }
-          ],
-          "nodeCount": 8
-        }
-      ],
+      "violations": [],
       "incomplete": []
     },
     "keyboard": {
@@ -14617,13 +13646,13 @@
   ],
   "kanban": {
     "cards": 0,
-    "withAdvanceAction": 9,
+    "withAdvanceAction": 17,
     "reachable": true,
     "notes": [],
     "advanceNames": [
       "المرحلة",
       "المرحلة التالية",
-      "المرحلة التالية"
+      "مرحلة الفرصة — إدارة سوشيال ميديا"
     ]
   },
   "reducedMotion": {

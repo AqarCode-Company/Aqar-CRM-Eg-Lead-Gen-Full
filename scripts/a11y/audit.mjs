@@ -24,7 +24,7 @@
  *
  * Environment: APP_URL, RIG_EMAIL, RIG_PASSWORD, CHROME_PATH, A11Y_OUT, A11Y_SHOTS.
  */
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
@@ -41,6 +41,29 @@ const OUT_JSON = process.env.A11Y_OUT ?? 'docs/a11y-audit.json';
 const SHOTS_DIR = process.env.A11Y_SHOTS ?? 'docs/a11y/screens';
 
 const WIDTHS = [320, 375, 768, 1024, 1280, 1440];
+
+/**
+ * The translation catalogue, so the text pass can tell a real sentence from a key that was never
+ * resolved. A missing key renders as its own dotted path ("companies.websiteStatuses.has"), which
+ * no contrast, overflow or keyboard check can see, and which reads as gibberish to a customer.
+ */
+const CATALOGUE = {};
+for (const locale of ['ar', 'en']) {
+  CATALOGUE[locale] = JSON.parse(await readFile(new URL(`../../src/i18n/${locale}.json`, import.meta.url), 'utf8'));
+}
+const NAMESPACES = Object.keys(CATALOGUE.ar);
+
+/** True when the dotted path exists in the catalogue. */
+function resolves(dotted) {
+  return ['ar', 'en'].some((locale) => {
+    let node = CATALOGUE[locale];
+    for (const part of dotted.split('.')) {
+      if (node === null || typeof node !== 'object' || !(part in node)) return false;
+      node = node[part];
+    }
+    return typeof node === 'string';
+  });
+}
 const SHOT_WIDTHS = [1440, 375];
 const TAB_STOPS = 30;
 
@@ -243,6 +266,54 @@ async function accessibilityTree(page) {
   return unnamed;
 }
 
+/**
+ * Text pass: a rendered string that is still a translation key, or a bare dotted identifier that
+ * looks like one. Quiet on purpose - it only reports text that is a single token with no spaces,
+ * skips code, URLs, domains, e-mail addresses, file names and version numbers, and separates a
+ * definite miss (a known namespace whose path does not exist) from a dotted identifier that merely
+ * looks suspicious.
+ */
+async function translationLeaks(page, namespaces) {
+  return page.evaluate((knownNamespaces) => {
+    const TLD = new Set(['com', 'net', 'org', 'io', 'eg', 'dev', 'app', 'co', 'test', 'local', 'sa', 'ae', 'uk', 'me']);
+    const FILE = new Set(['json', 'md', 'png', 'jpg', 'jpeg', 'svg', 'css', 'js', 'mjs', 'ts', 'tsx', 'html', 'pdf', 'csv', 'xlsx', 'woff2', 'txt']);
+    const path = (el) => {
+      const field = el.closest('[data-field-label]')?.getAttribute('data-field-label');
+      const label = el.getAttribute?.('aria-label');
+      const tag = el.tagName.toLowerCase();
+      const cls = (el.getAttribute('class') ?? '').split(/\s+/).filter(Boolean)[0];
+      return [tag, field ? `[${field}]` : '', label ? `"${label.slice(0, 30)}"` : '', cls ? `.${cls}` : '']
+        .filter(Boolean)
+        .join('');
+    };
+    const found = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      const raw = (node.nodeValue ?? '').trim();
+      if (!raw || /\s/.test(raw)) continue;
+      const parent = node.parentElement;
+      if (!parent) continue;
+      if (parent.closest('code, pre, kbd, samp, [contenteditable="true"], script, style')) continue;
+      if (!/[.]/.test(raw)) continue;
+      if (/^https?:|^www\.|^\/|^[\w.-]+@[\w.-]+$/.test(raw)) continue;
+      const parts = raw.split('.');
+      if (parts.length < 2) continue;
+      if (parts.every((part) => /^\d+$/.test(part))) continue;
+      if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(parts[0])) continue;
+      if (!parts.every((part) => /^[A-Za-z0-9_-]+$/.test(part))) continue;
+      const last = parts[parts.length - 1].toLowerCase();
+      if (TLD.has(last) || FILE.has(last)) continue;
+      if (knownNamespaces.includes(parts[0])) {
+        found.push({ text: raw, selector: path(parent), kind: 'translation-key' });
+      } else {
+        found.push({ text: raw, selector: path(parent), kind: 'dotted-identifier' });
+      }
+    }
+    return found.slice(0, 20);
+  }, namespaces);
+}
+
 async function smallTargets(page) {
   return page.evaluate(() => {
     const selector = 'a[href], button, [role="button"], [role="link"], [role="tab"], input, select, textarea, [tabindex]:not([tabindex="-1"])';
@@ -428,7 +499,13 @@ async function main() {
   for (const width of WIDTHS) loginOverflow.push(await overflowAt(loginPage, width));
   await loginPage.setViewport({ width: 1440, height: 900 });
   await shoot(loginPage, 'login', 'rtl');
-  record.login = { axe: loginAxe, keyboard: loginKeyboard, overflow: loginOverflow, unnamed: await accessibilityTree(loginPage) };
+  record.login = {
+    axe: loginAxe,
+    keyboard: loginKeyboard,
+    overflow: loginOverflow,
+    unnamed: await accessibilityTree(loginPage),
+    leaks: await translationLeaks(loginPage, NAMESPACES),
+  };
   await loginPage.close();
 
   const token = await emulatorToken();
@@ -447,8 +524,9 @@ async function main() {
     const keyboard = await keyboardWalk(page);
     const unnamed = await accessibilityTree(page);
     const targets = await smallTargets(page);
+    const leaks = await translationLeaks(page, NAMESPACES);
     await shoot(page, slug(route.name), 'rtl');
-    record.routes.push({ name: route.name, path: url, core: Boolean(route.core), axe, overflow, keyboard, unnamed, smallTargets: targets });
+    record.routes.push({ name: route.name, path: url, core: Boolean(route.core), axe, overflow, keyboard, unnamed, smallTargets: targets, leaks });
     process.stdout.write(`audited ${route.name}\n`);
   }
 
@@ -462,7 +540,17 @@ async function main() {
     for (const width of WIDTHS) overflow.push(await overflowAt(page, width));
     await page.setViewport({ width: 1440, height: 900 });
     await shoot(page, slug(route.name), 'ltr');
-    record.routes.push({ name: `${route.name} (en/LTR)`, path: route.path, core: true, axe, overflow, keyboard: null, unnamed: await accessibilityTree(page), smallTargets: await smallTargets(page) });
+    record.routes.push({
+      name: `${route.name} (en/LTR)`,
+      path: route.path,
+      core: true,
+      axe,
+      overflow,
+      keyboard: null,
+      unnamed: await accessibilityTree(page),
+      smallTargets: await smallTargets(page),
+      leaks: await translationLeaks(page, NAMESPACES),
+    });
     process.stdout.write(`audited ${route.name} in English\n`);
   }
   await setLocale(page, 'ar');
@@ -473,7 +561,17 @@ async function main() {
     await page.setViewport({ width: 1440, height: 900 });
     await openRoute(page, route.path.replace(':companyId', companyId));
     const axe = await runAxe(page);
-    record.routes.push({ name: `${route.name} (light)`, path: route.path, core: true, axe, overflow: [], keyboard: null, unnamed: [], smallTargets: [] });
+    record.routes.push({
+      name: `${route.name} (light)`,
+      path: route.path,
+      core: true,
+      axe,
+      overflow: [],
+      keyboard: null,
+      unnamed: [],
+      smallTargets: [],
+      leaks: await translationLeaks(page, NAMESPACES),
+    });
     process.stdout.write(`audited ${route.name} in light theme\n`);
   }
   await setTheme(page, 'dark');
@@ -513,6 +611,8 @@ function summarize(record) {
     unnamedControls: all.reduce((total, route) => total + (route.unnamed ?? []).length, 0),
     focusStopsWithoutRing: all.reduce((total, route) => total + (route.keyboard?.noRing?.length ?? 0), 0),
     smallTargets: all.reduce((total, route) => total + (route.smallTargets?.length ?? 0), 0),
+    translationLeaks: all.reduce((total, route) => total + (route.leaks ?? []).filter((leak) => leak.kind === 'translation-key').length, 0),
+    dottedIdentifiers: all.reduce((total, route) => total + (route.leaks ?? []).filter((leak) => leak.kind === 'dotted-identifier').length, 0),
   };
 }
 
@@ -527,6 +627,8 @@ function renderMarkdown(record, summary) {
   lines.push(`- Interactive nodes with no accessible name: ${summary.unnamedControls}`);
   lines.push(`- Tab stops drawing no focus ring: ${summary.focusStopsWithoutRing}`);
   lines.push(`- Targets under 24x24: ${summary.smallTargets}`);
+  lines.push(`- Rendered translation keys: ${summary.translationLeaks}`);
+  lines.push(`- Dotted identifiers that are not keys: ${summary.dottedIdentifiers}`);
   lines.push('', '## Per screen', '');
   lines.push('| Screen | axe serious/critical | axe total | overflow | no focus ring | unnamed | small targets |');
   lines.push('| --- | --- | --- | --- | --- | --- | --- |');

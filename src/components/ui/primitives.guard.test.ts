@@ -153,6 +153,16 @@ describe('form controls come from components/ui', () => {
     expect(primitives).toMatch(/if \(!modalActive\) return;/);
   });
 
+  it('animates shared dropdown and select menus without changing their semantics', () => {
+    const primitives = readFileSync(join(UI_DIR, 'Primitives.tsx'), 'utf8');
+    // Both portals retain their native ARIA roles and keyboard handlers while AnimatePresence
+    // handles exit; animation is gated until the user's reduced-motion preference is known.
+    expect(primitives).toMatch(/role="menu"[\s\S]*?onExitComplete/);
+    expect(primitives).toMatch(/role="listbox"[\s\S]*?onKeyDown=\{handleKeyDown\}[\s\S]*?AnimatePresence/);
+    expect(primitives.match(/const canAnimate = reduceMotion === false;/g)).toHaveLength(2);
+    expect(primitives.match(/exit=\{\{ opacity: 0, y: canAnimate \? -3 : 0/g)).toHaveLength(2);
+  });
+
   it('keeps table headers and images accessible', () => {
     // A column header without scope makes a screen reader read the cell without saying
     // which column it belongs to; an image without alt is announced by its file name.

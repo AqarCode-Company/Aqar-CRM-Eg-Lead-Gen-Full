@@ -418,6 +418,10 @@ describe('motion preference safety', () => {
     // false means the browser has resolved that the user allows full motion.
     expect(motion).toMatch(/const reduce = prefersReduced !== false;/);
     expect(motion).toMatch(/hoverEnabled: canHover && !reduce/);
+    expect(motion).toMatch(/route: 0\.2/);
+    expect(motion).toMatch(/entrance: 0\.32/);
+    expect(motion).toMatch(/data: 0\.5/);
+    expect(motion).toMatch(/duration: 0\.28, bounce: 0\.08/);
     expect(app).toMatch(/const canAnimateRoutes = useReducedMotion\(\) === false;/);
     expect(app).toMatch(/transition=\{\{ duration: canAnimateRoutes \? DURATION\.route : 0/);
 

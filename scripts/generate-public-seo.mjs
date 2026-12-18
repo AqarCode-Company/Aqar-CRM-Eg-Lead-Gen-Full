@@ -63,6 +63,7 @@ for (const page of pages) {
     .replace('</head>', [
       meta('og:url', canonical, 'property'),
       meta('og:locale', 'ar_EG', 'property'),
+      meta('twitter:card', 'summary'),
       meta('twitter:title', page.title),
       meta('twitter:description', page.description),
       `<link rel="canonical" href="${escapeHtml(canonical)}" />`,
@@ -93,7 +94,7 @@ const robots = [
   '',
   `Sitemap: ${siteUrl}/sitemap.xml`,
   '',
-].join('\\n');
+].join('\n');
 await writeFile(path.join(dist, 'robots.txt'), robots, 'utf8');
 
 const sitemap = [
@@ -102,5 +103,5 @@ const sitemap = [
   ...indexablePaths.map((route) => `  <url><loc>${siteUrl}${route}</loc></url>`),
   '</urlset>',
   '',
-].join('\\n');
+].join('\n');
 await writeFile(path.join(dist, 'sitemap.xml'), sitemap, 'utf8');

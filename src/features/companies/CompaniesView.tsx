@@ -20,6 +20,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import {
   CompanySortField,
 } from '../../lib/company-query';
+import { websiteStatusLabel } from '../../lib/companyLabels';
 import { formatAppError } from '../../lib/errors';
 import { createAbortableRequestController, createRequestSequenceGuard } from '../../lib/requestSequence';
 import {
@@ -381,7 +382,7 @@ export function CompaniesView({
       items.push({
         key: 'websiteStatus',
         label: t('companies.websiteStatus'),
-        value: t(`companies.websiteStatuses.${filters.websiteStatus}`),
+        value: websiteStatusLabel(filters.websiteStatus, t),
         onClear: () => updateFilterPatch({ websiteStatus: '' }),
       });
     }
@@ -787,7 +788,7 @@ export function CompaniesView({
                 {(['none', 'outdated', 'active', 'ota_only', 'unknown'] as WebsiteStatus[]).map(
                   (st) => (
                     <option key={st} value={st}>
-                      {t(`companies.websiteStatuses.${st}`)}
+                      {websiteStatusLabel(st, t)}
                     </option>
                   ),
                 )}
@@ -1319,7 +1320,7 @@ export function CompaniesView({
                                     : 'neutral'
                               }
                             >
-                              {t(`companies.websiteStatuses.${c.websiteStatus}`)}
+                              {websiteStatusLabel(c.websiteStatus, t)}
                             </StatusText>
                             {c.website && (
                               <a
@@ -1400,7 +1401,7 @@ export function CompaniesView({
                             : 'neutral'
                       }
                     >
-                      {t(`companies.websiteStatuses.${c.websiteStatus}`)}
+                      {websiteStatusLabel(c.websiteStatus, t)}
                     </StatusText>
                     {c.demoUrl && (
                       <>

@@ -1,15 +1,17 @@
 # Accessibility and responsive audit
 
-Generated 2026-12-18T19:25:26.923Z by `scripts/a11y/audit.mjs` against http://127.0.0.1:3000.
+Generated 2026-12-18T19:30:50.990Z by `scripts/a11y/audit.mjs` against http://127.0.0.1:3000.
 
 ## Summary
 
 - Screens audited: 39
-- Serious or critical axe findings: 77
+- Serious or critical axe findings: 76
 - Screens with page-level horizontal overflow: none
-- Interactive nodes with no accessible name: 16
-- Tab stops drawing no focus ring: 44
+- Interactive nodes with no accessible name: 14
+- Tab stops drawing no focus ring: 45
 - Targets under 24x24: 281
+- Rendered translation keys: 0
+- Dotted identifiers that are not keys: 0
 
 ## Per screen
 
@@ -21,14 +23,14 @@ Generated 2026-12-18T19:25:26.923Z by `scripts/a11y/audit.mjs` against http://12
 | Contacts | 2 | 2 | none | 2 | 0 | 31 |
 | Opportunities (board) | 2 | 2 | none | 2 | 0 | 12 |
 | Activities | 2 | 2 | none | 2 | 0 | 29 |
-| Follow-ups | 2 | 3 | none | 2 | 0 | 4 |
+| Follow-ups | 2 | 2 | none | 2 | 0 | 4 |
 | Imports | 2 | 2 | none | 3 | 0 | 2 |
 | Reports | 2 | 3 | none | 2 | 0 | 4 |
 | Settings | 2 | 2 | none | 2 | 0 | 1 |
 | Prospects | 2 | 2 | none | 4 | 0 | 5 |
-| Competitors | 2 | 3 | none | 2 | 0 | 4 |
+| Competitors | 2 | 3 | none | 3 | 0 | 4 |
 | Assistant | 2 | 2 | none | 2 | 0 | 10 |
-| Campaigns | 3 | 3 | none | 2 | 2 | 4 |
+| Campaigns | 2 | 2 | none | 2 | 0 | 4 |
 | Jobs | 2 | 3 | none | 2 | 0 | 5 |
 | Social | 2 | 2 | none | 2 | 0 | 4 |
 | Websites | 2 | 2 | none | 2 | 0 | 4 |
@@ -40,7 +42,7 @@ Generated 2026-12-18T19:25:26.923Z by `scripts/a11y/audit.mjs` against http://12
 | Company detail (en/LTR) | 2 | 2 | none | 0 | 1 | 9 |
 | Contacts (en/LTR) | 2 | 2 | none | 0 | 3 | 30 |
 | Opportunities (board) (en/LTR) | 2 | 2 | none | 0 | 1 | 12 |
-| Follow-ups (en/LTR) | 2 | 3 | none | 0 | 1 | 4 |
+| Follow-ups (en/LTR) | 2 | 2 | none | 0 | 1 | 4 |
 | Imports (en/LTR) | 2 | 2 | none | 0 | 1 | 5 |
 | Reports (en/LTR) | 2 | 3 | none | 0 | 1 | 4 |
 | Settings (en/LTR) | 2 | 2 | none | 0 | 1 | 4 |
@@ -49,7 +51,7 @@ Generated 2026-12-18T19:25:26.923Z by `scripts/a11y/audit.mjs` against http://12
 | Company detail (light) | 2 | 2 | none | 0 | 0 | 0 |
 | Contacts (light) | 2 | 2 | none | 0 | 0 | 0 |
 | Opportunities (board) (light) | 2 | 2 | none | 0 | 0 | 0 |
-| Follow-ups (light) | 2 | 3 | none | 0 | 0 | 0 |
+| Follow-ups (light) | 2 | 2 | none | 0 | 0 | 0 |
 | Imports (light) | 2 | 2 | none | 0 | 0 | 0 |
 | Reports (light) | 2 | 3 | none | 0 | 0 | 0 |
 | Settings (light) | 2 | 2 | none | 0 | 0 | 0 |
@@ -134,12 +136,6 @@ Elements must have their visible text as part of their accessible name
 Elements must meet minimum color contrast ratio thresholds
 
 - `.crm-shell-nav-group:nth-child(1) > .crm-shell-nav-title`: Fix any of the following:   Element has insufficient color contrast of 2.87 (foreground color: #5d5952, background color: #0a0805, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1
-
-### heading-order (moderate) on Follow-ups
-
-Heading levels should only increase by one
-
-- `h3`: Fix any of the following:   Heading order invalid
 
 ### label-content-name-mismatch (serious) on Follow-ups
 
@@ -230,13 +226,6 @@ Elements must meet minimum color contrast ratio thresholds
 Elements must have their visible text as part of their accessible name
 
 - `.bg-\[color-mix\(in_oklab\,var\(--muted\)_40\%\,transparent\)\]`: Fix any of the following:   Text inside the element is not included in the accessible name
-
-### button-name (critical) on Campaigns
-
-Buttons must have discernible text
-
-- `.w-32.ps-3.pe-2\.5:nth-child(2)`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
-- `.w-32.ps-3.pe-2\.5:nth-child(3)`: Fix any of the following:   Element does not have inner text that is visible to screen readers   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   Element's default semantics were not overridden with role="none" or role="presentation"
 
 ### color-contrast (serious) on Campaigns
 
@@ -413,12 +402,6 @@ Elements must meet minimum color contrast ratio thresholds
 - `.crm-shell-nav-group:nth-child(2) > .crm-shell-nav-title`: Fix any of the following:   Element has insufficient color contrast of 2.87 (foreground color: #5d5952, background color: #0a0805, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1
 - `.crm-shell-nav-group:nth-child(3) > .crm-shell-nav-title`: Fix any of the following:   Element has insufficient color contrast of 2.87 (foreground color: #5d5952, background color: #0a0805, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1
 
-### heading-order (moderate) on Follow-ups (en/LTR)
-
-Heading levels should only increase by one
-
-- `h3`: Fix any of the following:   Heading order invalid
-
 ### label-content-name-mismatch (serious) on Follow-ups (en/LTR)
 
 Elements must have their visible text as part of their accessible name
@@ -552,12 +535,6 @@ Elements must meet minimum color contrast ratio thresholds
 
 - `.crm-shell-brand-tile`: Fix any of the following:   Element has insufficient color contrast of 3.27 (foreground color: #fffdfa, background color: #00a257, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1
 - `.crm-shell-nav-group:nth-child(1) > .crm-shell-nav-title`: Fix any of the following:   Element has insufficient color contrast of 2.56 (foreground color: #9f998b, background color: #f8f3e6, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1
-
-### heading-order (moderate) on Follow-ups (light)
-
-Heading levels should only increase by one
-
-- `h3`: Fix any of the following:   Heading order invalid
 
 ### label-content-name-mismatch (serious) on Follow-ups (light)
 

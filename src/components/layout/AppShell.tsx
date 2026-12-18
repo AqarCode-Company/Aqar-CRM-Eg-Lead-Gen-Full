@@ -478,7 +478,7 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => setPaletteOpen(true)}
-                aria-label={t('app.searchTrigger')}
+                aria-label={`${t('app.searchTrigger')} ⌘K`}
                 aria-expanded={paletteOpen}
                 aria-controls="crm-command-palette"
                 aria-keyshortcuts="Meta+K Control+K"

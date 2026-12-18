@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T19:25:26.923Z",
+  "generatedAt": "2026-12-18T19:30:50.990Z",
   "appUrl": "http://127.0.0.1:3000",
   "routes": [
     {
@@ -568,7 +568,8 @@
           "w": 61,
           "h": 18
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Companies (table)",
@@ -622,52 +623,7 @@
             "nodeCount": 1
           }
         ],
-        "incomplete": [
-          {
-            "id": "color-contrast",
-            "impact": "serious",
-            "help": "Elements must meet minimum color contrast ratio thresholds",
-            "tags": [
-              "cat.color",
-              "wcag2aa",
-              "wcag143",
-              "TTv5",
-              "TT13.c",
-              "EN-301-549",
-              "EN-9.1.4.3",
-              "ACT",
-              "RGAAv4",
-              "RGAA-3.2.1"
-            ],
-            "nodes": [
-              {
-                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(1) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
-                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
-              },
-              {
-                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(2) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
-                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
-              },
-              {
-                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(3) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
-                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
-              },
-              {
-                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(4) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
-                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
-              },
-              {
-                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(5) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
-                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
-              },
-              {
-                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(6) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
-                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
-              }
-            ],
-            "nodeCount": 12
-          }
-        ]
+        "incomplete": []
       },
       "overflow": [
         {
@@ -1316,7 +1272,8 @@
           "w": 61,
           "h": 18
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Company detail",
@@ -1833,7 +1790,8 @@
           "w": 61,
           "h": 18
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Contacts",
@@ -2500,7 +2458,8 @@
           "w": 61,
           "h": 18
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Opportunities (board)",
@@ -3098,7 +3057,8 @@
           "w": 61,
           "h": 18
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Activities",
@@ -3753,7 +3713,8 @@
           "w": 61,
           "h": 18
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Follow-ups",
@@ -3781,22 +3742,6 @@
               {
                 "target": ".crm-shell-nav-group:nth-child(1) > .crm-shell-nav-title",
                 "summary": "Fix any of the following:\n  Element has insufficient color contrast of 2.87 (foreground color: #5d5952, background color: #0a0805, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
-              }
-            ],
-            "nodeCount": 1
-          },
-          {
-            "id": "heading-order",
-            "impact": "moderate",
-            "help": "Heading levels should only increase by one",
-            "tags": [
-              "cat.semantics",
-              "best-practice"
-            ],
-            "nodes": [
-              {
-                "target": "h3",
-                "summary": "Fix any of the following:\n  Heading order invalid"
               }
             ],
             "nodeCount": 1
@@ -4274,7 +4219,8 @@
           "w": 61,
           "h": 18
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Imports",
@@ -4779,7 +4725,8 @@
           "w": 1,
           "h": 1
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Reports",
@@ -5300,7 +5247,8 @@
           "w": 61,
           "h": 18
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Settings",
@@ -5787,7 +5735,8 @@
           "w": 1,
           "h": 1
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Prospects",
@@ -6322,7 +6271,8 @@
           "w": 61,
           "h": 18
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Competitors",
@@ -6698,7 +6648,7 @@
             "role": "",
             "name": "تسجيل الخروج",
             "tabindex": "",
-            "ring": "outline",
+            "ring": "none",
             "inHidden": false,
             "w": 32,
             "h": 32,
@@ -6813,6 +6763,18 @@
             "w": 144,
             "h": 39,
             "offscreen": false
+          },
+          {
+            "atBody": false,
+            "tag": "button",
+            "role": "",
+            "name": "تسجيل الخروج",
+            "tabindex": "",
+            "ring": "none",
+            "inHidden": false,
+            "w": 32,
+            "h": 32,
+            "offscreen": false
           }
         ],
         "inHidden": []
@@ -6843,7 +6805,8 @@
           "w": 61,
           "h": 18
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Assistant",
@@ -7384,7 +7347,8 @@
           "w": 16,
           "h": 16
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Campaigns",
@@ -7392,36 +7356,6 @@
       "core": false,
       "axe": {
         "violations": [
-          {
-            "id": "button-name",
-            "impact": "critical",
-            "help": "Buttons must have discernible text",
-            "tags": [
-              "cat.name-role-value",
-              "wcag2a",
-              "wcag412",
-              "section508",
-              "section508.22.a",
-              "TTv5",
-              "TT6.a",
-              "EN-301-549",
-              "EN-9.4.1.2",
-              "ACT",
-              "RGAAv4",
-              "RGAA-11.9.1"
-            ],
-            "nodes": [
-              {
-                "target": ".w-32.ps-3.pe-2\\.5:nth-child(2)",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              },
-              {
-                "target": ".w-32.ps-3.pe-2\\.5:nth-child(3)",
-                "summary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
-              }
-            ],
-            "nodeCount": 2
-          },
           {
             "id": "color-contrast",
             "impact": "serious",
@@ -7893,16 +7827,7 @@
         ],
         "inHidden": []
       },
-      "unnamed": [
-        {
-          "role": "combobox",
-          "value": "بريد"
-        },
-        {
-          "role": "combobox",
-          "value": "عامية"
-        }
-      ],
+      "unnamed": [],
       "smallTargets": [
         {
           "tag": "a",
@@ -7928,7 +7853,8 @@
           "w": 61,
           "h": 18
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Jobs",
@@ -8455,7 +8381,8 @@
           "w": 61,
           "h": 18
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Social",
@@ -8960,7 +8887,8 @@
           "w": 61,
           "h": 18
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Websites",
@@ -9465,7 +9393,8 @@
           "w": 61,
           "h": 18
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Channels",
@@ -9970,7 +9899,8 @@
           "w": 61,
           "h": 18
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Work matching",
@@ -10491,7 +10421,8 @@
           "w": 61,
           "h": 18
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Style guide",
@@ -10978,7 +10909,8 @@
           "w": 1,
           "h": 1
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Dashboard (en/LTR)",
@@ -11169,7 +11101,8 @@
           "w": 50,
           "h": 14
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Companies (table) (en/LTR)",
@@ -11465,7 +11398,8 @@
           "w": 50,
           "h": 14
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Company detail (en/LTR)",
@@ -11623,7 +11557,8 @@
           "w": 50,
           "h": 14
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Contacts (en/LTR)",
@@ -11915,7 +11850,8 @@
           "w": 50,
           "h": 14
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Opportunities (board) (en/LTR)",
@@ -12136,7 +12072,8 @@
           "w": 50,
           "h": 14
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Follow-ups (en/LTR)",
@@ -12175,22 +12112,6 @@
               }
             ],
             "nodeCount": 3
-          },
-          {
-            "id": "heading-order",
-            "impact": "moderate",
-            "help": "Heading levels should only increase by one",
-            "tags": [
-              "cat.semantics",
-              "best-practice"
-            ],
-            "nodes": [
-              {
-                "target": "h3",
-                "summary": "Fix any of the following:\n  Heading order invalid"
-              }
-            ],
-            "nodeCount": 1
           },
           {
             "id": "label-content-name-mismatch",
@@ -12280,7 +12201,8 @@
           "w": 50,
           "h": 14
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Imports (en/LTR)",
@@ -12414,7 +12336,8 @@
           "w": 50,
           "h": 14
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Reports (en/LTR)",
@@ -12558,7 +12481,8 @@
           "w": 50,
           "h": 14
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Settings (en/LTR)",
@@ -12686,7 +12610,8 @@
           "w": 50,
           "h": 14
         }
-      ]
+      ],
+      "leaks": []
     },
     {
       "name": "Dashboard (light)",
@@ -12810,7 +12735,8 @@
       "overflow": [],
       "keyboard": null,
       "unnamed": [],
-      "smallTargets": []
+      "smallTargets": [],
+      "leaks": []
     },
     {
       "name": "Companies (table) (light)",
@@ -12887,38 +12813,19 @@
             ],
             "nodes": [
               {
-                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(1) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
-                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
-              },
-              {
-                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(2) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
-                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
-              },
-              {
-                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(3) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
-                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
-              },
-              {
-                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(4) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
-                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
-              },
-              {
-                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(5) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
-                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
-              },
-              {
-                "target": ".hover\\:bg-\\[var\\(--surface-muted\\)\\]\\/70:nth-child(6) > .tabular-nums.font-mono-tech.whitespace-nowrap:nth-child(10)",
-                "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+                "target": ".min-w-\\[var\\(--control-min-width-xs\\)\\]",
+                "summary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
               }
             ],
-            "nodeCount": 13
+            "nodeCount": 1
           }
         ]
       },
       "overflow": [],
       "keyboard": null,
       "unnamed": [],
-      "smallTargets": []
+      "smallTargets": [],
+      "leaks": []
     },
     {
       "name": "Company detail (light)",
@@ -12997,7 +12904,8 @@
       "overflow": [],
       "keyboard": null,
       "unnamed": [],
-      "smallTargets": []
+      "smallTargets": [],
+      "leaks": []
     },
     {
       "name": "Contacts (light)",
@@ -13101,7 +13009,8 @@
       "overflow": [],
       "keyboard": null,
       "unnamed": [],
-      "smallTargets": []
+      "smallTargets": [],
+      "leaks": []
     },
     {
       "name": "Opportunities (board) (light)",
@@ -13217,7 +13126,8 @@
       "overflow": [],
       "keyboard": null,
       "unnamed": [],
-      "smallTargets": []
+      "smallTargets": [],
+      "leaks": []
     },
     {
       "name": "Follow-ups (light)",
@@ -13254,22 +13164,6 @@
             "nodeCount": 2
           },
           {
-            "id": "heading-order",
-            "impact": "moderate",
-            "help": "Heading levels should only increase by one",
-            "tags": [
-              "cat.semantics",
-              "best-practice"
-            ],
-            "nodes": [
-              {
-                "target": "h3",
-                "summary": "Fix any of the following:\n  Heading order invalid"
-              }
-            ],
-            "nodeCount": 1
-          },
-          {
             "id": "label-content-name-mismatch",
             "impact": "serious",
             "help": "Elements must have their visible text as part of their accessible name",
@@ -13296,7 +13190,8 @@
       "overflow": [],
       "keyboard": null,
       "unnamed": [],
-      "smallTargets": []
+      "smallTargets": [],
+      "leaks": []
     },
     {
       "name": "Imports (light)",
@@ -13359,7 +13254,8 @@
       "overflow": [],
       "keyboard": null,
       "unnamed": [],
-      "smallTargets": []
+      "smallTargets": [],
+      "leaks": []
     },
     {
       "name": "Reports (light)",
@@ -13438,7 +13334,8 @@
       "overflow": [],
       "keyboard": null,
       "unnamed": [],
-      "smallTargets": []
+      "smallTargets": [],
+      "leaks": []
     },
     {
       "name": "Settings (light)",
@@ -13505,7 +13402,8 @@
       "overflow": [],
       "keyboard": null,
       "unnamed": [],
-      "smallTargets": []
+      "smallTargets": [],
+      "leaks": []
     }
   ],
   "login": {
@@ -13624,7 +13522,8 @@
         "widest": []
       }
     ],
-    "unnamed": []
+    "unnamed": [],
+    "leaks": []
   },
   "dialogs": [
     {

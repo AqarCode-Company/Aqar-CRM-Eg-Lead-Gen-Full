@@ -791,7 +791,9 @@
     font-weight: var(--font-weight-semibold);
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
-    color: color-mix(in oklab, var(--muted-foreground) 60%, transparent);
+    /* Full strength: at 11px the 60% mix measured 2.87:1 against the sidebar, below the 4.5:1
+       minimum for body-size text. His call, taken on a before/after crop of the sidebar. */
+    color: var(--muted-foreground);
   }
   .crm-shell-nav-link {
     display: flex;

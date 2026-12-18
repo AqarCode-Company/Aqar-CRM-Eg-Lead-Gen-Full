@@ -147,7 +147,10 @@ describe('form controls come from components/ui', () => {
     // The opener is captured during render; capturing in the effect sees the panel's first field
     // and the close restore then lands on a detached node.
     expect(primitives).toMatch(/wasOpen\.current/);
-    expect(primitives).toMatch(/useFocusTrap<HTMLDivElement>\(open, openerRef\)/);
+    // The trap remains active while AnimatePresence completes the exit, then restores focus.
+    expect(primitives).toMatch(/useFocusTrap<HTMLDivElement>\(modalActive, openerRef\)/);
+    expect(primitives).toMatch(/onExitComplete=\{\(\) => setIsExiting\(false\)\}/);
+    expect(primitives).toMatch(/if \(!modalActive\) return;/);
   });
 
   it('keeps table headers and images accessible', () => {

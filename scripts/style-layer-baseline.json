@@ -8,7 +8,7 @@
   "src/features/campaigns/CampaignsView.tsx": 34,
   "src/features/channels/ChannelSyncView.tsx": 39,
   "src/features/companies/CompaniesView.tsx": 75,
-  "src/features/companies/CompanyDetailView.tsx": 55,
+  "src/features/companies/CompanyDetailView.tsx": 54,
   "src/features/companies/CompanyFormDialog.tsx": 8,
   "src/features/companies/CompanyTimeline.tsx": 13,
   "src/features/companies/EmailComposerDialog.tsx": 10,

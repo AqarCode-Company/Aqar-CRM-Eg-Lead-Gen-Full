@@ -421,6 +421,10 @@ describe('motion preference safety', () => {
     expect(motion).toMatch(/route: 0\.2/);
     expect(motion).toMatch(/entrance: 0\.32/);
     expect(motion).toMatch(/data: 0\.5/);
+    expect(motion).toMatch(/surface: 0\.26/);
+    const styles = readStyles();
+    expect(styles).toMatch(/--duration-surface: 260ms/);
+    expect(styles).toMatch(/transform var\(--duration-surface\) var\(--ease-out\)/);
     expect(motion).toMatch(/duration: 0\.28, bounce: 0\.08/);
     expect(app).toMatch(/const canAnimateRoutes = useReducedMotion\(\) === false;/);
     expect(app).toMatch(/transition=\{\{ duration: canAnimateRoutes \? DURATION\.route : 0/);

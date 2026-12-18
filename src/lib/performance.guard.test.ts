@@ -7,6 +7,7 @@ const dbSource = readFileSync(join(ROOT, 'api', '_lib', 'db.ts'), 'utf8');
 const seedSource = readFileSync(join(ROOT, 'src', 'services', 'seedService.ts'), 'utf8');
 const appSource = readFileSync(join(ROOT, 'src', 'App.tsx'), 'utf8');
 const htmlSource = readFileSync(join(ROOT, 'index.html'), 'utf8');
+const shellSource = readFileSync(join(ROOT, 'src', 'components', 'layout', 'AppShell.tsx'), 'utf8');
 
 function functionBody(source: string, start: string, end: string): string {
   const startIndex = source.indexOf(start);
@@ -66,6 +67,26 @@ describe('authenticated CRM read-path performance guards', () => {
     expect(authSection).toContain('tokenVerificationInFlight.delete(idToken)');
   });
 
+
+  it('keeps CRM service code out of the statically loaded application shell', () => {
+    expect(shellSource).not.toContain(
+      "import { fetchNotifications, searchGlobalRecords, type GlobalSearchResult, type NotificationSnapshot } from '../../services/crmService'",
+    );
+    expect(shellSource).toContain("import type { GlobalSearchResult, NotificationSnapshot } from '../../services/crmService'");
+    expect(shellSource).toContain("await import('../../services/crmService')");
+  });
+
+  it('renders the Opportunities page heading while reference data is pending', () => {
+    const pendingReferences = functionBody(
+      appSource,
+      '{!refs ? (',
+      '          {route === \'dashboard\' && (',
+    );
+    expect(pendingReferences).toContain("t('opportunities.title')");
+    expect(pendingReferences).toContain("t('opportunities.subtitle')");
+    expect(pendingReferences).toContain('crm-page-title');
+    expect(pendingReferences).toContain('<RouteLoadingFallback />');
+  });
 
   it('preloads the Arabic semibold face used by the shared page title', () => {
     const titleStyles = readFileSync(

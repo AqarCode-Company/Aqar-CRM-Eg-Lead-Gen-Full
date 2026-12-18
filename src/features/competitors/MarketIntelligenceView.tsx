@@ -133,35 +133,35 @@ export function MarketIntelligenceView({
   return (
     <div className="crm-page-stack">
       <div className="crm-grid-4">
-        <Card className="crm-panel">
-          <p className="text-2xs font-medium text-[var(--muted-foreground)]">
+        <Card className="crm-stat">
+          <p className="crm-stat-label">
             {t('competitors.intelOpenNeeds')}
           </p>
-          <p className="mt-1 font-mono-tech text-2xl font-semibold tabular-nums">
+          <p className="crm-stat-value mt-1 font-mono-tech tabular-nums">
             {formatNumber(data.coverage.openNeeds)}
           </p>
         </Card>
-        <Card className="crm-panel">
-          <p className="text-2xs font-medium text-[var(--muted-foreground)]">
+        <Card className="crm-stat">
+          <p className="crm-stat-label">
             {t('competitors.intelPains')}
           </p>
-          <p className="mt-1 font-mono-tech text-2xl font-semibold tabular-nums">
+          <p className="crm-stat-value mt-1 font-mono-tech tabular-nums">
             {formatNumber(data.coverage.pains)}
           </p>
         </Card>
-        <Card className="crm-panel">
-          <p className="text-2xs font-medium text-[var(--muted-foreground)]">
+        <Card className="crm-stat">
+          <p className="crm-stat-label">
             {t('competitors.intelOpenFindings')}
           </p>
-          <p className="mt-1 font-mono-tech text-2xl font-semibold tabular-nums">
+          <p className="crm-stat-value mt-1 font-mono-tech tabular-nums">
             {formatNumber(data.coverage.openFindings)}
           </p>
         </Card>
-        <Card className="crm-panel">
-          <p className="text-2xs font-medium text-[var(--muted-foreground)]">
+        <Card className="crm-stat">
+          <p className="crm-stat-label">
             {t('competitors.intelConverted')}
           </p>
-          <p className="mt-1 font-mono-tech text-2xl font-semibold tabular-nums">
+          <p className="crm-stat-value mt-1 font-mono-tech tabular-nums">
             {formatNumber(data.coverage.convertedFindings)}
           </p>
         </Card>

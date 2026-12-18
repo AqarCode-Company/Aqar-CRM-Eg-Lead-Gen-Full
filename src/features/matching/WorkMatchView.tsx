@@ -215,11 +215,11 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
               { label: t('workMatch.statAsk'), value: String(data.counts.ask), tone: 'warning' },
               { label: t('workMatch.statShortlisted'), value: String(data.counts.shortlisted) },
             ].map((stat) => (
-              <Card key={stat.label}>
-                <CardContent className="py-2.5">
-                  <div className="text-2xs leading-4 text-[var(--muted-foreground)]">{stat.label}</div>
+              <Card key={stat.label} className="crm-stat">
+                <CardContent className="grid min-w-0 gap-1">
+                  <div className="crm-stat-label leading-4">{stat.label}</div>
                   <div
-                    className={`mt-0.5 text-sm font-semibold tabular-nums leading-5 sm:text-base ${
+                    className={`crm-stat-value font-mono-tech tabular-nums ${
                       stat.tone === 'success'
                         ? 'text-[var(--success)]'
                         : stat.tone === 'warning'

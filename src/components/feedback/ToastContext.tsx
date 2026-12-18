@@ -18,6 +18,7 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const { t } = useOptionalI18n();
   const reduceMotion = useReducedMotion();
+  const canAnimate = reduceMotion === false;
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const showToast = useCallback((text: string, tone: ToastMessage['tone'] = 'success') => {
@@ -52,10 +53,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           return (
             <motion.div
               key={toast.id}
-              initial={{ opacity: 0, y: reduceMotion ? 0 : 8 }}
+              initial={{ opacity: 0, y: canAnimate ? 8 : 0 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: reduceMotion ? 0 : -4 }}
-              transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+              exit={{ opacity: 0, y: canAnimate ? -4 : 0 }}
+              transition={{ duration: canAnimate ? 0.18 : 0, ease: [0.23, 1, 0.32, 1] }}
               className={`pointer-events-auto flex items-center justify-between gap-3 rounded-xl border bg-[var(--surface-secondary)] px-4 py-3 text-sm shadow-[var(--shadow-popover)] ${borderCls}`}
             >
               <span className="text-[var(--foreground)]">{toast.text}</span>

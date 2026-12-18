@@ -782,7 +782,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 {pagedAnalyzed.map((row) => (
                   <tr key={row.rowIndex}>
                     <td className="font-mono-tech tabular-nums">{row.rowIndex}</td>
-                    <td className="py-2 px-3">
+                    <td className="">
                       <div className="font-medium">{row.companyName || '—'}</div>
                       <div className="text-2xs text-[var(--muted-foreground)]">
                         {[
@@ -818,7 +818,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                         </div>
                       )}
                     </td>
-                    <td className="py-2 px-3">
+                    <td className="">
                       <StatusText
                         tone={
                           row.category === 'new'
@@ -831,7 +831,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                         {row.category}
                       </StatusText>
                     </td>
-                    <td className="py-2 px-3">
+                    <td className="">
                       {row.category === 'duplicate' ? (
                         <Select
                           className="h-8 w-44 text-xs"

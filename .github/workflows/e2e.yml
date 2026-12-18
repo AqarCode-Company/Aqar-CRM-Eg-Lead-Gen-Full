@@ -1,0 +1,58 @@
+name: End-to-end journey
+
+# Not on every pull request, on purpose. This job boots the whole stack the app runs on - Postgres,
+# the Firebase Auth emulator, the Express server - and drives a real Chrome through it, which takes
+# minutes rather than seconds and needs a browser that a unit test does not. The unit, contract and
+# PostgreSQL integration suites still gate every pull request in ci.yml; this one proves the product
+# works end to end, and runs nightly and on demand before a release.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 2 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  journey:
+    name: One journey, end to end
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+
+      # scripts/rig-up.sh starts Postgres from npm, applies the schema and migrations, starts the
+      # Auth emulator, creates one verified user, seeds a throwaway workspace and serves the app.
+      - name: Bring up the rig
+        run: scripts/rig-up.sh
+
+      - name: Run the journey
+        run: |
+          set -a
+          . /tmp/rig.env
+          set +a
+          node e2e/journey.mjs
+
+      - name: Keep the app log when it fails
+        if: failure()
+        run: tail -200 /tmp/rig-app.log

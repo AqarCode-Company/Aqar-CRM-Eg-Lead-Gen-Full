@@ -39,6 +39,8 @@ The canonical source is `src/lib/motion.ts`. Current values include:
 | `DURATION.ui` | 180ms |
 | `DURATION.route` | 200ms |
 | `DURATION.lane` | 240ms |
+| `DURATION.entrance` | 320ms |
+| `DURATION.data` | 500ms |
 
 Existing exports include `EASE_OUT`, `EASE_IN_OUT`, `enterFrom`, `enterFromReduced`, `laneBody`, `shadowLayer`, and `useMotionPrefs()`. Keep this as the single source of truth. When extending it, reconcile timings instead of adding duplicate constants. The target ranges are micro 100–140ms, small 140–180ms, standard 180–240ms, large surface 220–300ms, entrance 280–350ms, and data visualization 400–650ms.
 

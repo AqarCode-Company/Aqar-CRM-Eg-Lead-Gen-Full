@@ -137,7 +137,7 @@ export function MarketIntelligenceView({
           <p className="crm-stat-label">
             {t('competitors.intelOpenNeeds')}
           </p>
-          <p className="crm-stat-value mt-1 font-mono-tech tabular-nums">
+          <p className="crm-stat-value font-mono-tech tabular-nums">
             {formatNumber(data.coverage.openNeeds)}
           </p>
         </Card>
@@ -145,7 +145,7 @@ export function MarketIntelligenceView({
           <p className="crm-stat-label">
             {t('competitors.intelPains')}
           </p>
-          <p className="crm-stat-value mt-1 font-mono-tech tabular-nums">
+          <p className="crm-stat-value font-mono-tech tabular-nums">
             {formatNumber(data.coverage.pains)}
           </p>
         </Card>
@@ -153,7 +153,7 @@ export function MarketIntelligenceView({
           <p className="crm-stat-label">
             {t('competitors.intelOpenFindings')}
           </p>
-          <p className="crm-stat-value mt-1 font-mono-tech tabular-nums">
+          <p className="crm-stat-value font-mono-tech tabular-nums">
             {formatNumber(data.coverage.openFindings)}
           </p>
         </Card>
@@ -161,7 +161,7 @@ export function MarketIntelligenceView({
           <p className="crm-stat-label">
             {t('competitors.intelConverted')}
           </p>
-          <p className="crm-stat-value mt-1 font-mono-tech tabular-nums">
+          <p className="crm-stat-value font-mono-tech tabular-nums">
             {formatNumber(data.coverage.convertedFindings)}
           </p>
         </Card>

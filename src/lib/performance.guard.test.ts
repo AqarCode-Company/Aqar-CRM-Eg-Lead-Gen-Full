@@ -90,6 +90,9 @@ describe('authenticated CRM read-path performance guards', () => {
     expect(appSource.indexOf('const provisionalWorkspace')).toBeLessThan(
       appSource.indexOf('const ws = await ensureWorkspaceAndSeed('),
     );
+    expect(appSource).toContain("import('./services/seedService')");
+    expect(appSource).toContain("import('./services/crmService')");
+    expect(appSource).not.toContain("import { fetchReferenceData } from './services/crmService'");
     expect(appSource).toContain('setWorkspace(provisionalWorkspace)');
     expect(appSource).toContain('if (!workspace || workspace.ownerId !== user.uid)');
     expect(appSource).toContain('{!refs ? (');

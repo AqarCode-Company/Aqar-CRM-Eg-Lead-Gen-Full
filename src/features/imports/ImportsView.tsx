@@ -51,6 +51,7 @@ import {
 import { FilePicker } from '../../components/ui/FilePicker';
 
 import { Form } from '../../components/ui/Form';
+import { PageHeader } from '../../components/ui/PageHeader';
 interface ImportsViewProps {
   refs: ReferenceDataBundle;
   timezone: string;
@@ -393,12 +394,10 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
 
   return (
     <div className="crm-page-stack">
-      <div className="crm-page-header">
-        <div className="space-y-[var(--space-1)]">
-          <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('imports.title')}</h1>
-          <p className="text-sm text-[var(--muted-foreground)]">{t('imports.subtitle')}</p>
-        </div>
-      </div>
+      <PageHeader
+        title={t('imports.title')}
+        subtitle={t('imports.subtitle')}
+      />
 
       {analysisController && busy && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2">

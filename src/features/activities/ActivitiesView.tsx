@@ -37,6 +37,9 @@ import {
   StatusText,
   Textarea,
 } from '../../components/ui/Primitives';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { PageHeaderActions } from '../../components/ui/PageHeaderActions';
+import { PageHeaderBadge } from '../../components/ui/PageHeaderBadge';
 
 interface ActivitiesViewProps {
   mode: 'activities' | 'follow-ups';
@@ -272,36 +275,29 @@ export function ActivitiesView({
 
   return (
     <div className="crm-page-stack">
-      <div className="crm-page-header">
-        <div>
-          <div className="flex flex-wrap items-baseline gap-2.5">
-            <h1 className="text-xl font-semibold text-[var(--foreground)]">
-              {mode === 'follow-ups' ? t('activities.followUpsTitle') : t('activities.title')}
-            </h1>
-            {!loading && (
-              <span className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
-                ({formatNumber(filteredSorted.length)})
-              </span>
-            )}
-          </div>
-          <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-            {t('activities.subtitle')}
-          </p>
-        </div>
-
-        {mode === 'follow-ups' && (
-          <SegmentedControl
-            value={bucket}
-            onChange={setBucket}
-            options={[
-              { value: 'overdue', label: `${t('common.overdue')} (${followUpsByBucket.overdue.length})` },
-              { value: 'today', label: `${t('common.today')} (${followUpsByBucket.today.length})` },
-              { value: 'tomorrow', label: `${t('common.tomorrow')} (${followUpsByBucket.tomorrow.length})` },
-              { value: 'week', label: `${t('common.thisWeek')} (${followUpsByBucket.week.length})` },
-            ]}
-          />
-        )}
-      </div>
+      <PageHeader
+        title={mode === 'follow-ups' ? t('activities.followUpsTitle') : t('activities.title')}
+        subtitle={t('activities.subtitle')}
+        badge={
+          !loading && <PageHeaderBadge numeric>{formatNumber(filteredSorted.length)}</PageHeaderBadge>
+        }
+        actions={
+          <PageHeaderActions>
+          {mode === 'follow-ups' && (
+            <SegmentedControl
+              value={bucket}
+              onChange={setBucket}
+              options={[
+                { value: 'overdue', label: `${t('common.overdue')} (${followUpsByBucket.overdue.length})` },
+                { value: 'today', label: `${t('common.today')} (${followUpsByBucket.today.length})` },
+                { value: 'tomorrow', label: `${t('common.tomorrow')} (${followUpsByBucket.tomorrow.length})` },
+                { value: 'week', label: `${t('common.thisWeek')} (${followUpsByBucket.week.length})` },
+              ]}
+            />
+          )}
+          </PageHeaderActions>
+        }
+      />
 
       {/* Search, Type, Status & Sort Toolbar */}
       <Card className="crm-panel">

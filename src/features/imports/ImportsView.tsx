@@ -768,7 +768,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
             </div>
           </div>
 
-          <Table className="text-start text-xs" scroll="compact">
+          <Table className="crm-cell-pad text-start text-xs" scroll="compact">
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--canvas)] text-[var(--muted-foreground)]">
                   <th scope="col" className="text-start">#</th>

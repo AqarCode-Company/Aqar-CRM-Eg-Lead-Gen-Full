@@ -63,4 +63,46 @@ describe('the style layer guard', () => {
     expect(problems).toEqual([]);
     expect(ratchet).toEqual([]);
   });
+
+  it('refuses a font family, a size or a leading that skips the scale', () => {
+    expect(rules('src/features/x/X.tsx', '<div className="font-sans" />')).toContain('raw-font-family');
+    expect(rules('src/features/x/X.tsx', '<div className="font-serif" />')).toContain('raw-font-family');
+    expect(rules('src/features/x/X.tsx', '<div className="text-4xl" />')).toContain('off-scale-size');
+    expect(rules('src/features/x/X.tsx', '<div className="font-light" />')).toContain('off-scale-weight');
+    expect(rules('src/features/x/X.tsx', '<div className="leading-none" />')).toEqual([]);
+    expect(rules('src/features/x/X.tsx', '<div className="text-2xl font-semibold leading-relaxed" />')).toEqual([]);
+    // font-mono reads --font-code, which is Plex Mono with an Arabic fallback in it.
+    expect(rules('src/features/x/X.tsx', '<div className="font-mono" />')).toEqual([]);
+  });
+
+  it('refuses a fixed rem leading in a screen or a shared control', () => {
+    expect(rules('src/features/x/X.tsx', '<div className="text-sm leading-6" />')).toContain('raw-leading');
+    expect(rules('src/components/ui/Thing.tsx', '<div className="text-sm leading-6" />')).toContain('raw-leading');
+    // The shell's own class strings move with PR #92; base.css remaps what is left there.
+    expect(rules('src/components/layout/Thing.tsx', '<div className="text-sm leading-6" />')).toEqual([]);
+  });
+
+  it('refuses a hand-picked leading or tracking, and lets the token through', () => {
+    expect(rules('src/features/x/X.tsx', '<div className="leading-[1.2]" />')).toContain('raw-type');
+    expect(rules('src/features/x/X.tsx', '<div className="tracking-[0.1em]" />')).toContain('raw-type');
+    expect(rules('src/features/x/X.tsx', '<div className="tracking-[var(--tracking-caps)]" />')).toEqual([]);
+  });
+
+  it('refuses a type declaration that does not read a token', () => {
+    expect(rules('src/styles/base.css', 'h1 { font-family: Inter, sans-serif; }')).toContain('raw-type');
+    expect(rules('src/styles/base.css', 'h1 { letter-spacing: 0.02em; }')).toContain('raw-type');
+    expect(rules('src/styles/base.css', 'h1 { font-family: var(--font-latin); }')).toEqual([]);
+    expect(rules('src/styles/base.css', 'h1 { letter-spacing: 0; }')).toEqual([]);
+  });
+
+  it('refuses a date or a number formatted in a locale that does not pin Latin digits', () => {
+    const file = 'src/features/x/X.tsx';
+    expect(rules(file, "new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB').format(d)")).toContain('locale-digits');
+    expect(rules(file, "new Intl.NumberFormat('ar-EG').format(n)")).toContain('locale-digits');
+    expect(rules(file, 'value.toLocaleString()')).toContain('locale-digits');
+    expect(rules(file, "new Intl.DateTimeFormat('ar-EG-u-nu-latn').format(d)")).toEqual([]);
+    expect(rules(file, "new Intl.NumberFormat('en-GB').format(n)")).toEqual([]);
+    // A Collator compares text; it never renders a digit.
+    expect(rules(file, "new Intl.Collator(locale === 'ar' ? 'ar' : 'en')")).toEqual([]);
+  });
 });

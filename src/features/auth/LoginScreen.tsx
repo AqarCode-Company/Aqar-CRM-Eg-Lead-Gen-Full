@@ -47,7 +47,7 @@ export function LoginScreen() {
         </div>
 
         {authMessage && (
-          <div role="alert" className="rounded-lg border border-[var(--error)]/40 bg-[var(--error-muted)] p-3 text-xs leading-6 text-[var(--error)]">
+          <div role="alert" className="rounded-lg border border-[var(--error)]/40 bg-[var(--error-muted)] p-3 text-xs leading-relaxed text-[var(--error)]">
             {authMessage}
           </div>
         )}

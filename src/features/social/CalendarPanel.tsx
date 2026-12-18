@@ -256,7 +256,7 @@ export function CalendarPanel() {
                   <div className="mt-1 text-xs text-[var(--muted-foreground)]">
                     {t(`social.pillars.${post.pillar}`)} · {t(`social.status.${post.status}`)}
                   </div>
-                  {post.caption && <p className="mt-2 line-clamp-3 text-xs leading-5 text-[var(--muted-foreground)]">{post.caption}</p>}
+                  {post.caption && <p className="mt-2 line-clamp-3 text-xs leading-normal text-[var(--muted-foreground)]">{post.caption}</p>}
                   <Button
                     size="sm"
                     variant="ghost"

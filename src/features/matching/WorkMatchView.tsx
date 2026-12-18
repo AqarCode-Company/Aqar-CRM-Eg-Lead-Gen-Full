@@ -217,9 +217,9 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
             ].map((stat) => (
               <Card key={stat.label}>
                 <CardContent className="py-2.5">
-                  <div className="text-2xs leading-4 text-[var(--muted-foreground)]">{stat.label}</div>
+                  <div className="text-2xs leading-snug text-[var(--muted-foreground)]">{stat.label}</div>
                   <div
-                    className={`mt-0.5 text-sm font-semibold tabular-nums leading-5 sm:text-base ${
+                    className={`mt-0.5 text-sm font-semibold tabular-nums leading-tight sm:text-base ${
                       stat.tone === 'success'
                         ? 'text-[var(--success)]'
                         : stat.tone === 'warning'

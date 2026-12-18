@@ -1055,7 +1055,7 @@ export function DatePicker({
                   }}
                   className="px-2 py-1 rounded-md text-2xs font-medium bg-[var(--surface-secondary)] text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
                 >
-                  {isArabic ? '+٧ أيام' : '+7 days'}
+                  {isArabic ? '+7 أيام' : '+7 days'}
                 </button>
               </div>
               {value && !required && (

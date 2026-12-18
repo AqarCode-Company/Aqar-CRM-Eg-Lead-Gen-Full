@@ -228,13 +228,17 @@ describe('form controls come from components/ui', () => {
   });
 
   it('keeps an Arabic family in the monospace stack', () => {
-    // JetBrains Mono has no Arabic glyphs. Without a shaping Arabic family in the stack, any
+    // Plex Mono has no Arabic glyphs. Without a shaping Arabic family in the stack, any
     // Arabic string that lands in a mono slot (a palette hint, an error message) renders with
-    // broken joins and clipped descenders.
+    // broken joins and clipped descenders. The stack is the --font-code token now, so the
+    // check follows the token instead of reading the name out of the rule.
     const css = readStyles();
+    const token = /--font-code:\s*([^;]+);/.exec(css);
+    expect(token).not.toBeNull();
+    expect(token?.[1]).toContain('IBM Plex Sans Arabic');
     const block = css.slice(css.indexOf('.font-mono-tech'));
-    const stack = block.slice(0, block.indexOf('}'));
-    expect(stack).toContain('IBM Plex Sans Arabic');
+    const rule = block.slice(0, block.indexOf('}'));
+    expect(rule).toContain('var(--font-code)');
   });
 
   it('renders every table through the table primitive', () => {

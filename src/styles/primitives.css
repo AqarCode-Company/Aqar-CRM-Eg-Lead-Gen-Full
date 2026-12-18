@@ -92,7 +92,7 @@
   .crm-page-title {
     margin: 0;
     font-size: var(--text-page-title);
-    font-weight: var(--weight-semibold);
+    font-weight: var(--font-weight-semibold);
     line-height: var(--leading-snug);
     color: var(--foreground);
   }
@@ -144,7 +144,7 @@
     overflow-wrap: anywhere;
   }
   .crm-alert-title {
-    font-weight: var(--weight-semibold);
+    font-weight: var(--font-weight-semibold);
   }
   .crm-alert[data-tone='error'] {
     border-color: color-mix(in oklab, var(--error) 40%, transparent);
@@ -225,7 +225,7 @@
     border: var(--border-width, 1px) solid var(--border);
     border-radius: var(--radius-pill);
     font-size: var(--text-2xs);
-    font-weight: var(--weight-semibold);
+    font-weight: var(--font-weight-semibold);
     line-height: var(--leading-snug);
     color: var(--muted-foreground);
     white-space: nowrap;
@@ -250,7 +250,7 @@
   .crm-empty-title {
     color: var(--foreground);
     font-size: var(--text-base);
-    font-weight: var(--weight-semibold);
+    font-weight: var(--font-weight-semibold);
   }
 
   /* A share of a whole. The value and the tone are the only things a caller sets,
@@ -304,7 +304,7 @@
     justify-self: stretch;
     text-align: start;
     font-size: var(--text-stat);
-    font-weight: var(--weight-semibold);
+    font-weight: var(--font-weight-semibold);
     color: var(--foreground);
   }
 
@@ -411,7 +411,7 @@
   gap: var(--space-3);
 }
 .crm-fact-row > * { min-inline-size: 0; overflow-wrap: anywhere; }
-.crm-fact-row > :nth-child(2) { text-align: end; font-variant-numeric: tabular-nums; }
+.crm-fact-row > :nth-child(2) { text-align: end; font-variant-numeric: var(--numeric-tabular); }
 
 /* The launcher keeps its current size and offsets. Its scroll clearance uses
    those same values, plus an extra gap and the device safe area. */

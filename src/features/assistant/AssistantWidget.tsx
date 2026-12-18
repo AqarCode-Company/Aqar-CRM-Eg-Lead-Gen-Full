@@ -494,7 +494,7 @@ export function AssistantWidget() {
             <p className="text-[var(--muted-foreground)]">
               {`${t('assistant.remaining')} ${rateLimit.remaining ?? '—'} / ${rateLimit.limit ?? '—'}`}
               {rateLimit.resetAt
-                ? ` · ${t('assistant.resets')} ${new Date(rateLimit.resetAt).toLocaleTimeString()}`
+                ? ` · ${t('assistant.resets')} ${new Date(rateLimit.resetAt).toLocaleTimeString('en-GB-u-nu-latn')}`
                 : ''}
             </p>
           )}

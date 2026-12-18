@@ -262,9 +262,9 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
             ].map((stat) => (
               <Card key={stat.label} className="p-4 min-w-0">
                 <CardContent className="grid gap-1">
-                  <div className="text-2xs leading-4 text-[var(--muted-foreground)]">{stat.label}</div>
+                  <div className="text-2xs leading-snug text-[var(--muted-foreground)]">{stat.label}</div>
                   <div
-                    className={`text-sm font-semibold tabular-nums leading-5 sm:text-base ${
+                    className={`text-sm font-semibold tabular-nums leading-tight sm:text-base ${
                       stat.tone === 'error' ? 'text-[var(--error)]' : 'text-[var(--foreground)]'
                     }`}
                   >
@@ -406,7 +406,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                             {t('channels.colNights')}: {feed.takenNights}
                           </span>
                         </div>
-                        <p className="crm-cell-line h-4 text-2xs leading-4 text-[var(--error)]">
+                        <p className="crm-cell-line h-4 text-2xs leading-snug text-[var(--error)]">
                           {feed.lastStatus === 'failed' ? errorText(feed.lastError) : null}
                         </p>
                       </button>
@@ -484,10 +484,10 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                             : t('channels.never')}
                         </TD>
                         <TD>
-                          <div className="grid min-w-0 gap-1 leading-4">
+                          <div className="grid min-w-0 gap-1 leading-snug">
                             {statusChip(feed)}
                             {feed.lastStatus === 'failed' && feed.lastError && (
-                              <div className="crm-cell-line text-2xs leading-4 text-[var(--error)]">
+                              <div className="crm-cell-line text-2xs leading-snug text-[var(--error)]">
                                 {errorText(feed.lastError)}
                               </div>
                             )}
@@ -550,7 +550,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                     </div>
                   </div>
                   {selected.lastStatus === 'failed' && selected.lastError && (
-                    <p className="mb-3 break-words text-xs leading-5 text-[var(--error)]">
+                    <p className="mb-3 break-words text-xs leading-normal text-[var(--error)]">
                       {errorText(selected.lastError)}
                     </p>
                   )}
@@ -568,7 +568,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                           }`}
                           title={day}
                         >
-                          <div className="truncate text-3xs leading-3">{weekday}</div>
+                          <div className="truncate text-3xs leading-tight">{weekday}</div>
                           <div className="text-xs font-semibold tabular-nums">{dayNumber}</div>
                         </div>
                       );

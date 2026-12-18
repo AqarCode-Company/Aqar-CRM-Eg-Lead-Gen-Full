@@ -46,7 +46,7 @@ export function CompetitorsOverviewView({
   }, [user, refreshTick, reload, locale, guard]);
 
   const dateFmt = useMemo(
-    () => new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium' }),
+    () => new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB-u-nu-latn', { dateStyle: 'medium' }),
     [locale],
   );
 

@@ -105,7 +105,7 @@ export function TemplatesPanel() {
           <CardTitle>{t('social.templates.title')}</CardTitle>
         </CardHeader>
         <CardContent className="card-rows">
-          <p className="text-xs leading-6 text-[var(--muted-foreground)]">{t('social.templates.intro')}</p>
+          <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{t('social.templates.intro')}</p>
           <div className="flex flex-wrap items-end gap-[var(--space-3)]">
             <Button variant="secondary" loading={busy} onClick={() => void sync()} disabled={!waba}>
               <RefreshCw className="w-4 h-4" />
@@ -128,7 +128,7 @@ export function TemplatesPanel() {
 
       {templates.length === 0 ? (
         <Card className="crm-panel">
-          <CardContent className="p-[var(--space-4)] text-sm leading-7 text-[var(--muted-foreground)]">
+          <CardContent className="p-[var(--space-4)] text-sm leading-loose text-[var(--muted-foreground)]">
             {accounts.length === 0
               ? t('social.templates.emptyNoAccount')
               : !waba
@@ -156,7 +156,7 @@ export function TemplatesPanel() {
                   <span className="text-[var(--muted-foreground)]">{template.accountName}</span>
                 )}
               </div>
-              <p className="rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-[var(--space-3)] text-sm leading-6 whitespace-pre-wrap">
+              <p className="rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-[var(--space-3)] text-sm leading-relaxed whitespace-pre-wrap">
                 {template.body ?? '—'}
               </p>
               {template.variables.length > 0 && (

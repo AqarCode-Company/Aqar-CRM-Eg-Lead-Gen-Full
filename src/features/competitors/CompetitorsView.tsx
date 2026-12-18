@@ -312,7 +312,7 @@ export function CompetitorsView({
                   </td>
                   <td className="hidden whitespace-nowrap px-3 py-2.5 font-mono-tech text-[var(--muted-foreground)] sm:table-cell">
                     {competitor.lastVerifiedAt
-                      ? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB').format(
+                      ? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB-u-nu-latn').format(
                           competitor.lastVerifiedAt,
                         )
                       : t('competitors.neverVerified')}

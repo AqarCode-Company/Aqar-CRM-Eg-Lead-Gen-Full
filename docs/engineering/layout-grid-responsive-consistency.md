@@ -186,12 +186,26 @@ Inspect and evolve existing foundations before introducing abstractions:
 
 Update this section in every implementation session.
 
-- **Status:** In progress — requirements baseline and first shared grid correction committed; full route-by-route remediation and browser verification remain pending.
-- **Last completed step:** Read the route map/render switch in `src/App.tsx`; identified the main authenticated routes, company/competitor detail routes, website pricing route, and public/legal routes. Updated shared `.crm-grid-*` breakpoints so all grids start at one column on narrow phones, grow to two/three columns at tablet widths, and only expand five/six-column layouts at wide desktop widths. This removes the prior forced two-column layout for `.crm-grid-4/5/6` below 40rem and avoids prematurely forcing five/six tracks at 64rem.
-- **Next step:** Inventory each route's actual feature component, nested tabs/dialogs, and grid/card usage; build the route-by-route audit matrix; then continue shared fixes and page migrations.
-- **Verification status:** No browser screenshots, runtime checks, automated tests, style check, typecheck, lint, or production build have been run in this environment. Do not claim the grid change is visually verified until these are run.
+- **Status:** In progress — shared grid/KPI source changes and initial route inventory are committed; public/legal/login and selected global overlay sources have now been inspected. Repository-wide rendered verification and remaining route remediation are pending.
+- **Last completed step (2026-12-18):** Re-read PR #93, its audit matrix and continuation checklist; compared its branch with current `main`; confirmed PR #100 has merged and identified active overlapping work in #101/#102/#104/#106. Inspected current-main source for legal pages and their shared public shell, login, QuickAddDialog, AssistantWidget, ToastProvider, ViewBoundary and ErrorBoundary. Added the source-inspection checkpoint to the audit matrix without marking any browser checks complete.
+- **Next step:** Inspect remaining nested/conditional feature states and the unreviewed AppShell overlays (command palette, notifications, mobile navigation); inspect every legal page's content/layout styles and the latest merged accessibility audit artifacts; then reconcile this branch with current `main` only after reviewing the intervening commits and preserving open PR work.
+- **Verification status:** No new browser screenshots, runtime checks, test run, style check, typecheck, lint, or production build were run in this continuation. Existing browser/viewport matrix remains pending. Do not claim visual verification from source inspection.
+- **Integration status:** Latest compare is 16 commits ahead / 53 behind `main`. PR #100 is merged; #101/#102/#104/#106 remain open and have overlapping shared-file scope. Keep this PR Draft and do not merge until safe synchronization and all acceptance evidence are complete.
 - **Known limitation:** Static GitHub source inspection does not prove rendered behavior. Browser screenshots and viewport validation must be performed in a real browser environment before claiming completion.
 
 ## Definition of done
 
 Every application page and nested surface follows a coherent shared layout system; grids and spacing are predictable; KPI groups are consistent; tables and controls remain usable at supported widths; RTL/LTR is correct; existing functionality is preserved; and all verification results are documented with evidence.
+
+
+## Source inspection checkpoint — 2026-12-18
+
+Inspected current-main source (not a rendered browser session):
+
+- Public/legal composition: `PrivacyPolicy`, `Terms`, `DataDeletion`, `DataDeletionConfirmed`, `LegalShell`, `PublicShell`, and `legalConfig`.
+- Login: `LoginScreen`, including the language toggle, email/password form and error state.
+- Global surfaces: `QuickAddDialog`, `AssistantWidget`, `ToastProvider`, `ViewBoundary`, and `ErrorBoundary`.
+- `AppShell` route integration was inspected, but command palette, notifications and mobile-navigation internals still need dedicated review.
+- Candidate only (not confirmed): validate the toast container's `inset-inline-end` + `w-full` sizing at narrow widths before deciding whether a layout correction is needed.
+
+Integration guardrail: PR #100 is merged. The PR #93 branch is 16 commits ahead / 53 behind current `main`; open PRs #101/#102/#104/#106 overlap shared styles and feature files. Review the intervening commits and preserve those parallel changes before attempting synchronization or any overlapping edits.

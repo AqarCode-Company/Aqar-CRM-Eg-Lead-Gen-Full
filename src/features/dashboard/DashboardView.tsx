@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { useMotionPrefs } from '../../lib/motion';
+import { DURATION, useMotionPrefs } from '../../lib/motion';
 import { SectionBoundary } from '../../components/feedback/SectionBoundary';
 import { formatAppError } from '../../lib/errors';
 import { CardTitle } from '../../components/ui/Primitives';
@@ -201,7 +201,7 @@ export function DashboardView({
               initial={{ opacity: 0, y: reduce ? 0 : 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{
-                duration: 0.32,
+                duration: DURATION.entrance,
                 delay: reduce ? 0 : index * 0.05,
                 ease: [0.23, 1, 0.32, 1],
               }}

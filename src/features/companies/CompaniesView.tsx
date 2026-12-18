@@ -1213,26 +1213,22 @@ export function CompaniesView({
                     onSort={() => handleSort('sector')}
                   />
                   <SortableTableHead
-                    label={`${t('companies.governorate')} · ${t('companies.city')}`}
+                    label={t('companies.locationHeader')}
                     active={sortBy === 'location'}
                     dir={sortDir}
                     onSort={() => handleSort('location')}
                   />
-                  <th scope="col" className="text-start font-medium whitespace-nowrap">
-                    {t('companies.propertyType')}
-                  </th>
                   <SortableTableHead
-                    label={t('companies.roomCount')}
+                    label={t('companies.unit')}
                     active={sortBy === 'roomCount'}
                     dir={sortDir}
                     onSort={() => handleSort('roomCount')}
-                    align="end"
                   />
-                  <th scope="col" className="text-start font-medium whitespace-nowrap">
+                  <th scope="col" className="text-start font-medium whitespace-normal">
                     {t('companies.phone')}
                   </th>
                   <SortableTableHead
-                    label={t('companies.websiteStatus')}
+                    label={t('companies.websiteStatusHeader')}
                     active={sortBy === 'websiteStatus'}
                     dir={sortDir}
                     onSort={() => handleSort('websiteStatus')}
@@ -1244,14 +1240,11 @@ export function CompaniesView({
                     onSort={() => handleSort('stage')}
                   />
                   <SortableTableHead
-                    label={t('companies.lastContact')}
+                    label={t('companies.followUp')}
                     active={sortBy === 'lastContactAt'}
                     dir={sortDir}
                     onSort={() => handleSort('lastContactAt')}
                   />
-                  <th scope="col" className="text-start font-medium whitespace-nowrap">
-                    {t('companies.nextAction')}
-                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
@@ -1288,11 +1281,13 @@ export function CompaniesView({
                           )}
                         </button>
                       </td>
-                      <td className="text-[var(--muted-foreground)] whitespace-nowrap">
-                        {sector ? (locale === 'ar' ? sector.nameAr : sector.nameEn) : '—'}
+                      <td className="text-[var(--muted-foreground)]">
+                        <div className="crm-cell-line max-w-28">
+                          {sector ? (locale === 'ar' ? sector.nameAr : sector.nameEn) : '—'}
+                        </div>
                       </td>
                       <td className="text-[var(--muted-foreground)]">
-                        <div className="crm-cell-line max-w-36">{loc.hierarchyLabel}</div>
+                        <div className="crm-cell-line max-w-28">{loc.hierarchyLabel}</div>
                         {loc.countryName && (
                           <div className="text-2xs text-[var(--muted-foreground)]">
                             {loc.countryName}
@@ -1300,10 +1295,10 @@ export function CompaniesView({
                         )}
                       </td>
                       <td className="text-[var(--muted-foreground)]">
-                        <span className="crm-cell-line max-w-28">{c.propertyType || '—'}</span>
-                      </td>
-                      <td className="text-end font-mono-tech tabular-nums text-[var(--muted-foreground)]">
-                        {formatNumber(c.roomCount)}
+                        <div className="crm-cell-line max-w-28">{c.propertyType || '—'}</div>
+                        <div className="text-2xs font-mono-tech tabular-nums">
+                          {formatNumber(c.roomCount)} {t('companies.roomsUnit')}
+                        </div>
                       </td>
                       <td className="font-mono-tech tabular-nums whitespace-nowrap" dir="ltr">
                         {c.phoneE164 || c.phone || '—'}
@@ -1352,11 +1347,11 @@ export function CompaniesView({
                       <td className="text-[var(--foreground)] whitespace-nowrap">
                         {stageLabel(c.currentStageCode, stageObj ? [stageObj] : [], locale)}
                       </td>
-                      <td className="font-mono-tech tabular-nums text-[var(--muted-foreground)] whitespace-nowrap">
-                        {formatDateOnly(c.lastContactAt, locale, timezone)}
-                      </td>
-                      <td className="text-[var(--muted-foreground)] max-w-[var(--fact-label-width)] truncate">
-                        {c.nextAction || '—'}
+                      <td className="text-[var(--muted-foreground)]">
+                        <div className="text-2xs font-mono-tech tabular-nums">
+                          {formatDateOnly(c.lastContactAt, locale, timezone)}
+                        </div>
+                        <div className="crm-cell-line max-w-28 text-2xs">{c.nextAction || '—'}</div>
                       </td>
                     </tr>
                   );

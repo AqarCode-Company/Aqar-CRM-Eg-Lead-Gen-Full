@@ -266,7 +266,11 @@
     "demoProject": "Demo project",
     "demoProjectHint": "Marked as a demo, so it is not counted among prospects.",
     "demoMarked": "Marked as a demo",
-    "demoUnmarked": "Demo mark removed"
+    "demoUnmarked": "Demo mark removed",
+    "unit": "Unit",
+    "followUp": "Follow-up",
+    "locationHeader": "Location",
+    "websiteStatusHeader": "Website"
   },
   "contacts": {
     "title": "Contacts",
@@ -1164,7 +1168,7 @@
       "created": "The month is planned. Write it now.",
       "existing": "Months",
       "generate": "Write the month",
-    "progress": "Month progress",
+      "progress": "Month progress",
       "batchHint": "Writing goes two posts at a time. A post the model gets wrong leaves its slot empty with the reason on it.",
       "unwritten": "Not written yet"
     },

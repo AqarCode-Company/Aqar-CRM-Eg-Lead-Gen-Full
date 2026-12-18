@@ -47,7 +47,7 @@ export function SortableTableHead({
   return (
     <th scope="col"
       aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}
-      className={cn('py-2.5 px-3 font-medium whitespace-nowrap select-none', className)}
+      className={cn('py-2.5 px-3 font-medium whitespace-normal select-none', className)}
     >
       {/* Only a column whose on-screen label is an abbreviation opens its full name. A
           header whose label is already complete gets no tooltip at all. */}

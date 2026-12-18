@@ -1058,7 +1058,7 @@ export function CompanyDetailView({
               <span>{t('contacts.isPrimary')}</span>
             </label>
           </div>
-          <div className="crm-row pt-3 border-t border-[var(--border)]" data-justify="end">
+          <div className="crm-row pt-3 border-t border-[var(--border)]" data-wrap="false" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setContactOpen(false)}>
               {t('common.cancel')}
             </Button>

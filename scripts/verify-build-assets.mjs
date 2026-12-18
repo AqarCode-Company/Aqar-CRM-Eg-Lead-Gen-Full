@@ -41,11 +41,14 @@ for (const relativePath of requiredPublicFiles) {
 }
 
 
+const legalConfig = await readFile(path.resolve('src/legal/legalConfig.ts'), 'utf8');
+const siteUrl = legalConfig.match(/appUrl:\\s*'([^']+)'/)?.[1]?.replace(/\\/$/, '');
+if (!siteUrl) throw new Error('Cannot verify public SEO routes without LEGAL.appUrl.');
 const publicSeoRoutes = [
-  { path: 'privacy-policy/index.html', canonical: 'https://aqar-crm-pink.vercel.app/privacy-policy', indexable: true },
-  { path: 'terms/index.html', canonical: 'https://aqar-crm-pink.vercel.app/terms', indexable: true },
-  { path: 'data-deletion/index.html', canonical: 'https://aqar-crm-pink.vercel.app/data-deletion', indexable: true },
-  { path: 'data-deletion/confirmed/index.html', canonical: 'https://aqar-crm-pink.vercel.app/data-deletion/confirmed', indexable: false },
+  { path: 'privacy-policy/index.html', canonical: `${siteUrl}/privacy-policy`, indexable: true },
+  { path: 'terms/index.html', canonical: `${siteUrl}/terms`, indexable: true },
+  { path: 'data-deletion/index.html', canonical: `${siteUrl}/data-deletion`, indexable: true },
+  { path: 'data-deletion/confirmed/index.html', canonical: `${siteUrl}/data-deletion/confirmed`, indexable: false },
 ];
 for (const route of publicSeoRoutes) {
   const html = await readFile(path.join(distDir, route.path), 'utf8');
@@ -64,7 +67,7 @@ if (!/name="robots" content="noindex, nofollow/.test(privateIndex)) {
   throw new Error('The authenticated CRM SPA entry point must remain noindex.');
 }
 const sitemap = await readFile(path.join(distDir, 'sitemap.xml'), 'utf8');
-if (sitemap.includes('/data-deletion/confirmed') || sitemap.includes('aqar-crm-pink.vercel.app/</loc>')) {
+if (sitemap.includes('/data-deletion/confirmed') || sitemap.includes(`${siteUrl}/</loc>`)) {
   throw new Error('Sitemap contains a private/confirmation route or the application root.');
 }
 

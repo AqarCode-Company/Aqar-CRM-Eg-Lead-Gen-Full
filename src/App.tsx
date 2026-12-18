@@ -442,7 +442,19 @@ function AuthenticatedWorkspace() {
           >
           <ViewBoundary where={`route:${route}`}>
           {!refs ? (
-            <RouteLoadingFallback />
+            route === 'opportunities' ? (
+              <div className="crm-page-stack">
+                <header className="crm-page-header">
+                  <div className="crm-page-header-text">
+                    <h1 className="crm-page-title break-words">{t('opportunities.title')}</h1>
+                    <p className="crm-page-subtitle break-words">{t('opportunities.subtitle')}</p>
+                  </div>
+                </header>
+                <RouteLoadingFallback />
+              </div>
+            ) : (
+              <RouteLoadingFallback />
+            )
           ) : (
             <>
           {route === 'dashboard' && (

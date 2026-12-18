@@ -11,6 +11,12 @@ export default async function handler(
   req: IncomingMessage & { body?: unknown; query?: Record<string, string | string[] | undefined> },
   res: ServerResponse,
 ) {
+  const requestStartedAt = Date.now();
+  const setDbApiTiming = () => {
+    // Expose aggregate server processing time for browser waterfall attribution.
+    // This contains no user identifiers, query text, or business data.
+    res.setHeader('Server-Timing', `dbapi;dur=${Math.max(0, Date.now() - requestStartedAt)}`);
+  };
   const raw = req.query?.action;
   // The router sets query.action; the URL is the fallback if it does not.
   const fromUrl = /\/api\/db\/([A-Za-z0-9-]+)/.exec(req.url ?? '')?.[1];
@@ -18,6 +24,7 @@ export default async function handler(
   res.setHeader('Cache-Control', 'no-store');
   if (action === 'website-pricing-public' && req.method === 'GET') {
     const result = await handlePublicWebsitePricing();
+    setDbApiTiming();
     sendJson(res, result.status, result.body);
     return;
   }
@@ -26,5 +33,6 @@ export default async function handler(
     return;
   }
   const result = await handleDbAction(action, await readJsonBody(req), req.headers);
+  setDbApiTiming();
   sendJson(res, result.status, result.body);
 }

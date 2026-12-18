@@ -28,6 +28,7 @@ import { PageHeaderBadge } from '../../components/ui/PageHeaderBadge';
 import { WebsiteBuilderField } from '../competitors/WebsiteBuilderField';
 import { useAuth } from '../../firebase/AuthProvider';
 import { TabNav } from '../../components/ui/TabNav';
+import { websiteStatusLabel } from '../../lib/companyLabels';
 import { bareDomain } from '../../lib/urls';
 import { Form } from '../../components/ui/Form';
 import { useI18n } from '../../i18n/I18nContext';
@@ -593,7 +594,7 @@ export function CompanyDetailView({
             </div>
             <div>
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.websiteStatus')}</div>
-              <div className="mt-1">{t(`companies.websiteStatuses.${company.websiteStatus}`)}</div>
+              <div className="mt-1">{websiteStatusLabel(company.websiteStatus, t)}</div>
             </div>
             <div className="sm:col-span-2 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)]/40 p-3.5 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { websiteStatusLabel } from '../../lib/companyLabels';
 import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import { AlertTriangle } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
@@ -421,7 +422,7 @@ export function CompanyFormDialog({
               {(['none', 'outdated', 'active', 'ota_only', 'unknown'] as WebsiteStatus[]).map(
                 (st) => (
                   <option key={st} value={st}>
-                    {t(`companies.websiteStatuses.${st}`)}
+                    {websiteStatusLabel(st, t)}
                   </option>
                 ),
               )}

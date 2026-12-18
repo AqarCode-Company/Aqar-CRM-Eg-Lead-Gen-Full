@@ -228,8 +228,13 @@ try {
   for (const [nameAr, sector, region, propertyType, rooms, stage, phone, websiteStatus] of COMPANIES) {
     const rowId = id('cmp', `${workspace}:${nameAr}`);
     companyId.set(nameAr, rowId);
-    const website = websiteStatus === 'has' ? `https://${normalize(nameAr).replace(/[^a-z0-9]+/g, '-').slice(0, 24)}.example` : null;
+    // Two things this line used to get wrong, both of which reached the screen: `has` is not
+    // a website status the app knows (it rendered as a raw key), and slugging an Arabic name
+    // to [a-z0-9] leaves nothing, so every seeded site was "https://-.example".
+    const hasWebsite = websiteStatus === 'has';
+    const status = hasWebsite ? 'active' : 'none';
     companyIndex += 1;
+    const website = hasWebsite ? `https://company-${companyIndex}.example` : null;
     await client.query(
       `insert into crm.companies (
          id, workspace_id, name_ar, name_en, normalized_name, sector_id, country_id, region_label,
@@ -252,7 +257,7 @@ try {
         phone,
         `info${companyIndex}@example.test`,
         website,
-        websiteStatus,
+        status,
         [tagId.get(companyIndex % 2 === 0 ? 'big_budget' : 'ready_to_start')],
         stage,
         String(companyIndex + 1),

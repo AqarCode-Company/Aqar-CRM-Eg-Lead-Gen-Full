@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { MotionConfig } from 'motion/react';
 import { lazyView } from './lib/lazyView';
 import { ViewBoundary } from './components/feedback/ViewBoundary';
 import type { ComponentType } from 'react';
@@ -586,26 +587,27 @@ const PUBLIC_PAGES: Record<string, ComponentType> = {
 export default function App() {
   const path = (window.location.pathname.replace(/\/+$/, '') || '/').toLowerCase();
   const PublicPage = PUBLIC_PAGES[path];
-  if (PublicPage) {
-    return (
-      <ErrorBoundary>
-        <I18nProvider>
-          <Suspense fallback={<div className="min-h-dvh bg-[var(--canvas)]" />}>
-            <PublicPage />
-          </Suspense>
-        </I18nProvider>
-      </ErrorBoundary>
-    );
-  }
   return (
-    <ErrorBoundary>
-      <I18nProvider>
-        <ToastProvider>
-          <AuthProvider>
-            <AuthenticatedWorkspace />
-          </AuthProvider>
-        </ToastProvider>
-      </I18nProvider>
-    </ErrorBoundary>
+    <MotionConfig reducedMotion="user">
+      {PublicPage ? (
+        <ErrorBoundary>
+          <I18nProvider>
+            <Suspense fallback={<div className="min-h-dvh bg-[var(--canvas)]" />}>
+              <PublicPage />
+            </Suspense>
+          </I18nProvider>
+        </ErrorBoundary>
+      ) : (
+        <ErrorBoundary>
+          <I18nProvider>
+            <ToastProvider>
+              <AuthProvider>
+                <AuthenticatedWorkspace />
+              </AuthProvider>
+            </ToastProvider>
+          </I18nProvider>
+        </ErrorBoundary>
+      )}
+    </MotionConfig>
   );
 }

@@ -75,3 +75,12 @@ Reported trace: LCP 5,754 ms; element render delay 5,448 ms; one /api/db/get req
 - Production baseline/browser acceptance: pending.
 - API/database changes and tests: pending.
 - Bundle/font changes and before/after evidence: pending.
+
+## Implementation progress (2026-12-18)
+
+- Removed per-request user/workspace upserts from the authenticated read handlers (query/get/count). SQL remains scoped by the authenticated user's UID and the resolved collection scope. Workspace provisioning remains in the write/bootstrap path.
+- Reduced workspace bootstrap from three sequential workspace GETs to one initial snapshot, reusing that snapshot plus known writes to construct the result. First-run seeding and seed-version persistence remain in place.
+- Updated the app to mount the authenticated shell as soon as workspace provisioning completes; reference-data loading now remains behind the active route's loading boundary. Quick Add stays unavailable until its reference data is ready.
+- Added source regression guards for read-path provisioning, tenant-scoped SQL, single-snapshot workspace bootstrap, and early shell mounting.
+- Automated verification for these new commits is pending. The Vercel status currently reports a build-rate-limit failure; no fresh GitHub Actions run is associated with the latest commit yet.
+- Production before/after LCP traces, browser verification, and deployed font/bundle waterfall evidence remain pending. No LCP improvement is claimed until those measurements exist.

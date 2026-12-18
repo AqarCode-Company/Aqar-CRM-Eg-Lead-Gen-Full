@@ -2,7 +2,19 @@
 
 ## Status
 
-This document defines the shared motion contract. Implementation is being delivered in controlled phases; a documented pattern is not considered implemented until it is integrated into the relevant UI and verified.
+The motion system is being delivered in controlled phases. This document distinguishes existing implementation from planned integrations; a documented pattern is not considered implemented until integrated and verified.
+
+## Repository audit — confirmed source evidence
+
+- `package.json` already includes `motion@^15.0.3`; use `motion/react`. No second animation library is needed.
+- `src/lib/motion.ts` is the existing shared motion foundation. It already defines easing, durations, entrance variants, lane transitions, hover shadow variants, and `useMotionPrefs()` (reduced-motion plus fine-pointer hover capability). Extend this module rather than creating a parallel token/preset system.
+- `src/components/ui/Primitives.tsx` already imports Motion and the shared `DURATION`/`EASE_OUT` tokens; it also uses `useReducedMotion`.
+- `src/components/ui/Tooltip.tsx` already uses `AnimatePresence`, Motion, shared timing, and reduced-motion-aware tooltip entrance/exit.
+- `src/components/layout/AppShell.tsx` already has responsive navigation, Escape handling for the mobile menu, focus trapping, CSS transition feedback on navigation, and a route-close behavior. Any animation integration must preserve these behaviors.
+- `src/App.tsx` lazy-loads route screens and synchronizes navigation with browser history/popstate. It now wraps both public and authenticated application trees in `MotionConfig reducedMotion="user"`; do not replace route loading/history behavior with an app-wide animation remount.
+- Dashboard metrics load asynchronously and include financial/business values. Any number animation must be tied to the first valid data presentation and must never display fabricated intermediate business facts.
+- `ToastContext` currently renders a live region with dismissible toast items; animate presence without delaying announcements or making the live region noisy.
+- Existing open PRs affect layout, UI primitives, tables, company/competitor views, accessibility and SEO. This branch is based on `main`; do not blindly merge or rebase unrelated PRs.
 
 ## Principles
 
@@ -13,47 +25,36 @@ This document defines the shared motion contract. Implementation is being delive
 - Preserve lazy-loaded route chunks, keyboard behavior, focus, scroll behavior, and responsive layouts.
 - Use CSS for simple hover, focus, and color transitions. Use Motion for coordinated enter/exit, layout, and complex interactions.
 
-## Shared tokens
+## Shared tokens and existing presets
 
-Import from `src/motion` rather than inventing local durations/easing.
+The canonical source is `src/lib/motion.ts`. Current values include:
 
-| Token | Duration |
+| Existing token | Duration |
 | --- | ---: |
-| Micro | 120ms |
-| Small | 160ms |
-| Standard | 200ms |
-| Dialog | 220ms |
-| Surface | 260ms |
-| Entrance | 320ms |
-| Data | 550ms |
+| `DURATION.press` | 120ms |
+| `DURATION.tooltip` | 140ms |
+| `DURATION.ui` | 180ms |
+| `DURATION.lane` | 240ms |
 
-The shared easing curves are `enter`, `standard`, and `reversible`. Page entrances use a restrained 6px vertical offset; subtle surfaces use 2px.
+Existing exports include `EASE_OUT`, `EASE_IN_OUT`, `enterFrom`, `enterFromReduced`, `laneBody`, `shadowLayer`, and `useMotionPrefs()`. Keep this as the single source of truth. When extending it, reconcile timings instead of adding duplicate constants. The target ranges are micro 100–140ms, small 140–180ms, standard 180–240ms, large surface 220–300ms, entrance 280–350ms, and data visualization 400–650ms.
 
-## Reusable presets
-
-- `pageEntrance`: restrained page-level opacity/vertical entrance and exit.
-- `subtleEntrance`: small surface entrance.
-- `dialogTransition`, `drawerTransition`, `dropdownTransition`: consistent surface timings.
-- `createStaggerTransition`: short lists only; never apply to long tables.
-
-Use `motion/react` from the existing `motion` dependency. Do not add a second animation package.
-
-## Component guidance
+## Component guidance and target coverage
 
 - Routes: 180–220ms fade and approximately 6px vertical offset. Preserve history/back-forward behavior and avoid unnecessary remounts.
 - Dashboard: cards 280–350ms; KPI count-up 450–650ms once when initial data is presented; charts 400–600ms when data is ready. Never replay on unrelated state changes or show misleading intermediate business values.
-- Sidebar/drawers: 220–280ms with direction-aware RTL/LTR behavior.
+- Sidebar/drawers: 220–280ms with direction-aware RTL/LTR behavior. Preserve current focus trap, Escape behavior, and close-on-navigation.
 - Cards/lists: restrained entrance and at most 1–2px hover lift. Stagger short lists only.
 - Tables: CSS hover/selection feedback; do not animate every row/cell or table height.
 - Dialogs: 180–240ms; dropdowns 140–180ms. Keep focus trap, Escape, scroll lock, nested surface safety, and focus restoration intact.
-- Kanban: animate drag affordance and drop targets only; server-confirmed stage changes remain authoritative.
+- Kanban: animate drag affordance and drop targets only; server-confirmed stage changes remain authoritative; preserve keyboard stage changes.
 - Charts: preserve exact values, axes, and comparisons. Avoid gratuitous replay on filter changes.
-- Forms/toasts: validation and critical feedback must remain immediately available.
+- Forms/toasts: validation and critical feedback must remain immediately available. Toast live announcements must not be delayed or repeated by entrance effects.
 - Assistant: show only truthful loading/tool/response states; never simulate progress or success.
 
 ## Accessibility and reduced motion
 
-- Respect `prefers-reduced-motion` and Motion's user reduced-motion setting wherever Motion is integrated.
+- `src/App.tsx` configures Motion with `reducedMotion="user"`, honoring the user's OS preference for Motion components.
+- Components using custom movement should also use `useMotionPrefs()` or Motion's `useReducedMotion()` when they need to alter variants explicitly.
 - Reduced motion removes decorative translation/scaling and looping movement while preserving functionality and clear state feedback.
 - Never convey essential information through animation alone.
 - Preserve visible keyboard focus and avoid transitions that block pointer or keyboard input.
@@ -71,7 +72,7 @@ Use `motion/react` from the existing `motion` dependency. Do not add a second an
 - Prefer transform/opacity over layout-affecting properties.
 - Avoid layout thrashing, excessive simultaneous animations, unnecessary wrappers/re-renders, and heavy initial-bundle imports.
 - Preserve lazy-loaded route chunks.
-- Keep motion presets centralized; do not duplicate durations/easing in feature CSS.
+- Keep motion presets centralized in `src/lib/motion.ts`; do not duplicate durations/easing in feature CSS or a second token module.
 - Do not alter business logic, API contracts, authentication, database contracts, or route semantics to add animation.
 - Add interaction tests or accessibility checks when changing dialogs, navigation, or keyboard-driven workflows.
 - Report checks that could not run with the exact blocker. Never claim unexecuted checks passed.

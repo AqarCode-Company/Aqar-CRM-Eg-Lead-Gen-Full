@@ -1,0 +1,70 @@
+# Layout Audit Matrix — PR #93
+
+> This is a source-level audit record, not a claim of browser verification. A route is marked **source inspected** only when its current component was fetched and reviewed for its layout composition. Rendered viewport and RTL/LTR checks remain pending until browser evidence is recorded.
+
+## Route-to-component inventory
+
+| Route / surface | Primary component(s) | Source audit |
+|---|---|---|
+| `/` | `features/dashboard/DashboardView.tsx` | Source inspected; rendered pending |
+| `/prospects` | `features/prospects/ProspectsView.tsx` | Source inspected; rendered pending |
+| `/companies` | `features/companies/CompaniesView.tsx` | Source inspected; rendered pending |
+| `/companies/:companyId` | `features/companies/CompanyDetailView.tsx` | Source inspected; nested tabs/states and rendered pending |
+| `/contacts` | `features/contacts/ContactsView.tsx` | Source inspected; rendered pending |
+| `/opportunities` | `features/opportunities/OpportunitiesView.tsx`, `OpportunitiesTable.tsx`, `KanbanBoard.tsx` | Source inspected; table/board rendered pending |
+| `/activities`, `/follow-ups` | `features/activities/ActivitiesView.tsx` | Shared component source inspected; both modes rendered pending |
+| `/imports` | `features/imports/ImportsView.tsx` | Source inspected; wizard states/rendered pending |
+| `/competitors` | `CompetitorsView.tsx`, `CompetitorsOverviewView.tsx`, `CompetitorInsightsView.tsx`, `CompetitorSettingsView.tsx`, `MarketIntelligenceView.tsx`, `CompetitorCompareView.tsx`, `CompetitorImportView.tsx` | Source inspected; all tab states/rendered pending |
+| `/competitors/:competitorId` | `features/competitors/CompetitorDetailView.tsx` | Source inspected; rendered pending |
+| `/assistant` | `features/assistant/AssistantView.tsx` | Source inspected; rendered pending |
+| `/campaigns` | `features/campaigns/CampaignsView.tsx` | Source inspected; rendered pending |
+| `/jobs` | `features/jobs/JobsView.tsx` | Source inspected; rendered pending |
+| `/social` | `features/social/SocialView.tsx` | Wrapper source inspected; embedded content/rendered pending |
+| `/websites` | `features/websites/WebsitesLanding.tsx` | Wrapper source inspected; rendered pending |
+| `/websites/pricing` | `features/websites/WebsitePricing.tsx` | Source inspected; rendered pending |
+| `/channels` | `features/channels/ChannelSyncView.tsx` | Source inspected; table/card variants rendered pending |
+| `/matching` | `features/matching/WorkMatchView.tsx` | Source inspected; rendered pending |
+| `/reports` | `features/reports/ReportsView.tsx` | Source inspected; rendered pending |
+| `/settings` | `features/settings/SettingsView.tsx` | Source inspected; tabs/sections rendered pending |
+| `/style` | `features/style/StyleGuideView.tsx` | Source inspected; rendered pending |
+| Unauthenticated | `features/auth/LoginScreen.tsx` | Source inspected; rendered pending |
+| Public/legal | `legal/PrivacyPolicy.tsx`, `Terms.tsx`, `DataDeletion.tsx`, `DataDeletionConfirmed.tsx` | Route mapping confirmed; individual source/render audit pending |
+| Global overlays | `QuickAddDialog`, `AssistantWidget`, command palette, notifications, mobile nav | Route integration/source partly inspected; overlay viewport audit pending |
+
+## Confirmed source-level findings and changes
+
+| ID | Severity | Area | Evidence / root cause | Action |
+|---|---|---|---|---|
+| LAY-001 | High | Shared grid children | Grid tracks used `minmax(0, 1fr)`, but grid items themselves had no shared `min-inline-size: 0` safeguard. Long/unbreakable child content could still overflow its allocated track. | Added `min-inline-size: 0` to direct children of shared `.crm-grid-2` through `.crm-grid-6`. |
+| LAY-002 | Medium | Page stack children | The page stack container had `min-inline-size: 0`, but no consistent child safeguard for nested panels/tables/embedded content. | Added `min-inline-size: 0` to direct `.crm-page-stack` children. |
+| LAY-003 | Medium | Page header | Header is a wrapping flex row, but flex children did not have a shared minimum inline-size safeguard; long titles/actions could influence flex sizing. | Added `min-inline-size: 0` to direct `.crm-page-header` children. |
+| LAY-004 | Medium | Shared grid breakpoints | Original `.crm-grid-4/5/6` started at two columns even on narrow phones; 5/6 column grids also reached dense tracks early at 64rem. | Earlier PR commit changed all grids to one column by default, then 2/3 at tablet, with 5/6 columns deferred to 80rem. Must validate actual content at each width before considering final. |
+| LAY-005 | Medium | Page-level consistency | Several feature screens compose shared `crm-page-stack`/panels but also use local Tailwind spacing and custom flex/grid compositions. This is not automatically wrong; equivalent sections need visual comparison before migrating. | Audit remaining occurrences and normalize only verified equivalent patterns; preserve intentional board/form layouts. |
+| LAY-006 | Medium | Dense tables / boards | Companies and opportunities include deliberately wide Kanban/table surfaces; opportunities board uses an internal horizontal scroller, while Companies contains a horizontally scrolling board with fixed-width lanes. | Validate scroll containment and mobile affordances in browser; do not force these into ordinary responsive grids. |
+| LAY-007 | Medium | AppShell viewport | Main route scroll content currently uses page-level `overflow-x-hidden`; this may conceal child overflow if a child lacks its own intended scroll container. | No AppShell change made because PR #92 is a separate workstream. Browser-test actual overflow and coordinate any proven fix rather than masking it here. |
+
+## Remaining audit work
+
+- [ ] Inspect the remaining feature component source files and every nested/conditional subview not yet reviewed.
+- [ ] Record exact per-page grid/card/filter/table exceptions and whether each is intentional.
+- [ ] Inspect public/legal page components and global overlays.
+- [ ] Add tests for shared layout contracts where the current test setup supports reliable assertions.
+- [ ] Capture browser evidence for every route and viewport in the PR requirements.
+- [ ] Validate RTL/LTR and longer Arabic/English labels.
+- [ ] Run and record test, lint, typecheck, style-layer, and production build commands.
+
+## Browser verification matrix
+
+No browser-based viewport checks have been run yet. Do not mark any cell complete without a screenshot or a recorded browser inspection.
+
+| Route group | 320–430px | 768–820px | 1024px | 1280–1920px | RTL/LTR |
+|---|---|---|---|---|---|
+| Dashboard / prospects | Pending | Pending | Pending | Pending | Pending |
+| Companies / company detail | Pending | Pending | Pending | Pending | Pending |
+| Contacts / opportunities | Pending | Pending | Pending | Pending | Pending |
+| Activities / follow-ups / imports | Pending | Pending | Pending | Pending | Pending |
+| Competitors and all tabs/details | Pending | Pending | Pending | Pending | Pending |
+| Assistant / campaigns / jobs / social | Pending | Pending | Pending | Pending | Pending |
+| Websites / pricing / channels / matching | Pending | Pending | Pending | Pending | Pending |
+| Reports / settings / style guide | Pending | Pending | Pending | Pending | Pending |
+| Login / legal / global overlays | Pending | Pending | Pending | Pending | Pending |

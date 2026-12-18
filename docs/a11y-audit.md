@@ -1,5 +1,8 @@
 # Accessibility and responsive audit
 
+> **Snapshot freshness:** This report was generated at 2026-12-18T19:44:29.796Z. The audit harness and remediation commits were updated after this capture. Treat the numbers and screenshots below as a historical baseline only, not as verification of the current PR head. Re-run `npm run audit:a11y` against the latest branch and regenerate this report and screenshots before using them as merge evidence.
+
+
 Generated 2026-12-18T19:44:29.796Z by `scripts/a11y/audit.mjs` against http://127.0.0.1:3000.
 
 ## Summary

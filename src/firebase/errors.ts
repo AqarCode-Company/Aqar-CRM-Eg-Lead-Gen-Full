@@ -26,6 +26,36 @@ export interface FirestoreErrorInfo {
   };
 }
 
+/**
+ * What a failed service call is thrown as.
+ *
+ * The log payload is kept on the error, and so are the code and status the API sent, because the screen
+ * decides what to say from those: a demo workspace refusal (`DEMO_READ_ONLY`) is said in the owner's
+ * language, while a wrapped payload with no code is reported as a plain failure. Wrapping everything in
+ * a bare `Error` with only a JSON message threw that away, so every refusal reached the toast as the
+ * same generic sentence.
+ *
+ * The message is the original one, so `error.message` still reads like the failure it was.
+ */
+export class ServiceError extends Error {
+  readonly code?: string;
+  readonly status?: number;
+  readonly payload: FirestoreErrorInfo;
+
+  constructor(payload: FirestoreErrorInfo, code?: string, status?: number) {
+    super(payload.error);
+    this.name = 'ServiceError';
+    this.code = code;
+    this.status = status;
+    this.payload = payload;
+  }
+
+  /** The log line, unchanged in shape from the payload this wrapper has always written. */
+  toPayloadJson(): string {
+    return JSON.stringify(this.payload);
+  }
+}
+
 export function handleFirestoreError(
   error: unknown,
   operationType: OperationType,
@@ -49,5 +79,11 @@ export function handleFirestoreError(
     path,
   };
   console.error('Firestore Error: ', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
+  const source = (typeof error === 'object' && error !== null ? error : {}) as {
+    code?: unknown;
+    status?: unknown;
+  };
+  const code = typeof source.code === 'string' && source.code ? source.code : undefined;
+  const status = typeof source.status === 'number' ? source.status : undefined;
+  throw new ServiceError(errInfo, code, status);
 }

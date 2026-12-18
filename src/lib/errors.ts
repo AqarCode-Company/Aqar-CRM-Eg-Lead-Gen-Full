@@ -95,6 +95,40 @@ function payloadCause(message: string): 'timeout' | 'permission' | 'other' {
   return 'other';
 }
 
+/**
+ * A service failure wrapped by `handleFirestoreError` carries the log payload on the error itself, so
+ * the sentence the owner sees is written from the same facts the console got. The payload text is what
+ * the branches below read, whether it arrived as the error's message (the older shape) or as a
+ * property (the current one).
+ */
+function formatPayloadText(payloadText: string, locale: 'ar' | 'en'): string {
+  if (payloadText.includes('operationType')) {
+    // Every service failure is wrapped in this payload, so the payload alone says nothing about the
+    // cause. Read what actually failed: a permission refusal, a request that ran out of time, or
+    // something else. Telling the owner his database permissions were refused when the request was
+    // simply slow sends him looking in the wrong place.
+    const cause = payloadCause(payloadText);
+    if (cause === 'timeout') {
+      return locale === 'ar'
+        ? 'الطلب اتأخر وماكملش. جرّب تاني.'
+        : 'The request took too long and did not finish. Try again.';
+    }
+    if (cause === 'permission') {
+      return locale === 'ar'
+        ? 'تم رفض العملية بسبب صلاحيات قاعدة البيانات أو تحقق البيانات.'
+        : 'Operation rejected by Firestore security or validation rules.';
+    }
+  }
+  // A raw payload from the API is not something a person can act on, and printing it in
+  // the interface puts a JSON dump in front of the user. The console keeps the detail.
+  if (typeof console !== 'undefined') {
+    console.error('Request failed with a payload:', payloadText);
+  }
+  return locale === 'ar'
+    ? 'تعذّر إكمال العملية. حاول مرة أخرى، وإن تكرر الخطأ فأبلغ عنه.'
+    : 'The operation could not be completed. Try again, and report it if it keeps happening.';
+}
+
 export function formatAppError(err: unknown, locale: 'ar' | 'en', fallback?: string): string {
   if (err instanceof AppError) {
     return err.getLocalized(locale);
@@ -107,32 +141,12 @@ export function formatAppError(err: unknown, locale: 'ar' | 'en', fallback?: str
       : 'This is a demo workspace: it can be read but not changed.';
   }
   if (err instanceof Error) {
+    const carried = (err as { payload?: unknown }).payload;
+    if (carried && typeof carried === 'object') {
+      return formatPayloadText(JSON.stringify(carried), locale);
+    }
     if (isJsonPayload(err.message)) {
-      if (err.message.includes('operationType')) {
-        // Every service failure is wrapped in this payload, so the payload alone says nothing about the
-        // cause. Read what actually failed: a permission refusal, a request that ran out of time, or
-        // something else. Telling the owner his database permissions were refused when the request was
-        // simply slow sends him looking in the wrong place.
-        const cause = payloadCause(err.message);
-        if (cause === 'timeout') {
-          return locale === 'ar'
-            ? 'الطلب اتأخر وماكملش. جرّب تاني.'
-            : 'The request took too long and did not finish. Try again.';
-        }
-        if (cause === 'permission') {
-          return locale === 'ar'
-            ? 'تم رفض العملية بسبب صلاحيات قاعدة البيانات أو تحقق البيانات.'
-            : 'Operation rejected by Firestore security or validation rules.';
-        }
-      }
-      // A raw payload from the API is not something a person can act on, and printing it in
-      // the interface puts a JSON dump in front of the user. The console keeps the detail.
-      if (typeof console !== 'undefined') {
-        console.error('Request failed with a payload:', err.message);
-      }
-      return locale === 'ar'
-        ? 'تعذّر إكمال العملية. حاول مرة أخرى، وإن تكرر الخطأ فأبلغ عنه.'
-        : 'The operation could not be completed. Try again, and report it if it keeps happening.';
+      return formatPayloadText(err.message, locale);
     }
     return err.message;
   }

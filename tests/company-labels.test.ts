@@ -48,7 +48,7 @@ describe('the website status label', () => {
     for (const value of [...WEBSITE_STATUSES, 'has', 'nonsense']) {
       const label = websiteStatusLabel(value, empty);
       expect(label).not.toContain('.');
-      expect(WEBSITE_STATUSES).not.toContain(label as never);
+      expect([...WEBSITE_STATUSES]).not.toContain(label);
     }
   });
 });

@@ -13,7 +13,7 @@
   "src/features/companies/CompanyTimeline.tsx": 13,
   "src/features/companies/EmailComposerDialog.tsx": 10,
   "src/features/competitors/CompetitorCompareView.tsx": 39,
-  "src/features/competitors/CompetitorDetailView.tsx": 90,
+  "src/features/competitors/CompetitorDetailView.tsx": 27,
   "src/features/competitors/CompetitorImportView.tsx": 42,
   "src/features/competitors/CompetitorInsightsView.tsx": 13,
   "src/features/competitors/CompetitorSettingsView.tsx": 17,

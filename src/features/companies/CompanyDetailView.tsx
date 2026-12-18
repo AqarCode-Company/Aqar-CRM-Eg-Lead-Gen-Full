@@ -1100,7 +1100,7 @@ export function CompanyDetailView({
               onChange={(e) => setOValue(e.target.value)}
             />
           </FormField>
-          <div className="crm-row pt-3 border-t border-[var(--border)]" data-justify="end">
+          <div className="crm-row pt-3 border-t border-[var(--border)]" data-wrap="false" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setOppOpen(false)}>
               {t('common.cancel')}
             </Button>

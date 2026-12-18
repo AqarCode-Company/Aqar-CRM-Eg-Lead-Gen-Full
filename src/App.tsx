@@ -312,11 +312,14 @@ function AuthenticatedWorkspace() {
           user.email || 'owner@aqarcode.local',
           user.displayName || 'Mostafa Said',
         );
+        // The authenticated shell does not depend on reference collections. Mount it as
+        // soon as the workspace is known, then let the active route wait behind its own
+        // stable loading boundary while the six reference collections are fetched.
+        if (cancelled) return;
+        setWorkspace(ws);
+
         const bundle = await fetchReferenceData(user.uid);
-        if (!cancelled) {
-          setWorkspace(ws);
-          setRefs(bundle);
-        }
+        if (!cancelled) setRefs(bundle);
       } catch (err) {
         if (!cancelled) {
           // The message never reaches the screen raw: a payload from the service is a JSON dump the
@@ -365,7 +368,7 @@ function AuthenticatedWorkspace() {
     );
   }
 
-  if (!workspace || !refs) {
+  if (!workspace) {
     return (
       <div className="min-h-dvh bg-[var(--canvas)] p-6 flex items-center justify-center">
         <div className="w-full max-w-md space-y-3 text-center">
@@ -415,6 +418,10 @@ function AuthenticatedWorkspace() {
             transition={{ duration: canAnimateRoutes ? DURATION.route : 0, ease: EASE_OUT }}
           >
           <ViewBoundary where={`route:${route}`}>
+          {!refs ? (
+            <RouteLoadingFallback />
+          ) : (
+            <>
           {route === 'dashboard' && (
             <DashboardView
               refs={refs}
@@ -552,6 +559,8 @@ function AuthenticatedWorkspace() {
               onRefsChanged={refreshRefs}
             />
           )}
+            </>
+          )}
           </ViewBoundary>
           </motion.div>
         </Suspense>
@@ -561,7 +570,7 @@ function AuthenticatedWorkspace() {
         <AssistantWidget />
       </Suspense>
 
-      {quickAddOpen && (
+      {quickAddOpen && refs && (
         <Suspense fallback={null}>
           <QuickAddDialog
             open={quickAddOpen}

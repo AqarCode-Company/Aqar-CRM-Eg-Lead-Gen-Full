@@ -24,13 +24,28 @@ const isKnownStatus = (value: string): value is WebsiteStatusKey =>
  * as "unknown" rather than as its own key. That is the difference between a wrong word and a
  * broken screen.
  */
-export function websiteStatusLabel(raw: string | null | undefined, t: Translate): string {
+export function websiteStatusLabel(raw: string | null | undefined, t: Translate, locale: 'ar' | 'en' = 'en'): string {
   const value = (raw ?? '').trim();
   if (!value) return '—';
   const key = isKnownStatus(value) ? value : 'unknown';
   const path = `companies.websiteStatuses.${key}`;
   const label = t(path);
-  // A locale that has not been filled in yet answers with the path; fall back to the key's
-  // last word rather than printing a dotted path.
-  return label && label !== path ? label : key;
+  // A locale that has not been filled in yet answers with the path. Never expose a storage
+  // key as user-facing text; use a readable English fallback until the locale is translated.
+  const fallback: Record<WebsiteStatusKey, string> = locale === 'ar'
+    ? {
+        none: 'لا يوجد موقع',
+        outdated: 'موقع قديم',
+        active: 'موقع نشط',
+        ota_only: 'منصات الحجز فقط',
+        unknown: 'غير معروف',
+      }
+    : {
+        none: 'No website',
+        outdated: 'Outdated website',
+        active: 'Active website',
+        ota_only: 'Booking platforms only',
+        unknown: 'Unknown',
+      };
+  return label && label !== path ? label : fallback[key];
 }

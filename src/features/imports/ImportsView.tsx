@@ -789,7 +789,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                         {[
                           row.regionLabel,
                           row.propertyType,
-                          websiteStatusLabel(row.websiteStatus, t),
+                          websiteStatusLabel(row.websiteStatus, t, locale),
                         ]
                           .filter(Boolean)
                           .join(' · ')}

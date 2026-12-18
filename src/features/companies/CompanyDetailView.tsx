@@ -594,7 +594,7 @@ export function CompanyDetailView({
             </div>
             <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.websiteStatus')}</div>
-              <div className="">{websiteStatusLabel(company.websiteStatus, t)}</div>
+              <div className="">{websiteStatusLabel(company.websiteStatus, t, locale)}</div>
             </div>
             <div className="sm:col-span-2 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)]/40 p-3.5 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">

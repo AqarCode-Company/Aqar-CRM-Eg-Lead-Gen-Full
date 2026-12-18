@@ -40,10 +40,17 @@ describe('the website status label', () => {
     expect(websiteStatusLabel('   ', t)).toBe('—');
   });
 
-  it('never returns a dotted path, even from a locale that has no entry', () => {
+  it('uses readable fallback labels when a locale has no translation', () => {
     const empty = (path: string) => path;
+    expect(websiteStatusLabel('has', empty, 'en')).toBe('Unknown');
+    expect(websiteStatusLabel('active', empty, 'en')).toBe('Active website');
+    expect(websiteStatusLabel('ota_only', empty, 'en')).toBe('Booking platforms only');
+    expect(websiteStatusLabel('has', empty, 'ar')).toBe('غير معروف');
+    expect(websiteStatusLabel('active', empty, 'ar')).toBe('موقع نشط');
     for (const value of [...WEBSITE_STATUSES, 'has', 'nonsense']) {
-      expect(websiteStatusLabel(value, empty)).not.toContain('.');
+      const label = websiteStatusLabel(value, empty);
+      expect(label).not.toContain('.');
+      expect([...WEBSITE_STATUSES]).not.toContain(label);
     }
   });
 });

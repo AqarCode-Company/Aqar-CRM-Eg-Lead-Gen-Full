@@ -249,7 +249,7 @@ export function QuickAddDialog({
             >
               {(['unknown', 'none', 'outdated', 'ota_only', 'active'] as WebsiteStatus[]).map((st) => (
                 <option key={st} value={st}>
-                  {websiteStatusLabel(st, t)}
+                  {websiteStatusLabel(st, t, locale)}
                 </option>
               ))}
             </Select>

@@ -197,6 +197,7 @@
      one. Its border and radius are its own so a board can be a container without
      borrowing the card's surface, and so it can hold cards that carry their own edges. */
   .crm-scroll-surface {
+    overflow: auto;
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-card);
     background: color-mix(in oklab, var(--surface) 25%, transparent);

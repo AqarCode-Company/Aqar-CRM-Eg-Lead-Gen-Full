@@ -218,11 +218,23 @@
   --card-label-gap: var(--space-1);
   --section-gap: var(--space-6);
 
-  /* The shell frame is exactly one viewport tall. Without this name the frame's
-     `block-size` is invalid, the shell grows to its content, the document scrolls and the
-     footer row lands below the bottom edge; the sidebar's nav has its own scroll box and
-     only works once the frame has a height to divide. */
+  /* The shell frame. Each region is a panel: the gutter is the space between the window
+     edge and a panel, and between two panels; the radius and the edge are the card's, so
+     the shell cannot flatten into one slab. These names were referenced by the frame's
+     rules and never defined, so the frame had no height, no gutter, no radius and no
+     edge: it grew to its content and sat flush against the window. */
   --shell-block: 100dvh;
+  --shell-gutter: var(--space-4);
+  --shell-footer-block: var(--space-8);
+  --shell-footer-gap: var(--space-4);
+  --shell-canvas: var(--canvas);
+  --shell-row-background: var(--surface);
+  --shell-edge: var(--border);
+  --radius-shell: var(--radius-card);
+  --radius-round: 50%;
+  --shell-scrim: oklch(0 0 0 / 0.45);
+  --blur-shell: 4px;
+  --legal-measure: 46rem;
 
   /* Motion tokens: the same curves and durations src/lib/motion.ts uses, so CSS
      transitions and Motion variants cannot drift apart. */

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { DURATION, EASE_OUT } from '../../lib/motion';
 import {
   Calendar,
@@ -1595,11 +1595,13 @@ export function Dialog({
     };
   }, [open]);
 
-  if (!open) return null;
   return (
+    <AnimatePresence initial={false}>
+      {open && (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
       transition={{ duration: reduce ? 0 : DURATION.ui, ease: EASE_OUT }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
       role="dialog"
@@ -1616,6 +1618,7 @@ export function Dialog({
         tabIndex={-1}
         initial={{ opacity: 0, scale: reduce ? 1 : 0.96, y: reduce ? 0 : 8 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: reduce ? 1 : 0.985, y: reduce ? 0 : 4 }}
         transition={{ duration: reduce ? 0 : DURATION.ui, ease: EASE_OUT }}
         className={cn(
           'w-full max-h-[var(--dialog-max-block)] flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[0_24px_60px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.04)]',
@@ -1645,6 +1648,8 @@ export function Dialog({
         ) : null}
       </motion.div>
     </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 

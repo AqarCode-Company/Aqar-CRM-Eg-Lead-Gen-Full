@@ -40,10 +40,15 @@ describe('the website status label', () => {
     expect(websiteStatusLabel('   ', t)).toBe('—');
   });
 
-  it('never returns a dotted path, even from a locale that has no entry', () => {
+  it('uses readable fallback labels when a locale has no translation', () => {
     const empty = (path: string) => path;
+    expect(websiteStatusLabel('has', empty)).toBe('Unknown');
+    expect(websiteStatusLabel('active', empty)).toBe('Active website');
+    expect(websiteStatusLabel('ota_only', empty)).toBe('Booking platforms only');
     for (const value of [...WEBSITE_STATUSES, 'has', 'nonsense']) {
-      expect(websiteStatusLabel(value, empty)).not.toContain('.');
+      const label = websiteStatusLabel(value, empty);
+      expect(label).not.toContain('.');
+      expect(WEBSITE_STATUSES).not.toContain(label as never);
     }
   });
 });

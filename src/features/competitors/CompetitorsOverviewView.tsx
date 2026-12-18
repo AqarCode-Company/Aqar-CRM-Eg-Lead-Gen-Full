@@ -136,7 +136,7 @@ export function CompetitorsOverviewView({
         {tiles.map((tile) => (
           <Card key={tile.label} className="crm-stat">
             <p className="crm-stat-label">{tile.label}</p>
-            <p className="crm-stat-value mt-1 font-mono-tech tabular-nums">
+            <p className="crm-stat-value font-mono-tech tabular-nums">
               {formatNumber(tile.value)}
             </p>
           </Card>

@@ -54,7 +54,17 @@ Existing exports include `EASE_OUT`, `EASE_IN_OUT`, `enterFrom`, `enterFromReduc
 - Charts: preserve exact values, axes, and comparisons. Avoid gratuitous replay on filter changes.
 - Assistant widget: new conversation turns use a 180ms fade/6px entrance only after reduced-motion preference readiness; existing turns do not replay on widget re-open (`AnimatePresence initial={false}`). Proposal approval remains explicit and server-confirmed; no simulated typing/progress is introduced.
 - Forms/toasts: validation and critical feedback remain immediately available. Toast live announcements are kept in the existing polite live region and are not delayed or repeated by entrance effects.
-- Assistant: show only truthful loading/tool/response states; never simulate progress or success.
+- Do not add per-row or per-cell Motion to Companies, Contacts, Imports, Competitors, Reports, Activities, Campaigns, Channels, Matching, Social or Websites data surfaces. These are dense operational views; the shared controls already provide immediate CSS hover/focus feedback, while table scrolling, selection, validation and server-confirmed updates must remain uninterrupted.
+
+## Feature audit decisions
+
+The route-level source review found three distinct interaction classes:
+
+- **Motion-worthy lifecycle:** route content, shared dialogs/menus, toast presence, dashboard KPI/revenue presentation, Kanban lanes/cards, and newly appended assistant turns. These use the canonical Motion engine and are gated by the user's resolved preference.
+- **CSS-owned micro-feedback:** buttons, inputs, table-row hover, status controls, sidebar width/translation, and other simple colour/border/opacity changes. Keep these in shared CSS/Primitives; wrapping each control in Motion would add render cost without improving comprehension.
+- **No additional animation:** high-density tables, import progress, CRM forms, approval controls, and business-state transitions. Keep validation immediate, progress truthful, and server-confirmed mutations authoritative. Do not animate every row/cell or delay an action behind a transition.
+
+This is an intentional coverage decision, not a claim that every feature needs a bespoke animation. Re-audit a specific screen only when its interaction has a clear state-transition problem that CSS feedback cannot express.
 
 ## Accessibility and reduced motion
 

@@ -20,7 +20,9 @@
     "check:style": "node scripts/check-style-layer.mjs",
     "audit:a11y": "node scripts/a11y/audit.mjs",
     "test:e2e": "node e2e/journey.mjs",
-    "db:drill": "node scripts/backup-restore-drill.mjs"
+    "db:drill": "node scripts/backup-restore-drill.mjs",
+    "contract:api": "node scripts/generate-api-contract.mjs",
+    "contract:verify": "node scripts/verify-api-contract.mjs"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

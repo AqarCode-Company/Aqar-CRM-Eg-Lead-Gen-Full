@@ -74,8 +74,15 @@ async function startServer() {
     res.status(result.status).json(result.body);
   });
 
-  app.post('/api/db/:action', async (req, res) => {
+  // POST only. `all` rather than `post`, because a GET on this path used to fall through to the SPA
+  // and answer 200 with index.html - a request that is wrong looked like a page that worked. The
+  // Vercel adapter has always answered 405 here; this makes the two adapters agree.
+  app.all('/api/db/:action', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
+    if (req.method !== 'POST') {
+      res.status(405).json({ error: 'Use POST.' });
+      return;
+    }
     const result = await handleDbAction(req.params.action, req.body, req.headers);
     res.status(result.status).json(result.body);
   });

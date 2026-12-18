@@ -12,8 +12,6 @@ import { LoadingState, SegmentedControl } from './components/ui/Primitives';
 import { AuthProvider, useAuth } from './firebase/AuthProvider';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { formatAppError } from './lib/errors';
-import { fetchReferenceData } from './services/crmService';
-import { ensureWorkspaceAndSeed } from './services/seedService';
 import type { CompanyFilterParams, ReferenceDataBundle, Workspace } from './types/crm';
 
 // Route screens are separate chunks. Heavy route-only dependencies (charts,
@@ -325,6 +323,13 @@ function AuthenticatedWorkspace() {
     (async () => {
       try {
         setBootError(null);
+        // Bootstrap services are not needed to paint the authenticated shell. Load
+        // them after the provisional shell is scheduled so their parse/compile work
+        // does not inflate the initial application entry chunk.
+        const [{ ensureWorkspaceAndSeed }, { fetchReferenceData }] = await Promise.all([
+          import('./services/seedService'),
+          import('./services/crmService'),
+        ]);
         const ws = await ensureWorkspaceAndSeed(
           user.uid,
           user.email || 'owner@aqarcode.local',

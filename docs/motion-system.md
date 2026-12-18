@@ -10,6 +10,7 @@ The motion system is being delivered in controlled phases. This document disting
 - `src/lib/motion.ts` is the existing shared motion foundation. It already defines easing, durations, entrance variants, lane transitions, hover shadow variants, and `useMotionPrefs()` (reduced-motion plus fine-pointer hover capability). Extend this module rather than creating a parallel token/preset system.
 - `src/components/ui/Primitives.tsx` already imports Motion and the shared `DURATION`/`EASE_OUT` tokens; it also uses `useReducedMotion`.
 - `src/components/ui/Tooltip.tsx` already uses `AnimatePresence`, Motion, shared timing, and reduced-motion-aware tooltip entrance/exit.
+- `Dialog` in `src/components/ui/Primitives.tsx` now uses `AnimatePresence` for a restrained overlay/panel exit. Its focus trap and body scroll lock remain active until the exit completes, then focus is restored by the existing `useFocusTrap` contract.
 - `src/components/layout/AppShell.tsx` already has responsive navigation, Escape handling for the mobile menu, focus trapping, CSS transition feedback on navigation, and a route-close behavior. Any animation integration must preserve these behaviors.
 - `src/App.tsx` lazy-loads route screens and synchronizes navigation with browser history/popstate. It now wraps both public and authenticated application trees in `MotionConfig reducedMotion="user"`; do not replace route loading/history behavior with an app-wide animation remount.
 - Dashboard metrics load asynchronously and include financial/business values. Any number animation must be tied to the first valid data presentation and must never display fabricated intermediate business facts.
@@ -45,7 +46,7 @@ Existing exports include `EASE_OUT`, `EASE_IN_OUT`, `enterFrom`, `enterFromReduc
 - Sidebar/drawers: 220–280ms with direction-aware RTL/LTR behavior. Preserve current focus trap, Escape behavior, and close-on-navigation.
 - Cards/lists: restrained entrance and at most 1–2px hover lift. Stagger short lists only.
 - Tables: CSS hover/selection feedback; do not animate every row/cell or table height.
-- Dialogs: 180–240ms; dropdowns 140–180ms. Keep focus trap, Escape, scroll lock, nested surface safety, and focus restoration intact.
+- Dialogs: 180–240ms; dropdowns 140–180ms. The shared `Dialog` now animates both entry and exit on the shared UI curve. Focus trapping and body scroll lock remain active during the exit; focus restoration runs after the exit completes. Keep Escape, nested surface safety, and focus restoration intact.
 - Kanban: animate drag affordance and drop targets only; server-confirmed stage changes remain authoritative; preserve keyboard stage changes.
 - Charts: preserve exact values, axes, and comparisons. Avoid gratuitous replay on filter changes.
 - Forms/toasts: validation and critical feedback must remain immediately available. Toast live announcements must not be delayed or repeated by entrance effects.
@@ -86,6 +87,6 @@ Existing exports include `EASE_OUT`, `EASE_IN_OUT`, `enterFrom`, `enterFromReduc
 - [ ] Reduced-motion behavior
 - [ ] Arabic RTL and English LTR
 - [ ] Keyboard navigation and focus restoration
-- [ ] Dialog/drawer lifecycle
+- [ ] Dialog/drawer lifecycle (shared Dialog exit is implemented; runtime verification remains pending)
 - [ ] Mobile and desktop widths
 - [ ] Console/runtime errors and layout shifts

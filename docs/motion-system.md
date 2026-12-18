@@ -37,6 +37,7 @@ The canonical source is `src/lib/motion.ts`. Current values include:
 | `DURATION.press` | 120ms |
 | `DURATION.tooltip` | 140ms |
 | `DURATION.ui` | 180ms |
+| `DURATION.route` | 200ms |
 | `DURATION.lane` | 240ms |
 
 Existing exports include `EASE_OUT`, `EASE_IN_OUT`, `enterFrom`, `enterFromReduced`, `laneBody`, `shadowLayer`, and `useMotionPrefs()`. Keep this as the single source of truth. When extending it, reconcile timings instead of adding duplicate constants. The target ranges are micro 100–140ms, small 140–180ms, standard 180–240ms, large surface 220–300ms, entrance 280–350ms, and data visualization 400–650ms.
@@ -51,7 +52,8 @@ Existing exports include `EASE_OUT`, `EASE_IN_OUT`, `enterFrom`, `enterFromReduc
 - Dialogs: 180–240ms; dropdowns 140–180ms. The shared `Dialog`, `DropdownMenuContent`, and custom `Select` now animate entry/exit on the shared UI curve. Dialog focus trapping and body scroll lock remain active during exit; dropdown/select preserve their menu/listbox semantics, keyboard handlers and RTL positioning. Keep Escape, nested surface safety, and focus restoration intact.
 - Kanban: animate drag affordance and drop targets only; server-confirmed stage changes remain authoritative; preserve keyboard stage changes.
 - Charts: preserve exact values, axes, and comparisons. Avoid gratuitous replay on filter changes.
-- Forms/toasts: validation and critical feedback must remain immediately available. Toast live announcements must not be delayed or repeated by entrance effects.
+- Assistant widget: new conversation turns use a 180ms fade/6px entrance only after reduced-motion preference readiness; existing turns do not replay on widget re-open (`AnimatePresence initial={false}`). Proposal approval remains explicit and server-confirmed; no simulated typing/progress is introduced.
+- Forms/toasts: validation and critical feedback remain immediately available. Toast live announcements are kept in the existing polite live region and are not delayed or repeated by entrance effects.
 - Assistant: show only truthful loading/tool/response states; never simulate progress or success.
 
 ## Accessibility and reduced motion

@@ -54,7 +54,18 @@ describe('authenticated CRM read-path performance guards', () => {
     expect(bootstrap).toContain('CURRENT_SEED_VERSION');
   });
 
-  it('mounts the authenticated shell before reference-data completion', () => {
+  it('coalesces concurrent cold Firebase token verification', () => {
+    const authSection = functionBody(
+      dbSource,
+      'const tokenCache =',
+      'export async function authenticateRequest(',
+    );
+    expect(authSection).toContain('tokenVerificationInFlight');
+    expect(authSection).toContain('if (inFlight) return inFlight');
+    expect(authSection).toContain('tokenVerificationInFlight.delete(idToken)');
+  });
+
+  it('mounts the authenticated shell before API and reference-data completion', () => {
     const bootstrap = functionBody(
       appSource,
       'const ws = await ensureWorkspaceAndSeed(',
@@ -64,7 +75,11 @@ describe('authenticated CRM read-path performance guards', () => {
     expect(bootstrap.indexOf('setWorkspace(ws)')).toBeLessThan(
       bootstrap.indexOf('await fetchReferenceData(user.uid)'),
     );
-    expect(appSource).toContain('if (!workspace)');
+    expect(appSource.indexOf('const provisionalWorkspace')).toBeLessThan(
+      appSource.indexOf('const ws = await ensureWorkspaceAndSeed('),
+    );
+    expect(appSource).toContain('setWorkspace(provisionalWorkspace)');
+    expect(appSource).toContain('if (!workspace || workspace.ownerId !== user.uid)');
     expect(appSource).toContain('{!refs ? (');
     expect(appSource).toContain('{quickAddOpen && refs && (');
   });

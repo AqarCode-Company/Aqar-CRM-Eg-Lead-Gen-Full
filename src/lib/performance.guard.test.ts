@@ -1,0 +1,55 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const ROOT = process.cwd();
+const dbSource = readFileSync(join(ROOT, 'api', '_lib', 'db.ts'), 'utf8');
+const seedSource = readFileSync(join(ROOT, 'src', 'services', 'seedService.ts'), 'utf8');
+
+function functionBody(source: string, start: string, end: string): string {
+  const startIndex = source.indexOf(start);
+  const endIndex = source.indexOf(end, startIndex + start.length);
+  expect(startIndex, `missing function marker: ${start}`).toBeGreaterThanOrEqual(0);
+  expect(endIndex, `missing end marker: ${end}`).toBeGreaterThan(startIndex);
+  return source.slice(startIndex, endIndex);
+}
+
+describe('authenticated CRM read-path performance guards', () => {
+  it('does not provision or upsert workspace rows inside read handlers', () => {
+    const handlers = [
+      functionBody(dbSource, 'async function runQuery(', 'async function runGet('),
+      functionBody(dbSource, 'async function runGet(', 'async function runCount('),
+      functionBody(dbSource, 'async function runCount(', 'export interface WriteOp'),
+    ];
+
+    for (const handler of handlers) {
+      expect(handler).not.toContain('ensureWorkspace(');
+      // Every read remains scoped to the authenticated identity, not a client-supplied owner.
+      expect(handler).toContain('user.uid');
+    }
+  });
+
+  it('keeps tenant scope in each SQL read after removing write-side bootstrap work', () => {
+    const queryHandler = functionBody(dbSource, 'async function runQuery(', 'async function runGet(');
+    const getHandler = functionBody(dbSource, 'async function runGet(', 'async function runCount(');
+    const countHandler = functionBody(dbSource, 'async function runCount(', 'export interface WriteOp');
+
+    expect(queryHandler).toContain('t.${scope} = $1');
+    expect(getHandler).toContain('t.${scope} = $1');
+    expect(countHandler).toContain('t.${scope} = $1');
+  });
+
+  it('uses one workspace snapshot instead of rereading after create and seed', () => {
+    const bootstrap = functionBody(
+      seedSource,
+      'export async function ensureWorkspaceAndSeed(',
+      'async function seedReferenceCollections(',
+    );
+
+    expect(bootstrap.match(/getDoc\(wsRef\)/g)).toHaveLength(1);
+    expect(bootstrap).not.toContain('currentSnap');
+    expect(bootstrap).not.toContain('finalSnap');
+    expect(bootstrap).toContain('seedReferenceCollections(ownerId)');
+    expect(bootstrap).toContain('CURRENT_SEED_VERSION');
+  });
+});

@@ -69,7 +69,7 @@ export function Button({
       )}
       {...props}
     >
-      {loading && <Loader2 className="w-4 h-4 animate-spin shrink-0" />}
+      {loading && <Loader2 className="w-4 h-4 motion-safe:animate-spin shrink-0" />}
       {children}
     </button>
   );
@@ -1445,7 +1445,7 @@ export function Progress({
       className={cn('h-2 w-full overflow-hidden rounded-full bg-[var(--canvas)] border border-[var(--border)]', className)}
     >
       <div
-        className={cn('crm-progress-fill h-full rounded-full transition-all duration-300', fillCls[tone])}
+        className={cn('crm-progress-fill h-full rounded-full transition-all duration-300 motion-reduce:transition-none', fillCls[tone])}
         style={{ '--meter-value': `${pct}%` } as React.CSSProperties}
       />
     </div>

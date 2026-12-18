@@ -82,4 +82,25 @@ for (const page of pages) {
   await mkdir(path.dirname(output), { recursive: true });
   await writeFile(output, pageHtml, 'utf8');
 }
-console.log(`Generated ${pages.length} route-specific public HTML documents from the canonical site configuration.`);
+console.log(`Generated ${pages.length} route-specific public HTML documents plus robots.txt and sitemap.xml from the canonical site configuration.`);
+
+const indexablePaths = pages.filter((page) => !page.noindex).map((page) => page.path);
+const robots = [
+  'User-agent: *',
+  'Disallow: /',
+  ...indexablePaths.map((route) => `Allow: ${route}$`),
+  'Disallow: /data-deletion/confirmed',
+  '',
+  `Sitemap: ${siteUrl}/sitemap.xml`,
+  '',
+].join('\\n');
+await writeFile(path.join(dist, 'robots.txt'), robots, 'utf8');
+
+const sitemap = [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  ...indexablePaths.map((route) => `  <url><loc>${siteUrl}${route}</loc></url>`),
+  '</urlset>',
+  '',
+].join('\\n');
+await writeFile(path.join(dist, 'sitemap.xml'), sitemap, 'utf8');

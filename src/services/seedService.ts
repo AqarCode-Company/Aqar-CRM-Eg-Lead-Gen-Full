@@ -196,28 +196,34 @@ export async function ensureWorkspaceAndSeed(
   try {
     const snap = await getDoc(wsRef);
     const now = serverTimestamp();
+    const isNewWorkspace = !snap.exists();
+    const data = isNewWorkspace
+      ? {
+          ownerId,
+          ownerEmail,
+          ownerName: ownerName || ownerEmail.split('@')[0] || 'Owner',
+          locale: 'ar',
+          timezone: 'Africa/Cairo',
+          pageSize: 50,
+          seededVersion: 0,
+        }
+      : (snap.data() as Record<string, unknown>);
 
-    if (!snap.exists()) {
+    if (isNewWorkspace) {
       await setDoc(wsRef, {
-        ownerId,
-        ownerEmail,
-        ownerName: ownerName || ownerEmail.split('@')[0] || 'Owner',
-        locale: 'ar',
-        timezone: 'Africa/Cairo',
-        pageSize: 50,
-        seededVersion: 0,
+        ...data,
         createdAt: now,
         updatedAt: now,
       });
     }
 
-    const currentSnap = await getDoc(wsRef);
-    const data = currentSnap.data() as Record<string, unknown>;
-    const seededVersion = typeof data.seededVersion === 'number' ? data.seededVersion : 0;
+    const storedSeedVersion =
+      typeof data.seededVersion === 'number' ? data.seededVersion : 0;
+    let resolvedSeedVersion = storedSeedVersion;
 
-    if (forceReseed || seededVersion < CURRENT_SEED_VERSION) {
+    if (forceReseed || storedSeedVersion < CURRENT_SEED_VERSION) {
       await seedReferenceCollections(ownerId);
-      if (seededVersion < CURRENT_SEED_VERSION) {
+      if (storedSeedVersion < CURRENT_SEED_VERSION) {
         await setDoc(
           wsRef,
           {
@@ -226,23 +232,25 @@ export async function ensureWorkspaceAndSeed(
           },
           { merge: true },
         );
+        resolvedSeedVersion = CURRENT_SEED_VERSION;
       }
     }
 
-    const finalSnap = await getDoc(wsRef);
-    const finalData = finalSnap.data() as Record<string, unknown>;
+    // The initial snapshot plus the writes above are sufficient to construct the
+    // workspace result. A final GET added another authenticated API + DB round trip
+    // to every cold start without contributing new information.
     return {
-      id: finalSnap.id,
-      ownerId: String(finalData.ownerId),
-      ownerEmail: String(finalData.ownerEmail),
+      id: ownerId,
+      ownerId: String(data.ownerId ?? ownerId),
+      ownerEmail: String(data.ownerEmail ?? ownerEmail),
       // A workspace row written before the name was known can carry a real null, and String(null)
       // is the word "null", which then renders in the sidebar and the breadcrumb as if it were a
       // name. Empty is the honest value; every reader falls back on its own.
-      ownerName: cleanOwnerName(finalData.ownerName),
-      locale: finalData.locale === 'en' ? 'en' : 'ar',
-      timezone: String(finalData.timezone || 'Africa/Cairo'),
-      pageSize: typeof finalData.pageSize === 'number' ? finalData.pageSize : 50,
-      seededVersion: typeof finalData.seededVersion === 'number' ? finalData.seededVersion : 1,
+      ownerName: cleanOwnerName(data.ownerName),
+      locale: data.locale === 'en' ? 'en' : 'ar',
+      timezone: String(data.timezone || 'Africa/Cairo'),
+      pageSize: typeof data.pageSize === 'number' ? data.pageSize : 50,
+      seededVersion: resolvedSeedVersion || 1,
       createdAt: null,
       updatedAt: null,
     };

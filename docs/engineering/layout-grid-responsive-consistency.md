@@ -159,6 +159,7 @@ Inspect and evolve existing foundations before introducing abstractions:
 ### 9. Verification and evidence
 - [x] Added `docs/engineering/layout-audit-matrix.md` with route/component mapping, confirmed source-level findings, and explicit pending browser-verification matrix.
 - [ ] Browser screenshots captured for representative and problematic routes at required widths.
+- [x] Import the merged PR #100 browser-audit overflow evidence into the layout audit matrix; keep it distinct from new PR #93 verification.
 - [ ] RTL and LTR screenshots/manual notes attached where supported.
 - [ ] Console/runtime errors checked.
 - [ ] Relevant unit/component tests added or updated.
@@ -209,3 +210,12 @@ Inspected current-main source (not a rendered browser session):
 - Candidate only (not confirmed): validate the toast container's `inset-inline-end` + `w-full` sizing at narrow widths before deciding whether a layout correction is needed.
 
 Integration guardrail: PR #100 is merged. The PR #93 branch is 16 commits ahead / 53 behind current `main`; open PRs #101/#102/#104/#106 overlap shared styles and feature files. Review the intervening commits and preserve those parallel changes before attempting synchronization or any overlapping edits.
+
+
+## Browser evidence imported — 2026-12-18
+
+Reviewed the merged `main` artifact `docs/a11y-audit.md` (generated 2026-12-18T19:54:17.995Z, 39 screens) and its RTL/LTR 375px/1440px screenshots. The report identifies confirmed page-level overflow in Contacts, Opportunities board, Websites, Companies table, and English/LTR Dashboard, Company detail, Follow-ups, Imports, Reports and Settings. Exact widths and route/direction groupings are recorded in `layout-audit-matrix.md` as LAY-010 through LAY-014.
+
+These are imported measurements from the merged accessibility-audit workstream, not a fresh test run on PR #93's branch. The report's measured widths do not cover 360, 390, 430, 820 or 1920px. Root-cause inspection and fixes are still pending; do not treat intentional table/board scrolling as a page overflow fix, and do not mask defects with body-level overflow clipping.
+
+The AppShell/CommandPalette source pass now covers the mobile drawer, command palette, notification panel, and global shell composition. Actual open-state sizing, keyboard/focus behavior and viewport screenshots remain part of browser verification.

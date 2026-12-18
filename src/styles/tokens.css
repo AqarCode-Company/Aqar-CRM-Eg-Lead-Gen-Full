@@ -218,6 +218,12 @@
   --card-label-gap: var(--space-1);
   --section-gap: var(--space-6);
 
+  /* The shell frame is exactly one viewport tall. Without this name the frame's
+     `block-size` is invalid, the shell grows to its content, the document scrolls and the
+     footer row lands below the bottom edge; the sidebar's nav has its own scroll box and
+     only works once the frame has a height to divide. */
+  --shell-block: 100dvh;
+
   /* Motion tokens: the same curves and durations src/lib/motion.ts uses, so CSS
      transitions and Motion variants cannot drift apart. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);

@@ -230,7 +230,7 @@
     "demoFilter": "حالة الديمو",
     "hasDemoOnly": "يوجد رابط ديمو",
     "noDemoOnly": "بدون رابط ديمو",
-    "roomsUnit": "غرفة",
+    "roomsUnit": "غرف",
     "sortOptions": {
       "updatedAt": "آخر تحديث",
       "name": "الاسم",
@@ -266,7 +266,11 @@
     "demoProject": "مشروع ديمو",
     "demoProjectHint": "يتعلّم كديمو ومش بيتحسب ضمن المحتملين.",
     "demoMarked": "اتعلّم كديمو",
-    "demoUnmarked": "اتشال عنه علامة الديمو"
+    "demoUnmarked": "اتشال عنه علامة الديمو",
+    "unit": "الوحدة",
+    "followUp": "المتابعة",
+    "locationHeader": "الموقع",
+    "websiteStatusHeader": "حالة الموقع"
   },
   "contacts": {
     "title": "جهات الاتصال",
@@ -1164,7 +1168,7 @@
       "created": "خطة الشهر جاهزة، اكتبها دلوقتي.",
       "existing": "الشهور",
       "generate": "اكتب الشهر",
-    "progress": "تقدم الشهر",
+      "progress": "تقدم الشهر",
       "batchHint": "الكتابة بتمشي بوستين في المرة. لو الموديل رجّع بوست مش مظبوط، مكانه بيفضل فاضي والسبب بيتكتب عليه.",
       "unwritten": "لسه متكتبش"
     },

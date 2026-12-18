@@ -683,7 +683,7 @@ export function CompanyDetailView({
             </div>
             <div className="crm-stack sm:col-span-2" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('common.notes')}</div>
-              <div className=" whitespace-pre-wrap text-[var(--muted-foreground)]">
+              <div className="whitespace-pre-wrap text-[var(--muted-foreground)]">
                 {company.notes || '—'}
               </div>
             </div>
@@ -694,7 +694,7 @@ export function CompanyDetailView({
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nextAction')}</div>
               <div className="text-sm font-medium">{company.nextAction || '—'}</div>
               {company.nextActionDueAt && (
-                <div className="mt-1 text-xs font-mono-tech text-[var(--warning)]">
+                <div className="text-xs font-mono-tech text-[var(--warning)]">
                   {formatDateOnly(company.nextActionDueAt, locale, timezone)}
                 </div>
               )}

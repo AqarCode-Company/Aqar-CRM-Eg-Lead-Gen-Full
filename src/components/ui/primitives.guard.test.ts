@@ -419,7 +419,7 @@ describe('motion preference safety', () => {
     expect(motion).toMatch(/const reduce = prefersReduced !== false;/);
     expect(motion).toMatch(/hoverEnabled: canHover && !reduce/);
     expect(app).toMatch(/const canAnimateRoutes = useReducedMotion\(\) === false;/);
-    expect(app).toMatch(/transition=\{\{ duration: canAnimateRoutes \? 0\.2 : 0/);
+    expect(app).toMatch(/transition=\{\{ duration: canAnimateRoutes \? DURATION\.route : 0/);
 
     const primitives = readFileSync(join(UI_DIR, 'Primitives.tsx'), 'utf8');
     expect(primitives).toMatch(/const canAnimate = reduce === false;/);

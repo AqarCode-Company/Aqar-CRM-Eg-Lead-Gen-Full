@@ -543,23 +543,23 @@ export function CompanyDetailView({
             <WebsiteBuilderField companyId={company.id} onChanged={onDataChanged} />
           </div>
           <Card className="lg:col-span-2 p-5 text-sm crm-grid-2">
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nameAr')}</div>
-              <div className="mt-1 font-medium">{company.nameAr || '—'}</div>
+              <div className="font-medium">{company.nameAr || '—'}</div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nameEn')}</div>
-              <div className="mt-1 font-medium" dir="ltr">{company.nameEn || '—'}</div>
+              <div className="font-medium" dir="ltr">{company.nameEn || '—'}</div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.phoneE164')}</div>
-              <div className="mt-1 font-mono-tech tabular-nums" dir="ltr">
+              <div className="font-mono-tech tabular-nums" dir="ltr">
                 {company.phoneE164 || company.phone || '—'}
               </div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.email')}</div>
-              <div className="mt-1 font-mono-tech" dir="ltr">
+              <div className="font-mono-tech" dir="ltr">
                 {company.email ? (
                   <button
                     type="button"
@@ -574,9 +574,9 @@ export function CompanyDetailView({
                 )}
               </div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.website')}</div>
-              <div className="mt-1 flex items-center gap-2">
+              <div className="flex items-center gap-2">
                 {company.website ? (
                   <a
                     href={normalizeHttpUrl(company.website)}
@@ -592,9 +592,9 @@ export function CompanyDetailView({
                 )}
               </div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.websiteStatus')}</div>
-              <div className="mt-1">{websiteStatusLabel(company.websiteStatus, t)}</div>
+              <div className="">{websiteStatusLabel(company.websiteStatus, t)}</div>
             </div>
             <div className="sm:col-span-2 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)]/40 p-3.5 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -657,42 +657,42 @@ export function CompanyDetailView({
                 hint={t('companies.demoProjectHint')}
               />
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.propertyType')}</div>
-              <div className="mt-1">{company.propertyType || '—'}</div>
+              <div className="">{company.propertyType || '—'}</div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.roomCount')}</div>
-              <div className="mt-1 font-mono-tech tabular-nums">{formatNumber(company.roomCount)}</div>
+              <div className="font-mono-tech tabular-nums">{formatNumber(company.roomCount)}</div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.source')}</div>
-              <div className="mt-1">
+              <div className="">
                 {source ? (locale === 'ar' ? source.nameAr : source.nameEn) : '—'}
               </div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.lastContact')}</div>
-              <div className="mt-1 font-mono-tech tabular-nums">
+              <div className="font-mono-tech tabular-nums">
                 {formatDateTime(company.lastContactAt, locale, timezone)}
               </div>
             </div>
-            <div className="sm:col-span-2">
+            <div className="crm-stack sm:col-span-2" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.address')}</div>
-              <div className="mt-1">{company.address || '—'}</div>
+              <div className="">{company.address || '—'}</div>
             </div>
-            <div className="sm:col-span-2">
+            <div className="crm-stack sm:col-span-2" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('common.notes')}</div>
-              <div className="mt-1 whitespace-pre-wrap text-[var(--muted-foreground)]">
+              <div className=" whitespace-pre-wrap text-[var(--muted-foreground)]">
                 {company.notes || '—'}
               </div>
             </div>
           </Card>
 
           <Card className="crm-panel">
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nextAction')}</div>
-              <div className="mt-1 text-sm font-medium">{company.nextAction || '—'}</div>
+              <div className="text-sm font-medium">{company.nextAction || '—'}</div>
               {company.nextActionDueAt && (
                 <div className="mt-1 text-xs font-mono-tech text-[var(--warning)]">
                   {formatDateOnly(company.nextActionDueAt, locale, timezone)}

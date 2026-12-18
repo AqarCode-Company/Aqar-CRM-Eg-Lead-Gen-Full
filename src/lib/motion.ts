@@ -27,6 +27,8 @@ export const DURATION = {
   ui: 0.18,
   /** Route content entrance; no exit delay or navigation lock. */
   route: 0.2,
+  /** Mobile navigation drawer and large surface movement. */
+  surface: 0.26,
   /** Dashboard and short-list entrance. */
   entrance: 0.32,
   /** First presentation of real chart data. */

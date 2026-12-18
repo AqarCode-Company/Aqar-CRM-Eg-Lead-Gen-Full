@@ -22,6 +22,7 @@ import { SkillsPanel } from './SkillsPanel';
  */
 const RECOMMENDED_MODEL_ID = 'gemini-3.5-flash-lite';
 import { Inset } from '../../components/ui/Layout';
+import { PageHeader } from '../../components/ui/PageHeader';
 import {
   API_TOKEN_SCOPES,
   fetchAssistantModels,
@@ -115,6 +116,8 @@ export function AssistantView() {
 
   return (
     <div className="crm-page-stack">
+      <PageHeader title={t('assistant.title')} />
+
       {error && <p className="text-xs text-[var(--error)]">{error}</p>}
 
       <ProviderCard providers={settings?.providers ?? []} onChanged={() => void load()} />

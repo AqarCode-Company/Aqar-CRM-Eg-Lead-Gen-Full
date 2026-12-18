@@ -1308,7 +1308,7 @@ export function CompaniesView({
                       <td className="font-mono-tech tabular-nums whitespace-nowrap" dir="ltr">
                         {c.phoneE164 || c.phone || '—'}
                       </td>
-                      <td className="py-2.5 px-3">
+                      <td>
                         <div className="flex flex-col gap-0.5">
                           <div className="flex items-center gap-1.5">
                             <StatusText

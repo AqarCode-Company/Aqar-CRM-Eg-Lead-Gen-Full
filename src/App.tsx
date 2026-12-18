@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { motion, MotionConfig, useReducedMotion } from 'motion/react';
 import { lazyView } from './lib/lazyView';
+import { DURATION, EASE_OUT } from './lib/motion';
 import { ViewBoundary } from './components/feedback/ViewBoundary';
 import type { ComponentType } from 'react';
 import { ErrorBoundary } from './components/feedback/ErrorBoundary';
@@ -411,7 +412,7 @@ function AuthenticatedWorkspace() {
             key={`${route}:${selectedCompanyId ?? ''}:${selectedCompetitorId ?? ''}:${websitePricing}`}
             initial={{ opacity: 0, y: canAnimateRoutes ? 6 : 0 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: canAnimateRoutes ? 0.2 : 0, ease: [0.23, 1, 0.32, 1] }}
+            transition={{ duration: canAnimateRoutes ? DURATION.route : 0, ease: EASE_OUT }}
           >
           <ViewBoundary where={`route:${route}`}>
           {route === 'dashboard' && (

@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import { handleMetaWebhook } from '../_lib/socialWebhooks.js';
+import { handleTelegramWebhook } from '../_lib/telegramChatbot.js';
 import { sendJson } from '../_lib/http.js';
 
 /** Read the stream before touching Vercel's lazy body parser. Never reserialize signed JSON. */
@@ -27,6 +28,20 @@ export default async function handler(req: IncomingMessage & { body?: unknown; q
   url.searchParams.forEach((value, key) => {
     query[key] = value;
   });
+  // Telegram posts to /api/webhooks/telegram, which vercel.json rewrites here so the deploy stays
+  // inside the function budget. It always carries its own secret header; Meta never sends one.
+  const telegramSecret = req.headers['x-telegram-bot-api-secret-token'];
+  if (typeof telegramSecret === 'string' && telegramSecret.length > 0) {
+    if (method !== 'POST') return sendJson(res, 405, { error: 'POST required.' });
+    const accountId = typeof query.account === 'string' ? query.account : '';
+    if (!accountId) return sendJson(res, 401, { error: 'Webhook verification failed.' });
+    const raw = await readRawBody(req);
+    if (raw === null) return sendJson(res, 413, { error: 'Webhook too large.' });
+    let body: unknown;
+    try { body = JSON.parse(raw); } catch { return sendJson(res, 400, { error: 'Invalid JSON.' }); }
+    const result = await handleTelegramWebhook({ accountId, secret: telegramSecret, body });
+    return sendJson(res, result.status, result.body);
+  }
   const method = (req.method ?? 'GET').toUpperCase();
   if (method !== 'POST' && method !== 'GET') return sendJson(res, 405, { error: 'GET or POST required.' });
   const raw = method === 'POST' ? await readRawBody(req) : '';

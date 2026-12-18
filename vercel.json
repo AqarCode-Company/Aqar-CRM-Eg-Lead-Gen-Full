@@ -4,6 +4,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/api/webhooks/telegram",
+      "destination": "/api/webhooks/meta"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }

@@ -52,9 +52,9 @@ export function ChatbotsPanel() {
       {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
       <Card className="card-anatomy">
         <CardHeader><CardTitle>{c.title}</CardTitle></CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="crm-stack">
           <p className="text-sm leading-6 text-[var(--muted-foreground)]">{c.intro}</p>
-          <div className="flex flex-wrap items-end gap-3">
+          <div className="crm-toolbar">
             {!!bots?.length && <label className="min-w-0 grow text-sm">{c.pick}
               <Select aria-label={c.pick} className="w-full" disabled={busy} value={selected} onValueChange={setSelected}>
                 {bots.map((row) => <option key={row.id} value={row.id}>{row.name} · {c.channels[row.channel]} · {row.enabled ? c.active : row.channel_account_id ? c.off : c.draft}</option>)}
@@ -66,7 +66,7 @@ export function ChatbotsPanel() {
             <Button variant="secondary" disabled={busy} aria-expanded={connectingTelegram} onClick={() => setConnectingTelegram((v) => !v)}>{c.tgTitle}</Button>
             <Button variant="ghost" disabled={busy} onClick={() => { setError(''); refresh(); }}>{c.reload}</Button>
           </div>
-          {creating && <Form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onSubmit={(event) => {
+          {creating && <Form className="crm-grid-3" onSubmit={(event) => {
             event.preventDefault(); void run(async () => {
               const result = await chatbotSave({ name: newName, channel: newChannel, accountId: null, enabled: false });
               setCreating(false); setNewName(''); setSelected(result.id); refresh();
@@ -97,9 +97,9 @@ function WhatsappSetup({ c, busy, accounts, run, refresh }: {
   const visible = accounts.filter((item) => item.channel === 'whatsapp');
   return <Card className="card-anatomy">
     <CardHeader><CardTitle>{c.waTitle}</CardTitle></CardHeader>
-    <CardContent className="space-y-4">
+    <CardContent className="crm-stack">
       <p className="text-sm leading-6 text-[var(--muted-foreground)]">{c.waIntro}</p>
-      <Form className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_auto]" onSubmit={(event) => {
+      <Form className="crm-grid-4" onSubmit={(event) => {
         event.preventDefault();
         const fields = new FormData(event.currentTarget);
         const tokenInput = event.currentTarget.elements.namedItem('accessToken') as HTMLInputElement | null;
@@ -117,8 +117,8 @@ function WhatsappSetup({ c, busy, accounts, run, refresh }: {
         <Button type="submit" loading={busy}>{c.waVerify}</Button>
       </Form>
       {visible.length > 0 && <ul className="divide-y divide-[var(--border)]">
-        {visible.map((item) => <li key={item.id} className="space-y-2 py-3 text-sm">
-          <p className="flex flex-wrap gap-2"><bdi className="break-all font-medium">{item.display_name ?? c.channels.whatsapp}</bdi>
+        {visible.map((item) => <li key={item.id} className="crm-stack text-sm" data-space="tight">
+          <p className="crm-toolbar"><bdi className="break-all font-medium">{item.display_name ?? c.channels.whatsapp}</bdi>
             {item.display_number && <bdi dir="ltr">{item.display_number}</bdi>}
             <span className="text-[var(--muted-foreground)]">{item.status === 'connected' ? c.waConnected : item.status === 'restricted' ? c.waRestricted : item.status === 'pending' ? c.waPending : c.off}</span></p>
           {item.onboarding_state === 'awaiting_webhook' && <p className="max-w-3xl leading-6 text-[var(--muted-foreground)]">{c.waAwait}</p>}
@@ -134,14 +134,14 @@ function MetaSetup({ c, busy, social, accounts, run, refresh }: {
 }) {
   const [selected, setSelected] = useState('');
   const choice = social.find((item) => item.id === selected);
-  return <Card className="card-anatomy"><CardHeader><CardTitle>{c.metaTitle}</CardTitle></CardHeader><CardContent className="space-y-4">
+  return <Card className="card-anatomy"><CardHeader><CardTitle>{c.metaTitle}</CardTitle></CardHeader><CardContent className="crm-stack">
     <p className="text-sm text-[var(--muted-foreground)]">{c.metaIntro}</p>
-    {social.length ? <Form className="flex flex-wrap items-end gap-3" onSubmit={(event) => {
+    {social.length ? <Form className="crm-toolbar" onSubmit={(event) => {
       event.preventDefault(); if (choice) void run(async () => { await chatbotLinkMeta(choice.channel, choice.id); refresh(); });
     }}><label className="min-w-0 grow text-sm">{c.metaPick}<Select aria-label={c.metaPick} value={selected} onValueChange={setSelected}>
       <option value="">{c.metaPick}</option>{social.map((item) => <option key={item.id} value={item.id}>{item.display_name ?? c.channels[item.channel]} · {c.channels[item.channel]}</option>)}
     </Select></label><Button type="submit" disabled={busy || !choice}>{c.metaLink}</Button></Form> : <p className="text-sm">{c.metaNo}</p>}
-    <ul className="divide-y divide-[var(--border)]">{accounts.filter((item) => item.channel === 'messenger' || item.channel === 'instagram').map((item) => <li key={item.id} className="space-y-2 py-3 text-sm">
+    <ul className="divide-y divide-[var(--border)]">{accounts.filter((item) => item.channel === 'messenger' || item.channel === 'instagram').map((item) => <li key={item.id} className="crm-stack text-sm" data-space="tight">
       <p>{item.display_name ?? c.channels[item.channel]} · {c.channels[item.channel]} · {item.status === 'connected' ? c.waConnected : item.status === 'pending' ? c.waPending : c.off}</p>
       {item.status === 'pending' && <p className="text-[var(--muted-foreground)]">{c.metaAwait}</p>}
     </li>)}</ul>
@@ -151,9 +151,9 @@ function MetaSetup({ c, busy, social, accounts, run, refresh }: {
 function TelegramSetup({ c, busy, accounts, run, refresh }: {
   c: Copy; busy: boolean; accounts: BotAccount[]; run: (action: () => Promise<void>) => Promise<void>; refresh: () => void;
 }) {
-  return <Card className="card-anatomy"><CardHeader><CardTitle>{c.tgTitle}</CardTitle></CardHeader><CardContent className="space-y-4">
+  return <Card className="card-anatomy"><CardHeader><CardTitle>{c.tgTitle}</CardTitle></CardHeader><CardContent className="crm-stack">
     <p className="text-sm text-[var(--muted-foreground)]">{c.tgIntro}</p>
-    <Form className="flex flex-wrap items-end gap-3" onSubmit={(event) => {
+    <Form className="crm-toolbar" onSubmit={(event) => {
       event.preventDefault(); const field = event.currentTarget.elements.namedItem('token') as HTMLInputElement | null;
       const token = field?.value ?? '';
       if (field) field.value = '';
@@ -162,7 +162,7 @@ function TelegramSetup({ c, busy, accounts, run, refresh }: {
       <label className="min-w-0 grow text-sm">{c.tgToken}<Input name="token" aria-label={c.tgToken} dir="ltr" autoComplete="off" spellCheck={false} type="password" required maxLength={145} /></label>
       <Button type="submit" loading={busy}>{c.tgConnect}</Button>
     </Form>
-    <ul className="divide-y divide-[var(--border)]">{accounts.filter((item) => item.channel === 'telegram').map((item) => <li key={item.id} className="space-y-2 py-3 text-sm">
+    <ul className="divide-y divide-[var(--border)]">{accounts.filter((item) => item.channel === 'telegram').map((item) => <li key={item.id} className="crm-stack text-sm" data-space="tight">
       <p><bdi>{item.display_name ?? c.channels.telegram}</bdi> · {item.status === 'connected' ? c.waConnected : item.status === 'pending' ? c.waPending : c.off}</p>
       {item.status === 'pending' && <p className="text-[var(--muted-foreground)]">{c.tgAwait}</p>}
     </li>)}</ul>
@@ -191,10 +191,10 @@ function BotDetails({ bot, accounts, c, locale, busy, reload, refresh, run, fail
   }, [bot.id, reload, fail]);
   return <>
     <Card className="card-anatomy"><CardHeader><CardTitle>{c.editBot}</CardTitle></CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="crm-stack" data-space="tight">
         <p className="text-sm text-[var(--muted-foreground)]">{c.channels[bot.channel]} · {bot.enabled ? c.active : bot.channel_account_id ? c.off : c.draft}</p>
         <p className="text-sm text-[var(--muted-foreground)]">{bot.channel === 'whatsapp' ? c.supported : c.unsupported}</p>
-        <Form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onSubmit={(event) => {
+        <Form className="crm-grid-3" onSubmit={(event) => {
           event.preventDefault(); void run(async () => { await chatbotSave({ id: bot.id, name, channel: bot.channel, accountId: account || null, enabled: bot.enabled }); refresh(); });
         }}>
           <label className="text-sm">{c.name}<Input required maxLength={80} value={name} onChange={(event) => setName(event.target.value)} /></label>
@@ -209,46 +209,46 @@ function BotDetails({ bot, accounts, c, locale, busy, reload, refresh, run, fail
         </Button>
       </CardContent>
     </Card>
-    <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <Card className="card-anatomy min-w-0"><CardHeader><CardTitle>{c.answers}</CardTitle></CardHeader><CardContent className="space-y-4">
+    <div className="crm-grid-2 min-w-0">
+      <Card className="card-anatomy min-w-0"><CardHeader><CardTitle>{c.answers}</CardTitle></CardHeader><CardContent className="crm-stack">
         <p className="text-sm leading-6 text-[var(--muted-foreground)]">{c.faqIntro}</p>
-        <Form className="space-y-3" onSubmit={(event) => {
+        <Form className="crm-stack" data-space="tight" onSubmit={(event) => {
           event.preventDefault(); void run(async () => { await chatbotAnswerSave({ ...faq, botId: bot.id, id: faq.id || undefined }); setFaq({ id: '', question: '', answer: '' }); setResult(null); refresh(); });
         }}>
           <label className="block text-sm">{c.question}<Input dir="auto" required maxLength={200} value={faq.question} onChange={(event) => setFaq({ ...faq, question: event.target.value })} /></label>
           <label className="block text-sm">{c.answer}<Textarea dir="auto" required maxLength={1000} value={faq.answer} onChange={(event) => setFaq({ ...faq, answer: event.target.value })} /></label>
-          <div className="flex flex-wrap gap-2">
+          <div className="crm-toolbar">
             <Button type="submit" disabled={busy || !faq.question.trim() || !faq.answer.trim()}>{faq.id ? c.update : c.add}</Button>
             {faq.id && <Button type="button" variant="ghost" onClick={() => setFaq({ id: '', question: '', answer: '' })}>{c.cancel}</Button>}
           </div>
         </Form>
         {!detail ? <p role="status" className="text-sm">{c.loading}</p> : detail.answers.length === 0 ? <p className="text-sm text-[var(--muted-foreground)]">{c.noAnswers}</p> :
-          <ul className="divide-y divide-[var(--border)]">{detail.answers.map((item) => <li key={item.id} className="space-y-2 py-3">
+          <ul className="divide-y divide-[var(--border)]">{detail.answers.map((item) => <li key={item.id} className="crm-stack" data-space="tight">
             <p className="break-words text-sm font-medium" dir="auto">{item.question}</p>
             <p className="whitespace-pre-wrap break-words text-sm text-[var(--muted-foreground)]" dir="auto">{item.answer}</p>
-            <div className="flex flex-wrap gap-2"><Button variant="ghost" size="sm" disabled={busy} onClick={() => setFaq(item)}>{c.edit}</Button>
+            <div className="crm-toolbar"><Button variant="ghost" size="sm" disabled={busy} onClick={() => setFaq(item)}>{c.edit}</Button>
               <Button variant="ghost" size="sm" disabled={busy} onClick={() => {
                 if (window.confirm(c.confirmRemove)) void run(async () => { await chatbotAnswerDelete(bot.id, item.id); setResult(null); if (item.id === faq.id) setFaq({ id: '', question: '', answer: '' }); refresh(); });
               }}>{c.remove}</Button></div>
           </li>)}</ul>}
       </CardContent></Card>
-      <Card className="card-anatomy min-w-0"><CardHeader><CardTitle>{c.test}</CardTitle></CardHeader><CardContent className="space-y-4">
+      <Card className="card-anatomy min-w-0"><CardHeader><CardTitle>{c.test}</CardTitle></CardHeader><CardContent className="crm-stack">
         <p className="text-sm leading-6 text-[var(--muted-foreground)]">{c.testIntro}</p>
-        <Form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void run(async () => { setResult(null); setResult((await chatbotTest(bot.id, query, previous ? 1 : 0)).decision); }); }}>
+        <Form className="crm-stack" data-space="tight" onSubmit={(event) => { event.preventDefault(); void run(async () => { setResult(null); setResult((await chatbotTest(bot.id, query, previous ? 1 : 0)).decision); }); }}>
           <label className="block text-sm">{c.testQuestion}<Textarea dir="auto" required maxLength={4000} value={query} onChange={(event) => { setResult(null); setQuery(event.target.value); }} /></label>
           <LabelledCheckbox label={c.previous} checked={previous} onCheckedChange={(value) => { setPrevious(value); setResult(null); }} />
           <Button type="submit" disabled={busy || !query.trim()}>{c.testRun}</Button>
         </Form>
-        {result && <div role="status" className="space-y-2 rounded-lg border border-[var(--border)] p-3 text-sm">
+        {result && <div role="status" className="crm-inset crm-stack text-sm" data-space="tight">
           <p className="font-medium">{c.status[result.kind]}</p>
           {result.reply && <p className="whitespace-pre-wrap break-words" dir="auto">{result.reply}</p>}
           {result.reason && <p>{lookup(c.reasons, result.reason)}</p>}
         </div>}
       </CardContent></Card>
     </div>
-    <Card className="card-anatomy"><CardHeader><CardTitle>{c.conversations}</CardTitle></CardHeader><CardContent className="space-y-3">
+    <Card className="card-anatomy"><CardHeader><CardTitle>{c.conversations}</CardTitle></CardHeader><CardContent className="crm-stack" data-space="tight">
       {!detail ? <p className="text-sm">{c.loading}</p> : !detail.conversations.length ? <p className="text-sm text-[var(--muted-foreground)]">{c.noThreads}</p> :
-        <ul className="flex flex-wrap gap-2">{detail.conversations.map((cv) => <li key={cv.id} className="max-w-full">
+        <ul className="crm-toolbar">{detail.conversations.map((cv) => <li key={cv.id} className="max-w-full">
           <Button variant={thread?.id === cv.id ? 'primary' : 'secondary'} aria-pressed={thread?.id === cv.id} disabled={busy} onClick={() => setConversationId(cv.id)}>
             <bdi className="max-w-60 truncate">{cv.display_name ?? cv.external_contact}</bdi>{cv.needs_human ? ` · ${c.needsHuman}` : ''}
           </Button>
@@ -272,16 +272,16 @@ function ConversationLog({ bot, thread, c, locale, busy, reload, refresh, run, f
       .catch((err) => { if (!controller.signal.aborted) fail(err); });
     return () => controller.abort();
   }, [bot.id, thread.id, reload, fail]);
-  return <div className="space-y-3 rounded-lg border border-[var(--border)] p-3">
+  return <div className="crm-inset crm-stack" data-space="tight">
     <h3 className="text-sm font-semibold">{c.thread}</h3>
     {thread.bot_paused && <p className="text-sm">{c.paused}{thread.reason ? ` · ${lookup(c.reasons, thread.reason) ?? c.needsHuman}` : ''}</p>}
     {!items ? <p className="text-sm">{c.loading}</p> : !items.length ? <p className="text-sm">{c.noMessages}</p> :
-      <ol className="max-h-96 space-y-2 overflow-auto">{items.map((message) => <li key={message.id} className="rounded-lg bg-[var(--surface-muted)] p-3 text-sm">
+      <ol className="crm-stack max-h-96 overflow-auto" data-space="tight">{items.map((message) => <li key={message.id} className="crm-inset text-sm" data-surface="muted">
         <p className="text-xs text-[var(--muted-foreground)]">{message.direction === 'in' ? c.inbound : c.outbound} · {formatDateTime(new Date(message.received_at), locale === 'ar' ? 'ar' : 'en')}</p>
         <p className="whitespace-pre-wrap break-words" dir="auto">{message.body ?? ''}</p>
         {[message.provider_identity_missing ? c.missingId : null, lookup(c.status, message.decision), lookup(c.reasons, message.reason), lookup(c.status, message.delivery ?? message.delivery_status)].filter(Boolean).join(' · ')}
       </li>)}</ol>}
-    {open && <Form className="space-y-2" onSubmit={(event) => {
+    {open && <Form className="crm-stack" data-space="tight" onSubmit={(event) => {
       event.preventDefault(); const key = requestId || crypto.randomUUID(); setRequestId(key); void run(async () => {
         await chatbotStaffSend(bot.id, thread.id, key, reply.trim()); setReply(''); setRequestId(''); setNotice(c.sent); refresh();
       });

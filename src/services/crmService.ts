@@ -1647,18 +1647,19 @@ export interface CompanyDetailBundle {
 export async function fetchCompanyDetailBundle(
   ownerId: string,
   companyId: string,
+  signal?: AbortSignal,
 ): Promise<CompanyDetailBundle | null> {
   try {
-    const companySnap = await getDoc(doc(col(ownerId, 'companies'), companyId));
+    const companySnap = await getDoc(doc(col(ownerId, 'companies'), companyId), { signal });
     if (!companySnap.exists()) return null;
     const company = mapCompany(companySnap.id, companySnap.data());
 
     const [contactsSnap, oppsSnap, actsSnap, attSnap, auditsSnap] = await Promise.all([
-      getDocs(query(col(ownerId, 'contacts'), where('companyId', '==', companyId), limit(100))),
-      getDocs(query(col(ownerId, 'opportunities'), where('companyId', '==', companyId), limit(100))),
-      getDocs(query(col(ownerId, 'activities'), where('companyId', '==', companyId), limit(150))),
-      getDocs(query(col(ownerId, 'attachments'), where('companyId', '==', companyId), limit(100))),
-      getDocs(query(col(ownerId, 'auditLogs'), where('entityId', '==', companyId), limit(100))),
+      getDocs(query(col(ownerId, 'contacts'), where('companyId', '==', companyId), limit(100)), { signal }),
+      getDocs(query(col(ownerId, 'opportunities'), where('companyId', '==', companyId), limit(100)), { signal }),
+      getDocs(query(col(ownerId, 'activities'), where('companyId', '==', companyId), limit(150)), { signal }),
+      getDocs(query(col(ownerId, 'attachments'), where('companyId', '==', companyId), limit(100)), { signal }),
+      getDocs(query(col(ownerId, 'auditLogs'), where('entityId', '==', companyId), limit(100)), { signal }),
     ]);
 
     const contacts = contactsSnap.docs

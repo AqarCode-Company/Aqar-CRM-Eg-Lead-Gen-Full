@@ -553,16 +553,32 @@ async function kanbanKeyboardPass(page) {
     target.selector,
     target.label,
   ).catch(() => {});
-  result.stageChanged = await page.$eval(
-    target.selector,
-    (el, before) => el.innerText.trim() !== before,
-    target.label,
-  );
+  // The card re-renders when its stage changes, and the marker attribute goes with it, so the
+  // reading is guarded rather than thrown: a missing control is a note, not the end of the run.
+  result.stageChanged = await page
+    .evaluate(
+      (query, before) => {
+        const control = document.querySelector(query);
+        return Boolean(control && control.innerText.trim() !== before);
+      },
+      target.selector,
+      target.label,
+    )
+    .catch(() => false);
   if (!result.stageChanged) {
     result.notes.push('Enter on the focused next-stage button did not change the displayed card stage');
   } else {
     // Restore through the same custom combobox keyboard interaction, not a database write
     // helper or a mouse click. The highlighted option starts at the current stage.
+    // Re-mark the control on the re-rendered card before restoring.
+    await page
+      .evaluate((query) => {
+        const button = document.querySelector(query);
+        const card = button?.closest('.group.relative');
+        const combobox = card?.querySelector('button[role="combobox"][aria-label*="—"]');
+        if (combobox) combobox.setAttribute('data-a11y-stage-target', '1');
+      }, buttonSelector)
+      .catch(() => {});
     await page.waitForSelector(target.selector, { timeout: 5000 }).catch(() => {});
     await page.evaluate((query) => document.querySelector(query)?.focus(), target.selector).catch(() => {});
     await page.keyboard.press('Enter');

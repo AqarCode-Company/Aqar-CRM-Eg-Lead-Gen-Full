@@ -44,6 +44,8 @@ interface TooltipSize {
 interface TooltipViewport {
   width: number;
   height: number;
+  offsetLeft?: number;
+  offsetTop?: number;
 }
 
 /**
@@ -58,12 +60,16 @@ export function placeTooltip(
   viewport: TooltipViewport,
 ): TooltipPosition {
   const margin = EDGE_MARGIN_PX;
+  const minLeft = viewport.offsetLeft ?? 0;
+  const minTop = viewport.offsetTop ?? 0;
+  const maxRight = minLeft + viewport.width;
+  const maxBottom = minTop + viewport.height;
   const clamp = (value: number, min: number, max: number) =>
     Math.max(min, Math.min(value, Math.max(min, max)));
 
   if (side === 'top' || side === 'bottom') {
-    const spaceAbove = Math.max(0, anchor.top - margin - GAP_PX);
-    const spaceBelow = Math.max(0, viewport.height - margin - anchor.bottom - GAP_PX);
+    const spaceAbove = Math.max(0, anchor.top - minTop - margin - GAP_PX);
+    const spaceBelow = Math.max(0, maxBottom - margin - anchor.bottom - GAP_PX);
     const preferredSpace = side === 'top' ? spaceAbove : spaceBelow;
     const oppositeSpace = side === 'top' ? spaceBelow : spaceAbove;
     const placement: 'top' | 'bottom' =
@@ -78,14 +84,14 @@ export function placeTooltip(
     const rawLeft = anchor.left + anchor.width / 2 - bubble.width / 2;
 
     return {
-      top: clamp(rawTop, margin, viewport.height - bubble.height - margin),
-      left: clamp(rawLeft, margin, viewport.width - bubble.width - margin),
+      top: clamp(rawTop, minTop + margin, maxBottom - bubble.height - margin),
+      left: clamp(rawLeft, minLeft + margin, maxRight - bubble.width - margin),
       placement,
     };
   }
 
-  const spaceRight = Math.max(0, viewport.width - margin - anchor.right - GAP_PX);
-  const spaceLeft = Math.max(0, anchor.left - margin - GAP_PX);
+  const spaceRight = Math.max(0, maxRight - margin - anchor.right - GAP_PX);
+  const spaceLeft = Math.max(0, anchor.left - minLeft - margin - GAP_PX);
   const preferredSpace = side === 'right' ? spaceRight : spaceLeft;
   const oppositeSpace = side === 'right' ? spaceLeft : spaceRight;
   const placement: 'left' | 'right' =
@@ -124,6 +130,7 @@ export function Tooltip({
   const [open, setOpen] = useState(false);
   const [instant, setInstant] = useState(false);
   const [position, setPosition] = useState<TooltipPosition | null>(null);
+  const lastPointerType = useRef<string | null>(null);
 
   const clearOpenTimer = useCallback(() => {
     if (openTimer.current) {
@@ -164,10 +171,9 @@ export function Tooltip({
     if (!anchor || !bubble) return;
 
     const anchorRect = anchor.getBoundingClientRect();
-    const bubbleRect = bubble.getBoundingClientRect();
+    // Layout dimensions are not affected by the entrance scale transform.
+    const bubbleSize = { width: bubble.offsetWidth, height: bubble.offsetHeight };
     const viewport = window.visualViewport;
-    const viewportWidth = viewport?.width ?? window.innerWidth;
-    const viewportHeight = viewport?.height ?? window.innerHeight;
 
     setPosition(placeTooltip(
       {
@@ -178,9 +184,14 @@ export function Tooltip({
         width: anchorRect.width,
         height: anchorRect.height,
       },
-      { width: bubbleRect.width, height: bubbleRect.height },
+      bubbleSize,
       side,
-      { width: viewportWidth, height: viewportHeight },
+      {
+        width: viewport?.width ?? window.innerWidth,
+        height: viewport?.height ?? window.innerHeight,
+        offsetLeft: viewport?.offsetLeft ?? 0,
+        offsetTop: viewport?.offsetTop ?? 0,
+      },
     ));
   }, [side]);
 
@@ -256,18 +267,22 @@ export function Tooltip({
     <span
       ref={anchorRef}
       className="relative inline-flex"
-      aria-describedby={open ? tooltipId : undefined}
+      aria-describedby={open && !isValidElement(children) ? tooltipId : undefined}
       onPointerEnter={(event) => {
+        lastPointerType.current = event.pointerType;
         if (event.pointerType !== 'touch') show();
       }}
       onPointerLeave={(event) => {
-        if (event.pointerType !== 'touch') hide();
+        if (event.pointerType !== 'touch' && !bubbleRef.current?.contains(event.relatedTarget as Node | null)) hide();
       }}
-      onFocus={() => show(true)}
+      onFocus={() => {
+        if (lastPointerType.current !== 'touch') show(true);
+      }}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) hide();
       }}
       onKeyDown={(event) => {
+        lastPointerType.current = null;
         if (event.key === 'Escape') hide();
       }}
     >
@@ -288,6 +303,9 @@ export function Tooltip({
                   ref={bubbleRef}
                   id={tooltipId}
                   role="tooltip"
+                  tabIndex={0}
+                  onPointerEnter={() => clearOpenTimer()}
+                  onPointerLeave={hide}
                   initial={
                     instant || reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94, ...offset }
                   }
@@ -304,7 +322,7 @@ export function Tooltip({
                             ? 'center left'
                             : 'center right',
                   }}
-                  className="block max-w-[var(--tooltip-max-inline)] max-h-[calc(100dvh-16px)] overflow-y-auto whitespace-normal break-words rounded-md border border-[var(--border)] bg-[var(--popover)] px-2 py-1 text-2xs font-medium leading-snug text-[var(--foreground)] shadow-[var(--shadow-popover)]"
+                  className="pointer-events-auto block max-w-[var(--tooltip-max-inline)] max-h-[calc(100dvh-16px)] overflow-y-auto whitespace-normal break-words rounded-md border border-[var(--border)] bg-[var(--popover)] px-2 py-1 text-2xs font-medium leading-snug text-[var(--foreground)] shadow-[var(--shadow-popover)]"
                 >
                   {label}
                 </motion.span>

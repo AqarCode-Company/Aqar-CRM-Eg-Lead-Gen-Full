@@ -290,6 +290,7 @@ function AuthenticatedWorkspace() {
 
   const refreshRefs = useCallback(async () => {
     if (!user) return;
+    const { fetchReferenceData } = await import('./services/crmService');
     const bundle = await fetchReferenceData(user.uid);
     setRefs(bundle);
   }, [user]);

@@ -493,13 +493,20 @@ function rowToDoc(row: Record<string, unknown>): { id: string; data: Record<stri
 // ---------------------------------------------------------------------------
 
 async function ensureWorkspace(client: Pool | PoolClient, user: AuthUser): Promise<void> {
+  // Keep the user heartbeat and workspace upsert in one database round trip.
+  // This helper is reserved for explicit write/bootstrap and specialized read
+  // entry points that still require legacy workspace self-provisioning.
   await client.query(
-    `insert into crm.users (id, email, last_seen_at) values ($1, $2, now())
-     on conflict (id) do update set email = coalesce(excluded.email, crm.users.email), last_seen_at = now()`,
-    [user.uid, user.email],
-  );
-  await client.query(
-    `insert into crm.workspaces (id, owner_id, owner_email) values ($1, $1, $2)
+    `with ensured_user as (
+       insert into crm.users (id, email, last_seen_at)
+       values ($1, $2, now())
+       on conflict (id) do update
+         set email = coalesce(excluded.email, crm.users.email),
+             last_seen_at = now()
+       returning id
+     )
+     insert into crm.workspaces (id, owner_id, owner_email)
+     select id, id, $2 from ensured_user
      on conflict (id) do nothing`,
     [user.uid, user.email],
   );

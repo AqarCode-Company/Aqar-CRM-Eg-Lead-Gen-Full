@@ -123,10 +123,10 @@ export function ReportsView({ timezone }: { timezone: string }) {
         )
       ) : (
         <Card className="crm-panel">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm font-semibold">
-              <FileCode2 className="w-4 h-4 text-[var(--accent)]" />
-              <span>/api/v1/openapi.json</span>
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+              <FileCode2 className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+              <span className="min-w-0 break-all">/api/v1/openapi.json</span>
             </div>
             <a
               href="/api/v1/openapi.json"

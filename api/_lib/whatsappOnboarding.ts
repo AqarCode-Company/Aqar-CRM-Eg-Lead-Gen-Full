@@ -13,7 +13,9 @@ async function readGraph<T>(path: string, token: string, params: Record<string, 
   const url = new URL(`${graphBase()}/${path}`);
   for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
   try {
-    const response = await fetcher(url, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store',
+    // Node's fetch has no HTTP cache, so `cache` is not part of its RequestInit; the signal and
+    // redirect are what actually matter here. The server typecheck is what caught the extra key.
+    const response = await fetcher(url, { headers: { Authorization: `Bearer ${token}` },
       redirect: 'error', signal: AbortSignal.timeout(4000) });
     return response.ok ? await response.json() as T : null;
   } catch { return null; }

@@ -154,7 +154,7 @@ export function KanbanBoard({
   // over the corners, so a hard edge pokes out past the curve.
   return (
     <div
-      className="max-h-[var(--dialog-max-block-tall)] min-h-[var(--kanban-min-block)] overflow-auto overscroll-contain snap-x snap-proximity [scroll-padding-inline:var(--space-3)] crm-card" data-surface="faint"
+      className="max-h-[var(--dialog-max-block-tall)] min-h-[var(--kanban-min-block)] overflow-auto overscroll-contain snap-x snap-proximity [scroll-padding-inline:var(--space-3)] crm-scroll-surface"
     >
       <div className="min-w-max">
         {/* Sticky stage header: one row, the same width and gaps as every lane below. */}

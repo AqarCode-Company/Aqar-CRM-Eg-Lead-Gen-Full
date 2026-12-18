@@ -60,6 +60,7 @@ for (const page of pages) {
     .replace(/<meta property="og:title" content="[^"]*"\s*\/>/i, meta('og:title', page.title, 'property'))
     .replace(/<meta property="og:description" content="[^"]*"\s*\/>/i, meta('og:description', page.description, 'property'))
     .replace(/<meta property="og:type" content="[^"]*"\s*\/>/i, meta('og:type', 'website', 'property'))
+    .replace(/<meta name="twitter:card" content="[^"]*"\s*\/>/i, meta('twitter:card', 'summary'))
     .replace('</head>', [
       meta('og:url', canonical, 'property'),
       meta('og:locale', 'ar_EG', 'property'),

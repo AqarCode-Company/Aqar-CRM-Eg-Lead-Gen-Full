@@ -176,9 +176,6 @@
     color: var(--info);
   }
 
-  /* A block inside a panel: the bordered, padded box a screen uses for a group of
-     rows. One shape, one padding, one gap; the surface variant is for a box that
-     sits on the panel colour and needs the canvas behind it. */
   /* A scroll surface: a region that owns scrolling, not a card that happens to sit in
      one. Its border and radius are its own so a board can be a container without
      borrowing the card's surface, and so it can hold cards that carry their own edges. */
@@ -188,15 +185,21 @@
     background: color-mix(in oklab, var(--surface) 25%, transparent);
   }
 
-  /* A code surface: content, not chrome. Mono metrics, its own scroll, and a
-     background darker than a panel so a log or a payload reads as something printed
-     into the page rather than as another card. */
+  /* A code surface: content, not chrome. Its own scroll, and a background darker than a
+     panel so a log or a payload reads as something printed into the page rather than as
+     another card. */
   .crm-code-surface {
     overflow: auto;
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius);
     background: var(--canvas);
     color: var(--foreground);
+  }
+
+  /* Cell padding for the tables that do not take the fixed row height: one value for
+     every cell, so a table cannot end up with four different paddings across its rows. */
+  .crm-cell-pad > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+    padding: var(--cell-pad-block) var(--cell-pad-inline);
   }
 
   /* The card: the one rounded surface a block of content sits on. The screen never
@@ -215,6 +218,9 @@
     background: color-mix(in oklab, var(--surface-secondary) 55%, transparent);
   }
 
+  /* A block inside a panel: the bordered, padded box a screen uses for a group of rows.
+     One shape, one padding, one gap; the surface variant is for a box that sits on the
+     panel colour and needs the canvas behind it. */
   .crm-inset {
     display: grid;
     gap: var(--space-2);

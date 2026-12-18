@@ -8,6 +8,8 @@ const requiredPublicFiles = [
   'favicon.svg',
   'apple-touch-icon.png',
   'manifest.webmanifest',
+  'robots.txt',
+  'sitemap.xml',
   'icon-192.png',
   'icon-512.png',
   'icon-maskable-512.png',
@@ -36,6 +38,34 @@ for (const relativePath of requiredPublicFiles) {
   } catch {
     throw new Error(`Missing required production asset: dist/${relativePath}`);
   }
+}
+
+
+const publicSeoRoutes = [
+  { path: 'privacy-policy/index.html', canonical: 'https://aqar-crm-pink.vercel.app/privacy-policy', indexable: true },
+  { path: 'terms/index.html', canonical: 'https://aqar-crm-pink.vercel.app/terms', indexable: true },
+  { path: 'data-deletion/index.html', canonical: 'https://aqar-crm-pink.vercel.app/data-deletion', indexable: true },
+  { path: 'data-deletion/confirmed/index.html', canonical: 'https://aqar-crm-pink.vercel.app/data-deletion/confirmed', indexable: false },
+];
+for (const route of publicSeoRoutes) {
+  const html = await readFile(path.join(distDir, route.path), 'utf8');
+  if (!html.includes(`<link rel="canonical" href="${route.canonical}" />`)) {
+    throw new Error(`Missing or incorrect canonical URL in dist/${route.path}`);
+  }
+  if (route.indexable && !/name="robots" content="index, follow/.test(html)) {
+    throw new Error(`Indexable public page is not explicitly indexable: dist/${route.path}`);
+  }
+  if (!route.indexable && !/name="robots" content="noindex, nofollow/.test(html)) {
+    throw new Error(`Sensitive confirmation page must remain noindex: dist/${route.path}`);
+  }
+}
+const privateIndex = await readFile(path.join(distDir, 'index.html'), 'utf8');
+if (!/name="robots" content="noindex, nofollow/.test(privateIndex)) {
+  throw new Error('The authenticated CRM SPA entry point must remain noindex.');
+}
+const sitemap = await readFile(path.join(distDir, 'sitemap.xml'), 'utf8');
+if (sitemap.includes('/data-deletion/confirmed') || sitemap.includes('aqar-crm-pink.vercel.app/</loc>')) {
+  throw new Error('Sitemap contains a private/confirmation route or the application root.');
 }
 
 const outputFiles = await walk(distDir);

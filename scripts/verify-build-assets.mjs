@@ -81,30 +81,8 @@ if (!robots.includes('Disallow: /') || !robots.includes(`Sitemap: ${siteUrl}/sit
 }
 for (const route of publicSeoRoutes.filter((item) => item.indexable)) {
   const pathname = new URL(route.canonical).pathname;
-  if (!robots.includes(`Allow: ${pathname}import { readdir, readFile, stat } from 'node:fs/promises';
-import path from 'node:path';
-
-const distDir = path.resolve('dist');
-const requiredPublicFiles = [
-  'index.html',
-  'favicon.ico',
-  'favicon.svg',
-  'apple-touch-icon.png',
-  'manifest.webmanifest',
-  'robots.txt',
-  'sitemap.xml',
-  'icon-192.png',
-  'icon-512.png',
-  'icon-maskable-512.png',
-];
-
-async function walk(directory) {
-  const entries = await readdir(directory, { withFileTypes: true });
-  const files = [];
-  for (const entry of entries) {
-    const absolutePath = path.join(directory, entry.name);
-    if (entry.isDirectory()) files.push(...await walk(absolutePath));
-    else files.push(absolutePath);
+  if (!robots.includes(`Allow: ${pathname}$`)) {
+    throw new Error(`robots.txt does not explicitly allow the public route: ${pathname}`);
   }
   return files;
 }

@@ -84,3 +84,6 @@ Reported trace: LCP 5,754 ms; element render delay 5,448 ms; one /api/db/get req
 - Added source regression guards for read-path provisioning, tenant-scoped SQL, single-snapshot workspace bootstrap, and early shell mounting.
 - Automated verification for these new commits is pending. The Vercel status currently reports a build-rate-limit failure; no fresh GitHub Actions run is associated with the latest commit yet.
 - Production before/after LCP traces, browser verification, and deployed font/bundle waterfall evidence remain pending. No LCP improvement is claimed until those measurements exist.
+
+- Added in-flight Firebase token-verification coalescing so concurrent first-load collection requests share one Identity Toolkit lookup rather than stampeding the auth endpoint. The existing verified-email check and five-minute successful-token cache are unchanged.
+- The authenticated shell now receives provisional, non-authoritative display defaults immediately after Firebase reports an authenticated user. It is keyed to the current UID to prevent a previous account's workspace shell from being shown during account changes; authoritative workspace data replaces the provisional values after bootstrap. Private route data remains blocked until reference data is ready.

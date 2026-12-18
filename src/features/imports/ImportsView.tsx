@@ -596,11 +596,11 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
             </div>
           </div>
 
-          <Table className="text-start text-xs" scroll="compact">
+          <Table className="crm-cell-pad text-start text-xs" scroll="compact">
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--canvas)] text-[var(--muted-foreground)]">
                   {parsed.headers.map((h) => (
-                    <th scope="col" key={h} className="py-2 px-3 text-start font-medium whitespace-nowrap">
+                    <th scope="col" key={h} className="text-start font-medium whitespace-nowrap">
                       {h}
                     </th>
                   ))}
@@ -610,7 +610,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 {parsed.rows.slice(0, 20).map((row, idx) => (
                   <tr key={idx}>
                     {parsed.headers.map((h) => (
-                      <td key={h} className="py-2 px-3 max-w-[var(--control-min-width)] truncate">
+                      <td key={h} className="max-w-[var(--control-min-width)] truncate">
                         {row[h] || '—'}
                       </td>
                     ))}
@@ -771,17 +771,17 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
           <Table className="text-start text-xs" scroll="compact">
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--canvas)] text-[var(--muted-foreground)]">
-                  <th scope="col" className="py-2 px-3 text-start">#</th>
-                  <th scope="col" className="py-2 px-3 text-start">{locale === 'ar' ? 'الشركة' : 'Company'}</th>
-                  <th scope="col" className="py-2 px-3 text-start">{t('companies.phone')}</th>
-                  <th scope="col" className="py-2 px-3 text-start">{locale === 'ar' ? 'الحالة' : 'Status'}</th>
-                  <th scope="col" className="py-2 px-3 text-start">{t('imports.duplicateAction')}</th>
+                  <th scope="col" className="text-start">#</th>
+                  <th scope="col" className="text-start">{locale === 'ar' ? 'الشركة' : 'Company'}</th>
+                  <th scope="col" className="text-start">{t('companies.phone')}</th>
+                  <th scope="col" className="text-start">{locale === 'ar' ? 'الحالة' : 'Status'}</th>
+                  <th scope="col" className="text-start">{t('imports.duplicateAction')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
                 {pagedAnalyzed.map((row) => (
                   <tr key={row.rowIndex}>
-                    <td className="py-2 px-3 font-mono-tech tabular-nums">{row.rowIndex}</td>
+                    <td className="font-mono-tech tabular-nums">{row.rowIndex}</td>
                     <td className="py-2 px-3">
                       <div className="font-medium">{row.companyName || '—'}</div>
                       <div className="text-2xs text-[var(--muted-foreground)]">
@@ -810,7 +810,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                         </div>
                       ))}
                     </td>
-                    <td className="py-2 px-3 font-mono-tech tabular-nums" dir="ltr">
+                    <td className="font-mono-tech tabular-nums" dir="ltr">
                       <div>{row.phoneE164 || row.phoneRaw || '—'}</div>
                       {row.mobileE164 && row.mobileE164 !== row.phoneE164 && (
                         <div className="text-2xs text-[var(--accent)]">

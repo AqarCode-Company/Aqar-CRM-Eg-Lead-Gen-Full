@@ -383,19 +383,19 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
                     </span>
                   </div>
                   {entry.analysis.rows.length > 0 && (
-                    <Table className="mt-2 text-xs">
+                    <Table className="crm-cell-pad mt-2 text-xs">
                       <thead>
                         <tr className="text-[var(--muted-foreground)]">
-                          <th scope="col" className="px-3 py-2 text-start font-medium">
+                          <th scope="col" className="text-start font-medium">
                             {t('competitors.columnName')}
                           </th>
-                          <th scope="col" className="px-3 py-2 text-start font-medium">
+                          <th scope="col" className="text-start font-medium">
                             {t('competitors.fieldType')}
                           </th>
-                          <th scope="col" className="px-3 py-2 text-start font-medium">
+                          <th scope="col" className="text-start font-medium">
                             {t('competitors.fieldCity')}
                           </th>
-                          <th scope="col" className="px-3 py-2 text-start font-medium">
+                          <th scope="col" className="text-start font-medium">
                             {t('competitors.fieldPrice')}
                           </th>
                         </tr>
@@ -403,14 +403,14 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
                       <tbody className="divide-y divide-[var(--border)]">
                         {entry.analysis.rows.slice(0, 25).map((row) => (
                           <tr key={`${entry.sheet}-${row.displayName}-${row.normalizedName}`}>
-                            <td className="px-3 py-2 font-medium">{row.displayName}</td>
-                            <td className="px-3 py-2 text-[var(--muted-foreground)]">
+                            <td className="font-medium">{row.displayName}</td>
+                            <td className="text-[var(--muted-foreground)]">
                               {row.competitorType}
                             </td>
-                            <td className="px-3 py-2 text-[var(--muted-foreground)]">
+                            <td className="text-[var(--muted-foreground)]">
                               {row.city ?? '—'}
                             </td>
-                            <td className="px-3 py-2 text-[var(--muted-foreground)]">
+                            <td className="text-[var(--muted-foreground)]">
                               {row.price?.rawText ?? '—'}
                             </td>
                           </tr>

@@ -466,7 +466,7 @@ export function CompanyFormDialog({
                   onClick={() => toggleTag(tag.id)}
                   className={`h-8 px-3 rounded-lg border text-xs font-medium transition-colors duration-150 cursor-pointer ${
                     active
-                      ? 'border-[var(--accent)] bg-[var(--success-muted)] text-[var(--accent)]'
+                      ? 'border-[var(--accent)] bg-[var(--success-muted)] text-[var(--accent-text)]'
                       : 'border-[var(--border)] bg-[var(--canvas)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
                   }`}
                 >
@@ -483,7 +483,7 @@ export function CompanyFormDialog({
 
         {duplicates.length > 0 && !editingCompany && (
           <div className="crm-inset" data-tone="warning">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--warning)]">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--warning-text)]">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{t('companies.duplicateWarning')}</span>
             </div>

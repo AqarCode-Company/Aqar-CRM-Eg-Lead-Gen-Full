@@ -271,7 +271,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                   <div className="text-2xs leading-snug text-[var(--muted-foreground)]">{stat.label}</div>
                   <div
                     className={`text-sm font-semibold tabular-nums leading-tight sm:text-base ${
-                      stat.tone === 'error' ? 'text-[var(--error)]' : 'text-[var(--foreground)]'
+                      stat.tone === 'error' ? 'text-[var(--error-text)]' : 'text-[var(--foreground)]'
                     }`}
                   >
                     {stat.value}
@@ -284,7 +284,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
           <Card className="crm-panel">
             <div className="grid min-w-0 gap-1">
               <CardTitle className="flex items-center gap-2">
-                <Link2 className="h-4 w-4 text-[var(--accent)]" />
+                <Link2 className="h-4 w-4 text-[var(--accent-text)]" />
                 {t('channels.publishedTitle')}
               </CardTitle>
               <CardDescription>{t('channels.publishedDesc')}</CardDescription>
@@ -358,7 +358,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
           <Card className="crm-panel">
             <div className="grid min-w-0 gap-1">
               <CardTitle className="flex items-center gap-2">
-                <CalendarRange className="h-4 w-4 text-[var(--accent)]" />
+                <CalendarRange className="h-4 w-4 text-[var(--accent-text)]" />
                 {t('channels.readTitle')}
               </CardTitle>
               <CardDescription>
@@ -413,7 +413,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                             {t('channels.colNights')}: {feed.takenNights}
                           </span>
                         </div>
-                        <p className="crm-cell-line h-4 text-2xs leading-snug text-[var(--error)]">
+                        <p className="crm-cell-line h-4 text-2xs leading-snug text-[var(--error-text)]">
                           {feed.lastStatus === 'failed' ? errorText(feed.lastError) : null}
                         </p>
                       </button>
@@ -442,7 +442,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                 </ul>
 
                 <div className="hidden min-w-0 lg:block">
-                <Table className="crm-uniform-table table-fixed text-start" minInline="narrow">
+                <Table className="crm-cell-pad crm-uniform-table table-fixed text-start" minInline="narrow">
                   <colgroup>
                     <col className="crm-col-narrow" />
                     <col className="crm-col-wide" />
@@ -494,7 +494,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                           <div className="grid min-w-0 gap-1 leading-snug">
                             {statusChip(feed)}
                             {feed.lastStatus === 'failed' && feed.lastError && (
-                              <div className="crm-cell-line text-2xs leading-snug text-[var(--error)]">
+                              <div className="crm-cell-line text-2xs leading-snug text-[var(--error-text)]">
                                 {errorText(feed.lastError)}
                               </div>
                             )}
@@ -557,7 +557,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                     </div>
                   </div>
                   {selected.lastStatus === 'failed' && selected.lastError && (
-                    <p className="mb-3 break-words text-xs leading-normal text-[var(--error)]">
+                    <p className="mb-3 break-words text-xs leading-normal text-[var(--error-text)]">
                       {errorText(selected.lastError)}
                     </p>
                   )}
@@ -643,7 +643,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
             </FormField>
           )}
           {formError && (
-            <div role="alert" className="rounded-lg border border-[var(--error)]/40 bg-[var(--error-muted)] p-2.5 text-xs text-[var(--error)]">
+            <div role="alert" className="rounded-lg border border-[var(--error)]/40 bg-[var(--error-muted)] p-2.5 text-xs text-[var(--error-text)]">
               {formError}
             </div>
           )}

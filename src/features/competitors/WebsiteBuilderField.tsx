@@ -137,7 +137,7 @@ export function WebsiteBuilderField({
           )}
         </div>
       </div>
-      {error && <p className="mt-2 text-xs text-[var(--error)]">{error}</p>}
+      {error && <p className="mt-2 text-xs text-[var(--error-text)]">{error}</p>}
 
       <Dialog
         open={open}

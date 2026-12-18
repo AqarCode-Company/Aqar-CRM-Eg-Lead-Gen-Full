@@ -79,7 +79,7 @@ export function TabNav({
                   <Icon
                     className={`size-3.5 shrink-0 transition-colors ${
                       active
-                        ? 'text-[var(--primary)]'
+                        ? 'text-[var(--primary-text)]'
                         : 'text-[var(--muted-foreground)] group-hover:text-[var(--foreground)]'
                     }`}
                   />
@@ -89,7 +89,7 @@ export function TabNav({
                   <span
                     className={`min-w-4 rounded-full px-1 py-1 text-center text-3xs leading-none ${
                       active
-                        ? 'bg-[color-mix(in_oklab,var(--primary)_20%,transparent)] text-[var(--primary)]'
+                        ? 'bg-[color-mix(in_oklab,var(--primary)_20%,transparent)] text-[var(--accent-text-strong)]'
                         : 'bg-[var(--muted)] text-[var(--muted-foreground)]'
                     }`}
                   >

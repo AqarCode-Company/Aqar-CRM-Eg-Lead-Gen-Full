@@ -60,7 +60,7 @@ export function RevenueForecastWidget({
       <CardHeader className="flex-wrap gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-[var(--accent)]" />
+            <TrendingUp className="w-4 h-4 text-[var(--accent-text)]" />
             <CardTitle>{t('dashboard.forecastTitle')}</CardTitle>
           </div>
           <CardDescription>{t('dashboard.forecastSubtitle')}</CardDescription>
@@ -79,7 +79,7 @@ export function RevenueForecastWidget({
             <div className="text-xs text-[var(--muted-foreground)]">
               {t('dashboard.forecastWeightedOpen')}
             </div>
-            <div className="text-xl font-semibold font-mono-tech tabular-nums text-[var(--accent)]">
+            <div className="text-xl font-semibold font-mono-tech tabular-nums text-[var(--accent-text)]">
               {formatNumber(forecast.weightedForecast)} {primaryCurrency}
             </div>
             <div className="text-2xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
@@ -92,7 +92,7 @@ export function RevenueForecastWidget({
             <div className="text-xs text-[var(--muted-foreground)]">
               {t('dashboard.forecastCommitted')}
             </div>
-            <div className="text-xl font-semibold font-mono-tech tabular-nums text-[var(--info)]">
+            <div className="text-xl font-semibold font-mono-tech tabular-nums text-[var(--info-text)]">
               {formatNumber(forecast.committedForecast)} {primaryCurrency}
             </div>
             <div className="text-2xs text-[var(--muted-foreground)]">
@@ -162,7 +162,7 @@ export function RevenueForecastWidget({
                           </span>
                         </div>
                       </div>
-                      <Progress value={pctOfMax} max={100} tone={tone} />
+                      <Progress value={pctOfMax} max={100} tone={tone} label={stageText} />
                     </div>
                   );
                 })}
@@ -197,7 +197,7 @@ export function RevenueForecastWidget({
                         </div>
                       </div>
                       <div className="text-end shrink-0">
-                        <div className="text-xs font-semibold font-mono-tech tabular-nums text-[var(--accent)]">
+                        <div className="text-xs font-semibold font-mono-tech tabular-nums text-[var(--accent-text)]">
                           {formatNumber(deal.weightedValue)} {deal.currency}
                         </div>
                         <div className="text-2xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">

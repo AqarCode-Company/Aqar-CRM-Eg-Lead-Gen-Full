@@ -17,7 +17,13 @@
     "db:apply": "node scripts/apply-schema.mjs",
     "db:migrate": "node scripts/apply-migrations.mjs",
     "db:migrate:dry": "node scripts/apply-migrations.mjs --dry-run",
-    "check:style": "node scripts/check-style-layer.mjs"
+    "check:style": "node scripts/check-style-layer.mjs",
+    "audit:a11y": "node scripts/a11y/audit.mjs",
+    "test:e2e": "node e2e/journey.mjs",
+    "db:drill": "node scripts/backup-restore-drill.mjs",
+    "contract:api": "node scripts/generate-api-contract.mjs",
+    "contract:verify": "node scripts/verify-api-contract.mjs",
+    "alerts:check": "node scripts/check-alerts.mjs"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
@@ -50,8 +56,10 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
+    "axe-core": "^4.14.1",
     "esbuild": "^0.25.0",
     "jsdom": "^31.3.0",
+    "puppeteer-core": "^26.3.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2"

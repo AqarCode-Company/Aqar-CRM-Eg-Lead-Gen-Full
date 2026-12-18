@@ -457,18 +457,18 @@ export function CompanyDetailView({
           <PageHeaderActions>
             {telUrl && (
               <a href={telUrl} className={QUICK_ACTION_CLASS}>
-                <Phone className="w-3.5 h-3.5 text-[var(--accent)]" />
+                <Phone className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                 <span>{t('companies.quickCall')}</span>
               </a>
             )}
             {waUrl && (
               <a href={waUrl} target="_blank" rel="noopener noreferrer" className={QUICK_ACTION_CLASS}>
-                <MessageSquare className="w-3.5 h-3.5 text-[var(--accent)]" />
+                <MessageSquare className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                 <span>{t('companies.quickWhatsApp')}</span>
               </a>
             )}
             <Button variant="secondary" size="sm" onClick={() => openEmailComposer(company.email)}>
-              <Mail className="w-3.5 h-3.5 text-[var(--accent)]" />
+              <Mail className="w-3.5 h-3.5 text-[var(--accent-text)]" />
               <span>{t('companies.quickEmail')}</span>
             </Button>
             {company.demoUrl && (
@@ -478,7 +478,7 @@ export function CompanyDetailView({
                 rel="noopener noreferrer"
                 className={QUICK_ACTION_CLASS}
               >
-                <Globe className="w-3.5 h-3.5 text-[var(--accent)]" />
+                <Globe className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                 <span>{t('companies.openDemo')}</span>
                 <ExternalLink className="w-3 h-3 opacity-70" />
               </a>
@@ -502,7 +502,7 @@ export function CompanyDetailView({
                 <span>{t('common.restore')}</span>
               </Button>
             ) : (
-              <Button variant="danger" size="sm" onClick={() => setDeleteOpen(true)}>
+              <Button variant="danger" size="sm" aria-label={t('common.delete')} onClick={() => setDeleteOpen(true)}>
                 <Trash2 className="w-3.5 h-3.5" />
               </Button>
             )}
@@ -515,7 +515,7 @@ export function CompanyDetailView({
           {sector && resolvedLoc.fullLabel && <span>·</span>}
           {resolvedLoc.fullLabel && <span>{resolvedLoc.fullLabel}</span>}
           <span>·</span>
-          <span className="text-[var(--accent)] font-medium">
+          <span className="text-[var(--accent-text)] font-medium">
             {stageLabel(company.currentStageCode ?? 'new', sectorStages, locale)}
           </span>
         </div>
@@ -543,28 +543,28 @@ export function CompanyDetailView({
             <WebsiteBuilderField companyId={company.id} onChanged={onDataChanged} />
           </div>
           <Card className="lg:col-span-2 p-5 text-sm crm-grid-2">
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nameAr')}</div>
-              <div className="mt-1 font-medium">{company.nameAr || '—'}</div>
+              <div className="font-medium">{company.nameAr || '—'}</div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nameEn')}</div>
-              <div className="mt-1 font-medium" dir="ltr">{company.nameEn || '—'}</div>
+              <div className="font-medium" dir="ltr">{company.nameEn || '—'}</div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.phoneE164')}</div>
-              <div className="mt-1 font-mono-tech tabular-nums" dir="ltr">
+              <div className="font-mono-tech tabular-nums" dir="ltr">
                 {company.phoneE164 || company.phone || '—'}
               </div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.email')}</div>
-              <div className="mt-1 font-mono-tech" dir="ltr">
+              <div className="font-mono-tech" dir="ltr">
                 {company.email ? (
                   <button
                     type="button"
                     onClick={() => openEmailComposer(company.email)}
-                    className="inline-flex items-center gap-1.5 text-[var(--accent)] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-[var(--accent-text)] hover:underline cursor-pointer"
                   >
                     <span>{company.email}</span>
                     <Mail className="w-3.5 h-3.5" />
@@ -574,15 +574,15 @@ export function CompanyDetailView({
                 )}
               </div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.website')}</div>
-              <div className="mt-1 flex items-center gap-2">
+              <div className="flex items-center gap-2">
                 {company.website ? (
                   <a
                     href={normalizeHttpUrl(company.website)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[var(--accent)] hover:underline truncate"
+                    className="text-[var(--accent-text)] hover:underline truncate"
                     dir="ltr"
                   >
                     <span dir="ltr">{bareDomain(company.website)}</span>
@@ -592,9 +592,9 @@ export function CompanyDetailView({
                 )}
               </div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.websiteStatus')}</div>
-              <div className="mt-1">{websiteStatusLabel(company.websiteStatus, t, locale)}</div>
+              <div className="">{websiteStatusLabel(company.websiteStatus, t, locale)}</div>
             </div>
             <div className="sm:col-span-2 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)]/40 p-3.5 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -607,7 +607,7 @@ export function CompanyDetailView({
                       href={normalizeHttpUrl(company.demoUrl)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)] hover:underline"
                     >
                       <span>{t('companies.openDemo')}</span>
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -618,7 +618,7 @@ export function CompanyDetailView({
                       className="inline-flex items-center gap-1 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
                     >
                       {demoCopied ? (
-                        <Check className="w-3.5 h-3.5 text-[var(--success)]" />
+                        <Check className="w-3.5 h-3.5 text-[var(--success-text)]" />
                       ) : (
                         <Copy className="w-3.5 h-3.5" />
                       )}
@@ -657,44 +657,44 @@ export function CompanyDetailView({
                 hint={t('companies.demoProjectHint')}
               />
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.propertyType')}</div>
-              <div className="mt-1">{company.propertyType || '—'}</div>
+              <div className="">{company.propertyType || '—'}</div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.roomCount')}</div>
-              <div className="mt-1 font-mono-tech tabular-nums">{formatNumber(company.roomCount)}</div>
+              <div className="font-mono-tech tabular-nums">{formatNumber(company.roomCount)}</div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.source')}</div>
-              <div className="mt-1">
+              <div className="">
                 {source ? (locale === 'ar' ? source.nameAr : source.nameEn) : '—'}
               </div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.lastContact')}</div>
-              <div className="mt-1 font-mono-tech tabular-nums">
+              <div className="font-mono-tech tabular-nums">
                 {formatDateTime(company.lastContactAt, locale, timezone)}
               </div>
             </div>
-            <div className="sm:col-span-2">
+            <div className="crm-stack sm:col-span-2" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.address')}</div>
-              <div className="mt-1">{company.address || '—'}</div>
+              <div className="">{company.address || '—'}</div>
             </div>
-            <div className="sm:col-span-2">
+            <div className="crm-stack sm:col-span-2" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('common.notes')}</div>
-              <div className="mt-1 whitespace-pre-wrap text-[var(--muted-foreground)]">
+              <div className=" whitespace-pre-wrap text-[var(--muted-foreground)]">
                 {company.notes || '—'}
               </div>
             </div>
           </Card>
 
           <Card className="crm-panel">
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nextAction')}</div>
-              <div className="mt-1 text-sm font-medium">{company.nextAction || '—'}</div>
+              <div className="text-sm font-medium">{company.nextAction || '—'}</div>
               {company.nextActionDueAt && (
-                <div className="mt-1 text-xs font-mono-tech text-[var(--warning)]">
+                <div className="mt-1 text-xs font-mono-tech text-[var(--warning-text)]">
                   {formatDateOnly(company.nextActionDueAt, locale, timezone)}
                 </div>
               )}
@@ -715,7 +715,7 @@ export function CompanyDetailView({
       )}
 
       {tab === 'contacts' && (
-        <div className="space-y-3">
+        <div className="crm-stack" data-space="loose">
           <div className="flex justify-end">
             <Button size="sm" onClick={() => setContactOpen(true)}>
               <Plus className="w-4 h-4" />
@@ -733,11 +733,11 @@ export function CompanyDetailView({
                 const cWa = ct.hasWhatsapp ? buildWhatsAppUrl(ct.phoneE164) : null;
                 return (
                   <Card key={ct.id} className="p-4 flex items-start justify-between gap-3">
-                    <div className="space-y-1">
+                    <div className="crm-stack" data-space="tight">
                       <div className="text-sm font-semibold text-[var(--foreground)]">
                         {ct.fullName}{' '}
                         {ct.isPrimary && (
-                          <span className="text-xs font-normal text-[var(--accent)]">
+                          <span className="text-xs font-normal text-[var(--accent-text)]">
                             · {t('contacts.isPrimary')}
                           </span>
                         )}
@@ -756,7 +756,7 @@ export function CompanyDetailView({
                           className="crm-tile"
                           title={t('contacts.callNow')}
                         >
-                          <Phone className="w-3.5 h-3.5 text-[var(--accent)]" />
+                          <Phone className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                         </a>
                       )}
                       {cWa && (
@@ -767,7 +767,7 @@ export function CompanyDetailView({
                           className="crm-tile"
                           title={t('contacts.whatsappOpen')}
                         >
-                          <MessageSquare className="w-3.5 h-3.5 text-[var(--accent)]" />
+                          <MessageSquare className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                         </a>
                       )}
                       {ct.email && (
@@ -777,7 +777,7 @@ export function CompanyDetailView({
                           className="crm-tile cursor-pointer"
                           title={t('companies.quickEmail')}
                         >
-                          <Mail className="w-3.5 h-3.5 text-[var(--accent)]" />
+                          <Mail className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                         </button>
                       )}
                       <button
@@ -801,7 +801,7 @@ export function CompanyDetailView({
       )}
 
       {tab === 'opportunities' && (
-        <div className="space-y-3">
+        <div className="crm-stack" data-space="loose">
           <div className="flex justify-end">
             <Button size="sm" onClick={() => setOppOpen(true)}>
               <Plus className="w-4 h-4" />
@@ -816,7 +816,7 @@ export function CompanyDetailView({
             <div className="space-y-2.5">
               {opportunities.map((opp) => (
                 <Card key={opp.id} className="p-4 flex flex-wrap items-center justify-between gap-4">
-                  <div className="space-y-1">
+                  <div className="crm-stack" data-space="tight">
                     <div className="text-sm font-semibold text-[var(--foreground)]">
                       {opp.title}
                     </div>
@@ -833,7 +833,7 @@ export function CompanyDetailView({
                       {opp.lostReason && (
                         <>
                           <span>·</span>
-                          <span className="text-[var(--error)]">{opp.lostReason}</span>
+                          <span className="text-[var(--error-text)]">{opp.lostReason}</span>
                         </>
                       )}
                     </div>
@@ -857,7 +857,7 @@ export function CompanyDetailView({
       )}
 
       {tab === 'timeline' && (
-        <div className="space-y-3">
+        <div className="crm-stack" data-space="loose">
           <CompanyTimeline companyId={company.id} />
           {/* One way in: the card above writes every new interaction. What the old activity
               records hold is still here to read, and it is named for what it is. */}
@@ -874,7 +874,7 @@ export function CompanyDetailView({
               {activities.map((act) => (
                 <div key={act.id} className="p-4 space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[var(--accent)]">
+                    <span className="text-xs font-semibold text-[var(--accent-text)]">
                       {t(`activities.types.${act.type}`)}
                     </span>
                     <span className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
@@ -888,7 +888,7 @@ export function CompanyDetailView({
                     </div>
                   )}
                   {act.nextStep && (
-                    <div className="text-xs text-[var(--warning)]">
+                    <div className="text-xs text-[var(--warning-text)]">
                       {t('activities.nextStep')}: {act.nextStep}
                     </div>
                   )}
@@ -900,7 +900,7 @@ export function CompanyDetailView({
       )}
 
       {tab === 'attachments' && (
-        <div className="space-y-3">
+        <div className="crm-stack" data-space="loose">
           <div className="flex justify-end">
             <Button size="sm" onClick={() => setAttOpen(true)}>
               <Paperclip className="w-4 h-4" />
@@ -929,7 +929,7 @@ export function CompanyDetailView({
                         rel="noopener noreferrer"
                         className="crm-tile"
                       >
-                        <ExternalLink className="w-3.5 h-3.5 text-[var(--accent)]" />
+                        <ExternalLink className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                       </a>
                     )}
                     <button

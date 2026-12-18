@@ -538,7 +538,7 @@ export function SettingsView({
                       </span>
                       {st.nameAr} · {st.nameEn}
                     </span>
-                    <span className="font-mono-tech text-[var(--accent)]">{st.outcomeType}</span>
+                    <span className="font-mono-tech text-[var(--accent-text)]">{st.outcomeType}</span>
                   </div>
                 ))}
             </div>
@@ -684,7 +684,7 @@ export function SettingsView({
         <div className="crm-grid-2">
           <Card className="crm-panel">
             <div className="flex items-center gap-2 text-sm font-semibold">
-              <KeyRound className="w-4 h-4 text-[var(--accent)]" />
+              <KeyRound className="w-4 h-4 text-[var(--accent-text)]" />
               <span>{t('settings.tabs.tokens')}</span>
             </div>
 
@@ -767,7 +767,7 @@ export function SettingsView({
         maxWidthClass="max-w-md"
       >
         <div className="space-y-4">
-          <p className="text-xs text-[var(--warning)]">{t('settings.tokenOnceWarning')}</p>
+          <p className="text-xs text-[var(--warning-text)]">{t('settings.tokenOnceWarning')}</p>
           <div className="crm-inset">
             <code className="flex-1 text-xs font-mono-tech break-all" dir="ltr">
               {createdPlaintextToken}

@@ -615,11 +615,11 @@ export function CompaniesView({
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => handleExport('csv')}>
-                  <Download className="w-3.5 h-3.5 text-[var(--accent)]" />
+                  <Download className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                   <span>{t('common.exportCsv')}</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => handleExport('xlsx')}>
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-[var(--info)]" />
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-[var(--info-text)]" />
                   <span>{t('common.exportXlsx')}</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -912,7 +912,7 @@ export function CompaniesView({
                     setFilters(f);
                     setSearchInput(f.search ?? '');
                   }}
-                  className="text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                  className="text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
                 >
                   {sv.name}
                 </button>
@@ -924,7 +924,7 @@ export function CompaniesView({
                       await deleteSavedView(user.uid, sv.id);
                       setSavedViews((prev) => prev.filter((item) => item.id !== sv.id));
                     }}
-                    className="text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer"
+                    className="text-[var(--muted-foreground)] hover:text-[var(--error-text)] cursor-pointer"
                     aria-label={t('companies.deleteSavedView')}
                   >
                     ×
@@ -947,7 +947,7 @@ export function CompaniesView({
               <button
                 type="button"
                 onClick={toggleSelectAllPage}
-                className="text-[var(--accent)] hover:underline cursor-pointer"
+                className="text-[var(--accent-text)] hover:underline cursor-pointer"
               >
                 {locale === 'ar'
                   ? `تحديد شركات الصفحة الحالية (${formatNumber(pagedCompanies.length)})`
@@ -1093,7 +1093,7 @@ export function CompaniesView({
                           <button
                             type="button"
                             onClick={() => onSelectCompany(c.id)}
-                            className="text-start text-xs font-semibold text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer block truncate w-full"
+                            className="text-start text-xs font-semibold text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer block truncate w-full"
                           >
                             {c.nameAr || c.nameEn}
                           </button>
@@ -1118,7 +1118,7 @@ export function CompaniesView({
                                 <a
                                   href={telUrl}
                                   onClick={(e) => e.stopPropagation()}
-                                  className="text-[var(--muted-foreground)] hover:text-[var(--accent)]"
+                                  className="text-[var(--muted-foreground)] hover:text-[var(--accent-text)]"
                                   title={t('companies.quickCall')}
                                 >
                                   <Phone className="w-3.5 h-3.5" />
@@ -1130,7 +1130,7 @@ export function CompaniesView({
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={(e) => e.stopPropagation()}
-                                  className="text-[var(--muted-foreground)] hover:text-[var(--accent)]"
+                                  className="text-[var(--muted-foreground)] hover:text-[var(--accent-text)]"
                                   title={t('companies.quickWhatsApp')}
                                 >
                                   <MessageSquare className="w-3.5 h-3.5" />
@@ -1154,7 +1154,7 @@ export function CompaniesView({
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={(e) => e.stopPropagation()}
-                                  className="inline-flex items-center gap-1 font-medium text-[var(--accent)] hover:underline"
+                                  className="inline-flex items-center gap-1 font-medium text-[var(--accent-text)] hover:underline"
                                 >
                                   <span>{t('companies.openDemo')}</span>
                                   <ExternalLink className="w-3 h-3" />
@@ -1213,26 +1213,22 @@ export function CompaniesView({
                     onSort={() => handleSort('sector')}
                   />
                   <SortableTableHead
-                    label={`${t('companies.governorate')} · ${t('companies.city')}`}
+                    label={t('companies.locationHeader')}
                     active={sortBy === 'location'}
                     dir={sortDir}
                     onSort={() => handleSort('location')}
                   />
-                  <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
-                    {t('companies.propertyType')}
-                  </th>
                   <SortableTableHead
-                    label={t('companies.roomCount')}
+                    label={t('companies.unit')}
                     active={sortBy === 'roomCount'}
                     dir={sortDir}
                     onSort={() => handleSort('roomCount')}
-                    align="end"
                   />
-                  <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
+                  <th scope="col" className="text-start font-medium whitespace-normal">
                     {t('companies.phone')}
                   </th>
                   <SortableTableHead
-                    label={t('companies.websiteStatus')}
+                    label={t('companies.websiteStatusHeader')}
                     active={sortBy === 'websiteStatus'}
                     dir={sortDir}
                     onSort={() => handleSort('websiteStatus')}
@@ -1244,14 +1240,11 @@ export function CompaniesView({
                     onSort={() => handleSort('stage')}
                   />
                   <SortableTableHead
-                    label={t('companies.lastContact')}
+                    label={t('companies.followUp')}
                     active={sortBy === 'lastContactAt'}
                     dir={sortDir}
                     onSort={() => handleSort('lastContactAt')}
                   />
-                  <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
-                    {t('companies.nextAction')}
-                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
@@ -1274,11 +1267,11 @@ export function CompaniesView({
                           aria-label={c.nameAr || c.nameEn || c.id}
                         />
                       </td>
-                      <td className="py-2.5 px-3 font-medium">
+                      <td className="font-medium">
                         <button
                           type="button"
                           onClick={() => onSelectCompany(c.id)}
-                          className="block max-w-40 text-start text-[var(--foreground)] hover:text-[var(--accent)] transition-colors duration-150 cursor-pointer"
+                          className="block max-w-40 text-start text-[var(--foreground)] hover:text-[var(--accent-text)] transition-colors duration-150 cursor-pointer"
                         >
                           <div className="crm-cell-line">{c.nameAr || c.nameEn}</div>
                           {c.nameAr && c.nameEn && (
@@ -1288,24 +1281,26 @@ export function CompaniesView({
                           )}
                         </button>
                       </td>
-                      <td className="py-2.5 px-3 text-[var(--muted-foreground)] whitespace-nowrap">
-                        {sector ? (locale === 'ar' ? sector.nameAr : sector.nameEn) : '—'}
+                      <td className="text-[var(--muted-foreground)]">
+                        <div className="crm-cell-line max-w-28">
+                          {sector ? (locale === 'ar' ? sector.nameAr : sector.nameEn) : '—'}
+                        </div>
                       </td>
-                      <td className="py-2.5 px-3 text-[var(--muted-foreground)]">
-                        <div className="crm-cell-line max-w-36">{loc.hierarchyLabel}</div>
+                      <td className="text-[var(--muted-foreground)]">
+                        <div className="crm-cell-line max-w-28">{loc.hierarchyLabel}</div>
                         {loc.countryName && (
-                          <div className="text-2xs text-[var(--muted-foreground)]/75">
+                          <div className="text-2xs text-[var(--muted-foreground)]">
                             {loc.countryName}
                           </div>
                         )}
                       </td>
-                      <td className="py-2.5 px-3 text-[var(--muted-foreground)]">
-                        <span className="crm-cell-line max-w-28">{c.propertyType || '—'}</span>
+                      <td className="text-[var(--muted-foreground)]">
+                        <div className="crm-cell-line max-w-28">{c.propertyType || '—'}</div>
+                        <div className="text-2xs font-mono-tech tabular-nums">
+                          {formatNumber(c.roomCount)} {t('companies.roomsUnit')}
+                        </div>
                       </td>
-                      <td className="py-2.5 px-3 text-end font-mono-tech tabular-nums text-[var(--muted-foreground)]">
-                        {formatNumber(c.roomCount)}
-                      </td>
-                      <td className="py-2.5 px-3 font-mono-tech tabular-nums whitespace-nowrap" dir="ltr">
+                      <td className="font-mono-tech tabular-nums whitespace-nowrap" dir="ltr">
                         {c.phoneE164 || c.phone || '—'}
                       </td>
                       <td className="py-2.5 px-3">
@@ -1341,7 +1336,7 @@ export function CompaniesView({
                               target="_blank"
                               rel="noopener noreferrer"
                               onClick={(e) => e.stopPropagation()}
-                              className="inline-flex items-center gap-1 text-2xs font-medium text-[var(--accent)] hover:underline whitespace-nowrap"
+                              className="inline-flex items-center gap-1 text-2xs font-medium text-[var(--accent-text)] hover:underline whitespace-nowrap"
                             >
                               <span>{t('companies.openDemo')}</span>
                               <ExternalLink className="w-3 h-3" />
@@ -1349,14 +1344,14 @@ export function CompaniesView({
                           )}
                         </div>
                       </td>
-                      <td className="py-2.5 px-3 text-[var(--foreground)] whitespace-nowrap">
+                      <td className="text-[var(--foreground)] whitespace-nowrap">
                         {stageLabel(c.currentStageCode, stageObj ? [stageObj] : [], locale)}
                       </td>
-                      <td className="py-2.5 px-3 font-mono-tech tabular-nums text-[var(--muted-foreground)] whitespace-nowrap">
-                        {formatDateOnly(c.lastContactAt, locale, timezone)}
-                      </td>
-                      <td className="py-2.5 px-3 text-[var(--muted-foreground)] max-w-[var(--fact-label-width)] truncate">
-                        {c.nextAction || '—'}
+                      <td className="text-[var(--muted-foreground)]">
+                        <div className="text-2xs font-mono-tech tabular-nums">
+                          {formatDateOnly(c.lastContactAt, locale, timezone)}
+                        </div>
+                        <div className="crm-cell-line max-w-28 text-2xs">{c.nextAction || '—'}</div>
                       </td>
                     </tr>
                   );
@@ -1376,7 +1371,7 @@ export function CompaniesView({
                     <button
                       type="button"
                       onClick={() => onSelectCompany(c.id)}
-                      className="text-start font-semibold text-sm text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                      className="text-start font-semibold text-sm text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
                     >
                       {c.nameAr || c.nameEn}
                     </button>
@@ -1411,7 +1406,7 @@ export function CompaniesView({
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 font-medium text-[var(--accent)] hover:underline"
+                          className="inline-flex items-center gap-1 font-medium text-[var(--accent-text)] hover:underline"
                         >
                           <span>{t('companies.openDemo')}</span>
                           <ExternalLink className="w-3 h-3" />

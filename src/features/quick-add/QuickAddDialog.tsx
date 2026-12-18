@@ -279,7 +279,7 @@ export function QuickAddDialog({
 
         {duplicates.length > 0 && (
           <div className="crm-inset" data-tone="warning">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--warning)]">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--warning-text)]">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{t('companies.duplicateWarning')}</span>
             </div>
@@ -293,7 +293,7 @@ export function QuickAddDialog({
                         onOpenExisting(dup.id);
                         onClose();
                       }}
-                      className="text-start underline hover:text-[var(--accent)] cursor-pointer"
+                      className="text-start underline hover:text-[var(--accent-text)] cursor-pointer"
                     >
                       {dup.nameAr || dup.nameEn}
                     </button>

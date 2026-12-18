@@ -164,10 +164,17 @@ async function overflowAt(page, width) {
   await sleep(250);
   return page.evaluate(() => {
     const doc = document.documentElement;
-    const over = doc.scrollWidth - doc.clientWidth;
+    const rightOverflow = Math.max(0, doc.scrollWidth - doc.clientWidth);
+    const elements = Array.from(document.querySelectorAll('body *'));
+    const leftmost = elements.reduce((left, el) => {
+      const rect = el.getBoundingClientRect();
+      return rect.width > 0 ? Math.min(left, rect.left) : left;
+    }, 0);
+    const leftOverflow = Math.max(0, -leftmost);
+    const over = Math.max(rightOverflow, leftOverflow);
     const wide = [];
     if (over > 1) {
-      for (const el of Array.from(document.querySelectorAll('body *'))) {
+      for (const el of elements) {
         const rect = el.getBoundingClientRect();
         if (rect.width > 0 && (rect.right > doc.clientWidth + 1 || rect.left < -1)) {
           wide.push({
@@ -372,7 +379,25 @@ async function dialogPass(page, openerName) {
     });
     if (!inside) {
       result.trapHolds = false;
+      result.notes.push('forward Tab escaped the dialog');
       break;
+    }
+  }
+  // Reverse traversal matters too: a dialog that traps Tab but lets Shift+Tab escape
+  // is still not a complete keyboard focus trap.
+  if (result.trapHolds) {
+    for (let index = 0; index < 12; index += 1) {
+      await page.keyboard.press('Shift+Tab');
+      await sleep(30);
+      const inside = await page.evaluate(() => {
+        const dialog = document.querySelector('[role="dialog"]');
+        return Boolean(dialog && document.activeElement && dialog.contains(document.activeElement));
+      });
+      if (!inside) {
+        result.trapHolds = false;
+        result.notes.push('reverse Shift+Tab escaped the dialog');
+        break;
+      }
     }
   }
   await page.keyboard.press('Escape');
@@ -401,26 +426,38 @@ async function kanbanKeyboardPass(page) {
   // to the actual component contract, unlike generic list-item selectors that missed it.
   result.cards = await page.evaluate(() => document.querySelectorAll('select[aria-label*="—"]').length);
   const advance = await page.evaluate(() => {
-    const controls = Array.from(document.querySelectorAll('select[aria-label*="—"]'));
-    return { count: controls.length, names: controls.slice(0, 3).map((control) => control.getAttribute('aria-label')) };
+    const buttons = Array.from(document.querySelectorAll(
+      'button[aria-label="المرحلة التالية"], button[aria-label="Advance to next stage"]',
+    ));
+    return { count: buttons.length, names: buttons.slice(0, 3).map((button) => button.getAttribute('aria-label')) };
   });
-  result.stageSelectors = advance.count;
-  result.stageSelectorNames = advance.names;
+  result.withAdvanceAction = advance.count;
+  result.advanceNames = advance.names;
   if (advance.count === 0) {
-    result.notes.push('no keyboard control to change a card stage was found');
+    result.notes.push('no localized next-stage button was found on an opportunity card');
     return result;
   }
-  // Tab to the first real card stage selector, change it with keyboard input, verify the
-  // controlled value changes, then restore the original stage so the audit is non-destructive.
-  const selector = 'select[aria-label*="—"]';
-  const original = await page.$eval(selector, (el) => ({
-    value: el.value,
-    options: Array.from(el.options).map((option) => option.value),
-  }));
+  // The card's advance button is revealed when focus enters the card. Tab to that exact
+  // action (not the stage dropdown), activate it, verify the card's stage changes, then
+  // restore the original value so the audit leaves the workspace unchanged.
+  const buttonSelector = 'button[aria-label="المرحلة التالية"], button[aria-label="Advance to next stage"]';
+  const target = await page.evaluate((query) => {
+    const button = document.querySelector(query);
+    const card = button?.closest('.group.relative');
+    const select = card?.querySelector('select[aria-label*="—"]');
+    return select ? {
+      value: select.value,
+      selector: 'select[aria-label="' + select.getAttribute('aria-label') + '"]',
+    } : null;
+  }, buttonSelector);
+  if (!target) {
+    result.notes.push('the next-stage button was not associated with its opportunity card stage selector');
+    return result;
+  }
   let reached = false;
-  for (let index = 0; index < 160; index += 1) {
+  for (let index = 0; index < 180; index += 1) {
     await page.keyboard.press('Tab');
-    const hit = await page.evaluate((query) => document.activeElement === document.querySelector(query), selector);
+    const hit = await page.evaluate((query) => document.activeElement === document.querySelector(query), buttonSelector);
     if (hit) {
       reached = true;
       break;
@@ -428,32 +465,26 @@ async function kanbanKeyboardPass(page) {
   }
   result.reachable = reached;
   if (!reached) {
-    result.notes.push('the first card stage selector was not reachable by Tab within 160 stops');
+    result.notes.push('the card next-stage button was not reachable by Tab within 180 stops');
     return result;
   }
-  const nextValue = original.options.find((value) => value !== original.value);
-  if (!nextValue) {
-    result.notes.push('the first opportunity has no alternate stage to exercise');
-    return result;
-  }
-  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await page.waitForFunction(
     (query, before) => document.querySelector(query)?.value !== before,
     { timeout: 5000 },
-    selector,
-    original.value,
+    target.selector,
+    target.value,
   ).catch(() => {});
-  result.stageChanged = await page.$eval(selector, (el, before) => el.value !== before, original.value);
+  result.stageChanged = await page.$eval(target.selector, (el, before) => el.value !== before, target.value);
   if (!result.stageChanged) {
-    result.notes.push('keyboard activation did not change the selected opportunity stage');
+    result.notes.push('Enter on the focused next-stage button did not change the card stage');
   } else {
-    await page.select(selector, original.value);
+    await page.select(target.selector, target.value);
     await page.waitForFunction(
       (query, value) => document.querySelector(query)?.value === value,
       { timeout: 5000 },
-      selector,
-      original.value,
+      target.selector,
+      target.value,
     );
     result.stageRestored = true;
   }

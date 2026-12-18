@@ -41,9 +41,14 @@ async function startServer() {
 
   app.use(express.json({ limit: '2mb' }));
 
-  // Private noindex header across application
-  app.use((_req, res, next) => {
-    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  // Public legal pages may be indexed; all application routes and API responses stay private.
+  // Keep this allowlist aligned with scripts/generate-public-seo.mjs and PUBLIC_PAGES in src/App.tsx.
+  const indexablePublicPaths = new Set(['/privacy-policy', '/terms', '/data-deletion']);
+  app.use((req, res, next) => {
+    const pathname = req.path.replace(/\\/+$/, '') || '/';
+    if (!indexablePublicPaths.has(pathname)) {
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    }
     next();
   });
 

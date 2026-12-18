@@ -197,8 +197,8 @@ html {
 /* Keep the resize affordance, but theme it so it reads as part of the field rather
    than Chrome's bright default corner mark. */
 textarea::-webkit-resizer {
-  width: 14px;
-  height: 14px;
+  width: var(--space-3);
+  height: var(--space-3);
   border: 0;
   background:
     linear-gradient(135deg, transparent 0 42%, color-mix(in oklab, var(--muted-foreground) 70%, transparent) 43% 49%, transparent 50% 65%, color-mix(in oklab, var(--muted-foreground) 70%, transparent) 66% 72%, transparent 73%);

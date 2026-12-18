@@ -13,7 +13,7 @@ The motion system is being delivered in controlled phases. This document disting
 - `Dialog` in `src/components/ui/Primitives.tsx` now uses `AnimatePresence` for a restrained overlay/panel exit. Its focus trap and body scroll lock remain active until the exit completes, then focus is restored by the existing `useFocusTrap` contract.
 - `src/components/layout/AppShell.tsx` already has responsive navigation, Escape handling for the mobile menu, focus trapping, CSS transition feedback on navigation, and a route-close behavior. Any animation integration must preserve these behaviors.
 - `src/App.tsx` lazy-loads route screens and synchronizes navigation with browser history/popstate. It now wraps both public and authenticated application trees in `MotionConfig reducedMotion="user"`; do not replace route loading/history behavior with an app-wide animation remount.
-- Dashboard metrics load asynchronously and include financial/business values. Any number animation must be tied to the first valid data presentation and must never display fabricated intermediate business facts.
+- Dashboard metrics load asynchronously and include financial/business values. KPI values remain exact and are not count-up animated. The lazy-loaded `RevenueBreakdownChart` now animates its four Recharts bars for 500ms only on the first presentation of non-empty real data; it disables that animation when reduced motion is requested and does not replay when switching between stage/sector views.
 - `ToastContext` currently renders a live region with dismissible toast items; animate presence without delaying announcements or making the live region noisy.
 - Existing open PRs affect layout, UI primitives, tables, company/competitor views, accessibility and SEO. This branch is based on `main`; do not blindly merge or rebase unrelated PRs.
 
@@ -42,7 +42,7 @@ Existing exports include `EASE_OUT`, `EASE_IN_OUT`, `enterFrom`, `enterFromReduc
 ## Component guidance and target coverage
 
 - Routes: 180–220ms fade and approximately 6px vertical offset. Preserve history/back-forward behavior and avoid unnecessary remounts.
-- Dashboard: cards 280–350ms; KPI count-up 450–650ms once when initial data is presented; charts 400–600ms when data is ready. Never replay on unrelated state changes or show misleading intermediate business values.
+- Dashboard: KPI cards use a 320ms restrained entrance; values remain exact (no count-up). Revenue bars use a 500ms first-data reveal only, with reduced-motion support and no replay when switching chart modes. Never show misleading intermediate business values.
 - Sidebar/drawers: 220–280ms with direction-aware RTL/LTR behavior. Preserve current focus trap, Escape behavior, and close-on-navigation.
 - Cards/lists: restrained entrance and at most 1–2px hover lift. Stagger short lists only.
 - Tables: CSS hover/selection feedback; do not animate every row/cell or table height.

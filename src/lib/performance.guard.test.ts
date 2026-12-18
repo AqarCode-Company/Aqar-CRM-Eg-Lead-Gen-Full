@@ -68,4 +68,4 @@ describe('authenticated CRM read-path performance guards', () => {
     expect(appSource).toContain('{!refs ? (');
     expect(appSource).toContain('{quickAddOpen && refs && (');
   });
-}
+});

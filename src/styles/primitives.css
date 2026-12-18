@@ -584,6 +584,18 @@
     }
   }
 
+  /* Closed on a narrow screen: removed from the page entirely rather than parked off-canvas.
+     A transform on a fixed element still extends the document's scrollable area, so a parked
+     sidebar let a 320px screen be dragged sideways into empty space. Above the breakpoint the
+     sidebar is a grid column and this never applies. */
+  .crm-shell-sidebar.crm-shell-sidebar-closed {
+    display: none;
+  }
+  @media (min-width: 1024px) {
+    .crm-shell-sidebar.crm-shell-sidebar-closed {
+      display: flex;
+    }
+  }
   .crm-shell-sidebar {
     position: fixed;
     inset-block: 0;

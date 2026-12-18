@@ -439,7 +439,9 @@ export function AppShell({
               data-print="hide"
               className={`crm-shell-sidebar ${
                 collapsed ? 'lg:w-[var(--sidebar-width-collapsed)]' : 'lg:w-[var(--sidebar-width)]'
-              } ${mobileMenuOpen ? 'w-64 translate-x-0' : '-translate-x-full rtl:translate-x-full lg:translate-x-0 rtl:lg:translate-x-0'}`}
+              } ${mobileMenuOpen ? 'w-64 translate-x-0' : '-translate-x-full rtl:translate-x-full lg:translate-x-0 rtl:lg:translate-x-0'} ${
+                mobileMenuOpen ? '' : 'crm-shell-sidebar-closed'
+              }`}
             >
               {sidebarContent(collapsed)}
             </aside>

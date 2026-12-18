@@ -164,14 +164,18 @@ async function overflowAt(page, width) {
   await sleep(250);
   return page.evaluate(() => {
     const doc = document.documentElement;
-    const rightOverflow = Math.max(0, doc.scrollWidth - doc.clientWidth);
     const elements = Array.from(document.querySelectorAll('body *'));
-    const leftmost = elements.reduce((left, el) => {
-      const rect = el.getBoundingClientRect();
-      return rect.width > 0 ? Math.min(left, rect.left) : left;
-    }, 0);
-    const leftOverflow = Math.max(0, -leftmost);
-    const over = Math.max(rightOverflow, leftOverflow);
+    // Ask the page whether it can actually be dragged sideways, in both directions. Measuring the
+    // leftmost element instead reports every fixed layer that sits outside the viewport as overflow,
+    // even though the viewport clips it and nothing scrolls; measuring only scrollWidth on the right
+    // misses a right-to-left document, which extends to the left.
+    const start = window.scrollX;
+    window.scrollTo(9999, window.scrollY);
+    const right = window.scrollX;
+    window.scrollTo(-9999, window.scrollY);
+    const left = window.scrollX;
+    window.scrollTo(start, window.scrollY);
+    const over = Math.max(Math.abs(right - start), Math.abs(left - start), Math.max(0, doc.scrollWidth - doc.clientWidth));
     const wide = [];
     if (over > 1) {
       for (const el of elements) {

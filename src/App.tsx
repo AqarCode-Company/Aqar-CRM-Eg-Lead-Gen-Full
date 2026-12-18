@@ -304,6 +304,24 @@ function AuthenticatedWorkspace() {
     }
 
     let cancelled = false;
+    // Authenticated identity is already available locally. Render the shell with
+    // conservative workspace defaults while the authoritative workspace and
+    // reference data load; route content stays behind its data-ready boundary.
+    const provisionalWorkspace: Workspace = {
+      id: user.uid,
+      ownerId: user.uid,
+      ownerEmail: user.email || 'owner@aqarcode.local',
+      ownerName: user.displayName || user.email?.split('@')[0] || 'Owner',
+      locale: 'ar',
+      timezone: 'Africa/Cairo',
+      pageSize: 50,
+      seededVersion: 0,
+      createdAt: null,
+      updatedAt: null,
+    };
+    setWorkspace(provisionalWorkspace);
+    setRefs(null);
+
     (async () => {
       try {
         setBootError(null);
@@ -368,7 +386,7 @@ function AuthenticatedWorkspace() {
     );
   }
 
-  if (!workspace) {
+  if (!workspace || workspace.ownerId !== user.uid) {
     return (
       <div className="min-h-dvh bg-[var(--canvas)] p-6 flex items-center justify-center">
         <div className="w-full max-w-md space-y-3 text-center">

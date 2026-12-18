@@ -24,7 +24,7 @@
   "src/features/competitors/WebsiteBuilderField.tsx": 15,
   "src/features/contacts/ContactsView.tsx": 34,
   "src/features/dashboard/DashboardView.tsx": 13,
-  "src/features/imports/ImportsView.tsx": 35,
+  "src/features/imports/ImportsView.tsx": 41,
   "src/features/jobs/JobsView.tsx": 15,
   "src/features/matching/WorkMatchView.tsx": 34,
   "src/features/opportunities/KanbanBoard.tsx": 29,

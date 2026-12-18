@@ -239,6 +239,10 @@ export interface AuthUser {
 }
 
 const tokenCache = new Map<string, { user: AuthUser; expiresAt: number }>();
+// Parallel collection reads share the same Firebase ID token. Coalesce cold
+// verification so six reference-data requests do not all call Identity Toolkit
+// concurrently before any one of them can populate the short-lived cache.
+const tokenVerificationInFlight = new Map<string, Promise<AuthUser | null>>();
 const TOKEN_TTL_MS = 5 * 60 * 1000;
 
 function headerValue(headers: Record<string, string | string[] | undefined>, name: string): string {
@@ -255,29 +259,43 @@ async function verifyIdToken(idToken: string): Promise<AuthUser | null> {
   const cached = tokenCache.get(idToken);
   if (cached && cached.expiresAt > Date.now()) return cached.user;
 
-  const apiKey = process.env.FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY;
-  if (!apiKey) throw new Error('FIREBASE_API_KEY is not set');
+  const inFlight = tokenVerificationInFlight.get(idToken);
+  if (inFlight) return inFlight;
 
-  const response = await fetch(identityToolkitLookupUrl(apiKey), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ idToken }),
-  });
-  if (!response.ok) return null;
-  const payload = (await response.json()) as {
-    users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }>;
-  };
-  const account = payload.users?.[0];
-  if (!account?.localId) return null;
+  const verification = (async (): Promise<AuthUser | null> => {
+    const apiKey = process.env.FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY;
+    if (!apiKey) throw new Error('FIREBASE_API_KEY is not set');
 
-  const user: AuthUser = {
-    uid: account.localId,
-    email: account.email ?? null,
-    emailVerified: account.emailVerified === true,
-  };
-  if (tokenCache.size > 500) tokenCache.clear();
-  tokenCache.set(idToken, { user, expiresAt: Date.now() + TOKEN_TTL_MS });
-  return user;
+    const response = await fetch(identityToolkitLookupUrl(apiKey), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken }),
+    });
+    if (!response.ok) return null;
+    const payload = (await response.json()) as {
+      users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }>;
+    };
+    const account = payload.users?.[0];
+    if (!account?.localId) return null;
+
+    const user: AuthUser = {
+      uid: account.localId,
+      email: account.email ?? null,
+      emailVerified: account.emailVerified === true,
+    };
+    if (tokenCache.size > 500) tokenCache.clear();
+    tokenCache.set(idToken, { user, expiresAt: Date.now() + TOKEN_TTL_MS });
+    return user;
+  })();
+
+  tokenVerificationInFlight.set(idToken, verification);
+  try {
+    return await verification;
+  } finally {
+    if (tokenVerificationInFlight.get(idToken) === verification) {
+      tokenVerificationInFlight.delete(idToken);
+    }
+  }
 }
 
 export async function authenticateRequest(

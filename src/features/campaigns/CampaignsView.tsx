@@ -299,7 +299,7 @@ export function CampaignsView() {
           <h2 className="text-sm font-semibold">{t('campaigns.targets')}</h2>
           <span className="text-2xs text-[var(--muted-foreground)]">{t('campaigns.targetsHint')}</span>
         </div>
-        <div className="flex gap-2">
+        <div className="crm-row" data-wrap="false" data-align="stretch">
           <Input
             className="flex-1"
             placeholder={t('campaigns.addPlaceholder')}
@@ -339,7 +339,7 @@ export function CampaignsView() {
                   {`${entry.row.region_label ?? '—'} · ${entry.row.property_type ?? '—'} · ${t(`campaigns.channels.${entry.channels[0] ?? 'call'}`)}`}
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="crm-row" data-wrap="false">
                 <span className="rounded-full bg-[var(--muted)] px-2 py-0.5 text-2xs">{`${entry.verdict.tier} · ${entry.verdict.score}`}</span>
                 <button
                   type="button"
@@ -377,7 +377,7 @@ export function CampaignsView() {
         </div>
         {steps.map((step, index) => (
           <div key={index} className="crm-inset">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="crm-row">
               <span className="text-2xs text-[var(--muted-foreground)]">{`${t('campaigns.step')} ${index + 1}`}</span>
               <Select
                 className="w-32"
@@ -459,7 +459,7 @@ export function CampaignsView() {
           </label>
         </div>
         <p className="text-2xs text-[var(--muted-foreground)]">{t('campaigns.offerZero')}</p>
-        <div className="space-y-2">
+        <div className="crm-stack">
           <p className="text-2xs font-medium text-[var(--muted-foreground)]">{t('campaigns.offerSources')}</p>
           {sources.length === 0 && <p className="text-xs text-[var(--muted-foreground)]">{t('common.noData')}</p>}
           {sources.map((source) => {
@@ -549,7 +549,7 @@ export function CampaignsView() {
         </p>
         {error && <p className="text-xs text-[var(--error-text)]">{error}</p>}
         {notice && <p className="text-xs text-[var(--accent-text)]">{notice}</p>}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="crm-row">
           <Button variant="outline" size="sm" onClick={() => void saveDraft()} disabled={saving}>
             {t('campaigns.saveDraft')}
           </Button>

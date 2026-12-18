@@ -112,7 +112,7 @@ export function QuoteBuilder() {
     setExtraPages(String(preset.extraPages));
   };
 
-  if (!published) return <div className="space-y-[var(--space-2)]" role={priceError ? 'alert' : 'status'}>
+  if (!published) return <div className="crm-stack" role={priceError ? 'alert' : 'status'}>
     <p>{priceError ? (locale === 'ar' ? 'الأسعار المنشورة مش متاحة دلوقتي.' : 'Published prices are temporarily unavailable.') : (locale === 'ar' ? 'جاري تحميل الأسعار المنشورة' : 'Loading published prices')}</p>
     {priceError && <Button type="button" variant="outline" onClick={() => { setPriceError(false); setPriceRetry((n) => n + 1); }}>{locale === 'ar' ? 'جرّب تاني' : 'Try again'}</Button>}
   </div>;
@@ -123,7 +123,7 @@ export function QuoteBuilder() {
           <CardTitle>{t('websites.quote.title')}</CardTitle>
         </CardHeader>
         <CardContent className="card-rows">
-          <div className="space-y-[var(--space-2)]">
+          <div className="crm-stack">
             <div className="text-xs font-medium text-[var(--muted-foreground)]">{t('websites.quote.presets')}</div>
             <div className="flex flex-wrap gap-[var(--space-2)]" role="group" aria-label={t('websites.quote.presets')}>
               {PRESETS.map((preset) => (
@@ -158,7 +158,7 @@ export function QuoteBuilder() {
             </FormField>
           </div>
 
-          <div className="space-y-[var(--space-3)]">
+          <div className="crm-stack" data-space="loose">
             <div className="text-xs font-medium text-[var(--muted-foreground)]">{t('websites.quote.addons')}</div>
             <div className="crm-grid-2">
               {availableAddons.map((addon) => (

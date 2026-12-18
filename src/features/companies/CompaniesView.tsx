@@ -868,7 +868,7 @@ export function CompaniesView({
             </FormField>
 
             <div className="flex flex-wrap items-center gap-4 sm:col-span-2 pt-4">
-              <label className="flex items-center gap-2 text-xs text-[var(--foreground)] cursor-pointer">
+              <label className="crm-row text-xs text-[var(--foreground)] cursor-pointer" data-wrap="false">
                 <Checkbox
                   checked={Boolean(filters.missingWebsite)}
                   onCheckedChange={(checked) => updateFilterPatch({ missingWebsite: checked })}
@@ -876,7 +876,7 @@ export function CompaniesView({
                 <span>{t('companies.missingWebsite')}</span>
               </label>
 
-              <label className="flex items-center gap-2 text-xs text-[var(--foreground)] cursor-pointer">
+              <label className="crm-row text-xs text-[var(--foreground)] cursor-pointer" data-wrap="false">
                 <Checkbox
                   checked={Boolean(filters.missingPhone)}
                   onCheckedChange={(checked) => updateFilterPatch({ missingPhone: checked })}
@@ -899,7 +899,7 @@ export function CompaniesView({
 
         {/* Saved view quick buttons */}
         {savedViews.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+          <div className="crm-row pt-1 text-xs">
             {savedViews.map((sv) => (
               <div
                 key={sv.id}
@@ -939,7 +939,7 @@ export function CompaniesView({
       {/* Bulk Action Bar */}
       {selectedIds.length > 0 && (
         <div className="rounded-xl border border-[var(--accent)]/40 bg-[var(--surface-secondary)] px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3 text-xs">
+          <div className="crm-row text-xs" data-space="loose">
             <span className="font-medium font-mono-tech tabular-nums text-[var(--foreground)]">
               {formatNumber(selectedIds.length)} {t('common.selected')}
             </span>
@@ -962,7 +962,7 @@ export function CompaniesView({
               {t('common.clearAll')}
             </button>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="crm-row">
             <Select
               className="w-auto min-w-[var(--control-min-width)]"
               value={bulkStageCode}
@@ -1051,11 +1051,11 @@ export function CompaniesView({
                     : 'border-[var(--border)]'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-3.5 py-2.5">
+                <div className="crm-row border-b border-[var(--border)] px-3.5 py-2.5" data-wrap="false" data-justify="between">
                   <span className="text-xs font-semibold text-[var(--foreground)] truncate">
                     {stage.label}
                   </span>
-                  <div className="flex items-center gap-2 text-2xs font-mono-tech tabular-nums text-[var(--muted-foreground)] shrink-0">
+                  <div className="crm-row text-2xs font-mono-tech tabular-nums text-[var(--muted-foreground)] shrink-0" data-wrap="false">
                     {totalRooms > 0 && (
                       <span>
                         {formatNumber(totalRooms)} {t('companies.roomsUnit')}
@@ -1067,7 +1067,7 @@ export function CompaniesView({
                   </div>
                 </div>
 
-                <div className="p-2.5 space-y-2 overflow-y-auto flex-1">
+                <div className="crm-stack p-2.5 overflow-y-auto flex-1">
                   {stageCompanies.length === 0 ? (
                     <div className="py-8 text-center text-2xs text-[var(--muted-foreground)]">
                       {t('common.noData')}
@@ -1088,7 +1088,7 @@ export function CompaniesView({
                             setDraggedCompanyId(null);
                             setDragOverStage(null);
                           }}
-                          className="rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-3 space-y-2 cursor-grab active:cursor-grabbing hover:border-[var(--accent)]/50 transition-colors duration-150"
+                          className="crm-stack rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-3 cursor-grab active:cursor-grabbing hover:border-[var(--accent)]/50 transition-colors duration-150"
                         >
                           <button
                             type="button"
@@ -1112,8 +1112,8 @@ export function CompaniesView({
                             )}
                           </div>
 
-                          <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border)]/70">
-                            <div className="flex items-center gap-2 text-2xs">
+                          <div className="crm-row pt-1 border-t border-[var(--border)]/70" data-wrap="false" data-justify="between">
+                            <div className="crm-row text-2xs" data-wrap="false">
                               {telUrl && (
                                 <a
                                   href={telUrl}
@@ -1371,7 +1371,7 @@ export function CompaniesView({
               const sector = sectorMap.get(c.sectorId);
               const loc = resolveCompanyLocation(c, refs, locale);
               return (
-                <Card key={c.id} className="p-4 space-y-2">
+                <Card key={c.id} className="crm-stack p-4">
                   <div className="flex items-start justify-between gap-2">
                     <button
                       type="button"
@@ -1459,7 +1459,7 @@ export function CompaniesView({
         title={t('companies.saveView')}
         maxWidthClass="max-w-sm"
       >
-        <div className="space-y-4">
+        <div className="crm-stack" data-space="relaxed">
           <FormField label={t('companies.viewName')} required>
             <Input
               autoFocus
@@ -1467,7 +1467,7 @@ export function CompaniesView({
               onChange={(e) => setViewName(e.target.value)}
             />
           </FormField>
-          <div className="flex justify-end gap-2">
+          <div className="crm-row" data-justify="end">
             <Button variant="secondary" size="sm" onClick={() => setSaveViewOpen(false)}>
               {t('common.cancel')}
             </Button>

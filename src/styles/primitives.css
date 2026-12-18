@@ -126,9 +126,16 @@
     min-inline-size: 0;
   }
   .crm-stack[data-space='loose'] { gap: var(--space-3); }
+  .crm-stack[data-space='relaxed'] { gap: var(--space-4); }
   .crm-stack[data-space='section'] { gap: var(--section-gap); }
 
-  /* A toolbar is a row of controls that wraps rather than overflows. */
+  /* A row is the horizontal rhythm: a label and its value, a set of controls, a badge
+     and the text beside it. It is the same shape as the toolbar, so the two share one
+     rule; a toolbar only adds the end slot that pushes its trailing control away. The
+     gap steps are the stack's, so a screen still never writes a number.
+     `data-wrap='false'` is for a row that must stay on one line, and the align and
+     justify values are the three the app actually uses, not a free choice. */
+  .crm-row,
   .crm-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -136,6 +143,15 @@
     gap: var(--space-2);
     min-inline-size: 0;
   }
+  .crm-row[data-space='tight'] { gap: var(--space-1); }
+  .crm-row[data-space='loose'] { gap: var(--space-3); }
+  .crm-row[data-space='relaxed'] { gap: var(--space-4); }
+  .crm-row[data-wrap='false'] { flex-wrap: nowrap; }
+  .crm-row[data-align='start'] { align-items: flex-start; }
+  .crm-row[data-align='end'] { align-items: flex-end; }
+  .crm-row[data-align='stretch'] { align-items: stretch; }
+  .crm-row[data-justify='between'] { justify-content: space-between; }
+  .crm-row[data-justify='end'] { justify-content: flex-end; }
   .crm-toolbar > [data-toolbar-end] { margin-inline-start: auto; }
 
   /* A notice. One shape, four tones, all from the semantic tokens. */

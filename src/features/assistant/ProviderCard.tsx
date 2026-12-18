@@ -102,14 +102,14 @@ export function ProviderCard({
 
   return (
     <Card className="crm-panel">
-      <div className="flex items-center gap-2">
+      <div className="crm-row" data-wrap="false">
         <Plug className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
         <h2 className="text-sm font-semibold">{t('assistant.providersTitle')}</h2>
       </div>
       <p className="mt-1 text-xs text-[var(--muted-foreground)]">{t('assistant.providersBody')}</p>
       <p className="mt-2 text-xs leading-relaxed text-[var(--foreground)]">{t('assistant.privacyNote')}</p>
 
-      <div className="mt-3 space-y-2">
+      <div className="crm-stack mt-3">
         {providers.length === 0 && (
           <p className="text-xs text-[var(--muted-foreground)]">{t('assistant.noProviders')}</p>
         )}
@@ -118,7 +118,7 @@ export function ProviderCard({
             key={provider.id}
             className="rounded-lg border border-[var(--border)] px-3 py-2"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="crm-row" data-justify="between">
               <div>
                 <p className="text-xs font-semibold">
                   {provider.label}{' '}
@@ -136,7 +136,7 @@ export function ProviderCard({
                     : t('assistant.neverTested')}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="crm-row" data-wrap="false">
                 <LabelledCheckbox
                   checked={provider.allowFallback}
                   onCheckedChange={(next) => {

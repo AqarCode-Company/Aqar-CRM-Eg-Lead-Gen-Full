@@ -974,7 +974,7 @@ export function DatePicker({
             style={popoverStyle}
             className="rounded-xl border border-[var(--border)] bg-[var(--popover)] p-3 text-[var(--popover-foreground)] shadow-[var(--shadow-popover)] backdrop-blur-md"
           >
-            <div className="flex items-center justify-between gap-2 pb-2.5 mb-2 border-b border-[var(--border)]">
+            <div className="crm-row pb-2.5 mb-2 border-b border-[var(--border)]" data-wrap="false" data-justify="between">
               <IconButton
                 label={isArabic ? 'الشهر السابق' : 'Previous month'}
                 variant="outline"

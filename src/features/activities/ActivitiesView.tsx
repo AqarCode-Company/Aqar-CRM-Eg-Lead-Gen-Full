@@ -387,7 +387,7 @@ export function ActivitiesView({
                 className="p-4 flex flex-wrap items-center justify-between gap-4 hover:bg-[var(--surface-muted)]/70 transition-colors duration-150"
               >
                 <div className="space-y-1 min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <div className="crm-row text-xs">
                     <button
                       type="button"
                       onClick={() => onSelectCompany(act.companyId)}
@@ -492,7 +492,7 @@ export function ActivitiesView({
             </FormField>
           </div>
 
-          <div className="flex justify-end gap-2">
+          <div className="crm-row" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setCompleting(null)}>
               {t('common.cancel')}
             </Button>

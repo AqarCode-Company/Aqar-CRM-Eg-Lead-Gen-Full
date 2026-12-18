@@ -350,7 +350,7 @@ export function CompetitorsView({
             <span>
               {t('competitors.countLabel')}: {formatNumber(rows.length)} / {formatNumber(totalCount)}
             </span>
-            <div className="flex items-center gap-2">
+            <div className="crm-row" data-wrap="false">
               <Select
                 aria-label={t('competitors.pageSize')}
                 value={String(pageSize)}
@@ -408,7 +408,7 @@ export function CompetitorsView({
         subtitle={archiveTarget?.displayName}
         closeLabel={t('common.close')}
         footer={
-          <div className="flex justify-end gap-2">
+          <div className="crm-row" data-justify="end">
             <Button variant="ghost" onClick={() => setArchiveTarget(null)}>
               {t('common.cancel')}
             </Button>
@@ -465,7 +465,7 @@ function CreateCompetitorDialog({
       title={t('competitors.addCompetitor')}
       closeLabel={t('common.close')}
       footer={
-        <div className="flex justify-end gap-2">
+        <div className="crm-row" data-justify="end">
           <Button variant="ghost" onClick={onClose}>
             {t('common.cancel')}
           </Button>
@@ -492,7 +492,7 @@ function CreateCompetitorDialog({
         </div>
       }
     >
-      <div className="space-y-3">
+      <div className="crm-stack" data-space="loose">
         <FormField label={t('competitors.fieldNameAr')} required>
           <Input value={nameAr} onChange={(event) => setNameAr(event.target.value)} />
         </FormField>

@@ -277,12 +277,12 @@ export function AssistantWidget() {
 
   return (
     <Card className="fixed bottom-5 end-5 z-40 flex h-[var(--assistant-panel-block)] w-[var(--assistant-panel-inline)] flex-col overflow-hidden p-0 shadow-xl">
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-3 py-2">
-        <div className="flex items-center gap-2">
+      <div className="crm-row border-b border-[var(--border)] px-3 py-2" data-wrap="false" data-justify="between">
+        <div className="crm-row" data-wrap="false">
           <MessageSquare className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
           <span className="text-sm font-semibold">{t('assistant.title')}</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="crm-row" data-wrap="false">
           <Switch
             checked={settings?.enabled ?? false}
             onCheckedChange={toggleEnabled}
@@ -399,7 +399,7 @@ export function AssistantWidget() {
               {turn.content}
             </div>
             {turn.proposals && turn.proposals.length > 0 && (
-              <div className="mt-2 space-y-2">
+              <div className="crm-stack mt-2">
                 {turn.proposals.map((proposal) => (
                   <div
                     key={proposal.id}
@@ -502,7 +502,7 @@ export function AssistantWidget() {
       )}
 
       <div className="border-t border-[var(--border)] p-2">
-        <div className="flex items-end gap-2">
+        <div className="crm-row" data-wrap="false" data-align="end">
           <Textarea
             value={draft}
             onChange={(event) => setDraft(event.target.value)}

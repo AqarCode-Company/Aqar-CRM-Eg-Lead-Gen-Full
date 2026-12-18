@@ -123,7 +123,7 @@ export function ActiveFilterBar({
   if (items.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--border)]">
+    <div className="crm-row pt-2 border-t border-[var(--border)]">
       {items.map((item) => (
         <FilterChip
           key={item.key}
@@ -192,7 +192,7 @@ export function DataPagination({
 
   return (
     <div className="crm-data-pagination flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2.5 text-xs text-[var(--muted-foreground)] shadow-[var(--shadow-card)]">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="crm-row" data-space="loose">
         <span className="font-mono-tech tabular-nums">
           {locale === 'ar'
             ? `عرض ${formatNumber(startIdx)}–${formatNumber(endIdx)} من ${formatNumber(totalItems)}`

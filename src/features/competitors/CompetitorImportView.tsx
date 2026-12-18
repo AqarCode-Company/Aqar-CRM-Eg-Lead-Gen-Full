@@ -218,7 +218,7 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
 
       <Card className="crm-panel">
         <div className="crm-grid-2">
-          <div className="space-y-2">
+          <div className="crm-stack">
             <FormField label={t('competitors.importSheetUrl')}>
               <Input
                 dir="ltr"
@@ -231,7 +231,7 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
               {t('competitors.importFetch')}
             </Button>
           </div>
-          <div className="space-y-2">
+          <div className="crm-stack">
             <FormField label={t('competitors.importFile')}>
               <FileInput
                 accept=".xlsx,.xls,.csv"
@@ -374,7 +374,7 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
 
               {sheetResults.map((entry) => (
                 <div key={entry.sheet} className="mt-3 rounded-lg border border-[var(--border)] p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="crm-row" data-justify="between">
                     <h4 className="text-xs font-semibold">{entry.sheet}</h4>
                     <span className="text-2xs text-[var(--muted-foreground)]">
                       {t('competitors.importReady')}: {entry.analysis.rows.length} ·{' '}

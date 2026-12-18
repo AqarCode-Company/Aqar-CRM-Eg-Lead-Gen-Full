@@ -223,7 +223,7 @@ export function MarketIntelligenceView({
                     <td className="text-[var(--muted-foreground)]">
                       {need.coveredBy ?? '—'}
                     </td>
-                    <td className="px-3 py-2.5">
+                    <td>
                       {/* The gap is a sentence, not a status: it stays in text colour and the
                           severity, which is a state, carries the one mark. */}
                       {need.gap ? (

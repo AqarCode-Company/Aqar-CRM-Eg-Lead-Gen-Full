@@ -78,6 +78,29 @@ for (const route of publicSeoRoutes) {
     '<link rel="canonical" href="' + route.canonical + '" />',
     'Missing or incorrect canonical URL in dist/' + route.path,
   );
+  if ((html.match(/<link rel="canonical"\\b/gi) ?? []).length !== 1) {
+    throw new Error('Each public route must contain exactly one canonical link: dist/' + route.path);
+  }
+  assertIncludes(
+    html,
+    '<meta property="og:url" content="' + route.canonical + '" />',
+    'Missing or incorrect Open Graph URL in dist/' + route.path,
+  );
+  assertIncludes(
+    html,
+    '<meta property="og:type" content="website" />',
+    'Missing Open Graph type in dist/' + route.path,
+  );
+  assertIncludes(
+    html,
+    '<meta property="og:locale" content="ar_EG" />',
+    'Missing Open Graph locale in dist/' + route.path,
+  );
+  assertIncludes(
+    html,
+    '<meta name="twitter:card" content="summary" />',
+    'Missing Twitter card type in dist/' + route.path,
+  );
   assertIncludes(
     html,
     '<title>' + route.title + '</title>',
@@ -114,7 +137,12 @@ for (const route of publicSeoRoutes) {
   } catch {
     throw new Error('Invalid WebPage JSON-LD in dist/' + route.path);
   }
-  if (jsonLd['@type'] !== 'WebPage' || jsonLd.url !== route.canonical || !jsonLd.name) {
+  if (
+    jsonLd['@type'] !== 'WebPage' ||
+    jsonLd.url !== route.canonical ||
+    !jsonLd.name ||
+    jsonLd.inLanguage !== 'ar-EG'
+  ) {
     throw new Error('WebPage JSON-LD does not match the route in dist/' + route.path);
   }
 }

@@ -81,6 +81,28 @@ describe('tooltip placement', () => {
     expect(right.left).toBe(32);
   });
 
+ 
+  it('clamps within a visual viewport with non-zero offsets', () => {
+    const visualViewport = { width: 320, height: 240, offsetLeft: 120, offsetTop: 80 };
+    const left = placeTooltip(anchorAt(140, 120), { width: 280, height: 40 }, 'top', visualViewport);
+    const right = placeTooltip(anchorAt(140, 420), { width: 280, height: 40 }, 'top', visualViewport);
+    expect(left.left).toBe(128);
+    expect(right.left).toBe(152);
+    expect(left.top).toBeGreaterThanOrEqual(88);
+    expect(left.top + 40).toBeLessThanOrEqual(312);
+  });
+
+  it('uses visual viewport offsets when deciding whether to flip', () => {
+    const p = placeTooltip(anchorAt(90, 180), { width: 100, height: 48 }, 'top', {
+      width: 320,
+      height: 240,
+      offsetLeft: 100,
+      offsetTop: 80,
+    });
+    expect(p.placement).toBe('bottom');
+    expect(p.top).toBeGreaterThanOrEqual(88);
+  });
+
   it('preserves the preferred side when it fits even if the opposite side has more room', () => {
     const p = placeTooltip(anchorAt(300, 600), { width: 120, height: 24 }, 'top', {
       width: 1280,

@@ -400,7 +400,8 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       />
 
       {analysisController && busy && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2">
+        <div className="flex flex-wrap items-center gap-3 crm-card px-3 py-2"
+          data-surface="secondary">
           <div className="min-w-0 flex-1">
             <div className="mb-1 flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
               <span>{locale === 'ar' ? 'تحليل التكرارات' : 'Analyzing duplicates'}</span>
@@ -417,7 +418,8 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       )}
 
       {parseController && busy && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2">
+        <div className="flex flex-wrap items-center gap-3 crm-card px-3 py-2"
+          data-surface="secondary">
           <div className="min-w-0 flex-1">
             <div className="mb-1 flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
               <span>{t('common.loading')}</span>

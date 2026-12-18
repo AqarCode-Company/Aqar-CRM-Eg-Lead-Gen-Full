@@ -298,7 +298,8 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
               {published.map((feed) => (
                 <div
                   key={feed.id}
-                  className="crm-panel rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)]"
+                  className="crm-panel crm-card"
+                  data-surface="secondary"
                 >
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold text-[var(--foreground)]">{feed.listingName}</span>
@@ -536,7 +537,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
               )}
 
               {selected && (
-                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] p-3">
+                <div className="crm-card p-3" data-surface="secondary">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <div className="text-xs font-semibold text-[var(--foreground)]">
                       {t('channels.nightsTitle')} · {selected.listingName}

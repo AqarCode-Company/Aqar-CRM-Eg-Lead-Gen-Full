@@ -78,7 +78,7 @@ export function OpportunitiesTable({
       : '—';
 
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
+    <div className="crm-card">
       {/* Wide screens: the grid. */}
       <Table
         className="table-fixed border-separate border-spacing-0 text-xs"

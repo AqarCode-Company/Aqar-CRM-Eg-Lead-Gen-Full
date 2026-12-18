@@ -97,3 +97,5 @@ Reported trace: LCP 5,754 ms; element render delay 5,448 ms; one /api/db/get req
 - Added regression guards for the shell's type-only/dynamic CRM service dependency and for early Opportunities heading rendering.
 
 - Consolidated the remaining explicit `ensureWorkspace()` user/workspace upserts into one PostgreSQL data-modifying CTE round trip. This applies to the specialized bootstrap/read entry points that still retain legacy self-provisioning (including board/dashboard paths), while generic get/query/count remain side-effect-free. Added a guard requiring exactly one client query in this helper.
+
+- Added an aggregate `Server-Timing: dbapi;dur=…` response header to both the Vercel DB action function and the local Express DB route. This exposes server-side processing duration in browser DevTools/Lighthouse without logging or returning tokens, user identifiers, SQL, or CRM data, and retains `Cache-Control: no-store` for private API responses. This first instrumentation stage separates server processing from browser/network delay; finer auth/pool/query breakdown still requires server-side trace instrumentation.

@@ -176,13 +176,11 @@
     color: var(--info);
   }
 
-  /* A block inside a panel: the bordered, padded box a screen uses for a group of
-     rows. One shape, one padding, one gap; the surface variant is for a box that
-     sits on the panel colour and needs the canvas behind it. */
   /* A scroll surface: a region that owns scrolling, not a card that happens to sit in
      one. Its border and radius are its own so a board can be a container without
      borrowing the card's surface, and so it can hold cards that carry their own edges. */
   .crm-scroll-surface {
+    overflow: auto;
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-card);
     background: color-mix(in oklab, var(--surface) 25%, transparent);
@@ -215,6 +213,9 @@
     background: color-mix(in oklab, var(--surface-secondary) 55%, transparent);
   }
 
+  /* A block inside a panel: the bordered, padded box a screen uses for a group of
+     rows. One shape, one padding, one gap; the surface variant is for a box that
+     sits on the panel colour and needs the canvas behind it. */
   .crm-inset {
     display: grid;
     gap: var(--space-2);

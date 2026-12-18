@@ -26,6 +26,10 @@ async function walk(directory) {
   return files;
 }
 
+function assertIncludes(source, expected, message) {
+  if (!source.includes(expected)) throw new Error(message);
+}
+
 await stat(distDir).catch(() => {
   throw new Error('Production output directory "dist" does not exist. Run the Vite build first.');
 });
@@ -41,24 +45,77 @@ const siteUrl = legalConfig.match(/appUrl:\s*'([^']+)'/)?.[1]?.replace(/\/$/, ''
 if (!siteUrl) throw new Error('Cannot verify public SEO routes without LEGAL.appUrl.');
 
 const publicSeoRoutes = [
-  { path: 'privacy-policy/index.html', canonical: siteUrl + '/privacy-policy', indexable: true },
-  { path: 'terms/index.html', canonical: siteUrl + '/terms', indexable: true },
-  { path: 'data-deletion/index.html', canonical: siteUrl + '/data-deletion', indexable: true },
-  { path: 'data-deletion/confirmed/index.html', canonical: siteUrl + '/data-deletion/confirmed', indexable: false },
+  {
+    path: 'privacy-policy/index.html',
+    canonical: siteUrl + '/privacy-policy',
+    title: 'سياسة الخصوصية | AqarCode CRM',
+    indexable: true,
+  },
+  {
+    path: 'terms/index.html',
+    canonical: siteUrl + '/terms',
+    title: 'شروط الاستخدام | AqarCode CRM',
+    indexable: true,
+  },
+  {
+    path: 'data-deletion/index.html',
+    canonical: siteUrl + '/data-deletion',
+    title: 'حذف البيانات | AqarCode CRM',
+    indexable: true,
+  },
+  {
+    path: 'data-deletion/confirmed/index.html',
+    canonical: siteUrl + '/data-deletion/confirmed',
+    title: 'تأكيد طلب حذف البيانات | AqarCode CRM',
+    indexable: false,
+  },
 ];
 
 for (const route of publicSeoRoutes) {
   const html = await readFile(path.join(distDir, route.path), 'utf8');
-  if (!html.includes('<link rel="canonical" href="' + route.canonical + '" />')) {
-    throw new Error('Missing or incorrect canonical URL in dist/' + route.path);
-  }
-  const robotsMatch = html.match(/<meta name="robots" content="([^"]+)"/i);
-  const robotsValue = robotsMatch?.[1] ?? '';
+  assertIncludes(
+    html,
+    '<link rel="canonical" href="' + route.canonical + '" />',
+    'Missing or incorrect canonical URL in dist/' + route.path,
+  );
+  assertIncludes(
+    html,
+    '<title>' + route.title + '</title>',
+    'Missing or incorrect title in dist/' + route.path,
+  );
+
+  const description = html.match(/<meta name="description" content="([^"]+)"/i)?.[1];
+  if (!description?.trim()) throw new Error('Missing meta description in dist/' + route.path);
+
+  const robotsValue = html.match(/<meta name="robots" content="([^"]+)"/i)?.[1] ?? '';
   if (route.indexable && !robotsValue.startsWith('index, follow')) {
     throw new Error('Indexable public page is not explicitly indexable: dist/' + route.path);
   }
   if (!route.indexable && robotsValue !== 'noindex, nofollow') {
     throw new Error('Sensitive confirmation page must remain noindex: dist/' + route.path);
+  }
+
+  for (const [label, pattern] of [
+    ['Open Graph title', /<meta property="og:title" content="([^"]+)"/i],
+    ['Open Graph description', /<meta property="og:description" content="([^"]+)"/i],
+    ['Twitter title', /<meta name="twitter:title" content="([^"]+)"/i],
+    ['Twitter description', /<meta name="twitter:description" content="([^"]+)"/i],
+  ]) {
+    if (!pattern.exec(html)?.[1]?.trim()) {
+      throw new Error('Missing ' + label + ' in dist/' + route.path);
+    }
+  }
+
+  const jsonLdMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/i);
+  if (!jsonLdMatch) throw new Error('Missing WebPage JSON-LD in dist/' + route.path);
+  let jsonLd;
+  try {
+    jsonLd = JSON.parse(jsonLdMatch[1]);
+  } catch {
+    throw new Error('Invalid WebPage JSON-LD in dist/' + route.path);
+  }
+  if (jsonLd['@type'] !== 'WebPage' || jsonLd.url !== route.canonical || !jsonLd.name) {
+    throw new Error('WebPage JSON-LD does not match the route in dist/' + route.path);
   }
 }
 
@@ -68,25 +125,34 @@ if (!/<meta name="robots" content="noindex, nofollow"/i.test(privateIndex)) {
 }
 
 const sitemap = await readFile(path.join(distDir, 'sitemap.xml'), 'utf8');
-if (sitemap.includes('/data-deletion/confirmed') || sitemap.includes(siteUrl + '/</loc>')) {
-  throw new Error('Sitemap contains a private/confirmation route or the application root.');
-}
-for (const route of publicSeoRoutes.filter((item) => item.indexable)) {
-  if (!sitemap.includes('<loc>' + route.canonical + '</loc>')) {
-    throw new Error('Sitemap is missing an indexable public route: ' + route.canonical);
-  }
+const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+const expectedSitemapUrls = publicSeoRoutes
+  .filter((route) => route.indexable)
+  .map((route) => route.canonical);
+if (
+  sitemapUrls.length !== expectedSitemapUrls.length ||
+  expectedSitemapUrls.some((url) => !sitemapUrls.includes(url)) ||
+  sitemapUrls.some((url) => !expectedSitemapUrls.includes(url))
+) {
+  throw new Error('Sitemap must contain exactly the three indexable public legal URLs.');
 }
 
 const robotsTxt = await readFile(path.join(distDir, 'robots.txt'), 'utf8');
-if (!robotsTxt.includes('Disallow: /') || !robotsTxt.includes('Sitemap: ' + siteUrl + '/sitemap.xml')) {
-  throw new Error('robots.txt must default-deny crawling and reference the canonical sitemap.');
-}
+assertIncludes(robotsTxt, 'Disallow: /', 'robots.txt must default-deny crawling.');
+assertIncludes(
+  robotsTxt,
+  'Sitemap: ' + siteUrl + '/sitemap.xml',
+  'robots.txt must reference the canonical sitemap.',
+);
 for (const route of publicSeoRoutes.filter((item) => item.indexable)) {
   const pathname = new URL(route.canonical).pathname;
-  if (!robotsTxt.split(/\r?\n/).includes('Allow: ' + pathname + '$')) {
-    throw new Error('robots.txt does not explicitly allow the public route: ' + pathname);
-  }
+  assertIncludes(robotsTxt, 'Allow: ' + pathname + '$', 'robots.txt does not explicitly allow ' + pathname);
 }
+assertIncludes(
+  robotsTxt,
+  'Disallow: /data-deletion/confirmed',
+  'robots.txt must explicitly disallow the deletion confirmation route.',
+);
 
 const outputFiles = await walk(distDir);
 const textFiles = outputFiles.filter((file) => /\.(?:html|css|js|mjs|json|webmanifest)$/i.test(file));
@@ -107,4 +173,12 @@ if (!hashedBundle) {
   throw new Error('No fingerprinted JavaScript or CSS bundle was found in dist/assets.');
 }
 
-console.log('Production asset verification passed (' + requiredPublicFiles.length + ' required public files, ' + emittedAssets.length + ' emitted asset files).');
+console.log(
+  'Production asset and SEO verification passed (' +
+    requiredPublicFiles.length +
+    ' required public files, ' +
+    emittedAssets.length +
+    ' emitted asset files, ' +
+    expectedSitemapUrls.length +
+    ' indexable routes).',
+);

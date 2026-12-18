@@ -185,7 +185,9 @@ html {
 .overflow-x-auto,
 .overflow-auto,
 .crm-table,
-.crm-scroll-content {
+.crm-scroll-content,
+.crm-scroll-surface,
+.crm-code-surface {
   --scrollbar-size: var(--scrollbar-size-surface);
   --scrollbar-thumb: color-mix(in oklab, var(--muted-foreground) 35%, transparent);
   --scrollbar-thumb-hover: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
@@ -197,7 +199,12 @@ html {
    dark surface. The field keeps its resize behaviour, the platform's mark does not come
    with it. */
 textarea::-webkit-resizer {
-  display: none;
+  width: var(--space-3);
+  height: var(--space-3);
+  border: 0;
+  background:
+    linear-gradient(135deg, transparent 0 42%, color-mix(in oklab, var(--muted-foreground) 70%, transparent) 43% 49%, transparent 50% 65%, color-mix(in oklab, var(--muted-foreground) 70%, transparent) 66% 72%, transparent 73%);
+  opacity: 0.65;
 }
 
 /* A required field the form rejected carries aria-invalid until it is filled. The ring

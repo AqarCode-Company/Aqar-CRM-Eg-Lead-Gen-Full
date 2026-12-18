@@ -42,7 +42,7 @@ for (const relativePath of requiredPublicFiles) {
 
 
 const legalConfig = await readFile(path.resolve('src/legal/legalConfig.ts'), 'utf8');
-const siteUrl = legalConfig.match(/appUrl:\\s*'([^']+)'/)?.[1]?.replace(/\\/$/, '');
+const siteUrl = legalConfig.match(/appUrl:\s*'([^']+)'/)?.[1]?.replace(/\/$/, '');
 if (!siteUrl) throw new Error('Cannot verify public SEO routes without LEGAL.appUrl.');
 const publicSeoRoutes = [
   { path: 'privacy-policy/index.html', canonical: `${siteUrl}/privacy-policy`, indexable: true },

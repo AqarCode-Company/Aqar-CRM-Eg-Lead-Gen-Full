@@ -18,6 +18,18 @@ function functionBody(source: string, start: string, end: string): string {
 }
 
 describe('authenticated CRM read-path performance guards', () => {
+  it('performs explicit workspace bootstrap upserts in one database round trip', () => {
+    const bootstrap = functionBody(
+      dbSource,
+      'async function ensureWorkspace(',
+      '// ---------------------------------------------------------------------------\n// Operations',
+    );
+    expect(bootstrap.match(/client\.query\(/g)).toHaveLength(1);
+    expect(bootstrap).toContain('with ensured_user as');
+    expect(bootstrap).toContain('returning id');
+    expect(bootstrap).toContain('insert into crm.workspaces');
+  });
+
   it('does not provision or upsert workspace rows inside read handlers', () => {
     const handlers = [
       functionBody(dbSource, 'async function runQuery(', 'async function runGet('),

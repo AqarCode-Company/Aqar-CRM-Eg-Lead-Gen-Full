@@ -536,8 +536,10 @@ export function buildKeysetCursorPredicate(
 
 async function runQuery(user: AuthUser, body: QueryBody): Promise<DbApiResult> {
   const { table, scope } = resolveCollection(body.collection);
+  // Read handlers are intentionally side-effect free. Workspace provisioning belongs
+  // to the authenticated bootstrap/write path; repeating two upserts before every
+  // query adds latency to every request and multiplies across parallel reference reads.
   const client = getPool();
-  await ensureWorkspace(client, user);
 
   const params: unknown[] = [user.uid];
   const filters = await buildFilters(client, table, body.where, params);
@@ -596,8 +598,9 @@ async function runQuery(user: AuthUser, body: QueryBody): Promise<DbApiResult> {
 
 async function runGet(user: AuthUser, body: QueryBody & { id?: unknown }): Promise<DbApiResult> {
   const { table, scope } = resolveCollection(body.collection);
+  // Keep reads free of workspace/user upserts; the caller's authenticated
+  // bootstrap or write path is responsible for provisioning the workspace.
   const client = getPool();
-  await ensureWorkspace(client, user);
   const result = await client.query<{ doc: Record<string, unknown> }>(
     `select to_jsonb(t) as doc from crm.${table} t where t.${scope} = $1 and t.id = $2 limit 1`,
     [user.uid, String(body.id ?? '')],
@@ -609,7 +612,6 @@ async function runGet(user: AuthUser, body: QueryBody & { id?: unknown }): Promi
 async function runCount(user: AuthUser, body: QueryBody): Promise<DbApiResult> {
   const { table, scope } = resolveCollection(body.collection);
   const client = getPool();
-  await ensureWorkspace(client, user);
   const params: unknown[] = [user.uid];
   const filters = await buildFilters(client, table, body.where, params);
   const whereParts = [`t.${scope} = $1`, ...filters];

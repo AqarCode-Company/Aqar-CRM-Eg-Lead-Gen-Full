@@ -57,6 +57,7 @@ Existing exports include `EASE_OUT`, `EASE_IN_OUT`, `enterFrom`, `enterFromReduc
 ## Accessibility and reduced motion
 
 - `src/App.tsx` configures Motion with `reducedMotion="user"`, honoring the user's OS preference for Motion components.
+- Shared motion hooks, dialogs and toasts fail closed while `useReducedMotion()` is unresolved: decorative translation/scale remains disabled until the browser explicitly resolves that full motion is allowed. Dropdowns and Select already use the same readiness rule.
 - Components using custom movement should also use `useMotionPrefs()` or Motion's `useReducedMotion()` when they need to alter variants explicitly.
 - Reduced motion removes decorative translation/scaling and looping movement while preserving functionality and clear state feedback. Shared skeleton placeholders and button loading spinners use Tailwind's `motion-safe` variants, and the shared progress fill disables its transition under `motion-reduce`; loading state remains visible without decorative motion.
 - Never convey essential information through animation alone.

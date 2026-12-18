@@ -126,6 +126,7 @@
     min-inline-size: 0;
   }
   .crm-stack[data-space='tight'] { gap: var(--space-1); }
+  .crm-stack[data-space='tight'] { gap: var(--space-1); }
   .crm-stack[data-space='loose'] { gap: var(--space-3); }
   .crm-stack[data-space='relaxed'] { gap: var(--space-4); }
   .crm-stack[data-space='section'] { gap: var(--section-gap); }

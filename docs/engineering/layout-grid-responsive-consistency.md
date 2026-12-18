@@ -78,13 +78,15 @@ For each surface inspect: page container, content width, header spacing, section
 - [ ] Consistent content edges across comparable screens.
 - [ ] Appropriate use of available AppShell content width without arbitrary global max-width.
 - [ ] Nested views do not accumulate accidental margins/padding.
-- [ ] Flex/grid children use `min-inline-size: 0` or equivalent where needed.
+- [x] Added shared `min-inline-size: 0` safeguards to page-stack children, page-header children, and direct children of `.crm-grid-2` through `.crm-grid-6`.
+- [ ] Audit remaining nested flex/grid children and confirm with browser evidence.
 - [ ] Long labels, URLs, emails, IDs, and numeric values cannot force page overflow.
 - [ ] Sidebar/navigation does not cover or constrain content incorrectly.
 
 ### 2. Grid system
 - [ ] Audit all uses and definitions of `crm-grid-2` through `crm-grid-6`.
-- [ ] Ensure tracks use `minmax(0, 1fr)` and gaps use shared tokens.
+- [x] Shared grid tracks use `minmax(0, 1fr)` and token-based gaps.
+- [ ] Verify actual minimum content widths and breakpoint transitions in the browser.
 - [ ] Check fixed/min widths and intrinsic sizing for overflow.
 - [ ] Check intermediate breakpoints for awkward sparse or cramped layouts.
 - [ ] Use semantic column counts; do not force unrelated content into the same grid.
@@ -153,7 +155,7 @@ Inspect and evolve existing foundations before introducing abstractions:
 - [ ] Preserve public component APIs where practical and document intentional exceptions.
 
 ### 9. Verification and evidence
-- [ ] Route-by-route audit matrix added to PR or linked artifact.
+- [x] Added `docs/engineering/layout-audit-matrix.md` with route/component mapping, confirmed source-level findings, and explicit pending browser-verification matrix.
 - [ ] Browser screenshots captured for representative and problematic routes at required widths.
 - [ ] RTL and LTR screenshots/manual notes attached where supported.
 - [ ] Console/runtime errors checked.

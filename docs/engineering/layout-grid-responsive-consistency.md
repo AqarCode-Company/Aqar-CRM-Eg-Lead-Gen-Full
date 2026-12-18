@@ -102,13 +102,15 @@ For each surface inspect: page container, content width, header spacing, section
 
 ### 4. Cards and KPI/statistic groups
 - [ ] Consistent card padding, radius, border, header anatomy, and internal rhythm.
-- [ ] Comparable KPI cards have equal grid tracks and consistent heights/alignment.
+- [x] Migrated comparable KPI groups in Dashboard, Competitor Insights, Competitors Overview, Market Intelligence, and Work Matching to the existing shared `.crm-stat` / label / value foundation.
+- [ ] Verify KPI groups visually at phone, tablet, and desktop widths; source-level class consistency is not visual proof.
 - [ ] Labels do not clip or collide with values/actions.
 - [ ] Numeric values support tabular alignment and long/localized values.
 - [ ] No fixed height clips translated or multiline content.
 - [ ] Do not force unrelated cards to identical heights.
 
 ### 5. Filters, toolbars, tables, and lists
+- [x] Reports OpenAPI panel heading now wraps and protects its endpoint label at narrow widths.
 - [ ] Filter controls wrap cleanly and remain usable on narrow screens.
 - [ ] Search/select/action controls have sensible minimum/maximum sizing.
 - [ ] Toolbars do not overlap or push actions outside the viewport.

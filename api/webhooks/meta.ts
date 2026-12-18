@@ -28,6 +28,7 @@ export default async function handler(req: IncomingMessage & { body?: unknown; q
   url.searchParams.forEach((value, key) => {
     query[key] = value;
   });
+  const method = (req.method ?? 'GET').toUpperCase();
   // Telegram posts to /api/webhooks/telegram, which vercel.json rewrites here so the deploy stays
   // inside the function budget. It always carries its own secret header; Meta never sends one.
   const telegramSecret = req.headers['x-telegram-bot-api-secret-token'];
@@ -42,7 +43,6 @@ export default async function handler(req: IncomingMessage & { body?: unknown; q
     const result = await handleTelegramWebhook({ accountId, secret: telegramSecret, body });
     return sendJson(res, result.status, result.body);
   }
-  const method = (req.method ?? 'GET').toUpperCase();
   if (method !== 'POST' && method !== 'GET') return sendJson(res, 405, { error: 'GET or POST required.' });
   const raw = method === 'POST' ? await readRawBody(req) : '';
   if (raw === null) return sendJson(res, 413, { error: 'Webhook too large.' });

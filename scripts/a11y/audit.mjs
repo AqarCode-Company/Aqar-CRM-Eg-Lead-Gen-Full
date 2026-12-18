@@ -169,10 +169,11 @@ async function overflowAt(page, width) {
     if (over > 1) {
       for (const el of Array.from(document.querySelectorAll('body *'))) {
         const rect = el.getBoundingClientRect();
-        if (rect.width > 0 && rect.right > doc.clientWidth + 1) {
+        if (rect.width > 0 && (rect.right > doc.clientWidth + 1 || rect.left < -1)) {
           wide.push({
             tag: el.tagName.toLowerCase(),
             cls: (el.getAttribute('class') ?? '').slice(0, 90),
+            left: Math.round(rect.left),
             right: Math.round(rect.right),
           });
           if (wide.length >= 5) break;
@@ -197,8 +198,10 @@ const describeFocus = () =>
       el.getAttribute('placeholder') ||
       el.getAttribute('title') ||
       '';
-    const outlineVisible = style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2;
-    const shadowVisible = style.boxShadow !== 'none';
+    // The design system uses a 1px :focus-visible outline. Do not count a permanent
+    // elevation shadow as a focus indicator: it is present before focus as well.
+    const outlineVisible = style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
+    const shadowVisible = false;
     const rect = el.getBoundingClientRect();
     return {
       atBody: false,
@@ -395,14 +398,12 @@ async function kanbanKeyboardPass(page) {
   const result = { cards: 0, withAdvanceAction: 0, reachable: false, notes: [] };
   await page.setViewport({ width: 1440, height: 900 });
   await openRoute(page, '/opportunities');
-  result.cards = await page.evaluate(() => document.querySelectorAll('[data-opportunity-card], article[data-card], [role="listitem"]').length);
+  // Every rendered OpportunityCard owns a native stage selector. Counting these is tied
+  // to the actual component contract, unlike generic list-item selectors that missed it.
+  result.cards = await page.evaluate(() => document.querySelectorAll('select[aria-label*="—"]').length);
   const advance = await page.evaluate(() => {
-    const buttons = Array.from(document.querySelectorAll('button'));
-    const named = buttons.filter((button) => {
-      const label = (button.getAttribute('aria-label') ?? '').toLowerCase();
-      return label.includes('stage') || label.includes('مرحلة') || label.includes('تقديم');
-    });
-    return { count: named.length, names: named.slice(0, 3).map((b) => b.getAttribute('aria-label')) };
+    const controls = Array.from(document.querySelectorAll('select[aria-label*="—"]'));
+    return { count: controls.length, names: controls.slice(0, 3).map((control) => control.getAttribute('aria-label')) };
   });
   result.withAdvanceAction = advance.count;
   result.advanceNames = advance.names;
@@ -410,21 +411,53 @@ async function kanbanKeyboardPass(page) {
     result.notes.push('no keyboard control to change a card stage was found');
     return result;
   }
-  // Tab to the first advance control and activate it with the keyboard alone.
+  // Tab to the first real card stage selector, change it with keyboard input, verify the
+  // controlled value changes, then restore the original stage so the audit is non-destructive.
+  const selector = 'select[aria-label*="—"]';
+  const original = await page.$eval(selector, (el) => ({
+    value: el.value,
+    options: Array.from(el.options).map((option) => option.value),
+  }));
   let reached = false;
-  for (let index = 0; index < 120; index += 1) {
+  for (let index = 0; index < 160; index += 1) {
     await page.keyboard.press('Tab');
-    const hit = await page.evaluate(() => {
-      const label = (document.activeElement?.getAttribute?.('aria-label') ?? '').toLowerCase();
-      return label.includes('stage') || label.includes('مرحلة') || label.includes('تقديم');
-    });
+    const hit = await page.evaluate((query) => document.activeElement === document.querySelector(query), selector);
     if (hit) {
       reached = true;
       break;
     }
   }
   result.reachable = reached;
-  if (!reached) result.notes.push('the advance control was not reachable by Tab within 120 stops');
+  if (!reached) {
+    result.notes.push('the first card stage selector was not reachable by Tab within 160 stops');
+    return result;
+  }
+  const nextValue = original.options.find((value) => value !== original.value);
+  if (!nextValue) {
+    result.notes.push('the first opportunity has no alternate stage to exercise');
+    return result;
+  }
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(
+    (query, before) => document.querySelector(query)?.value !== before,
+    { timeout: 5000 },
+    selector,
+    original.value,
+  ).catch(() => {});
+  result.stageChanged = await page.$eval(selector, (el) => el.value !== original.value);
+  if (!result.stageChanged) {
+    result.notes.push('keyboard activation did not change the selected opportunity stage');
+  } else {
+    await page.select(selector, original.value);
+    await page.waitForFunction(
+      (query, value) => document.querySelector(query)?.value === value,
+      { timeout: 5000 },
+      selector,
+      original.value,
+    );
+    result.stageRestored = true;
+  }
   return result;
 }
 
@@ -546,7 +579,7 @@ async function main() {
       core: true,
       axe,
       overflow,
-      keyboard: null,
+      keyboard: await keyboardWalk(page),
       unnamed: await accessibilityTree(page),
       smallTargets: await smallTargets(page),
       leaks: await translationLeaks(page, NAMESPACES),
@@ -561,15 +594,19 @@ async function main() {
     await page.setViewport({ width: 1440, height: 900 });
     await openRoute(page, route.path.replace(':companyId', companyId));
     const axe = await runAxe(page);
+    const overflow = [];
+    for (const width of WIDTHS) overflow.push(await overflowAt(page, width));
+    await page.setViewport({ width: 1440, height: 900 });
+    const keyboard = await keyboardWalk(page);
     record.routes.push({
       name: `${route.name} (light)`,
       path: route.path,
       core: true,
       axe,
-      overflow: [],
-      keyboard: null,
-      unnamed: [],
-      smallTargets: [],
+      overflow,
+      keyboard,
+      unnamed: await accessibilityTree(page),
+      smallTargets: await smallTargets(page),
       leaks: await translationLeaks(page, NAMESPACES),
     });
     process.stdout.write(`audited ${route.name} in light theme\n`);

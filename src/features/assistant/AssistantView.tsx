@@ -123,7 +123,7 @@ export function AssistantView() {
       <ProviderCard providers={settings?.providers ?? []} onChanged={() => void load()} />
 
       <Card className="crm-panel">
-        <div className="flex items-center gap-2">
+        <div className="crm-row" data-wrap="false">
           <ShieldCheck className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
           <h2 className="text-sm font-semibold">{t('assistant.permissionsTitle')}</h2>
         </div>
@@ -134,7 +134,7 @@ export function AssistantView() {
           ))}
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-2">
+          <div className="crm-row" data-wrap="false">
             <Switch
               checked={settings?.enabled ?? false}
               onCheckedChange={(next) => {
@@ -144,7 +144,7 @@ export function AssistantView() {
             />
             <span className="text-xs">{t('assistant.toggleLabel')}</span>
           </div>
-          <label className="flex items-center gap-2 text-xs">
+          <label className="crm-row text-xs" data-wrap="false">
             <span>{t('assistant.defaultModel')}</span>
             <Select
               value={
@@ -198,7 +198,7 @@ export function AssistantView() {
       <SkillsPanel catalogue={catalogue} />
 
       <Card className="crm-panel">
-        <div className="flex items-center gap-2">
+        <div className="crm-row" data-wrap="false">
           <Terminal className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
           <h2 className="text-sm font-semibold">{t('assistant.tokensTitle')}</h2>
         </div>
@@ -241,7 +241,7 @@ export function AssistantView() {
             </code>
           </Inset>
         )}
-        <div className="mt-3 space-y-2">
+        <div className="crm-stack mt-3">
           {tokens.length === 0 && (
             <p className="text-xs text-[var(--muted-foreground)]">{t('assistant.noTokens')}</p>
           )}
@@ -256,7 +256,7 @@ export function AssistantView() {
                   {`${token.prefix}… · ${token.scopes.join(', ')}`}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="crm-row" data-wrap="false">
                 <span className="text-2xs text-[var(--muted-foreground)]">
                   {token.revokedAt ? t('assistant.revoked') : t('assistant.active')}
                 </span>

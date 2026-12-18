@@ -432,10 +432,10 @@ export function CompetitorDetailView({
             description={t('competitors.noFindingsBody')}
           />
         ) : (
-          <div className="space-y-2">
+          <div className="crm-stack">
             {detail.findings.map((finding) => (
               <Card key={finding.id} className="p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="crm-row" data-justify="between">
                   <h3 className="text-sm font-semibold">{finding.title}</h3>
                   <StatusText
                     tone={

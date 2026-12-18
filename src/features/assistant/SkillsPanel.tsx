@@ -153,7 +153,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
 
   return (
     <Card className="crm-panel">
-      <div className="flex items-center gap-2">
+      <div className="crm-row" data-wrap="false">
         <BookOpen className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
         <h2 className="text-sm font-semibold">{t('assistant.skillsTitle')}</h2>
       </div>
@@ -179,7 +179,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
       <ul className="mt-3 flex flex-col gap-2">
         {skills.map((skill) => (
           <li key={skill.id} className="crm-inset">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="crm-row">
               <span className="text-sm font-medium">{skill.title}</span>
               <Badge>{jobLabel(skill.job)}</Badge>
               <Badge tone={skill.origin === 'imported' ? 'warning' : 'neutral'}>{t(originLabel[skill.origin])}</Badge>
@@ -236,7 +236,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
                 {runs.length === 0 && !progress && <p className="mt-2 text-xs text-[var(--muted-foreground)]">{t('assistant.evalNone')}</p>}
                 {runs.map((entry) => (
                   <div key={entry.id} className="mt-3 rounded-md bg-[var(--muted)]/40 p-2">
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <div className="crm-row text-xs">
                       <Badge tone={VERDICT_TONE[entry.summary.verdict]}>{t(VERDICT_KEY[entry.summary.verdict])}</Badge>
                       <span>{`${t('assistant.skillVersion')} ${entry.version} · ${entry.modelId} · ${entry.at.slice(0, 16).replace('T', ' ')}`}</span>
                     </div>
@@ -298,7 +298,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
               <Input value={draft.changeNote} onChange={(event) => setDraft({ ...draft, changeNote: event.target.value })} />
             </FormField>
           )}
-          <div className="flex gap-2">
+          <div className="crm-row" data-wrap="false" data-align="stretch">
             <Button onClick={() => void save()} loading={busy} disabled={!draft.title.trim() || !draft.slug.trim() || draft.body.trim().length < 20}>
               {t('assistant.skillSave')}
             </Button>

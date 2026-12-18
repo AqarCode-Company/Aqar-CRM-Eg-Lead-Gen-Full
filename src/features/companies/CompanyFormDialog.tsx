@@ -240,7 +240,7 @@ export function CompanyFormDialog({
       title={editingCompany ? t('companies.editCompany') : t('companies.addCompany')}
       maxWidthClass="max-w-2xl"
       footer={
-        <div className="flex items-center justify-end gap-2">
+        <div className="crm-row" data-wrap="false" data-justify="end">
           <Button variant="secondary" size="sm" type="button" onClick={onClose}>
             {t('common.cancel')}
           </Button>
@@ -483,7 +483,7 @@ export function CompanyFormDialog({
 
         {duplicates.length > 0 && !editingCompany && (
           <div className="crm-inset" data-tone="warning">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--warning-text)]">
+            <div className="crm-row text-xs font-semibold text-[var(--warning-text)]" data-wrap="false">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{t('companies.duplicateWarning')}</span>
             </div>
@@ -497,7 +497,7 @@ export function CompanyFormDialog({
                 </li>
               ))}
             </ul>
-            <label className="flex items-center gap-2 text-xs pt-1 cursor-pointer">
+            <label className="crm-row text-xs pt-1 cursor-pointer" data-wrap="false">
               <Checkbox
                 checked={allowDuplicate}
                 onCheckedChange={setAllowDuplicate}

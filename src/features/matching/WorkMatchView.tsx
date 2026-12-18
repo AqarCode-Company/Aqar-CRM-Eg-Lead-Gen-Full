@@ -277,7 +277,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
                     <CardContent className="space-y-3 py-3">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
+                          <div className="crm-row">
                             <h2 className="text-sm font-semibold text-[var(--foreground)]">{post.title}</h2>
                             {verdictChip(post.verdict)}
                             {post.status !== 'new' && (
@@ -393,7 +393,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
         title={t('workMatch.pasteTitle')}
         subtitle={t('workMatch.pasteSubtitle')}
         footer={
-          <div className="flex items-center justify-end gap-2">
+          <div className="crm-row" data-wrap="false" data-justify="end">
             <Button variant="ghost" onClick={() => setPasteOpen(false)}>
               {t('common.cancel')}
             </Button>
@@ -436,7 +436,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
         title={t('workMatch.profileTitle')}
         subtitle={t('workMatch.profileSubtitle')}
         footer={
-          <div className="flex items-center justify-end gap-2">
+          <div className="crm-row" data-wrap="false" data-justify="end">
             <Button variant="ghost" onClick={() => setProfileOpen(false)}>
               {t('common.cancel')}
             </Button>
@@ -450,7 +450,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
           {draftSkills.map((skill, index) => (
             <div
               key={`${skill.name}-${index}`}
-              className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-secondary)] p-2"
+              className="crm-row rounded-lg border border-[var(--border)] bg-[var(--surface-secondary)] p-2"
             >
               <span className="flex-1 text-sm text-[var(--foreground)]">{skill.name}</span>
               <div className="w-36">
@@ -482,7 +482,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
             </div>
           ))}
 
-          <div className="flex items-end gap-2">
+          <div className="crm-row" data-wrap="false" data-align="end">
             <div className="flex-1">
               <FormField label={t('workMatch.addSkill')}>
                 <Input

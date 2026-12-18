@@ -394,7 +394,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                         onClick={() => setSelectedId(feed.id)}
                         className="grid w-full min-w-0 gap-1 text-start"
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="crm-row" data-justify="between">
                           <span className="text-xs font-medium text-[var(--muted-foreground)]">
                             {t(CHANNEL_LABEL[feed.channel])}
                           </span>
@@ -542,7 +542,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                     <div className="text-xs font-semibold text-[var(--foreground)]">
                       {t('channels.nightsTitle')} · {selected.listingName}
                     </div>
-                    <div className="flex items-center gap-3 text-2xs text-[var(--muted-foreground)]">
+                    <div className="crm-row text-2xs text-[var(--muted-foreground)]" data-wrap="false" data-space="loose">
                       <span className="flex items-center gap-1.5">
                         <span className="inline-block h-2.5 w-2.5 rounded-sm border border-[var(--accent)]/60 bg-[var(--accent)]/25" />
                         {t('channels.legendTaken')}
@@ -597,7 +597,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
         title={t('channels.addTitle')}
         subtitle={t('channels.addSubtitle')}
         footer={
-          <div className="flex items-center justify-end gap-2">
+          <div className="crm-row" data-wrap="false" data-justify="end">
             <Button variant="ghost" onClick={() => setAddOpen(false)}>
               {t('common.cancel')}
             </Button>

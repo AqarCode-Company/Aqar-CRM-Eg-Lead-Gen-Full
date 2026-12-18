@@ -409,7 +409,7 @@ export function EmailComposerDialog({
           />
         </FormField>
 
-        <div className="crm-card p-3.5 space-y-3" data-surface="canvas">
+        <div className="crm-stack crm-card p-3.5" data-space="loose" data-surface="canvas">
           <label className="flex items-center gap-2.5 text-xs font-medium text-[var(--foreground)] cursor-pointer">
             <Checkbox
               checked={scheduleFollowUp}
@@ -449,7 +449,7 @@ export function EmailComposerDialog({
             <span />
           )}
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="crm-row">
             <Button variant="secondary" size="sm" type="button" onClick={onClose}>
               {t('common.cancel')}
             </Button>

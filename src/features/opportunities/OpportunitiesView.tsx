@@ -604,7 +604,7 @@ export function OpportunitiesView({
               />
             </FormField>
           )}
-          <div className="flex justify-end gap-2">
+          <div className="crm-row" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setStagePrompt(null)}>
               {t('common.cancel')}
             </Button>

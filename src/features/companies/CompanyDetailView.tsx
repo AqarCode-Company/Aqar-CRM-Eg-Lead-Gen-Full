@@ -189,7 +189,7 @@ export function CompanyDetailView({
   if (loading) return <LoadingState rows={8} />;
   if (error || !bundle) {
     return (
-      <div className="space-y-4">
+      <div className="crm-stack" data-space="relaxed">
         <Button variant="ghost" size="sm" onClick={onBack}>
           {t('common.back')}
         </Button>
@@ -576,7 +576,7 @@ export function CompanyDetailView({
             </div>
             <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.website')}</div>
-              <div className="flex items-center gap-2">
+              <div className="crm-row" data-wrap="false">
                 {company.website ? (
                   <a
                     href={normalizeHttpUrl(company.website)}
@@ -597,12 +597,12 @@ export function CompanyDetailView({
               <div className="">{websiteStatusLabel(company.websiteStatus, t, locale)}</div>
             </div>
             <div className="sm:col-span-2 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)]/40 p-3.5 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="crm-row" data-justify="between">
                 <span className="text-xs font-medium text-[var(--muted-foreground)]">
                   {t('companies.demoUrl')}
                 </span>
                 {company.demoUrl && (
-                  <div className="flex items-center gap-3">
+                  <div className="crm-row" data-wrap="false" data-space="loose">
                     <a
                       href={normalizeHttpUrl(company.demoUrl)}
                       target="_blank"
@@ -873,7 +873,7 @@ export function CompanyDetailView({
             <Card className="divide-y divide-[var(--border)]">
               {activities.map((act) => (
                 <div key={act.id} className="p-4 space-y-1">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="crm-row" data-wrap="false" data-justify="between">
                     <span className="text-xs font-semibold text-[var(--accent-text)]">
                       {t(`activities.types.${act.type}`)}
                     </span>
@@ -921,7 +921,7 @@ export function CompanyDetailView({
                       <div className="text-xs text-[var(--muted-foreground)]">{att.notes}</div>
                     )}
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="crm-row" data-wrap="false">
                     {att.externalUrl && (
                       <a
                         href={att.externalUrl}
@@ -960,7 +960,7 @@ export function CompanyDetailView({
           ) : (
             auditLogs.map((log) => (
               <div key={log.id} className="p-4 space-y-1 text-xs">
-                <div className="flex items-center justify-between gap-2">
+                <div className="crm-row" data-wrap="false" data-justify="between">
                   <span className="font-semibold text-[var(--foreground)]">
                     {log.action} · {log.entity}
                   </span>
@@ -1042,15 +1042,15 @@ export function CompanyDetailView({
               <option value="en">{t('common.english')}</option>
             </Select>
           </FormField>
-          <div className="flex items-center gap-4 pt-1 text-xs">
-            <label className="flex items-center gap-2 cursor-pointer">
+          <div className="crm-row pt-1 text-xs" data-wrap="false" data-space="relaxed">
+            <label className="crm-row cursor-pointer" data-wrap="false">
               <Checkbox
                 checked={cWhatsapp}
                 onCheckedChange={setCWhatsapp}
               />
               <span>{t('contacts.hasWhatsapp')}</span>
             </label>
-            <label className="flex items-center gap-2 cursor-pointer">
+            <label className="crm-row cursor-pointer" data-wrap="false">
               <Checkbox
                 checked={cPrimary}
                 onCheckedChange={setCPrimary}
@@ -1058,7 +1058,7 @@ export function CompanyDetailView({
               <span>{t('contacts.isPrimary')}</span>
             </label>
           </div>
-          <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border)]">
+          <div className="crm-row pt-3 border-t border-[var(--border)]" data-wrap="false" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setContactOpen(false)}>
               {t('common.cancel')}
             </Button>
@@ -1100,7 +1100,7 @@ export function CompanyDetailView({
               onChange={(e) => setOValue(e.target.value)}
             />
           </FormField>
-          <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border)]">
+          <div className="crm-row pt-3 border-t border-[var(--border)]" data-wrap="false" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setOppOpen(false)}>
               {t('common.cancel')}
             </Button>
@@ -1143,7 +1143,7 @@ export function CompanyDetailView({
               />
             </FormField>
           )}
-          <div className="flex justify-end gap-2">
+          <div className="crm-row" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setStagePrompt(null)}>
               {t('common.cancel')}
             </Button>
@@ -1185,7 +1185,7 @@ export function CompanyDetailView({
           <FormField label={t('activities.dueAt')}>
             <DatePicker value={aDueAt} onChange={setADueAt} />
           </FormField>
-          <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border)]">
+          <div className="crm-row pt-3 border-t border-[var(--border)]" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setActOpen(false)}>
               {t('common.cancel')}
             </Button>
@@ -1213,7 +1213,7 @@ export function CompanyDetailView({
           <FormField label={t('common.notes')}>
             <Input value={attNotes} onChange={(e) => setAttNotes(e.target.value)} />
           </FormField>
-          <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border)]">
+          <div className="crm-row pt-3 border-t border-[var(--border)]" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setAttOpen(false)}>
               {t('common.cancel')}
             </Button>

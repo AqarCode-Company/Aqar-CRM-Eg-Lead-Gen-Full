@@ -33,8 +33,8 @@ export function LoginScreen() {
       </header>
 
       <main className="max-w-md w-full mx-auto crm-card p-7 space-y-6">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
+        <div className="crm-stack">
+          <div className="crm-row text-xs text-[var(--muted-foreground)]" data-wrap="false">
             <Lock className="w-3.5 h-3.5 text-[var(--accent-text)]" />
             <span>{t('app.privateWorkspace')}</span>
           </div>
@@ -69,7 +69,7 @@ export function LoginScreen() {
             void signInWithEmail(email, password);
           }}
         >
-          <div className="flex items-center gap-3 text-2xs text-[var(--muted-foreground)]">
+          <div className="crm-row text-2xs text-[var(--muted-foreground)]" data-wrap="false" data-space="loose">
             <span className="h-px flex-1 bg-[var(--border)]" />
             <span>{t('app.orReviewAccount')}</span>
             <span className="h-px flex-1 bg-[var(--border)]" />

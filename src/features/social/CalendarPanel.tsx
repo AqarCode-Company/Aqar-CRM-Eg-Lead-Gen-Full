@@ -224,7 +224,7 @@ export function CalendarPanel() {
             </CardTitle>
           </CardHeader>
           <CardContent className="card-rows">
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="crm-row" data-space="loose">
               <Button onClick={() => void write()} loading={writing} disabled={filled >= planned}>
                 <Sparkles className="w-4 h-4" />
                 {t('social.calendar.generate')}

@@ -116,7 +116,7 @@ function PricingHistory({ id, version, timezone }: { id: WebsitePlanId; version:
         {failed && <div role="alert" className="flex flex-wrap items-center gap-[var(--space-2)] text-sm"><span>{copy.unavailable}</span><Button size="sm" variant="outline" onClick={() => setRetry((n) => n + 1)}>{copy.retry}</Button></div>}
         {!failed && !history && <div aria-label={copy.loading} role="status"><LoadingState rows={2} /></div>}
         {!failed && history?.changes.length === 0 && <p className="text-sm text-[var(--muted-foreground)]">{copy.none}</p>}
-        {history?.changes.length ? <ol className="space-y-[var(--space-2)]">
+        {history?.changes.length ? <ol className="crm-stack">
           {history.changes.map((change) => {
             const before = toDraft(change.before);
             const after = toDraft(change.after);

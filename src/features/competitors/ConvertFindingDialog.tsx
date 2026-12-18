@@ -107,7 +107,7 @@ export function ConvertFindingDialog({
       title={t('competitors.convertTitle')}
       closeLabel={t('common.close')}
       footer={
-        <div className="flex justify-end gap-2">
+        <div className="crm-row" data-justify="end">
           <Button variant="ghost" onClick={onClose}>
             {t('common.cancel')}
           </Button>
@@ -117,12 +117,12 @@ export function ConvertFindingDialog({
         </div>
       }
     >
-      <div className="space-y-3">
+      <div className="crm-stack" data-space="loose">
         <p className="rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-xs">
           {finding?.title}
         </p>
         <FormField label={t('competitors.convertCompany')} required>
-          <div className="flex gap-2">
+          <div className="crm-row" data-wrap="false" data-align="stretch">
             <Input
               value={search}
               onChange={(event) => setSearch(event.target.value)}

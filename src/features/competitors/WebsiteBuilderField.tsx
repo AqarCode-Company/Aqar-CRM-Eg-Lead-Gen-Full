@@ -99,7 +99,7 @@ export function WebsiteBuilderField({
 
   return (
     <div className="crm-card p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="crm-row" data-justify="between">
         <div className="min-w-0">
           <p className="text-xs text-[var(--muted-foreground)]">
             {t('competitors.builderLabel')}
@@ -108,7 +108,7 @@ export function WebsiteBuilderField({
             {link ? link.competitorName : t('competitors.builderNone')}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="crm-row" data-wrap="false">
           <Button variant="outline" size="sm" onClick={openPicker}>
             <Building2 className="me-1 h-3.5 w-3.5" />
             {link ? t('competitors.builderChange') : t('competitors.builderPick')}
@@ -158,7 +158,7 @@ export function WebsiteBuilderField({
           </div>
         }
       >
-        <div className="space-y-3">
+        <div className="crm-stack" data-space="loose">
           <Input
             autoFocus
             value={search}
@@ -201,7 +201,7 @@ export function WebsiteBuilderField({
         title={t('competitors.builderCreateNew')}
         closeLabel={t('common.close')}
         footer={
-          <div className="flex justify-end gap-2">
+          <div className="crm-row" data-justify="end">
             <Button variant="ghost" onClick={() => setCreateOpen(false)}>
               {t('common.cancel')}
             </Button>
@@ -238,7 +238,7 @@ export function WebsiteBuilderField({
           </div>
         }
       >
-        <div className="space-y-3">
+        <div className="crm-stack" data-space="loose">
           <FormField label={t('competitors.columnName')} required>
             <Input value={newName} onChange={(event) => setNewName(event.target.value)} />
           </FormField>

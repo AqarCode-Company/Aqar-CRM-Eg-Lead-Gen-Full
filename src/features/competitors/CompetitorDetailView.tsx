@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ExternalLink } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
@@ -25,6 +25,9 @@ import {
   LoadingState,
   StatusText,
 } from '../../components/ui/Primitives';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { PageHeaderActions } from '../../components/ui/PageHeaderActions';
+import { PageHeaderBadge } from '../../components/ui/PageHeaderBadge';
 
 const TABS = ['services', 'presence', 'digital', 'evidence', 'findings', 'links'] as const;
 type DetailTab = (typeof TABS)[number];
@@ -150,66 +153,67 @@ export function CompetitorDetailView({
 
   return (
     <div className="crm-page-stack">
-      <Card className="crm-panel">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <Button variant="ghost" size="sm" onClick={onBack} className="-ms-2 mb-1">
-              <ArrowLeft className="me-1 h-3.5 w-3.5 rtl:rotate-180" />
-              {t('competitors.backToDirectory')}
-            </Button>
-            <h2 className="truncate text-lg font-semibold tracking-tight">
-              {competitor.displayName}
-            </h2>
-            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted-foreground)]">
-              <StatusText tone={competitor.status === 'active' ? 'success' : 'warning'}>
-                {competitor.status === 'active'
-                  ? t('competitors.statusActive')
-                  : competitor.status === 'watch'
-                    ? t('competitors.statusWatch')
-                    : t('competitors.statusArchived')}
-              </StatusText>
-              <span>
-                {t('competitors.classificationLabel')}: {classLabel(competitor.classification)}
-              </span>
-              {competitor.city && <span>{competitor.city}</span>}
-              {competitor.website && (
-                <a
-                  href={competitor.website}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline"
-                >
-                  <span dir="ltr">{bareDomain(competitor.website)}</span>
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              )}
-              <span>
-                {t('competitors.columnLastVerified')}:{' '}
-                {competitor.lastVerifiedAt
-                  ? dateFmt.format(competitor.lastVerifiedAt)
-                  : t('competitors.neverVerified')}
-              </span>
-            </p>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={async () => {
-              if (!user) return;
-              await setCompetitorLastVerified(user.uid, competitor.id, new Date());
-              showToast(t('competitors.verifiedToast'), 'success');
-              setReload((n) => n + 1);
-            }}
-          >
-            {t('competitors.markVerified')}
-          </Button>
+      <PageHeader
+        back={{ label: t('competitors.backToDirectory'), onClick: onBack }}
+        title={competitor.displayName}
+        badge={
+          <PageHeaderBadge tone={competitor.status === 'active' ? 'success' : 'warning'}>
+            {competitor.status === 'active'
+              ? t('competitors.statusActive')
+              : competitor.status === 'watch'
+                ? t('competitors.statusWatch')
+                : t('competitors.statusArchived')}
+          </PageHeaderBadge>
+        }
+        actions={
+          <PageHeaderActions
+            secondary={
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  if (!user) return;
+                  await setCompetitorLastVerified(user.uid, competitor.id, new Date());
+                  showToast(t('competitors.verifiedToast'), 'success');
+                  setReload((n) => n + 1);
+                }}
+              >
+                {t('competitors.markVerified')}
+              </Button>
+            }
+          />
+        }
+      >
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted-foreground)]">
+          <span>
+            {t('competitors.classificationLabel')}: {classLabel(competitor.classification)}
+          </span>
+          {competitor.city && <span>{competitor.city}</span>}
+          {competitor.website && (
+            <a
+              href={competitor.website}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline"
+            >
+              <span dir="ltr">{bareDomain(competitor.website)}</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          )}
+          <span>
+            {t('competitors.columnLastVerified')}:{' '}
+            {competitor.lastVerifiedAt
+              ? dateFmt.format(competitor.lastVerifiedAt)
+              : t('competitors.neverVerified')}
+          </span>
         </div>
-        {competitor.notes && (
-          <p className="mt-3 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-xs text-[var(--muted-foreground)]">
-            {competitor.notes}
-          </p>
-        )}
-      </Card>
+      </PageHeader>
+
+      {competitor.notes && (
+        <p className="rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-xs text-[var(--muted-foreground)]">
+          {competitor.notes}
+        </p>
+      )}
 
       <TabNav
         ariaLabel={t('competitors.detailTabs')}

@@ -8,6 +8,7 @@ import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import { getCompetitorOverview, getMarketInsights } from '../../services/competitorService';
 import type { CompetitorOverview, MarketInsights } from '../../types/competitor';
 import { Card, EmptyState, ErrorState, LoadingState } from '../../components/ui/Primitives';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 /**
  * What the records imply, stated as counts and not as claims.
@@ -91,6 +92,8 @@ export function CompetitorInsightsView({ refreshTick }: { refreshTick: number })
 
   return (
     <div className="crm-page-stack">
+      <PageHeader title={t('competitors.viewInsights')} />
+
       <div className="crm-grid-4">
         {cards.map((card) => (
           <Card key={card.label} className="p-4">

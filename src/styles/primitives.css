@@ -414,14 +414,13 @@
 .crm-fact-row > :nth-child(2) { text-align: end; font-variant-numeric: tabular-nums; }
 
 /* The launcher keeps its current size and offsets. Its scroll clearance uses
-   those same values, plus an extra gap and the device safe area. */
+   those same values, plus an extra gap and the device safe area. The bottom offset is
+   measured from the shell's footer row, so the bubble floats above the footer instead of
+   sitting on top of it, at every width. */
 :root {
   --crm-gutter: var(--space-4);
   --crm-launcher-size: 3rem;
-  --crm-launcher-bottom: 4rem;
-}
-@media (min-width: 40rem) {
-  :root { --crm-launcher-bottom: var(--launcher-bottom-wide); }
+  --crm-launcher-bottom: calc(var(--shell-footer-block) + var(--shell-gutter) + var(--space-2));
 }
 @media (min-width: 64rem) {
   :root { --crm-gutter: var(--space-6); }
@@ -537,6 +536,10 @@
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    /* One row, exactly as tall as the window. Without this the row is sized by its
+       content, the content column grows past the viewport, and the footer — the last row
+       of that column — lands below the bottom edge where nobody can see it. */
+    grid-template-rows: minmax(0, 1fr);
     block-size: var(--shell-block);
     inline-size: 100%;
     overflow: hidden;
@@ -546,6 +549,7 @@
   @media (min-width: 64rem) {
     .crm-shell {
       grid-template-columns: auto minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
     }
   }
 

@@ -36,7 +36,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
             >
               <nav className="crm-shell-nav">
                 <div className="crm-shell-brand-row">
-                  <ShellBrand name={LEGAL.product} tagline={LEGAL.brand} />
+                  <ShellBrand name={LEGAL.product} />
                   <button
                     type="button"
                     onClick={() => setMenuOpen(false)}

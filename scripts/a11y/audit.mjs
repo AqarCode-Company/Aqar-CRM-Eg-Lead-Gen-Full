@@ -445,10 +445,9 @@ async function kanbanKeyboardPass(page) {
     const button = document.querySelector(query);
     const card = button?.closest('.group.relative');
     const select = card?.querySelector('select[aria-label*="—"]');
-    return select ? {
-      value: select.value,
-      selector: 'select[aria-label="' + select.getAttribute('aria-label') + '"]',
-    } : null;
+    if (!select) return null;
+    select.setAttribute('data-a11y-stage-target', '1');
+    return { value: select.value, selector: 'select[data-a11y-stage-target="1"]' };
   }, buttonSelector);
   if (!target) {
     result.notes.push('the next-stage button was not associated with its opportunity card stage selector');

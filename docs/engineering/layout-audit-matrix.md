@@ -93,7 +93,7 @@ The following public and cross-route surfaces were inspected at source level aga
 ## Current integration constraints
 
 - PR #100 is merged into `main`; do not reimplement its accessibility-audit work.
-- At the latest compare, this PR branch is 16 commits ahead and 53 commits behind `main`. The base has moved substantially since the earlier 16/29 checkpoint.
+- At the latest compare, this PR branch is 22 commits ahead and 58 commits behind `main`. The base has moved substantially since the earlier 16/29 checkpoint.
 - PRs #101, #102, #104 and #106 remain separate open workstreams touching shared primitives and/or reports/company-detail surfaces. Preserve their changes and reconcile against the latest base before editing overlapping files.
 - Keep this PR Draft. No synchronization, merge, or browser-verification claim is implied by this documentation update.
 

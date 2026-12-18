@@ -413,10 +413,13 @@ describe('a failure reaches the screen in the owner language', () => {
 describe('motion preference safety', () => {
   it('does not enable decorative movement before the user preference resolves', () => {
     const motion = readFileSync(join(SRC, 'lib', 'motion.ts'), 'utf8');
+    const app = readFileSync(join(SRC, 'App.tsx'), 'utf8');
     // useReducedMotion can be null during initial render/hydration. Only an explicit
     // false means the browser has resolved that the user allows full motion.
     expect(motion).toMatch(/const reduce = prefersReduced !== false;/);
     expect(motion).toMatch(/hoverEnabled: canHover && !reduce/);
+    expect(app).toMatch(/const canAnimateRoutes = useReducedMotion\(\) === false;/);
+    expect(app).toMatch(/transition=\{\{ duration: canAnimateRoutes \? 0\.2 : 0/);
 
     const primitives = readFileSync(join(UI_DIR, 'Primitives.tsx'), 'utf8');
     expect(primitives).toMatch(/const canAnimate = reduce === false;/);

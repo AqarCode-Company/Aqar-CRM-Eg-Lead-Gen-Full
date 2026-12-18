@@ -18,7 +18,8 @@
     "db:migrate": "node scripts/apply-migrations.mjs",
     "db:migrate:dry": "node scripts/apply-migrations.mjs --dry-run",
     "check:style": "node scripts/check-style-layer.mjs",
-    "audit:a11y": "node scripts/a11y/audit.mjs"
+    "audit:a11y": "node scripts/a11y/audit.mjs",
+    "test:e2e": "node e2e/journey.mjs"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

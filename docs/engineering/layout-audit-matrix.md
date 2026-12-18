@@ -28,8 +28,8 @@
 | `/settings` | `features/settings/SettingsView.tsx` | Source inspected; tabs/sections rendered pending |
 | `/style` | `features/style/StyleGuideView.tsx` | Source inspected; rendered pending |
 | Unauthenticated | `features/auth/LoginScreen.tsx` | Source inspected; rendered pending |
-| Public/legal | `legal/PrivacyPolicy.tsx`, `Terms.tsx`, `DataDeletion.tsx`, `DataDeletionConfirmed.tsx` | Route mapping confirmed; individual source/render audit pending |
-| Global overlays | `QuickAddDialog`, `AssistantWidget`, command palette, notifications, mobile nav | Route integration/source partly inspected; overlay viewport audit pending |
+| Public/legal | `legal/PrivacyPolicy.tsx`, `Terms.tsx`, `DataDeletion.tsx`, `DataDeletionConfirmed.tsx`, `LegalShell.tsx`, `components/layout/PublicShell.tsx` | Source inspected on current `main` for page composition, shared shell, navigation and content structure; rendered viewport/RTL checks pending |
+| Global overlays | `QuickAddDialog`, `AssistantWidget`, `ToastProvider`, `ViewBoundary`, `ErrorBoundary`; command palette, notifications and mobile navigation in `AppShell` | Quick-add, assistant, toast and route/error boundary source inspected on current `main`; AppShell overlay integration partly inspected; rendered overlay viewport audit pending |
 
 ## Confirmed source-level findings and changes
 
@@ -72,3 +72,22 @@ No browser-based viewport checks have been run yet. Do not mark any cell complet
 | Websites / pricing / channels / matching | Pending | Pending | Pending | Pending | Pending |
 | Reports / settings / style guide | Pending | Pending | Pending | Pending | Pending |
 | Login / legal / global overlays | Pending | Pending | Pending | Pending | Pending |
+
+
+## Continuation source-inspection checkpoint — 2026-12-18
+
+The following public and cross-route surfaces were inspected at source level against the current `main` branch after PR #100 merged:
+
+- Public/legal: `PrivacyPolicy`, `Terms`, `DataDeletion`, `DataDeletionConfirmed`, `LegalShell`, `PublicShell`, and `legalConfig`.
+- Authentication and failure/loading surfaces: `LoginScreen`, `ViewBoundary`, and `ErrorBoundary`.
+- Global overlays: `QuickAddDialog`, `AssistantWidget`, and `ToastProvider`. `AppShell` was inspected for route integration and overlay ownership; command palette, notifications and mobile-navigation internals still need a dedicated pass.
+- The public shell intentionally renders without authentication and uses an RTL document wrapper; legal content is composed through shared shell/section components. Login has a language toggle and bounded central form. These are source observations only, not rendered validation.
+- Candidate to validate (not a confirmed defect): the toast container combines a logical end inset with `w-full`; inspect its actual computed width and left/right edge at 320–430px before changing its positioning.
+- No browser screenshots, keyboard walk, console review, or viewport measurements were produced by this source inspection.
+
+## Current integration constraints
+
+- PR #100 is merged into `main`; do not reimplement its accessibility-audit work.
+- At the latest compare, this PR branch is 16 commits ahead and 53 commits behind `main`. The base has moved substantially since the earlier 16/29 checkpoint.
+- PRs #101, #102, #104 and #106 remain separate open workstreams touching shared primitives and/or reports/company-detail surfaces. Preserve their changes and reconcile against the latest base before editing overlapping files.
+- Keep this PR Draft. No synchronization, merge, or browser-verification claim is implied by this documentation update.

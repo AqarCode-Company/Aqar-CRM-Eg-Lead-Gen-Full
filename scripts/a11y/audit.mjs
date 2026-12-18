@@ -201,7 +201,6 @@ const describeFocus = () =>
     // The design system uses a 1px :focus-visible outline. Do not count a permanent
     // elevation shadow as a focus indicator: it is present before focus as well.
     const outlineVisible = style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
-    const shadowVisible = false;
     const rect = el.getBoundingClientRect();
     return {
       atBody: false,
@@ -209,7 +208,7 @@ const describeFocus = () =>
       role: el.getAttribute('role') ?? '',
       name: name.replace(/\s+/g, ' ').slice(0, 60),
       tabindex: el.getAttribute('tabindex') ?? '',
-      ring: outlineVisible ? 'outline' : shadowVisible ? 'shadow' : 'none',
+      ring: outlineVisible ? 'outline' : 'none',
       inHidden: Boolean(el.closest('[aria-hidden="true"]')),
       w: Math.round(rect.width),
       h: Math.round(rect.height),
@@ -405,8 +404,8 @@ async function kanbanKeyboardPass(page) {
     const controls = Array.from(document.querySelectorAll('select[aria-label*="—"]'));
     return { count: controls.length, names: controls.slice(0, 3).map((control) => control.getAttribute('aria-label')) };
   });
-  result.withAdvanceAction = advance.count;
-  result.advanceNames = advance.names;
+  result.stageSelectors = advance.count;
+  result.stageSelectorNames = advance.names;
   if (advance.count === 0) {
     result.notes.push('no keyboard control to change a card stage was found');
     return result;
@@ -445,7 +444,7 @@ async function kanbanKeyboardPass(page) {
     selector,
     original.value,
   ).catch(() => {});
-  result.stageChanged = await page.$eval(selector, (el) => el.value !== original.value);
+  result.stageChanged = await page.$eval(selector, (el, before) => el.value !== before, original.value);
   if (!result.stageChanged) {
     result.notes.push('keyboard activation did not change the selected opportunity stage');
   } else {

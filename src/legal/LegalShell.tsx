@@ -1,11 +1,12 @@
-import { LEGAL, LEGAL_LINKS } from './legalConfig';
+import { LEGAL } from './legalConfig';
+import { PublicShell } from '../components/layout/PublicShell';
 
 /**
- * The shell every public page sits in.
+ * The page frame for the public pages.
  *
- * It is outside the app's authenticated workspace on purpose: Meta's reviewer, a visitor and the
- * person following a deletion link all land here with no account. Same tokens, same type and the
- * same spacing scale as the product, so it does not look like a different site.
+ * They sit in the product's own shell — sidebar, header, footer — from the public layout, which is
+ * outside AuthProvider on purpose: Meta's reviewer, a visitor and the person following a deletion
+ * link all land here with no account, and nothing on this path can put a login in front of them.
  */
 export function LegalShell({
   title,
@@ -15,53 +16,13 @@ export function LegalShell({
   children: React.ReactNode;
 }) {
   return (
-    <div dir="rtl" className="flex min-h-dvh flex-col bg-[var(--canvas)] text-[var(--foreground)]">
-      <header className="border-b border-[var(--border)]">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-[var(--space-3)] px-[var(--space-4)] py-[var(--space-4)]">
-          <a href="/" className="text-sm font-semibold text-[var(--foreground)]">
-            {LEGAL.product}
-          </a>
-          <nav aria-label="صفحات الموقع" className="flex flex-wrap gap-[var(--space-4)]">
-            {LEGAL_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-              >
-                {link.label}
-              </a>
-            ))}
-          </nav>
-        </div>
-      </header>
-
-      <main className="section-stack mx-auto w-full max-w-3xl flex-1 px-[var(--space-4)] py-[var(--space-8)]">
-        <div className="space-y-[var(--space-2)]">
-          <h1 className="text-2xl font-semibold leading-tight">{title}</h1>
-          <p className="text-xs text-[var(--muted-foreground)]">آخر تحديث: {LEGAL.updated}</p>
-        </div>
-        {children}
-      </main>
-
-      <footer className="border-t border-[var(--border)]">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-[var(--space-3)] px-[var(--space-4)] py-[var(--space-4)]">
-          <p className="text-xs text-[var(--muted-foreground)]">
-            {LEGAL.product} — {LEGAL.brand}
-          </p>
-          <nav aria-label="روابط قانونية" className="flex flex-wrap gap-[var(--space-4)]">
-            {LEGAL_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-              >
-                {link.label}
-              </a>
-            ))}
-          </nav>
-        </div>
-      </footer>
-    </div>
+    <PublicShell>
+      <div className="crm-legal-page">
+        <h1 className="crm-legal-title">{title}</h1>
+        <p className="crm-legal-updated">آخر تحديث: {LEGAL.updated}</p>
+      </div>
+      <div className="crm-legal-body">{children}</div>
+    </PublicShell>
   );
 }
 

@@ -17,6 +17,7 @@ import {
   LoadingState,
   StatusText,
 } from '../../components/ui/Primitives';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 /**
  * Side-by-side comparison of two to four competitors.
@@ -114,16 +115,13 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
 
   return (
     <div className="crm-page-stack">
-      <Card className="crm-panel">
-        <div className="flex items-center gap-2">
-          <Columns3 className="h-4 w-4 text-[var(--accent)]" />
-          <h2 className="text-lg font-semibold tracking-tight">{t('competitors.compareTitle')}</h2>
-        </div>
-        <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-          {t('competitors.compareSubtitle')}
-        </p>
+      <PageHeader
+        title={t('competitors.compareTitle')}
+        subtitle={t('competitors.compareSubtitle')}
+      />
 
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
+      <Card className="crm-panel">
+        <div className="flex flex-wrap gap-x-4 gap-y-2">
           {competitors.map((competitor) => (
             <LabelledCheckbox
               key={competitor.id}

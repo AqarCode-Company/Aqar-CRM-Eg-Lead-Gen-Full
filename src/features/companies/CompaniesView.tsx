@@ -78,6 +78,9 @@ import {
   StatusText,
 } from '../../components/ui/Primitives';
 import { Tooltip } from '../../components/ui/Tooltip';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { PageHeaderActions } from '../../components/ui/PageHeaderActions';
+import { PageHeaderBadge } from '../../components/ui/PageHeaderBadge';
 import { CompanyFormDialog } from './CompanyFormDialog';
 
 interface CompaniesViewProps {
@@ -571,72 +574,63 @@ export function CompaniesView({
   return (
     <div className="crm-page-stack">
       {/* Header */}
-      <div className="crm-page-header">
-        <div>
-          <div className="flex flex-wrap items-baseline gap-2.5">
-            <h1 className="text-xl font-semibold text-[var(--foreground)]">
-              {t('companies.title')}
-            </h1>
-            {!loading && (
-              <span className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
-                ({formatNumber(totalCompanyCount)})
-              </span>
-            )}
-          </div>
-          <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-            {t('companies.subtitle')}
-          </p>
-        </div>
+      <PageHeader
+        title={t('companies.title')}
+        subtitle={t('companies.subtitle')}
+        badge={
+          !loading && <PageHeaderBadge numeric>{formatNumber(totalCompanyCount)}</PageHeaderBadge>
+        }
+        actions={
+          <PageHeaderActions>
+            <SegmentedControl
+              value={viewMode}
+              onChange={setViewMode}
+              options={[
+                { value: 'table', label: t('common.viewTable') },
+                { value: 'kanban', label: t('common.viewKanban') },
+              ]}
+            />
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <SegmentedControl
-            value={viewMode}
-            onChange={setViewMode}
-            options={[
-              { value: 'table', label: t('common.viewTable') },
-              { value: 'kanban', label: t('common.viewKanban') },
-            ]}
-          />
+            <DropdownMenu>
+              <DropdownMenuTrigger>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  loading={exporting}
+                  disabled={loading || totalCompanyCount === 0}
+                >
+                  <Download className="w-4 h-4" />
+                  <span>{locale === 'ar' ? 'تصدير' : 'Export'}</span>
+                  <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>
+                  {selectedIds.length > 0
+                    ? `${formatNumber(selectedIds.length)} ${t('common.selected')}`
+                    : `${formatNumber(totalCompanyCount)} ${
+                        locale === 'ar' ? 'سجل مصفى' : 'filtered rows'
+                      }`}
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => handleExport('csv')}>
+                  <Download className="w-3.5 h-3.5 text-[var(--accent)]" />
+                  <span>{t('common.exportCsv')}</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleExport('xlsx')}>
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-[var(--info)]" />
+                  <span>{t('common.exportXlsx')}</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger>
-              <Button
-                variant="secondary"
-                size="sm"
-                loading={exporting}
-                disabled={loading || totalCompanyCount === 0}
-              >
-                <Download className="w-4 h-4" />
-                <span>{locale === 'ar' ? 'تصدير' : 'Export'}</span>
-                <ChevronDown className="w-3.5 h-3.5 opacity-70" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuLabel>
-                {selectedIds.length > 0
-                  ? `${formatNumber(selectedIds.length)} ${t('common.selected')}`
-                  : `${formatNumber(totalCompanyCount)} ${
-                      locale === 'ar' ? 'سجل مصفى' : 'filtered rows'
-                    }`}
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => handleExport('csv')}>
-                <Download className="w-3.5 h-3.5 text-[var(--accent)]" />
-                <span>{t('common.exportCsv')}</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleExport('xlsx')}>
-                <FileSpreadsheet className="w-3.5 h-3.5 text-[var(--info)]" />
-                <span>{t('common.exportXlsx')}</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          <Button size="sm" onClick={() => setFormOpen(true)}>
-            <Plus className="w-4 h-4" />
-            <span>{t('companies.addCompany')}</span>
-          </Button>
-        </div>
-      </div>
+            <Button size="sm" onClick={() => setFormOpen(true)}>
+              <Plus className="w-4 h-4" />
+              <span>{t('companies.addCompany')}</span>
+            </Button>
+          </PageHeaderActions>
+        }
+      />
 
       {/* Search, Sort, Saved Views & Filter Toolbar */}
       <Card className="crm-panel">

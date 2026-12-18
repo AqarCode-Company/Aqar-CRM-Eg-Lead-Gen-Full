@@ -10,6 +10,7 @@ import { listCompetitors } from '../../services/competitorService';
 import type { Competitor } from '../../types/competitor';
 import { Table } from '../../components/ui/Controls';
 import { Card, EmptyState, ErrorState, LoadingState, StatusText } from '../../components/ui/Primitives';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 /**
  * Module settings, limited to what the data can actually answer.
@@ -73,15 +74,13 @@ export function CompetitorSettingsView({ refreshTick }: { refreshTick: number })
 
   return (
     <div className="crm-page-stack">
+      <PageHeader
+        title={t('competitors.settingsTitle')}
+        subtitle={t('competitors.settingsSubtitle')}
+      />
+
       <Card className="crm-panel">
-        <div className="flex items-center gap-2">
-          <Settings2 className="h-4 w-4 text-[var(--accent)]" />
-          <h2 className="text-lg font-semibold tracking-tight">{t('competitors.settingsTitle')}</h2>
-        </div>
-        <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-          {t('competitors.settingsSubtitle')}
-        </p>
-        <dl className="mt-3 text-xs crm-grid-3">
+        <dl className="text-xs crm-grid-3">
           <div>
             <dt className="text-[var(--muted-foreground)]">{t('competitors.overviewCompetitors')}</dt>
             <dd className="font-mono-tech text-base">{formatNumber(competitors.length)}</dd>

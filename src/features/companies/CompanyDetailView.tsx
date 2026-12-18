@@ -1,7 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ArrowLeft,
-  ArrowRight,
   Check,
   Copy,
   Edit3,
@@ -15,7 +13,18 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react';
+/**
+ * The record's quick actions are links (a tel: call, a WhatsApp thread, a demo site), so they
+ * cannot be a Button. They share this one class string instead of each writing its own, which
+ * is how they ended up at three different paddings.
+ */
+const QUICK_ACTION_CLASS =
+  'inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-secondary)] px-3 text-xs font-medium text-[var(--foreground)] transition-colors duration-150 hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]';
+
 import { CompanyTimeline } from './CompanyTimeline';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { PageHeaderActions } from '../../components/ui/PageHeaderActions';
+import { PageHeaderBadge } from '../../components/ui/PageHeaderBadge';
 import { WebsiteBuilderField } from '../competitors/WebsiteBuilderField';
 import { useAuth } from '../../firebase/AuthProvider';
 import { TabNav } from '../../components/ui/TabNav';
@@ -58,7 +67,6 @@ import {
   Input,
   LoadingState,
   Select,
-  StatusText,
   Textarea,
 } from '../../components/ui/Primitives';
 import { CompanyFormDialog } from './CompanyFormDialog';
@@ -82,7 +90,7 @@ export function CompanyDetailView({
   onDataChanged,
 }: CompanyDetailViewProps) {
   const { user } = useAuth();
-  const { t, locale, dir } = useI18n();
+  const { t, locale } = useI18n();
   const { showToast } = useToast();
 
   const [bundle, setBundle] = useState<CompanyDetailBundle | null>(null);
@@ -263,7 +271,6 @@ export function CompanyDetailView({
     }
   };
 
-  const BackIcon = dir === 'rtl' ? ArrowRight : ArrowLeft;
 
   const handleAddContact = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -435,103 +442,83 @@ export function CompanyDetailView({
 
   return (
     <div className="crm-page-stack">
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border)] pb-4">
-        <div className="space-y-1.5">
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-          >
-            <BackIcon className="w-3.5 h-3.5" />
-            <span>{t('companies.title')}</span>
-          </button>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-xl font-semibold text-[var(--foreground)]">
-              {company.nameAr || company.nameEn}
-            </h1>
-            {company.isDeleted && (
-              <StatusText tone="error">
-                {locale === 'ar' ? 'مؤرشفة' : 'Archived'}
-              </StatusText>
+      <PageHeader
+        back={{ label: t('companies.title'), onClick: onBack }}
+        title={company.nameAr || company.nameEn}
+        badge={
+          company.isDeleted && (
+            <PageHeaderBadge tone="danger">
+              {locale === 'ar' ? 'مؤرشفة' : 'Archived'}
+            </PageHeaderBadge>
+          )
+        }
+        actions={
+          <PageHeaderActions>
+            {telUrl && (
+              <a href={telUrl} className={QUICK_ACTION_CLASS}>
+                <Phone className="w-3.5 h-3.5 text-[var(--accent)]" />
+                <span>{t('companies.quickCall')}</span>
+              </a>
             )}
-          </div>
-
-          <div className="text-xs text-[var(--muted-foreground)] flex flex-wrap items-center gap-2">
-            {/* Only what the record holds: a missing sector leaves no placeholder and no stray separator. */}
-            {sector && <span>{locale === 'ar' ? sector.nameAr : sector.nameEn}</span>}
-            {sector && resolvedLoc.fullLabel && <span>·</span>}
-            {resolvedLoc.fullLabel && <span>{resolvedLoc.fullLabel}</span>}
-            <span>·</span>
-            <span className="text-[var(--accent)] font-medium">
-              {stageLabel(company.currentStageCode ?? 'new', sectorStages, locale)}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {telUrl && (
-            <a
-              href={telUrl}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-secondary)] px-3 text-xs font-medium text-[var(--foreground)] hover:border-[var(--accent)] transition-colors duration-150"
-            >
-              <Phone className="w-3.5 h-3.5 text-[var(--accent)]" />
-              <span>{t('companies.quickCall')}</span>
-            </a>
-          )}
-          {waUrl && (
-            <a
-              href={waUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-secondary)] px-3 text-xs font-medium text-[var(--foreground)] hover:border-[var(--accent)] transition-colors duration-150"
-            >
-              <MessageSquare className="w-3.5 h-3.5 text-[var(--accent)]" />
-              <span>{t('companies.quickWhatsApp')}</span>
-            </a>
-          )}
-          <Button variant="secondary" size="sm" onClick={() => openEmailComposer(company.email)}>
-            <Mail className="w-3.5 h-3.5 text-[var(--accent)]" />
-            <span>{t('companies.quickEmail')}</span>
-          </Button>
-          {company.demoUrl && (
-            <a
-              href={normalizeHttpUrl(company.demoUrl)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-secondary)] px-3 text-xs font-medium text-[var(--foreground)] hover:border-[var(--accent)] transition-colors duration-150"
-            >
-              <Globe className="w-3.5 h-3.5 text-[var(--accent)]" />
-              <span>{t('companies.openDemo')}</span>
-              <ExternalLink className="w-3 h-3 opacity-70" />
-            </a>
-          )}
-          <Button variant="secondary" size="sm" onClick={() => setEditOpen(true)}>
-            <Edit3 className="w-3.5 h-3.5" />
-            <span>{t('common.edit')}</span>
-          </Button>
-          {company.isDeleted ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={async () => {
-                if (!user) return;
-                await restoreCompany(user.uid, user.email || user.uid, company.id);
-                onDataChanged();
-                await load();
-              }}
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>{t('common.restore')}</span>
+            {waUrl && (
+              <a href={waUrl} target="_blank" rel="noopener noreferrer" className={QUICK_ACTION_CLASS}>
+                <MessageSquare className="w-3.5 h-3.5 text-[var(--accent)]" />
+                <span>{t('companies.quickWhatsApp')}</span>
+              </a>
+            )}
+            <Button variant="secondary" size="sm" onClick={() => openEmailComposer(company.email)}>
+              <Mail className="w-3.5 h-3.5 text-[var(--accent)]" />
+              <span>{t('companies.quickEmail')}</span>
             </Button>
-          ) : (
-            <Button variant="danger" size="sm" onClick={() => setDeleteOpen(true)}>
-              <Trash2 className="w-3.5 h-3.5" />
+            {company.demoUrl && (
+              <a
+                href={normalizeHttpUrl(company.demoUrl)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={QUICK_ACTION_CLASS}
+              >
+                <Globe className="w-3.5 h-3.5 text-[var(--accent)]" />
+                <span>{t('companies.openDemo')}</span>
+                <ExternalLink className="w-3 h-3 opacity-70" />
+              </a>
+            )}
+            <Button variant="secondary" size="sm" onClick={() => setEditOpen(true)}>
+              <Edit3 className="w-3.5 h-3.5" />
+              <span>{t('common.edit')}</span>
             </Button>
-          )}
+            {company.isDeleted ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={async () => {
+                  if (!user) return;
+                  await restoreCompany(user.uid, user.email || user.uid, company.id);
+                  onDataChanged();
+                  await load();
+                }}
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{t('common.restore')}</span>
+              </Button>
+            ) : (
+              <Button variant="danger" size="sm" onClick={() => setDeleteOpen(true)}>
+                <Trash2 className="w-3.5 h-3.5" />
+              </Button>
+            )}
+          </PageHeaderActions>
+        }
+      >
+        <div className="flex flex-wrap items-center gap-[var(--space-2)] text-xs text-[var(--muted-foreground)]">
+          {/* Only what the record holds: a missing sector leaves no placeholder and no stray separator. */}
+          {sector && <span>{locale === 'ar' ? sector.nameAr : sector.nameEn}</span>}
+          {sector && resolvedLoc.fullLabel && <span>·</span>}
+          {resolvedLoc.fullLabel && <span>{resolvedLoc.fullLabel}</span>}
+          <span>·</span>
+          <span className="text-[var(--accent)] font-medium">
+            {stageLabel(company.currentStageCode ?? 'new', sectorStages, locale)}
+          </span>
         </div>
-      </div>
+      </PageHeader>
 
       {/* Tabs: the reference's tray-and-pill tab primitive, not an underline strip */}
       <TabNav

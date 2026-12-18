@@ -22,6 +22,8 @@ const RevenueForecastWidget = lazy(() =>
   })),
 );
 import { Button, Card, EmptyState, ErrorState, LoadingState, StatusText } from '../../components/ui/Primitives';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { PageHeaderActions } from '../../components/ui/PageHeaderActions';
 
 interface DashboardViewProps {
   refs: ReferenceDataBundle;
@@ -158,26 +160,26 @@ export function DashboardView({
 
   return (
     <div className="crm-page-stack">
-      <div className="crm-page-header">
-        <div>
-          <h1 className="text-xl font-semibold text-[var(--foreground)]">
-            {t('dashboard.title')}
-          </h1>
-          <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-            {t('dashboard.subtitle')}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="secondary" size="sm" onClick={() => onNavigate('imports')}>
-            <Upload className="w-4 h-4" />
-            <span>{t('nav.imports')}</span>
-          </Button>
-          <Button size="sm" onClick={onOpenQuickAdd}>
-            <Plus className="w-4 h-4" />
-            <span>{t('companies.addCompany')}</span>
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title={t('dashboard.title')}
+        subtitle={t('dashboard.subtitle')}
+        actions={
+          <PageHeaderActions
+            secondary={
+              <Button variant="secondary" size="sm" onClick={() => onNavigate('imports')}>
+                <Upload className="w-4 h-4" />
+                <span>{t('nav.imports')}</span>
+              </Button>
+            }
+            primary={
+              <Button size="sm" onClick={onOpenQuickAdd}>
+                <Plus className="w-4 h-4" />
+                <span>{t('companies.addCompany')}</span>
+              </Button>
+            }
+          />
+        }
+      />
 
       {/* Clickable KPI Strip */}
       <div className="crm-grid-6">

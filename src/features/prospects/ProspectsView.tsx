@@ -6,7 +6,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { socialErrorText } from '../social/socialErrors';
 import { SocialNotice } from '../social/SocialNotice';
 import { Stat } from '../../components/ui/Layout';
-import { PageHeader } from '../../components/ui/Layout';
+import { PageHeader } from '../../components/ui/PageHeader';
 import {
   fetchProspectOverview,
   fetchProspects,
@@ -122,10 +122,7 @@ export function ProspectsView() {
 
   return (
     <div className="crm-page-stack">
-      <PageHeader
-        title="المحتملون"
-        description="القاعدة كلها في الأربع حالات، ومن هنا تنقل أي سجل بينها."
-      />
+      <PageHeader title={t('prospects.title')} subtitle={t('prospects.subtitle')} />
 
       {error && <SocialNotice tone="error">{error}</SocialNotice>}
       {notice && <SocialNotice tone="success">{notice}</SocialNotice>}

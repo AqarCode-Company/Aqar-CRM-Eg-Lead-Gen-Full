@@ -47,6 +47,9 @@ import {
   SegmentedControl,
   Select,
 } from '../../components/ui/Primitives';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { PageHeaderActions } from '../../components/ui/PageHeaderActions';
+import { PageHeaderBadge } from '../../components/ui/PageHeaderBadge';
 
 interface ContactsViewProps {
   onSelectCompany: (companyId: string) => void;
@@ -244,39 +247,38 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
 
   return (
     <div className="crm-page-stack">
-      <div className="crm-page-header">
-        <div>
-          <div className="flex flex-wrap items-baseline gap-2.5">
-            <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('contacts.title')}</h1>
-            {!loading && (
-              <span className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
-                ({formatVisibleOfTotal(filteredSorted.length, totalContacts)})
-              </span>
-            )}
-          </div>
-          <p className="mt-1 text-sm text-[var(--muted-foreground)]">{t('contacts.subtitle')}</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <SegmentedControl
-            value={viewMode}
-            onChange={setViewMode}
-            options={[
-              { value: 'table', label: t('common.viewTable') },
-              { value: 'cards', label: t('common.viewCards') },
-            ]}
-          />
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={loading || filteredSorted.length === 0}
-            onClick={handleExportCsv}
-          >
-            <Download className="w-4 h-4" />
-            <span>{t('common.exportCsv')}</span>
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title={t('contacts.title')}
+        subtitle={t('contacts.subtitle')}
+        badge={
+          !loading && (
+            <PageHeaderBadge numeric>
+              {formatVisibleOfTotal(filteredSorted.length, totalContacts)}
+            </PageHeaderBadge>
+          )
+        }
+        actions={
+          <PageHeaderActions>
+            <SegmentedControl
+              value={viewMode}
+              onChange={setViewMode}
+              options={[
+                { value: 'table', label: t('common.viewTable') },
+                { value: 'cards', label: t('common.viewCards') },
+              ]}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={loading || filteredSorted.length === 0}
+              onClick={handleExportCsv}
+            >
+              <Download className="w-4 h-4" />
+              <span>{t('common.exportCsv')}</span>
+            </Button>
+          </PageHeaderActions>
+        }
+      />
 
       <Card className="crm-panel">
         <div className="crm-filter-grid">

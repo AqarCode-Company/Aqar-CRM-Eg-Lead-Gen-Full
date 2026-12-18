@@ -372,6 +372,9 @@ html[lang='en'] {
   /* The page-level roles are references into the scale, not sizes of their own: a page
      title is the xl step, a stat is the 2xl step, so both follow the script. */
   --text-page-title: var(--text-xl);
+  /* A panel's own heading sits one step below the page title, on the scale rather than
+     at a literal, so it follows the script like every other role. */
+  --text-panel-title: var(--text-base);
   --text-page-subtitle: var(--text-sm);
   --text-stat: var(--text-2xl);
   --leading-body: var(--leading-relaxed);

@@ -33,6 +33,8 @@ import {
   Select,
   StatusText,
 } from '../../components/ui/Primitives';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { PageHeaderActions } from '../../components/ui/PageHeaderActions';
 
 const CHANNEL_LABEL: Record<ChannelCode, string> = {
   booking: 'channels.channelBooking',
@@ -231,16 +233,20 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
 
   return (
     <div className="crm-page-stack">
-      <div className="crm-page-header">
-        <div>
-          <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('channels.title')}</h1>
-          <p className="mt-1 max-w-2xl text-sm text-[var(--muted-foreground)]">{t('channels.subtitle')}</p>
-        </div>
-        <Button onClick={() => setAddOpen(true)}>
-          <Plus className="h-4 w-4" />
-          {t('channels.addFeed')}
-        </Button>
-      </div>
+      <PageHeader
+        title={t('channels.title')}
+        subtitle={t('channels.subtitle')}
+        actions={
+          <PageHeaderActions
+            primary={
+              <Button onClick={() => setAddOpen(true)}>
+                <Plus className="h-4 w-4" />
+                {t('channels.addFeed')}
+              </Button>
+            }
+          />
+        }
+      />
 
       {loading && <LoadingState rows={5} />}
 

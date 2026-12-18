@@ -8,6 +8,7 @@ import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import { getCompetitorOverview } from '../../services/competitorService';
 import type { CompetitorOverview } from '../../types/competitor';
 import { Card, EmptyState, ErrorState, LoadingState } from '../../components/ui/Primitives';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 /**
  * The module's landing numbers. Every figure is a count the server returned; a zero stays a
@@ -132,6 +133,8 @@ export function CompetitorsOverviewView({
 
   return (
     <div className="crm-page-stack">
+      <PageHeader title={t('competitors.viewOverview')} />
+
       <div className="crm-grid-5">
         {tiles.map((tile) => (
           <Card key={tile.label} className="p-4">

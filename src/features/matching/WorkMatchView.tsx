@@ -38,6 +38,8 @@ import {
   StatusText,
   Textarea,
 } from '../../components/ui/Primitives';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { PageHeaderActions } from '../../components/ui/PageHeaderActions';
 
 const VERDICT_TONE: Record<Verdict, 'success' | 'warning' | 'error'> = {
   take: 'success',
@@ -186,22 +188,26 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
 
   return (
     <div className="crm-page-stack">
-      <div className="crm-page-header">
-        <div>
-          <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('workMatch.title')}</h1>
-          <p className="mt-1 max-w-2xl text-sm text-[var(--muted-foreground)]">{t('workMatch.subtitle')}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" onClick={() => setProfileOpen(true)}>
-            <Sparkles className="me-1.5 h-4 w-4" />
-            {t('workMatch.editProfile')}
-          </Button>
-          <Button onClick={() => setPasteOpen(true)}>
-            <Plus className="me-1.5 h-4 w-4" />
-            {t('workMatch.pastePost')}
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title={t('workMatch.title')}
+        subtitle={t('workMatch.subtitle')}
+        actions={
+          <PageHeaderActions
+            secondary={
+              <Button variant="secondary" onClick={() => setProfileOpen(true)}>
+                <Sparkles className="me-1.5 h-4 w-4" />
+                {t('workMatch.editProfile')}
+              </Button>
+            }
+            primary={
+              <Button onClick={() => setPasteOpen(true)}>
+                <Plus className="me-1.5 h-4 w-4" />
+                {t('workMatch.pastePost')}
+              </Button>
+            }
+          />
+        }
+      />
 
       {loading && <LoadingState rows={5} />}
       {!loading && error && <ErrorState message={error} onRetry={() => void load()} retryLabel={t('common.retry')} />}

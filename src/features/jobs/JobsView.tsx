@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatAppError } from '../../lib/errors';
 import { Loader2, Play, RefreshCw, Square } from 'lucide-react';
 import { Button, Card, Select } from '../../components/ui/Primitives';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatDateTime } from '../../lib/formatting';
 import {
@@ -122,11 +123,9 @@ export function JobsView() {
 
   return (
     <div className="crm-page-stack">
+      <PageHeader title={t('jobs.title')} subtitle={t('jobs.subtitle')} />
+
       <Card className="crm-panel">
-        <div>
-          <h2 className="text-sm font-semibold">{t('jobs.title')}</h2>
-          <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">{t('jobs.subtitle')}</p>
-        </div>
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-2xs text-[var(--muted-foreground)]">
             {t('jobs.perDomainCap')}

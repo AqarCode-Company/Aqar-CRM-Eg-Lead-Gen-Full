@@ -1218,7 +1218,7 @@ export function CompaniesView({
                     dir={sortDir}
                     onSort={() => handleSort('location')}
                   />
-                  <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
+                  <th scope="col" className="text-start font-medium whitespace-nowrap">
                     {t('companies.propertyType')}
                   </th>
                   <SortableTableHead
@@ -1228,7 +1228,7 @@ export function CompaniesView({
                     onSort={() => handleSort('roomCount')}
                     align="end"
                   />
-                  <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
+                  <th scope="col" className="text-start font-medium whitespace-nowrap">
                     {t('companies.phone')}
                   </th>
                   <SortableTableHead
@@ -1249,7 +1249,7 @@ export function CompaniesView({
                     dir={sortDir}
                     onSort={() => handleSort('lastContactAt')}
                   />
-                  <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
+                  <th scope="col" className="text-start font-medium whitespace-nowrap">
                     {t('companies.nextAction')}
                   </th>
                 </tr>
@@ -1274,7 +1274,7 @@ export function CompaniesView({
                           aria-label={c.nameAr || c.nameEn || c.id}
                         />
                       </td>
-                      <td className="py-2.5 px-3 font-medium">
+                      <td className="font-medium">
                         <button
                           type="button"
                           onClick={() => onSelectCompany(c.id)}
@@ -1288,10 +1288,10 @@ export function CompaniesView({
                           )}
                         </button>
                       </td>
-                      <td className="py-2.5 px-3 text-[var(--muted-foreground)] whitespace-nowrap">
+                      <td className="text-[var(--muted-foreground)] whitespace-nowrap">
                         {sector ? (locale === 'ar' ? sector.nameAr : sector.nameEn) : '—'}
                       </td>
-                      <td className="py-2.5 px-3 text-[var(--muted-foreground)]">
+                      <td className="text-[var(--muted-foreground)]">
                         <div className="crm-cell-line max-w-36">{loc.hierarchyLabel}</div>
                         {loc.countryName && (
                           <div className="text-2xs text-[var(--muted-foreground)]/75">
@@ -1299,13 +1299,13 @@ export function CompaniesView({
                           </div>
                         )}
                       </td>
-                      <td className="py-2.5 px-3 text-[var(--muted-foreground)]">
+                      <td className="text-[var(--muted-foreground)]">
                         <span className="crm-cell-line max-w-28">{c.propertyType || '—'}</span>
                       </td>
-                      <td className="py-2.5 px-3 text-end font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                      <td className="text-end font-mono-tech tabular-nums text-[var(--muted-foreground)]">
                         {formatNumber(c.roomCount)}
                       </td>
-                      <td className="py-2.5 px-3 font-mono-tech tabular-nums whitespace-nowrap" dir="ltr">
+                      <td className="font-mono-tech tabular-nums whitespace-nowrap" dir="ltr">
                         {c.phoneE164 || c.phone || '—'}
                       </td>
                       <td className="py-2.5 px-3">
@@ -1349,13 +1349,13 @@ export function CompaniesView({
                           )}
                         </div>
                       </td>
-                      <td className="py-2.5 px-3 text-[var(--foreground)] whitespace-nowrap">
+                      <td className="text-[var(--foreground)] whitespace-nowrap">
                         {stageLabel(c.currentStageCode, stageObj ? [stageObj] : [], locale)}
                       </td>
-                      <td className="py-2.5 px-3 font-mono-tech tabular-nums text-[var(--muted-foreground)] whitespace-nowrap">
+                      <td className="font-mono-tech tabular-nums text-[var(--muted-foreground)] whitespace-nowrap">
                         {formatDateOnly(c.lastContactAt, locale, timezone)}
                       </td>
-                      <td className="py-2.5 px-3 text-[var(--muted-foreground)] max-w-[var(--fact-label-width)] truncate">
+                      <td className="text-[var(--muted-foreground)] max-w-[var(--fact-label-width)] truncate">
                         {c.nextAction || '—'}
                       </td>
                     </tr>

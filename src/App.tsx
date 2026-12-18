@@ -353,7 +353,7 @@ function AuthenticatedWorkspace() {
     return (
       <div className="min-h-dvh bg-[var(--canvas)] p-6 flex items-center justify-center">
         <div className="max-w-lg w-full rounded-xl border border-[var(--error)]/40 bg-[var(--surface)] p-6 space-y-3">
-          <h2 className="text-base font-semibold text-[var(--error)]">{t('common.error')}</h2>
+          <h2 className="text-base font-semibold text-[var(--error-text)]">{t('common.error')}</h2>
           <p className="text-sm leading-6 text-[var(--muted-foreground)] break-words">
             {formatAppError(bootError, locale)}
           </p>

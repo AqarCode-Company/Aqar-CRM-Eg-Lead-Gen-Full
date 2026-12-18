@@ -197,7 +197,7 @@ export function ConvertFindingDialog({
         <FormField label={t('competitors.convertNotes')}>
           <Textarea rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
         </FormField>
-        {error && <p className="text-xs text-[var(--error)]">{error}</p>}
+        {error && <p className="text-xs text-[var(--error-text)]">{error}</p>}
       </div>
     </Dialog>
   );

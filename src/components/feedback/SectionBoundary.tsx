@@ -45,7 +45,7 @@ export class SectionBoundary extends React.Component<SectionBoundaryProps, Secti
         role="alert"
         className="flex flex-col gap-[var(--space-2)] rounded-[var(--radius-card)] border border-[var(--error)]/40 bg-[var(--error-muted)] p-[var(--space-4)]"
       >
-        <div className="text-sm font-semibold text-[var(--error)]">
+        <div className="text-sm font-semibold text-[var(--error-text)]">
           {this.props.title ?? 'الحتة دي من الصفحة وقفت، وباقي الصفحة شغالة.'}
         </div>
         <div className="text-xs leading-5 text-[var(--muted-foreground)]">

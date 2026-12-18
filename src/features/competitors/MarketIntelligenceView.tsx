@@ -190,22 +190,22 @@ export function MarketIntelligenceView({
           />
         ) : (
           <Card className="p-0">
-            <Table className="text-xs">
+            <Table className="crm-cell-pad text-xs">
               <thead>
                 <tr className="text-[var(--muted-foreground)]">
-                  <th scope="col" className="px-3 py-2.5 text-start font-medium">
+                  <th scope="col" className="text-start font-medium">
                     {t('competitors.intelNeed')}
                   </th>
-                  <th scope="col" className="px-3 py-2.5 text-start font-medium">
+                  <th scope="col" className="text-start font-medium">
                     {t('competitors.intelRequestedBy')}
                   </th>
-                  <th scope="col" className="px-3 py-2.5 text-start font-medium">
+                  <th scope="col" className="text-start font-medium">
                     {t('competitors.intelQuote')}
                   </th>
-                  <th scope="col" className="px-3 py-2.5 text-start font-medium">
+                  <th scope="col" className="text-start font-medium">
                     {t('competitors.intelCoveredBy')}
                   </th>
-                  <th scope="col" className="px-3 py-2.5 text-start font-medium">
+                  <th scope="col" className="text-start font-medium">
                     {t('competitors.intelGap')}
                   </th>
                 </tr>
@@ -213,14 +213,14 @@ export function MarketIntelligenceView({
               <tbody className="divide-y divide-[var(--border)]">
                 {data.needs.map((need) => (
                   <tr key={need.id}>
-                    <td className="px-3 py-2.5 font-medium">{need.need}</td>
-                    <td className="px-3 py-2.5 text-[var(--muted-foreground)]">
+                    <td className="font-medium">{need.need}</td>
+                    <td className="text-[var(--muted-foreground)]">
                       {need.requestedBy ?? '—'}
                     </td>
-                    <td className="px-3 py-2.5 text-[var(--muted-foreground)]">
+                    <td className="text-[var(--muted-foreground)]">
                       {need.evidenceQuote ?? '—'}
                     </td>
-                    <td className="px-3 py-2.5 text-[var(--muted-foreground)]">
+                    <td className="text-[var(--muted-foreground)]">
                       {need.coveredBy ?? '—'}
                     </td>
                     <td className="px-3 py-2.5">
@@ -294,7 +294,7 @@ export function MarketIntelligenceView({
             </Button>
             <span className="text-xs text-[var(--muted-foreground)]">{t('competitors.detectHint')}</span>
           </div>
-          {notice && <span className="text-xs text-[var(--accent)]">{notice}</span>}
+          {notice && <span className="text-xs text-[var(--accent-text)]">{notice}</span>}
         </div>
       )}
 

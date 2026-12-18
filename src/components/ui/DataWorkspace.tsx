@@ -47,7 +47,7 @@ export function SortableTableHead({
   return (
     <th scope="col"
       aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}
-      className={cn('py-2.5 px-3 font-medium whitespace-nowrap select-none', className)}
+      className={cn('py-2.5 px-3 font-medium whitespace-normal select-none', className)}
     >
       {/* Only a column whose on-screen label is an abbreviation opens its full name. A
           header whose label is already complete gets no tooltip at all. */}
@@ -60,16 +60,16 @@ export function SortableTableHead({
             'inline-flex items-center gap-1.5 w-full rounded-md py-1 text-xs font-medium transition-colors duration-150 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]',
             alignCls,
             active
-              ? 'text-[var(--accent)]'
+              ? 'text-[var(--accent-text)]'
               : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]',
           )}
         >
           <span className="truncate">{label}</span>
           {active ? (
             dir === 'asc' ? (
-              <ArrowUp className="w-3.5 h-3.5 shrink-0 text-[var(--accent)]" />
+              <ArrowUp className="w-3.5 h-3.5 shrink-0 text-[var(--accent-text)]" />
             ) : (
-              <ArrowDown className="w-3.5 h-3.5 shrink-0 text-[var(--accent)]" />
+              <ArrowDown className="w-3.5 h-3.5 shrink-0 text-[var(--accent-text)]" />
             )
           ) : (
             <ArrowUpDown className="w-3 h-3 shrink-0 opacity-40 group-hover:opacity-90 transition-opacity" />
@@ -84,16 +84,16 @@ export function SortableTableHead({
             'inline-flex items-center gap-1.5 w-full rounded-md py-1 text-xs font-medium transition-colors duration-150 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]',
             alignCls,
             active
-              ? 'text-[var(--accent)]'
+              ? 'text-[var(--accent-text)]'
               : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]',
           )}
         >
           <span className="truncate">{label}</span>
           {active ? (
             dir === 'asc' ? (
-              <ArrowUp className="w-3.5 h-3.5 shrink-0 text-[var(--accent)]" />
+              <ArrowUp className="w-3.5 h-3.5 shrink-0 text-[var(--accent-text)]" />
             ) : (
-              <ArrowDown className="w-3.5 h-3.5 shrink-0 text-[var(--accent)]" />
+              <ArrowDown className="w-3.5 h-3.5 shrink-0 text-[var(--accent-text)]" />
             )
           ) : (
             <ArrowUpDown className="w-3 h-3 shrink-0 opacity-40 group-hover:opacity-90 transition-opacity" />
@@ -136,7 +136,7 @@ export function ActiveFilterBar({
       <button
         type="button"
         onClick={onClearAll}
-        className="px-2 py-1 rounded-md text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--error)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+        className="px-2 py-1 rounded-md text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--error-text)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
       >
         {clearAllLabel}
       </button>

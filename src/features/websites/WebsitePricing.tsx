@@ -200,7 +200,7 @@ function PlanForm({ plan, update, reload, timezone }: { plan: EditableWebsitePla
             <p id="website-pricing-list-hint" className="text-xs text-[var(--muted-foreground)]">{copy.hint}</p>
             <div className="flex flex-wrap items-center gap-[var(--space-3)]">
               <Button type="submit" loading={busy} disabled={!dirty || status === 'conflict' || status === 'denied'}>{copy.save}</Button>
-              {status && <p role={success ? 'status' : 'alert'} className={success ? 'text-sm' : 'text-sm text-[var(--error)]'}>{copy[status]}</p>}
+              {status && <p role={success ? 'status' : 'alert'} className={success ? 'text-sm' : 'text-sm text-[var(--error-text)]'}>{copy[status]}</p>}
               {status === 'conflict' && <Button type="button" variant="outline" onClick={reload}>{copy.reload}</Button>}
             </div>
           </Form>

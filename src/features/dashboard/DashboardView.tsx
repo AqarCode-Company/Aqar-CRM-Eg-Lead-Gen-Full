@@ -24,6 +24,7 @@ const RevenueForecastWidget = lazy(() =>
 import { Button, Card, EmptyState, ErrorState, LoadingState, StatusText } from '../../components/ui/Primitives';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { PageHeaderActions } from '../../components/ui/PageHeaderActions';
+import { websiteStatusLabel } from '../../lib/companyLabels';
 
 interface DashboardViewProps {
   refs: ReferenceDataBundle;
@@ -186,11 +187,11 @@ export function DashboardView({
         {kpis.map((kpi) => {
           const valColor =
             kpi.tone === 'accent'
-              ? 'text-[var(--accent)]'
+              ? 'text-[var(--accent-text)]'
               : kpi.tone === 'error'
-                ? 'text-[var(--error)]'
+                ? 'text-[var(--error-text)]'
                 : kpi.tone === 'warning'
-                  ? 'text-[var(--warning)]'
+                  ? 'text-[var(--warning-text)]'
                   : 'text-[var(--foreground)]';
           return (
             <Card key={kpi.label} onClick={kpi.onClick} className="crm-panel">
@@ -259,7 +260,7 @@ export function DashboardView({
                     key={item.stageCode}
                     type="button"
                     onClick={() => onNavigateCompaniesWithFilter({ stageCode: item.stageCode })}
-                    className="flex w-full items-center justify-between rounded-lg px-2 py-2.5 text-sm transition-colors duration-150 cursor-pointer hover:bg-[color-mix(in_oklab,var(--surface-secondary)_60%,transparent)] hover:text-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                    className="flex w-full items-center justify-between rounded-lg px-2 py-2.5 text-sm transition-colors duration-150 cursor-pointer hover:bg-[color-mix(in_oklab,var(--surface-secondary)_60%,transparent)] hover:text-[var(--accent-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                   >
                     <span>{stageLabel(item.stageCode, refs.pipelineStages, locale)}</span>
                     <span className="font-mono-tech tabular-nums text-[var(--muted-foreground)]">
@@ -286,9 +287,9 @@ export function DashboardView({
                     key={item.status}
                     type="button"
                     onClick={() => onNavigateCompaniesWithFilter({ websiteStatus: item.status })}
-                    className="flex w-full items-center justify-between rounded-lg px-2 py-2.5 text-sm transition-colors duration-150 cursor-pointer hover:bg-[color-mix(in_oklab,var(--surface-secondary)_60%,transparent)] hover:text-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                    className="flex w-full items-center justify-between rounded-lg px-2 py-2.5 text-sm transition-colors duration-150 cursor-pointer hover:bg-[color-mix(in_oklab,var(--surface-secondary)_60%,transparent)] hover:text-[var(--accent-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                   >
-                    <span>{t(`companies.websiteStatuses.${item.status}`)}</span>
+                    <span>{websiteStatusLabel(item.status, t)}</span>
                     <span className="font-mono-tech tabular-nums text-[var(--muted-foreground)]">
                       {formatNumber(item.count)}
                     </span>
@@ -312,7 +313,7 @@ export function DashboardView({
                     key={item.regionLabel}
                     type="button"
                     onClick={() => onNavigateCompaniesWithFilter(item.filter)}
-                    className="flex w-full items-center justify-between rounded-lg px-2 py-2.5 text-sm transition-colors duration-150 cursor-pointer hover:bg-[color-mix(in_oklab,var(--surface-secondary)_60%,transparent)] hover:text-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                    className="flex w-full items-center justify-between rounded-lg px-2 py-2.5 text-sm transition-colors duration-150 cursor-pointer hover:bg-[color-mix(in_oklab,var(--surface-secondary)_60%,transparent)] hover:text-[var(--accent-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                   >
                     <span className="truncate">{getRegionLabel(item)}</span>
                     <span className="font-mono-tech tabular-nums text-[var(--muted-foreground)]">
@@ -337,7 +338,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('activities')}
-              className="rounded text-xs text-[var(--accent)] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]"
+              className="rounded text-xs text-[var(--accent-text)] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]"
             >
               {t('common.viewDetails')}
             </button>
@@ -372,7 +373,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('imports')}
-              className="rounded text-xs text-[var(--accent)] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]"
+              className="rounded text-xs text-[var(--accent-text)] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]"
             >
               {t('common.viewDetails')}
             </button>
@@ -417,7 +418,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('reports')}
-              className="rounded text-xs text-[var(--accent)] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]"
+              className="rounded text-xs text-[var(--accent-text)] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]"
             >
               {t('common.viewDetails')}
             </button>

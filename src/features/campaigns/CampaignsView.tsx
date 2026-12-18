@@ -325,7 +325,7 @@ export function CampaignsView() {
                 }}
               >
                 <span>{entry.row.name_ar}</span>
-                <Plus className="h-3.5 w-3.5 text-[var(--accent)]" />
+                <Plus className="h-3.5 w-3.5 text-[var(--accent-text)]" />
               </button>
             ))}
           </div>
@@ -344,7 +344,7 @@ export function CampaignsView() {
                 <button
                   type="button"
                   aria-label={t('campaigns.remove')}
-                  className="rounded p-1 text-[var(--muted-foreground)] hover:text-[var(--error)]"
+                  className="rounded p-1 text-[var(--muted-foreground)] hover:text-[var(--error-text)]"
                   onClick={() =>
                     setRemoved((current) => {
                       const next = new Set(current);
@@ -381,6 +381,7 @@ export function CampaignsView() {
               <span className="text-2xs text-[var(--muted-foreground)]">{`${t('campaigns.step')} ${index + 1}`}</span>
               <Select
                 className="w-32"
+                aria-label={`${t('campaigns.stepChannel')} ${index + 1}`}
                 value={step.channel}
                 onChange={(event) => updateStep(index, { channel: event.target.value as CampaignStepInput['channel'] })}
               >
@@ -390,6 +391,7 @@ export function CampaignsView() {
               </Select>
               <Select
                 className="w-32"
+                aria-label={`${t('campaigns.stepRegister')} ${index + 1}`}
                 value={step.register}
                 onChange={(event) => updateStep(index, { register: event.target.value as CampaignStepInput['register'] })}
               >
@@ -410,7 +412,7 @@ export function CampaignsView() {
                 <button
                   type="button"
                   aria-label={t('common.delete')}
-                  className="ms-auto rounded p-1 text-[var(--muted-foreground)] hover:text-[var(--error)]"
+                  className="ms-auto rounded p-1 text-[var(--muted-foreground)] hover:text-[var(--error-text)]"
                   onClick={() => setSteps((current) => current.filter((_, position) => position !== index))}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -483,7 +485,7 @@ export function CampaignsView() {
               }
             >
               <span className="mt-0.5 inline-flex h-4 w-4 items-center justify-center rounded border border-[var(--border)]">
-                {offerSourceIds.has(source.id) ? <Check className="h-3 w-3 text-[var(--accent)]" /> : null}
+                {offerSourceIds.has(source.id) ? <Check className="h-3 w-3 text-[var(--accent-text)]" /> : null}
               </span>
               <span className="min-w-0">
                 <span className="font-medium">{source.competitor}</span>
@@ -545,8 +547,8 @@ export function CampaignsView() {
         <p className="text-xs text-[var(--muted-foreground)]">
           {`${t('campaigns.waitingNow')}: ${waiting.ready} · ${t('campaigns.waitingNext')}: ${waiting.later} · ${t('campaigns.blocked')}: ${waiting.blocked}`}
         </p>
-        {error && <p className="text-xs text-[var(--error)]">{error}</p>}
-        {notice && <p className="text-xs text-[var(--accent)]">{notice}</p>}
+        {error && <p className="text-xs text-[var(--error-text)]">{error}</p>}
+        {notice && <p className="text-xs text-[var(--accent-text)]">{notice}</p>}
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => void saveDraft()} disabled={saving}>
             {t('campaigns.saveDraft')}

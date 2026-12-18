@@ -382,7 +382,7 @@ export function CompaniesView({
       items.push({
         key: 'websiteStatus',
         label: t('companies.websiteStatus'),
-        value: websiteStatusLabel(filters.websiteStatus, t),
+        value: websiteStatusLabel(filters.websiteStatus, t, locale),
         onClear: () => updateFilterPatch({ websiteStatus: '' }),
       });
     }
@@ -788,7 +788,7 @@ export function CompaniesView({
                 {(['none', 'outdated', 'active', 'ota_only', 'unknown'] as WebsiteStatus[]).map(
                   (st) => (
                     <option key={st} value={st}>
-                      {websiteStatusLabel(st, t)}
+                      {websiteStatusLabel(st, t, locale)}
                     </option>
                   ),
                 )}
@@ -1320,7 +1320,7 @@ export function CompaniesView({
                                     : 'neutral'
                               }
                             >
-                              {websiteStatusLabel(c.websiteStatus, t)}
+                              {websiteStatusLabel(c.websiteStatus, t, locale)}
                             </StatusText>
                             {c.website && (
                               <a
@@ -1401,7 +1401,7 @@ export function CompaniesView({
                             : 'neutral'
                       }
                     >
-                      {websiteStatusLabel(c.websiteStatus, t)}
+                      {websiteStatusLabel(c.websiteStatus, t, locale)}
                     </StatusText>
                     {c.demoUrl && (
                       <>

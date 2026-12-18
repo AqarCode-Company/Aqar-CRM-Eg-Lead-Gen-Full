@@ -184,6 +184,42 @@ export function getDbPool(): Pool {
   return getPool();
 }
 
+/**
+ * Atomic, database-backed fixed-window limiter shared by Express and Vercel instances.
+ * The caller supplies an authenticated Firebase UID and a small, server-owned action key.
+ * Missing migration/schema is intentionally an error (fail closed at the API boundary).
+ */
+export async function consumeApiRateLimit(
+  workspaceId: string,
+  action: 'email-send' | 'sheets-fetch',
+  maxRequests: number,
+  windowSeconds: number,
+): Promise<boolean> {
+  const safeMax = Math.max(1, Math.min(Math.trunc(maxRequests), 1000));
+  const safeWindow = Math.max(1, Math.min(Math.trunc(windowSeconds), 86400));
+  const result = await getPool().query(
+    `insert into crm.api_rate_limits (workspace_id, action, window_started_at, request_count, updated_at)
+     values ($1, $2, now(), 1, now())
+     on conflict (workspace_id, action) do update
+       set window_started_at = case
+             when crm.api_rate_limits.window_started_at <= now() - ($4 * interval '1 second')
+               then now()
+             else crm.api_rate_limits.window_started_at
+           end,
+           request_count = case
+             when crm.api_rate_limits.window_started_at <= now() - ($4 * interval '1 second')
+               then 1
+             else crm.api_rate_limits.request_count + 1
+           end,
+           updated_at = now()
+       where crm.api_rate_limits.window_started_at <= now() - ($4 * interval '1 second')
+          or crm.api_rate_limits.request_count < $3
+     returning request_count`,
+    [workspaceId, action, safeMax, safeWindow],
+  );
+  return result.rowCount === 1;
+}
+
 export async function closeDbPool(): Promise<void> {
   if (pool) {
     await pool.end();

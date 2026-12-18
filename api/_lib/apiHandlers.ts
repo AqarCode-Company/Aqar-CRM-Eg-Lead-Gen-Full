@@ -8,7 +8,7 @@
  * request or response object, which is what lets both hosts share it.
  */
 
-import { authenticateRequest } from './db.js';
+import { authenticateRequest, consumeApiRateLimit } from './db.js';
 
 export interface ApiResult {
   status: number;
@@ -52,6 +52,17 @@ export async function handleSheetsFetch(
           error: 'Invalid Google Sheets URL. Expected https://docs.google.com/spreadsheets/d/...',
         },
       };
+    }
+
+    let allowed: boolean;
+    try {
+      allowed = await consumeApiRateLimit(auth.uid, 'sheets-fetch', 30, 600);
+    } catch (err) {
+      console.error('Google Sheets rate-limit store unavailable.', err instanceof Error ? err.name : 'unknown');
+      return { status: 503, body: { error: 'Spreadsheet service is temporarily unavailable. Please try again later.' } };
+    }
+    if (!allowed) {
+      return { status: 429, body: { error: 'Too many spreadsheet requests. Please try again later.', retryAfterSeconds: 600 } };
     }
 
     const exportUrl = `https://docs.google.com/spreadsheets/d/${parsed.spreadsheetId}/export?format=csv&gid=${parsed.gid}`;
@@ -109,6 +120,17 @@ export async function handleEmailSend(
   }
   if (payloadBytes > 16 * 1024) {
     return { status: 413, body: { error: 'Email request payload is too large.' } };
+  }
+
+  let allowed: boolean;
+  try {
+    allowed = await consumeApiRateLimit(auth.uid, 'email-send', 10, 600);
+  } catch (err) {
+    console.error('Email rate-limit store unavailable.', err instanceof Error ? err.name : 'unknown');
+    return { status: 503, body: { error: 'Email service is temporarily unavailable. Please try again later.' } };
+  }
+  if (!allowed) {
+    return { status: 429, body: { error: 'Too many email requests. Please try again later.', retryAfterSeconds: 600 } };
   }
 
   try {

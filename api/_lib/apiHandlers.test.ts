@@ -2,12 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./db', () => ({
   authenticateRequest: vi.fn(),
+  consumeApiRateLimit: vi.fn(),
 }));
 
-import { authenticateRequest } from './db.js';
+import { authenticateRequest, consumeApiRateLimit } from './db.js';
 import { handleEmailSend, handleSheetsFetch } from './apiHandlers.js';
 
 const authenticateMock = vi.mocked(authenticateRequest);
+const rateLimitMock = vi.mocked(consumeApiRateLimit);
 const upstreamFetchMock = vi.fn();
 
 afterEach(() => {
@@ -22,6 +24,7 @@ const validBody = {
 describe('handleSheetsFetch authentication', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    rateLimitMock.mockResolvedValue(true);
     upstreamFetchMock.mockReset();
     vi.stubGlobal('fetch', upstreamFetchMock);
   });
@@ -39,6 +42,25 @@ describe('handleSheetsFetch authentication', () => {
 
     expect(result.status).toBe(401);
     expect(authenticateMock).toHaveBeenCalledWith({}, { requireVerifiedEmail: true });
+    expect(upstreamFetchMock).not.toHaveBeenCalled();
+  });
+
+
+  it('rate-limits verified users before calling the Google Sheets upstream', async () => {
+    authenticateMock.mockResolvedValue({
+      uid: 'firebase-user-1',
+      email: 'owner@example.com',
+      emailVerified: true,
+    } as never);
+    rateLimitMock.mockResolvedValue(false);
+
+    const result = await handleSheetsFetch(
+      { url: 'https://docs.google.com/spreadsheets/d/sheet-id/edit' },
+      { authorization: 'Bearer verified-token' },
+    );
+
+    expect(result.status).toBe(429);
+    expect(rateLimitMock).toHaveBeenCalledWith('firebase-user-1', 'sheets-fetch', 30, 600);
     expect(upstreamFetchMock).not.toHaveBeenCalled();
   });
 
@@ -61,6 +83,7 @@ describe('handleSheetsFetch authentication', () => {
 describe('handleEmailSend authentication', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    rateLimitMock.mockResolvedValue(true);
     vi.stubEnv('RESEND_API_KEY', '');
   });
 
@@ -87,6 +110,40 @@ describe('handleEmailSend authentication', () => {
     });
 
     expect(result.status).toBe(403);
+  });
+
+
+  it('rate-limits verified users before attempting email handoff or delivery', async () => {
+    authenticateMock.mockResolvedValue({
+      uid: 'firebase-user-1',
+      email: 'owner@example.com',
+      emailVerified: true,
+    } as never);
+    rateLimitMock.mockResolvedValue(false);
+
+    const result = await handleEmailSend(validBody, {
+      authorization: 'Bearer verified-token',
+    });
+
+    expect(result.status).toBe(429);
+    expect(rateLimitMock).toHaveBeenCalledWith('firebase-user-1', 'email-send', 10, 600);
+  });
+
+
+  it('fails closed with a safe response when the email rate-limit store is unavailable', async () => {
+    authenticateMock.mockResolvedValue({
+      uid: 'firebase-user-1',
+      email: 'owner@example.com',
+      emailVerified: true,
+    } as never);
+    rateLimitMock.mockRejectedValue(new Error('database connection details'));
+
+    const result = await handleEmailSend(validBody, {
+      authorization: 'Bearer verified-token',
+    });
+
+    expect(result.status).toBe(503);
+    expect(JSON.stringify(result.body)).not.toContain('database connection details');
   });
 
   it('allows a verified user to use the configured client handoff mode', async () => {

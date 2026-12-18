@@ -653,3 +653,14 @@ alter table crm.import_batches add column if not exists entity_type text not nul
 alter table crm.import_rows    add column if not exists entity_type text not null default 'company';
 create index if not exists import_batches_ws_entity_idx
   on crm.import_batches (workspace_id, entity_type, created_at desc);
+
+
+-- Shared API abuse controls (one row per authenticated workspace and protected action).
+create table if not exists crm.api_rate_limits (
+  workspace_id      text not null,
+  action            text not null check (action in ('email-send', 'sheets-fetch')),
+  window_started_at timestamptz not null,
+  request_count     integer not null check (request_count >= 0),
+  updated_at        timestamptz not null default now(),
+  primary key (workspace_id, action)
+);

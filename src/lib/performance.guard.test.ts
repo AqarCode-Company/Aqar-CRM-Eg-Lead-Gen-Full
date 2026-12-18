@@ -8,6 +8,8 @@ const seedSource = readFileSync(join(ROOT, 'src', 'services', 'seedService.ts'),
 const appSource = readFileSync(join(ROOT, 'src', 'App.tsx'), 'utf8');
 const htmlSource = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const shellSource = readFileSync(join(ROOT, 'src', 'components', 'layout', 'AppShell.tsx'), 'utf8');
+const vercelDbHandler = readFileSync(join(ROOT, 'api', 'db', '[action].ts'), 'utf8');
+const localServer = readFileSync(join(ROOT, 'server.ts'), 'utf8');
 
 function functionBody(source: string, start: string, end: string): string {
   const startIndex = source.indexOf(start);
@@ -79,6 +81,12 @@ describe('authenticated CRM read-path performance guards', () => {
     expect(authSection).toContain('tokenVerificationInFlight.delete(idToken)');
   });
 
+
+  it('exposes aggregate DB API timing without caching private responses', () => {
+    expect(vercelDbHandler).toContain("res.setHeader('Cache-Control', 'no-store')");
+    expect(vercelDbHandler).toContain("res.setHeader('Server-Timing', `dbapi;dur=");
+    expect(localServer).toContain("res.setHeader('Server-Timing', `dbapi;dur=");
+  });
 
   it('keeps CRM service code out of the statically loaded application shell', () => {
     expect(shellSource).not.toContain(

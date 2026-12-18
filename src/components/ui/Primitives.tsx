@@ -1733,7 +1733,7 @@ export function LoadingState({ rows = 6 }: { rows?: number }) {
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
-          className="h-10 w-full rounded-lg bg-[var(--surface-muted)] animate-pulse"
+          className="h-10 w-full rounded-lg bg-[var(--surface-muted)] motion-safe:animate-pulse"
         />
       ))}
     </div>

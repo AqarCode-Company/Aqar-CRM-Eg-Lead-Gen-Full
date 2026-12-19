@@ -75,7 +75,7 @@ describe('social publishing claims', () => {
         };
       }
       if (sql.includes('from crm.social_posts p join crm.social_accounts')) {
-        return { rows: [posts[String(params[1])]], rowCount: 1 };
+        return { rows: [posts[String(params[0])]], rowCount: 1 };
       }
       if (sql.includes("set status = 'publishing'")) {
         // Simulate another actor winning the atomic claim after the row was reloaded.

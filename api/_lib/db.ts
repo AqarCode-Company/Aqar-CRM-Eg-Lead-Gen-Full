@@ -686,6 +686,116 @@ async function runWrite(user: AuthUser, body: { ops?: WriteOp[] }): Promise<DbAp
  * The one executor of write operations. runWrite wraps it in a transaction for a human edit, and
  * applying an approved proposal runs the same operations through it inside its own transaction.
  */
+type RelationshipRule = { table: string; column: string; array?: boolean; activeOnly?: boolean };
+
+/**
+ * Server-side relationship allowlist for generic CRM writes.
+ * All identifiers below are source-controlled constants; values remain parameterized.
+ * This prevents a valid workspace-owned child from being attached to a foreign/deleted parent.
+ */
+const WRITE_RELATIONSHIPS: Record<string, RelationshipRule[]> = {
+  companies: [
+    { table: 'sectors', column: 'sector_id' },
+    { table: 'countries', column: 'country_id' },
+    { table: 'regions', column: 'governorate_id' },
+    { table: 'regions', column: 'city_id' },
+    { table: 'regions', column: 'area_id' },
+    { table: 'sources', column: 'source_id' },
+    { table: 'tags', column: 'tag_ids', array: true },
+  ],
+  contacts: [{ table: 'companies', column: 'company_id', activeOnly: true }],
+  opportunities: [
+    { table: 'companies', column: 'company_id', activeOnly: true },
+    { table: 'sectors', column: 'sector_id' },
+    { table: 'pipeline_stages', column: 'stage_id' },
+  ],
+  activities: [
+    { table: 'companies', column: 'company_id', activeOnly: true },
+    { table: 'contacts', column: 'contact_id', activeOnly: true },
+    { table: 'opportunities', column: 'opportunity_id', activeOnly: true },
+  ],
+  attachments: [
+    { table: 'companies', column: 'company_id', activeOnly: true },
+    { table: 'opportunities', column: 'opportunity_id', activeOnly: true },
+  ],
+  pipeline_stages: [{ table: 'sectors', column: 'sector_id' }],
+  regions: [
+    { table: 'countries', column: 'country_id' },
+    { table: 'regions', column: 'parent_id' },
+  ],
+  import_rows: [{ table: 'import_batches', column: 'batch_id' }],
+};
+
+async function validateWriteRelationships(
+  client: PoolClient,
+  workspaceId: string,
+  table: string,
+  assignments: Array<{ column: string; value: unknown }>,
+): Promise<void> {
+  const rules = WRITE_RELATIONSHIPS[table];
+  if (!rules?.length) return;
+
+  for (const rule of rules) {
+    const assignment = assignments.find((item) => item.column === rule.column);
+    if (!assignment || assignment.value === null || assignment.value === undefined) continue;
+
+    const values = rule.array
+      ? (Array.isArray(assignment.value) ? assignment.value : [])
+      : [assignment.value];
+    if (rule.array && !Array.isArray(assignment.value)) {
+      throw new DbError(400, `Invalid relationship value for ${table}.`, 'INVALID_RELATIONSHIP');
+    }
+    const ids = values.map((value) => String(value)).filter(Boolean);
+    if (!ids.length) continue;
+
+    const activeClause = rule.activeOnly ? " and coalesce(is_deleted, false) = false" : '';
+    const result = await client.query<{ id: string }>(
+      `select id from crm.${rule.table}
+        where workspace_id = $1 and id = any($2::text[])${activeClause}
+         order by id
+         for share`,
+      [workspaceId, ids],
+    );
+    const found = new Set(result.rows.map((row) => String(row.id)));
+    const invalid = ids.filter((id) => !found.has(id));
+    if (invalid.length) {
+      throw new DbError(
+        400,
+        `One or more related records are missing, deleted, or outside this workspace (${table}.${rule.column}).`,
+        'INVALID_RELATIONSHIP',
+      );
+    }
+  }
+
+  // Cross-entity consistency: every contact/opportunity linked to an activity,
+  // and every opportunity linked to an attachment, must belong to its company.
+  const values = new Map(assignments.map((item) => [item.column, item.value]));
+  const companyId = values.get('company_id');
+  const consistencyChecks: Array<{ table: string; id: unknown }> = [];
+  if (table === 'activities') {
+    consistencyChecks.push(
+      { table: 'contacts', id: values.get('contact_id') },
+      { table: 'opportunities', id: values.get('opportunity_id') },
+    );
+  } else if (table === 'attachments') {
+    consistencyChecks.push({ table: 'opportunities', id: values.get('opportunity_id') });
+  }
+  if (companyId != null) {
+    for (const related of consistencyChecks) {
+      if (related.id == null) continue;
+      const match = await client.query(
+        `select 1 from crm.${related.table}
+          where workspace_id = $1 and id = $2 and company_id = $3
+            and coalesce(is_deleted, false) = false`,
+        [workspaceId, String(related.id), String(companyId)],
+      );
+      if (match.rowCount === 0) {
+        throw new DbError(400, 'Related records must belong to the same company.', 'RELATIONSHIP_MISMATCH');
+      }
+    }
+  }
+}
+
 export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: WriteOp[]): Promise<void> {
   await ensureWorkspace(client, user);
   // The demo workspace a reviewer signs into is read-only, refused here rather than in the screen so
@@ -701,8 +811,15 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
       }
       const id = String(op.id ?? '');
       if (!id) throw new DbError(400, 'Every operation needs an id');
+      // ID-scoped collections (users and workspaces) are self-only.
+      if (scope === 'id' && id !== user.uid) {
+        throw new DbError(403, 'You can only modify your own identity and workspace records.', 'WORKSPACE_ACCESS_DENIED');
+      }
 
       if (op.op === 'delete') {
+        if (scope === 'id') {
+          throw new DbError(403, 'Identity and workspace records cannot be deleted through generic writes.', 'ID_SCOPED_DELETE_FORBIDDEN');
+        }
         await client.query(`delete from crm.${table} where ${scope} = $1 and id = $2`, [
           user.uid,
           id,
@@ -714,16 +831,43 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
       const data = op.data ?? {};
       const assignments: Array<{ column: string; value: unknown }> = [];
       for (const [field, rawValue] of Object.entries(data)) {
-        if (field === 'id' || field === 'ownerId') continue;
+        if (field === 'id') continue;
         if (rawValue === undefined) continue;
         let column = toSnake(field);
-        // The workspace document's ownerId is the workspace's own id column.
+        // The workspace document's ownerId maps to owner_id; both it and workspace_id
+        // are server-controlled tenant-boundary fields and must never be caller-writable.
         if (column === 'workspace_id' && !columns.has('workspace_id') && columns.has('owner_id')) {
           column = 'owner_id';
+        }
+        if (table === 'workspaces' && column === 'is_demo') {
+          if (rawValue !== demo) {
+            throw new DbError(400, 'Demo workspace status is server-controlled.', 'IMMUTABLE_WORKSPACE_FLAG');
+          }
+          continue;
+        }
+        if (column === 'workspace_id' || column === 'owner_id') {
+          if (rawValue !== user.uid) {
+            throw new DbError(400, 'Workspace ownership must match the authenticated identity.', 'IMMUTABLE_OWNERSHIP_FIELD');
+          }
+          continue;
         }
         if (!columns.has(column)) throw new DbError(400, `Unknown field ${field} on ${table}`);
         assignments.push({ column, value: normalizeWriteValue(rawValue) });
       }
+
+      let relationshipAssignments = assignments;
+      if (scope === 'workspace_id' && (op.op === 'set' || op.op === 'update')) {
+        const current = await client.query<Record<string, unknown>>(
+          `select * from crm.${table} where id = $1 and workspace_id = $2 limit 1 for update`,
+          [id, user.uid],
+        );
+        if (current.rows[0]) {
+          const merged = new Map<string, unknown>(Object.entries(current.rows[0]));
+          for (const assignment of assignments) merged.set(assignment.column, assignment.value);
+          relationshipAssignments = [...merged.entries()].map(([column, value]) => ({ column, value }));
+        }
+      }
+      await validateWriteRelationships(client, user.uid, table, relationshipAssignments);
 
       if (op.op === 'set') {
         const insertColumns = [...assignments.map((item) => item.column)];
@@ -735,13 +879,26 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
         insertColumns.unshift('id');
         values.unshift(id);
         const placeholders = values.map((_value, index) => `$${index + 1}`);
-        const updates = insertColumns
-          .filter((column) => column !== 'id')
-          .map((column) => `${column} = excluded.${column}`);
-        const sql = `insert into crm.${table} (${insertColumns.join(', ')})
-                     values (${placeholders.join(', ')})
-                     ${updates.length ? `on conflict (id) do update set ${updates.join(', ')}` : 'on conflict (id) do nothing'}`;
-        await client.query(sql, values);
+        const updates = assignments.map((item) => `${item.column} = excluded.${item.column}`);
+        if (scope === 'workspace_id') {
+          // An ID collision is only an upsert when the existing row already belongs to
+          // this workspace. A foreign tenant's row yields no RETURNING row and is refused.
+          const conflictAssignments = updates.length ? updates.join(', ') : `id = crm.${table}.id`;
+          const sql = `insert into crm.${table} (${insertColumns.join(', ')})
+                       values (${placeholders.join(', ')})
+                       on conflict (id) do update set ${conflictAssignments}
+                       where crm.${table}.workspace_id = excluded.workspace_id
+                       returning id`;
+          const result = await client.query<{ id: string }>(sql, values);
+          if (result.rowCount === 0) {
+            throw new DbError(409, 'The record ID is already owned by another workspace.', 'WORKSPACE_CONFLICT');
+          }
+        } else {
+          const sql = `insert into crm.${table} (${insertColumns.join(', ')})
+                       values (${placeholders.join(', ')})
+                       ${updates.length ? `on conflict (id) do update set ${updates.join(', ')}` : 'on conflict (id) do nothing'}`;
+          await client.query(sql, values);
+        }
       } else if (op.op === 'update') {
         if (!assignments.length) continue;
         const params: unknown[] = [id];

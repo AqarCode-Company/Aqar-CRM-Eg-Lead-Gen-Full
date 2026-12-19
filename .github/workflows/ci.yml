@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, 'security/**']
   workflow_dispatch:
 
 permissions:
@@ -64,6 +64,22 @@ jobs:
         run: bun run db:migrate
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_test?sslmode=disable
+
+      # Exercise the metadata-driven integrity audit against the fully migrated throwaway schema.
+      - name: Run read-only tenant integrity audit
+        run: bun run audit:tenant-integrity
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_test?sslmode=disable
+
+      - name: Create isolated tenant-boundary test database
+        run: createdb -h localhost -U postgres security_test
+        env:
+          PGPASSWORD: postgres
+
+      - name: Run PostgreSQL tenant-boundary security regressions
+        run: bun run test:postgres
+        env:
+          TENANT_BOUNDARY_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/security_test?sslmode=disable
 
       - name: Run tooltip placement regression tests
         run: bun run test -- src/components/ui/tooltipPlacement.test.ts

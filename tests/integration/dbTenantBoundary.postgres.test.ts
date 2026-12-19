@@ -59,6 +59,25 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     });
   });
 
+  it('refuses generic deletion of ID-scoped users and workspaces', async () => {
+    await withTransaction(async (client) => {
+      await executeWriteOps(client, workspaceA, [{
+        op: 'delete', collection: 'workspaces', id: workspaceA.uid,
+      }]).catch((error) => {
+        expect(error).toMatchObject({ status: 403, code: 'ID_SCOPED_DELETE_FORBIDDEN' });
+      });
+      await executeWriteOps(client, workspaceA, [{
+        op: 'delete', collection: 'users', id: workspaceA.uid,
+      }]).catch((error) => {
+        expect(error).toMatchObject({ status: 403, code: 'ID_SCOPED_DELETE_FORBIDDEN' });
+      });
+      const workspace = await client.query('select id from crm.workspaces where id = $1', [workspaceA.uid]);
+      const user = await client.query('select id from crm.users where id = $1', [workspaceA.uid]);
+      expect(workspace.rowCount).toBe(1);
+      expect(user.rowCount).toBe(1);
+    });
+  });
+
   it('does not let a demo workspace disable its server-controlled read-only flag', async () => {
     await withTransaction(async (client) => {
       await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, true)', [workspaceA.uid]);
@@ -66,6 +85,9 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
         op: 'update', collection: 'workspaces', id: workspaceA.uid,
         data: { ownerId: workspaceA.uid, isDemo: false },
       }])).rejects.toMatchObject({ status: 400, code: 'IMMUTABLE_WORKSPACE_FLAG' });
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'delete', collection: 'workspaces', id: workspaceA.uid,
+      }])).rejects.toMatchObject({ status: 403, code: 'ID_SCOPED_DELETE_FORBIDDEN' });
       const stored = await client.query('select is_demo from crm.workspaces where id = $1', [workspaceA.uid]);
       expect(stored.rows[0]).toEqual({ is_demo: true });
     });

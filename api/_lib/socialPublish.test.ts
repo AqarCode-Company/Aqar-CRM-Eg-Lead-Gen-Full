@@ -41,7 +41,7 @@ function publishablePost(overrides: Record<string, unknown> = {}) {
     external_id: null,
     error: null,
     row_version: '123456',
-    platform: 'facebook',
+    platform: 'facebook_page',
     page_id: 'page-a',
     external_account_id: 'external-account-a',
     ...overrides,

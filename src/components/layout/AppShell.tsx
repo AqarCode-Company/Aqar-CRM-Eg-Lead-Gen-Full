@@ -421,7 +421,7 @@ export function AppShell({
   return (
     <>
       <ShellFrame
-        footer={false}
+        footer={true}
         skipLabel={t('app.skipToContent')}
         sidebar={
           <>

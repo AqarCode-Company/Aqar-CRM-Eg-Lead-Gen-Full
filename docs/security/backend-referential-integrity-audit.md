@@ -128,10 +128,11 @@ Integrity caveat:
 
 ### Import workflow
 
-The import service builds company and contact records in the current workspace path and creates a primary contact with the newly generated company ID in the same chunk. However, the service relies on client-side reference bundles and the generic write adapter for persistence. The server-side generic executor does not independently validate that sector, country, region, source, tag, or related company IDs belong to the authenticated workspace. Treat import preview validation as UX, not a security boundary.
+The import service builds company and contact records in the current workspace path and creates a primary contact with the newly generated company ID in the same chunk. However, the service relies on client-side reference bundles and the generic write adapter for persistence. The server-side generic executor does not independently validate that sector, country, region, source, tag, or related company IDs belong to the authenticated workspace. Treat import preview validation as UX, not a security boundary. The same gap is visible in the core CRM write services: `createContact`, `createOpportunity`, `createActivity`, and `createAttachmentMetadata` validate payload shape with Zod schemas and then write caller-supplied related IDs, but do not first load and verify the company/contact/opportunity/stage records in the same workspace. `createCompany` resolves its reference bundle in the client service layer; that bundle is not a server-side authorization boundary. These are structural validations, not relational ownership checks.
 
 Required tests:
 - Tamper with default sector/country/region IDs and row source/tag IDs before the write request.
+- Attempt contact, opportunity, activity, and attachment creation with foreign company/contact/opportunity IDs and with an invalid or foreign stage ID.
 - Attempt a contact/activity/opportunity write referencing a company or contact in another workspace.
 - Verify all invalid relationships are rejected server-side and no partial batch is committed.
 

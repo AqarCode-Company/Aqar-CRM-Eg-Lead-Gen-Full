@@ -137,6 +137,44 @@ integration('the communication layer', () => {
     expect((byForeignContact.body as { events: unknown[] }).events).toHaveLength(0);
   });
 
+  it('rejects results for unclaimed messages and makes claimed results idempotent', async () => {
+    const id = `${ws}-outbox-state`;
+    await pool.query(
+      `insert into crm.comms_outbox (id, workspace_id, campaign_id, channel, address, body)
+       values ($1,$2,$3,'email','state@example.invalid','State machine fixture')`,
+      [id, ws, campaignId],
+    );
+
+    const premature = await mod.recordCommsResults(user, { results: [{ id, status: 'sent' }] });
+    expect((premature.body as { results: Array<{ status: string; code?: string }> }).results[0]).toMatchObject({
+      status: 'rejected',
+      code: 'not_claimed',
+    });
+    const beforeClaim = await pool.query('select status from crm.comms_outbox where id = $1', [id]);
+    expect(beforeClaim.rows[0].status).toBe('queued');
+
+    const claim = await mod.pullCommsQueue(user, { limit: 10 });
+    expect((claim.body as { items: Array<{ id: string }> }).items.some((item) => item.id === id)).toBe(true);
+    const sent = await mod.recordCommsResults(user, { results: [{ id, status: 'sent' }] });
+    expect((sent.body as { results: Array<{ status: string }> }).results[0].status).toBe('sent');
+
+    const repeated = await mod.recordCommsResults(user, { results: [{ id, status: 'sent' }] });
+    expect((repeated.body as { results: Array<{ status: string }> }).results[0].status).toBe('duplicate');
+    const contradictory = await mod.recordCommsResults(user, { results: [{ id, status: 'failed' }] });
+    expect((contradictory.body as { results: Array<{ status: string; code?: string }> }).results[0]).toMatchObject({
+      status: 'rejected',
+      code: 'invalid_transition',
+    });
+
+    const final = await pool.query('select status from crm.comms_outbox where id = $1', [id]);
+    expect(final.rows[0].status).toBe('sent');
+    const events = await pool.query(
+      'select count(*)::int count from crm.comms_events where workspace_id = $1 and external_id = $2',
+      [ws, `outbox:${id}`],
+    );
+    expect(events.rows[0].count).toBe(1);
+  });
+
   it('claims a queued message once, so two agents never send it twice', async () => {
     await pool.query(
       `insert into crm.comms_outbox (id, workspace_id, campaign_id, channel, address, subject, body)
@@ -162,6 +200,7 @@ integration('the communication layer', () => {
        values ($1, $2, $3, 'email', 'Boss@ArayikResort.com', 'مرحبا', 'نص الرسالة')`,
       [`${ws}-out-2`, ws, campaignId],
     );
+    await mod.pullCommsQueue(user, { limit: 10 });
     await mod.recordCommsResults(user, { results: [{ id: `${ws}-out-2`, status: 'complained' }] });
     const suppression = await pool.query('select address, reason from crm.email_suppressions where workspace_id = $1', [ws]);
     expect(suppression.rows).toEqual([{ address: 'boss@arayikresort.com', reason: 'complaint' }]);
@@ -176,6 +215,7 @@ integration('the communication layer', () => {
          values ($1, $2, $3, 'email', 'x@soft.example', 'نص')`,
         [id, ws, campaignId],
       );
+      await mod.pullCommsQueue(user, { limit: 10 });
       return mod.recordCommsResults(user, { results: [{ id, status: 'bounced', bounceKind: 'soft' }] });
     };
     await soft(`${ws}-soft-1`);
@@ -191,6 +231,7 @@ integration('the communication layer', () => {
        values ($1, $2, $3, 'email', 'y@hard.example', 'نص')`,
       [`${ws}-hard-1`, ws, campaignId],
     );
+    await mod.pullCommsQueue(user, { limit: 10 });
     await mod.recordCommsResults(user, { results: [{ id: `${ws}-hard-1`, status: 'bounced', bounceKind: 'hard' }] });
     const paused = await pool.query('select status, pause_reason from crm.campaigns where id = $1', [campaignId]);
     expect(paused.rows[0]).toMatchObject({ status: 'paused', pause_reason: 'hard_bounce' });

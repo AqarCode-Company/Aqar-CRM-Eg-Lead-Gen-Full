@@ -421,13 +421,13 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       await client.query('insert into crm.countries (id, workspace_id) values ($1, $2)', ['country-valid', workspaceA.uid]);
       await client.query('insert into crm.sectors (id, workspace_id) values ($1, $2)', ['sector-valid', workspaceA.uid]);
       await client.query(
-        'insert into crm.regions (id, workspace_id, country_id, parent_id, level) values ($1, $2, $3, null, $4), ($5, $2, $3, $1, $6)',
-        ['gov-valid', workspaceA.uid, 'country-valid', 'governorate', 'city-valid', 'city'],
+        'insert into crm.regions (id, workspace_id, country_id, parent_id, level) values ($1, $2, $3, null, $4), ($5, $2, $3, $1, $6), ($7, $2, $3, $5, $8)',
+        ['gov-valid', workspaceA.uid, 'country-valid', 'governorate', 'city-valid', 'city', 'area-valid', 'area'],
       );
       await client.query('insert into crm.pipeline_stages (id, workspace_id, sector_id, code) values ($1, $2, $3, $4)', ['stage-valid', workspaceA.uid, 'sector-valid', 'qualified']);
       await executeWriteOps(client, workspaceA, [{
         op: 'set', collection: 'companies', id: 'valid-location-company',
-        data: { name: 'Valid location', sectorId: 'sector-valid', countryId: 'country-valid', governorateId: 'gov-valid', cityId: 'city-valid' },
+        data: { name: 'Valid location', sectorId: 'sector-valid', countryId: 'country-valid', governorateId: 'gov-valid', cityId: 'city-valid', areaId: 'area-valid' },
       }]);
       await executeWriteOps(client, workspaceA, [{
         op: 'set', collection: 'opportunities', id: 'valid-stage-opportunity',

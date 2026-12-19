@@ -156,9 +156,12 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
         ['company-a', workspaceA.uid, 'Company A', 'company-b', workspaceA.uid, 'Company B'],
       );
       await client.query('insert into crm.companies (id, workspace_id, name) values ($1, $2, $3)', ['foreign-company', workspaceB.uid, 'Foreign company']);
-      await expect(executeWriteOps(client, workspaceA, [{
-        op: 'set', collection: 'contacts', id: 'foreign-contact', data: { companyId: 'foreign-company' },
-      }])).rejects.toMatchObject({ status: 400, code: 'INVALID_RELATIONSHIP' });
+      await expect(executeWriteOps(client, workspaceA, [
+        { op: 'set', collection: 'companies', id: 'batch-company', data: { name: 'Must roll back' } },
+        { op: 'set', collection: 'contacts', id: 'foreign-contact', data: { companyId: 'foreign-company' } },
+      ])).rejects.toMatchObject({ status: 400, code: 'INVALID_RELATIONSHIP' });
+      const rolledBack = await client.query('select id from crm.companies where id = $1', ['batch-company']);
+      expect(rolledBack.rowCount).toBe(0);
       await client.query('insert into crm.contacts (id, workspace_id, company_id) values ($1, $2, $3)', ['contact-a', workspaceA.uid, 'company-a']);
       await expect(executeWriteOps(client, workspaceA, [{
         op: 'set', collection: 'activities', id: 'mismatched-activity', data: { companyId: 'company-b', contactId: 'contact-a' },

@@ -59,6 +59,14 @@ describe('the Meta OAuth return route', () => {
     expect(result.status).toBe(400);
   });
 
+  it('refuses authenticated completion when the signed state belongs to another workspace', async () => {
+    process.env.META_APP_SECRET = 'secret';
+    const state = signOAuthState('workspace-owner', 'account-1') as string;
+    const result = await completeOAuth(state, 'code-1', fetch, 'different-workspace');
+    expect(result.status).toBe(403);
+    expect((result.body as { code: string }).code).toBe('workspace_mismatch');
+  });
+
   it('refuses before calling Meta when the encryption key is missing', async () => {
     process.env.META_APP_SECRET = 'secret';
     delete process.env.ASSISTANT_ENCRYPTION_KEY;

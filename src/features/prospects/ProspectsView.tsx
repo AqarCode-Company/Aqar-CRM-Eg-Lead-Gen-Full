@@ -213,12 +213,12 @@ export function ProspectsView() {
         <Table minInline="narrow">
             <thead>
               <tr className="text-xs text-[var(--muted-foreground)]">
-                <th scope="col" className="py-[var(--space-2)] text-start font-medium">الاسم</th>
-                <th scope="col" className="py-[var(--space-2)] text-start font-medium">المحافظة</th>
-                <th scope="col" className="py-[var(--space-2)] text-start font-medium">المصدر</th>
-                <th scope="col" className="py-[var(--space-2)] text-start font-medium">الموقع</th>
-                <th scope="col" className="py-[var(--space-2)] text-start font-medium">آخر تواصل</th>
-                <th scope="col" className="py-[var(--space-2)] text-start font-medium">الحالة</th>
+                <th scope="col" className="py-[var(--space-2)] pe-[var(--space-3)] text-start font-medium whitespace-nowrap">الاسم</th>
+                <th scope="col" className="py-[var(--space-2)] pe-[var(--space-3)] text-start font-medium whitespace-nowrap">المحافظة</th>
+                <th scope="col" className="py-[var(--space-2)] pe-[var(--space-3)] text-start font-medium whitespace-nowrap">المصدر</th>
+                <th scope="col" className="py-[var(--space-2)] pe-[var(--space-3)] text-start font-medium whitespace-nowrap">الموقع</th>
+                <th scope="col" className="py-[var(--space-2)] pe-[var(--space-3)] text-start font-medium whitespace-nowrap">آخر تواصل</th>
+                <th scope="col" className="py-[var(--space-2)] text-start font-medium whitespace-nowrap">الحالة</th>
               </tr>
             </thead>
             <tbody>
@@ -228,13 +228,13 @@ export function ProspectsView() {
                   <td className="py-[var(--space-2)] pe-[var(--space-3)] text-[var(--muted-foreground)]">
                     {row.region ?? '—'}
                   </td>
-                  <td className="py-[var(--space-2)] pe-[var(--space-3)] text-[var(--muted-foreground)]">
+                  <td className="py-[var(--space-2)] pe-[var(--space-3)] text-[var(--muted-foreground)] whitespace-nowrap">
                     {row.source ?? '—'}
                   </td>
-                  <td className="py-[var(--space-2)] pe-[var(--space-3)] text-[var(--muted-foreground)]">
+                  <td className="py-[var(--space-2)] pe-[var(--space-3)] text-[var(--muted-foreground)] whitespace-nowrap">
                     {row.hasWebsite ? 'له موقع' : 'مفيش'}
                   </td>
-                  <td className="py-[var(--space-2)] pe-[var(--space-3)] text-[var(--muted-foreground)]">
+                  <td className="py-[var(--space-2)] pe-[var(--space-3)] text-[var(--muted-foreground)] whitespace-nowrap">
                     {formatDate(row.lastContactAt, locale)}
                   </td>
                   <td className="py-[var(--space-2)]">

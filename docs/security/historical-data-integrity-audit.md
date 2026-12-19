@@ -28,6 +28,8 @@ The script discovers tables and foreign keys from PostgreSQL catalogs at runtime
 
 The audit covers two separate inventories: database-declared foreign keys discovered from PostgreSQL catalogs, and a schema-verified application-level inventory mirrored from `api/_lib/db.ts` `WRITE_RELATIONSHIPS`. The latter currently includes company reference data and `tag_ids`, contacts, opportunities, activities, attachments, pipeline stages, region hierarchy, import-row batches, and proposal field-source history linked to companies. It reports orphan references, cross-workspace references, soft-deleted parents where applicable, and cross-company activity/attachment links. Keep the inventory synchronized with the write validator whenever relationships change.
 
+A separate feature-level consistency inventory checks relationships that have valid foreign keys but must also share a business parent: campaign targets and sends must remain within the same company/campaign, social posts must use the same account as their calendar, channel messages must use the same channel account as their conversation, and competitor pricing observations must reference a service belonging to the same competitor. These are reported as consistency mismatches rather than duplicated FK/orphan counts.
+
 A zero count for a declared FK does not prove the entire CRM data model is valid. It only means that the corresponding declared constraint produced no finding at the audit snapshot.
 
 ## Operational safeguards
@@ -40,4 +42,4 @@ A zero count for a declared FK does not prove the entire CRM data model is valid
 
 ## Next audit increment
 
-Expand the inventory only when new application-level relationships are verified against migrations and the write path. Feature-specific, JSON, polymorphic, and external-service links remain explicitly out of scope until their ownership semantics are documented.
+Expand the inventory only when new application-level relationships are verified against migrations and the write path. Feature-specific JSON, polymorphic links (including `competitor_evidence_links.entity_type/entity_id`), and external-service identities remain explicitly out of scope until their ownership semantics are documented.

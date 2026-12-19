@@ -34,7 +34,10 @@ describe('the cron route', () => {
   it('rejects query-string credentials even when the secret is correct', async () => {
     process.env.CRON_SECRET = 'the-secret';
     // Unknown query parameters are not part of the authentication contract.
-    const result = await handleSocialCron({ headers: {} });
+    const result = await handleSocialCron({
+      headers: {},
+      query: { secret: 'the-secret' },
+    } as unknown as Parameters<typeof handleSocialCron>[0]);
     expect(result.status).toBe(401);
   });
 

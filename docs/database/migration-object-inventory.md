@@ -1,0 +1,117 @@
+# Database Migration Inventory (DDL Object-Level)
+
+**Inspected baseline:** `main` @ `23d1d6a63ebe9d2968aeb875df3b84b81b19f357`  
+**Scope:** Migration files `0000`–`0024`, up migrations.  
+**Extraction:** `CREATE TABLE`, `ALTER TABLE`, and `CREATE INDEX` object names.  
+**Not a substitute for:** complete column/type/default/nullability/constraint/trigger inventory or a live PostgreSQL catalog dump.
+
+## 1. Migration-to-domain map
+
+| Migration | New tables | Existing tables altered |
+|---|---|---|
+| 0000 base schema | activities, api_tokens, attachments, audit_logs, companies, contacts, countries, import_batches, import_rows, mapping_templates, opportunities, pipeline_stages, regions, saved_views, sectors, sources, tags, users, workspaces | Base schema |
+| 0001 competitor intelligence | schema_migrations, competitors, competitor_services, competitor_market_presence, competitor_digital_presence, competitor_tech_claims, competitor_pricing_observations, competitor_reviews, evidence_sources, competitor_evidence_links, competitor_company_links, market_needs, market_pains, competitor_findings | — |
+| 0002 assistant | assistant_settings, assistant_messages, assistant_proposals, assistant_skills, assistant_skill_runs | — |
+| 0003 assistant providers | assistant_providers | assistant_settings, assistant_messages |
+| 0004 assistant skills | assistant_skill_versions, assistant_eval_runs | assistant_skills, assistant_skill_runs |
+| 0005 provider last test | — | assistant_providers |
+| 0006 company field sources | company_field_sources | — |
+| 0007 campaigns | campaigns, campaign_steps, campaign_targets, campaign_sends, email_suppressions, email_domain_state | — |
+| 0008 communications | comms_events, comms_outbox | — |
+| 0009 ICP profiles | icp_profiles | — |
+| 0010 jobs | jobs, job_items | — |
+| 0011 social | social_accounts, social_calendars, social_posts, social_replies, social_metrics, social_ad_reads | — |
+| 0012 social data deletion | social_data_deletion_requests | — |
+| 0013 channels | channel_accounts, channel_conversations, channel_messages, channel_handoffs, whatsapp_templates | — |
+| 0014 template screen | — | whatsapp_templates |
+| 0015 demo flag | — | companies |
+| 0016 chatbot service | chatbots, chatbot_answers, chatbot_decisions, chatbot_staff_sends | channel_accounts, channel_messages, channel_conversations |
+| 0017 website pricing | website_pricing_plans, website_pricing_history | — |
+| 0018 chatbot transports | — | social_accounts, channel_accounts, chatbots |
+| 0019 demo workspace | — | workspaces |
+| 0020 channel feeds | channel_feeds, channel_feed_nights | — |
+| 0021 work matching | skill_profiles, work_posts | — |
+| 0022 website add-ons | website_pricing_addons, website_pricing_addon_history | — |
+| 0023 API rate limits | api_rate_limits | — |
+| 0024 channel feed retries | — | channel_feeds |
+
+## 2. Verified core foreign-key relationships
+
+The base schema and competitor migration establish the following important links:
+
+- Workspace is the tenant root; most workspace-owned tables reference `crm.workspaces(id)`.
+- Company, Contact, Opportunity, Activity, Attachment and import records are workspace-scoped.
+- Contact and Opportunity associate with Company within CRM context; exact composite-key enforcement and all cross-workspace constraints must be verified in the full DDL.
+- Competitor child records reference Competitor; pricing observations may reference a CompetitorService.
+- CompetitorEvidenceLink references EvidenceSource; CompetitorCompanyLink references both Competitor and Company.
+- MarketNeed and MarketPain can reference EvidenceSource.
+- CompetitorFinding can optionally reference Competitor and Company.
+- Campaign steps/targets/sends reference Campaign; targets reference Company and optional Contact; sends reference target and optional step.
+- Communication events and outbox rows may reference Company, Contact, Campaign, CampaignTarget and CampaignStep.
+- Channel feed rows are workspace-scoped; feed-night rows and feed credentials need dedicated tenancy and token-lifecycle review.
+
+## 3. High-value table groups
+
+### CRM and reference data
+`workspaces`, `users`, `companies`, `contacts`, `opportunities`, `pipeline_stages`, `activities`, `attachments`, `sectors`, `countries`, `regions`, `sources`, `tags`, `saved_views`, `audit_logs`, `api_tokens`.
+
+### Imports
+`import_batches`, `import_rows`, `mapping_templates`.
+
+### Market intelligence
+`competitors`, `competitor_services`, `competitor_market_presence`, `competitor_digital_presence`, `competitor_tech_claims`, `competitor_pricing_observations`, `competitor_reviews`, `evidence_sources`, `competitor_evidence_links`, `competitor_company_links`, `market_needs`, `market_pains`, `competitor_findings`, `company_field_sources`.
+
+### Assistant and evaluation
+`assistant_settings`, `assistant_messages`, `assistant_proposals`, `assistant_skills`, `assistant_skill_runs`, `assistant_providers`, `assistant_skill_versions`, `assistant_eval_runs`.
+
+### Sales engagement and communications
+`campaigns`, `campaign_steps`, `campaign_targets`, `campaign_sends`, `email_suppressions`, `email_domain_state`, `icp_profiles`, `comms_events`, `comms_outbox`.
+
+### Jobs, social, channels and chatbot
+`jobs`, `job_items`, `social_accounts`, `social_calendars`, `social_posts`, `social_replies`, `social_metrics`, `social_ad_reads`, `social_data_deletion_requests`, `channel_accounts`, `channel_conversations`, `channel_messages`, `channel_handoffs`, `whatsapp_templates`, `chatbots`, `chatbot_answers`, `chatbot_decisions`, `chatbot_staff_sends`, `channel_feeds`, `channel_feed_nights`.
+
+### Commercial configuration and platform operations
+`website_pricing_plans`, `website_pricing_history`, `website_pricing_addons`, `website_pricing_addon_history`, `skill_profiles`, `work_posts`, `api_rate_limits`.
+
+## 4. Index inventory (object names)
+
+Index names were extracted from the up migrations. This is not a validation of index definitions or uniqueness semantics.
+
+- 0002: `assistant_messages_thread_idx`, `assistant_proposals_ws_idx`, `assistant_skill_runs_skill_idx`.
+- 0003: `assistant_providers_ws_idx`.
+- 0004: `assistant_eval_runs_skill_idx`, `assistant_skill_runs_case_arm_idx`.
+- 0006: `company_field_sources_company_idx`, `company_field_sources_proposal_idx`.
+- 0007: `campaigns_ws_idx`, `campaign_targets_queue_idx`, `campaign_sends_external_idx`.
+- 0008: `comms_events_external_idx`, `comms_events_company_idx`, `comms_events_contact_idx`, `comms_outbox_queue_idx`.
+- 0009: `icp_profiles_name_idx`.
+- 0010: `jobs_ws_idx`, `job_items_queue_idx`.
+- 0011: `social_accounts_ws_idx`, `social_accounts_external_idx`, `social_accounts_page_idx`, `social_accounts_external_only_idx`, `social_calendars_ws_idx`, `social_posts_calendar_idx`, `social_posts_queue_idx`, `social_replies_inbox_idx`.
+- 0012: `social_data_deletion_requests_code_idx`, `social_data_deletion_requests_received_idx`.
+- 0013: `channel_conversations_window_idx`, `channel_messages_inbox_idx`, `channel_handoffs_open_idx`.
+- 0014: `whatsapp_templates_status_idx`.
+- 0015: `companies_not_demo_idx`.
+- 0016: `chatbot_one_channel_draft`, `chatbot_decisions_bot_idx`, `chatbot_messages_conversation_idx`.
+- 0018: `channel_accounts_social_account_idx`.
+- 0020: `channel_feeds_workspace_idx`, `channel_feeds_out_token_idx`, `channel_feed_nights_workspace_idx`.
+- 0021: `work_posts_workspace_idx`.
+- 0024: `channel_feeds_due_idx`.
+
+## 5. Destructive and compatibility risks
+
+- The base migration's down script must be treated as destructive to the CRM schema; never use it against production.
+- Several migrations alter existing tables, so rollback order and dependency ordering matter.
+- Migrations 0014, 0015, 0016, 0018, 0019 and 0024 modify existing structures; these need before/after schema inspection and rollback review.
+- A reconstructed baseline may behave differently on a partially provisioned database than on a clean database.
+- Do not infer production schema parity from the checked-in migration chain alone.
+
+## 6. Remaining extraction work
+
+- [ ] Parse every column definition: type, nullability, default, generated expression and collation.
+- [ ] Extract primary keys, unique constraints, foreign keys, checks, exclusions, cascades and deferrability.
+- [ ] Extract triggers, functions, views, enums and extensions.
+- [ ] Parse every down migration and classify destructive effects.
+- [ ] Replay all up migrations on disposable PostgreSQL 16 and capture `pg_catalog` output.
+- [ ] Compare a scrubbed production schema snapshot to the migration-built schema.
+- [ ] Generate a current-state ERD from actual FK constraints (separate from the proposed target ERD).
+
+This inventory is a verified object-name baseline only. It is intentionally not presented as a complete schema audit.

@@ -224,3 +224,25 @@ The AppShell/CommandPalette source pass now covers the mobile drawer, command pa
 ### Overflow attribution follow-up
 
 Inspected `scripts/a11y/audit.mjs` and the affected route components on current `main`. The audit combines `window.scrollX` movement and document `scrollWidth`, but its first-five `widest` diagnostics do not test whether an element is clipped by an ancestor. Multiple reports name the transformed closed sidebar; Companies/Contacts tables and the Opportunities Kanban board also contain intentionally wide descendants inside `overflow-auto` wrappers. Therefore, the audit output is a triage signal, not enough evidence by itself to justify changing those components. Next verification must inspect actual page scroll range and each candidate's clipping ancestor before implementation.
+
+
+
+## Continuation checkpoint — 2026-12-20
+
+A focused follow-up branch, `fix/public-shell-mobile-navigation-a11y`, was created from the latest `main` and contains four commits (four commits ahead, zero behind at the time of this checkpoint). It is intentionally scoped to public-shell keyboard accessibility and improving the existing browser-audit coverage; it does not claim to complete the repository-wide layout audit.
+
+### Changes committed on the follow-up branch
+
+- Updated `PublicShell` mobile navigation to use the existing `useFocusTrap` helper while open, expose dialog semantics, support Escape to close, and close after selecting a navigation link.
+- Added a closed-state class to the off-canvas public sidebar. The existing shared CSS rule removes the closed mobile drawer from layout/scroll measurement below the desktop breakpoint and restores the sidebar as a desktop grid column.
+- Expanded the accessibility audit viewport list to 320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1440 and 1920px.
+- Added public/legal route coverage for privacy policy, terms, data deletion and its confirmation page, plus a mobile public-navigation dialog pass.
+- Added static regression assertions for dialog semantics, focus-trap integration, Escape behavior, public routes and the viewport matrix.
+
+### Verification and limitations
+
+- The branch currently has no pull request yet; it is four commits ahead of `main` and zero commits behind.
+- The combined status currently reports a failing Vercel check with a build-rate-limit URL. This is an infrastructure/plan limit signal, not evidence of an application build failure. GitHub Actions CI has not yet been observed for this branch.
+- No local browser session, screenshot capture, runtime accessibility audit, or full test/build execution has been performed in this continuation. Do not mark the public navigation or viewport matrix as browser-verified.
+- Next: open a draft PR so GitHub Actions can execute the repository's typecheck, server typecheck, tests, style-layer checks and production build. Inspect every failing job and fix code/test failures before considering review readiness. Treat Vercel's rate-limit check separately and do not bypass required protections.
+

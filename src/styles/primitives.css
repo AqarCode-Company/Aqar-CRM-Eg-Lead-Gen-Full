@@ -402,6 +402,11 @@
     margin-block-start: var(--table-head-block);
     margin-block-end: var(--space-2);
   }
+  .crm-table-scroll thead {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+  }
 
   /* One column of a table, at one of the three widths the tables use. */
   .crm-col-narrow { inline-size: var(--col-narrow); }

@@ -827,7 +827,8 @@ async function validateWriteRelationships(
     const regionRows = new Map<string, { country_id: string; parent_id: string | null; level: string }>();
     for (const selected of selectedRegions) {
       if (selected.id == null) continue;
-      const requireActive = changedColumns.has(selected.field);
+      const requireActive = changedColumns.has(selected.field)
+        || (selected.field === 'city_id' && changedColumns.has('area_id'));
       const result = await client.query<{ id: string; country_id: string; parent_id: string | null; level: string }>(
         `select id, country_id, parent_id, level
            from crm.regions

@@ -132,8 +132,12 @@ async function startServer() {
       res.status(405).json({ error: 'Use POST.' });
       return;
     }
+    const requestStartedAt = Date.now();
     const started = process.hrtime.bigint();
     const result = await handleDbAction(req.params.action, req.body, req.headers);
+    // Expose aggregate server processing time for browser waterfall attribution.
+    // This contains no user identifiers, query text, or business data.
+    res.setHeader('Server-Timing', `dbapi;dur=${Math.max(0, Date.now() - requestStartedAt)}`);
     observe('crm_api_duration_seconds', Number(process.hrtime.bigint() - started) / 1e9, {
       action: req.params.action,
     });

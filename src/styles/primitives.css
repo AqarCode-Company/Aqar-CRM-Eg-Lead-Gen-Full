@@ -756,6 +756,10 @@ table > thead > tr > th,
     overflow-x: hidden;
     overflow-y: auto;
     scrollbar-gutter: stable;
+  }
+  .crm-shell-scroll::-webkit-scrollbar-track {
+    margin-block: var(--space-2);
+  }
     border: var(--border-width) solid var(--shell-edge);
     border-radius: var(--radius-shell);
     background: var(--canvas);

@@ -21,12 +21,13 @@ Review date: 2026-12-19. Project-specific instructions are under .agents/skills.
 | testing-quality | Vitest, PostgreSQL integration, Puppeteer, axe, TypeScript checks  | [SKILL.md](../../.agents/skills/testing-quality/SKILL.md) | [SKILL.ar.md](../../.agents/skills/testing-quality/SKILL.ar.md) |
 | devops-vercel | GitHub Actions, Vercel, Express operations, backup/recovery  | [SKILL.md](../../.agents/skills/devops-vercel/SKILL.md) | [SKILL.ar.md](../../.agents/skills/devops-vercel/SKILL.ar.md) |
 | arabic-ux-content | Arabic/English copy, RTL/LTR, localization and real-estate social content  | [SKILL.md](../../.agents/skills/arabic-ux-content/SKILL.md) | [SKILL.ar.md](../../.agents/skills/arabic-ux-content/SKILL.ar.md) |
+| issue-delivery | Issue-linked work from ticket selection through review, comments, verification and merge  | [SKILL.md](../../.agents/skills/issue-delivery/SKILL.md) | [SKILL.ar.md](../../.agents/skills/issue-delivery/SKILL.ar.md) |
 | git-workflow | Safe repository state, branches, staging, commits and pushes  | [SKILL.md](../../.agents/skills/git-workflow/SKILL.md) | [SKILL.ar.md](../../.agents/skills/git-workflow/SKILL.ar.md) |
 | skill-maintenance | Improve skills from explicit corrections and verified project changes  | [SKILL.md](../../.agents/skills/skill-maintenance/SKILL.md) | [SKILL.ar.md](../../.agents/skills/skill-maintenance/SKILL.ar.md) |
 
 ## Selection rules
 1. Read root AGENTS.md and map the task to applicable skills.
-2. MUST read and apply every skill that materially matches; use one primary and only directly affected secondary skills.
+2. MUST read and apply every skill that materially matches; for issue-linked delivery, include issue-delivery and the directly affected implementation/review skills.
 3. Prefer project-specific rules over generic upstream advice.
 4. Research facts; ask the user only for decisions the code/docs cannot resolve.
 5. Skills do not authorize production changes, destructive repairs, live security tests, or external publishing.

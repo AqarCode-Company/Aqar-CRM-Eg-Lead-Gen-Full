@@ -189,9 +189,9 @@ Update this section in every implementation session.
 
 - **Status:** In progress — shared grid/KPI source changes and initial route inventory are committed; public/legal/login and selected global overlay sources have now been inspected. Repository-wide rendered verification and remaining route remediation are pending.
 - **Last completed step (2026-12-18):** Re-read PR #93, its audit matrix and continuation checklist; compared its branch with current `main`; confirmed PR #100 has merged and identified active overlapping work in #101/#102/#104/#106. Inspected current-main source for legal pages and their shared public shell, login, QuickAddDialog, AssistantWidget, ToastProvider, ViewBoundary and ErrorBoundary. Added the source-inspection checkpoint to the audit matrix without marking any browser checks complete.
-- **Next step:** Inspect remaining nested/conditional feature states and the unreviewed AppShell overlays (command palette, notifications, mobile navigation); inspect every legal page's content/layout styles and the latest merged accessibility audit artifacts; then reconcile this branch with current `main` only after reviewing the intervening commits and preserving open PR work.
+- **Next step:** Diagnose and repair the current browser-audit blocker on PR #158 (`main#crm-main` times out in `openRoute` after the public routes); rerun the audit on its exact updated head. Then continue from the first unchecked layout audit item, collecting browser evidence across the required viewport and direction matrix.
 - **Verification status:** No new browser screenshots, runtime checks, test run, style check, typecheck, lint, or production build were run in this continuation. Existing browser/viewport matrix remains pending. Do not claim visual verification from source inspection.
-- **Integration status:** Latest compare is 22 commits ahead / 58 behind `main`. PR #100 is merged; #101/#102/#104/#106 remain open and have overlapping shared-file scope. Keep this PR Draft and do not merge until safe synchronization and all acceptance evidence are complete.
+- **Integration status (historical entry, 2026-12-18):** At that checkpoint the branch was 22 commits ahead / 58 behind `main`, and PRs #101/#102/#104/#106 were still being tracked. See the dated repository reconciliation below for their current status.
 - **Known limitation:** Static GitHub source inspection does not prove rendered behavior. Browser screenshots and viewport validation must be performed in a real browser environment before claiming completion.
 
 ## Definition of done
@@ -224,3 +224,13 @@ The AppShell/CommandPalette source pass now covers the mobile drawer, command pa
 ### Overflow attribution follow-up
 
 Inspected `scripts/a11y/audit.mjs` and the affected route components on current `main`. The audit combines `window.scrollX` movement and document `scrollWidth`, but its first-five `widest` diagnostics do not test whether an element is clipped by an ancestor. Multiple reports name the transformed closed sidebar; Companies/Contacts tables and the Opportunities Kanban board also contain intentionally wide descendants inside `overflow-auto` wrappers. Therefore, the audit output is a triage signal, not enough evidence by itself to justify changing those components. Next verification must inspect actual page scroll range and each candidate's clipping ancestor before implementation.
+
+
+## Repository status reconciliation — 2026-12-19
+
+- The original layout plan PR #93 is merged, but its continuation checklist remains **in progress**: 26 items checked and 83 unchecked. The checked route inventory entries mean route discovery only; they are not completed visual audits.
+- Related issue #12 is closed as completed in GitHub. That tracker state does not override the remaining checklist or establish fresh browser verification.
+- PR #101 is closed without merge; PRs #102, #104 and #106 are merged. Do not treat those old overlapping PRs as active work.
+- PR #158 is open. Its latest GitHub Actions CI run passed, but browser audit run `50551868957` failed: after auditing public routes, `scripts/a11y/audit.mjs` timed out waiting for `main#crm-main` in `openRoute`. The uploaded artifact is available for diagnosis; no authenticated-route browser evidence is complete.
+- Vercel reports an account deployment quota failure (`api-deployments-free-per-day`), which is separate from CI and browser-audit results.
+- Continue from the first unchecked checklist requirement after resolving the audit harness failure. Do not infer a percentage from checkbox counts; tasks have different scope and weighting.

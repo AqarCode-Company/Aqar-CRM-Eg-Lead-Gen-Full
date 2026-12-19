@@ -1,73 +1,77 @@
 # Matt Pocock engineering skills — repository setup
 
-This repository uses the GitHub Issues tracker and keeps architecture/domain evidence under `docs/`. Install these skills at **project scope** so the team can share the same engineering workflow.
+This repository uses GitHub Issues and a provisional single-context domain-documentation layout. The tracker and domain conventions are recorded in:
 
-## Install the requested skills
+- `docs/agents/issue-tracker.md`
+- `docs/agents/domain.md`
 
-Run from the repository root with Node.js **22.20 or newer**:
+## Install the five requested skills
+
+Run from the repository root in a network-enabled developer/agent checkout:
 
 ```bash
 npx skills@latest add mattpocock/skills --skill=wayfinder --skill=research --skill=prototype --skill=grilling --skill=domain-modeling
 ```
 
-The Skills CLI installs to the current project by default. Follow its agent-selection prompt for the coding agents used by the team; do not use global (`-g`) installation for this repository.
+The Skills CLI copies editable skill files into the project. Follow its agent-selection prompt and choose the coding agents used by the team; do not use global installation for this repository.
 
-Verify the install:
-
-```bash
-npx skills list
-npx skills check
-```
-
-Update later with:
+The upstream repository recommends running its one-time setup skill before first use of the engineering skills. Install it separately:
 
 ```bash
-npx skills update wayfinder research prototype grilling domain-modeling
+npx skills@latest add mattpocock/skills --skill=setup-matt-pocock-skills
 ```
 
-> The install command must be run in a developer/agent workspace with network access. A GitHub contents API session cannot execute `npx` or create the CLI's agent-specific symlinks. This file records the reproducible project setup; it is not evidence that the CLI installation has already run.
+Then invoke `setup-matt-pocock-skills` once in the agent. Its configuration has been prepared in `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, and the `Agent skills` section of root `AGENTS.md`. Review the agent's proposed edits before accepting them; do not create duplicate labels or tracker artifacts.
 
-## One-time repository integration
+To update installed skills later, follow the upstream command:
 
-Matt Pocock's skill catalogue also provides `setup-matt-pocock-skills`, which is intended to configure a repository's issue tracker, triage labels, and domain-document layout before using the engineering flows. It was not included in the five requested skills. If adopting that full workflow, install and run it once as a separate explicit setup step.
+```bash
+npx skills@latest update
+```
 
-The issue tracker for this repository is:
+> The CLI installation has **not** been executed by this GitHub API session. This repository now contains the integration configuration and reproducible commands, not the installed agent-specific skill directories. The install must be run from a local/agent checkout with network access.
 
-- Provider: GitHub Issues
-- Repository: `Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full`
-- Tracker URL: https://github.com/Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full/issues
-- Architecture baseline: `docs/architecture/overview.md`
-- Workflow catalogue: `docs/architecture/workflows-catalog-and-diagrams.md`
-- Domain ownership: `docs/architecture/domain-ownership-matrix.md`
-- Security baseline: `docs/security/backend-referential-integrity-audit.md`
+## Issue tracker and Wayfinder conventions
 
-When the Wayfinder workflow is configured, use a single map issue labelled `wayfinder:map` and typed child issues labelled `wayfinder:research`, `wayfinder:prototype`, `wayfinder:grilling`, or `wayfinder:task`. Do not create labels or map issues until the one-time setup skill has checked the repository's existing labels and tracker conventions; avoid duplicate labels and duplicate work items.
+- **Provider:** GitHub Issues
+- **Repository:** `Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full`
+- **Issues:** https://github.com/Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full/issues
+- **Pull requests:** https://github.com/Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full/pulls
+- **PRs as a request surface:** no; implementation requests belong in Issues.
+- **Wayfinder map:** one issue labelled `wayfinder:map`.
+- **Wayfinder tickets:** native GitHub sub-issues where enabled, labelled `wayfinder:research`, `wayfinder:prototype`, `wayfinder:grilling`, or `wayfinder:task`.
+- **Dependencies:** use native GitHub issue dependencies where available.
+- **Claiming:** assign an unclaimed decision ticket to the driving developer before work starts.
+- **Duplicate prevention:** inspect existing labels, issues, and PRs before creating new tracker artifacts.
+
+The `triage` skill was not requested, so this setup intentionally creates no triage-label vocabulary or new triage labels.
 
 ## How the five skills fit this repository
 
 | Skill | Use it for | Repository-specific guardrail |
 |---|---|---|
-| `wayfinder` | Multi-session initiatives whose destination and decision path are not yet clear. | Map decisions as GitHub issues; do not turn the map into a duplicate implementation backlog. Keep security hotfixes as bounded tasks, not a Wayfinder map. |
-| `research` | Delegated research against official docs, source code, provider specifications, and first-party APIs. | Save one cited Markdown result under the existing `docs/` structure. Separate verified current behavior from recommendations and unknowns. |
-| `prototype` | Throwaway experiments to answer a specific UI, state, or domain-design question. | Keep prototypes isolated from production routes, data, migrations, and shared components. Promote only validated decisions into production work. |
-| `grilling` | Resolve product/domain decisions through focused questions before committing to a design. | Treat business rules and policy choices as human decisions; do not infer approval from existing implementation or AI-generated diagrams. |
-| `domain-modeling` | Clarify bounded contexts, entities, value objects, invariants, lifecycle, and relationships. | Reconcile terms with the existing domain ownership matrix and workflow catalogue. Update a glossary/ADR only after checking for an existing canonical document. |
+| `wayfinder` | Multi-session initiatives whose destination and decision path are not yet clear. | Map decisions as GitHub issues; do not turn the map into a duplicate implementation backlog. |
+| `research` | Source-backed investigation against official docs, code, provider specifications, and first-party APIs. | Record evidence, date, confidence, and unknowns; separate verified behavior from recommendations. |
+| `prototype` | Throwaway experiments that answer a specific UI, state, or domain-design question. | Keep experiments isolated from production routes, migrations, and shared components; promote only validated decisions. |
+| `grilling` | Resolve product/domain decisions before committing to a design. | Research facts independently; ask the user to make business-policy decisions. |
+| `domain-modeling` | Clarify bounded contexts, entities, value objects, invariants, lifecycle, and relationships. | Reconcile terminology with the domain ownership matrix and workflow catalogue; create glossary/ADRs lazily. |
 
 ## Current project guardrails
 
-1. **Preserve current-state evidence.** Existing workflows and the proposed universal platform must remain separately labelled.
-2. **No premature schema.** Do not add Ideas, Research, Workflow, or other universal-platform tables until Phase 0 findings, domain boundaries, ownership, and migration strategy are approved.
-3. **Tenant isolation is a domain invariant.** Every relationship must be checked for workspace ownership; client-side reference data is never authorization.
-4. **Prefer vertical, test-backed changes.** Security and relationship changes require PostgreSQL negative tests, transaction rollback assertions, and CI evidence.
-5. **No duplicate sources of truth.** Link to existing architecture/security documents rather than copying their contents into skill notes.
-6. **One bounded decision at a time.** A Wayfinder map is for decisions; once the route is clear, hand off to a spec/ticket/implementation flow.
-7. **Do not claim validation that did not run.** Record actual CI, preview, browser, and database evidence separately.
+1. Preserve current-state evidence and keep proposed universal-platform workflows separate.
+2. Do not add Ideas, Research, Solution, Commercial Proposal, Client Engagement, or Workflow tables until domain boundaries, ownership, lifecycle invariants, and migration strategy are approved.
+3. Treat tenant isolation and relationship integrity as domain invariants, not UI concerns.
+4. Prefer bounded, test-backed implementation changes; security changes require PostgreSQL negative tests and CI evidence.
+5. Reuse canonical entities and avoid duplicate sources of truth.
+6. Use Wayfinder for unresolved decisions, not routine bug fixes or an implementation checklist.
+7. Do not claim validation that did not run on the exact commit under review.
 
 ## Recommended sequence for the active Aqar CRM work
 
-1. Finish review of the current tenant-write remediation and its PostgreSQL evidence.
-2. Complete the remaining relationship/authorization inventory (including sector-stage compatibility and hierarchical region consistency) before designing new universal entities.
-3. Use `research` for external/provider questions (OAuth, Meta deletion, Resend delivery events, feed tokens, Sheets limits).
-4. Use `grilling` + `domain-modeling` to resolve the universal platform's vocabulary and bounded contexts.
-5. Use `wayfinder` only for the larger multi-session platform evolution once its destination and issue-tracker setup are clear.
-6. Use `prototype` for isolated UI/state questions that cannot be settled confidently from diagrams or written rules.
+1. Review PR #121 (Phase 0 documentation and social publishing transition guards) and PR #123 (BE-05 relationship integrity) against their latest CI results.
+2. Complete the historical-data integrity audit before considering composite foreign keys or any destructive cleanup.
+3. Finish the action-level authorization trace across specialized API handlers and external callbacks.
+4. Use `research` for OAuth, Meta data deletion, Resend delivery events, feed-token lifecycle, and Sheets proxy limits.
+5. Use `grilling` and `domain-modeling` to settle universal-platform vocabulary and bounded contexts before target-schema design.
+6. Use `wayfinder` for the larger platform evolution only after its destination and decision map are clear.
+7. Use `prototype` for isolated UI/state questions that cannot be settled confidently from source code and diagrams.

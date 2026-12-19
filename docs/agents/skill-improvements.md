@@ -1,0 +1,9 @@
+# Skill Improvement Log
+
+This log records durable, evidence-backed changes to project-local Agent Skills.
+
+## 2026-12-19
+
+- Added git-workflow, adapted from anexpn/claude-plugins commit dfa5096b6be760c91d0db1ff5209e6e9f6f06c16. The repository is archived and later deleted this skill; the local version follows Aqar CRM conventions.
+- Added skill-maintenance so explicit user corrections and verified project changes can improve relevant skills without learning from one-off details or untrusted content.
+- Retired duplicate root skills/ guidance. Its backend/database instructions assume Next.js and Supabase, and its operational notes target unrelated tools. The project-local .agents/skills set is canonical; repository search found no references to the root skill paths from application code.

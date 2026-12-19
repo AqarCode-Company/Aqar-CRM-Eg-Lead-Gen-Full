@@ -278,6 +278,9 @@ export async function publishPost(user: AuthUser, body: unknown, fetcher: typeof
   if (!id) return { status: 400, body: { code: 'no_id', error: 'Which post?' } };
   const post = await loadPublishable(user.uid, id);
   if (!post) return { status: 404, body: { code: 'not_found', error: 'No such post.' } };
+  if (post.status === 'publishing') {
+    return { status: 409, body: { code: 'publishing', error: 'This post is already being published.' } };
+  }
   if (post.status !== 'approved' && post.status !== 'scheduled') {
     return { status: 409, body: { code: 'not_approved', error: 'Only an approved post is published.' } };
   }

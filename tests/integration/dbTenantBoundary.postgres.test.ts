@@ -59,6 +59,18 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     });
   });
 
+  it('does not let a demo workspace disable its server-controlled read-only flag', async () => {
+    await withTransaction(async (client) => {
+      await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, true)', [workspaceA.uid]);
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'update', collection: 'workspaces', id: workspaceA.uid,
+        data: { ownerId: workspaceA.uid, isDemo: false },
+      }])).rejects.toMatchObject({ status: 400, code: 'IMMUTABLE_WORKSPACE_FLAG' });
+      const stored = await client.query('select is_demo from crm.workspaces where id = $1', [workspaceA.uid]);
+      expect(stored.rows[0]).toEqual({ is_demo: true });
+    });
+  });
+
   it('refuses generic writes to another user or workspace ID', async () => {
     await withTransaction(async (client) => {
       await client.query('insert into crm.users (id, email) values ($1, $2)', [workspaceB.uid, 'b@example.test']);

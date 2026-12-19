@@ -22,12 +22,20 @@
 ## Additive rollout pattern
 
 - Prefer additive tables/columns and nullable/default-safe changes.
-- Deploy code that can read old and new shapes before switching writes.
-- Backfill in bounded batches with checkpoints, idempotency, and observability.
-- Validate counts, null rates, FK integrity, and representative records.
-- Switch reads/writes only after backfill verification.
-- Retain compatibility for at least one release window where clients or jobs may lag.
+- Deploy code that can read both old and new shapes before switching reads.
+- If both shapes must accept writes during the compatibility window, use a single database transaction where both writes share a database, or a durable outbox/change-capture mechanism when they do not. Best-effort dual writes are not an acceptable consistency strategy.
+- Backfill in bounded, idempotent batches with checkpoints, replay protection, and observability.
+- Reconcile old/new values after every backfill batch and run a protected final catch-up immediately before cutover; compare counts, null rates, hashes/business keys, FK integrity, and representative records.
+- Switch reads only after reconciliation is clean and lagging clients/jobs are accounted for.
+- Retain compatibility for at least one release window; define a rollback path that continues to write the old shape or replays the durable change log.
 - Remove legacy structures only in a separate approved migration after proving no callers or data dependencies remain.
+
+## Dual-write and cutover safeguards
+
+- Define one canonical writer and the consistency mechanism before any old/new shape overlap.
+- Prefer transactional dual-write only when both records share the same database transaction; otherwise use an outbox/change log with idempotent consumers and observable lag.
+- Record reconciliation findings and block cutover on unresolved divergence.
+- Do not remove the old shape until all old writers, scheduled jobs, webhooks, imports, reports, and external clients are proven inactive.
 
 ## Workflow-specific safeguards
 

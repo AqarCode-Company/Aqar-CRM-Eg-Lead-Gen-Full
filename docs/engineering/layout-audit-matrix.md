@@ -133,3 +133,13 @@ A second pass inspected the merged audit's overflow implementation and the affec
 - Companies table samples point at the table itself, but the shared `Table` wrapper is already an overflow container. Its bounding box may extend inside that scroll region without the document being scrollable.
 
 **Classification:** the merged report supplies useful browser measurements, but LAY-010–LAY-014 are now explicitly triage candidates rather than confirmed content defects. Before implementing fixes, capture `window.scrollX`/document scroll range, inspect each candidate's clipping ancestor, and verify the page can actually be dragged sideways. Keep intentional table and Kanban scrolling intact.
+
+
+## Verification update — PR #158 (2026-12-20)
+
+- PR #158, `fix(a11y): harden public mobile navigation and audit coverage`, is open as Draft; branch head at the latest check: `4b3008c76ee4f7311eb8160c7eaab63eeb962592`.
+- GitHub Actions CI run `50549701786` passed. The `Verify application` job completed application and server typechecks, Firebase rules lint, disposable database migrations, tenant-boundary security regressions, tooltip regressions, unit/contract/PostgreSQL integration tests, style-layer checks, and the production client build.
+- Vercel Preview deployment was reported `Ready` for this branch.
+- The new public/legal route and 11-width checks are implemented in the audit harness, but the audit itself has not yet been executed on this branch. All browser viewport and keyboard evidence therefore remains **Pending**.
+- CodeRabbit skipped review because the PR is Draft; no inline review threads were present at the latest check. Marking ready for review is the next gate, not a merge approval.
+- Source-level review confirmed that `useFocusTrap` restores focus to the opener on close, and the existing closed-sidebar CSS hides the mobile drawer while restoring it as a desktop grid column. This is source inspection, not runtime proof.

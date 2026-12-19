@@ -23,10 +23,11 @@
 
 - Prefer additive tables/columns and nullable/default-safe changes.
 - Deploy code that can read both old and new shapes before switching reads.
+- Keep both representations synchronized for the **entire compatibility window**, including while the backfill runs and after it completes. Every old-shape writer and every new-shape writer must update the canonical shape plus the compatibility shape until the cutover gate is explicitly approved; a backfill alone is not synchronization.
 - If both shapes must accept writes during the compatibility window, use a single database transaction where both writes share a database, or a durable outbox/change-capture mechanism when they do not. Best-effort dual writes are not an acceptable consistency strategy.
-- Backfill in bounded, idempotent batches with checkpoints, replay protection, and observability.
+- Backfill in bounded, idempotent batches with checkpoints, replay protection, and observability. The backfill must be safe to rerun while writes continue, and it must not overwrite a newer write from either shape.
 - Reconcile old/new values after every backfill batch and run a protected final catch-up immediately before cutover; compare counts, null rates, hashes/business keys, FK integrity, and representative records.
-- Switch reads only after reconciliation is clean and lagging clients/jobs are accounted for.
+- Switch reads only after reconciliation is clean, lagging clients/jobs are accounted for, and the dual-write/change-capture path has demonstrated zero unresolved lag. Keep the old-shape write path active until this cutover gate passes; disable it only in a later, separately reviewed release.
 - Retain compatibility for at least one release window; define a rollback path that continues to write the old shape or replays the durable change log.
 - Remove legacy structures only in a separate approved migration after proving no callers or data dependencies remain.
 

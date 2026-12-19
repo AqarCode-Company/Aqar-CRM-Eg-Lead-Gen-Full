@@ -378,13 +378,18 @@ export async function readCommsTimeline(user: AuthUser, body: unknown): Promise<
     return { status: 400, body: { code: 'no_target', error: 'Name a company or a contact.' } };
   }
   const result = await getDbPool().query(
-    `select id, external_id, channel, direction, kind, occurred_at, company_id, contact_id, address,
-            subject, body, source, campaign_id
-       from crm.comms_events
-      where workspace_id = $1
-        and ($2::text is null or company_id = $2)
-        and ($3::text is null or contact_id = $3)
-      order by occurred_at desc
+    `select e.id, e.external_id, e.channel, e.direction, e.kind, e.occurred_at,
+            case when c.id is not null then e.company_id else null end company_id,
+            case when ct.id is not null and (e.company_id is null or ct.company_id = e.company_id)
+                 then e.contact_id else null end contact_id,
+            e.address, e.subject, e.body, e.source, e.campaign_id
+       from crm.comms_events e
+       left join crm.companies c on c.id = e.company_id and c.workspace_id = e.workspace_id
+       left join crm.contacts ct on ct.id = e.contact_id and ct.workspace_id = e.workspace_id
+      where e.workspace_id = $1
+        and ($2::text is null or c.id = $2)
+        and ($3::text is null or (ct.id = $3 and (e.company_id is null or ct.company_id = e.company_id)))
+      order by e.occurred_at desc
       limit 200`,
     [user.uid, companyId, contactId],
   );

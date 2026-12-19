@@ -280,15 +280,29 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     });
   });
 
-  it('rejects inactive lookup references instead of treating them as valid tenant-owned rows', async () => {
+  it('rejects inactive sectors, countries, regions, and sources as relationship targets', async () => {
     await withTransaction(async (client) => {
       await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);
       await client.query('insert into crm.sectors (id, workspace_id, is_active) values ($1, $2, false)', ['inactive-sector', workspaceA.uid]);
-      await expect(executeWriteOps(client, workspaceA, [{
-        op: 'set', collection: 'companies', id: 'inactive-sector-company',
-        data: { name: 'Invalid sector', sectorId: 'inactive-sector' },
-      }])).rejects.toMatchObject({ status: 400, code: 'INVALID_RELATIONSHIP' });
-      const stored = await client.query('select id from crm.companies where id = $1', ['inactive-sector-company']);
+      await client.query('insert into crm.countries (id, workspace_id, is_active) values ($1, $2, false), ($3, $2, true)', ['inactive-country', workspaceA.uid, 'active-country']);
+      await client.query('insert into crm.regions (id, workspace_id, country_id, parent_id, level, is_active) values ($1, $2, $3, null, $4, false)', ['inactive-region', workspaceA.uid, 'active-country', 'governorate']);
+      await client.query('insert into crm.sources (id, workspace_id, is_active) values ($1, $2, false)', ['inactive-source', workspaceA.uid]);
+
+      const invalidReferences = [
+        { id: 'inactive-sector-company', data: { name: 'Invalid sector', sectorId: 'inactive-sector' } },
+        { id: 'inactive-country-company', data: { name: 'Invalid country', countryId: 'inactive-country' } },
+        { id: 'inactive-region-company', data: { name: 'Invalid region', countryId: 'active-country', governorateId: 'inactive-region' } },
+        { id: 'inactive-source-company', data: { name: 'Invalid source', sourceId: 'inactive-source' } },
+      ];
+      for (const item of invalidReferences) {
+        await expect(executeWriteOps(client, workspaceA, [{
+          op: 'set', collection: 'companies', id: item.id, data: item.data,
+        }])).rejects.toMatchObject({ status: 400, code: 'INVALID_RELATIONSHIP' });
+      }
+      const stored = await client.query(
+        'select id from crm.companies where id = any($1::text[])',
+        [invalidReferences.map((item) => item.id)],
+      );
       expect(stored.rowCount).toBe(0);
     });
   });

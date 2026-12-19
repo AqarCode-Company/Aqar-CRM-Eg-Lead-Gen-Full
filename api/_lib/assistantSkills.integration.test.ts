@@ -18,7 +18,9 @@ integration('skills and evaluation against PostgreSQL', () => {
   const providerId = `prov-${run}`;
   let skillId = '';
 
+  let modelCalls = 0;
   const stub = (async (_url: string, init: RequestInit) => {
+    modelCalls += 1;
     const body = JSON.parse(String(init.body)) as { messages: Array<{ role: string; content: string }> };
     const system = body.messages[0].content;
     const withSkill = system.includes('MARKER-SKILL');
@@ -106,6 +108,34 @@ integration('skills and evaluation against PostgreSQL', () => {
     // The error log names the arm, the case and the failed checks in words, for every failing arm.
     expect(runs[0].problems.some((p) => p.arm === 'baseline')).toBe(true);
     expect(runs[0].problems.every((p) => p.failedChecks.length > 0)).toBe(true);
+  });
+
+  it('does not reuse or disclose a foreign-workspace result attached to an owned evaluation run', async () => {
+    const started = await evalMod.evalStart(user, { skillId, providerId, modelId: 'stub-model' });
+    expect(started.status).toBe(200);
+    const plan = started.body as { runId: string; steps: Array<{ caseId: string; arm: 'baseline' | 'with_skill' }> };
+    const step = plan.steps[0];
+    const foreignResultId = randomUUID();
+    await pool.query(
+      `insert into crm.assistant_skill_runs
+         (id, workspace_id, skill_id, case_label, passed, run_id, case_id, arm, skill_version, score, output)
+       values ($1,$2,$3,'foreign fixture',true,$4,$5,$6,1,1.0,'FOREIGN-PRIVATE-OUTPUT')`,
+      [foreignResultId, other, skillId, plan.runId, step.caseId, step.arm],
+    );
+    const beforeCalls = modelCalls;
+    try {
+      const blocked = await evalMod.evalStep(user, { runId: plan.runId, ...step }, stub);
+      expect(blocked.status).toBe(409);
+      expect(blocked.body).toEqual({ error: 'An evaluation result conflicts with an existing record.' });
+      expect(modelCalls).toBe(beforeCalls);
+      expect(JSON.stringify(blocked.body)).not.toContain('FOREIGN-PRIVATE-OUTPUT');
+    } finally {
+      await pool.query('delete from crm.assistant_skill_runs where id = $1 and workspace_id = $2', [foreignResultId, other]);
+    }
+    const completed = await evalMod.evalStep(user, { runId: plan.runId, ...step }, stub);
+    expect(completed.status).toBe(200);
+    const repeated = await evalMod.evalStep(user, { runId: plan.runId, ...step }, stub);
+    expect(repeated.body).toMatchObject({ caseId: step.caseId, arm: step.arm, repeated: true });
   });
 
   it('records a provider failure as an error, not a score', async () => {

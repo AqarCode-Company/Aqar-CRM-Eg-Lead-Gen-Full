@@ -120,6 +120,23 @@ integration('the communication layer', () => {
     });
   });
 
+  it('does not expose a legacy foreign contact link on the workspace timeline', async () => {
+    const legacyId = randomUUID();
+    await pool.query(
+      `insert into crm.comms_events
+         (id, workspace_id, channel, direction, kind, occurred_at, company_id, contact_id, body, source)
+       values ($1,$2,'email','in','message','2026-12-17T09:30:00Z',$3,$4,'Legacy timeline event','import')`,
+      [legacyId, ws, company, foreignContact],
+    );
+
+    const byCompany = await mod.readCommsTimeline(user, { companyId: company });
+    const event = (byCompany.body as { events: Array<{ id: string; contact_id: string | null }> }).events.find((item) => item.id === legacyId);
+    expect(event).toMatchObject({ id: legacyId, contact_id: null });
+
+    const byForeignContact = await mod.readCommsTimeline(user, { contactId: foreignContact });
+    expect((byForeignContact.body as { events: unknown[] }).events).toHaveLength(0);
+  });
+
   it('claims a queued message once, so two agents never send it twice', async () => {
     await pool.query(
       `insert into crm.comms_outbox (id, workspace_id, campaign_id, channel, address, subject, body)

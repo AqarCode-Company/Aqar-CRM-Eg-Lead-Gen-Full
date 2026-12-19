@@ -26,7 +26,7 @@ The script discovers tables and foreign keys from PostgreSQL catalogs at runtime
 
 ## Scope and limitations
 
-The audit covers two separate inventories: database-declared foreign keys discovered from PostgreSQL catalogs, and a schema-verified application-level inventory mirrored from `api/_lib/db.ts` `WRITE_RELATIONSHIPS`. The latter currently includes company reference data and `tag_ids`, contacts, opportunities, activities, attachments, pipeline stages, region hierarchy, and import-row batches. It reports orphan references, cross-workspace references, soft-deleted parents where applicable, and cross-company activity/attachment links. Keep the inventory synchronized with the write validator whenever relationships change.
+The audit covers two separate inventories: database-declared foreign keys discovered from PostgreSQL catalogs, and a schema-verified application-level inventory mirrored from `api/_lib/db.ts` `WRITE_RELATIONSHIPS`. The latter currently includes company reference data and `tag_ids`, contacts, opportunities, activities, attachments, pipeline stages, region hierarchy, import-row batches, and proposal field-source history linked to companies. It reports orphan references, cross-workspace references, soft-deleted parents where applicable, and cross-company activity/attachment links. Keep the inventory synchronized with the write validator whenever relationships change.
 
 A zero count for a declared FK does not prove the entire CRM data model is valid. It only means that the corresponding declared constraint produced no finding at the audit snapshot.
 

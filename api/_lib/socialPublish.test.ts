@@ -92,7 +92,7 @@ describe('social publishing claims', () => {
 
     expect(result).toEqual({ published: [], failed: [], stillScheduled: 1 });
     expect(query).toHaveBeenCalledWith(
-      expect.stringContaining("status = $3 and updated_at = $4"),
+      expect.stringContaining("status = $3 and xmin::text = $4"),
       expect.arrayContaining(['claim-race-post', owner.uid, 'scheduled', '123456', true]),
     );
     expect(fetcher).not.toHaveBeenCalled();

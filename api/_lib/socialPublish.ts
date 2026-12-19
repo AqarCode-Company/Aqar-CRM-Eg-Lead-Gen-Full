@@ -21,6 +21,7 @@ import {
 import type { PostRow } from './social.js';
 
 interface PublishablePost extends PostRow {
+  row_version: string;
   platform: 'facebook_page' | 'instagram_business';
   page_id: string | null;
   external_account_id: string | null;

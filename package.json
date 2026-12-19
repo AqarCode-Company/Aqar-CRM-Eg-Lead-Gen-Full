@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "node scripts/check-style-layer.mjs && vite build && bun run verify:assets",
+    "build": "node scripts/check-style-layer.mjs && vite build && node scripts/generate-public-seo.mjs && node scripts/verify-build-assets.mjs",
     "start": "NODE_ENV=production tsx server.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",

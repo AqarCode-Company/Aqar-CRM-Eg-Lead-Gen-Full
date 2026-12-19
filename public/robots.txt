@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /
+Allow: /privacy-policy
+Allow: /terms
+Allow: /data-deletion
+Disallow: /data-deletion/confirmed
+
+Sitemap: https://aqar-crm-pink.vercel.app/sitemap.xml

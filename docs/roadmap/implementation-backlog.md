@@ -66,7 +66,7 @@
 
 ## PR sequencing
 
-Keep each PR to one coherent domain or infrastructure responsibility. Every PR must state schema/API/UI/security impact, migration and rollback plan, tests, acceptance criteria, and compatibility impact. No implementation PR should begin until Gate 0 is reviewed and the canonical ownership decisions are approved.
+Keep each PR to one coherent domain or infrastructure responsibility. Every PR must state schema/API/UI/security impact, migration and rollback plan, tests, acceptance criteria, and compatibility impact. Product-domain schema work remains blocked until Gate 0 is reviewed and canonical ownership decisions are approved; bounded security remediation and evidence improvements may proceed as separate, test-backed PRs.
 
 
 ## Additional Phase 0 workflow audit gates
@@ -97,11 +97,11 @@ Keep each PR to one coherent domain or infrastructure responsibility. Every PR m
 
 ## Backend referential-integrity and tenant-boundary audit
 
-- [ ] Fix generic write ownership mutation: reject `workspace_id` / `workspaceId` on updates and prevent cross-workspace `ON CONFLICT (id)` reassignment (BE-01/BE-02).
-- [ ] Add PostgreSQL negative integration tests for cross-tenant update/upsert attempts before considering the generic CRUD boundary safe.
-- [ ] Validate every campaign target company against the authenticated workspace and tenant-scope campaign detail joins (BE-03/BE-04).
-- [ ] Add server-side relationship validation for company/contact/opportunity/activity/import references; client reference bundles are not a security boundary (BE-05).
+- [x] Fix generic write ownership mutation: reject `workspace_id` / `workspaceId` on updates and prevent cross-workspace `ON CONFLICT (id)` reassignment (BE-01/BE-02; merged remediation on `main`, PRs #115–#118).
+- [x] Add PostgreSQL negative integration tests for cross-tenant update/upsert attempts (BE-01/BE-02; merged on `main`).
+- [x] Validate campaign target companies against the authenticated workspace and tenant-scope campaign detail joins (BE-03/BE-04; merged on `main`).
+- [ ] Complete server-side relationship validation for company/contact/opportunity/activity/import references (BE-05). The baseline allowlist and same-company checks are on `main`; PR #123 adds active-lookup handling, region/country hierarchy, and opportunity stage/sector/code invariants plus PostgreSQL regressions. Keep open until PR #123 passes full CI and is merged.
 - [ ] Add composite workspace-qualified constraints for campaign and job relationships after orphan/mismatch data checks (BE-06/BE-07).
 - [ ] Define per-collection deletion policy and prevent generic hard-delete from bypassing lifecycle/retention rules (BE-08).
-- [ ] Complete cross-workspace negative test coverage; current DB security tests do not cover generic ownership mutation (BE-09).
+- [ ] Complete cross-workspace negative test coverage across specialized handlers and external trust boundaries (BE-09); generic ownership and relationship suites are not blanket proof for specialized actions.
 - [ ] Review [Backend Referential Integrity and Authorization Audit](../security/backend-referential-integrity-audit.md) and approve remediation sequencing before product schema work.

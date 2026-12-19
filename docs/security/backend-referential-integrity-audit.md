@@ -19,10 +19,10 @@ The audit also found a broader pattern: specialized modules often scope the pare
 
 | ID | Severity | Area | Finding | Evidence status |
 |---|---|---|---|---|
-| BE-01 | Critical | Generic CRUD | `update` accepts caller-supplied `workspaceId` / `workspace_id` and can change the row's `workspace_id` after locating it in the caller's workspace. | Confirmed in executor source |
-| BE-02 | Critical | Generic CRUD | `set` uses `ON CONFLICT (id) DO UPDATE` and includes `workspace_id` in the update list. A colliding ID can reassign an existing row from another workspace to the caller's workspace. | Confirmed in executor source |
-| BE-03 | High | Campaigns | `saveCampaign` inserts caller-supplied `companyId` into campaign targets without first asserting that each company belongs to `user.uid`. | Confirmed in handler source |
-| BE-04 | High | Campaign reads | `getCampaign` joins `campaign_targets.company_id` to `companies.id` without matching workspace IDs, so a cross-workspace target can expose the other company's `name_ar`. | Confirmed in handler source |
+| BE-01 | Critical | Generic CRUD | Baseline finding: `update` accepted caller-supplied tenant ownership fields. | Remediated on `main` with explicit ownership-field rejection and PostgreSQL regression coverage (PRs #115–#118) |
+| BE-02 | Critical | Generic CRUD | Baseline finding: `set` could reassign an existing row through an ID conflict. | Remediated on `main` with tenant-safe conflict handling and PostgreSQL regression coverage (PRs #115–#118) |
+| BE-03 | High | Campaigns | Baseline finding: campaign target company IDs were not validated against the authenticated workspace. | Remediated on `main` with workspace validation and PostgreSQL regression coverage |
+| BE-04 | High | Campaign reads | Baseline finding: campaign detail joins did not enforce matching workspace ownership. | Remediated on `main` with tenant-scoped joins and PostgreSQL regression coverage |
 | BE-05 | High | Generic CRUD relationships | Baseline finding: generic writes did not validate referenced IDs and domain-specific hierarchy/lookup invariants consistently. | Remediated for the current generic-write allowlist in PR #129 with workspace, active-lookup, geography, region hierarchy, and opportunity-stage checks plus PostgreSQL regressions; specialized handlers and composite FK coverage remain open |
 | BE-06 | Medium | Campaign consistency | Campaign steps/targets and campaign sends use ID-only FKs; there is no DB invariant that child `workspace_id` matches the referenced campaign/target/step workspace. | Confirmed migration DDL |
 | BE-07 | Medium | Jobs consistency | Job items have separate workspace, job, and company references, but migration FKs are ID-only. Detail/worker child queries use parent IDs without repeating workspace joins. | Confirmed migration and handler source; exploitability not established |
@@ -57,7 +57,7 @@ If a caller supplies an ID that already exists in another workspace, the conflic
 - Add an integration test where A owns a row with a known ID and B attempts `set` with the same ID; assert B cannot read, alter, or claim the row and A's original row remains unchanged.
 - Add tests for mixed-workspace operations in one transaction and for all generic collection types.
 
-These two findings are one security remediation epic with separate PostgreSQL regression tests. The current implementation rejects mismatched ownership fields, tenant ID takeover, and verifies the stored row remains unchanged. Keep both findings open until the dedicated PostgreSQL workflow is green on the latest head and review confirms the SQL conflict predicate and update scope.
+These two findings formed one security remediation epic with separate PostgreSQL regression tests. The ownership-field rejection and tenant-safe upsert conflict behavior are merged on `main`; the dedicated PostgreSQL regression workflow has passed. Keep the tests as permanent regression coverage and reopen only if a future write-path change weakens the invariant.
 
 ## 4. Campaign related-record boundary
 

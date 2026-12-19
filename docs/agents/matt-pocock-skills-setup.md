@@ -68,7 +68,7 @@ The `triage` skill was not requested, so this setup intentionally creates no tri
 
 ## Recommended sequence for the active Aqar CRM work
 
-1. Review PR #121 (Phase 0 documentation, social publishing transition guards, and agent setup) first; then review its stacked PR #124 (BE-05 relationship integrity) after it is retargeted to main.
+1. Review PR #121 (Phase 0 documentation, social publishing transition guards, and agent setup) first; then review the stacked BE-05 relationship-integrity follow-on after it is retargeted to main.
 2. Complete the historical-data integrity audit before considering composite foreign keys or any destructive cleanup.
 3. Finish the action-level authorization trace across specialized API handlers and external callbacks.
 4. Use `research` for OAuth, Meta data deletion, Resend delivery events, feed-token lifecycle, and Sheets proxy limits.

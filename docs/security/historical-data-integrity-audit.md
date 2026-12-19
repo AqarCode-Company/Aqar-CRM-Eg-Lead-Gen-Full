@@ -43,6 +43,12 @@ The audit also evaluates aggregate-only rules that span multiple relationship co
 
 The JSON report includes `applicationDomainRulesAudited`, `applicationDomainViolations`, and `applicationDomainFindings`. It also reports `inactiveParentRows` in the application relationship inventory. All values are aggregate counts only. The audit does not decide whether a historical inactive lookup should be reactivated, remapped, or retained; that is a separately reviewed domain/data decision.
 
+## Workspace-qualified campaign and job constraints (BE-06/BE-07)
+
+Migration `0025_workspace_qualified_campaign_job_fks.sql` adds composite unique indexes for the referenced `(workspace_id, id)` keys and tenant-qualified foreign keys for campaign steps, targets, sends, and job items. The foreign keys are deliberately added `NOT VALID`: PostgreSQL enforces them for new inserts and updates immediately, while existing rows are not scanned during deployment. This makes the rollout additive and avoids making an unverified assumption about historical production data.
+
+The migration does **not** validate historical rows or close BE-06/BE-07 end-to-end. After running this read-only audit against an approved production/staging snapshot, review all cross-workspace counts and any other findings. Remediate historical violations with a separately reviewed, backed-up data-change plan. Only then run `ALTER TABLE ... VALIDATE CONSTRAINT` for each deferred constraint and record the before/after aggregate counts. The rollback file removes the new constraints and supporting indexes without changing customer rows.
+
 ## Operational safeguards
 
 1. Run first against a disposable or staging database and review the aggregate output.

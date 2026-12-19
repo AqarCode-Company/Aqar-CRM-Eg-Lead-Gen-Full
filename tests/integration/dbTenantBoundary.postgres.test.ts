@@ -25,7 +25,7 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
   beforeAll(async () => {
     if (!databaseUrl) return;
     const parsed = new URL(databaseUrl);
-    const databaseName = parsed.pathname.replace(/^\\//, '');
+    const databaseName = parsed.pathname.slice(1);
     if (!['localhost', '127.0.0.1', 'postgres'].includes(parsed.hostname) || !databaseName.endsWith('_test')) {
       throw new Error('TEST_DATABASE_URL must target a disposable local PostgreSQL database whose name ends with _test.');
     }

@@ -14,6 +14,7 @@ async function withLegacyCampaignTargetRows(run: () => Promise<unknown>): Promis
   // Simulate rows written before migration 0025. Re-adding NOT VALID constraints
   // preserves those historical rows while enforcing every subsequent write.
   await pool.query(
+    'alter table crm.campaign_steps drop constraint campaign_steps_workspace_campaign_fk; ' +
     'alter table crm.campaign_targets drop constraint campaign_targets_workspace_company_fk; ' +
     'alter table crm.campaign_targets drop constraint campaign_targets_workspace_contact_fk',
   );
@@ -21,6 +22,8 @@ async function withLegacyCampaignTargetRows(run: () => Promise<unknown>): Promis
     await run();
   } finally {
     await pool.query(
+      'alter table crm.campaign_steps add constraint campaign_steps_workspace_campaign_fk ' +
+      'foreign key (workspace_id, campaign_id) references crm.campaigns (workspace_id, id) on delete cascade not valid; ' +
       'alter table crm.campaign_targets add constraint campaign_targets_workspace_company_fk ' +
       'foreign key (workspace_id, company_id) references crm.companies (workspace_id, id) on delete cascade not valid; ' +
       'alter table crm.campaign_targets add constraint campaign_targets_workspace_contact_fk ' +

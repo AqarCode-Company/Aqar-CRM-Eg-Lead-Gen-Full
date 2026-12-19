@@ -1,130 +1,213 @@
 # AqarCode CRM
 
-A bilingual (Arabic RTL / English LTR) multi-sector B2B CRM for managing companies, contacts, opportunities, activities, follow-ups, and spreadsheet imports.
+[![TypeScript](https://img.shields.io/badge/TypeScript-7.0-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-8.3-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)](https://neon.tech/)
+[![Firebase Auth](https://img.shields.io/badge/Auth-Firebase-FFCA28?logo=firebase&logoColor=black)](https://firebase.google.com/)
 
-**Frontend:** React 19, TypeScript, Vite, Tailwind CSS  
-**Authentication:** Firebase Authentication  
-**CRM persistence:** PostgreSQL (Neon) through the authenticated server-side data API  
-**Server adapters:** Express (server.ts) and Vercel API functions
+A bilingual (**Arabic RTL** default / **English LTR**) multi-sector B2B CRM for managing companies, contacts, opportunities, activities, follow-ups, spreadsheet imports, competitor intelligence, AI assistant workflows, and social media operations.
 
-> Firebase Authentication establishes the signed-in identity. CRM records are read and written through the PostgreSQL API; the browser does not connect directly to PostgreSQL.
+> [!IMPORTANT]
+> **Authentication & Data Boundary:** Firebase Authentication establishes the signed-in user identity. All CRM records are read and written through the authenticated server-side PostgreSQL API (`api/`). The browser never connects directly to PostgreSQL.
 
-## Core capabilities
+---
 
-- **Company workspace:** company profiles, contacts, opportunities, activities, attachments, audit history, saved views, bulk actions, and table/Kanban workflows.
-- **Sales pipeline:** configurable sectors and stages, opportunity outcomes, and follow-up scheduling.
-- **Arabic-aware search:** normalizes Arabic alef variants, taa marbuta, yaa, diacritics, tatweel, and Arabic-Indic digits; supports common definite-article variants.
-- **Spreadsheet imports:** CSV, XLSX multi-sheet workbooks, and public Google Sheets through an authenticated server-side proxy; mapping templates, duplicate resolution, import history, error reports, and undo.
-- **Bilingual interface:** Arabic RTL by default and English LTR, with responsive layouts and shared UI primitives.
-- **Operational API:** workspace-scoped PostgreSQL access, Firebase ID-token verification, audit records, email delivery integration, and an OpenAPI document at /api/v1/openapi.json.
+## Table of Contents
 
-## Architecture and request flow
+- [Core Capabilities](#core-capabilities)
+- [Technology Stack](#technology-stack)
+- [Architecture Overview](#architecture-overview)
+- [Repository Structure](#repository-structure)
+- [Prerequisites](#prerequisites)
+- [Quick Start](#quick-start)
+- [Environment Configuration](#environment-configuration)
+- [Available Commands](#available-commands)
+- [Testing & Quality Gates](#testing--quality-gates)
+- [Documentation Navigation](#documentation-navigation)
+- [Deployment Overview](#deployment-overview)
+- [Security](#security)
 
-~~~mermaid
-flowchart TD
-  Browser[React + Vite client] --> Auth[Firebase Authentication]
-  Browser --> API[Authenticated CRM API]
-  API --> Verify[Firebase ID token verification]
-  Verify --> PG[(PostgreSQL / Neon)]
-  API --> Mail[Resend email integration]
-  Express[Express server adapter] --> API
-  Vercel[Vercel API function adapters] --> API
-~~~
+---
 
-- The client obtains a Firebase ID token and sends it as a bearer token to the CRM API.
-- The API verifies the token, derives the workspace identity from the verified user, and scopes database operations to that workspace.
-- SQL values are parameterized; collection/table and column names are resolved through server-side allow-lists.
-- api/_lib contains shared server-side handlers used by the Express and Vercel adapters.
-- src/services/pgClient.ts preserves the service layer's Firestore-like query interface while translating reads and writes to the PostgreSQL API. This is a compatibility adapter, not a direct browser-to-Firestore data path.
+## Core Capabilities
 
-## Runtime and deployment
+- **Company & Pipeline Workspace:** Company profiles, contacts, opportunities, activities, attachments, audit history, saved views, bulk actions, and table/Kanban workflows.
+- **Arabic-Aware Search:** Normalizes Arabic alef variants, taa marbuta, yaa, diacritics, tatweel, and Arabic-Indic digits; supports common definite-article variants.
+- **Spreadsheet Imports:** CSV, multi-sheet XLSX workbooks, and public Google Sheets via an authenticated server-side proxy with mapping templates, duplicate resolution, error reports, and undo.
+- **Competitor Intelligence:** Dedicated competitor directory, workbook import centre, side-by-side comparison, market intelligence, and human-approved findings conversion into opportunities.
+- **Social Media & Chatbot Services:** Content planning, approval queues, Meta publishing/DMs/comments integration, and multi-transport chatbot service.
+- **AI Assistant:** Configurable provider/skill system for CRM workflows.
+- **Operational API:** Workspace-scoped PostgreSQL access, Firebase ID-token verification, rate limiting, audit records, Resend email integration, and OpenAPI spec at `/api/v1/openapi.json`.
 
-The repository currently contains two runtime adapters:
+---
 
-1. **Express:** server.ts serves the Vite client and mounts the shared API handlers.
-2. **Vercel:** vercel.json builds the static Vite client and routes API functions through the same shared handlers.
+## Technology Stack
 
-Choose and document the canonical production target in the hosting configuration before treating both adapters as equivalent production deployments. Validate SPA deep links, authenticated API requests, database connectivity, and critical CRM workflows in the selected host. The repository CI verifies install, type-check, Firebase rules lint, tests, and the production client build; a successful build is not a substitute for a deployed smoke test.
-
-## Local development
-
-Use Bun with the committed bun.lock for reproducible installs:
-
-~~~bash
-bun install --frozen-lockfile
-bun run dev
-~~~
-
-The Express + Vite development server listens on port 3000.
-
-## Scripts
-
-| Command | Responsibility |
+| Layer | Technology |
 |---|---|
-| bun run dev | Start the Express + Vite development server |
-| bun run build | Build the production Vite client and verify static asset delivery |
-| bun run start | Start the Express server in production mode |
-| bun run typecheck | TypeScript type-check (tsc --noEmit) |
-| bun run lint | ESLint validation for Firebase security rules; this is not yet a full React/TypeScript ESLint pass |
-| bun run test | Run Vitest unit and contract tests |
-| bunx eslint firestore.rules | Lint Firebase security rules |
+| **Frontend** | React 19, TypeScript, Vite 8, Tailwind CSS v4, Motion, Recharts, Lucide Icons |
+| **Backend / Adapters** | Express (`server.ts`), Vercel Serverless Functions (`api/`), `tsx` |
+| **Database** | PostgreSQL (Neon) via `pg`, versioned SQL migrations (`db/migrations/0000`–`0023`) |
+| **Authentication** | Firebase Authentication (client) + Firebase Identity Toolkit / ID-token verification (server) |
+| **Integrations** | Google Gemini (`@google/genai`), Resend (email & webhooks), Meta (social), Google Sheets proxy |
+| **Testing & Quality** | Vitest, Testing Library, `axe-core` + Puppeteer (a11y & E2E), ESLint (Firestore rules), `tsc` |
 
-The production build also verifies required PWA assets, rejects stale `/src/assets/` references, and checks that fingerprinted Vite assets are emitted. The GitHub Actions workflow uses the frozen Bun lockfile and runs separate type-check and Firebase rules lint gates, tests, and the production build for pull requests and pushes to main. Full TypeScript/React ESLint coverage remains a follow-up until the required lint plugins and lockfile entries are added.
+---
 
-## Environment configuration
+## Architecture Overview
 
-Copy .env.example to .env. Keep secrets server-side and never expose them through client-prefixed variables.
+```mermaid
+flowchart TD
+  Browser[React 19 + Vite Client] --> Auth[Firebase Authentication]
+  Browser -->|Bearer ID Token| API[Authenticated CRM API]
+  API --> Verify[Firebase ID Token Verification]
+  Verify --> PG[(PostgreSQL / Neon)]
+  API --> Mail[Resend Email & Webhooks]
+  API --> AI[Gemini / AI Providers]
+  Express[Express Adapter: server.ts] --> API
+  Vercel[Vercel Adapter: api/*] --> API
+```
 
-### Firebase web configuration
+- `api/_lib` contains shared server-side handlers used by both the Express adapter (`server.ts`) and Vercel API functions (`api/`).
+- `src/services/pgClient.ts` translates service-layer queries into authenticated PostgreSQL API calls.
+- All SQL values are parameterized; table and column names are resolved through server-side allow-lists.
 
-- VITE_FIREBASE_API_KEY
-- VITE_FIREBASE_AUTH_DOMAIN
-- VITE_FIREBASE_PROJECT_ID
-- VITE_FIREBASE_STORAGE_BUCKET
-- VITE_FIREBASE_MESSAGING_SENDER_ID
-- VITE_FIREBASE_APP_ID
+For deeper details, see [docs/architecture/overview.md](docs/architecture/overview.md).
 
-### Server-side configuration
+---
 
-- DATABASE_URL — PostgreSQL connection string; server-side only.
-- FIREBASE_API_KEY — server-side Firebase Identity Toolkit verification configuration.
-- APP_URL — public application URL for generated links and callbacks.
-- GEMINI_API_KEY — optional AI features.
-- RESEND_API_KEY, EMAIL_FROM — optional outbound email delivery.
-- RESEND_WEBHOOK_SECRET — verifies incoming Resend webhook signatures.
+## Repository Structure
 
-See .env.example for the complete variable list and inline notes. Never commit .env, credentials, service-account files, or production customer data.
+```text
+.
+├── api/                 # Vercel serverless functions & shared handlers (api/_lib)
+├── db/migrations/       # Versioned up/down SQL migrations (0000–0023)
+├── docs/                # Project documentation (see docs/README.md)
+├── e2e/                 # End-to-end journey tests
+├── ops/                 # Operational configs & runbooks
+├── public/              # Static & PWA assets
+├── scripts/             # Build, style-layer, migration, a11y, and contract scripts
+├── src/                 # React 19 frontend application
+├── tests/               # Vitest unit & contract tests
+├── workflows/           # CI/CD workflow definitions
+├── server.ts            # Express + Vite dev/prod server adapter
+├── vercel.json          # Vercel build & routing configuration
+└── security_spec.md     # Firestore security specification (Phase 0 invariants)
+```
 
-## Social media service
+---
 
-A client's page, a month of content written in the brand's voice from the market pains in the
-research workbook, the owner's approval, then publishing to Facebook and Instagram, the comments and
-direct messages with a drafted answer, and the month's report. Ads are read only.
+## Prerequisites
 
-Open **السوشيال ميديا** in the sidebar under **استخبارات السوق**. The parts that do not depend on Meta
-(accounts, the month's plan, the writing, the approval queue) work without a connection; publishing
-and answering need a connected page.
+- **Node.js** 20+ (or **Bun** — `bun.lock` is committed for reproducible CI installs)
+- **PostgreSQL** database (e.g., Neon)
+- **Firebase** project with Authentication enabled
 
-- What is built, what Meta requires before it can post, and what it deliberately does not do:
-  `docs/social-media-service.md`
-- Data model: `db/migrations/0011_social.sql`
+---
 
-## Competitor intelligence
+## Quick Start
 
-The app carries a competitor module beside the CRM, for the vendors AqarCode sells against in the
-Egyptian hotel market. Competitors are their own records, not companies: they reach the CRM only
-through an explicit relationship, such as the competitor that built a hotel's website.
+1. **Clone and install dependencies:**
 
-Open **المنافسون** in the sidebar under **استخبارات السوق**. The section holds the directory, an
-overview built from real counts, the workbook import centre, a side-by-side comparison, market
-intelligence (needs and pains in the market's own words), insights, and the module's settings.
+   ```bash
+   bun install --frozen-lockfile
+   # or with npm:
+   npm install --legacy-peer-deps
+   ```
 
-Findings are suggestions: they are detected from the needs, pains and capability records already in
-the database, and they stay `new` until a person approves them. Only an approved finding offers
-conversion into a real opportunity, and it writes through the same path a hand-typed opportunity
-does. Nothing is created automatically.
+2. **Configure environment variables:**
 
-- Data model, import rules and the findings engine: `docs/competitor-intelligence.md`
-- Acceptance against the brief: `docs/competitor-acceptance.md`
-- Audit of the brief against what was built: `docs/competitor-brief-audit.md`
-- Implementation report: `docs/competitor-final-report.md`
+   ```bash
+   cp .env.example .env
+   ```
+
+   Fill in your Firebase web config, `DATABASE_URL`, and `FIREBASE_API_KEY`. See [docs/development/setup.md](docs/development/setup.md) for details.
+
+3. **Apply database migrations:**
+
+   ```bash
+   npm run db:migrate
+   ```
+
+4. **Start the development server (port 3000):**
+
+   ```bash
+   npm run dev
+   ```
+
+---
+
+## Environment Configuration
+
+| Variable | Scope | Purpose |
+|---|---|---|
+| `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` | Client | Firebase web SDK configuration |
+| `DATABASE_URL` | Server | PostgreSQL connection string (never expose to client) |
+| `FIREBASE_API_KEY` | Server | Server-side Firebase Identity Toolkit verification |
+| `APP_URL` | Server | Public application URL for callbacks and links |
+| `GEMINI_API_KEY` | Server | Optional AI assistant features |
+| `RESEND_API_KEY`, `EMAIL_FROM`, `RESEND_WEBHOOK_SECRET` | Server | Optional outbound email & webhook verification |
+
+See `.env.example` for the complete list and inline notes.
+
+---
+
+## Available Commands
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start Express + Vite development server on port 3000 |
+| `npm run build` | Check style layer, build Vite production bundle, and verify assets |
+| `npm run start` | Start Express server in production mode |
+| `npm run typecheck` | Run TypeScript type-check (`tsc --noEmit`) |
+| `npm run typecheck:server` | Run TypeScript type-check for server (`tsconfig.server.json`) |
+| `npm run lint` | Lint `firestore.rules` with ESLint (`--max-warnings=0`) |
+| `npm run check:style` | Verify style-layer baseline (`scripts/check-style-layer.mjs`) |
+| `npm run check:docs` | Validate internal Markdown links and documentation structure |
+| `npm run db:migrate` | Apply pending PostgreSQL migrations (`--dry-run` via `db:migrate:dry`) |
+| `npm run db:drill` | Run backup/restore verification drill |
+
+---
+
+## Testing & Quality Gates
+
+| Command | Scope |
+|---|---|
+| `npm run test` | Vitest unit and contract tests |
+| `npm run test:e2e` | End-to-end journey tests (`e2e/journey.mjs`) |
+| `npm run audit:a11y` | Accessibility audit across routes (`axe-core` + Puppeteer) |
+| `npm run contract:verify` | Verify generated OpenAPI / API contract |
+| `npm run alerts:check` | Run operational alert checks |
+
+---
+
+## Documentation Navigation
+
+Full documentation index: **[docs/README.md](docs/README.md)**
+
+- **Architecture:** [docs/architecture/overview.md](docs/architecture/overview.md)
+- **Development Setup:** [docs/development/setup.md](docs/development/setup.md)
+- **API Contract:** [docs/api-contract.md](docs/api-contract.md) & [docs/api-contract-conventions.md](docs/api-contract-conventions.md)
+- **Database & Migrations:** [docs/database/overview.md](docs/database/overview.md) & [docs/backup-restore.md](docs/backup-restore.md)
+- **Security:** [docs/security/overview.md](docs/security/overview.md) & [security_spec.md](security_spec.md)
+- **Testing & A11y:** [docs/e2e.md](docs/e2e.md) & [docs/a11y-audit.md](docs/a11y-audit.md)
+- **Deployment & Ops:** [docs/deployment/overview.md](docs/deployment/overview.md) & [docs/observability.md](docs/observability.md)
+
+---
+
+## Deployment Overview
+
+The repository supports two runtime adapters:
+1. **Express (`server.ts`):** Serves the Vite client and mounts shared API handlers.
+2. **Vercel (`vercel.json`):** Builds the static Vite client and routes `/api/*` to serverless functions.
+
+See [docs/deployment/overview.md](docs/deployment/overview.md) for CI/CD workflows, environment setup, and health checks (`/api/health`).
+
+---
+
+## Security
+
+- Never commit `.env`, service-account JSON files, or production customer data.
+- All CRM API routes require verified Firebase ID tokens and enforce workspace isolation.
+- See [docs/security/overview.md](docs/security/overview.md) and [security_spec.md](security_spec.md) for security invariants.

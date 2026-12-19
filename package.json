@@ -18,6 +18,7 @@
     "db:migrate": "node scripts/apply-migrations.mjs",
     "db:migrate:dry": "node scripts/apply-migrations.mjs --dry-run",
     "check:style": "node scripts/check-style-layer.mjs",
+    "check:docs": "node scripts/check-docs.mjs",
     "audit:a11y": "node scripts/a11y/audit.mjs",
     "test:e2e": "node e2e/journey.mjs",
     "db:drill": "node scripts/backup-restore-drill.mjs",

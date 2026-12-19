@@ -386,6 +386,19 @@
 
   /* A table stops at the same height everywhere: the scroll box is one of three
      named sizes, never a number written on the screen. */
+  .crm-table-workspace {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-block-size: 0;
+    block-size: 100%;
+  }
+  .crm-table-workspace > .crm-table-scroll {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    max-block-size: 100%;
+  }
+
   .crm-table-scroll[data-scroll='default'] {
     overflow-y: overlay;
     max-block-size: calc(var(--table-head-block) + var(--table-row-height) * var(--table-visible-rows) + 2 * var(--border-width));

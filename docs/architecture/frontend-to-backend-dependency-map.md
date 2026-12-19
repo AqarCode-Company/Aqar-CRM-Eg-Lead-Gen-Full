@@ -1,6 +1,6 @@
 # Frontend-to-Backend Dependency Map
 
-**Audit ref:** `42c3993e22615a415ffae00287424415c164577f`  
+**Audit ref:** `0a119a513f652ecd46b640f83cf216ffa1f3b042`  
 **Scope:** React route registration and screen composition, frontend service modules, DB action catalogue/dispatcher, persistence adapter, and non-DB HTTP calls.  
 **Status:** Evidence-backed first pass; not yet a proof that every call path, SQL table, or runtime mount has been exhaustively traced.
 
@@ -23,7 +23,7 @@ flowchart TD
 
 Important implementation detail: `pgClient.ts` preserves a Firestore-compatible programming interface (`collection`, `doc`, `query`, `getDocs`, `writeBatch`, etc.) but sends authenticated requests to `/api/db/*`. It is an adapter, not a browser-side database connection. The backend persists to PostgreSQL.
 
-The server exposes two runtime adapters (Express in `server.ts`, Vercel functions in `api/`) that converge on shared `api/_lib/*` code. A route/service mapping must therefore distinguish:
+The server exposes two runtime adapters (Express in `server.ts`, Vercel functions in `api/`) that converge on shared `api/_lib/*` code. `assistant-chat` is a named DB action (and persists assistant messages), not a separate non-DB endpoint. A route/service mapping must therefore distinguish:
 - **DB action:** a named POST action dispatched by `api/_lib/db.ts`.
 - **Generic data operation:** `query`, `get`, `count`, or `write` issued by the Firestore-compatible adapter.
 - **Non-DB endpoint:** a separate `/api/*` handler such as Sheets, OAuth callback, webhook, cron, health, or OpenAPI.
@@ -116,7 +116,7 @@ At this audit ref:
 | Jobs | `jobs`, `job-get`, `job-create`, `job-step`, `job-stop` |
 | Chatbot | `chatbot-list`, `chatbot-whatsapp-connect`, `chatbot-telegram-connect`, `chatbot-meta-link`, `chatbot-save`, `chatbot-details`, `chatbot-answer-save`, `chatbot-answer-delete`, `chatbot-test`, `chatbot-thread`, `chatbot-resume`, `chatbot-staff-send` |
 | Social | `social-accounts`, `social-account-save`, `social-account-connect`, `social-account-disconnect`, `social-oauth-start`, `social-calendars`, `social-calendar-get`, `social-calendar-create`, `social-generate-step`, `social-post-update`, `social-post-approve`, `social-post-reject`, `social-post-schedule`, `social-publish`, `social-tick`, `social-replies`, `social-replies-sync`, `social-reply-draft`, `social-reply-save`, `social-reply-send`, `social-reply-ignore`, `social-metrics-sync`, `social-ads-sync`, `social-report` |
-| Website pricing | `website-pricing-access`, `website-pricing-history`, `website-pricing-save`, `website-pricing-admin` |
+| Website pricing | `website-pricing-access`, `website-pricing-history`, `website-pricing-save`, `website-pricing-admin`; public quote UI also reads `GET /api/db/website-pricing-public` |
 
 This grouping is a caller-oriented index, not a claim that every listed action is reachable from every workspace role. Authorization is documented separately in the action-level matrix.
 
@@ -127,7 +127,7 @@ These are outside the DB action dispatcher and must not be treated as missing DB
 | Frontend / external entry | Endpoint | Purpose / dependency |
 |---|---|---|
 | Imports screen / import service | `POST /api/sheets/fetch` | Fetch public Google Sheet data |
-| Assistant service | `POST /api/db/assistant-chat` | Explicit assistant streaming/chat request through the DB route path |
+
 | Reports screen | `GET /api/v1/openapi.json` | Served API contract |
 | Social OAuth browser return | `GET /api/social/oauth` | Provider callback; state and account persistence handled server-side |
 | Social scheduler | `GET/POST /api/cron/social` | Scheduled publishing worker |

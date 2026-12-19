@@ -12,7 +12,7 @@ import {
   StatusText,
 } from '../../components/ui/Primitives';
 import { useI18n } from '../../i18n/I18nContext';
-import { PromptExamples } from './PromptExamples';
+import { PromptExamples } from './PromptExamples.tsx';
 import { QuoteBuilder } from './QuoteBuilder';
 import { PageHeader } from '../../components/ui/Layout';
 import {

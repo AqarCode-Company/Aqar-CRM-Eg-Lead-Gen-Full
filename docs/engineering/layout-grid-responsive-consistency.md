@@ -241,8 +241,8 @@ A focused follow-up branch, `fix/public-shell-mobile-navigation-a11y`, was creat
 
 ### Verification and limitations
 
-- PR #158 is open and marked **Ready for review**. Latest inspected head: `31e27c15b003a38c04443290187aa18b79c8a5fb` (2026-12-20 status check).
-- GitHub Actions run `50549963020` for that exact head completed successfully. The `Verify application` job passed the repository CI gates, including application/server typechecks, Firebase rules lint, disposable PostgreSQL migrations and tenant-boundary regressions, tooltip regressions, unit/contract/PostgreSQL integration tests, style-layer checks, and the production client build.
+- PR #158 is open and marked **Ready for review**. The latest code-bearing commit whose CI result was verified in this checkpoint is `31e27c15b003a38c04443290187aa18b79c8a5fb` (run completed 2026-12-19 22:50 UTC).
+- GitHub Actions run `50549963020` for that exact code-bearing commit completed successfully. Two later commits only reconcile engineering documentation (`1bdfda0` and `624fd0a`); GitHub Actions did not create a run for those documentation-only pushes, so they are not described as CI-validated. The `Verify application` job passed the repository CI gates, including application/server typechecks, Firebase rules lint, disposable PostgreSQL migrations and tenant-boundary regressions, tooltip regressions, unit/contract/PostgreSQL integration tests, style-layer checks, and the production client build.
 - CodeAnt completed review `7d94280f2b3b` against the same head. It identified documentation-status contradictions; those are corrected in this checkpoint. Its nitpicks also repeat the same two status-consistency findings, not separate application-code defects.
 - CodeRabbit did not complete a code review: its bot comment reports the free OSS review limit was reached. No CodeRabbit findings should be inferred from that rate-limit response.
 - Vercel deployment for the latest inspected head is **rate-limited** with `api-deployments-free-per-day` (over 100 deployments; retry after 24 hours). A Ready Preview was reported for an earlier commit only; it is not evidence that this head deployed.

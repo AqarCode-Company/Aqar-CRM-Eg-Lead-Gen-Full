@@ -21,6 +21,7 @@ For each declared foreign key where both tables belong to the `crm` schema, the 
 - **Orphan rows:** populated child key values without a matching parent row.
 - **Cross-workspace rows:** child and parent both exist and both expose `workspace_id`, but the workspace values differ.
 - **Soft-deleted parent rows:** a child references a parent whose table exposes `is_deleted` and the referenced parent is marked deleted.
+- **Inactive lookup rows:** a child references a lookup parent whose table exposes `is_active` and the referenced parent is inactive. This is reported as a data-quality finding; an unchanged historical link may remain valid for compatibility and is not automatically rewritten.
 
 The script discovers tables and foreign keys from PostgreSQL catalogs at runtime, verifies each declared application relationship's required columns exist, and does not hardcode a table count or assume that a migration snapshot is the live schema.
 
@@ -32,6 +33,16 @@ A separate feature-level consistency inventory checks relationships that must sh
 
 A zero count for a declared FK does not prove the entire CRM data model is valid. It only means that the corresponding declared constraint produced no finding at the audit snapshot.
 
+## Domain-level consistency checks
+
+The audit also evaluates aggregate-only rules that span multiple relationship columns and cannot be represented by a single FK:
+
+- **Company geography:** governorate/city/area levels, country consistency, selected city parent, and area-to-city linkage.
+- **Region hierarchy:** governorates are roots; city parents are governorates; area parents are cities; parent and child share country and workspace.
+- **Opportunity pipeline:** a selected `stage_id` belongs to the opportunity's sector and its canonical stage code matches `stage_code`.
+
+The JSON report includes `applicationDomainRulesAudited`, `applicationDomainViolations`, and `applicationDomainFindings`. It also reports `inactiveParentRows` in the application relationship inventory. All values are aggregate counts only. The audit does not decide whether a historical inactive lookup should be reactivated, remapped, or retained; that is a separately reviewed domain/data decision.
+
 ## Operational safeguards
 
 1. Run first against a disposable or staging database and review the aggregate output.
@@ -42,4 +53,4 @@ A zero count for a declared FK does not prove the entire CRM data model is valid
 
 ## Next audit increment
 
-Expand the inventory only when new application-level relationships are verified against migrations and the write path. Feature-specific JSON, polymorphic links (including `competitor_evidence_links.entity_type/entity_id`), and external-service identities remain explicitly out of scope until their ownership semantics are documented.
+Keep the application relationship and domain-rule inventories synchronized with `api/_lib/db.ts` and the generic write validator. Expand the inventory only when new application-level relationships are verified against migrations and the write path. Feature-specific JSON, polymorphic links (including `competitor_evidence_links.entity_type/entity_id`), and external-service identities remain explicitly out of scope until their ownership semantics are documented.

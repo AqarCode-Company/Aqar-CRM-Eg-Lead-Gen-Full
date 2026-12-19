@@ -283,7 +283,7 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
   it('rejects inactive sectors, countries, regions, and sources as relationship targets', async () => {
     await withTransaction(async (client) => {
       await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);
-      await client.query('insert into crm.sectors (id, workspace_id, is_active) values ($1, $2, false)', ['inactive-sector', workspaceA.uid]);
+      await client.query('insert into crm.sectors (id, workspace_id, is_active) values ($1, $2, false), ($3, $2, true)', ['inactive-sector', workspaceA.uid, 'active-sector']);
       await client.query('insert into crm.countries (id, workspace_id, is_active) values ($1, $2, false), ($3, $2, true)', ['inactive-country', workspaceA.uid, 'active-country']);
       await client.query('insert into crm.regions (id, workspace_id, country_id, parent_id, level, is_active) values ($1, $2, $3, null, $4, false)', ['inactive-region', workspaceA.uid, 'active-country', 'governorate']);
       await client.query('insert into crm.sources (id, workspace_id, is_active) values ($1, $2, false)', ['inactive-source', workspaceA.uid]);
@@ -304,6 +304,24 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
         [invalidReferences.map((item) => item.id)],
       );
       expect(stored.rowCount).toBe(0);
+
+      // Existing historical links remain editable after a lookup is deactivated,
+      // but a new reassignment to that inactive lookup is refused.
+      await client.query(
+        'insert into crm.companies (id, workspace_id, name, sector_id) values ($1, $2, $3, $4), ($5, $2, $6, $7)',
+        ['legacy-inactive-sector-company', workspaceA.uid, 'Legacy inactive sector', 'inactive-sector',
+          'active-sector-company', 'Active sector company', 'active-sector'],
+      );
+      await executeWriteOps(client, workspaceA, [{
+        op: 'update', collection: 'companies', id: 'legacy-inactive-sector-company',
+        data: { name: 'Legacy company updated' },
+      }]);
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'update', collection: 'companies', id: 'active-sector-company',
+        data: { sectorId: 'inactive-sector' },
+      }])).rejects.toMatchObject({ status: 400, code: 'INVALID_RELATIONSHIP' });
+      const legacy = await client.query('select name from crm.companies where id = $1', ['legacy-inactive-sector-company']);
+      expect(legacy.rows[0]).toEqual({ name: 'Legacy company updated' });
     });
   });
 

@@ -68,7 +68,7 @@ The `triage` skill was not requested, so this setup intentionally creates no tri
 
 ## Recommended sequence for the active Aqar CRM work
 
-1. PR #121 (Phase 0 documentation and social publishing transition guards) and PR #129 (scoped BE-05 relationship integrity plus PostgreSQL regressions) are merged to `main`. PR #130 isolates the remaining Firebase token-cache expiry change and is awaiting its own CI/review.
+1. PR #121 (Phase 0 documentation and social publishing transition guards), PR #129 (scoped BE-05 relationship integrity plus PostgreSQL regressions), and PR #130 (Firebase token-cache expiry) are merged to `main`.
 2. Complete the historical-data integrity audit before considering composite foreign keys or any destructive cleanup.
 3. Finish the action-level authorization trace across specialized API handlers and external callbacks.
 4. Use `research` for OAuth, Meta data deletion, Resend delivery events, feed-token lifecycle, and Sheets proxy limits.

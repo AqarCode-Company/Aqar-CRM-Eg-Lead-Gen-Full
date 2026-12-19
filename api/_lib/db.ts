@@ -16,6 +16,7 @@ import { handleChatbotAction } from './chatbotAdmin.js';
  * unchanged. Field names are camelCase in JSON and snake_case in SQL; ids stay
  * text so links, reference-data ids and governorate grouping survive the move.
  */
+import { randomUUID } from 'node:crypto';
 import { Pool, type PoolClient } from 'pg';
 import { identityToolkitLookupUrl } from './authEmulator.js';
 import { firebaseTokenCacheExpiry } from './firebaseTokenCache.js';
@@ -153,6 +154,39 @@ const COLLECTIONS: Record<string, { table: string; scope: 'workspace_id' | 'id' 
 };
 
 const MAX_LIMIT = 5000;
+
+// Generic hard deletion is intentionally limited to disposable saved-view configuration.
+// Files require storage cleanup, API tokens require revocation, and business/history records
+// must use their domain lifecycle instead of bypassing retention and audit rules.
+const GENERIC_HARD_DELETE_TABLES = new Set(['saved_views']);
+
+async function recordGenericLifecycleAudit(
+  client: PoolClient,
+  user: AuthUser,
+  action: 'delete' | 'soft_delete',
+  table: string,
+  id: string,
+  previousValues: Record<string, unknown>,
+  newValues: Record<string, unknown>,
+  changedFields: string[],
+): Promise<void> {
+  await client.query(
+    `insert into crm.audit_logs
+      (id, workspace_id, actor_type, actor_label, action, entity, entity_id, previous_values, new_values, changed_fields)
+     values ($1, $2, 'user', $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9)`,
+    [
+      randomUUID(),
+      user.uid,
+      user.email ?? user.uid,
+      action,
+      table,
+      id,
+      JSON.stringify(previousValues),
+      JSON.stringify(newValues),
+      changedFields,
+    ],
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Connection
@@ -988,11 +1022,51 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
         if (scope === 'id') {
           throw new DbError(403, 'Identity and workspace records cannot be deleted through generic writes.', 'ID_SCOPED_DELETE_FORBIDDEN');
         }
-        await client.query(`delete from crm.${table} where ${scope} = $1 and id = $2`, [
-          user.uid,
-          id,
-        ]);
-        continue;
+
+        const columns = await tableColumns(client, table);
+        if (columns.has('is_deleted')) {
+          const current = await client.query<{ is_deleted: boolean }>(
+            `select is_deleted from crm.${table} where ${scope} = $1 and id = $2 for update`,
+            [user.uid, id],
+          );
+          if (!current.rows[0] || current.rows[0].is_deleted) continue;
+
+          const assignments = ['is_deleted = true'];
+          if (columns.has('deleted_at')) assignments.push('deleted_at = coalesce(deleted_at, now())');
+          if (columns.has('updated_at')) assignments.push('updated_at = now()');
+          const updated = await client.query(
+            `update crm.${table} set ${assignments.join(', ')} where ${scope} = $1 and id = $2 and is_deleted = false returning id`,
+            [user.uid, id],
+          );
+          if (updated.rowCount) {
+            await recordGenericLifecycleAudit(
+              client, user, 'soft_delete', table, id,
+              { isDeleted: false }, { isDeleted: true },
+              ['isDeleted', ...(columns.has('deleted_at') ? ['deletedAt'] : [])],
+            );
+          }
+          continue;
+        }
+
+        if (GENERIC_HARD_DELETE_TABLES.has(table)) {
+          const existing = await client.query(
+            `select id from crm.${table} where ${scope} = $1 and id = $2 for update`,
+            [user.uid, id],
+          );
+          if (!existing.rowCount) continue;
+          await client.query(`delete from crm.${table} where ${scope} = $1 and id = $2`, [user.uid, id]);
+          await recordGenericLifecycleAudit(
+            client, user, 'delete', table, id,
+            { exists: true }, { exists: false }, ['deleted'],
+          );
+          continue;
+        }
+
+        throw new DbError(
+          403,
+          'This record requires its dedicated lifecycle handler; generic hard deletion is disabled.',
+          'LIFECYCLE_DELETE_REQUIRES_HANDLER',
+        );
       }
 
       const columns = await tableColumns(client, table);

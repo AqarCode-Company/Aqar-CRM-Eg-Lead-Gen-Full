@@ -8,7 +8,7 @@ import { handleChatbotAction } from './chatbotAdmin.js';
  * (api/db/[...action].ts), so there is one implementation.
  *
  * Every request must carry a Firebase Auth ID token. The token is verified with
- * Google on each call (cached for a few minutes), and every statement is scoped
+ * Google and cached only until the earlier of five minutes or its signed expiry, and every statement is scoped
  * to that user's workspace, so one user can never read or write another's rows.
  *
  * The client speaks the same shape the app used against Firestore (collection,
@@ -18,6 +18,7 @@ import { handleChatbotAction } from './chatbotAdmin.js';
  */
 import { Pool, type PoolClient } from 'pg';
 import { identityToolkitLookupUrl } from './authEmulator.js';
+import { firebaseTokenCacheExpiry } from './firebaseTokenCache.js';
 import { publicWebsitePricing, websitePricingAdmin } from './websitePricing.js';
 import { listWebsiteAddons, websiteAddonsAdmin } from './websiteAddons.js';
 import {
@@ -252,7 +253,6 @@ const tokenCache = new Map<string, { user: AuthUser; expiresAt: number }>();
 // verification so six reference-data requests do not all call Identity Toolkit
 // concurrently before any one of them can populate the short-lived cache.
 const tokenVerificationInFlight = new Map<string, Promise<AuthUser | null>>();
-const TOKEN_TTL_MS = 5 * 60 * 1000;
 
 function headerValue(headers: Record<string, string | string[] | undefined>, name: string): string {
   const raw = headers[name] ?? headers[name.toLowerCase()];
@@ -267,6 +267,7 @@ function headerValue(headers: Record<string, string | string[] | undefined>, nam
 async function verifyIdToken(idToken: string): Promise<AuthUser | null> {
   const cached = tokenCache.get(idToken);
   if (cached && cached.expiresAt > Date.now()) return cached.user;
+  if (cached) tokenCache.delete(idToken);
 
   const inFlight = tokenVerificationInFlight.get(idToken);
   if (inFlight) return inFlight;
@@ -293,7 +294,10 @@ async function verifyIdToken(idToken: string): Promise<AuthUser | null> {
       emailVerified: account.emailVerified === true,
     };
     if (tokenCache.size > 500) tokenCache.clear();
-    tokenCache.set(idToken, { user, expiresAt: Date.now() + TOKEN_TTL_MS });
+    // Identity Toolkit validated the signature. The payload is read only to
+    // cap cache lifetime; it is never used to derive the authenticated UID.
+    const expiresAt = firebaseTokenCacheExpiry(idToken);
+    if (expiresAt !== null) tokenCache.set(idToken, { user, expiresAt });
     return user;
   })();
 

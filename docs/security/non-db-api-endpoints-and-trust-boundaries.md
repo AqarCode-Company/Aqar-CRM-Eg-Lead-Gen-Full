@@ -57,7 +57,7 @@ The public legal pages are static frontend routes, not API endpoints: `/privacy-
 ### Cron publishing
 
 - `handleSocialCron` rejects missing `CRON_SECRET` and compares the supplied credential before publishing.
-- **Security hardening candidate:** the shared secret reader accepts both Authorization Bearer and a `?secret=` query parameter. Query-string credentials can leak into access logs, monitoring, browser history and copied URLs. Prefer header-only credentials; make the change with tests and deployment compatibility planning, not silently in this documentation-only phase.
+- **Resolved on `main` in commit `1f5ea608a6f29c212a8f5a2d0960f1448edcb2cd`:** `handleSocialCron` reads only the `Authorization: Bearer` header; `socialCron.test.ts` rejects a correct secret supplied in the query string. External schedulers must use the header before rollout.
 - The publish function is described as only publishing already-approved and due posts. Confirm approval and tenant predicates in `socialPublish.ts`.
 
 ### Channel feed
@@ -104,9 +104,9 @@ Treat those three as Vercel-only until an explicit Express adapter or a delibera
 ## 6. Phase 0 closure checklist
 
 - [ ] Reconcile every Vercel API file with the Express route mounts and intended runtime support.
-- [ ] Inspect OAuth state implementation and tests.
+- [x] Inspect OAuth state implementation and tests: one-time workspace/account-bound consumption and future/expired-state rejection are implemented; see `api/_lib/socialAccounts.ts`, `api/_lib/socialOauth.test.ts`, and migration `0026_social_oauth_states.sql`.
 - [ ] Inspect `socialPublish.ts` for approval, workspace isolation, lock/claim, duplicate delivery and retry safety.
-- [ ] Remove query-string cron secret support in a separately reviewed runtime change.
+- [x] Remove query-string cron secret support in a separately reviewed runtime change; header-only behavior and query-secret rejection are covered by `api/_lib/socialCron.test.ts`.
 - [ ] Define Resend event persistence and duplicate handling.
 - [ ] Define data deletion fulfillment, not just request intake.
 - [ ] Inspect feed token generation/storage/rotation and inbound URL safety.

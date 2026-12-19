@@ -85,13 +85,13 @@ Keep each PR to one coherent domain or infrastructure responsibility. Every PR m
 - [ ] Close per-handler workspace, record-level and role checks in [Action-Level Authorization Matrix](../security/action-level-authorization-matrix.md); shared Firebase authentication alone is not authorization proof.
 - [ ] Reconcile all `api/` files and Express mounts against the non-DB endpoint inventory and add negative tests for every trust boundary.
 
-- [ ] Resolve high-priority API trust-boundary findings in [Non-DB Endpoint Inventory](../security/non-db-api-endpoints-and-trust-boundaries.md), especially cron query-string credentials, OAuth state lifecycle and data-deletion fulfillment.
+- [ ] Complete the remaining high-priority API trust-boundary findings in [Non-DB Endpoint Inventory](../security/non-db-api-endpoints-and-trust-boundaries.md). API-01 header-only cron credentials and API-04 one-time workspace-bound OAuth state are implemented and tested on `main`; data-deletion fulfillment (API-03), runtime parity, and OAuth persistence/recovery evidence remain open.
 - [ ] Confirm Express/Vercel route parity for OAuth, data-deletion, cron and OpenAPI endpoints.
 
-- [ ] Implement one-time, expiry-bounded OAuth state consumption and bind the flow to the intended user/account policy.
+- [x] Implement one-time, expiry-bounded, workspace/account-bound OAuth state consumption; migration `0026_social_oauth_states.sql` and replay/future-state tests are on `main` (`api/_lib/socialAccounts.ts`, `api/_lib/socialOauth.test.ts`).
 - [ ] Add atomic social publish claims, leases, attempt records and ambiguous-provider-outcome reconciliation before enabling automatic retries.
 - [ ] Decide and enforce who may approve social content; add role/transition tests if approval is not intentionally workspace-member-wide.
-- [ ] Remove query-string cron credentials and update the cron contract/tests to require Authorization Bearer.
+- [x] Remove query-string cron credentials; `handleSocialCron` accepts only Authorization Bearer and regression coverage rejects query credentials (commit `1f5ea608a6f29c212a8f5a2d0960f1448edcb2cd`).
 - [ ] Add DB-backed tests for OAuth persistence and concurrent manual/cron publishing.
 
 

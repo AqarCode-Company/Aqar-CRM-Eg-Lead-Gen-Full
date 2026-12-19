@@ -19,5 +19,6 @@ Skills should adapt to the real repository, not accumulate guesses. Use this wor
 5. Record date, skill, evidence and rationale in `docs/agents/skill-improvements.md`.
 6. Check frontmatter, both language links, translation parity, duplication and conflicts with project invariants.
 7. Summarize the adaptation with the task result. Do not create a separate commit unless authorized.
+8. After a finding is fixed, search all related plans, audit documents and checklists; mark only fully resolved items complete, keep partial work open, and link the code/test evidence.
 
 When the correction is clear, update the relevant skill during the task. Ask before encoding a new product, privacy, security, retention or authorization policy. Review upstream changes before adapting them; never overwrite project rules blindly.

@@ -1,0 +1,173 @@
+# Action-Level Authentication and Workspace Authorization Matrix
+
+**Source baseline:** `main` @ `0a119a513f652ecd46b640f83cf216ffa1f3b042`  
+**Evidence inspected:** `api/db/[action].ts`, `api/_lib/db.ts`, `api/_lib/dbActions.ts`, `api/_lib/tokenAuth.ts`, `api/_lib/tokenAuth.test.ts`, `api/_lib/assistant.ts`, `api/_lib/chatbotAdmin.ts`, `api/_lib/social.ts`, `api/_lib/campaigns.ts`, `api/_lib/jobs.ts`, `api/_lib/prospects.ts`, `api/_lib/channelFeeds.ts`, `api/_lib/workMatching.ts`, `api/_lib/comms.ts`, `api/_lib/websitePricing.ts`, `api/_lib/websiteAddons.ts`.  
+**Purpose:** establish what is proven at the shared API boundary, what is proven for generic CRUD, and what still needs per-handler inspection. This is not a claim that every domain action has been fully security-audited.
+
+## 1. Shared identity boundary
+
+Every `POST /api/db/<action>` request reaches `handleDbAction`. It has two identity modes:
+
+1. `Bearer aqc_...`: resolve token by SHA-256 hash, reject revoked/missing token, bind the identity to the token's workspace, and check the action/collection allow-list plus the required scope.
+2. Otherwise: verify the Firebase ID token; reject missing/invalid/expired token; require verified email. Firebase identity's UID is used as the workspace identity by the shared data layer. The verifier caches a successfully resolved identity by raw token for up to five minutes. Consequently, a token verified shortly before its JWT expiry can remain accepted while that cache entry is still valid; the cache currently does not independently re-check the token's `exp` on every hit. Treat this as an explicit expiry-window limitation, not as per-request revalidation.
+
+The public `GET /api/db/website-pricing-public` route is handled before the POST-only check and does not use this authenticated dispatcher.
+
+```mermaid
+flowchart TD
+  A[POST /api/db/action] --> B[handleDbAction]
+  B --> C{Bearer aqc token?}
+  C -->|Yes| D[SHA-256 lookup; revoked_at IS NULL]
+  D --> E[Resolve token workspace and scopes]
+  E --> F{Action or collection allow-listed?}
+  F -->|No| G[403]
+  F -->|Yes| H{Required scope present?}
+  H -->|No| G
+  H -->|Yes| I[Token identity: workspace-bound]
+  C -->|No| J[Verify Firebase ID token]
+  J --> K{Token valid and email verified?}
+  K -->|No| L[401 / 403 / 503]
+  K -->|Yes| M[Firebase identity]
+  I --> N[Action dispatcher]
+  M --> N
+  N --> O[Domain handler and data access]
+  O --> P[JSON result]
+```
+
+### Proven controls
+
+- Firebase email verification cannot be weakened through the `authenticateRequest` options argument.
+- API token is not a Firebase user session and is explicitly blocked from actions not present in `TOKEN_ACTIONS`.
+- Generic token reads (`query`, `get`, `count`) require a collection in `TOKEN_COLLECTIONS`.
+- Generic token writes are not allowed.
+- Chatbot admin explicitly rejects API-token callers.
+- API token can submit an assistant proposal but cannot decide or apply it.
+- API-token lifecycle actions are not available to API-token callers.
+- Token lookup and `last_used_at` update occur in one SQL statement; revoked tokens no longer resolve.
+
+## 2. Exact API-token action and collection grants
+
+The following is copied from the current `TOKEN_ACTIONS` and `TOKEN_COLLECTIONS` code contract.
+
+| Action | Required scope |
+|---|---|
+| `companies-page` | `companies:read` |
+| `contacts-page` | `contacts:read` |
+| `board` | `opportunities:read` |
+| `competitors-page`, `competitor-detail`, `competitor-overview`, `competitor-capability-coverage`, `competitor-compare`, `market-insights` | `competitors:read` |
+| `assistant-proposals` | `proposals:read` |
+| `assistant-propose` | `proposals:create` |
+| `assistant-chat` | `assistant:chat` |
+| `comms-ingest`, `comms-results` | `comms:write` |
+| `comms-queue` | `comms:queue` |
+
+Generic read collections:
+
+- `companies` → `companies:read`
+- `contacts` → `contacts:read`
+- `opportunities` → `opportunities:read`
+- `competitors`, `competitorServices`, `competitorMarketPresence`, `competitorDigitalPresence`, `competitorTechClaims`, `competitorPricingObservations`, `competitorReviews`, `competitorCompanyLinks` → `competitors:read`
+
+No other generic collection is token-readable. `competitorEvidenceLinks`, `evidenceSources`, `marketNeeds`, `marketPains`, and `competitorFindings` are not in the current token collection allow-list; do not assume the competitor scope grants them.
+
+## 3. Domain action matrix
+
+All actions below are authenticated by the shared Firebase boundary unless explicitly identified as API-token-capable or public. “Handler-level authorization not yet proven” means the domain function must be inspected for workspace predicates, ownership, admin/role checks, and record-level validation before this matrix can be marked complete.
+
+| Domain | Actions | Shared identity | Handler-level authorization status |
+|---|---|---|---|
+| Website pricing/add-ons | `website-addons-admin/save/history`, `website-pricing-access/admin/save/history` | Firebase; token action not allow-listed | Inspect `websitePricing.ts` and `websiteAddons.ts` for admin gate, workspace/global scope and audit behavior |
+| Chatbot administration | `chatbot-list`, `chatbot-whatsapp-connect`, `chatbot-telegram-connect`, `chatbot-meta-link`, `chatbot-save`, `chatbot-details`, `chatbot-answer-save/delete`, `chatbot-test`, `chatbot-thread`, `chatbot-resume`, `chatbot-staff-send` | Firebase only; token explicitly refused | Inspect bot ownership, conversation scope, staff role and send permissions |
+| Generic CRM reads | `query`, `get`, `count`, `contacts-page`, `companies-page`, `board`, `dashboard`, `global-search`, `notifications` | Firebase; selected collections token-readable | Generic query/get/count apply workspace predicate; inspect specialized queries for joins and related-record scoping |
+| Generic CRM writes | `write` | Firebase only; token denied | Transactional batch; BE-01/02 enforce self-only ID-scoped writes, immutable ownership and demo flags; BE-05 validates the server-owned relationship allowlist and locks parent/child rows; ID-scoped generic deletes are refused. Specialized handlers remain separate. |
+| Competitor intelligence | `competitor-overview`, `competitors-page`, `competitor-detail`, `competitor-capability-coverage`, `competitor-compare`, `market-insights` | Firebase; selected reads token-capable | Inspect each query's workspace predicates and linked company/evidence scoping |
+| Assistant settings/providers | `assistant-models`, `assistant-settings`, `assistant-provider-test/save/options/delete/models/retest/probe`, `assistant-settings-update` | Firebase only | Inspect workspace ownership, secret handling, and any admin/owner requirement |
+| Assistant chat/proposals | `assistant-chat`, `assistant-proposals`, `assistant-proposal-decide`, `assistant-proposal-apply`, `assistant-propose` | Firebase; `assistant-chat` and proposal read/create have explicit token scopes; decide/apply remain signed-in only | `assistant-chat` is a DB action that persists chat messages; proposal submit/read/decide/apply boundaries are distinct. Inspect actor, approver and target-record ownership. |
+| Communications | `comms-ingest`, `comms-queue`, `comms-results`, `comms-timeline`, `comms-log` | Firebase; ingest/queue/results token-capable with scopes | Inspect queue worker trust model, tenant filters, event origin validation, and result correlation |
+| Campaigns/ICP | `campaign-signals`, `icp-profiles`, `icp-profile-save/delete`, `campaign-save`, `campaigns`, `campaign-get`, `campaign-approve`, `offer-sources` | Firebase only | Inspect campaign workspace scope, approval authority, target ownership and suppression/consent checks |
+| Provider templates | `templates-list`, `templates-sync` | Firebase only | Inspect Meta credential ownership, provider response validation and sync side effects |
+| Prospect qualification | `prospects-overview`, `prospects-list`, `prospect-stage` | Firebase only | Inspect stage transition rules, company/opportunity workspace joins and audit trail |
+| Channel feeds | `channel-feeds`, `channel-feed-add/remove/rotate/sync` | Firebase only on DB actions | Inspect feed ownership, secret rotation, remote fetch SSRF controls, sync lock/idempotency and rate limits |
+| Work matching | `work-matching`, `work-post-add/status/remove`, `work-profile-save` | Firebase only | Inspect profile/post ownership and whether any data is global/shared across tenants |
+| Extraction jobs | `jobs`, `job-get`, `job-create`, `job-step`, `job-stop` | Firebase only | Inspect job ownership, allowed transitions, worker concurrency, step idempotency and resource limits |
+| Assistant enrichment/skills/evaluation | `assistant-enrich-company`, `assistant-skills`, `assistant-skill-get/save/enable/delete/import`, `assistant-eval-start/step/history` | Firebase only | Inspect skill import trust, tool allow-list, workspace isolation, eval data access and execution budgets |
+| API token management | `api-tokens`, `api-token-mint`, `api-token-revoke` | Firebase verified-email session only; API-token callers cannot mint or revoke | Mint returns the raw secret once; only its SHA-256 hash/prefix are stored. The base table has no `created_by` column, so verify separate audit attribution before claiming creator persistence. |
+| Social accounts/OAuth | `social-accounts`, `social-account-save/connect/disconnect`, `social-oauth-start/complete` | Firebase; token denied for callback | Inspect OAuth state one-time use, workspace/user binding, encrypted credentials, account ownership and CSRF |
+| Social calendar/publishing | `social-calendars`, `social-calendar-get/create`, `social-generate-step`, `social-post-update/approve/reject/schedule`, `social-publish`, `social-tick` | Firebase only | Inspect approval authority, post/calendar/account tenant joins, publishing idempotency and provider rate limits |
+| Social engagement/analytics | `social-replies`, `social-replies-sync`, `social-reply-draft/save/send/ignore`, `social-metrics-sync`, `social-ads-sync`, `social-report`, `social-market` | Firebase only | Inspect reply send permissions, account scope, ad spend/read-only boundary and global market-library exposure |
+
+**Important:** the table's Firebase identity column describes authentication at the shared dispatcher, not proof that every handler enforces a distinct role or record-level permission. The current shared identity type does not itself express CRM roles. Handler-level checks must be evidenced from each module and tests.
+
+## 4. Generic CRUD tenancy evidence
+
+The shared CRUD functions provide concrete tenant controls:
+
+- `runQuery`: resolves a collection through a table allow-list and adds `t.<workspace_scope> = user.uid` before filters.
+- `runGet`: selects by workspace scope and record ID together.
+- `runCount`: includes the workspace predicate before filters.
+- `runWrite`: wraps all operations in a DB transaction.
+- `executeWriteOps`: calls `ensureWorkspace`, blocks writes to business tables in demo workspaces, resolves the collection through the collection allow-list, and applies the workspace scope to delete/update operations.
+
+### Additional checks still required for generic writes
+
+- Verify insert/upsert SQL always pins `workspace_id` to the authenticated UID and cannot be overridden by caller data.
+- Verify all mutable columns are allow-listed, including immutable ownership/identity fields and server-managed audit fields.
+- Verify referenced company/contact/opportunity IDs belong to the same workspace.
+- Verify unique conflicts cannot update a row from another workspace.
+- Verify soft-delete and hard-delete semantics are consistent across collections.
+- Add negative tests for forged `ownerId`, cross-workspace related IDs, unsupported fields, demo writes, and mixed-tenant batches.
+
+## 5. Non-DB endpoint trust-boundary inventory
+
+These endpoints are outside `DB_ACTIONS`; they require their own threat model and tests. This list is a starting inventory, not a complete route enumeration.
+
+| Endpoint family | Trust mechanism to verify | Main risks |
+|---|---|---|
+| `GET /api/db/website-pricing-public` | Public-safe data projection | Accidental exposure of internal pricing metadata or history |
+| `/api/webhooks/meta` | Provider verification/signature/secret validation | Spoofed inbound messages, replay, tenant resolution, duplicate delivery |
+| `/api/cron/social` | Cron secret | Secret leakage, unauthorized publish tick, duplicate schedule execution |
+| `/api/channels/feed` | Outbound per-feed token; inbound cron secret | Token entropy, rotation/revocation, tenant isolation, SSRF, ICS parsing and retry |
+| `/api/social/oauth` | OAuth state and provider callback | CSRF, state replay, workspace/user mix-up, credential leakage |
+| `/api/email/send` | Dedicated handler authentication/authorization | Email abuse, tenant spoofing, consent and suppression |
+| `/api/sheets/fetch` | Dedicated handler authentication/authorization | SSRF, spreadsheet access leakage, external fetch limits |
+| `/api/health`, `/api/ready`, `/api/metrics` | Operational exposure policy | Internal topology, metrics cardinality, sensitive labels |
+| Express/Vercel route adapters | Method/body/CORS/rate-limit contract | Adapter parity and bypass around shared handler |
+
+The route inventory must be reconciled with every file under `api/` and Express mounts in `server.ts` before closure.
+
+## 6. Required negative-test matrix
+
+| Test | Expected result |
+|---|---|
+| Missing Firebase bearer | 401 |
+| Invalid/expired Firebase ID token | 401 |
+| Firebase identity with unverified email | 403 |
+| Firebase verifier unavailable | 503 |
+| Token verified shortly before `exp`, then reused after `exp` while its five-minute cache entry remains live | Current behavior may still authenticate until cache expiry; add a regression and cap cache lifetime at the verified token expiry before claiming strict expiry enforcement |
+| Invalid or revoked `aqc_` token | 401 |
+| Valid token with unsupported action | 403 |
+| Valid token missing required scope | 403 |
+| Token uses generic `write` | 403 |
+| Token accesses non-allow-listed collection | 403 |
+| Token attempts chatbot admin / token management / provider mutation / proposal apply | 403 |
+| Workspace A reads/updates/deletes workspace B record | No data returned or changed |
+| Workspace A references Workspace B company/contact in write | Reject |
+| Demo workspace writes business data | 403 |
+| Webhook invalid signature/secret | Reject without side effects |
+| Cron invalid secret | Reject without publishing |
+| OAuth invalid/replayed state | Reject and do not persist credentials |
+| Duplicate webhook/cron retry | One logical effect only |
+
+## 7. Phase 0 status
+
+**Completed in this document:** shared authentication contract, API token scope allow-list, dispatcher action groups, generic CRUD workspace predicates, and known external trust-boundary families.
+
+**Not completed:** per-handler authorization proof, role/permission semantics, exact React route → service → action caller map, full non-DB route enumeration, and negative-test evidence for each domain. Keep these as explicit Phase 0 blockers; do not mark the platform secure solely because the shared dispatcher authenticates users.
+
+## 8. Next execution sequence
+
+1. Enumerate every file under `api/` and all Express route mounts; classify public, Firebase, API token, provider signature, cron secret, and feed token.
+2. For every dispatcher case, inspect the actual handler and all SQL statements; record workspace predicates, linked-record tenant joins, role checks, writes, side effects and tests.
+3. Trace React route components to service methods and exact action strings. Use generated `DB_ACTIONS` as the API surface baseline.
+4. Add missing negative tests before changing authorization behavior.
+5. Only after these results are reviewed should new universal workflow permissions be designed.

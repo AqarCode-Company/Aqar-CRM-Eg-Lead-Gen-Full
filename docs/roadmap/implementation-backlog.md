@@ -1,0 +1,107 @@
+# Universal Platform Implementation Backlog
+
+**Status:** Proposed backlog; implementation is blocked on completion/review of Phase 0 evidence.  
+**Architecture direction:** See PR #113 and `docs/roadmap/universal-platform-evolution-plan.md` on branch `docs/universal-platform-workflow-foundation`.
+
+## Gate 0 — Complete repository baseline
+
+- [ ] Extract all migration DDL into a canonical table/column/FK/index inventory.
+- [ ] Generate current-state ERD from verified constraints.
+- [ ] Trace every DB action to server handler, service caller, frontend route, and tests (initial route/service map: [Frontend-to-Backend Dependency Map](../architecture/frontend-to-backend-dependency-map.md); exact handler/SQL/test trace remains open).
+- [ ] Build an endpoint/action authorization matrix including workspace and record-level checks.
+- [ ] Review all open/closed PRs relevant to current modules and inspect CI status.
+- [ ] Run CI-equivalent commands locally or in a disposable environment and record exact outputs.
+- [ ] Complete conflict register with caller evidence and safe remediation plans.
+- [ ] Review and approve Phase 0 docs before schema/product work.
+
+## Phase 1 — Idea foundation
+
+- [ ] Define Idea aggregate, lifecycle, history, ownership, sector association, and scoring.
+- [ ] Define origin and target audience fields with controlled vocabularies.
+- [ ] Specify Idea-to-ResearchProject and Idea-to-WorkflowInstance relationships.
+- [ ] Add additive migration, server API, validation, workspace authorization, audit events.
+- [ ] Add UI route, list/detail/create/edit flows, Arabic RTL and English LTR.
+- [ ] Add unit/integration/E2E tests and migration rollback/forward recovery.
+
+## Phase 2 — Workflow definitions
+
+- [ ] Define template, immutable version, stage, transition, guard, and assignment models.
+- [ ] Define template publication, version pinning, and explicit instance customization.
+- [ ] Add authoring/validation APIs and permission model.
+- [ ] Add version immutability and tenant isolation tests.
+
+## Phase 3 — Workflow runtime
+
+- [ ] Add workflow instances, stage runs, approvals, assignments, and event history.
+- [ ] Implement transactional/idempotent transitions and optimistic concurrency.
+- [ ] Implement due dates, pause/resume, cancellation, reopen policy, and audit.
+- [ ] Deliver one cross-sector example workflow without hard-coded sector logic.
+
+## Phase 4 — Research intelligence
+
+- [ ] Add ResearchProject with internal/client scope and record-level ACL.
+- [ ] Reuse evidence sources, market needs/pains, and competitor findings.
+- [ ] Add metric provenance: geography, period, unit, currency, method, source, observed date, confidence, reviewer.
+- [ ] Add research conclusions and evidence coverage views.
+
+## Phase 5 — Solutions and commercialization
+
+- [ ] Define Solution aggregate and evaluation criteria.
+- [ ] Link validated problems to candidate solutions.
+- [ ] Integrate with existing Opportunities.
+- [ ] Add versioned CommercialProposal, pricing, currency, installments, validity, approvals, revisions, acceptance/rejection.
+
+## Phase 6 — Client success and automation
+
+- [ ] Map Company, Contact, Activity, Comms, templates, channels and support lifecycle first.
+- [ ] Add engagement/support case entities only if the audit proves a gap.
+- [ ] Enforce consent, timezone, opt-out, deduplication, retries, idempotency, and audit.
+
+## Phase 7 — Analytics and hardening
+
+- [ ] Lifecycle conversion and stage-duration analytics.
+- [ ] Research quality and evidence freshness metrics.
+- [ ] Security, performance, accessibility, responsive, RTL/LTR and regression testing.
+- [ ] Operational dashboards, alerts, backup/restore and release runbooks.
+
+## PR sequencing
+
+Keep each PR to one coherent domain or infrastructure responsibility. Every PR must state schema/API/UI/security impact, migration and rollback plan, tests, acceptance criteria, and compatibility impact. Product-domain schema work remains blocked until Gate 0 is reviewed and canonical ownership decisions are approved; bounded security remediation and evidence improvements may proceed as separate, test-backed PRs.
+
+
+## Additional Phase 0 workflow audit gates
+
+- [ ] Validate every diagram in [Workflow Catalogue & Diagrams](../architecture/workflows-catalog-and-diagrams.md) against the complete source and integration tests.
+- [ ] Record exact entry route, action name, handler, auth/tenant guard, persistence tables, outbound provider, retry behavior, and tests for every flow.
+- [ ] Document the actual state machine for campaigns, extraction jobs, social publishing, chatbot conversations, and channel feeds.
+- [ ] Confirm webhook signature verification, OAuth state handling, secret storage, provider scopes, and inbound event idempotency per integration.
+- [ ] Verify failure/recovery paths and outbox semantics for all outbound delivery workflows.
+
+- [ ] Complete [API Action Catalogue and Authorization Boundaries](../architecture/api-action-catalogue-and-authorization.md) for every DB action and non-DB endpoint.
+
+- [ ] Complete the column/constraint/trigger/down-migration extraction documented in [Database Migration Object Inventory](../database/migration-object-inventory.md).
+- [ ] Replay the complete migration chain against disposable PostgreSQL 16 and capture actual catalog metadata.
+
+- [ ] Close per-handler workspace, record-level and role checks in [Action-Level Authorization Matrix](../security/action-level-authorization-matrix.md); shared Firebase authentication alone is not authorization proof.
+- [ ] Reconcile all `api/` files and Express mounts against the non-DB endpoint inventory and add negative tests for every trust boundary.
+
+- [ ] Resolve high-priority API trust-boundary findings in [Non-DB Endpoint Inventory](../security/non-db-api-endpoints-and-trust-boundaries.md), especially cron query-string credentials, OAuth state lifecycle and data-deletion fulfillment.
+- [ ] Confirm Express/Vercel route parity for OAuth, data-deletion, cron and OpenAPI endpoints.
+
+- [ ] Implement one-time, expiry-bounded OAuth state consumption and bind the flow to the intended user/account policy.
+- [ ] Add atomic social publish claims, leases, attempt records and ambiguous-provider-outcome reconciliation before enabling automatic retries.
+- [ ] Decide and enforce who may approve social content; add role/transition tests if approval is not intentionally workspace-member-wide.
+- [ ] Remove query-string cron credentials and update the cron contract/tests to require Authorization Bearer.
+- [ ] Add DB-backed tests for OAuth persistence and concurrent manual/cron publishing.
+
+
+## Backend referential-integrity and tenant-boundary audit
+
+- [x] Fix generic write ownership mutation: reject `workspace_id` / `workspaceId` on updates and prevent cross-workspace `ON CONFLICT (id)` reassignment (BE-01/BE-02; merged remediation on `main`, PRs #115–#118).
+- [x] Add PostgreSQL negative integration tests for cross-tenant update/upsert attempts (BE-01/BE-02; merged on `main`).
+- [x] Validate campaign target companies against the authenticated workspace and tenant-scope campaign detail joins (BE-03/BE-04; merged on `main`).
+- [ ] Complete server-side relationship validation for company/contact/opportunity/activity/import references (BE-05). The baseline allowlist and same-company checks are on `main`; The stacked BE-05 follow-on PR adds active-lookup handling, region/country hierarchy, and opportunity stage/sector/code invariants plus PostgreSQL regressions; merge PR #121 first. Keep open until PR #123 passes full CI and is merged.
+- [ ] Add composite workspace-qualified constraints for campaign and job relationships after orphan/mismatch data checks (BE-06/BE-07).
+- [ ] Define per-collection deletion policy and prevent generic hard-delete from bypassing lifecycle/retention rules (BE-08).
+- [ ] Complete cross-workspace negative test coverage across specialized handlers and external trust boundaries (BE-09); generic ownership and relationship suites are not blanket proof for specialized actions.
+- [ ] Review [Backend Referential Integrity and Authorization Audit](../security/backend-referential-integrity-audit.md) and approve remediation sequencing before product schema work.

@@ -49,3 +49,7 @@ The approved direction and full agent execution prompt are documented in [PR #11
 - [API Contract](../api-contract.md) & [API Conventions](../api-contract-conventions.md)
 - [Database Overview](../database/overview.md)
 - [Security Overview](../security/overview.md)
+
+## Repository Workflow Catalogue
+
+See [Repository Workflow Catalogue & End-to-End Diagrams](workflows-catalog-and-diagrams.md) for the source-backed flow maps covering authentication and tenant isolation, core CRM, prospect qualification, imports, competitor intelligence, assistant proposals, extraction jobs, campaigns and communications, social publishing, channel calendar feeds, chatbot conversations, website pricing, work matching, webhooks, CI/release, and the proposed universal business lifecycle and workflow engine.

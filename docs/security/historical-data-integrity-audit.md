@@ -26,7 +26,7 @@ The script discovers tables and foreign keys from PostgreSQL catalogs at runtime
 
 ## Scope and limitations
 
-This is a baseline for **database-declared foreign keys only**. Application-level links without a database FK (for example, array-based IDs such as `companies.tag_ids`, optional CRM links, or polymorphic references) are not covered by this first pass. They require an explicit, schema-verified relationship inventory and dedicated audit queries before they can be called clean.
+The audit covers two separate inventories: database-declared foreign keys discovered from PostgreSQL catalogs, and a schema-verified application-level inventory mirrored from `api/_lib/db.ts` `WRITE_RELATIONSHIPS`. The latter currently includes company reference data and `tag_ids`, contacts, opportunities, activities, attachments, pipeline stages, region hierarchy, and import-row batches. It reports orphan references, cross-workspace references, soft-deleted parents where applicable, and cross-company activity/attachment links. Keep the inventory synchronized with the write validator whenever relationships change.
 
 A zero count for a declared FK does not prove the entire CRM data model is valid. It only means that the corresponding declared constraint produced no finding at the audit snapshot.
 
@@ -40,4 +40,4 @@ A zero count for a declared FK does not prove the entire CRM data model is valid
 
 ## Next audit increment
 
-Build a verified application-relationship inventory from `WRITE_RELATIONSHIPS` and the actual schema, then add read-only checks for links not represented by database foreign keys. Keep these results separate from declared-FK findings to avoid overstating coverage.
+Expand the inventory only when new application-level relationships are verified against migrations and the write path. Feature-specific, JSON, polymorphic, and external-service links remain explicitly out of scope until their ownership semantics are documented.

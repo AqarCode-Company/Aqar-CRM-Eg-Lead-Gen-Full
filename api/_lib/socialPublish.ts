@@ -165,13 +165,67 @@ async function loadPublishable(workspaceId: string, id: string): Promise<Publish
       `select p.id, p.calendar_id, p.account_id, p.position, p.slot_date, p.slot_time, p.format, p.pillar,
               p.pain_key, p.audience, p.headline, p.caption, p.hashtags, p.design_brief, p.video_brief,
               p.media_url, p.status, p.edited, p.approved_at, p.scheduled_at, p.published_at, p.external_id,
-              p.error, a.platform, a.page_id, a.external_id external_account_id
+              p.error, p.updated_at, a.platform, a.page_id, a.external_id external_account_id
          from crm.social_posts p join crm.social_accounts a on a.id = p.account_id
         where p.id = $1 and p.workspace_id = $2`,
       [id, workspaceId],
     )
   ).rows[0];
   return row ?? null;
+}
+
+async function claimPostForPublishing(
+  workspaceId: string,
+  post: PublishablePost,
+  dueOnly: boolean,
+): Promise<boolean> {
+  if (!post.updated_at) return false;
+  const claimed = await getDbPool().query(
+    `update crm.social_posts
+        set status = 'publishing', updated_at = now()
+      where id = $1 and workspace_id = $2 and status = $3 and updated_at = $4
+        and ($5::boolean = false or (status = 'scheduled' and scheduled_at <= now()))
+      returning id`,
+    [post.id, workspaceId, post.status, post.updated_at, dueOnly],
+  );
+  return Boolean(claimed.rowCount);
+}
+
+type ScheduledPublishResult =
+  | { kind: 'published' }
+  | { kind: 'failed'; error: string }
+  | { kind: 'skipped' };
+
+async function publishScheduledPost(
+  workspaceId: string,
+  id: string,
+  fetcher: typeof fetch,
+): Promise<ScheduledPublishResult> {
+  const post = await loadPublishable(workspaceId, id);
+  if (!post || post.status !== 'scheduled' || !post.scheduled_at || new Date(post.scheduled_at).getTime() > Date.now()) {
+    return { kind: 'skipped' };
+  }
+
+  const missing = missingForPublish({
+    format: post.format,
+    mediaUrl: post.media_url,
+    caption: post.caption,
+    platform: post.platform,
+  });
+  if (missing) {
+    const failed = await getDbPool().query(
+      `update crm.social_posts set status = 'failed', error = $3, updated_at = now()
+        where id = $1 and workspace_id = $2 and status = 'scheduled'
+          and scheduled_at <= now() and updated_at = $4
+        returning id`,
+      [id, workspaceId, missing, post.updated_at],
+    );
+    return failed.rowCount ? { kind: 'failed', error: missing } : { kind: 'skipped' };
+  }
+
+  if (!(await claimPostForPublishing(workspaceId, post, true))) return { kind: 'skipped' };
+  const result = await publishAndRecord(workspaceId, post, fetcher);
+  return result.ok ? { kind: 'published' } : { kind: 'failed', error: result.error };
 }
 
 /**
@@ -188,17 +242,21 @@ async function publishAndRecord(
   if (!result.ok) {
     await pool.query(
       `update crm.social_posts set status = 'failed', error = $3, updated_at = now()
-        where id = $1 and workspace_id = $2`,
+        where id = $1 and workspace_id = $2 and status = 'publishing'`,
       [post.id, workspaceId, result.error.slice(0, 500)],
     );
     return result;
   }
-  await pool.query(
+  const updated = await pool.query(
     `update crm.social_posts
         set status = 'published', published_at = now(), external_id = $3, error = null, updated_at = now()
-      where id = $1 and workspace_id = $2`,
+      where id = $1 and workspace_id = $2 and status = 'publishing'
+      returning id`,
     [post.id, workspaceId, result.externalId],
   );
+  if (!updated.rowCount) {
+    return { ok: false, error: 'The provider accepted the post, but the local publishing claim was lost. Reconcile before retrying.' };
+  }
   return result;
 }
 
@@ -219,6 +277,9 @@ export async function publishPost(user: AuthUser, body: unknown, fetcher: typeof
   });
   if (missing) return { status: 409, body: { code: 'missing_media', error: missing } };
 
+  if (!(await claimPostForPublishing(user.uid, post, false))) {
+    return { status: 409, body: { code: 'publish_race', error: 'The post changed state before publishing could be claimed.' } };
+  }
   const result = await publishAndRecord(user.uid, post, fetcher);
   if (!result.ok) return { status: 502, body: { code: 'publish_failed', error: result.error } };
   return { status: 200, body: { published: true, externalId: result.externalId } };
@@ -243,9 +304,9 @@ export async function tick(user: AuthUser, body: unknown, fetcher: typeof fetch 
   const published: string[] = [];
   const failed: Array<{ id: string; error: string }> = [];
   for (const row of due) {
-    const result = await publishPost(user, { id: row.id }, fetcher);
-    if (result.status === 200) published.push(row.id);
-    else failed.push({ id: row.id, error: (result.body as { error?: string }).error ?? 'failed' });
+    const result = await publishScheduledPost(user.uid, row.id, fetcher);
+    if (result.kind === 'published') published.push(row.id);
+    else if (result.kind === 'failed') failed.push({ id: row.id, error: result.error });
   }
   const waiting = (
     await getDbPool().query<{ count: number }>(
@@ -277,29 +338,9 @@ export async function publishDueAcrossWorkspaces(
   const published: string[] = [];
   const failed: Array<{ id: string; error: string }> = [];
   for (const row of due) {
-    const post = await loadPublishable(row.workspace_id, row.id);
-    if (!post) {
-      failed.push({ id: row.id, error: 'The post disappeared between the query and the publish.' });
-      continue;
-    }
-    const missing = missingForPublish({
-      format: post.format,
-      mediaUrl: post.media_url,
-      caption: post.caption,
-      platform: post.platform,
-    });
-    if (missing) {
-      await getDbPool().query(
-        `update crm.social_posts set status = 'failed', error = $3, updated_at = now()
-          where id = $1 and workspace_id = $2`,
-        [row.id, row.workspace_id, missing],
-      );
-      failed.push({ id: row.id, error: missing });
-      continue;
-    }
-    const result = await publishAndRecord(row.workspace_id, post, fetcher);
-    if (result.ok) published.push(row.id);
-    else failed.push({ id: row.id, error: result.error });
+    const result = await publishScheduledPost(row.workspace_id, row.id, fetcher);
+    if (result.kind === 'published') published.push(row.id);
+    else if (result.kind === 'failed') failed.push({ id: row.id, error: result.error });
   }
   const waiting = (
     await getDbPool().query<{ count: number }>(

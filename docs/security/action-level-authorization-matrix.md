@@ -125,7 +125,7 @@ These endpoints are outside `DB_ACTIONS`; they require their own threat model an
 |---|---|---|
 | `GET /api/db/website-pricing-public` | Public-safe data projection | Accidental exposure of internal pricing metadata or history |
 | `/api/webhooks/meta` | Provider verification/signature/secret validation | Spoofed inbound messages, replay, tenant resolution, duplicate delivery |
-| `/api/cron/social` | Cron secret | Secret leakage, unauthorized publish tick, duplicate schedule execution |
+| `/api/cron/social` | `Authorization: Bearer CRON_SECRET` only; query credentials rejected (API-01 implementation on PR branch) | Header-only secret handling; still verify cron secret rotation, publish idempotency and duplicate schedule execution |
 | `/api/channels/feed` | Outbound per-feed token; inbound cron secret | Token entropy, rotation/revocation, tenant isolation, SSRF, ICS parsing and retry |
 | `/api/social/oauth` | OAuth state and provider callback | CSRF, state replay, workspace/user mix-up, credential leakage |
 | `/api/email/send` | Dedicated handler authentication/authorization | Email abuse, tenant spoofing, consent and suppression |
@@ -154,7 +154,7 @@ The route inventory must be reconciled with every file under `api/` and Express 
 | Workspace A references Workspace B company/contact in write | Reject |
 | Demo workspace writes business data | 403 |
 | Webhook invalid signature/secret | Reject without side effects |
-| Cron invalid secret | Reject without publishing |
+| Cron invalid/missing header secret, including a valid secret supplied only in the query string | Reject without publishing (API-01 regression test) |
 | OAuth invalid/replayed state | Reject and do not persist credentials |
 | Duplicate webhook/cron retry | One logical effect only |
 

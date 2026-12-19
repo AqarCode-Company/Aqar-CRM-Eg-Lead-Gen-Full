@@ -87,3 +87,7 @@ The existing platform already has meaningful CRM, competitor intelligence, marke
 ## Workflow coverage
 
 The detailed workflow maps and explanations are maintained in [Workflow Catalogue & Diagrams](workflows-catalog-and-diagrams.md). They cover existing application modules and separately label the proposed Universal Business Lifecycle and Workflow Engine. The diagrams are architecture-level maps; exact route-to-action and per-action authorization tracing remains an open Phase 0 requirement.
+
+## Migration object inventory
+
+An object-level inventory of migration-created tables, altered tables, and index names is available in [Database Migration Object Inventory](../database/migration-object-inventory.md). It is intentionally not represented as a complete column/constraint inventory; that extraction and disposable PostgreSQL replay remain Phase 0 gates.

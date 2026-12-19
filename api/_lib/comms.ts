@@ -238,17 +238,59 @@ export async function recordCommsResults(user: AuthUser, body: unknown): Promise
         results.push({ index, id, status: 'rejected', code: 'bad_result' });
         continue;
       }
-      const row = (
+      const current = (
         await client.query(
-          `update crm.comms_outbox
-              set status = $3, last_error = $4
+          `select id, campaign_id, target_id, channel, address, subject, body, status
+             from crm.comms_outbox
             where id = $1 and workspace_id = $2
-            returning id, campaign_id, target_id, channel, address, subject, body`,
-          [id, user.uid, status === 'sent' || status === 'delivered' ? 'sent' : status === 'failed' ? 'failed' : 'sent', text(record.error) || null],
+            for update`,
+          [id, user.uid],
         )
       ).rows[0];
-      if (!row) {
+      if (!current) {
         results.push({ index, id, status: 'rejected', code: 'unknown_message' });
+        continue;
+      }
+
+      const nextStatus = status === 'sent' || status === 'delivered' || status === 'complained' || status === 'replied'
+        ? 'sent'
+        : 'failed';
+      let row = current;
+      if (current.status === 'claimed') {
+        row = (
+          await client.query(
+            `update crm.comms_outbox
+                set status = $3, last_error = $4
+              where id = $1 and workspace_id = $2 and status = 'claimed'
+              returning id, campaign_id, target_id, channel, address, subject, body`,
+            [id, user.uid, nextStatus, text(record.error) || null],
+          )
+        ).rows[0];
+      } else if (current.status === 'sent' && ['bounced', 'complained', 'replied'].includes(status)) {
+        if (status === 'bounced') {
+          row = (
+            await client.query(
+              `update crm.comms_outbox set status = 'failed', last_error = $3
+                where id = $1 and workspace_id = $2 and status = 'sent'
+                returning id, campaign_id, target_id, channel, address, subject, body`,
+              [id, user.uid, text(record.error) || 'Message bounced'],
+            )
+          ).rows[0] ?? current;
+        }
+      } else if (current.status === 'sent' && ['sent', 'delivered'].includes(status)) {
+        results.push({ index, id, status: 'duplicate' });
+        continue;
+      } else {
+        results.push({
+          index,
+          id,
+          status: 'rejected',
+          code: current.status === 'queued' ? 'not_claimed' : 'invalid_transition',
+        });
+        continue;
+      }
+      if (!row) {
+        results.push({ index, id, status: 'rejected', code: 'invalid_transition' });
         continue;
       }
 

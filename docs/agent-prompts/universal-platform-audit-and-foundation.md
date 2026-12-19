@@ -37,6 +37,7 @@ Audit the existing repository deeply, reconcile it with the approved Universal B
 Create or update these documents using the repository's existing documentation conventions:
 
 - `docs/architecture/current-state-assessment.md`
+- `docs/architecture/architecture-gap-analysis.md`
 - `docs/architecture/domain-ownership-matrix.md`
 - `docs/architecture/conflict-duplication-register.md`
 - `docs/architecture/target-state-logical-erd.md`
@@ -57,6 +58,14 @@ If the repository already has an equivalent authoritative document, update/link 
 - API conventions, validation, error handling, and rate limiting where present.
 - Existing test suites and baseline results (include commands and observed output; never claim a test passed if it was not run).
 - Risks, unknowns, and confidence level for each finding.
+
+### Architecture gap analysis must include
+
+- Current-state capability/architecture versus the approved target-state requirement.
+- A unique gap ID, domain, evidence (file/table/API/route/migration references), severity, business/security impact, confidence, and unresolved assumptions.
+- The canonical owner and affected modules/data boundaries.
+- Recommended remediation, dependencies, migration/backfill needs, test strategy, rollback/forward-recovery, and approval gate.
+- A clear distinction between confirmed gaps, proposed capabilities, and unknowns; do not present proposals as existing behavior.
 
 ### Ownership matrix must include
 
@@ -155,7 +164,7 @@ Return:
 5. All confirmed conflicts/duplicates, with evidence.
 6. Safe cleanup plan, explicitly separating safe now vs approval-required.
 7. Proposed target-state changes and unresolved decisions.
-8. Phase 0 docs created/updated.
+8. Phase 0 docs created/updated, including the Architecture Gap Analysis.
 9. Commands run and exact test/build results.
 10. Recommended next PR, with ordered file-level implementation tasks.
 

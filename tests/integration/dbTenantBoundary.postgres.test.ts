@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Pool, type PoolClient } from 'pg';
 import { executeWriteOps, type AuthUser } from '../../api/_lib/db.js';
 
-const databaseUrl = process.env.TEST_DATABASE_URL;
+const databaseUrl = process.env.TENANT_BOUNDARY_TEST_DATABASE_URL;
 const enabled = Boolean(databaseUrl);
 let pool: Pool | undefined;
 
@@ -25,9 +25,9 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
   beforeAll(async () => {
     if (!databaseUrl) return;
     const parsed = new URL(databaseUrl);
-    const databaseName = parsed.pathname.slice(1);
+    const databaseName = parsed.pathname.slice(1).split('?')[0];
     if (!['localhost', '127.0.0.1', 'postgres'].includes(parsed.hostname) || !databaseName.endsWith('_test')) {
-      throw new Error('TEST_DATABASE_URL must target a disposable local PostgreSQL database whose name ends with _test.');
+      throw new Error('TENANT_BOUNDARY_TEST_DATABASE_URL must target a disposable local PostgreSQL database whose name ends with _test.');
     }
     pool = new Pool({ connectionString: databaseUrl, max: 2 });
     await pool.query('drop schema if exists crm cascade');

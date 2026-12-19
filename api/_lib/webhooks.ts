@@ -50,6 +50,9 @@ export function verifyResendSignature(
   secret: string,
   nowSeconds = Math.floor(Date.now() / 1000),
 ): { ok: boolean; reason?: string } {
+  const key = decodeSecret(secret);
+  if (!key) return { ok: false, reason: 'Webhook signing secret is malformed.' };
+
   const get = (name: string): string => {
     const value = headers[name];
     return Array.isArray(value) ? (value[0] ?? '') : (value ?? '');
@@ -68,9 +71,6 @@ export function verifyResendSignature(
   if (Math.abs(nowSeconds - ts) > TOLERANCE_SECONDS) {
     return { ok: false, reason: 'Webhook timestamp is outside the allowed tolerance.' };
   }
-
-  const key = decodeSecret(secret);
-  if (!key) return { ok: false, reason: 'Webhook signing secret is malformed.' };
 
   const expected = createHmac('sha256', key)
     .update(`${id}.${timestamp}.${rawBody}`)

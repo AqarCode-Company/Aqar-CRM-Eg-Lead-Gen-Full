@@ -1,6 +1,6 @@
 # Universal Platform Implementation Backlog
 
-**Status:** Proposed backlog; implementation is blocked on completion/review of Phase 0 evidence.  
+**Status:** Phase 0 baseline evidence and initial security remediations are on `main`; Gate 0 remains open for the full endpoint/action authorization trace, workflow verification, and explicit architecture approval before product-domain schema work.  
 **Architecture direction:** See PR #113 and `docs/roadmap/universal-platform-evolution-plan.md` on branch `docs/universal-platform-workflow-foundation`.
 
 ## Gate 0 — Complete repository baseline
@@ -100,7 +100,7 @@ Keep each PR to one coherent domain or infrastructure responsibility. Every PR m
 - [x] Fix generic write ownership mutation: reject `workspace_id` / `workspaceId` on updates and prevent cross-workspace `ON CONFLICT (id)` reassignment (BE-01/BE-02; merged remediation on `main`, PRs #115–#118).
 - [x] Add PostgreSQL negative integration tests for cross-tenant update/upsert attempts (BE-01/BE-02; merged on `main`).
 - [x] Validate campaign target companies against the authenticated workspace and tenant-scope campaign detail joins (BE-03/BE-04; merged on `main`).
-- [ ] Complete server-side relationship validation for company/contact/opportunity/activity/import references (BE-05). The baseline allowlist and same-company checks are on `main`; The stacked BE-05 follow-on PR adds active-lookup handling, region/country hierarchy, and opportunity stage/sector/code invariants plus PostgreSQL regressions; merge PR #121 first. Keep open until PR #123 passes full CI and is merged.
+- [x] Complete server-side relationship validation for the current generic-write allowlist (BE-05): active-lookup selection, company governorate/city/area hierarchy, region parent/child country/workspace/level invariants, active-child deactivation protection, and opportunity stage/sector/code consistency. PostgreSQL regression coverage and the read-only historical audit are merged in PR #129. This closes the scoped BE-05 generic-write work; it does not claim exhaustive validation for every specialized handler or schema-wide composite FK.
 - [ ] Add composite workspace-qualified constraints for campaign and job relationships after orphan/mismatch data checks (BE-06/BE-07).
 - [ ] Define per-collection deletion policy and prevent generic hard-delete from bypassing lifecycle/retention rules (BE-08).
 - [ ] Complete cross-workspace negative test coverage across specialized handlers and external trust boundaries (BE-09); generic ownership and relationship suites are not blanket proof for specialized actions.

@@ -45,6 +45,7 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       'create table crm.countries (id text primary key, workspace_id text not null references crm.workspaces(id));' +
       'create table crm.regions (id text primary key, workspace_id text not null references crm.workspaces(id), country_id text, parent_id text);' +
       'create table crm.sources (id text primary key, workspace_id text not null references crm.workspaces(id));' +
+      'create table crm.import_batches (id text primary key, workspace_id text not null references crm.workspaces(id));' +
       'create table crm.tags (id text primary key, workspace_id text not null references crm.workspaces(id));' +
       'create table crm.pipeline_stages (id text primary key, workspace_id text not null references crm.workspaces(id), sector_id text);' +
       'create table crm.contacts (id text primary key, workspace_id text not null references crm.workspaces(id), company_id text not null, is_deleted boolean not null default false);' +
@@ -175,7 +176,21 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       await expect(executeWriteOps(client, workspaceA, [{
         op: 'set', collection: 'activities', id: 'mismatched-activity', data: { companyId: 'company-b', contactId: 'contact-a' },
       }])).rejects.toMatchObject({ status: 400, code: 'RELATIONSHIP_MISMATCH' });
-      const rows = await client.query("select id from crm.contacts where id = 'foreign-contact' union all select id from crm.activities where id = 'mismatched-activity'");
+      await client.query(
+        'insert into crm.opportunities (id, workspace_id, company_id) values ($1, $2, $3)',
+        ['opportunity-b', workspaceA.uid, 'company-b'],
+      );
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'set', collection: 'activities', id: 'mismatched-opportunity-activity',
+        data: { companyId: 'company-a', opportunityId: 'opportunity-b' },
+      }])).rejects.toMatchObject({ status: 400, code: 'RELATIONSHIP_MISMATCH' });
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'set', collection: 'attachments', id: 'mismatched-attachment',
+        data: { companyId: 'company-a', opportunityId: 'opportunity-b', fileName: 'contract.pdf' },
+      }])).rejects.toMatchObject({ status: 400, code: 'RELATIONSHIP_MISMATCH' });
+      const rows = await client.query(
+        "select id from crm.contacts where id = 'foreign-contact' union all select id from crm.activities where id in ('mismatched-activity', 'mismatched-opportunity-activity') union all select id from crm.attachments where id = 'mismatched-attachment'",
+      );
       expect(rows.rowCount).toBe(0);
     });
   });

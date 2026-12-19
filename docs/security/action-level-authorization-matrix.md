@@ -1,6 +1,6 @@
 # Action-Level Authentication and Workspace Authorization Matrix
 
-**Source baseline:** `main` @ `0a119a513f652ecd46b640f83cf216ffa1f3b042`  
+**Source baseline:** `main` @ `fdf41f125841c51e628186596b84b4c6bab1482e`  
 **Evidence inspected:** `api/db/[action].ts`, `api/_lib/db.ts`, `api/_lib/dbActions.ts`, `api/_lib/tokenAuth.ts`, `api/_lib/tokenAuth.test.ts`, `api/_lib/assistant.ts`, `api/_lib/chatbotAdmin.ts`, `api/_lib/social.ts`, `api/_lib/campaigns.ts`, `api/_lib/jobs.ts`, `api/_lib/prospects.ts`, `api/_lib/channelFeeds.ts`, `api/_lib/workMatching.ts`, `api/_lib/comms.ts`, `api/_lib/websitePricing.ts`, `api/_lib/websiteAddons.ts`.  
 **Purpose:** establish what is proven at the shared API boundary, what is proven for generic CRUD, and what still needs per-handler inspection. This is not a claim that every domain action has been fully security-audited.
 
@@ -125,7 +125,7 @@ These endpoints are outside `DB_ACTIONS`; they require their own threat model an
 |---|---|---|
 | `GET /api/db/website-pricing-public` | Public-safe data projection | Accidental exposure of internal pricing metadata or history |
 | `/api/webhooks/meta` | Provider verification/signature/secret validation | Spoofed inbound messages, replay, tenant resolution, duplicate delivery |
-| `/api/cron/social` | `Authorization: Bearer CRON_SECRET` only; query credentials rejected (API-01 implementation on PR branch) | Header-only secret handling; still verify cron secret rotation, publish idempotency and duplicate schedule execution |
+| `/api/cron/social` | `Authorization: Bearer CRON_SECRET` only; query credentials rejected (API-01 merged in PR #135) | Header-only secret handling; still verify cron secret rotation, publish idempotency and duplicate schedule execution |
 | `/api/channels/feed` | Outbound per-feed token; inbound cron secret | Token entropy, rotation/revocation, tenant isolation, SSRF, ICS parsing and retry |
 | `/api/social/oauth` | OAuth state and provider callback | CSRF, state replay, workspace/user mix-up, credential leakage |
 | `/api/email/send` | Dedicated handler authentication/authorization | Email abuse, tenant spoofing, consent and suppression |

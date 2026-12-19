@@ -224,8 +224,8 @@ export async function draftReply(user: AuthUser, body: unknown, fetcher: typeof 
     await pool.query<{ id: string; account_id: string; kind: string; body: string | null; author_name: string | null; brand_voice: Record<string, unknown> | null; display_name: string | null; company_name: string | null }>(
       `select r.id, r.account_id, r.kind, r.body, r.author_name, a.brand_voice, a.display_name, c.name_ar company_name
          from crm.social_replies r
-         join crm.social_accounts a on a.id = r.account_id
-         left join crm.companies c on c.id = a.company_id
+         join crm.social_accounts a on a.id = r.account_id and a.workspace_id = r.workspace_id
+         left join crm.companies c on c.id = a.company_id and c.workspace_id = a.workspace_id
         where r.id = $1 and r.workspace_id = $2`,
       [id, user.uid],
     )
@@ -311,7 +311,7 @@ export async function sendReply(user: AuthUser, body: unknown, fetcher: typeof f
     }>(
       `select r.id, r.account_id, r.kind, r.external_id, r.parent_external_id, r.draft, r.status,
               a.platform, a.page_id
-         from crm.social_replies r join crm.social_accounts a on a.id = r.account_id
+         from crm.social_replies r join crm.social_accounts a on a.id = r.account_id and a.workspace_id = r.workspace_id
         where r.id = $1 and r.workspace_id = $2`,
       [id, user.uid],
     )

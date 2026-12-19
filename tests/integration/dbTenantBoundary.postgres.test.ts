@@ -222,7 +222,7 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     const foreignCompanyTarget = body.targets.find((target) => target.id === 'corrupt-target');
     const foreignContactTarget = body.targets.find((target) => target.id === 'corrupt-contact-target');
     expect(foreignCompanyTarget).toMatchObject({ company_id: null, contact_id: null, address: null, domain: null, name_ar: null });
-    expect(foreignContactTarget).toMatchObject({ company_id: 'owned-company-detail', contact_id: null, address: null, domain: null, name_ar: 'Owned company' });
+    expect(foreignContactTarget).toMatchObject({ company_id: 'owned-company-detail', contact_id: null, address: null, domain: null, name_ar: 'شركة مملوكة' });
     expect(body.steps).toHaveLength(0);
   });
 

@@ -47,7 +47,7 @@ The route map is explicitly declared in `src/App.tsx` as `ROUTE_PATHS`. It curre
 | campaigns | `/campaigns` | `CampaignsView` | `campaignService` |
 | jobs | `/jobs` | `JobsView` | `jobsService` |
 | social | `/social` | `SocialView`; composes panels | `socialService`, `chatbotService`, `templateService`, `campaignService` |
-| websites | `/websites` | `WebsitesLanding`; `/websites/pricing` renders `WebsitePricing` | landing is local content; pricing uses `pgClient.callApi` directly |
+| websites | `/websites` | `WebsitesLanding` composes `WebsitesView` and `QuoteBuilder`; `/websites/pricing` renders `WebsitePricing` | public quote builder reads `GET /api/db/website-pricing-public`; pricing admin uses `pgClient.callApi` for access/history/save/admin actions |
 | channels | `/channels` | `ChannelSyncView` | `channelService` |
 | matching | `/matching` | `WorkMatchView` | `workMatchingService` |
 | reports | `/reports` | `ReportsView` | `crmService`; links to `/api/v1/openapi.json` |
@@ -122,7 +122,7 @@ This grouping is a caller-oriented index, not a claim that every listed action i
 
 ## 5. Non-DB endpoint dependencies
 
-These are outside the DB action dispatcher and must not be treated as missing DB actions:
+These are outside the DB action dispatcher and must not be treated as missing DB actions. **Exception:** `assistant-chat` is a named DB action handled by `handleDbAction` (see Section 4); it is not a non-DB endpoint. The public `GET /api/db/website-pricing-public` is a public read route handled by the DB API adapter, not a non-DB provider endpoint:
 
 | Frontend / external entry | Endpoint | Purpose / dependency |
 |---|---|---|

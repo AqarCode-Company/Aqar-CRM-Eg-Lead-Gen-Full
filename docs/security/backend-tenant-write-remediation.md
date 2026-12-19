@@ -9,10 +9,11 @@
 1. Ownership fields (`workspace_id` / `owner_id`, including `ownerId`) are never persisted from caller input. A legacy client may echo the authenticated UID; matching values are ignored, while mismatches are rejected. The server derives tenant identity from the verified identity/API token.
 2. ID-scoped `users` and `workspaces` records are self-only: generic writes cannot target another user's ID.
 3. The demo/read-only flag is server-controlled and cannot be changed through generic workspace writes.
-4. An `update` continues to include the authenticated workspace predicate in its `WHERE` clause.
-5. A generic `set` against a workspace-scoped collection may update an existing ID only if the stored row already belongs to the authenticated workspace.
-6. A cross-workspace ID collision returns a conflict and leaves the original row unchanged.
-7. Same-workspace upsert behavior remains supported, including legacy `ownerId` echoes that match the authenticated UID.
+4. ID-scoped `users` and `workspaces` rows cannot be deleted through the generic write API; lifecycle deletion requires a dedicated server-side flow.
+5. An `update` continues to include the authenticated workspace predicate in its `WHERE` clause.
+6. A generic `set` against a workspace-scoped collection may update an existing ID only if the stored row already belongs to the authenticated workspace.
+7. A cross-workspace ID collision returns a conflict and leaves the original row unchanged.
+8. Same-workspace upsert behavior remains supported, including legacy `ownerId` echoes that match the authenticated UID.
 
 ## Implementation
 
@@ -29,6 +30,7 @@
 - BE-02: workspace B cannot take over workspace A's existing ID; verifies the original owner and data remain unchanged.
 - ID-scope isolation: a user cannot update another user's or workspace's ID-scoped record.
 - Demo protection: a demo workspace cannot clear its server-controlled read-only flag through generic writes.
+- Lifecycle protection: generic delete operations cannot remove `users` or `workspaces` rows, including the caller's own row.
 - Compatibility: same-workspace update and upsert still work when the legacy client echoes the authenticated `ownerId`.
 
 The dedicated GitHub Actions workflow provisions PostgreSQL 16 and runs `bun run test:postgres`. The test refuses non-local database hosts and database names that do not end in `_test`; it recreates the `crm` schema only inside that disposable test database.

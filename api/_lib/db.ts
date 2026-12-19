@@ -841,7 +841,6 @@ async function validateWriteRelationships(
       regionRows.set(selected.field, region);
     }
     const city = regionRows.get('city_id');
-    const governorate = regionRows.get('governorate_id');
     const area = regionRows.get('area_id');
     if (city && governorate && city.parent_id !== String(governorateId)) {
       throw new DbError(400, 'The selected city must belong to the selected governorate.', 'RELATIONSHIP_MISMATCH');

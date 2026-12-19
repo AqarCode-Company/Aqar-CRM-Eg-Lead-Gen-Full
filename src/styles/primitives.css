@@ -528,11 +528,13 @@
 .crm-cell-pad > :is(thead, tbody, tfoot) > tr > :is(th, td),
 .crm-uniform-table > :is(thead, tbody) > tr > :is(th, td) {
   padding: var(--cell-pad-block) var(--cell-pad-inline);
-}
-.crm-uniform-table > tbody > tr { block-size: var(--table-row-height); }
-.crm-uniform-table > :is(thead, tbody) > tr > :is(th, td) {
   vertical-align: middle;
 }
+.crm-cell-pad > thead > tr > th,
+.crm-uniform-table > thead > tr > th {
+  white-space: nowrap;
+}
+.crm-uniform-table > tbody > tr { block-size: var(--table-row-height); }
 .crm-cell-line {
   display: block;
   min-inline-size: 0;

@@ -728,7 +728,7 @@ async function main() {
       smallTargets: targets,
       leaks,
     });
-    process.stdout.write(`audited public ${route.name} (ar/RTL)\\n`);
+    process.stdout.write(`audited public ${route.name} (ar/RTL)\n`);
   }
   await publicPage.setViewport({ width: 375, height: 900 });
   await openRoute(publicPage, '/privacy-policy');

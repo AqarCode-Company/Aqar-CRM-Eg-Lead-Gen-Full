@@ -11,7 +11,8 @@ Welcome to the **AqarCode CRM** documentation hub. This index maps every authori
 | **Database** | [database/overview.md](database/overview.md) | PostgreSQL/Neon setup, 25 versioned migrations (`0000`–`0024`), and isolation |
 | **Database** | [backup-restore.md](backup-restore.md) | Backup and restore procedures and drill verification |
 | **Security** | [security/overview.md](security/overview.md) | Auth flow, workspace isolation, rate limiting, and secret management |
-| **Security** | [../security_spec.md](../security_spec.md) | Firestore security specification (Phase 0 invariants) |
+| **Security** | [security/action-level-authorization-matrix.md](security/action-level-authorization-matrix.md) | Per-action authorization requirements |
+| **Security** | [security/backend-referential-integrity-audit.md](security/backend-referential-integrity-audit.md) | Cross-workspace relationship integrity findings |
 | **Deployment** | [deployment/overview.md](deployment/overview.md) | Express vs Vercel deployment, CI/CD workflows, and health checks |
 | **Observability** | [observability.md](observability.md) | Structured logs, metrics, and alert checks |
 

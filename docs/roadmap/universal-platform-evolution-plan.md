@@ -152,6 +152,7 @@ Deliver a Conflict & Duplication Register with: item, locations, evidence, impac
 - Map repository structure, feature routes, services, API actions, database schema, migrations, jobs, auth, permissions, tests, and deployment.
 - Trace existing records and relations for sectors, companies, contacts, competitors, evidence, market needs/pains, findings, opportunities, activities, comms, assistant proposals, and campaigns/ICP.
 - Produce current-state ERD and API/feature inventory.
+- Produce `docs/architecture/architecture-gap-analysis.md` with evidence-backed gaps, impact, confidence, dependencies, remediation, tests, and approval gates.
 - Produce Domain Ownership Matrix, Conflict & Duplication Register, and Architecture Gap Analysis.
 - Record unresolved questions and risks. No product schema changes in this phase.
 

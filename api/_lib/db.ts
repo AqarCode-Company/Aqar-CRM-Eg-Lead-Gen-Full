@@ -783,20 +783,6 @@ async function validateWriteRelationships(
         throw new DbError(400, 'Related records must belong to the same company.', 'RELATIONSHIP_MISMATCH');
       }
     }
-    if (table === 'activities') {
-      const opportunityId = values.get('opportunity_id');
-      if (companyId != null && opportunityId != null) {
-        const match = await client.query(
-          `select 1 from crm.opportunities
-            where workspace_id = $1 and id = $2 and company_id = $3
-              and coalesce(is_deleted, false) = false`,
-          [workspaceId, String(opportunityId), String(companyId)],
-        );
-        if (match.rowCount === 0) {
-          throw new DbError(400, 'Activity opportunity must belong to the selected company.', 'RELATIONSHIP_MISMATCH');
-        }
-      }
-    }
   }
 }
 

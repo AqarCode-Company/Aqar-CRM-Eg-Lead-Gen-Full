@@ -392,7 +392,7 @@ flowchart TD
 
 ## 12. Website pricing and add-on configuration workflow
 
-The website-pricing module exposes a public read path and a privileged admin path with access, read and history actions. Website add-ons are a separate module and should be mapped with the pricing configuration, not conflated with commercial proposals.
+The website-pricing module exposes a public read path and a privileged admin path with access, read and history actions. Saving a pricing revision updates the same `website_pricing_plans` rows read by the public endpoint, so the latest saved revision becomes public immediately; there is no separate approval state in this path. Website add-ons are a separate module and should be mapped with the pricing configuration, not conflated with commercial proposals.
 
 ```mermaid
 flowchart TD
@@ -406,7 +406,7 @@ flowchart TD
   H --> I[Validate configuration]
   I --> J[Persist new revision]
   J --> K[Audit history]
-  K --> L[Public endpoint exposes approved state]
+  K --> L[Public endpoint reads the saved revision immediately]
 ```
 
 **Boundary:** the website quote/proposal builder is a product-pricing tool in the existing website feature. It is not automatically the future universal CommercialProposal aggregate.

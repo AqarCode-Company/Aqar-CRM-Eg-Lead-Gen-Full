@@ -47,8 +47,8 @@ integration('the communication layer', () => {
     );
     await pool.query(
       `insert into crm.contacts (id, workspace_id, company_id, full_name)
-       values ($1,$2,$3,'Foreign contact'),($4,$2,$5,'Other local contact')`,
-      [foreignContact, foreignWs, foreignCompany, otherLocalContact, otherLocalCompany],
+       values ($1,$2,$3,'Foreign contact'),($4,$5,$6,'Other local contact')`,
+      [foreignContact, foreignWs, foreignCompany, otherLocalContact, ws, otherLocalCompany],
     );
     campaignId = randomUUID();
     await pool.query(

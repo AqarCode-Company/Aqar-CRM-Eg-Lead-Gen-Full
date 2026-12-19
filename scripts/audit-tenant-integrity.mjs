@@ -245,6 +245,102 @@ try {
     });
   }
 
+  // Domain invariants that cannot be represented by a single generic FK.
+  // These are aggregate-only checks; no row values or identifiers are emitted.
+  const requireColumns = (table, columns) => {
+    const facts = tableFacts.get(table);
+    if (!facts || columns.some((column) => !facts.columns.includes(column))) {
+      throw new Error(`Domain audit requires ${table} columns: ${columns.join(', ')}`);
+    }
+  };
+  requireColumns('companies', ['workspace_id', 'country_id', 'governorate_id', 'city_id', 'area_id']);
+  requireColumns('regions', ['workspace_id', 'country_id', 'parent_id', 'level']);
+  requireColumns('opportunities', ['workspace_id', 'sector_id', 'stage_id', 'stage_code']);
+  requireColumns('pipeline_stages', ['workspace_id', 'sector_id', 'code']);
+
+  const domainFindings = [];
+  const companyRegionResult = await client.query(
+    `select
+       count(*) filter (where
+         (c.governorate_id is not null and (
+           g.id is null or g.level is distinct from 'governorate'
+           or g.country_id is distinct from c.country_id or g.parent_id is not null
+         ))
+         or (c.city_id is not null and (
+           city.id is null or city.level is distinct from 'city'
+           or city.country_id is distinct from c.country_id
+           or city.parent_id is null or city_parent.id is null
+           or city_parent.level is distinct from 'governorate'
+           or city_parent.country_id is distinct from c.country_id
+           or (c.governorate_id is not null and city.parent_id is distinct from c.governorate_id)
+         ))
+         or (c.area_id is not null and (
+           area.id is null or area.level is distinct from 'area'
+           or area.country_id is distinct from c.country_id
+           or c.city_id is null or area.parent_id is distinct from c.city_id
+         ))
+       )::text as mismatched_rows,
+       count(*) filter (where
+         (g.id is not null and g.workspace_id is distinct from c.workspace_id)
+         or (city.id is not null and city.workspace_id is distinct from c.workspace_id)
+         or (city_parent.id is not null and city_parent.workspace_id is distinct from c.workspace_id)
+         or (area.id is not null and area.workspace_id is distinct from c.workspace_id)
+       )::text as cross_workspace_rows
+     from crm.companies c
+     left join crm.regions g on g.id = c.governorate_id
+     left join crm.regions city on city.id = c.city_id
+     left join crm.regions city_parent on city_parent.id = city.parent_id
+     left join crm.regions area on area.id = c.area_id
+    where c.governorate_id is not null or c.city_id is not null or c.area_id is not null`,
+  );
+  domainFindings.push({
+    rule: 'company_region_hierarchy',
+    mismatchedRows: Number(companyRegionResult.rows[0].mismatched_rows),
+    crossWorkspaceRows: Number(companyRegionResult.rows[0].cross_workspace_rows),
+  });
+
+  const regionHierarchyResult = await client.query(
+    `select
+       count(*) filter (where
+         r.level not in ('governorate', 'city', 'area')
+         or (r.level = 'governorate' and r.parent_id is not null)
+         or (r.level = 'city' and (
+           r.parent_id is null or p.id is null or p.level is distinct from 'governorate'
+           or p.country_id is distinct from r.country_id
+         ))
+         or (r.level = 'area' and (
+           r.parent_id is null or p.id is null or p.level is distinct from 'city'
+           or p.country_id is distinct from r.country_id
+         ))
+       )::text as mismatched_rows,
+       count(*) filter (where p.id is not null and p.workspace_id is distinct from r.workspace_id)::text as cross_workspace_rows
+     from crm.regions r
+     left join crm.regions p on p.id = r.parent_id
+    where r.parent_id is not null or r.level not in ('governorate', 'city', 'area')`,
+  );
+  domainFindings.push({
+    rule: 'region_parent_hierarchy',
+    mismatchedRows: Number(regionHierarchyResult.rows[0].mismatched_rows),
+    crossWorkspaceRows: Number(regionHierarchyResult.rows[0].cross_workspace_rows),
+  });
+
+  const opportunityStageResult = await client.query(
+    `select
+       count(*) filter (where
+         s.id is null or s.sector_id is distinct from o.sector_id
+         or s.code is distinct from o.stage_code
+       )::text as mismatched_rows,
+       count(*) filter (where s.id is not null and s.workspace_id is distinct from o.workspace_id)::text as cross_workspace_rows
+     from crm.opportunities o
+     left join crm.pipeline_stages s on s.id = o.stage_id
+    where o.stage_id is not null`,
+  );
+  domainFindings.push({
+    rule: 'opportunity_stage_sector_and_code',
+    mismatchedRows: Number(opportunityStageResult.rows[0].mismatched_rows),
+    crossWorkspaceRows: Number(opportunityStageResult.rows[0].cross_workspace_rows),
+  });
+
   const findings = [];
   for (const fk of constraintsResult.rows) {
     const child = qualified(fk.child_table);
@@ -312,6 +408,10 @@ try {
     (total, item) => total + item.orphanRows + item.mismatchedRows + item.crossWorkspaceRows + item.softDeletedParentRows,
     0,
   );
+  const domainTotals = domainFindings.reduce(
+    (total, item) => total + item.mismatchedRows + item.crossWorkspaceRows,
+    0,
+  );
 
   console.log(JSON.stringify({
     mode: 'read-only',
@@ -323,12 +423,15 @@ try {
     applicationRelationshipTotals: applicationTotals,
     applicationConsistencyRulesAudited: consistencyFindings.length,
     applicationConsistencyViolations: consistencyTotals,
+    applicationDomainRulesAudited: domainFindings.length,
+    applicationDomainViolations: domainTotals,
     findings: findings.filter((item) =>
       item.orphanRows || item.crossWorkspaceRows || item.softDeletedParentRows),
     applicationRelationshipFindings: applicationFindings.filter((item) =>
       item.orphanRows || item.crossWorkspaceRows || item.softDeletedParentRows || item.inactiveParentRows || item.crossCompanyRows),
     applicationConsistencyFindings: consistencyFindings.filter((item) => item.orphanRows || item.mismatchedRows || item.crossWorkspaceRows || item.softDeletedParentRows),
-    note: 'Declared foreign keys and the schema-verified generic CRM relationship inventory are audited separately. Application consistency rules check same-parent and cross-workspace invariants for campaign targets/sends, social posts, channel messages, and competitor pricing. This does not cover arbitrary JSON, polymorphic, or external-service links.',
+    applicationDomainFindings: domainFindings.filter((item) => item.mismatchedRows || item.crossWorkspaceRows),
+    note: 'Declared foreign keys, schema-verified generic CRM relationships, feature consistency rules, and domain-level region/pipeline invariants are audited separately. All output is aggregate-only and read-only. Arbitrary JSON, polymorphic, or external-service links remain outside this inventory.',
   }, null, 2));
 } catch (error) {
   await client.query('rollback').catch(() => undefined);

@@ -16,7 +16,7 @@
 
 ## Implementation
 
-- Ownership columns are rejected explicitly with `IMMUTABLE_OWNERSHIP_FIELD`; they are not silently ignored.
+- Mismatched ownership values are rejected with `IMMUTABLE_OWNERSHIP_FIELD`; matching legacy echoes are ignored and never persisted.
 - Workspace-scoped upserts use a tenant-qualified conflict update predicate: `WHERE crm.<table>.workspace_id = excluded.workspace_id`.
 - The statement returns the affected ID. A conflict that belongs to another workspace returns no row and is converted to HTTP 409 (`WORKSPACE_CONFLICT`).
 - Ownership is never included in the mutable conflict assignment list.

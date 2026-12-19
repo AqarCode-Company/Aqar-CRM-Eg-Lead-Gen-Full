@@ -67,3 +67,12 @@
 ## PR sequencing
 
 Keep each PR to one coherent domain or infrastructure responsibility. Every PR must state schema/API/UI/security impact, migration and rollback plan, tests, acceptance criteria, and compatibility impact. No implementation PR should begin until Gate 0 is reviewed and the canonical ownership decisions are approved.
+
+
+## Additional Phase 0 workflow audit gates
+
+- [ ] Validate every diagram in [Workflow Catalogue & Diagrams](../architecture/workflows-catalog-and-diagrams.md) against the complete source and integration tests.
+- [ ] Record exact entry route, action name, handler, auth/tenant guard, persistence tables, outbound provider, retry behavior, and tests for every flow.
+- [ ] Document the actual state machine for campaigns, extraction jobs, social publishing, chatbot conversations, and channel feeds.
+- [ ] Confirm webhook signature verification, OAuth state handling, secret storage, provider scopes, and inbound event idempotency per integration.
+- [ ] Verify failure/recovery paths and outbox semantics for all outbound delivery workflows.

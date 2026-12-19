@@ -1,0 +1,69 @@
+# Universal Platform Implementation Backlog
+
+**Status:** Proposed backlog; implementation is blocked on completion/review of Phase 0 evidence.  
+**Architecture direction:** See PR #113 and `docs/roadmap/universal-platform-evolution-plan.md` on branch `docs/universal-platform-workflow-foundation`.
+
+## Gate 0 — Complete repository baseline
+
+- [ ] Extract all migration DDL into a canonical table/column/FK/index inventory.
+- [ ] Generate current-state ERD from verified constraints.
+- [ ] Trace every DB action to server handler, service caller, frontend route, and tests.
+- [ ] Build an endpoint/action authorization matrix including workspace and record-level checks.
+- [ ] Review all open/closed PRs relevant to current modules and inspect CI status.
+- [ ] Run CI-equivalent commands locally or in a disposable environment and record exact outputs.
+- [ ] Complete conflict register with caller evidence and safe remediation plans.
+- [ ] Review and approve Phase 0 docs before schema/product work.
+
+## Phase 1 — Idea foundation
+
+- [ ] Define Idea aggregate, lifecycle, history, ownership, sector association, and scoring.
+- [ ] Define origin and target audience fields with controlled vocabularies.
+- [ ] Specify Idea-to-ResearchProject and Idea-to-WorkflowInstance relationships.
+- [ ] Add additive migration, server API, validation, workspace authorization, audit events.
+- [ ] Add UI route, list/detail/create/edit flows, Arabic RTL and English LTR.
+- [ ] Add unit/integration/E2E tests and migration rollback/forward recovery.
+
+## Phase 2 — Workflow definitions
+
+- [ ] Define template, immutable version, stage, transition, guard, and assignment models.
+- [ ] Define template publication, version pinning, and explicit instance customization.
+- [ ] Add authoring/validation APIs and permission model.
+- [ ] Add version immutability and tenant isolation tests.
+
+## Phase 3 — Workflow runtime
+
+- [ ] Add workflow instances, stage runs, approvals, assignments, and event history.
+- [ ] Implement transactional/idempotent transitions and optimistic concurrency.
+- [ ] Implement due dates, pause/resume, cancellation, reopen policy, and audit.
+- [ ] Deliver one cross-sector example workflow without hard-coded sector logic.
+
+## Phase 4 — Research intelligence
+
+- [ ] Add ResearchProject with internal/client scope and record-level ACL.
+- [ ] Reuse evidence sources, market needs/pains, and competitor findings.
+- [ ] Add metric provenance: geography, period, unit, currency, method, source, observed date, confidence, reviewer.
+- [ ] Add research conclusions and evidence coverage views.
+
+## Phase 5 — Solutions and commercialization
+
+- [ ] Define Solution aggregate and evaluation criteria.
+- [ ] Link validated problems to candidate solutions.
+- [ ] Integrate with existing Opportunities.
+- [ ] Add versioned CommercialProposal, pricing, currency, installments, validity, approvals, revisions, acceptance/rejection.
+
+## Phase 6 — Client success and automation
+
+- [ ] Map Company, Contact, Activity, Comms, templates, channels and support lifecycle first.
+- [ ] Add engagement/support case entities only if the audit proves a gap.
+- [ ] Enforce consent, timezone, opt-out, deduplication, retries, idempotency, and audit.
+
+## Phase 7 — Analytics and hardening
+
+- [ ] Lifecycle conversion and stage-duration analytics.
+- [ ] Research quality and evidence freshness metrics.
+- [ ] Security, performance, accessibility, responsive, RTL/LTR and regression testing.
+- [ ] Operational dashboards, alerts, backup/restore and release runbooks.
+
+## PR sequencing
+
+Keep each PR to one coherent domain or infrastructure responsibility. Every PR must state schema/API/UI/security impact, migration and rollback plan, tests, acceptance criteria, and compatibility impact. No implementation PR should begin until Gate 0 is reviewed and the canonical ownership decisions are approved.

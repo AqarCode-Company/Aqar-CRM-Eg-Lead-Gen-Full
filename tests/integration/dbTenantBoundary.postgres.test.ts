@@ -324,6 +324,21 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     });
   });
 
+  it('rejects a selected city with an invalid parent even when no governorate is selected on the company', async () => {
+    await withTransaction(async (client) => {
+      await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);
+      await client.query('insert into crm.countries (id, workspace_id) values ($1, $2)', ['country-a', workspaceA.uid]);
+      await client.query(
+        'insert into crm.regions (id, workspace_id, country_id, parent_id, level) values ($1, $2, $3, null, $4), ($5, $2, $3, $1, $6)',
+        ['governorate-a', workspaceA.uid, 'country-a', 'governorate', 'invalid-city-parent', 'area'],
+      );
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'set', collection: 'companies', id: 'invalid-city-chain-company',
+        data: { name: 'Invalid city chain', countryId: 'country-a', cityId: 'invalid-city-parent' },
+      }])).rejects.toMatchObject({ status: 400, code: 'RELATIONSHIP_MISMATCH' });
+    });
+  });
+
   it('rejects region records whose parent is not exactly one level above in the same country', async () => {
     await withTransaction(async (client) => {
       await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);

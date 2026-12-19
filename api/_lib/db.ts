@@ -999,6 +999,7 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
       }
 
       let relationshipAssignments = assignments;
+      let changedRelationshipColumns = new Set(assignments.map((item) => item.column));
       if (scope === 'workspace_id' && (op.op === 'set' || op.op === 'update')) {
         const current = await client.query<Record<string, unknown>>(
           `select * from crm.${table} where id = $1 and workspace_id = $2 limit 1 for update`,
@@ -1006,11 +1007,16 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
         );
         if (current.rows[0]) {
           const merged = new Map<string, unknown>(Object.entries(current.rows[0]));
+          changedRelationshipColumns = new Set(
+            assignments
+              .filter((item) => String(current.rows[0][item.column] ?? '') !== String(item.value ?? ''))
+              .map((item) => item.column),
+          );
           for (const assignment of assignments) merged.set(assignment.column, assignment.value);
           relationshipAssignments = [...merged.entries()].map(([column, value]) => ({ column, value }));
         }
       }
-      await validateWriteRelationships(client, user.uid, table, relationshipAssignments, new Set(assignments.map((item) => item.column)));
+      await validateWriteRelationships(client, user.uid, table, relationshipAssignments, changedRelationshipColumns);
 
       if (op.op === 'set') {
         const insertColumns = [...assignments.map((item) => item.column)];

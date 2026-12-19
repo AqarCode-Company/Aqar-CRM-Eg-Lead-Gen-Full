@@ -83,7 +83,7 @@ export async function listCalendars(user: AuthUser, body: unknown): Promise<DbAp
             (select count(*)::int from crm.social_posts p where p.calendar_id = c.id and p.workspace_id = c.workspace_id and p.status = 'approved') approved,
             (select count(*)::int from crm.social_posts p where p.calendar_id = c.id and p.workspace_id = c.workspace_id and p.status = 'published') published
        from crm.social_calendars c
-       join crm.social_accounts a on a.id = c.account_id
+       join crm.social_accounts a on a.id = c.account_id and a.workspace_id = c.workspace_id
       where c.workspace_id = $1 and ($2::text is null or c.account_id = $2)
       order by c.month desc, c.created_at desc
       limit 24`,
@@ -101,8 +101,8 @@ export async function getCalendar(user: AuthUser, body: unknown): Promise<DbApiR
     await pool.query(
       `select c.*, a.display_name, a.platform, a.company_id, a.brand_voice, a.timezone, co.name_ar company_name
          from crm.social_calendars c
-         join crm.social_accounts a on a.id = c.account_id
-         left join crm.companies co on co.id = a.company_id
+         join crm.social_accounts a on a.id = c.account_id and a.workspace_id = c.workspace_id
+         left join crm.companies co on co.id = a.company_id and co.workspace_id = a.workspace_id
         where c.id = $1 and c.workspace_id = $2`,
       [id, user.uid],
     )
@@ -235,8 +235,8 @@ export async function generateStep(user: AuthUser, body: unknown): Promise<DbApi
       `select c.*, a.display_name, a.platform, a.brand_voice, a.company_id, a.timezone,
               co.name_ar, co.name_en, co.region_label, co.property_type, co.room_count
          from crm.social_calendars c
-         join crm.social_accounts a on a.id = c.account_id
-         left join crm.companies co on co.id = a.company_id
+         join crm.social_accounts a on a.id = c.account_id and a.workspace_id = c.workspace_id
+         left join crm.companies co on co.id = a.company_id and co.workspace_id = a.workspace_id
         where c.id = $1 and c.workspace_id = $2`,
       [id, user.uid],
     )
@@ -585,7 +585,7 @@ export async function schedulePost(user: AuthUser, body: unknown): Promise<DbApi
   const row = (
     await getDbPool().query<PostRow & { timezone: string }>(
       `select ${POST_COLUMNS.split(', ').map((column) => `p.${column}`).join(', ')}, a.timezone
-         from crm.social_posts p join crm.social_accounts a on a.id = p.account_id
+         from crm.social_posts p join crm.social_accounts a on a.id = p.account_id and a.workspace_id = p.workspace_id
         where p.id = $1 and p.workspace_id = $2`,
       [id, user.uid],
     )

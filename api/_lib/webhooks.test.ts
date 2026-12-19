@@ -42,13 +42,22 @@ describe('Resend webhook signature verification', () => {
     });
   });
 
-  it('fails closed at the route when a configured secret decodes to an empty key', () => {
+  it('reports malformed signing configuration before checking request headers', () => {
     const previous = process.env.RESEND_WEBHOOK_SECRET;
     try {
       process.env.RESEND_WEBHOOK_SECRET = 'whsec_';
-      const currentTimestamp = String(Math.floor(Date.now() / 1000));
-      const result = handleResendWebhook(body, headers(Buffer.alloc(0), currentTimestamp));
-      expect(result.status).toBe(503);
+      expect(handleResendWebhook(body, {}).status).toBe(503);
+    } finally {
+      if (previous === undefined) delete process.env.RESEND_WEBHOOK_SECRET;
+      else process.env.RESEND_WEBHOOK_SECRET = previous;
+    }
+  });
+
+  it('rejects missing request headers when signing configuration is valid', () => {
+    const previous = process.env.RESEND_WEBHOOK_SECRET;
+    try {
+      process.env.RESEND_WEBHOOK_SECRET = secret;
+      expect(handleResendWebhook(body, {}).status).toBe(401);
     } finally {
       if (previous === undefined) delete process.env.RESEND_WEBHOOK_SECRET;
       else process.env.RESEND_WEBHOOK_SECRET = previous;

@@ -409,13 +409,15 @@ export async function syncMetrics(user: AuthUser, body: unknown, fetcher: typeof
   let written = 0;
   for (const [day, values] of byDay) {
     const result = await getDbPool().query(
-      `insert into crm.social_metrics
+      `insert into crm.social_metrics as current_metric
          (id, workspace_id, account_id, day, source, impressions, reach, engagements, profile_visits, raw)
        values ($1, $2, $3, $4, 'graph', $5, $6, $7, $8, $9::jsonb)
        on conflict (account_id, day) do update
           set impressions = excluded.impressions, reach = excluded.reach,
               engagements = excluded.engagements, profile_visits = excluded.profile_visits,
-              raw = excluded.raw, fetched_at = now()`,
+              raw = excluded.raw, fetched_at = now()
+        where current_metric.workspace_id = excluded.workspace_id
+       returning id`,
       [
         randomUUID(),
         user.uid,
@@ -468,14 +470,16 @@ export async function syncAds(user: AuthUser, body: unknown, fetcher: typeof fet
     const action = (row.actions ?? []).find((entry) => entry.action_type === 'offsite_conversion.fb_pixel_purchase')
       ?? (row.actions ?? [])[0];
     const result = await getDbPool().query(
-      `insert into crm.social_ad_reads
+      `insert into crm.social_ad_reads as current_ad_read
          (id, workspace_id, account_id, campaign_external_id, name, status, spend_minor, currency,
           impressions, clicks, results, result_label, period_start, period_end)
        values ($1, $2, $3, $4, $5, null, $6, 'EGP', $7, $8, $9, $10, $11, $12)
        on conflict (account_id, campaign_external_id, period_start, period_end) do update
           set spend_minor = excluded.spend_minor, impressions = excluded.impressions,
               clicks = excluded.clicks, results = excluded.results, result_label = excluded.result_label,
-              fetched_at = now()`,
+              fetched_at = now()
+        where current_ad_read.workspace_id = excluded.workspace_id
+       returning id`,
       [
         randomUUID(),
         user.uid,

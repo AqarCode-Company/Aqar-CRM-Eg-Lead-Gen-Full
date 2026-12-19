@@ -100,7 +100,7 @@ export function CompetitorInsightsView({ refreshTick }: { refreshTick: number })
             <p className="text-2xs font-medium text-[var(--muted-foreground)]">{card.label}</p>
             <p
               className={`mt-1 font-mono-tech text-2xl font-semibold tabular-nums ${
-                card.tone === 'warning' ? 'text-[var(--warning)]' : ''
+                card.tone === 'warning' ? 'text-[var(--warning-text)]' : ''
               }`}
             >
               {formatNumber(card.value)}
@@ -118,7 +118,7 @@ export function CompetitorInsightsView({ refreshTick }: { refreshTick: number })
         {uncovered.length === 0 ? (
           <p className="mt-3 text-xs text-[var(--muted-foreground)]">{t('competitors.noDataYet')}</p>
         ) : (
-          <ul className="mt-3 space-y-2">
+          <ul className="crm-stack mt-3">
             {uncovered.slice(0, 8).map((need) => (
               <li key={need.id} className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs">
                 <p className="font-medium">{need.need}</p>

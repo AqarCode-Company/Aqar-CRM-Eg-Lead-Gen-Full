@@ -406,11 +406,11 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                           <button
                             type="button"
                             onClick={() => onSelectCompany(ct.companyId)}
-                            className="crm-cell-line max-w-40 text-start text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                            className="crm-cell-line max-w-40 text-start text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
                           >
                             {ct.fullName}
                             {ct.isPrimary && (
-                              <span className="ms-1.5 text-2xs font-normal text-[var(--accent)]">
+                              <span className="ms-1.5 text-2xs font-normal text-[var(--accent-text)]">
                                 · {t('contacts.isPrimary')}
                               </span>
                             )}
@@ -423,7 +423,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                           <button
                             type="button"
                             onClick={() => onSelectCompany(ct.companyId)}
-                            className="crm-cell-line max-w-40 text-start text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                            className="crm-cell-line max-w-40 text-start text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
                           >
                             {companyLabel || ct.companyId}
                           </button>
@@ -446,7 +446,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                                   aria-label={t('contacts.callNow')}
                                   className="crm-tile crm-tile-tight"
                                 >
-                                  <Phone className="w-3.5 h-3.5 text-[var(--accent)]" />
+                                  <Phone className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                                 </a>
                               </Tooltip>
                             )}
@@ -459,7 +459,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                                   aria-label={t('contacts.whatsappOpen')}
                                   className="crm-tile crm-tile-tight"
                                 >
-                                  <MessageSquare className="w-3.5 h-3.5 text-[var(--accent)]" />
+                                  <MessageSquare className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                                 </a>
                               </Tooltip>
                             )}
@@ -557,7 +557,7 @@ export function ContactGridCard({
           <button
             type="button"
             onClick={() => onSelectCompany(contact.companyId)}
-            className="text-sm font-semibold text-[var(--foreground)] hover:text-[var(--accent)] text-start truncate block cursor-pointer"
+            className="text-sm font-semibold text-[var(--foreground)] hover:text-[var(--accent-text)] text-start truncate block cursor-pointer"
           >
             {contact.fullName}
           </button>
@@ -581,7 +581,7 @@ export function ContactGridCard({
                 aria-label={t('contacts.callNow')}
                 className="crm-tile inline-flex"
               >
-                <Phone className="w-3.5 h-3.5 text-[var(--accent)]" aria-hidden="true" />
+                <Phone className="w-3.5 h-3.5 text-[var(--accent-text)]" aria-hidden="true" />
               </a>
             </Tooltip>
           )}
@@ -594,7 +594,7 @@ export function ContactGridCard({
                 aria-label={t('contacts.whatsappOpen')}
                 className="crm-tile inline-flex"
               >
-                <MessageSquare className="w-3.5 h-3.5 text-[var(--accent)]" aria-hidden="true" />
+                <MessageSquare className="w-3.5 h-3.5 text-[var(--accent-text)]" aria-hidden="true" />
               </a>
             </Tooltip>
           )}

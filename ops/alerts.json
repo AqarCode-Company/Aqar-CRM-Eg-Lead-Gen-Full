@@ -1,0 +1,42 @@
+{
+  "$comment": "Alert rules over the metrics in api/_lib/metrics.ts. Evaluated by scripts/check-alerts.mjs; each rule names the runbook step it points a person at. Thresholds are deliberately low because this database is small: they describe 'something is wrong', not 'capacity planning'.",
+  "rules": [
+    {
+      "name": "ApiFailing",
+      "expr": "rate(crm_api_requests_total{status=\"5xx\"}) > 0",
+      "window": "5m",
+      "for": "1m",
+      "severity": "page",
+      "summary": "The CRM API is returning 5xx responses.",
+      "runbook": "Check /api/ready. If the database is unavailable, the database is the incident; if it is ready, read the first 5xx in the server log by request and action."
+    },
+    {
+      "name": "DatabaseUnavailable",
+      "expr": "rate(crm_ready_checks_total{outcome=\"unready\"}) > 0",
+      "window": "5m",
+      "for": "0m",
+      "severity": "page",
+      "summary": "Readiness is failing: the API cannot reach PostgreSQL.",
+      "runbook": "Confirm with /api/ready. Check the Neon project status and the pool's connection limit. This is the alert that fires first when the database is the problem.",
+      "$note": "A counter would fire for ever after a single failure: it only goes up. The rate over the window is what says \"the database is unavailable now\", and it returns to zero on the first clean scrape after recovery."
+    },
+    {
+      "name": "ApiSlow",
+      "expr": "histogram_quantile(0.95, rate(crm_api_duration_seconds_bucket[5m])) > 1.5",
+      "window": "5m",
+      "for": "5m",
+      "severity": "ticket",
+      "summary": "The 95th percentile of API actions is over 1.5 seconds.",
+      "runbook": "Look at which action dominates the histogram, then at the dashboard queries for that screen. A single slow action is a query problem, not a platform problem."
+    },
+    {
+      "name": "AuthFailureSpike",
+      "expr": "rate(crm_auth_failures_total) > 1",
+      "window": "5m",
+      "for": "5m",
+      "severity": "ticket",
+      "summary": "More than one authentication failure per second is sustained.",
+      "runbook": "A spike is either a broken client deploy or credential stuffing. Check which reason dominates (unauthenticated vs forbidden) and whether the traffic comes from one address."
+    }
+  ]
+}

@@ -29,9 +29,9 @@ export function LegalShell({
 /** One titled block of prose: the heading, then its paragraphs, on the scale. */
 export function LegalSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-[var(--space-2)]">
+    <section className="crm-stack">
       <h2 className="text-base font-semibold">{title}</h2>
-      <div className="space-y-[var(--space-2)] text-sm leading-7 text-[var(--muted-foreground)]">
+      <div className="crm-stack text-sm leading-7 text-[var(--muted-foreground)]">
         {children}
       </div>
     </section>
@@ -45,7 +45,7 @@ export function LegalContact() {
     <LegalSection title="التواصل">
       <p>
         لأي سؤال عن هذه الصفحة أو عن بياناتك، اكتب إلى{' '}
-        <a className="text-[var(--accent)]" href={`mailto:${LEGAL.supportEmail}`}>
+        <a className="text-[var(--accent-text)]" href={`mailto:${LEGAL.supportEmail}`}>
           {LEGAL.supportEmail}
         </a>
         .

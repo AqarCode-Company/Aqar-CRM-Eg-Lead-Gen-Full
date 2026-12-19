@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { websiteStatusLabel } from '../../lib/companyLabels';
 import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import { AlertTriangle } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
@@ -142,7 +143,7 @@ export function QuickAddDialog({
       subtitle={t('quickAdd.subtitle')}
       maxWidthClass="max-w-lg"
       footer={
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="crm-row" data-justify="end">
           <Button variant="secondary" size="sm" type="button" onClick={onClose}>
             {t('common.cancel')}
           </Button>
@@ -248,7 +249,7 @@ export function QuickAddDialog({
             >
               {(['unknown', 'none', 'outdated', 'ota_only', 'active'] as WebsiteStatus[]).map((st) => (
                 <option key={st} value={st}>
-                  {t(`companies.websiteStatuses.${st}`)}
+                  {websiteStatusLabel(st, t, locale)}
                 </option>
               ))}
             </Select>
@@ -278,7 +279,7 @@ export function QuickAddDialog({
 
         {duplicates.length > 0 && (
           <div className="crm-inset" data-tone="warning">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--warning)]">
+            <div className="crm-row text-xs font-semibold text-[var(--warning-text)]" data-wrap="false">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{t('companies.duplicateWarning')}</span>
             </div>
@@ -292,7 +293,7 @@ export function QuickAddDialog({
                         onOpenExisting(dup.id);
                         onClose();
                       }}
-                      className="text-start underline hover:text-[var(--accent)] cursor-pointer"
+                      className="text-start underline hover:text-[var(--accent-text)] cursor-pointer"
                     >
                       {dup.nameAr || dup.nameEn}
                     </button>
@@ -305,7 +306,7 @@ export function QuickAddDialog({
                 </li>
               ))}
             </ul>
-            <label className="flex items-center gap-2 text-xs text-[var(--foreground)] pt-1 cursor-pointer">
+            <label className="crm-row text-xs text-[var(--foreground)] pt-1 cursor-pointer" data-wrap="false">
               <Checkbox
                 checked={allowDuplicate}
                 onCheckedChange={setAllowDuplicate}

@@ -1,190 +1,171 @@
+import { DB_ACTIONS } from './dbActions.js';
+
+/**
+ * The OpenAPI document for the API this repository actually serves.
+ *
+ * It used to describe a REST surface that did not exist - PATCH /opportunities/{id},
+ * GET /companies/{id}/contacts, "backed by Firebase Firestore" - while every read and write in the
+ * product went through one authenticated action endpoint. A contract that is not the contract is
+ * worse than none: a client would build against it and fail.
+ *
+ * The action list comes from dbActions.ts, which dbActions.test.ts holds against the switch in db.ts.
+ * The conventions that are not in the types (the envelope, the error codes, pagination, the write
+ * transaction) are written in docs/api-contract-conventions.md and asserted by
+ * scripts/verify-api-contract.mjs against the running app.
+ */
+const ERROR_SCHEMA = {
+  type: 'object',
+  required: ['error'],
+  properties: {
+    error: { type: 'string', description: 'A sentence for a human; translated by the client where it has a code.' },
+    code: { type: 'string', description: 'A machine-readable code the client translates, when the action sets one.' },
+  },
+} as const;
+
+const ACTION_RESPONSES = {
+  '200': { description: 'The action succeeded. The body is the shape that action documents.' },
+  '400': { description: 'The request is wrong: unknown field, unknown collection, or a bad value.', content: { 'application/json': { schema: ERROR_SCHEMA } } },
+  '401': { description: 'No credentials, or a token that is not valid.', content: { 'application/json': { schema: ERROR_SCHEMA } } },
+  '403': { description: 'A verified identity is required, or the API token may not call this action.', content: { 'application/json': { schema: ERROR_SCHEMA } } },
+  '404': { description: 'Unknown action, or a record that is not in this workspace.', content: { 'application/json': { schema: ERROR_SCHEMA } } },
+  '405': { description: 'The action endpoint answers POST only.', content: { 'application/json': { schema: ERROR_SCHEMA } } },
+  '500': { description: 'An unexpected failure; the body never carries a provider or framework message.', content: { 'application/json': { schema: ERROR_SCHEMA } } },
+  '503': { description: 'A dependency is unavailable: the identity provider, or the database for the public read.', content: { 'application/json': { schema: ERROR_SCHEMA } } },
+} as const;
+
 export const OPENAPI_SPEC = {
   openapi: '3.1.0',
   info: {
     title: 'AqarCode CRM API',
     version: '1.0.0',
     description:
-      'Multi-Sector Lead & Customer Relationship Management REST API backed by Firebase Firestore & Firebase Auth.',
+      'One authenticated action endpoint over a PostgreSQL database. Sign in with Firebase Authentication to obtain an ID token, then POST /api/db/<action> with it as a bearer token. Actions, inputs and statuses: docs/api-contract.md. Conventions: docs/api-contract-conventions.md.',
   },
-  servers: [{ url: '/api/v1' }],
+  servers: [{ url: '/' }],
   components: {
     securitySchemes: {
-      BearerAuth: {
+      FirebaseIdToken: {
         type: 'http',
         scheme: 'bearer',
-        bearerFormat: 'AqarCode Personal API Token (aqc_...)',
+        bearerFormat: 'Firebase ID token from the signed-in user',
+      },
+      ApiToken: {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'aqc_... token minted by the api-token-mint action, limited to the actions and scopes it was given',
       },
     },
     schemas: {
-      ErrorResponse: {
+      Error: ERROR_SCHEMA,
+      QueryRequest: {
         type: 'object',
         properties: {
-          error: {
-            type: 'object',
-            properties: {
-              code: { type: 'string' },
-              message_ar: { type: 'string' },
-              message_en: { type: 'string' },
-              field: { type: 'string' },
+          collection: { type: 'string', description: 'A collection name from docs/api-contract.md; anything else is refused.' },
+          where: { type: 'array', items: { type: 'object' } },
+          orderBy: { type: 'array', items: { type: 'object' } },
+          limit: { type: 'integer', maximum: 5000 },
+          startAfter: { type: 'object', description: 'The opaque nextCursor of the previous page.' },
+        },
+      },
+      WriteRequest: {
+        type: 'object',
+        required: ['ops'],
+        properties: {
+          ops: {
+            type: 'array',
+            description: 'Applied in one transaction: all of them land, or none does.',
+            items: {
+              type: 'object',
+              required: ['op', 'collection'],
+              properties: {
+                op: { type: 'string', enum: ['set', 'update', 'delete'] },
+                collection: { type: 'string' },
+                id: { type: 'string' },
+                data: { type: 'object' },
+              },
             },
-            required: ['code', 'message_ar', 'message_en'],
           },
-        },
-      },
-      Company: {
-        type: 'object',
-        properties: {
-          id: { type: 'string' },
-          nameAr: { type: 'string', nullable: true, maxLength: 200 },
-          nameEn: { type: 'string', nullable: true, maxLength: 200 },
-          sectorId: { type: 'string' },
-          countryId: { type: 'string' },
-          governorateId: { type: 'string', nullable: true },
-          cityId: { type: 'string', nullable: true },
-          propertyType: { type: 'string', nullable: true },
-          roomCount: { type: 'integer', nullable: true },
-          phone: { type: 'string', nullable: true },
-          phoneE164: { type: 'string', nullable: true },
-          websiteStatus: {
-            type: 'string',
-            enum: ['none', 'outdated', 'active', 'ota_only', 'unknown'],
-          },
-          currentStageCode: { type: 'string', nullable: true },
-        },
-      },
-      Contact: {
-        type: 'object',
-        properties: {
-          id: { type: 'string' },
-          companyId: { type: 'string' },
-          fullName: { type: 'string', maxLength: 160 },
-          jobTitle: { type: 'string', nullable: true },
-          phoneE164: { type: 'string', nullable: true },
-          email: { type: 'string', nullable: true },
-          hasWhatsapp: { type: 'boolean' },
-          preferredLanguage: { type: 'string', enum: ['ar', 'en'] },
-          isPrimary: { type: 'boolean' },
-        },
-      },
-      Opportunity: {
-        type: 'object',
-        properties: {
-          id: { type: 'string' },
-          companyId: { type: 'string' },
-          sectorId: { type: 'string' },
-          title: { type: 'string' },
-          stageCode: { type: 'string' },
-          status: { type: 'string', enum: ['open', 'won', 'lost', 'deferred'] },
-          estimatedValue: { type: 'number', nullable: true },
-          currency: { type: 'string', nullable: true },
-          lostReason: { type: 'string', nullable: true },
-          deferredUntil: { type: 'string', format: 'date-time', nullable: true },
-        },
-      },
-      Activity: {
-        type: 'object',
-        properties: {
-          id: { type: 'string' },
-          companyId: { type: 'string' },
-          type: {
-            type: 'string',
-            enum: ['call', 'whatsapp', 'email', 'meeting', 'visit', 'note', 'task', 'stage_change'],
-          },
-          summary: { type: 'string' },
-          outcome: { type: 'string', nullable: true },
-          occurredAt: { type: 'string', format: 'date-time' },
-          dueAt: { type: 'string', format: 'date-time', nullable: true },
-          isCompleted: { type: 'boolean' },
         },
       },
     },
   },
-  security: [{ BearerAuth: [] }],
+  security: [{ FirebaseIdToken: [] }, { ApiToken: [] }],
   paths: {
-    '/companies': {
-      get: { summary: 'List paginated companies with filters', responses: { '200': { description: 'OK' } } },
-      post: { summary: 'Create a company (idempotent)', responses: { '201': { description: 'Created' } } },
+    '/api/db/{action}': {
+      post: {
+        summary: 'Run one action',
+        description: `One of ${DB_ACTIONS.length} actions. The full list, with each action's inputs and statuses, is in docs/api-contract.md.`,
+        operationId: 'runDbAction',
+        parameters: [
+          {
+            name: 'action',
+            in: 'path',
+            required: true,
+            schema: { type: 'string', enum: [...DB_ACTIONS] },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { type: 'object', description: 'The action\'s own body; see docs/api-contract.md.' },
+            },
+          },
+        },
+        responses: ACTION_RESPONSES,
+      },
+      get: {
+        summary: 'Not allowed',
+        description: 'The action endpoint answers POST only. The single exception is GET /api/db/website-pricing-public.',
+        responses: { '405': ACTION_RESPONSES['405'] },
+      },
     },
-    '/companies/{id}': {
-      get: { summary: 'Get company workspace details', responses: { '200': { description: 'OK' } } },
-      patch: { summary: 'Update company record', responses: { '200': { description: 'Updated' } } },
-      delete: { summary: 'Soft delete company', responses: { '200': { description: 'Archived' } } },
+    '/api/db/website-pricing-public': {
+      get: {
+        summary: 'Public website pricing (no authentication)',
+        responses: {
+          '200': { description: 'Plans and add-ons as the public pricing page shows them.' },
+          '503': ACTION_RESPONSES['503'],
+        },
+        security: [],
+      },
     },
-    '/companies/{id}/contacts': {
-      get: { summary: 'List company contacts', responses: { '200': { description: 'OK' } } },
-      post: { summary: 'Add contact to company', responses: { '201': { description: 'Created' } } },
+    '/api/health': {
+      get: {
+        summary: 'Liveness',
+        responses: { '200': { description: '{ status, service } when the process is up.' } },
+        security: [],
+      },
     },
-    '/companies/{id}/activities': {
-      get: { summary: 'List company activity timeline', responses: { '200': { description: 'OK' } } },
-      post: { summary: 'Log activity or follow-up', responses: { '201': { description: 'Created' } } },
+    '/api/v1/openapi.json': {
+      get: { summary: 'This document', responses: { '200': { description: 'The OpenAPI document.' } }, security: [] },
     },
-    '/opportunities': {
-      get: { summary: 'List sales opportunities', responses: { '200': { description: 'OK' } } },
-      post: { summary: 'Create opportunity', responses: { '201': { description: 'Created' } } },
+    '/api/email/send': {
+      post: {
+        summary: 'Send outreach email through the configured provider',
+        description: 'Requires a verified identity. Rate limited per workspace.',
+        responses: { '200': { description: 'Sent, or a client handoff when no provider is configured.' }, '401': ACTION_RESPONSES['401'], '429': { description: 'Rate limited.' } },
+      },
     },
-    '/opportunities/{id}': {
-      patch: { summary: 'Transition opportunity stage or update fields', responses: { '200': { description: 'Updated' } } },
+    '/api/sheets/fetch': {
+      post: {
+        summary: 'Fetch a public Google Sheet server-side',
+        description: 'Requires a verified identity: the proxy will not fetch a URL on behalf of anyone.',
+        responses: { '200': { description: 'The sheet as rows.' }, '401': ACTION_RESPONSES['401'] },
+      },
     },
-    '/competitors': {
-      get: { summary: 'List and filter competitors (workspace scoped)', responses: { '200': { description: 'OK' } } },
-      post: { summary: 'Create a competitor', responses: { '201': { description: 'Created' } } },
+    '/api/channels/feed': {
+      get: {
+        summary: 'The calendar feed a channel publishes (token in the query string)',
+        responses: { '200': { description: 'An iCalendar document.' }, '403': { description: 'The feed token is not valid.' } },
+        security: [],
+      },
     },
-    '/competitors/{id}': {
-      get: { summary: 'Get a competitor with services, presence, pricing, reviews, evidence and links', responses: { '200': { description: 'OK' }, '404': { description: 'Not found in this workspace' } } },
-      patch: { summary: 'Update a competitor', responses: { '200': { description: 'Updated' } } },
-      delete: { summary: 'Archive a competitor (soft delete)', responses: { '200': { description: 'Archived' } } },
+    '/api/webhooks/resend': {
+      post: { summary: 'Resend delivery webhook, verified by signature', responses: { '200': { description: 'Accepted.' }, '401': { description: 'Signature did not verify.' } }, security: [] },
     },
-    '/competitors/{id}/services': {
-      get: { summary: 'List competitor services and capability flags', responses: { '200': { description: 'OK' } } },
-      post: { summary: 'Add a service to a competitor', responses: { '201': { description: 'Created' } } },
+    '/api/webhooks/meta': {
+      post: { summary: 'Meta webhook, verified by signature', responses: { '200': { description: 'Accepted.' } }, security: [] },
     },
-    '/competitors/{id}/presence': {
-      get: { summary: 'List market presence records', responses: { '200': { description: 'OK' } } },
-      post: { summary: 'Record market presence', responses: { '201': { description: 'Created' } } },
-    },
-    '/competitors/{id}/digital': {
-      get: { summary: 'Latest digital presence observation', responses: { '200': { description: 'OK' } } },
-      post: { summary: 'Record a digital presence observation', responses: { '201': { description: 'Created' } } },
-    },
-    '/competitors/{id}/pricing': {
-      get: { summary: 'Pricing observation history, newest first', responses: { '200': { description: 'OK' } } },
-      post: { summary: 'Append a pricing observation (history is never overwritten)', responses: { '201': { description: 'Created' } } },
-    },
-    '/competitors/{id}/reviews': {
-      get: { summary: 'Recorded reviews and themes', responses: { '200': { description: 'OK' } } },
-      post: { summary: 'Record a review observation', responses: { '201': { description: 'Created' } } },
-    },
-    '/competitors/{id}/links': {
-      get: { summary: 'CRM companies linked to this competitor', responses: { '200': { description: 'OK' } } },
-      post: { summary: 'Link a competitor to an existing CRM company', responses: { '201': { description: 'Created' } } },
-      delete: { summary: 'Remove a competitor-company link', responses: { '200': { description: 'Removed' } } },
-    },
-    '/competitors/compare': {
-      post: { summary: 'Compare two to four competitors field by field, marking missing data', responses: { '200': { description: 'OK' }, '400': { description: 'Invalid id list' } } },
-    },
-    '/competitors/overview': {
-      get: { summary: 'Competitor counts, coverage, freshness and finding totals', responses: { '200': { description: 'OK' } } },
-    },
-    '/market-intelligence': {
-      get: { summary: 'Market needs, pains, findings and coverage totals', responses: { '200': { description: 'OK' } } },
-    },
-    '/insights': {
-      get: { summary: 'Findings queue with review status', responses: { '200': { description: 'OK' } } },
-      patch: { summary: 'Review a finding or convert an approved finding into a CRM opportunity', responses: { '200': { description: 'Updated' }, '400': { description: 'A converted finding needs convertedOpportunityId' } } },
-    },
-    '/evidence': {
-      get: { summary: 'Evidence sources with what each one supports', responses: { '200': { description: 'OK' } } },
-      post: { summary: 'Record an evidence source', responses: { '201': { description: 'Created' } } },
-    },
-    '/regions': { get: { summary: 'List countries and regions', responses: { '200': { description: 'OK' } } } },
-    '/sectors': { get: { summary: 'List business sectors', responses: { '200': { description: 'OK' } } } },
-    '/pipeline-stages': { get: { summary: 'List configurable pipeline stages', responses: { '200': { description: 'OK' } } } },
-    '/imports': { post: { summary: 'Execute spreadsheet import batch', responses: { '201': { description: 'Created' } } } },
-    '/imports/{id}/undo': { post: { summary: 'Safely undo an import batch', responses: { '200': { description: 'Undone' } } } },
-    '/audit': { get: { summary: 'Query immutable audit log', responses: { '200': { description: 'OK' } } } },
-    '/emails/send': { post: { summary: 'Send direct outreach email or return client handoff mode', responses: { '200': { description: 'OK' } } } },
-    '/export': { get: { summary: 'Export CSV/XLSX dataset', responses: { '200': { description: 'OK' } } } },
-    '/search': { get: { summary: 'Arabic-normalized search across companies', responses: { '200': { description: 'OK' } } } },
-    '/openapi.json': { get: { summary: 'OpenAPI 3.1 Specification', responses: { '200': { description: 'OK' } } } },
   },
 };

@@ -87,7 +87,7 @@ function AddonForm({ addon, timezone, saved, reload }: { addon: EditableWebsiteA
       {status && <p role={status === 'success' ? 'status' : 'alert'} className="text-sm">{copy[status]}</p>}
       {status === 'conflict' && <Button type="button" variant="outline" onClick={reload}>{copy.retry}</Button>}
     </Form>
-    <section className="space-y-[var(--space-2)]" aria-label={copy.history}>
+    <section className="crm-stack" aria-label={copy.history}>
       <h3 className="text-sm font-semibold">{copy.history}</h3>
       {historyError && <p role="alert" className="text-sm">{copy.historyError}</p>}
       {!history && !historyError && <LoadingState rows={2} />}
@@ -121,7 +121,7 @@ export function WebsiteAddonsEditor({ timezone }: { timezone: string }) {
   }, [attempt]);
   if (error) return <div role="alert">{copy[error]}{error !== 'denied' && <Button variant="outline" onClick={reload}>{copy.retry}</Button>}</div>;
   if (!addons) return <div role="status" aria-label={copy.loading}><LoadingState rows={5} /></div>;
-  return <section className="space-y-[var(--space-3)]">
+  return <section className="crm-stack" data-space="loose">
     <p className="text-sm text-[var(--muted-foreground)]">{copy.intro}</p>
     <ul className="grid min-w-0 gap-[var(--space-2)]">
       {addons.map((addon) => { const suffix = addonUnitSuffix(addon.unit, locale); const range = addonPriceRange({ price_low: addon.floorEgp, price_high: addon.highEgp }); const active = open === addon.id;

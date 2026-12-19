@@ -17,9 +17,9 @@
 - Never claim checks passed unless they ran on the exact commit. Never use production data or credentials for validation.
 
 ## Agent skills
-Project-local Agent Skills are under .agents/skills. Each skill has an English SKILL.md (canonical loader entry point) and a SKILL.ar.md Arabic companion. Read the smallest relevant set before planning or implementation; use one primary skill and only directly affected secondary skills. For Arabic tasks, read both language files and keep them synchronized when a skill changes.
+Project-local Agent Skills are under .agents/skills. Each skill has an English SKILL.md (canonical loader entry point) and a SKILL.ar.md Arabic companion. For every task, classify the work and match it to this routing list and docs/agents/skills-catalog.md. If a skill covers any material part of the task, you MUST read and apply that skill before planning or implementation; do not skip it because automatic discovery did not surface it. Use one primary skill plus only directly affected secondary skills. For Arabic tasks, read both language files and keep them synchronized when a skill changes. Briefly name the skill(s) applied in the final task summary.
 
-- Large unclear initiatives: wayfinder; evidence gathering: research; unresolved business/architecture choices: grilling; domain boundaries: domain-modeling; experiments: prototype.
+- Large unclear initiatives: wayfinder; evidence gathering: research; unresolved business/architecture choices: grilling; domain boundaries: domain-modeling; experiments: prototype; model/provider/prompt/tool/evaluation work: ai-assistant-engineering.
 - UI: frontend-design and react-best-practices; UI review/accessibility: web-design-guidelines; localization/copy: arabic-ux-content.
 - Server/API: backend-api; SQL/migrations: neon-postgres; security: security-review; tenant access/relationships: tenant-boundaries.
 - Diff review: code-review; checks: testing-quality; CI/deployment/operations: devops-vercel.

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { websiteStatusLabel } from '../../lib/companyLabels';
 import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import { AlertTriangle } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
@@ -239,7 +240,7 @@ export function CompanyFormDialog({
       title={editingCompany ? t('companies.editCompany') : t('companies.addCompany')}
       maxWidthClass="max-w-2xl"
       footer={
-        <div className="flex items-center justify-end gap-2">
+        <div className="crm-row" data-wrap="false" data-justify="end">
           <Button variant="secondary" size="sm" type="button" onClick={onClose}>
             {t('common.cancel')}
           </Button>
@@ -421,7 +422,7 @@ export function CompanyFormDialog({
               {(['none', 'outdated', 'active', 'ota_only', 'unknown'] as WebsiteStatus[]).map(
                 (st) => (
                   <option key={st} value={st}>
-                    {t(`companies.websiteStatuses.${st}`)}
+                    {websiteStatusLabel(st, t, locale)}
                   </option>
                 ),
               )}
@@ -465,7 +466,7 @@ export function CompanyFormDialog({
                   onClick={() => toggleTag(tag.id)}
                   className={`h-8 px-3 rounded-lg border text-xs font-medium transition-colors duration-150 cursor-pointer ${
                     active
-                      ? 'border-[var(--accent)] bg-[var(--success-muted)] text-[var(--accent)]'
+                      ? 'border-[var(--accent)] bg-[var(--success-muted)] text-[var(--accent-text)]'
                       : 'border-[var(--border)] bg-[var(--canvas)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
                   }`}
                 >
@@ -482,7 +483,7 @@ export function CompanyFormDialog({
 
         {duplicates.length > 0 && !editingCompany && (
           <div className="crm-inset" data-tone="warning">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--warning)]">
+            <div className="crm-row text-xs font-semibold text-[var(--warning-text)]" data-wrap="false">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{t('companies.duplicateWarning')}</span>
             </div>
@@ -496,7 +497,7 @@ export function CompanyFormDialog({
                 </li>
               ))}
             </ul>
-            <label className="flex items-center gap-2 text-xs pt-1 cursor-pointer">
+            <label className="crm-row text-xs pt-1 cursor-pointer" data-wrap="false">
               <Checkbox
                 checked={allowDuplicate}
                 onCheckedChange={setAllowDuplicate}

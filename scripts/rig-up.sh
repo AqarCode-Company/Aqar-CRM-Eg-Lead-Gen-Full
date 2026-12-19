@@ -76,6 +76,10 @@ DATABASE_URL="$DATABASE_URL" node scripts/seed-dev-workspace.mjs --workspace "$U
 
 # 6. The app, with the emulator wired in.
 log "app on :${APP_PORT}"
+# src/firebase/config.ts refuses to start without an app id: it throws "Firebase Auth is not
+# configured" when the api key, the project id or the app id is missing, and the rig only ever set
+# the first two, so the app served an empty page while the script reported "Rig is up". The value is
+# a placeholder the emulator never reads.
 cat > /tmp/rig.env <<ENV
 export VITE_FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099
 export FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099
@@ -83,6 +87,7 @@ export FIREBASE_API_KEY=fake-api-key
 export VITE_FIREBASE_API_KEY=fake-api-key
 export VITE_FIREBASE_PROJECT_ID=${PROJECT}
 export VITE_FIREBASE_AUTH_DOMAIN=${PROJECT}.firebaseapp.com
+export VITE_FIREBASE_APP_ID=fake-app-id
 export FIREBASE_PROJECT_ID=${PROJECT}
 export DATABASE_URL="${DATABASE_URL}"
 ENV

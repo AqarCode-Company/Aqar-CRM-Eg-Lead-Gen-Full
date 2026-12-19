@@ -1,0 +1,440 @@
+{
+  "generatedAt": "2026-12-18T20:25:29.063Z",
+  "recoveryPoint": "2026-12-18T20:25:11.754Z",
+  "source": {
+    "database": "neondb",
+    "size": "24 MB",
+    "version": "PostgreSQL 18.7 (fc890652) on aarch64-unknown-linux-gnu"
+  },
+  "scratchDatabase": "aqar_restore_drill",
+  "dump": {
+    "bytes": 1046215,
+    "ms": 12918,
+    "client": "pg_dump (PostgreSQL) 19.0 (Ubuntu 19.0-2.pgdg22.04+1)"
+  },
+  "skippedExtensions": [
+    "pg_session_jwt"
+  ],
+  "restore": {
+    "ms": 347
+  },
+  "totalMs": 13265,
+  "counts": [
+    {
+      "table": "activities",
+      "source": 12,
+      "restored": 12
+    },
+    {
+      "table": "api_tokens",
+      "source": 2,
+      "restored": 2
+    },
+    {
+      "table": "assistant_eval_runs",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "assistant_messages",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "assistant_proposals",
+      "source": 4,
+      "restored": 4
+    },
+    {
+      "table": "assistant_providers",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "assistant_settings",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "assistant_skill_runs",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "assistant_skill_versions",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "assistant_skills",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "attachments",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "audit_logs",
+      "source": 5,
+      "restored": 5
+    },
+    {
+      "table": "campaign_sends",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "campaign_steps",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "campaign_targets",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "campaigns",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "channel_accounts",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "channel_conversations",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "channel_feed_nights",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "channel_feeds",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "channel_handoffs",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "channel_messages",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "comms_events",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "comms_outbox",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "companies",
+      "source": 1761,
+      "restored": 1761
+    },
+    {
+      "table": "company_field_sources",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "competitor_company_links",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "competitor_digital_presence",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "competitor_evidence_links",
+      "source": 26,
+      "restored": 26
+    },
+    {
+      "table": "competitor_findings",
+      "source": 13,
+      "restored": 13
+    },
+    {
+      "table": "competitor_market_presence",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "competitor_pricing_observations",
+      "source": 26,
+      "restored": 26
+    },
+    {
+      "table": "competitor_reviews",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "competitor_services",
+      "source": 26,
+      "restored": 26
+    },
+    {
+      "table": "competitor_tech_claims",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "competitors",
+      "source": 26,
+      "restored": 26
+    },
+    {
+      "table": "contacts",
+      "source": 1591,
+      "restored": 1591
+    },
+    {
+      "table": "countries",
+      "source": 2,
+      "restored": 2
+    },
+    {
+      "table": "email_domain_state",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "email_suppressions",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "evidence_sources",
+      "source": 68,
+      "restored": 68
+    },
+    {
+      "table": "icp_profiles",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "import_batches",
+      "source": 2,
+      "restored": 2
+    },
+    {
+      "table": "import_rows",
+      "source": 1816,
+      "restored": 1816
+    },
+    {
+      "table": "job_items",
+      "source": 382,
+      "restored": 382
+    },
+    {
+      "table": "jobs",
+      "source": 1,
+      "restored": 1
+    },
+    {
+      "table": "mapping_templates",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "market_needs",
+      "source": 13,
+      "restored": 13
+    },
+    {
+      "table": "market_pains",
+      "source": 12,
+      "restored": 12
+    },
+    {
+      "table": "opportunities",
+      "source": 1761,
+      "restored": 1761
+    },
+    {
+      "table": "pipeline_stages",
+      "source": 48,
+      "restored": 48
+    },
+    {
+      "table": "regions",
+      "source": 193,
+      "restored": 193
+    },
+    {
+      "table": "saved_views",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "schema_migrations",
+      "source": 17,
+      "restored": 17
+    },
+    {
+      "table": "sectors",
+      "source": 6,
+      "restored": 6
+    },
+    {
+      "table": "skill_profiles",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "social_accounts",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "social_ad_reads",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "social_calendars",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "social_data_deletion_requests",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "social_metrics",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "social_posts",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "social_replies",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "sources",
+      "source": 8,
+      "restored": 8
+    },
+    {
+      "table": "tags",
+      "source": 7,
+      "restored": 7
+    },
+    {
+      "table": "users",
+      "source": 13,
+      "restored": 13
+    },
+    {
+      "table": "whatsapp_templates",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "work_posts",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "workspaces",
+      "source": 2,
+      "restored": 2
+    }
+  ],
+  "mismatches": [],
+  "spot": [
+    {
+      "id": "d-co-1",
+      "name": "[redacted]",
+      "stage": "new",
+      "same": true
+    },
+    {
+      "id": "d-co-2",
+      "name": "[redacted]",
+      "stage": "new",
+      "same": true
+    },
+    {
+      "id": "d-co-3",
+      "name": "[redacted]",
+      "stage": "new",
+      "same": true
+    }
+  ],
+  "steps": [
+    {
+      "name": "read the source database",
+      "ok": true,
+      "detail": "neondb, 24 MB, PostgreSQL 18.7 (fc890652) on aarch64-unknown-linux-gnu"
+    },
+    {
+      "name": "client version is new enough",
+      "ok": true,
+      "detail": "pg_dump (PostgreSQL) 19.0 (Ubuntu 19.0-2.pgdg22.04+1) for a 18 server"
+    },
+    {
+      "name": "dump the source",
+      "ok": true,
+      "detail": "1.00 MiB in 12918ms",
+      "ms": 12918
+    },
+    {
+      "name": "create the scratch database",
+      "ok": true,
+      "detail": "aqar_restore_drill"
+    },
+    {
+      "name": "restore into the scratch database",
+      "ok": true,
+      "detail": "in 347ms, skipped extensions the target does not have: pg_session_jwt",
+      "ms": 347
+    },
+    {
+      "name": "row counts match in every table",
+      "ok": true,
+      "detail": "69 tables, 7843 rows"
+    },
+    {
+      "name": "spot check of real rows matches",
+      "ok": true,
+      "detail": "فندق الواحة الذهبية:new, منتجع شاطئ المرجان:new, شقق النيل الفندقية:new"
+    },
+    {
+      "name": "drop the scratch database",
+      "ok": true,
+      "detail": "aqar_restore_drill"
+    },
+    {
+      "name": "delete the dump file",
+      "ok": true,
+      "detail": "it holds real customer data"
+    }
+  ],
+  "note": "Company names are redacted in the committed copy: the drill compares them, the repository does not need them."
+}

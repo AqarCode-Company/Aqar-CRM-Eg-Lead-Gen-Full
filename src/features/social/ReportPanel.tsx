@@ -125,7 +125,7 @@ export function ReportPanel() {
               <Input value={adAccountId} onChange={(event) => setAdAccountId(event.target.value)} placeholder="act_1234567890" />
             </FormField>
           )}
-          <div className="flex items-end gap-2">
+          <div className="crm-row" data-wrap="false" data-align="end">
             <Button variant="secondary" loading={busy === 'metrics'} onClick={() => void pull()} disabled={!accountId}>
               <RefreshCw className="w-4 h-4" />
               {t('social.report.sync')}

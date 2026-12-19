@@ -14,8 +14,8 @@ export function AuthNotConfigured() {
   const { t } = useI18n();
 
   return (
-    <div className="min-h-dvh flex flex-col items-center justify-center">
-      <div className="max-w-md w-full">
+    <div className="min-h-dvh flex items-center justify-center">
+      <div className="max-w-md w-full crm-card">
         <Panel>
           <Stack space="loose">
             <Row wrap={false}>

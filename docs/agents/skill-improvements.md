@@ -1,4 +1,3 @@
-![Uploading image.png…]()
 # Skill Improvement Log
 
 This log records durable, evidence-backed changes to project-local Agent Skills.

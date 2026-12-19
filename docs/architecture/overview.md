@@ -57,3 +57,5 @@ See [Repository Workflow Catalogue & End-to-End Diagrams](workflows-catalog-and-
 - [API Action Catalogue and Authorization Boundaries](api-action-catalogue-and-authorization.md)
 
 - [Database Migration Object Inventory](../database/migration-object-inventory.md)
+
+- [Action-Level Authentication and Workspace Authorization Matrix](../security/action-level-authorization-matrix.md)

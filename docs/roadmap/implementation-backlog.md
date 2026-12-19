@@ -93,3 +93,15 @@ Keep each PR to one coherent domain or infrastructure responsibility. Every PR m
 - [ ] Decide and enforce who may approve social content; add role/transition tests if approval is not intentionally workspace-member-wide.
 - [ ] Remove query-string cron credentials and update the cron contract/tests to require Authorization Bearer.
 - [ ] Add DB-backed tests for OAuth persistence and concurrent manual/cron publishing.
+
+
+## Backend referential-integrity and tenant-boundary audit
+
+- [ ] Fix generic write ownership mutation: reject `workspace_id` / `workspaceId` on updates and prevent cross-workspace `ON CONFLICT (id)` reassignment (BE-01/BE-02).
+- [ ] Add PostgreSQL negative integration tests for cross-tenant update/upsert attempts before considering the generic CRUD boundary safe.
+- [ ] Validate every campaign target company against the authenticated workspace and tenant-scope campaign detail joins (BE-03/BE-04).
+- [ ] Add server-side relationship validation for company/contact/opportunity/activity/import references; client reference bundles are not a security boundary (BE-05).
+- [ ] Add composite workspace-qualified constraints for campaign and job relationships after orphan/mismatch data checks (BE-06/BE-07).
+- [ ] Define per-collection deletion policy and prevent generic hard-delete from bypassing lifecycle/retention rules (BE-08).
+- [ ] Complete cross-workspace negative test coverage; current DB security tests do not cover generic ownership mutation (BE-09).
+- [ ] Review [Backend Referential Integrity and Authorization Audit](../security/backend-referential-integrity-audit.md) and approve remediation sequencing before product schema work.

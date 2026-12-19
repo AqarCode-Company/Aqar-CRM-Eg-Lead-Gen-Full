@@ -817,6 +817,9 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
       }
 
       if (op.op === 'delete') {
+        if (scope === 'id') {
+          throw new DbError(403, 'Identity and workspace records cannot be deleted through generic writes.', 'ID_SCOPED_DELETE_FORBIDDEN');
+        }
         await client.query(`delete from crm.${table} where ${scope} = $1 and id = $2`, [
           user.uid,
           id,

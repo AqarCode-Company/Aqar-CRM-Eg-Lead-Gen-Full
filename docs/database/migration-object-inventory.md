@@ -70,7 +70,7 @@ The migration chain defines 78 tables across migrations 0000–0024. The checked
 `campaigns`, `campaign_steps`, `campaign_targets`, `campaign_sends`, `email_suppressions`, `email_domain_state`, `icp_profiles`, `comms_events`, `comms_outbox`.
 
 ### Jobs, social, channels and chatbot
-`jobs`, `job_items`, `social_accounts`, `social_calendars`, `social_posts`, `social_replies`, `social_metrics`, `social_ad_reads`, `social_data_deletion_requests`, `channel_accounts`, `channel_conversations`, `channel_messages`, `channel_handoffs`, `whatsapp_templates`, `chatbots`, `chatbot_answers`, `chatbot_decisions`, `chatbot_staff_sends`, `channel_feeds`, `channel_feed_nights`.
+`jobs`, `job_items`, `social_accounts`, `social_oauth_states`, `social_calendars`, `social_posts`, `social_replies`, `social_metrics`, `social_ad_reads`, `social_data_deletion_requests`, `channel_accounts`, `channel_conversations`, `channel_messages`, `channel_handoffs`, `whatsapp_templates`, `chatbots`, `chatbot_answers`, `chatbot_decisions`, `chatbot_staff_sends`, `channel_feeds`, `channel_feed_nights`.
 
 ### Commercial configuration and platform operations
 `website_pricing_plans`, `website_pricing_history`, `website_pricing_addons`, `website_pricing_addon_history`, `skill_profiles`, `work_posts`, `api_rate_limits`.
@@ -99,6 +99,7 @@ Index names were extracted from the up migrations. This is not a validation of i
 - 0020: `channel_feeds_workspace_idx`, `channel_feeds_out_token_idx`, `channel_feed_nights_workspace_idx`.
 - 0021: `work_posts_workspace_idx`.
 - 0024: `channel_feeds_due_idx`.
+- 0026: `social_oauth_states_expiry_idx`, `social_oauth_states_workspace_idx`.
 
 ## 5. Destructive and compatibility risks
 

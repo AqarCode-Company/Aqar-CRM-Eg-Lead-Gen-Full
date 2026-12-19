@@ -154,8 +154,8 @@ The route inventory must be reconciled with every file under `api/` and Express 
 | Workspace A reads/updates/deletes workspace B record | No data returned or changed |
 | Workspace A references Workspace B company/contact in write | Reject |
 | Demo workspace writes business data | 403 |
-| Webhook invalid signature/secret | Reject without side effects |
-| Resend webhook empty, malformed or undersized signing secret | Reject before parsing or acknowledging a signed event |
+| Resend webhook with missing or malformed signing configuration | 503 before request-header checks, payload parsing, or side effects |
+| Resend webhook with a valid configured secret but missing/invalid headers, expired timestamp, or mismatched signature | 401 with no payload parsing or side effects |
 | Cron invalid/missing header secret, including a valid secret supplied only in the query string | Reject without publishing (API-01 regression test) |
 | OAuth forged, expired, future-issued, or replayed state | Reject and do not persist credentials; state consumption is atomic and one-time (API-04 regression coverage) |
 | Duplicate webhook/cron retry | One logical effect only |

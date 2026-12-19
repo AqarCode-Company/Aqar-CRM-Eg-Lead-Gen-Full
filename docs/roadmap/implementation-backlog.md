@@ -81,3 +81,6 @@ Keep each PR to one coherent domain or infrastructure responsibility. Every PR m
 
 - [ ] Complete the column/constraint/trigger/down-migration extraction documented in [Database Migration Object Inventory](../database/migration-object-inventory.md).
 - [ ] Replay the complete migration chain against disposable PostgreSQL 16 and capture actual catalog metadata.
+
+- [ ] Close per-handler workspace, record-level and role checks in [Action-Level Authorization Matrix](../security/action-level-authorization-matrix.md); shared Firebase authentication alone is not authorization proof.
+- [ ] Reconcile all `api/` files and Express mounts against the non-DB endpoint inventory and add negative tests for every trust boundary.

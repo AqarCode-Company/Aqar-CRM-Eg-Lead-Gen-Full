@@ -530,6 +530,7 @@
   padding: var(--cell-pad-block) var(--cell-pad-inline);
   vertical-align: middle;
 }
+table > thead > tr > th,
 .crm-cell-pad > thead > tr > th,
 .crm-uniform-table > thead > tr > th {
   white-space: nowrap;

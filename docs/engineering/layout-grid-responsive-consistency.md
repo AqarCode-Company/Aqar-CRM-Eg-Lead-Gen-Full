@@ -241,10 +241,11 @@ A focused follow-up branch, `fix/public-shell-mobile-navigation-a11y`, was creat
 
 ### Verification and limitations
 
-- PR #158 is open as a Draft against `main`; the latest observed head is `4b3008c76ee4f7311eb8160c7eaab63eeb962592`.
-- GitHub Actions CI run `50549701786` completed successfully. Its `Verify application` job passed dependency installation, application/server typechecks, Firebase rules lint, disposable PostgreSQL migrations and tenant-boundary regressions, tooltip tests, unit/contract/PostgreSQL integration tests, style-layer checks, and the production client build.
-- Vercel posted a Preview deployment in `Ready` state for this branch. This supersedes the earlier rate-limit observation for this commit.
-- CodeRabbit explicitly skipped automatic review because the PR is Draft; no inline review threads were present at the latest inspection.
-- No browser screenshot capture or runtime accessibility audit has been run for this branch. CI success is not browser evidence; keep viewport and keyboard behavior marked pending until the audit is actually executed.
-- Next: complete a source-level review, update the audit matrix with this CI evidence, then mark the PR ready for review so automated review can run. Do not merge until review feedback and required checks are clear.
+- PR #158 is open and marked **Ready for review**. Latest inspected head: `31e27c15b003a38c04443290187aa18b79c8a5fb` (2026-12-20 status check).
+- GitHub Actions run `50549963020` for that exact head completed successfully. The `Verify application` job passed the repository CI gates, including application/server typechecks, Firebase rules lint, disposable PostgreSQL migrations and tenant-boundary regressions, tooltip regressions, unit/contract/PostgreSQL integration tests, style-layer checks, and the production client build.
+- CodeAnt completed review `7d94280f2b3b` against the same head. It identified documentation-status contradictions; those are corrected in this checkpoint. Its nitpicks also repeat the same two status-consistency findings, not separate application-code defects.
+- CodeRabbit did not complete a code review: its bot comment reports the free OSS review limit was reached. No CodeRabbit findings should be inferred from that rate-limit response.
+- Vercel deployment for the latest inspected head is **rate-limited** with `api-deployments-free-per-day` (over 100 deployments; retry after 24 hours). A Ready Preview was reported for an earlier commit only; it is not evidence that this head deployed.
+- No browser screenshot capture or runtime accessibility audit has been run for this branch. CI success is not browser evidence; viewport and keyboard behavior remain pending until the audit is actually executed.
+- Do not merge solely on CI success. Complete the browser accessibility pass and obtain human review; keep the Vercel rate limit recorded separately from application build validation.
 

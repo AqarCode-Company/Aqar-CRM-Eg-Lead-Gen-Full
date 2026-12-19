@@ -46,13 +46,18 @@ export async function handleMetaOauth(
     // Consume the callback state before either refusing or issuing a fresh retry state.
     // A failed/replayed callback must never leave the original state reusable.
     const retry = state ? oauthRetryUrl(state, error) : null;
-    const consumed = state ? await consumeOAuthState(state, stateStore) : null;
-    if (retry && consumed) {
-      const nextState = new URL(retry).searchParams.get('state');
-      if (!nextState || !await registerOAuthState(nextState, stateStore)) {
-        return failed(503, 'oauth_state_store_unavailable', 'The connection could not be retried safely. Start again.');
+    let consumed = null;
+    try {
+      consumed = state ? await consumeOAuthState(state, stateStore) : null;
+      if (retry && consumed) {
+        const nextState = new URL(retry).searchParams.get('state');
+        if (!nextState || !await registerOAuthState(nextState, stateStore)) {
+          return failed(503, 'oauth_state_store_unavailable', 'The connection could not be retried safely. Start again.');
+        }
+        return { status: 400, body: { code: 'scope_retry', error }, redirectTo: retry };
       }
-      return { status: 400, body: { code: 'scope_retry', error }, redirectTo: retry };
+    } catch {
+      return failed(503, 'oauth_state_store_unavailable', 'The connection could not be verified safely. Start again.');
     }
     if (state && !consumed) {
       return failed(400, 'bad_state', 'This connection link is expired, invalid, or already used. Start again.');
@@ -60,10 +65,14 @@ export async function handleMetaOauth(
     return failed(400, read('error') === 'access_denied' ? 'oauth_cancelled' : 'meta_error', error);
   }
   if (!code || !state) {
-    if (state) await consumeOAuthState(state, stateStore);
+    try {
+      if (state) await consumeOAuthState(state, stateStore);
+    } catch {
+      return failed(503, 'oauth_state_store_unavailable', 'The connection could not be verified safely. Start again.');
+    }
     return failed(400, 'missing', 'Meta returned no code.');
   }
-  const result = await completeOAuth(state, code);
+  const result = await completeOAuth(state, code, fetch, undefined, stateStore);
   if (result.status === 200 && appUrl) {
     return { status: 200, body: result.body, redirectTo: `${appUrl}/social?connected=1` };
   }

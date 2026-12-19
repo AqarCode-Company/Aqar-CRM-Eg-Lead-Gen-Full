@@ -31,6 +31,10 @@ Additional invariants are checked against the merged persisted row plus incoming
 
 These checks preserve the existing optionality of company governorate/city/area fields. They do not invent a requirement that every company must have a complete address hierarchy, and they do not infer an opportunity stage when legacy rows only have `stageCode`.
 
+## Region lifecycle protection
+
+A region cannot be deactivated while it still has active child regions. The generic write transaction rejects this with `409 REGION_HAS_ACTIVE_CHILDREN`; callers must first deactivate or reparent the children explicitly. This avoids silently leaving an active city or area under an inactive parent and does not introduce an implicit cascade.
+
 ## Update and upsert behavior
 
 For updates and same-workspace upserts, validation evaluates the merged persisted row plus incoming assignments while holding a row lock on the existing child record. This prevents a partial update from changing a parent while leaving an existing child reference attached to a different company. A foreign-workspace ID collision remains governed by the existing `WORKSPACE_CONFLICT` behavior.

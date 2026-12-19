@@ -168,8 +168,8 @@ export async function storeWhatsappEvents(payload: unknown, fetcher: typeof fetc
       if (token) {
         const media = await storeWhatsappMedia({ mediaId: message.mediaId, mime: message.mediaMime, token,
           channelAccountId: inbound.account.id, graphBase: graphBase() });
-        if (media.ok) await pool.query('update crm.channel_messages set media_path = $2, updated_at = now() where id = $1',
-          [inbound.messageId, media.key]);
+        if (media.ok) await pool.query('update crm.channel_messages set media_path = $2, updated_at = now() where id = $1 and workspace_id = $3 and channel_account_id = $4',
+          [inbound.messageId, media.key, inbound.account.workspace_id, inbound.account.id]);
       }
     }
   }
@@ -177,7 +177,7 @@ export async function storeWhatsappEvents(payload: unknown, fetcher: typeof fetc
     const result = await pool.query(
       `update crm.channel_messages m set delivery_status = $2, updated_at = now()
          from crm.channel_accounts a
-        where a.id = m.channel_account_id and a.channel = 'whatsapp' and a.external_key = $3 and m.external_id = $1`,
+        where a.id = m.channel_account_id and a.workspace_id = m.workspace_id and a.channel = 'whatsapp' and a.external_key = $3 and m.external_id = $1`,
       [status.waMessageId, status.status, status.phoneNumberId],
     );
     statuses += result.rowCount ?? 0;

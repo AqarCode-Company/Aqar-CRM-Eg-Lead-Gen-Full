@@ -70,12 +70,17 @@ describe('social publishing claims', () => {
             { id: 'rejected-post', workspace_id: owner.uid },
             { id: 'rescheduled-post', workspace_id: owner.uid },
             { id: 'claim-race-post', workspace_id: owner.uid },
+            { id: 'missing-account-post', workspace_id: owner.uid },
           ],
-          rowCount: 3,
+          rowCount: 4,
         };
       }
       if (sql.includes('from crm.social_posts p join crm.social_accounts')) {
-        return { rows: [posts[String(params[0])]], rowCount: 1 };
+        const post = posts[String(params[0])];
+        return post ? { rows: [post], rowCount: 1 } : { rows: [], rowCount: 0 };
+      }
+      if (sql.includes("set status = 'failed'")) {
+        return { rows: [{ id: params[0] }], rowCount: 1 };
       }
       if (sql.includes("set status = 'publishing'")) {
         // Simulate another actor winning the atomic claim after the row was reloaded.
@@ -90,7 +95,11 @@ describe('social publishing claims', () => {
     const fetcher = vi.fn() as unknown as typeof fetch;
     const result = await publishDueAcrossWorkspaces(fetcher);
 
-    expect(result).toEqual({ published: [], failed: [], stillScheduled: 1 });
+    expect(result).toEqual({
+      published: [],
+      failed: [{ id: 'missing-account-post', error: 'The post or connected account no longer exists.' }],
+      stillScheduled: 1,
+    });
     expect(query).toHaveBeenCalledWith(
       expect.stringContaining("status = $3 and xmin::text = $4"),
       expect.arrayContaining(['claim-race-post', owner.uid, 'scheduled', '123456', true]),

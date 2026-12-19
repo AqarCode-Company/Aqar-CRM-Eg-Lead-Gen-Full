@@ -39,7 +39,6 @@ export interface PostRow {
   published_at: Date | null;
   external_id: string | null;
   error: string | null;
-  updated_at?: Date;
 }
 
 function publicPost(row: PostRow) {
@@ -74,7 +73,7 @@ function publicPost(row: PostRow) {
 
 const POST_COLUMNS = `id, calendar_id, account_id, position, slot_date, slot_time, format, pillar,
   pain_key, audience, headline, caption, hashtags, design_brief, video_brief, media_url, status,
-  edited, approved_at, scheduled_at, published_at, external_id, error, updated_at`;
+  edited, approved_at, scheduled_at, published_at, external_id, error`;
 
 export async function listCalendars(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const accountId = text(asRecord(body).accountId, 80) || null;

@@ -196,20 +196,21 @@ try {
 
     const child = qualified(rule.child);
     const parent = qualified(rule.parent);
+    const hasTenantColumns = childFacts.has_workspace_id && parentFacts.has_workspace_id;
+    const crossWorkspaceCount = hasTenantColumns
+      ? 'count(*) filter (where p.id is not null and c.workspace_id is distinct from p.workspace_id)::text'
+      : "'0'::text";
     const result = await client.query(
       `select count(*) filter (
                 where p.id is not null
                   and c.${quote(rule.childScopeColumn)} is distinct from p.${quote(rule.parentScopeColumn)}
               )::text as mismatched_count,
-              count(*) filter (where p.id is not null
-                and c.workspace_id is distinct from p.workspace_id)::text as cross_workspace_count
+              ${crossWorkspaceCount} as cross_workspace_count
          from ${child} c
          left join ${parent} p on p.id = c.${quote(rule.referenceColumn)}
         where c.${quote(rule.referenceColumn)} is not null`,
     );
-    const crossWorkspaceRows = childFacts.has_workspace_id && parentFacts.has_workspace_id
-      ? Number(result.rows[0].cross_workspace_count)
-      : 0;
+    const crossWorkspaceRows = Number(result.rows[0].cross_workspace_count);
     consistencyFindings.push({
       childTable: rule.child,
       childColumn: rule.referenceColumn,

@@ -2,7 +2,7 @@
 
 ## Security invariant
 
-Every relationship written through the generic `/api/db/write` pipeline must resolve to a record owned by the authenticated workspace. For company, contact, and opportunity parents, soft-deleted records are not valid targets. Relationship checks execute inside the existing write transaction before any operation is persisted; a failed relationship rejects the whole batch. Parent rows are locked in deterministic ID order with `FOR SHARE`, and existing child rows are locked with `FOR UPDATE`, so concurrent parent soft-deletes/reassignments or child updates cannot invalidate the merged-row validation before commit.
+Every relationship written through the generic `/api/db/write` pipeline must resolve to a record owned by the authenticated workspace. For company, contact, and opportunity parents, soft-deleted records are not valid targets. Relationship checks execute inside the existing write transaction before any operation is persisted; a failed relationship rejects the whole batch. Matching parent rows are locked in ID order with `FOR SHARE` during relationship lookups, and existing child rows are locked with `FOR UPDATE`, so concurrent parent soft-deletes/reassignments or child updates cannot invalidate the merged-row validation before commit.
 
 ## Covered generic-write relationships
 

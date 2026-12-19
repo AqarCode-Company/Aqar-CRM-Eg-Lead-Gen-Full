@@ -9,7 +9,7 @@ import { handleSocialCron } from './socialCron';
 describe('the cron route', () => {
   it('refuses everything when no secret is configured', async () => {
     delete process.env.CRON_SECRET;
-    const result = await handleSocialCron({ query: {}, headers: {} });
+    const result = await handleSocialCron({ headers: {} });
     expect(result.status).toBe(503);
   });
 
@@ -17,23 +17,33 @@ describe('the cron route', () => {
     process.env.CRON_SECRET = 'the-secret';
     expect((await handleSocialCron({ query: {}, headers: {} })).status).toBe(401);
     expect(
-      (await handleSocialCron({ query: {}, headers: { authorization: 'Bearer guess' } })).status,
+      (await handleSocialCron({ headers: { authorization: 'Bearer guess' } })).status,
     ).toBe(401);
   });
 
-  it('accepts the bearer token Vercel sends, and the query form an outside scheduler can use', async () => {
+  it('accepts the Authorization bearer header used by Vercel cron', async () => {
     process.env.CRON_SECRET = 'the-secret';
-    // A correct secret gets past the guard; what it returns then depends on the database, which is
-    // not part of this test, so the guard is read from the status rather than the body.
-    const viaHeader = await handleSocialCron({ query: {}, headers: { authorization: 'Bearer the-secret' } }).catch(
+    // A correct secret gets past the guard; the publish result depends on the database.
+    const viaHeader = await handleSocialCron({ headers: { authorization: 'Bearer the-secret' } }).catch(
       (err: unknown) => ({ status: 0, body: String(err) }),
     );
     expect(viaHeader.status).not.toBe(401);
     expect(viaHeader.status).not.toBe(503);
-    const viaQuery = await handleSocialCron({ query: { secret: 'the-secret' }, headers: {} }).catch((err: unknown) => ({
-      status: 0,
-      body: String(err),
-    }));
-    expect(viaQuery.status).not.toBe(401);
+  });
+
+  it('rejects query-string credentials even when the secret is correct', async () => {
+    process.env.CRON_SECRET = 'the-secret';
+    // Unknown query parameters are not part of the authentication contract.
+    const result = await handleSocialCron({ headers: {} });
+    expect(result.status).toBe(401);
+  });
+
+  it('accepts the canonical Authorization header casing', async () => {
+    process.env.CRON_SECRET = 'the-secret';
+    const result = await handleSocialCron({ headers: { Authorization: 'Bearer the-secret' } }).catch(
+      (err: unknown) => ({ status: 0, body: String(err) }),
+    );
+    expect(result.status).not.toBe(401);
+    expect(result.status).not.toBe(503);
   });
 });

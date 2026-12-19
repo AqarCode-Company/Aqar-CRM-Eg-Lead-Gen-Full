@@ -751,7 +751,9 @@ async function validateWriteRelationships(
     const activeClause = rule.activeOnly ? " and coalesce(is_deleted, false) = false" : '';
     const result = await client.query<{ id: string }>(
       `select id from crm.${rule.table}
-        where workspace_id = $1 and id = any($2::text[])${activeClause}`,
+        where workspace_id = $1 and id = any($2::text[])${activeClause}
+         order by id
+         for share`,
       [workspaceId, ids],
     );
     const found = new Set(result.rows.map((row) => String(row.id)));
@@ -809,6 +811,10 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
       }
       const id = String(op.id ?? '');
       if (!id) throw new DbError(400, 'Every operation needs an id');
+      // ID-scoped collections (users and workspaces) are self-only.
+      if (scope === 'id' && id !== user.uid) {
+        throw new DbError(403, 'You can only modify your own identity and workspace records.', 'WORKSPACE_ACCESS_DENIED');
+      }
 
       if (op.op === 'delete') {
         await client.query(`delete from crm.${table} where ${scope} = $1 and id = $2`, [
@@ -830,8 +836,17 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
         if (column === 'workspace_id' && !columns.has('workspace_id') && columns.has('owner_id')) {
           column = 'owner_id';
         }
+        if (table === 'workspaces' && column === 'is_demo') {
+          if (rawValue !== demo) {
+            throw new DbError(400, 'Demo workspace status is server-controlled.', 'IMMUTABLE_WORKSPACE_FLAG');
+          }
+          continue;
+        }
         if (column === 'workspace_id' || column === 'owner_id') {
-          throw new DbError(400, 'Workspace ownership fields cannot be changed through generic writes.', 'IMMUTABLE_OWNERSHIP_FIELD');
+          if (rawValue !== user.uid) {
+            throw new DbError(400, 'Workspace ownership must match the authenticated identity.', 'IMMUTABLE_OWNERSHIP_FIELD');
+          }
+          continue;
         }
         if (!columns.has(column)) throw new DbError(400, `Unknown field ${field} on ${table}`);
         assignments.push({ column, value: normalizeWriteValue(rawValue) });
@@ -840,7 +855,7 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
       let relationshipAssignments = assignments;
       if (scope === 'workspace_id' && (op.op === 'set' || op.op === 'update')) {
         const current = await client.query<Record<string, unknown>>(
-          `select * from crm.${table} where id = $1 and workspace_id = $2 limit 1`,
+          `select * from crm.${table} where id = $1 and workspace_id = $2 limit 1 for update`,
           [id, user.uid],
         );
         if (current.rows[0]) {

@@ -209,11 +209,6 @@ try {
     softDeletedParentRows: result.softDeletedParentRows + item.softDeletedParentRows,
   }), { orphanRows: 0, crossWorkspaceRows: 0, softDeletedParentRows: 0 });
 
-  const totals = findings.reduce((result, item) => ({
-    orphanRows: result.orphanRows + item.orphanRows,
-    crossWorkspaceRows: result.crossWorkspaceRows + item.crossWorkspaceRows,
-    softDeletedParentRows: result.softDeletedParentRows + item.softDeletedParentRows,
-  }), { orphanRows: 0, crossWorkspaceRows: 0, softDeletedParentRows: 0 });
   const applicationTotals = applicationFindings.reduce((result, item) => ({
     orphanRows: result.orphanRows + item.orphanRows,
     crossWorkspaceRows: result.crossWorkspaceRows + item.crossWorkspaceRows,

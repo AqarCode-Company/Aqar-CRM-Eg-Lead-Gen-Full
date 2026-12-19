@@ -686,6 +686,120 @@ async function runWrite(user: AuthUser, body: { ops?: WriteOp[] }): Promise<DbAp
  * The one executor of write operations. runWrite wraps it in a transaction for a human edit, and
  * applying an approved proposal runs the same operations through it inside its own transaction.
  */
+type RelationshipRule = { table: string; column: string; array?: boolean; activeOnly?: boolean };
+
+/**
+ * Server-side relationship allowlist for generic CRM writes.
+ * All identifiers below are source-controlled constants; values remain parameterized.
+ * This prevents a valid workspace-owned child from being attached to a foreign/deleted parent.
+ */
+const WRITE_RELATIONSHIPS: Record<string, RelationshipRule[]> = {
+  companies: [
+    { table: 'sectors', column: 'sector_id' },
+    { table: 'countries', column: 'country_id' },
+    { table: 'regions', column: 'governorate_id' },
+    { table: 'regions', column: 'city_id' },
+    { table: 'regions', column: 'area_id' },
+    { table: 'sources', column: 'source_id' },
+    { table: 'tags', column: 'tag_ids', array: true },
+  ],
+  contacts: [{ table: 'companies', column: 'company_id', activeOnly: true }],
+  opportunities: [
+    { table: 'companies', column: 'company_id', activeOnly: true },
+    { table: 'sectors', column: 'sector_id' },
+    { table: 'pipeline_stages', column: 'stage_id' },
+  ],
+  activities: [
+    { table: 'companies', column: 'company_id', activeOnly: true },
+    { table: 'contacts', column: 'contact_id', activeOnly: true },
+    { table: 'opportunities', column: 'opportunity_id', activeOnly: true },
+  ],
+  attachments: [
+    { table: 'companies', column: 'company_id', activeOnly: true },
+    { table: 'opportunities', column: 'opportunity_id', activeOnly: true },
+  ],
+  pipeline_stages: [{ table: 'sectors', column: 'sector_id' }],
+  regions: [
+    { table: 'countries', column: 'country_id' },
+    { table: 'regions', column: 'parent_id' },
+  ],
+  import_rows: [{ table: 'import_batches', column: 'import_batch_id' }],
+};
+
+async function validateWriteRelationships(
+  client: PoolClient,
+  workspaceId: string,
+  table: string,
+  assignments: Array<{ column: string; value: unknown }>,
+): Promise<void> {
+  const rules = WRITE_RELATIONSHIPS[table];
+  if (!rules?.length) return;
+
+  for (const rule of rules) {
+    const assignment = assignments.find((item) => item.column === rule.column);
+    if (!assignment || assignment.value === null || assignment.value === undefined) continue;
+
+    const values = rule.array
+      ? (Array.isArray(assignment.value) ? assignment.value : [])
+      : [assignment.value];
+    if (rule.array && !Array.isArray(assignment.value)) {
+      throw new DbError(400, `Invalid relationship value for ${table}.`, 'INVALID_RELATIONSHIP');
+    }
+    const ids = values.map((value) => String(value)).filter(Boolean);
+    if (!ids.length) continue;
+
+    const activeClause = rule.activeOnly ? " and coalesce(is_deleted, false) = false" : '';
+    const result = await client.query<{ id: string }>(
+      `select id from crm.${rule.table}
+        where workspace_id = $1 and id = any($2::text[])${activeClause}`,
+      [workspaceId, ids],
+    );
+    const found = new Set(result.rows.map((row) => String(row.id)));
+    const invalid = ids.filter((id) => !found.has(id));
+    if (invalid.length) {
+      throw new DbError(
+        400,
+        `One or more related records are missing, deleted, or outside this workspace (${table}.${rule.column}).`,
+        'INVALID_RELATIONSHIP',
+      );
+    }
+  }
+
+  // Cross-entity consistency: a contact/opportunity linked to an activity or attachment
+  // must belong to the same company as the parent record.
+  const values = new Map(assignments.map((item) => [item.column, item.value]));
+  if (table === 'activities' || table === 'attachments') {
+    const companyId = values.get('company_id');
+    const relatedId = values.get(table === 'activities' ? 'contact_id' : 'opportunity_id');
+    const relatedTable = table === 'activities' ? 'contacts' : 'opportunities';
+    if (companyId != null && relatedId != null) {
+      const match = await client.query(
+        `select 1 from crm.${relatedTable}
+          where workspace_id = $1 and id = $2 and company_id = $3
+            and coalesce(is_deleted, false) = false`,
+        [workspaceId, String(relatedId), String(companyId)],
+      );
+      if (match.rowCount === 0) {
+        throw new DbError(400, 'Related records must belong to the same company.', 'RELATIONSHIP_MISMATCH');
+      }
+    }
+    if (table === 'activities') {
+      const opportunityId = values.get('opportunity_id');
+      if (companyId != null && opportunityId != null) {
+        const match = await client.query(
+          `select 1 from crm.opportunities
+            where workspace_id = $1 and id = $2 and company_id = $3
+              and coalesce(is_deleted, false) = false`,
+          [workspaceId, String(opportunityId), String(companyId)],
+        );
+        if (match.rowCount === 0) {
+          throw new DbError(400, 'Activity opportunity must belong to the selected company.', 'RELATIONSHIP_MISMATCH');
+        }
+      }
+    }
+  }
+}
+
 export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: WriteOp[]): Promise<void> {
   await ensureWorkspace(client, user);
   // The demo workspace a reviewer signs into is read-only, refused here rather than in the screen so
@@ -729,7 +843,7 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
         assignments.push({ column, value: normalizeWriteValue(rawValue) });
       }
 
-      if (op.op === 'set') {
+      await validateWriteRelationships(client, user.uid, table, assignments);\n\n      if (op.op === 'set') {
         const insertColumns = [...assignments.map((item) => item.column)];
         const values = assignments.map((item) => item.value);
         if (scope === 'workspace_id') {

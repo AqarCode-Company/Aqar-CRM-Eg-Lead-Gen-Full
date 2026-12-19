@@ -37,25 +37,25 @@ const qualified = (table) => `crm.${quote(table)}`;
  * Keep this inventory in sync with the generic write validator.
  */
 const applicationRelationships = [
-  { child: 'companies', column: 'sector_id', parent: 'sectors' },
-  { child: 'companies', column: 'country_id', parent: 'countries' },
-  { child: 'companies', column: 'governorate_id', parent: 'regions' },
-  { child: 'companies', column: 'city_id', parent: 'regions' },
-  { child: 'companies', column: 'area_id', parent: 'regions' },
-  { child: 'companies', column: 'source_id', parent: 'sources' },
+  { child: 'companies', column: 'sector_id', parent: 'sectors', activeLookup: true },
+  { child: 'companies', column: 'country_id', parent: 'countries', activeLookup: true },
+  { child: 'companies', column: 'governorate_id', parent: 'regions', activeLookup: true },
+  { child: 'companies', column: 'city_id', parent: 'regions', activeLookup: true },
+  { child: 'companies', column: 'area_id', parent: 'regions', activeLookup: true },
+  { child: 'companies', column: 'source_id', parent: 'sources', activeLookup: true },
   { child: 'companies', column: 'tag_ids', parent: 'tags', array: true },
   { child: 'contacts', column: 'company_id', parent: 'companies', activeParent: true },
   { child: 'opportunities', column: 'company_id', parent: 'companies', activeParent: true },
-  { child: 'opportunities', column: 'sector_id', parent: 'sectors' },
+  { child: 'opportunities', column: 'sector_id', parent: 'sectors', activeLookup: true },
   { child: 'opportunities', column: 'stage_id', parent: 'pipeline_stages' },
   { child: 'activities', column: 'company_id', parent: 'companies', activeParent: true },
   { child: 'activities', column: 'contact_id', parent: 'contacts', activeParent: true, sameCompany: true },
   { child: 'activities', column: 'opportunity_id', parent: 'opportunities', activeParent: true, sameCompany: true },
   { child: 'attachments', column: 'company_id', parent: 'companies', activeParent: true },
   { child: 'attachments', column: 'opportunity_id', parent: 'opportunities', activeParent: true, sameCompany: true },
-  { child: 'pipeline_stages', column: 'sector_id', parent: 'sectors' },
-  { child: 'regions', column: 'country_id', parent: 'countries' },
-  { child: 'regions', column: 'parent_id', parent: 'regions' },
+  { child: 'pipeline_stages', column: 'sector_id', parent: 'sectors', activeLookup: true },
+  { child: 'regions', column: 'country_id', parent: 'countries', activeLookup: true },
+  { child: 'regions', column: 'parent_id', parent: 'regions', activeLookup: true },
   { child: 'import_rows', column: 'batch_id', parent: 'import_batches' },
   { child: 'company_field_sources', column: 'company_id', parent: 'companies' },
 ];
@@ -77,7 +77,8 @@ try {
     `select table_name,
             array_agg(column_name order by column_name) as columns,
             bool_or(column_name = 'workspace_id') as has_workspace_id,
-            bool_or(column_name = 'is_deleted') as has_is_deleted
+            bool_or(column_name = 'is_deleted') as has_is_deleted,
+            bool_or(column_name = 'is_active') as has_is_active
        from information_schema.columns
       where table_schema = 'crm'
       group by table_name`,
@@ -122,6 +123,9 @@ try {
     if (relationship.activeParent && !parentFacts.columns.includes('is_deleted')) {
       throw new Error(`Active-parent rule requires ${relationship.parent}.is_deleted`);
     }
+    if (relationship.activeLookup && !parentFacts.columns.includes('is_active')) {
+      throw new Error(`Active lookup rule requires ${relationship.parent}.is_active`);
+    }
     if (relationship.sameCompany && (!childFacts.columns.includes('company_id') || !parentFacts.columns.includes('company_id'))) {
       throw new Error(`Same-company rule requires company_id on ${relationship.child} and ${relationship.parent}`);
     }
@@ -158,6 +162,15 @@ try {
       softDeletedParentRows = Number(deletedResult.rows[0].count);
     }
 
+    let inactiveParentRows = 0;
+    if (relationship.activeLookup) {
+      const inactiveResult = await client.query(
+        `select count(*)::text as count ${base}
+          and p.id is not null and coalesce(p.is_active, false) = false`,
+      );
+      inactiveParentRows = Number(inactiveResult.rows[0].count);
+    }
+
     let crossCompanyRows = 0;
     if (relationship.sameCompany) {
       const companyResult = await client.query(
@@ -176,6 +189,7 @@ try {
       orphanRows,
       crossWorkspaceRows,
       softDeletedParentRows,
+      inactiveParentRows,
       crossCompanyRows,
     });
   }
@@ -290,8 +304,9 @@ try {
     orphanRows: result.orphanRows + item.orphanRows,
     crossWorkspaceRows: result.crossWorkspaceRows + item.crossWorkspaceRows,
     softDeletedParentRows: result.softDeletedParentRows + item.softDeletedParentRows,
+    inactiveParentRows: result.inactiveParentRows + item.inactiveParentRows,
     crossCompanyRows: result.crossCompanyRows + item.crossCompanyRows,
-  }), { orphanRows: 0, crossWorkspaceRows: 0, softDeletedParentRows: 0, crossCompanyRows: 0 });
+  }), { orphanRows: 0, crossWorkspaceRows: 0, softDeletedParentRows: 0, inactiveParentRows: 0, crossCompanyRows: 0 });
 
   const consistencyTotals = consistencyFindings.reduce(
     (total, item) => total + item.orphanRows + item.mismatchedRows + item.crossWorkspaceRows + item.softDeletedParentRows,
@@ -311,7 +326,7 @@ try {
     findings: findings.filter((item) =>
       item.orphanRows || item.crossWorkspaceRows || item.softDeletedParentRows),
     applicationRelationshipFindings: applicationFindings.filter((item) =>
-      item.orphanRows || item.crossWorkspaceRows || item.softDeletedParentRows || item.crossCompanyRows),
+      item.orphanRows || item.crossWorkspaceRows || item.softDeletedParentRows || item.inactiveParentRows || item.crossCompanyRows),
     applicationConsistencyFindings: consistencyFindings.filter((item) => item.orphanRows || item.mismatchedRows || item.crossWorkspaceRows || item.softDeletedParentRows),
     note: 'Declared foreign keys and the schema-verified generic CRM relationship inventory are audited separately. Application consistency rules check same-parent and cross-workspace invariants for campaign targets/sends, social posts, channel messages, and competitor pricing. This does not cover arbitrary JSON, polymorphic, or external-service links.',
   }, null, 2));

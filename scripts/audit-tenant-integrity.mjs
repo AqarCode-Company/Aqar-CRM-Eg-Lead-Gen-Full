@@ -50,6 +50,7 @@ const applicationRelationships = [
   { child: 'regions', column: 'country_id', parent: 'countries' },
   { child: 'regions', column: 'parent_id', parent: 'regions' },
   { child: 'import_rows', column: 'batch_id', parent: 'import_batches' },
+  { child: 'company_field_sources', column: 'company_id', parent: 'companies' },
 ];
 
 await client.connect();

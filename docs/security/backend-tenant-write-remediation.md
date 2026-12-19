@@ -1,7 +1,7 @@
 # Generic write tenant-boundary remediation
 
 **Findings:** BE-01 and BE-02 from the Phase 0 backend referential-integrity audit.
-**Scope:** Generic PostgreSQL `update` and `set` operations in `api/_lib/db.ts`.
+**Scope:** Generic PostgreSQL `update`, `set`, and `delete` operations in `api/_lib/db.ts`.
 **Out of scope:** Campaign target validation (BE-03/BE-04), relationship validation (BE-05), schema-wide composite foreign keys, and unrelated authorization changes.
 
 ## Security invariants

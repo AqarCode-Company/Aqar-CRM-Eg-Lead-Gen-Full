@@ -41,5 +41,11 @@
       "path": "/api/channels/feed",
       "schedule": "15 3 * * *"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "*": false,
+      "main": true
+    }
+  }
 }

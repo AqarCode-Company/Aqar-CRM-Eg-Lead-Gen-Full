@@ -67,7 +67,7 @@ export function CompanyTimeline({ companyId }: { companyId: string }) {
 
   return (
     <Card className="crm-panel">
-      <div className="flex items-center justify-between gap-2">
+      <div className="crm-row" data-wrap="false" data-justify="between">
         <div>
           <h3 className="text-sm font-semibold">{t('comms.title')}</h3>
           <p className="mt-0.5 text-2xs text-[var(--muted-foreground)]">{t('comms.subtitle')}</p>
@@ -112,7 +112,7 @@ export function CompanyTimeline({ companyId }: { companyId: string }) {
             placeholder={t('comms.placeholder')}
             onChange={(event) => setBody(event.target.value)}
           />
-          <div className="flex items-center gap-2">
+          <div className="crm-row" data-wrap="false">
             <Button size="sm" onClick={() => void save()} disabled={saving || !body.trim()}>
               {t('common.save')}
             </Button>
@@ -123,7 +123,7 @@ export function CompanyTimeline({ companyId }: { companyId: string }) {
         </Inset>
       )}
 
-      {error && <p className="text-xs text-[var(--error)]">{error}</p>}
+      {error && <p className="text-xs text-[var(--error-text)]">{error}</p>}
 
       {loading ? (
         <p className="text-xs text-[var(--muted-foreground)]">{t('common.loading')}</p>
@@ -135,12 +135,12 @@ export function CompanyTimeline({ companyId }: { companyId: string }) {
             const inward = event.direction === 'in';
             return (
               <div key={event.id} className="py-3 first:pt-0 last:pb-0">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                <div className="crm-row" data-wrap="false" data-justify="between">
+                  <div className="crm-row" data-wrap="false">
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-medium ${
                         inward
-                          ? 'bg-[var(--accent)]/15 text-[var(--accent)]'
+                          ? 'bg-[var(--accent)]/15 text-[var(--accent-text)]'
                           : 'bg-[var(--muted)] text-[var(--muted-foreground)]'
                       }`}
                     >

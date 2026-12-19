@@ -52,6 +52,7 @@ import { FilePicker } from '../../components/ui/FilePicker';
 
 import { Form } from '../../components/ui/Form';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { websiteStatusLabel } from '../../lib/companyLabels';
 interface ImportsViewProps {
   refs: ReferenceDataBundle;
   timezone: string;
@@ -400,7 +401,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       />
 
       {analysisController && busy && (
-        <div className="flex flex-wrap items-center gap-3 crm-card px-3 py-2"
+        <div className="crm-row crm-card px-3 py-2" data-space="loose"
           data-surface="secondary">
           <div className="min-w-0 flex-1">
             <div className="mb-1 flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
@@ -418,7 +419,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       )}
 
       {parseController && busy && (
-        <div className="flex flex-wrap items-center gap-3 crm-card px-3 py-2"
+        <div className="crm-row crm-card px-3 py-2" data-space="loose"
           data-surface="secondary">
           <div className="min-w-0 flex-1">
             <div className="mb-1 flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
@@ -462,7 +463,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 active
                   ? 'border-[var(--accent)] bg-[var(--surface-secondary)] text-[var(--foreground)]'
                   : completed
-                    ? 'border-[var(--border)] bg-[var(--surface)] text-[var(--accent)]'
+                    ? 'border-[var(--border)] bg-[var(--surface)] text-[var(--accent-text)]'
                     : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted-foreground)]'
               }`}
             >
@@ -474,11 +475,11 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
 
       {/* Step 1: Source */}
       {step === 1 && (
-        <div className="space-y-4">
+        <div className="crm-stack" data-space="relaxed">
           <div className="crm-grid-2">
             <Card className="crm-panel">
-              <div className="flex items-center gap-2 text-sm font-semibold">
-                <Upload className="w-4 h-4 text-[var(--accent)]" />
+              <div className="crm-row text-sm font-semibold" data-wrap="false">
+                <Upload className="w-4 h-4 text-[var(--accent-text)]" />
                 <span>{t('imports.uploadFile')}</span>
               </div>
               <FilePicker
@@ -499,8 +500,8 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
             </Card>
 
             <Card className="crm-panel">
-              <div className="flex items-center gap-2 text-sm font-semibold">
-                <Link2 className="w-4 h-4 text-[var(--accent)]" />
+              <div className="crm-row text-sm font-semibold" data-wrap="false">
+                <Link2 className="w-4 h-4 text-[var(--accent-text)]" />
                 <span>{t('imports.googleSheetsUrl')}</span>
               </div>
               <Form onSubmit={(e) => void handleGoogleSheetFetch(e)} className="grid gap-3">
@@ -527,8 +528,8 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
 
           <Card className="crm-panel">
             <div className="crm-page-header items-center">
-              <div className="flex items-center gap-2 text-sm font-semibold">
-                <ClipboardPaste className="w-4 h-4 text-[var(--accent)]" />
+              <div className="crm-row text-sm font-semibold" data-wrap="false">
+                <ClipboardPaste className="w-4 h-4 text-[var(--accent-text)]" />
                 <span>{t('imports.pasteTable')}</span>
               </div>
               <Button
@@ -538,7 +539,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 loading={busy}
                 onClick={() => void handleLoadCairoPreset()}
               >
-                <FileSpreadsheet className="w-4 h-4 text-[var(--accent)]" />
+                <FileSpreadsheet className="w-4 h-4 text-[var(--accent-text)]" />
                 <span>{t('imports.loadCairoPreset')}</span>
               </Button>
             </div>
@@ -572,7 +573,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
               <p className="text-xs text-[var(--muted-foreground)]">{t('imports.previewRows')}</p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="crm-row" data-wrap="false">
               {parsed.sheetNames.length > 1 && (
                 <Select
                   className="w-48"
@@ -596,11 +597,11 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
             </div>
           </div>
 
-          <Table className="text-start text-xs" scroll="compact">
+          <Table className="crm-cell-pad text-start text-xs" scroll="compact">
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--canvas)] text-[var(--muted-foreground)]">
                   {parsed.headers.map((h) => (
-                    <th scope="col" key={h} className="py-2 px-3 text-start font-medium whitespace-nowrap">
+                    <th scope="col" key={h} className="text-start font-medium whitespace-nowrap">
                       {h}
                     </th>
                   ))}
@@ -610,7 +611,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 {parsed.rows.slice(0, 20).map((row, idx) => (
                   <tr key={idx}>
                     {parsed.headers.map((h) => (
-                      <td key={h} className="py-2 px-3 max-w-[var(--control-min-width)] truncate">
+                      <td key={h} className="max-w-[var(--control-min-width)] truncate">
                         {row[h] || '—'}
                       </td>
                     ))}
@@ -623,11 +624,11 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
 
       {/* Step 3: Column Mapping + Templates + Defaults */}
       {step === 3 && parsed && (
-        <div className="space-y-4">
+        <div className="crm-stack" data-space="relaxed">
           <Card className="crm-panel">
             <div className="crm-page-header items-center">
               <CardTitle>{t('imports.step3')}</CardTitle>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="crm-row">
                 {templates.length > 0 && (
                   <Select
                     className="w-44"
@@ -730,7 +731,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
               </FormField>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="crm-row pt-2" data-justify="end">
               <Button variant="secondary" size="sm" onClick={() => setStep(2)}>
                 {t('common.back')}
               </Button>
@@ -747,18 +748,18 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
         <Card className="crm-panel">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-4 text-xs font-mono-tech tabular-nums">
-              <span className="text-[var(--accent)]">
+              <span className="text-[var(--accent-text)]">
                 {t('imports.newRecords')}: {counts.newCount}
               </span>
-              <span className="text-[var(--warning)]">
+              <span className="text-[var(--warning-text)]">
                 {t('imports.duplicatesFound')}: {counts.dupCount}
               </span>
-              <span className="text-[var(--error)]">
+              <span className="text-[var(--error-text)]">
                 {t('imports.invalidRows')}: {counts.invalidCount}
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="crm-row" data-wrap="false">
               <Button variant="secondary" size="sm" onClick={() => setStep(3)}>
                 {t('common.back')}
               </Button>
@@ -771,49 +772,49 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
           <Table className="text-start text-xs" scroll="compact">
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--canvas)] text-[var(--muted-foreground)]">
-                  <th scope="col" className="py-2 px-3 text-start">#</th>
-                  <th scope="col" className="py-2 px-3 text-start">{locale === 'ar' ? 'الشركة' : 'Company'}</th>
-                  <th scope="col" className="py-2 px-3 text-start">{t('companies.phone')}</th>
-                  <th scope="col" className="py-2 px-3 text-start">{locale === 'ar' ? 'الحالة' : 'Status'}</th>
-                  <th scope="col" className="py-2 px-3 text-start">{t('imports.duplicateAction')}</th>
+                  <th scope="col" className="text-start">#</th>
+                  <th scope="col" className="text-start">{locale === 'ar' ? 'الشركة' : 'Company'}</th>
+                  <th scope="col" className="text-start">{t('companies.phone')}</th>
+                  <th scope="col" className="text-start">{locale === 'ar' ? 'الحالة' : 'Status'}</th>
+                  <th scope="col" className="text-start">{t('imports.duplicateAction')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
                 {pagedAnalyzed.map((row) => (
                   <tr key={row.rowIndex}>
-                    <td className="py-2 px-3 font-mono-tech tabular-nums">{row.rowIndex}</td>
+                    <td className="font-mono-tech tabular-nums">{row.rowIndex}</td>
                     <td className="py-2 px-3">
                       <div className="font-medium">{row.companyName || '—'}</div>
                       <div className="text-2xs text-[var(--muted-foreground)]">
                         {[
                           row.regionLabel,
                           row.propertyType,
-                          t(`companies.websiteStatuses.${row.websiteStatus}`),
+                          websiteStatusLabel(row.websiteStatus, t, locale),
                         ]
                           .filter(Boolean)
                           .join(' · ')}
                       </div>
                       {row.matchedCompanyName && (
-                        <div className="text-2xs text-[var(--warning)]">
+                        <div className="text-2xs text-[var(--warning-text)]">
                           ↔ {row.matchedCompanyName}
                         </div>
                       )}
                       {row.warnings.map((w, idx) => (
-                        <div key={idx} className="text-2xs text-[var(--warning)] flex items-center gap-1">
+                        <div key={idx} className="text-2xs text-[var(--warning-text)] flex items-center gap-1">
                           <AlertCircle className="w-3 h-3 shrink-0" />
                           <span>{w}</span>
                         </div>
                       ))}
                       {row.errors.map((err, idx) => (
-                        <div key={idx} className="text-2xs text-[var(--error)]">
+                        <div key={idx} className="text-2xs text-[var(--error-text)]">
                           {err}
                         </div>
                       ))}
                     </td>
-                    <td className="py-2 px-3 font-mono-tech tabular-nums" dir="ltr">
+                    <td className="font-mono-tech tabular-nums" dir="ltr">
                       <div>{row.phoneE164 || row.phoneRaw || '—'}</div>
                       {row.mobileE164 && row.mobileE164 !== row.phoneE164 && (
-                        <div className="text-2xs text-[var(--accent)]">
+                        <div className="text-2xs text-[var(--accent-text)]">
                           WA: {row.mobileE164}
                         </div>
                       )}
@@ -861,7 +862,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 ))}
               </tbody>
           </Table>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+          <div className="crm-row text-xs text-[var(--muted-foreground)]" data-justify="between">
             <span className="font-mono-tech tabular-nums">
               {analyzed.length === 0 ? 0 : (analyzedPage - 1) * analyzedPageSize + 1}
               {'–'}
@@ -869,7 +870,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
               {' / '}
               {analyzed.length}
             </span>
-            <div className="flex items-center gap-2">
+            <div className="crm-row" data-wrap="false">
               <Button
                 type="button"
                 size="sm"
@@ -898,7 +899,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       {step === 5 && (
         <Card className="crm-panel">
           {busy ? (
-            <div className="space-y-3">
+            <div className="crm-stack" data-space="loose">
               <div className="crm-page-header items-center">
                 <div className="text-sm font-medium">{t('imports.importing')}</div>
                 <Button variant="secondary" size="sm" onClick={handleCancelImport}>
@@ -928,12 +929,12 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
               </p>
             </div>
           ) : lastBatch ? (
-            <div className="space-y-4">
+            <div className="crm-stack" data-space="relaxed">
               <div className="crm-page-header items-center">
-                <h2 className="text-base font-semibold text-[var(--accent)]">
+                <h2 className="text-base font-semibold text-[var(--accent-text)]">
                   {lastBatch.fileName} · {t(`imports.statuses.${lastBatch.status}`)}
                 </h2>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="crm-row">
                   <Button variant="secondary" size="sm" onClick={handleDownloadErrorReport}>
                     <Download className="w-4 h-4" />
                     <span>{t('imports.downloadErrors')}</span>
@@ -956,7 +957,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
               <div className="text-xs crm-grid-4">
                 <div className="crm-inset" data-surface="canvas">
                   <div className="text-[var(--muted-foreground)]">{t('imports.newRecords')}</div>
-                  <div className="mt-1 text-lg font-mono-tech tabular-nums text-[var(--accent)]">
+                  <div className="mt-1 text-lg font-mono-tech tabular-nums text-[var(--accent-text)]">
                     {lastBatch.createdCount}
                   </div>
                 </div>
@@ -974,7 +975,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 </div>
                 <div className="crm-inset" data-surface="canvas">
                   <div className="text-[var(--muted-foreground)]">{t('imports.invalidRows')}</div>
-                  <div className="mt-1 text-lg font-mono-tech tabular-nums text-[var(--error)]">
+                  <div className="mt-1 text-lg font-mono-tech tabular-nums text-[var(--error-text)]">
                     {lastBatch.errorCount}
                   </div>
                 </div>
@@ -1009,7 +1010,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                     {batch.errorCount} · {formatDateTime(batch.createdAt, locale, timezone)}
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="crm-row" data-wrap="false" data-space="loose">
                   <StatusText
                     tone={
                       batch.status === 'completed'
@@ -1044,11 +1045,11 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
         title={t('imports.saveTemplate')}
         maxWidthClass="max-w-sm"
       >
-        <div className="space-y-4">
+        <div className="crm-stack" data-space="relaxed">
           <FormField label={t('imports.templateName')} required>
             <Input value={tplName} onChange={(e) => setTplName(e.target.value)} autoFocus />
           </FormField>
-          <div className="flex justify-end gap-2">
+          <div className="crm-row" data-justify="end">
             <Button variant="secondary" size="sm" onClick={() => setSaveTplOpen(false)}>
               {t('common.cancel')}
             </Button>

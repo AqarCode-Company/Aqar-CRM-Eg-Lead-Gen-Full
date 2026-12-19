@@ -267,11 +267,18 @@ export async function draftReply(user: AuthUser, body: unknown, fetcher: typeof 
     return { status: 502, body: { code: 'model_failed', error: answer.error ?? 'The model returned nothing.' } };
   }
   const draft = answer.text.trim().slice(0, 1500);
-  await pool.query(
-    `update crm.social_replies set draft = $3, draft_source = 'assistant', status = 'drafted', updated_at = now()
-      where id = $1 and workspace_id = $2 and status in ('new', 'drafted')`,
+  const saved = await pool.query(
+    `update crm.social_replies as r
+        set draft = $3, draft_source = 'assistant', status = 'drafted', updated_at = now()
+      where r.id = $1 and r.workspace_id = $2 and r.status in ('new', 'drafted')
+        and exists (
+          select 1 from crm.social_accounts a
+           where a.id = r.account_id and a.workspace_id = r.workspace_id
+        )
+      returning r.id`,
     [id, user.uid, draft],
   );
+  if (!saved.rowCount) return { status: 409, body: { code: 'locked', error: 'That reply cannot be edited now.' } };
   return { status: 200, body: { draft } };
 }
 
@@ -282,9 +289,14 @@ export async function saveReplyDraft(user: AuthUser, body: unknown): Promise<DbA
   if (!id) return { status: 400, body: { code: 'no_id', error: 'Which reply?' } };
   if (!draft) return { status: 400, body: { code: 'empty', error: 'The reply is empty.' } };
   const result = await getDbPool().query(
-    `update crm.social_replies set draft = $3, draft_source = 'human', status = 'drafted', updated_at = now()
-      where id = $1 and workspace_id = $2 and status in ('new', 'drafted', 'approved')
-      returning id`,
+    `update crm.social_replies as r
+        set draft = $3, draft_source = 'human', status = 'drafted', updated_at = now()
+      where r.id = $1 and r.workspace_id = $2 and r.status in ('new', 'drafted', 'approved')
+        and exists (
+          select 1 from crm.social_accounts a
+           where a.id = r.account_id and a.workspace_id = r.workspace_id
+        )
+      returning r.id`,
     [id, user.uid, draft],
   );
   if (!result.rowCount) return { status: 409, body: { code: 'locked', error: 'That reply cannot be edited now.' } };
@@ -363,8 +375,12 @@ export async function ignoreReply(user: AuthUser, body: unknown): Promise<DbApiR
   const id = text(asRecord(body).id, 80);
   if (!id) return { status: 400, body: { code: 'no_id', error: 'Which reply?' } };
   const result = await getDbPool().query(
-    `update crm.social_replies set status = 'ignored', updated_at = now()
-      where id = $1 and workspace_id = $2 and status in ('new', 'drafted')`,
+    `update crm.social_replies as r set status = 'ignored', updated_at = now()
+      where r.id = $1 and r.workspace_id = $2 and r.status in ('new', 'drafted')
+        and exists (
+          select 1 from crm.social_accounts a
+           where a.id = r.account_id and a.workspace_id = r.workspace_id
+        )`,
     [id, user.uid],
   );
   if (!result.rowCount) return { status: 409, body: { code: 'locked', error: 'That reply cannot be closed now.' } };

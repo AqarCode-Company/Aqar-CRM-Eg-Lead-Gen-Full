@@ -1278,7 +1278,8 @@
       "new": "New",
       "drafted": "Drafted",
       "sent": "Sent",
-      "ignored": "Ignored"
+      "ignored": "Ignored",
+      "publishing": "Publishing"
     },
     "errors": {
       "bad_platform": "Say whether this is a Facebook page or an Instagram account.",

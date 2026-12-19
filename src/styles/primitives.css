@@ -825,9 +825,11 @@ table > thead > tr > th,
      the footer anyway, and the row it gives back is the row the field needs. It comes
      back the moment the field loses focus — one rule, so every page inherits it and
      no page writes it. */
-  @supports selector(:has(*)) {
-    .crm-shell:has(:is(input, textarea, select, [contenteditable='true']):focus) .crm-shell-footer {
-      display: none;
+  @media (max-width: 47.99rem) {
+    @supports selector(:has(*)) {
+      .crm-shell:has(:is(input, textarea, select, [contenteditable='true']):focus) .crm-shell-footer {
+        display: none;
+      }
     }
   }
 

@@ -146,12 +146,12 @@ export async function evalStep(user: AuthUser, body: unknown, fetcher: typeof fe
   if (!saved.rowCount) {
     // Close the race where a conflicting legacy row appears after the preflight check. Only a
     // same-workspace row is a valid idempotent completion; a foreign collision fails closed.
-    const ownResult = await pool.query(
-      `select 1 from crm.assistant_skill_runs
+    const ownResult = await pool.query<{ score: number | null; passed: boolean; error: string | null }>(
+      `select score, passed, error from crm.assistant_skill_runs
         where workspace_id = $1 and run_id = $2 and case_id = $3 and arm = $4 limit 1`,
       [user.uid, runId, caseId, arm],
     );
-    if (ownResult.rowCount) return { status: 200, body: { caseId, arm, repeated: true, score, passed, error } };
+    if (ownResult.rows[0]) return { status: 200, body: { caseId, arm, repeated: true, ...ownResult.rows[0] } };
     return { status: 409, body: { error: 'An evaluation result conflicts with an existing record.' } };
   }
   return { status: 200, body: { caseId, arm, score, passed, error, latencyMs: latency, costUsd: cost } };

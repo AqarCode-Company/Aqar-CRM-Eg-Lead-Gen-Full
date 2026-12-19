@@ -748,6 +748,7 @@ table > thead > tr > th,
     min-inline-size: 0;
     overflow-x: hidden;
     overflow-y: auto;
+    scrollbar-gutter: stable;
     border: var(--border-width) solid var(--shell-edge);
     border-radius: var(--radius-shell);
     background: var(--canvas);

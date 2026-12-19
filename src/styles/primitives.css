@@ -395,6 +395,10 @@
   .crm-table-scroll[data-scroll='tall'] {
     max-block-size: calc(var(--table-head-block) + var(--table-row-height) * var(--table-visible-rows-tall) + 2 * var(--border-width));
   }
+  .crm-table-scroll::-webkit-scrollbar-track {
+    margin-block-start: var(--table-head-block);
+    margin-block-end: var(--space-2);
+  }
 
   /* One column of a table, at one of the three widths the tables use. */
   .crm-col-narrow { inline-size: var(--col-narrow); }

@@ -78,3 +78,6 @@ Keep each PR to one coherent domain or infrastructure responsibility. Every PR m
 - [ ] Verify failure/recovery paths and outbox semantics for all outbound delivery workflows.
 
 - [ ] Complete [API Action Catalogue and Authorization Boundaries](../architecture/api-action-catalogue-and-authorization.md) for every DB action and non-DB endpoint.
+
+- [ ] Complete the column/constraint/trigger/down-migration extraction documented in [Database Migration Object Inventory](../database/migration-object-inventory.md).
+- [ ] Replay the complete migration chain against disposable PostgreSQL 16 and capture actual catalog metadata.

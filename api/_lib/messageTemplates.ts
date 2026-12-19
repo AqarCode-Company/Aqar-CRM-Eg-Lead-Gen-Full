@@ -113,7 +113,7 @@ export async function listTemplates(user: AuthUser): Promise<DbApiResult> {
     `select t.id, t.name, t.language, t.category, t.status, t.body, t.variables, t.rejected_reason,
             t.updated_at, a.display_name as account_name
        from crm.whatsapp_templates t
-       join crm.channel_accounts a on a.id = t.channel_account_id
+       join crm.channel_accounts a on a.id = t.channel_account_id and a.workspace_id = t.workspace_id
       where t.workspace_id = $1
       order by case t.status when 'approved' then 0 when 'pending' then 1 when 'rejected' then 2 else 3 end,
                t.name`,

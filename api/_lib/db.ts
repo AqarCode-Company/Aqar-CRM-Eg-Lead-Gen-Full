@@ -723,7 +723,7 @@ const WRITE_RELATIONSHIPS: Record<string, RelationshipRule[]> = {
     { table: 'countries', column: 'country_id' },
     { table: 'regions', column: 'parent_id' },
   ],
-  import_rows: [{ table: 'import_batches', column: 'import_batch_id' }],
+  import_rows: [{ table: 'import_batches', column: 'batch_id' }],
 };
 
 async function validateWriteRelationships(
@@ -765,19 +765,27 @@ async function validateWriteRelationships(
     }
   }
 
-  // Cross-entity consistency: a contact/opportunity linked to an activity or attachment
-  // must belong to the same company as the parent record.
+  // Cross-entity consistency: every contact/opportunity linked to an activity,
+  // and every opportunity linked to an attachment, must belong to its company.
   const values = new Map(assignments.map((item) => [item.column, item.value]));
-  if (table === 'activities' || table === 'attachments') {
-    const companyId = values.get('company_id');
-    const relatedId = values.get(table === 'activities' ? 'contact_id' : 'opportunity_id');
-    const relatedTable = table === 'activities' ? 'contacts' : 'opportunities';
-    if (companyId != null && relatedId != null) {
+  const companyId = values.get('company_id');
+  const consistencyChecks: Array<{ table: string; id: unknown }> = [];
+  if (table === 'activities') {
+    consistencyChecks.push(
+      { table: 'contacts', id: values.get('contact_id') },
+      { table: 'opportunities', id: values.get('opportunity_id') },
+    );
+  } else if (table === 'attachments') {
+    consistencyChecks.push({ table: 'opportunities', id: values.get('opportunity_id') });
+  }
+  if (companyId != null) {
+    for (const related of consistencyChecks) {
+      if (related.id == null) continue;
       const match = await client.query(
-        `select 1 from crm.${relatedTable}
+        `select 1 from crm.${related.table}
           where workspace_id = $1 and id = $2 and company_id = $3
             and coalesce(is_deleted, false) = false`,
-        [workspaceId, String(relatedId), String(companyId)],
+        [workspaceId, String(related.id), String(companyId)],
       );
       if (match.rowCount === 0) {
         throw new DbError(400, 'Related records must belong to the same company.', 'RELATIONSHIP_MISMATCH');

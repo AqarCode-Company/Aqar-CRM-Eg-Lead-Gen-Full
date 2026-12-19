@@ -815,6 +815,62 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
   });
 
 
+
+  it('enforces workspace-qualified social and channel child relationships on new writes', async () => {
+    await withTransaction(async (client) => {
+      await client.query(
+        'insert into crm.workspaces (id, owner_id, is_demo) values ($1,$1,false), ($2,$2,false)',
+        [workspaceA.uid, workspaceB.uid],
+      );
+      await client.query(
+        'insert into crm.social_accounts (id, workspace_id, platform, display_name) values ($1,$2,$3,$4), ($5,$6,$7,$8)',
+        ['social-account-a', workspaceA.uid, 'facebook_page', 'A', 'social-account-b', workspaceB.uid, 'facebook_page', 'B'],
+      );
+      await client.query(
+        'insert into crm.social_calendars (id, workspace_id, account_id, month) values ($1,$2,$3,$4), ($5,$6,$7,$8)',
+        ['social-calendar-a', workspaceA.uid, 'social-account-a', '2027-01-01',
+         'social-calendar-b', workspaceB.uid, 'social-account-b', '2027-01-01'],
+      );
+      await client.query(
+        'insert into crm.channel_feeds (id, workspace_id, channel, listing_name, direction) values ($1,$2,$3,$4,$5), ($6,$7,$8,$9,$10)',
+        ['channel-feed-a', workspaceA.uid, 'booking', 'A', 'in', 'channel-feed-b', workspaceB.uid, 'booking', 'B', 'in'],
+      );
+
+      await client.query('savepoint invalid_social_calendar');
+      await expect(client.query(
+        'insert into crm.social_calendars (id, workspace_id, account_id, month) values ($1,$2,$3,$4)',
+        ['social-calendar-cross', workspaceA.uid, 'social-account-b', '2027-02-01'],
+      )).rejects.toMatchObject({ code: '23503', constraint: 'social_calendars_workspace_account_fk' });
+      await client.query('rollback to savepoint invalid_social_calendar');
+      await client.query('release savepoint invalid_social_calendar');
+
+      await client.query('savepoint invalid_social_post');
+      await expect(client.query(
+        'insert into crm.social_posts (id, workspace_id, calendar_id, account_id, caption) values ($1,$2,$3,$4,$5)',
+        ['social-post-cross', workspaceA.uid, 'social-calendar-b', 'social-account-b', 'Cross workspace'],
+      )).rejects.toMatchObject({ code: '23503' });
+      await client.query('rollback to savepoint invalid_social_post');
+      await client.query('release savepoint invalid_social_post');
+
+      await client.query('savepoint invalid_channel_night');
+      await expect(client.query(
+        'insert into crm.channel_feed_nights (feed_id, workspace_id, night) values ($1,$2,$3)',
+        ['channel-feed-b', workspaceA.uid, '2027-01-04'],
+      )).rejects.toMatchObject({ code: '23503', constraint: 'channel_feed_nights_workspace_feed_fk' });
+      await client.query('rollback to savepoint invalid_channel_night');
+      await client.query('release savepoint invalid_channel_night');
+
+      await client.query(
+        'insert into crm.social_posts (id, workspace_id, calendar_id, account_id, caption) values ($1,$2,$3,$4,$5)',
+        ['social-post-valid', workspaceA.uid, 'social-calendar-a', 'social-account-a', 'Same workspace'],
+      );
+      await client.query(
+        'insert into crm.channel_feed_nights (feed_id, workspace_id, night) values ($1,$2,$3)',
+        ['channel-feed-a', workspaceA.uid, '2027-01-05'],
+      );
+    });
+  });
+
   it('does not count legacy foreign-workspace posts in social calendar summaries', async () => {
     await pool!.query(
       'insert into crm.workspaces (id, owner_id, is_demo) values ($1,$1,false), ($2,$2,false)',

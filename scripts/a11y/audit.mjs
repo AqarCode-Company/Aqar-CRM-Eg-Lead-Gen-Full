@@ -166,7 +166,24 @@ async function firstCompanyId(token) {
 /** Load a route and wait for its screen to settle. */
 async function openRoute(page, url) {
   await page.goto(APP_URL + url, { waitUntil: 'networkidle2' });
-  await page.waitForSelector('main#crm-main', { timeout: 30000 });
+  try {
+    await page.waitForSelector('main#crm-main', { timeout: 30000 });
+  } catch (cause) {
+    // Preserve the rendered state when auth/workspace bootstrap fails. A generic selector timeout
+    // does not distinguish a signed-out page, a workspace error, or a route-rendering regression.
+    const state = await page.evaluate(() => ({
+      url: location.href,
+      title: document.title,
+      body: (document.body?.innerText ?? '').replace(/\\s+/g, ' ').slice(0, 1200),
+      hasCrmMain: Boolean(document.querySelector('main#crm-main')),
+      alerts: Array.from(document.querySelectorAll('[role="alert"]'))
+        .map((element) => (element.textContent ?? '').trim().slice(0, 240)),
+      inputTypes: Array.from(document.querySelectorAll('input')).map((input) => input.type),
+      rootChildren: Array.from(document.querySelector('#root')?.children ?? [])
+        .map((element) => ({ tag: element.tagName.toLowerCase(), id: element.id, className: String(element.className).slice(0, 100) })),
+    }));
+    throw new Error(`Route ${url} did not render main#crm-main after navigation: ${JSON.stringify(state)}; cause: ${String(cause)}`);
+  }
   // Screens are lazy chunks: give the chunk and its first query time to land.
   await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), { timeout: 15000 }).catch(() => {});
   await sleep(900);

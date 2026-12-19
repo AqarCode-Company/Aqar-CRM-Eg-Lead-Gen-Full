@@ -30,6 +30,7 @@ The existing `tests/integration/dbTenantBoundary.postgres.test.ts` now covers:
 1. A workspace attempting to save a campaign with both a foreign company and a soft-deleted company; the entire save is rejected and no campaign/target rows are persisted.
 2. A deliberately corrupted cross-workspace campaign target; campaign detail masks company/contact IDs, address, domain, and name, and excludes steps belonging to another workspace.
 3. Approval rejects historical cross-workspace targets and leaves the campaign in draft.
+4. Approval rejects a target contact that belongs to a different company, while valid same-workspace campaigns can still be approved.
 4. The earlier BE-01 and BE-02 generic write regressions remain in the same PostgreSQL suite.
 
 ## Acceptance gates

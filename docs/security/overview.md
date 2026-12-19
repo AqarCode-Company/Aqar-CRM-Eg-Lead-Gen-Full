@@ -17,4 +17,6 @@
 
 ## Related Documentation
 
+- [BE-05 generic write relationship integrity](./generic-write-relationship-integrity.md)
+
 - [Firestore Security Specification (Phase 0)](../../security_spec.md)

@@ -585,3 +585,75 @@ flowchart TD
 8. Analytics, security hardening and operational readiness.
 
 No deletion, table rename, destructive migration or behavior change is authorized by this document.
+
+
+## 19. Social account connection, OAuth and inbound engagement
+
+Social account connection is separate from content publishing. The repository exposes account save/connect/disconnect and OAuth start/complete actions. It also supports reply synchronization, drafting, saving, sending and ignoring replies.
+
+```mermaid
+flowchart TD
+  A[Admin chooses social platform] --> B[Start OAuth]
+  B --> C[Generate and persist state]
+  C --> D[Redirect to provider consent]
+  D --> E[Provider redirects with code and state]
+  E --> F[Validate callback state]
+  F --> G[Exchange code for provider credentials]
+  G --> H[Persist encrypted credential and account identity]
+  H --> I[Account becomes available to calendar]
+  I --> J[Sync inbox replies]
+  J --> K[Store remote reply and conversation context]
+  K --> L[Draft response]
+  L --> M[Human reviews and saves]
+  M --> N{Send or ignore?}
+  N -->|Send| O[Validate permissions and channel policy]
+  O --> P[Provider send]
+  P --> Q[Persist result]
+  N -->|Ignore| R[Persist ignored state]
+```
+
+**Controls:** state must be one-time and bound to the initiating workspace/user; credentials must be stored server-side and never returned to the browser; disconnected/revoked accounts must stop publishing; sending replies must enforce platform policy and duplicate prevention.
+
+## 20. Assistant skills and evaluation workflow
+
+The assistant includes a skill registry and evaluation actions in addition to normal chat. Skills can be listed, read, saved, enabled, deleted and imported. Evaluation is started, stepped and queried through separate actions.
+
+```mermaid
+flowchart TD
+  A[Admin creates or imports skill] --> B[Validate schema and allowed tools]
+  B --> C[Save skill definition]
+  C --> D[Enable or disable skill]
+  E[Assistant request arrives] --> F[Resolve enabled skills]
+  F --> G[Apply token and tool budgets]
+  G --> H[Execute allowed skill/tool]
+  H --> I[Return result to assistant]
+  J[Admin starts evaluation] --> K[Load evaluation cases]
+  K --> L[Run evaluation step]
+  L --> M[Record score and outcome]
+  M --> N[Evaluation history / review]
+```
+
+**Controls:** a skill is configuration, not trusted executable code. Validate imported content, enforce tool allow-lists and budgets, prevent prompt injection from external content from expanding privileges, and ensure evaluation data does not leak client-specific CRM information across workspaces.
+
+## 21. API token lifecycle and external integration workflow
+
+```mermaid
+flowchart TD
+  A[Signed-in workspace admin] --> B[Request token creation]
+  B --> C[Choose fixed scopes]
+  C --> D[Generate high-entropy secret]
+  D --> E[Persist hash, workspace and scopes]
+  E --> F[Show raw token once]
+  F --> G[External integration stores secret securely]
+  G --> H[Calls supported API action]
+  H --> I[Hash lookup and scope check]
+  I --> J[Workspace-scoped operation]
+  K[Admin revokes token] --> L[Set revoked_at]
+  L --> M[Next request fails token lookup]
+```
+
+**Controls:** the raw token should be displayed once only; store only a cryptographic hash; keep scopes narrow; record last-used time; rotate by issuing a replacement and then revoking the old token; never let an API token approve/apply its own assistant proposal or manage its own credentials.
+
+## 22. Endpoint-to-diagram traceability
+
+The action names and trust-boundary exceptions are catalogued in [API Action Catalogue and Authorization Boundaries](api-action-catalogue-and-authorization.md). Use that document as the companion to these business-flow diagrams. For each diagram, the next audit pass must annotate exact source files, line ranges, action names, persisted tables, permission checks, provider integrations and test names. Do not mark a flow fully audited until each of those links is present.

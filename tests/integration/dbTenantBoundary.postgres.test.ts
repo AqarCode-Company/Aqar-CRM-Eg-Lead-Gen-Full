@@ -4,6 +4,8 @@ import { Pool, type PoolClient } from 'pg';
 import { closeDbPool, executeWriteOps, type AuthUser } from '../../api/_lib/db.js';
 import { approveCampaign, getCampaign, saveCampaign } from '../../api/_lib/campaigns.js';
 import { consumeOAuthState, registerOAuthState, signOAuthState } from '../../api/_lib/socialAccounts.js';
+import { listCalendars, calendarProgress } from '../../api/_lib/social.js';
+import { channelFeedSync } from '../../api/_lib/channelFeeds.js';
 
 const databaseUrl = process.env.TENANT_BOUNDARY_TEST_DATABASE_URL;
 const enabled = Boolean(databaseUrl);
@@ -36,6 +38,38 @@ async function withLegacyCampaignTargetRows(run: () => Promise<unknown>): Promis
 
 const workspaceA: AuthUser = { uid: 'tenant-a', email: 'a@example.test', emailVerified: true };
 const workspaceB: AuthUser = { uid: 'tenant-b', email: 'b@example.test', emailVerified: true };
+
+
+async function withLegacySocialPostRows(run: () => Promise<unknown>): Promise<void> {
+  if (!pool) throw new Error('PostgreSQL test pool was not initialized.');
+  await pool.query(
+    'alter table crm.social_posts drop constraint social_posts_workspace_calendar_fk; ' +
+    'alter table crm.social_posts drop constraint social_posts_workspace_account_fk',
+  );
+  try {
+    await run();
+  } finally {
+    await pool.query(
+      'alter table crm.social_posts add constraint social_posts_workspace_calendar_fk ' +
+      'foreign key (workspace_id, calendar_id) references crm.social_calendars (workspace_id, id) on delete cascade not valid; ' +
+      'alter table crm.social_posts add constraint social_posts_workspace_account_fk ' +
+      'foreign key (workspace_id, account_id) references crm.social_accounts (workspace_id, id) on delete cascade not valid',
+    );
+  }
+}
+
+async function withLegacyChannelFeedNightRows(run: () => Promise<unknown>): Promise<void> {
+  if (!pool) throw new Error('PostgreSQL test pool was not initialized.');
+  await pool.query('alter table crm.channel_feed_nights drop constraint channel_feed_nights_workspace_feed_fk');
+  try {
+    await run();
+  } finally {
+    await pool.query(
+      'alter table crm.channel_feed_nights add constraint channel_feed_nights_workspace_feed_fk ' +
+      'foreign key (workspace_id, feed_id) references crm.channel_feeds (workspace_id, id) on delete cascade not valid',
+    );
+  }
+}
 
 async function withTransaction(run: (client: PoolClient) => Promise<void>): Promise<void> {
   if (!pool) throw new Error('PostgreSQL test pool was not initialized.');
@@ -82,7 +116,12 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       'create table crm.attachments (id text primary key, workspace_id text not null references crm.workspaces(id), company_id text not null, opportunity_id text, file_name text not null);' +
       'create table crm.campaign_sends (id text primary key, workspace_id text not null references crm.workspaces(id), campaign_id text not null references crm.campaigns(id), target_id text not null references crm.campaign_targets(id), step_id text references crm.campaign_steps(id) on delete set null, channel text not null, address text not null, status text not null default \'queued\', created_at timestamptz not null default now());' +
       'create table crm.jobs (id text primary key, workspace_id text not null references crm.workspaces(id));' +
-      'create table crm.job_items (id text primary key, workspace_id text not null references crm.workspaces(id), job_id text not null references crm.jobs(id) on delete cascade, company_id text not null references crm.companies(id) on delete cascade, position integer not null default 0, status text not null default \'pending\');',
+      'create table crm.job_items (id text primary key, workspace_id text not null references crm.workspaces(id), job_id text not null references crm.jobs(id) on delete cascade, company_id text not null references crm.companies(id) on delete cascade, position integer not null default 0, status text not null default \'pending\');' +
+      'create table crm.social_accounts (id text primary key, workspace_id text not null references crm.workspaces(id), platform text not null, display_name text, unique (workspace_id, platform, id));' +
+      'create table crm.social_calendars (id text primary key, workspace_id text not null references crm.workspaces(id), account_id text not null references crm.social_accounts(id), month date not null, status text not null default \'draft\', brief jsonb not null default \'{}\'::jsonb, provider_id text, model_id text, generated integer not null default 0, planned integer not null default 0, generated_at timestamptz, approved_at timestamptz, created_at timestamptz not null default now(), updated_at timestamptz not null default now());' +
+      'create table crm.social_posts (id text primary key, workspace_id text not null references crm.workspaces(id), calendar_id text not null references crm.social_calendars(id), account_id text not null references crm.social_accounts(id), caption text, status text not null default \'draft\', slot_date date not null default current_date, slot_time text not null default \'19:00\');' +
+      'create table crm.channel_feeds (id text primary key, workspace_id text not null references crm.workspaces(id), channel text not null, listing_name text not null, direction text not null, ics_url text, out_token text, last_synced_at timestamptz, last_attempt_at timestamptz, failure_count integer not null default 0, next_attempt_at timestamptz, last_status text not null default \'new\', last_error text, company_id text, created_at timestamptz not null default now(), updated_at timestamptz not null default now());' +
+      'create table crm.channel_feed_nights (feed_id text not null references crm.channel_feeds(id) on delete cascade, workspace_id text not null references crm.workspaces(id) on delete cascade, night date not null, source text not null default \'feed\', external_uid text, first_seen_at timestamptz not null default now(), last_seen_at timestamptz not null default now(), primary key (feed_id, night));',
     );
     const workspaceConstraintsMigration = await readFile(
       new URL('../../db/migrations/0025_workspace_qualified_campaign_job_fks.sql', import.meta.url),
@@ -94,6 +133,11 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       'utf8',
     );
     await pool.query(oauthStateMigration);
+    const socialChannelMigration = await readFile(
+      new URL('../../db/migrations/0027_workspace_qualified_social_channel_fks.sql', import.meta.url),
+      'utf8',
+    );
+    await pool.query(socialChannelMigration);
   });
 
   afterAll(async () => {
@@ -768,6 +812,68 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       const stored = await client.query('select workspace_id, name from crm.companies where id = $1', ['same-tenant-id']);
       expect(stored.rows[0]).toEqual({ workspace_id: workspaceA.uid, name: 'After' });
     });
+  });
+
+
+  it('does not count legacy foreign-workspace posts in social calendar summaries', async () => {
+    await pool!.query(
+      'insert into crm.workspaces (id, owner_id, is_demo) values ($1,$1,false), ($2,$2,false)',
+      [workspaceA.uid, workspaceB.uid],
+    );
+    await pool!.query(
+      'insert into crm.social_accounts (id, workspace_id, platform, display_name) values ($1,$2,$3,$4)',
+      ['social-account-a', workspaceA.uid, 'facebook_page', 'Workspace A'],
+    );
+    await pool!.query(
+      'insert into crm.social_calendars (id, workspace_id, account_id, month, planned) values ($1,$2,$3,$4,2)',
+      ['social-calendar-a', workspaceA.uid, 'social-account-a', '2027-01-01'],
+    );
+    await withLegacySocialPostRows(() => pool!.query(
+      'insert into crm.social_posts (id, workspace_id, calendar_id, account_id, caption, status) values ($1,$2,$3,$4,$5,$6), ($7,$8,$3,$4,$9,$10)',
+      ['social-post-owned', workspaceA.uid, 'social-calendar-a', 'social-account-a', 'Owned post', 'approved',
+       'social-post-foreign', workspaceB.uid, 'Foreign post', 'published'],
+    ));
+
+    const listed = await listCalendars(workspaceA);
+    expect(listed.status).toBe(200);
+    const calendar = (listed.body as { calendars: Array<{ id: string; approved: number; published: number }> })
+      .calendars.find((row) => row.id === 'social-calendar-a');
+    expect(calendar).toMatchObject({ approved: 1, published: 0 });
+
+    const progress = await calendarProgress(workspaceA, 'social-calendar-a');
+    expect(progress).toMatchObject({ planned: 2, generated: 1, finished: false });
+  });
+
+  it('repairs a legacy foreign-workspace channel night without importing it as owned availability', async () => {
+    await pool!.query(
+      'insert into crm.workspaces (id, owner_id, is_demo) values ($1,$1,false), ($2,$2,false)',
+      [workspaceA.uid, workspaceB.uid],
+    );
+    await pool!.query(
+      'insert into crm.channel_feeds (id, workspace_id, channel, listing_name, direction, ics_url) values ($1,$2,$3,$4,$5,$6)',
+      ['channel-feed-a', workspaceA.uid, 'booking', 'Workspace A listing', 'in', 'https://calendar.example/a.ics'],
+    );
+    await withLegacyChannelFeedNightRows(() => pool!.query(
+      'insert into crm.channel_feed_nights (feed_id, workspace_id, night, source) values ($1,$2,$3,$4)',
+      ['channel-feed-a', workspaceB.uid, '2027-01-04', 'feed'],
+    ));
+
+    const calendar = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0',
+      'BEGIN:VEVENT', 'UID:tenant-boundary-reservation',
+      'DTSTART;VALUE=DATE:20270104', 'DTEND;VALUE=DATE:20270105',
+      'SUMMARY:Reserved', 'END:VEVENT', 'END:VCALENDAR',
+    ].join('\\r\\n');
+    const fetcher = async () => new Response(calendar, { status: 200, headers: { 'content-type': 'text/calendar' } });
+    const result = await channelFeedSync(workspaceA, { id: 'channel-feed-a' }, fetcher, new Date('2026-12-19T12:00:00.000Z'));
+    expect(result.status).toBe(200);
+    expect((result.body as { added: string[] }).added).toContain('2027-01-04');
+
+    const stored = await pool!.query(
+      'select workspace_id from crm.channel_feed_nights where feed_id = $1 and night = $2',
+      ['channel-feed-a', '2027-01-04'],
+    );
+    expect(stored.rows).toEqual([{ workspace_id: workspaceA.uid }]);
   });
 
   it('enforces workspace-qualified campaign and job foreign keys at the database boundary', async () => {

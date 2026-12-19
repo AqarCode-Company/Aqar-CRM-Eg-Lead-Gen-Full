@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { createHmac } from 'node:crypto';
 import { handleMetaOauth } from './socialWebhooks';
 import { completeOAuth, consumeOAuthState, oauthRetryUrl, readOAuthState, registerOAuthState, refusedScopes, signOAuthState, type OAuthStateStore } from './socialAccounts';
 import { REQUIRED_SCOPES, adsRequested } from './socialGraph';
@@ -110,7 +111,6 @@ describe('single-use signed OAuth state', () => {
     process.env.META_APP_SECRET = 'state-test-secret';
     const future = (Date.now() + 60_000).toString(36);
     const body = `workspace-1.account-1.${future}.-.${'12345678-1234-4234-8234-123456789abc'}`;
-    const { createHmac } = require('node:crypto') as typeof import('node:crypto');
     const mac = createHmac('sha256', 'state-test-secret').update(body).digest('base64url');
     const state = `${Buffer.from(body, 'utf8').toString('base64url')}.${mac}`;
     expect(readOAuthState(state)).toBeNull();

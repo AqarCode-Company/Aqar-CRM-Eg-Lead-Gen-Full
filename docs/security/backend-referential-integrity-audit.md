@@ -3,7 +3,7 @@
 **Audit branch:** `chore/universal-platform-phase-0-audit`  
 **Source baseline:** `80d49020a823d47a3266bf3bed59707e6b95f0b5`  
 **Scope:** Generic PostgreSQL CRUD, campaign persistence/read paths, assistant proposal application, prospect stage transitions, extraction jobs, and the import service's write path.  
-**Status:** Source-level audit. No runtime code, schema, or migration changed. Findings require regression tests and a separately reviewed remediation PR.
+**Status:** This document preserves the source-level baseline findings. The current PR also implements BE-01/BE-02 generic-write ownership protections and BE-03/BE-04 campaign target/read protections, with PostgreSQL regression coverage. BE-05 relationship validation is partially implemented for the explicit allowlist in `api/_lib/db.ts`; it is not a claim of exhaustive relationship coverage. Schema-wide composite foreign keys and remaining handler-by-handler authorization review remain separate gates.
 
 ## 1. Executive summary
 
@@ -57,7 +57,7 @@ If a caller supplies an ID that already exists in another workspace, the conflic
 - Add an integration test where A owns a row with a known ID and B attempts `set` with the same ID; assert B cannot read, alter, or claim the row and A's original row remains unchanged.
 - Add tests for mixed-workspace operations in one transaction and for all generic collection types.
 
-These two findings should be treated as one security remediation epic but must have separate regression tests. Do not close either finding based only on a code-level guard without PostgreSQL integration coverage.
+These two findings are one security remediation epic with separate PostgreSQL regression tests. The current implementation rejects mismatched ownership fields, tenant ID takeover, and verifies the stored row remains unchanged. Keep both findings open until the dedicated PostgreSQL workflow is green on the latest head and review confirms the SQL conflict predicate and update scope.
 
 ## 4. Campaign related-record boundary
 
@@ -148,9 +148,9 @@ Before reusing generic delete for new entities:
 
 ## 7. Remediation order
 
-1. **P0 / security hotfix:** BE-01 and BE-02. Lock tenant ownership in generic writes and add PostgreSQL integration tests.
-2. **P1 / data boundary:** BE-03 and BE-04. Validate campaign target companies and tenant-scope campaign joins.
-3. **P1 / generic relationship policy:** validate all foreign/logical IDs for each generic collection and operation; create a typed relationship validator rather than ad-hoc frontend checks.
+1. **P0 / security hotfix — implemented in this PR, validation gate pending review:** BE-01 and BE-02. Lock tenant ownership in generic writes and add PostgreSQL integration tests.
+2. **P1 / data boundary — implemented in this PR, validation gate pending review:** BE-03 and BE-04. Validate campaign target companies and tenant-scope campaign joins.
+3. **P1 / generic relationship policy — partially implemented:** validate allowlisted foreign/logical IDs for generic writes and cross-company activity/attachment relationships. Complete the remaining collection/column inventory and verify sector/region hierarchy consistency before calling BE-05 closed.
 4. **P2 / schema integrity:** introduce composite tenant-qualified FKs incrementally, after orphan and cross-workspace mismatch checks.
 5. **P2 / lifecycle semantics:** replace unrestricted generic hard-delete with explicit per-entity deletion policies.
 6. **P2 / test coverage:** add cross-tenant negative tests to the CI suite and include them in the security acceptance gate.
@@ -173,7 +173,7 @@ Before reusing generic delete for new entities:
 ## 9. Audit limitations and explicit non-claims
 
 - No production or live customer database was queried. Existing orphan/cross-workspace row counts are unknown.
-- This is a source-level review; the confirmed vulnerabilities have not yet been reproduced against a running PostgreSQL instance.
+- PostgreSQL regression tests now exercise generic ownership mutation, cross-workspace upsert collision, campaign target ownership, campaign detail disclosure, and selected relationship mismatches. A passing CI run is evidence for the disposable test schema only, not for production data.
 - No application code or migration was changed in this audit commit.
 - No claim is made that every DB action, every relation, or every role/permission rule has been exhaustively reviewed. The remaining action matrix is still open.
 - The import workflow uses the Firestore-compatible client adapter; its exact deployed adapter/runtime behavior should be included in the integration test harness.
@@ -181,7 +181,7 @@ Before reusing generic delete for new entities:
 ## 10. Primary source files
 
 - `api/_lib/db.ts` — `COLLECTIONS`, `runWrite`, `executeWriteOps`, generic read/write scope.
-- `api/_lib/dbSecurity.test.ts` — current Firebase identity and safe-error tests; no generic tenant-mutation tests.
+- `tests/integration/dbTenantBoundary.postgres.test.ts` — disposable PostgreSQL regression coverage for tenant writes, campaign boundaries, and selected relationship invariants. `api/_lib/dbSecurity.test.ts` remains focused on Firebase identity and safe errors.
 - `api/_lib/campaigns.ts` — `saveCampaign`, `getCampaign`, `approveCampaign`.
 - `db/migrations/0007_campaigns.sql` — campaign/target/step/send foreign keys.
 - `api/_lib/proposalApply.ts` — proposal envelope, row lock, transactional application.

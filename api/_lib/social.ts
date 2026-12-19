@@ -39,6 +39,7 @@ export interface PostRow {
   published_at: Date | null;
   external_id: string | null;
   error: string | null;
+  updated_at?: Date;
 }
 
 function publicPost(row: PostRow) {
@@ -73,7 +74,7 @@ function publicPost(row: PostRow) {
 
 const POST_COLUMNS = `id, calendar_id, account_id, position, slot_date, slot_time, format, pillar,
   pain_key, audience, headline, caption, hashtags, design_brief, video_brief, media_url, status,
-  edited, approved_at, scheduled_at, published_at, external_id, error`;
+  edited, approved_at, scheduled_at, published_at, external_id, error, updated_at`;
 
 export async function listCalendars(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const accountId = text(asRecord(body).accountId, 80) || null;
@@ -446,6 +447,9 @@ export async function updatePost(user: AuthUser, body: unknown): Promise<DbApiRe
   if (existing.status === 'published') {
     return { status: 409, body: { code: 'published', error: 'This post is already out; it is not edited.' } };
   }
+  if (existing.status === 'publishing') {
+    return { status: 409, body: { code: 'publishing', error: 'This post is being published and cannot be edited right now.' } };
+  }
   const caption = payload.caption === undefined ? existing.caption : text(payload.caption, 4000);
   const headline = payload.headline === undefined ? existing.headline : text(payload.headline, 200);
   const hashtags = payload.hashtags === undefined ? existing.hashtags : text(payload.hashtags, 600);
@@ -462,7 +466,8 @@ export async function updatePost(user: AuthUser, body: unknown): Promise<DbApiRe
         set headline = $3, caption = $4, hashtags = $5, media_url = $6, design_brief = $7::jsonb,
             video_brief = $8::jsonb, slot_date = $9, slot_time = $10, edited = true,
             status = case when status = 'rejected' then 'draft' else status end, updated_at = now()
-      where id = $1 and workspace_id = $2`,
+      where id = $1 and workspace_id = $2 and status <> 'publishing'
+      returning id`,
     [
       id,
       user.uid,
@@ -476,6 +481,9 @@ export async function updatePost(user: AuthUser, body: unknown): Promise<DbApiRe
       time,
     ],
   );
+  if (!result.rowCount) {
+    return { status: 409, body: { code: 'publishing', error: 'This post changed state while you were editing it.' } };
+  }
   const row = (
     await getDbPool().query<PostRow>(`select ${POST_COLUMNS} from crm.social_posts where id = $1 and workspace_id = $2`, [
       id,
@@ -526,6 +534,10 @@ export async function approvePosts(user: AuthUser, body: unknown): Promise<DbApi
       refused.push({ id, reason: 'published' });
       continue;
     }
+    if (row.status === 'publishing') {
+      refused.push({ id, reason: 'publishing' });
+      continue;
+    }
     if (!row.caption || !row.caption.trim()) {
       refused.push({ id, reason: 'empty' });
       continue;
@@ -533,10 +545,12 @@ export async function approvePosts(user: AuthUser, body: unknown): Promise<DbApi
     await pool.query(
       `update crm.social_posts
           set status = 'approved', approved_at = now(), approved_by = $3, updated_at = now()
-        where id = $1 and workspace_id = $2 and status <> 'published'`,
+        where id = $1 and workspace_id = $2 and status not in ('published', 'publishing')
+        returning id`,
       [id, user.uid, user.email ?? user.uid],
     );
-    approved.push(id);
+    if (result.rowCount) approved.push(id);
+    else refused.push({ id, reason: 'state_changed' });
   }
   if (calendarId) {
     await pool.query(
@@ -555,7 +569,7 @@ export async function rejectPost(user: AuthUser, body: unknown): Promise<DbApiRe
   const result = await getDbPool().query(
     `update crm.social_posts
         set status = 'rejected', error = $3, updated_at = now()
-      where id = $1 and workspace_id = $2 and status <> 'published'`,
+      where id = $1 and workspace_id = $2 and status not in ('published', 'publishing')`,
     [id, user.uid, text(payload.reason, 300) || null],
   );
   if (!result.rowCount) return { status: 409, body: { code: 'not_rejected', error: 'That post cannot be rejected now.' } };

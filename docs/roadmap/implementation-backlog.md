@@ -84,3 +84,6 @@ Keep each PR to one coherent domain or infrastructure responsibility. Every PR m
 
 - [ ] Close per-handler workspace, record-level and role checks in [Action-Level Authorization Matrix](../security/action-level-authorization-matrix.md); shared Firebase authentication alone is not authorization proof.
 - [ ] Reconcile all `api/` files and Express mounts against the non-DB endpoint inventory and add negative tests for every trust boundary.
+
+- [ ] Resolve high-priority API trust-boundary findings in [Non-DB Endpoint Inventory](../security/non-db-api-endpoints-and-trust-boundaries.md), especially cron query-string credentials, OAuth state lifecycle and data-deletion fulfillment.
+- [ ] Confirm Express/Vercel route parity for OAuth, data-deletion, cron and OpenAPI endpoints.

@@ -22,6 +22,18 @@
 - The statement returns the affected ID. A conflict that belongs to another workspace returns no row and is converted to HTTP 409 (`WORKSPACE_CONFLICT`).
 - Ownership is never included in the mutable conflict assignment list.
 
+## Generic delete lifecycle policy (BE-08)
+
+The BE-08 implementation in this branch removes generic physical deletion as a default behavior:
+
+- Workspace-scoped tables with `is_deleted` are soft-deleted; optional `deleted_at` and `updated_at` timestamps are updated when present.
+- Soft-delete transitions are idempotent and write a minimal audit event in the same transaction.
+- `saved_views` is the only generic hard-delete exception because it is disposable presentation configuration; its deletion is audited.
+- Attachments, import history, API tokens, audit history, identity/workspace records, and other non-soft-delete tables are refused by the generic delete path and require dedicated lifecycle handlers.
+- Cross-workspace IDs remain no-ops under the authenticated workspace predicate and cannot generate audit events.
+
+The policy and outstanding dedicated workflows are documented in [Generic Delete Lifecycle Policy](generic-delete-lifecycle-policy.md). This change does not define retention periods, perform data purges, or claim completion of account offboarding, object-storage cleanup, or provider data-deletion fulfillment.
+
 ## PostgreSQL regression coverage
 
 `tests/integration/dbTenantBoundary.postgres.test.ts` runs against a dedicated disposable PostgreSQL database and exercises the real `executeWriteOps` implementation:

@@ -1635,6 +1635,36 @@
   },
   "prospects": {
     "title": "المحتملون",
-    "subtitle": "القاعدة كلها في الأربع حالات، ومن هنا تنقل أي سجل بينها."
+    "subtitle": "القاعدة كلها في الأربع حالات، ومن هنا تنقل أي سجل بينها.",
+    "funnel": "المسار",
+    "list": "القائمة",
+    "recordsSuffix": "سجل",
+    "searchPlaceholder": "ابحث باسم الفندق",
+    "governorate": "المحافظة",
+    "allGovernorates": "كل المحافظات",
+    "source": "المصدر",
+    "allSources": "كل المصادر",
+    "website": "الموقع",
+    "allWebsites": "الموقع: الكل",
+    "websiteYes": "له موقع",
+    "websiteNone": "مفيش موقع",
+    "websiteNo": "مفيش",
+    "websiteStale": "موقع قديم أو متعطل",
+    "lastContact": "آخر تواصل",
+    "allLastContact": "آخر تواصل: الكل",
+    "neverContacted": "لم يُتواصل معه",
+    "last7Days": "آخر 7 أيام",
+    "last30Days": "آخر 30 يومًا",
+    "last90Days": "آخر 90 يومًا",
+    "name": "الاسم",
+    "status": "الحالة",
+    "empty": "مفيش سجلات تحت الفلاتر دي.",
+    "rowStateAria": "حالة",
+    "buckets": {
+      "likely": "محتمل",
+      "responded": "رد",
+      "implemented": "تنفيذ",
+      "excluded": "مستبعد"
+    }
   }
 }

@@ -1635,6 +1635,36 @@
   },
   "prospects": {
     "title": "Prospects",
-    "subtitle": "The whole base in four stages; move any record between them from here."
+    "subtitle": "The whole base in four stages; move any record between them from here.",
+    "funnel": "Pipeline",
+    "list": "List",
+    "recordsSuffix": "records",
+    "searchPlaceholder": "Search by hotel name",
+    "governorate": "Governorate",
+    "allGovernorates": "All governorates",
+    "source": "Source",
+    "allSources": "All sources",
+    "website": "Website",
+    "allWebsites": "Website: All",
+    "websiteYes": "Has website",
+    "websiteNone": "No website",
+    "websiteNo": "No",
+    "websiteStale": "Old or broken website",
+    "lastContact": "Last contact",
+    "allLastContact": "Last contact: All",
+    "neverContacted": "Never contacted",
+    "last7Days": "Last 7 days",
+    "last30Days": "Last 30 days",
+    "last90Days": "Last 90 days",
+    "name": "Name",
+    "status": "Status",
+    "empty": "No records under these filters.",
+    "rowStateAria": "Status of",
+    "buckets": {
+      "likely": "Likely",
+      "responded": "Responded",
+      "implemented": "Implemented",
+      "excluded": "Excluded"
+    }
   }
 }

@@ -4,6 +4,7 @@ import { closeDbPool, getDbPool, type AuthUser } from './db.js';
 import { handleChatbotAction } from './chatbotAdmin.js';
 import { handleMetaWebhook } from './socialWebhooks.js';
 import { sealSecret } from './secretBox.js';
+import { dispatchChatbotReply } from './chatbotRuntime.js';
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 describe.skipIf(!databaseUrl)('tenant chatbot through the real signed webhook and PostgreSQL', () => {
@@ -100,6 +101,68 @@ describe.skipIf(!databaseUrl)('tenant chatbot through the real signed webhook an
     await inbound('resumed', ask);
     expect(calls).toHaveBeenCalledTimes(2);
   });
+  it('does not claim a foreign-workspace decision attached to an owned inbound message', async () => {
+    calls.mockClear();
+    const pool = getDbPool();
+    const messageId = randomUUID();
+    const conversationId = randomUUID();
+    const foreignBotId = randomUUID();
+    const externalContact = `legacy-contact-${unique}`;
+
+    await pool.query(
+      `insert into crm.channel_conversations (id, workspace_id, channel_account_id, external_contact)
+       values ($1,$2,$3,$4)`,
+      [conversationId, user.uid, accountId, externalContact],
+    );
+    await pool.query(
+      `insert into crm.channel_messages
+         (id, workspace_id, channel_account_id, conversation_id, direction, external_id, external_contact, kind, body)
+       values ($1,$2,$3,$4,'in',$5,$6,'text','owned inbound fixture')`,
+      [messageId, user.uid, accountId, `external-${messageId}`, externalContact],
+    );
+    await pool.query(
+      `insert into crm.chatbots (id, workspace_id, channel, channel_account_id, name, enabled)
+       values ($1,$2,'whatsapp',$3,'Foreign fixture bot',false)`,
+      [foreignBotId, other.uid, otherAcc],
+    );
+
+    const constraint = (await pool.query<{ conname: string }>(
+      `select conname from pg_constraint
+        where conrelid = 'crm.chatbot_decisions'::regclass and contype = 'f'
+          and pg_get_constraintdef(oid) like '%channel_messages%'`,
+    )).rows[0]?.conname;
+    expect(constraint).toBeTruthy();
+    const quotedConstraint = `"${constraint!.replace(/"/g, '""')}"`;
+    await pool.query(`alter table crm.chatbot_decisions drop constraint ${quotedConstraint}`);
+    try {
+      await pool.query(
+        `insert into crm.chatbot_decisions
+           (inbound_message_id, workspace_id, channel_account_id, bot_id, decision, reply, delivery)
+         values ($1,$2,$3,$4,'answer','FOREIGN-PRIVATE-REPLY','pending')`,
+        [messageId, other.uid, otherAcc, foreignBotId],
+      );
+    } finally {
+      await pool.query(
+        `alter table crm.chatbot_decisions add constraint ${quotedConstraint}
+         foreign key (workspace_id, channel_account_id, inbound_message_id)
+         references crm.channel_messages (workspace_id, channel_account_id, id)
+         on delete cascade not valid`,
+      );
+    }
+
+    expect(await dispatchChatbotReply(messageId, calls)).toBe(0);
+    expect(calls).not.toHaveBeenCalled();
+    const decision = await pool.query(
+      'select workspace_id, delivery, reply from crm.chatbot_decisions where inbound_message_id = $1',
+      [messageId],
+    );
+    expect(decision.rows).toEqual([{
+      workspace_id: other.uid,
+      delivery: 'pending',
+      reply: 'FOREIGN-PRIVATE-REPLY',
+    }]);
+  });
+
   it('handles misses, expired windows and uncertain deliveries without an unsafe retry', async () => {
     calls.mockClear();
     const missed = '15555552007';

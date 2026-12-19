@@ -99,10 +99,8 @@ export function CompetitorInsightsView({ refreshTick }: { refreshTick: number })
           <Card key={card.label} className="crm-stat">
             <p className="crm-stat-label">{card.label}</p>
             <p
-<<<<<<< HEAD
               className={`crm-stat-value font-mono-tech tabular-nums ${
                 card.tone === 'warning' ? 'text-[var(--warning-text)]' : ''
-              }`}
               }`}
             >
               {formatNumber(card.value)}

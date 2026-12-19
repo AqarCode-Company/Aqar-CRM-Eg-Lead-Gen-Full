@@ -10,10 +10,10 @@
 2. ID-scoped `users` and `workspaces` records are self-only: generic writes cannot target another user's ID.
 3. The demo/read-only flag is server-controlled and cannot be changed through generic workspace writes.
 4. ID-scoped `users` and `workspaces` rows cannot be deleted through the generic write API; lifecycle deletion requires a dedicated server-side flow.
-4. An `update` continues to include the authenticated workspace predicate in its `WHERE` clause.
-5. A generic `set` against a workspace-scoped collection may update an existing ID only if the stored row already belongs to the authenticated workspace.
-6. A cross-workspace ID collision returns a conflict and leaves the original row unchanged.
-7. Same-workspace upsert behavior remains supported, including legacy `ownerId` echoes that match the authenticated UID.
+5. An `update` continues to include the authenticated workspace predicate in its `WHERE` clause.
+6. A generic `set` against a workspace-scoped collection may update an existing ID only if the stored row already belongs to the authenticated workspace.
+7. A cross-workspace ID collision returns a conflict and leaves the original row unchanged.
+8. Same-workspace upsert behavior remains supported, including legacy `ownerId` echoes that match the authenticated UID.
 
 ## Implementation
 

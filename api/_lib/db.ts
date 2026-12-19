@@ -686,7 +686,13 @@ async function runWrite(user: AuthUser, body: { ops?: WriteOp[] }): Promise<DbAp
  * The one executor of write operations. runWrite wraps it in a transaction for a human edit, and
  * applying an approved proposal runs the same operations through it inside its own transaction.
  */
-type RelationshipRule = { table: string; column: string; array?: boolean; activeOnly?: boolean };
+type RelationshipRule = {
+  table: string;
+  column: string;
+  array?: boolean;
+  activeOnly?: boolean;
+  activeColumn?: 'is_deleted' | 'is_active';
+};
 
 /**
  * Server-side relationship allowlist for generic CRM writes.
@@ -695,18 +701,18 @@ type RelationshipRule = { table: string; column: string; array?: boolean; active
  */
 const WRITE_RELATIONSHIPS: Record<string, RelationshipRule[]> = {
   companies: [
-    { table: 'sectors', column: 'sector_id' },
-    { table: 'countries', column: 'country_id' },
-    { table: 'regions', column: 'governorate_id' },
-    { table: 'regions', column: 'city_id' },
-    { table: 'regions', column: 'area_id' },
-    { table: 'sources', column: 'source_id' },
+    { table: 'sectors', column: 'sector_id', activeColumn: 'is_active' },
+    { table: 'countries', column: 'country_id', activeColumn: 'is_active' },
+    { table: 'regions', column: 'governorate_id', activeColumn: 'is_active' },
+    { table: 'regions', column: 'city_id', activeColumn: 'is_active' },
+    { table: 'regions', column: 'area_id', activeColumn: 'is_active' },
+    { table: 'sources', column: 'source_id', activeColumn: 'is_active' },
     { table: 'tags', column: 'tag_ids', array: true },
   ],
   contacts: [{ table: 'companies', column: 'company_id', activeOnly: true }],
   opportunities: [
     { table: 'companies', column: 'company_id', activeOnly: true },
-    { table: 'sectors', column: 'sector_id' },
+    { table: 'sectors', column: 'sector_id', activeColumn: 'is_active' },
     { table: 'pipeline_stages', column: 'stage_id' },
   ],
   activities: [
@@ -718,10 +724,10 @@ const WRITE_RELATIONSHIPS: Record<string, RelationshipRule[]> = {
     { table: 'companies', column: 'company_id', activeOnly: true },
     { table: 'opportunities', column: 'opportunity_id', activeOnly: true },
   ],
-  pipeline_stages: [{ table: 'sectors', column: 'sector_id' }],
+  pipeline_stages: [{ table: 'sectors', column: 'sector_id', activeColumn: 'is_active' }],
   regions: [
-    { table: 'countries', column: 'country_id' },
-    { table: 'regions', column: 'parent_id' },
+    { table: 'countries', column: 'country_id', activeColumn: 'is_active' },
+    { table: 'regions', column: 'parent_id', activeColumn: 'is_active' },
   ],
   import_rows: [{ table: 'import_batches', column: 'batch_id' }],
 };
@@ -731,6 +737,7 @@ async function validateWriteRelationships(
   workspaceId: string,
   table: string,
   assignments: Array<{ column: string; value: unknown }>,
+  changedColumns: Set<string> = new Set(assignments.map((item) => item.column)),
 ): Promise<void> {
   const rules = WRITE_RELATIONSHIPS[table];
   if (!rules?.length) return;
@@ -748,7 +755,14 @@ async function validateWriteRelationships(
     const ids = values.map((value) => String(value)).filter(Boolean);
     if (!ids.length) continue;
 
-    const activeClause = rule.activeOnly ? " and coalesce(is_deleted, false) = false" : '';
+    // Soft-deleted CRM parents are never valid links. Lookup activation is
+    // enforced when a relationship is newly selected, while unchanged legacy
+    // links remain editable after an administrator deactivates a lookup value.
+    const activeClause = rule.activeOnly
+      ? ' and coalesce(is_deleted, false) = false'
+      : rule.activeColumn && changedColumns.has(rule.column)
+        ? ' and coalesce(is_active, false) = true'
+        : '';
     const result = await client.query<{ id: string }>(
       `select id from crm.${rule.table}
         where workspace_id = $1 and id = any($2::text[])${activeClause}
@@ -791,6 +805,155 @@ async function validateWriteRelationships(
       );
       if (match.rowCount === 0) {
         throw new DbError(400, 'Related records must belong to the same company.', 'RELATIONSHIP_MISMATCH');
+      }
+    }
+  }
+
+  // Geographic hierarchy is a domain invariant, not just a tenant lookup:
+  // governorate -> city -> area, with every selected region in the company's country.
+  if (table === 'companies' && ['country_id', 'governorate_id', 'city_id', 'area_id'].some((column) => changedColumns.has(column))) {
+    const countryId = values.get('country_id');
+    const governorateId = values.get('governorate_id');
+    const cityId = values.get('city_id');
+    const areaId = values.get('area_id');
+    if (areaId != null && cityId == null) {
+      throw new DbError(400, 'An area must belong to a selected city.', 'RELATIONSHIP_MISMATCH');
+    }
+    const selectedRegions = [
+      { id: governorateId, field: 'governorate_id', level: 'governorate' },
+      { id: cityId, field: 'city_id', level: 'city' },
+      { id: areaId, field: 'area_id', level: 'area' },
+    ];
+    const regionRows = new Map<string, { country_id: string; parent_id: string | null; level: string }>();
+    for (const selected of selectedRegions) {
+      if (selected.id == null) continue;
+      const requireActive = changedColumns.has(selected.field)
+        || (selected.field === 'city_id' && changedColumns.has('area_id'));
+      const result = await client.query<{ id: string; country_id: string; parent_id: string | null; level: string }>(
+        `select id, country_id, parent_id, level
+           from crm.regions
+          where workspace_id = $1 and id = $2${requireActive ? ' and is_active = true' : ''}
+          for share`,
+        [workspaceId, String(selected.id)],
+      );
+      const region = result.rows[0];
+      if (!region) {
+        throw new DbError(400, `Selected region is not active or is outside this workspace (${selected.field}).`, 'INVALID_RELATIONSHIP');
+      }
+      if (region.level !== selected.level || String(region.country_id) !== String(countryId)) {
+        throw new DbError(400, 'Selected regions must match the expected level and company country.', 'RELATIONSHIP_MISMATCH');
+      }
+      regionRows.set(selected.field, region);
+    }
+    const city = regionRows.get('city_id');
+    const governorate = regionRows.get('governorate_id');
+    const area = regionRows.get('area_id');
+    if (governorate && governorate.parent_id !== null) {
+      throw new DbError(400, 'A selected governorate must be a root region.', 'RELATIONSHIP_MISMATCH');
+    }
+    if (city) {
+      if (!city.parent_id) {
+        throw new DbError(400, 'A selected city must have a governorate parent.', 'RELATIONSHIP_MISMATCH');
+      }
+      const requireActiveParent = changedColumns.has('city_id')
+        || changedColumns.has('governorate_id')
+        || changedColumns.has('area_id');
+      const cityParent = await client.query<{ level: string; country_id: string }>(
+        `select level, country_id from crm.regions
+          where workspace_id = $1 and id = $2${requireActiveParent ? ' and is_active = true' : ''}
+          for share`,
+        [workspaceId, city.parent_id],
+      );
+      if (!cityParent.rowCount || cityParent.rows[0].level !== 'governorate'
+        || String(cityParent.rows[0].country_id) !== String(countryId)) {
+        throw new DbError(400, 'A selected city must belong to an active governorate in the company country.', 'RELATIONSHIP_MISMATCH');
+      }
+      if (governorate && city.parent_id !== String(governorateId)) {
+        throw new DbError(400, 'The selected city must belong to the selected governorate.', 'RELATIONSHIP_MISMATCH');
+      }
+    }
+    if (area && (!city || area.parent_id !== String(cityId))) {
+      throw new DbError(400, 'The selected area must belong to the selected city.', 'RELATIONSHIP_MISMATCH');
+    }
+  }
+
+  // Do not leave active child regions attached to an inactive parent. The
+  // current region row is already locked FOR UPDATE by executeWriteOps; child
+  // creation/reparenting takes FOR SHARE on this parent, so the check is race-safe.
+  if (table === 'regions' && changedColumns.has('is_active') && values.get('is_active') === false) {
+    const regionId = values.get('id');
+    if (regionId != null) {
+      const activeChildren = await client.query<{ id: string }>(
+        `select id from crm.regions
+          where workspace_id = $1 and parent_id = $2 and is_active = true
+          order by id`,
+        [workspaceId, String(regionId)],
+      );
+      if (activeChildren.rowCount) {
+        throw new DbError(409, 'Cannot deactivate a region while it has active child regions.', 'REGION_HAS_ACTIVE_CHILDREN');
+      }
+    }
+  }
+
+  // Region records have a strict, acyclic one-level parent chain. A parent must
+  // be active, in the same country and exactly one level above the child.
+  if (table === 'regions' && (['level', 'parent_id', 'country_id'].some((column) => changedColumns.has(column))
+    || (changedColumns.has('is_active') && values.get('is_active') === true))) {
+    const level = values.get('level');
+    const parentId = values.get('parent_id');
+    const countryId = values.get('country_id');
+    const expectedParentLevel: Record<string, string | null> = {
+      governorate: null,
+      city: 'governorate',
+      area: 'city',
+    };
+    if (typeof level !== 'string' || !Object.prototype.hasOwnProperty.call(expectedParentLevel, level)) {
+      throw new DbError(400, 'Region level must be governorate, city, or area.', 'RELATIONSHIP_MISMATCH');
+    }
+    const expected = expectedParentLevel[level];
+    if (expected === null && parentId != null) {
+      throw new DbError(400, 'A governorate cannot have a parent region.', 'RELATIONSHIP_MISMATCH');
+    }
+    if (expected !== null) {
+      if (parentId == null) {
+        throw new DbError(400, 'A city or area must have its parent region.', 'RELATIONSHIP_MISMATCH');
+      }
+      const requireActiveParent = changedColumns.has('parent_id')
+        || changedColumns.has('level')
+        || changedColumns.has('country_id')
+        || (changedColumns.has('is_active') && values.get('is_active') === true);
+      const parent = await client.query<{ level: string; country_id: string }>(
+        `select level, country_id from crm.regions
+          where workspace_id = $1 and id = $2${requireActiveParent ? ' and is_active = true' : ''}
+          for share`,
+        [workspaceId, String(parentId)],
+      );
+      if (!parent.rowCount) {
+        throw new DbError(400, 'Parent region must be active and belong to this workspace.', 'INVALID_RELATIONSHIP');
+      }
+      if (parent.rows[0].level !== expected || String(parent.rows[0].country_id) !== String(countryId)) {
+        throw new DbError(400, 'Parent region must be one level above and in the same country.', 'RELATIONSHIP_MISMATCH');
+      }
+    }
+  }
+
+  // A selected opportunity stage must belong to the opportunity's sector and
+  // its persisted code must match the denormalized stageCode used by the board.
+  if (table === 'opportunities' && ['stage_id', 'sector_id', 'stage_code'].some((column) => changedColumns.has(column))) {
+    const stageId = values.get('stage_id');
+    if (stageId != null) {
+      const stage = await client.query<{ sector_id: string; code: string }>(
+        `select sector_id, code from crm.pipeline_stages
+          where workspace_id = $1 and id = $2
+          for share`,
+        [workspaceId, String(stageId)],
+      );
+      if (!stage.rowCount) {
+        throw new DbError(400, 'Selected pipeline stage is outside this workspace.', 'INVALID_RELATIONSHIP');
+      }
+      if (String(stage.rows[0].sector_id) !== String(values.get('sector_id'))
+        || String(stage.rows[0].code) !== String(values.get('stage_code'))) {
+        throw new DbError(400, 'Opportunity stage must match its sector and stage code.', 'RELATIONSHIP_MISMATCH');
       }
     }
   }
@@ -856,6 +1019,7 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
       }
 
       let relationshipAssignments = assignments;
+      let changedRelationshipColumns = new Set(assignments.map((item) => item.column));
       if (scope === 'workspace_id' && (op.op === 'set' || op.op === 'update')) {
         const current = await client.query<Record<string, unknown>>(
           `select * from crm.${table} where id = $1 and workspace_id = $2 limit 1 for update`,
@@ -863,11 +1027,16 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
         );
         if (current.rows[0]) {
           const merged = new Map<string, unknown>(Object.entries(current.rows[0]));
+          changedRelationshipColumns = new Set(
+            assignments
+              .filter((item) => String(current.rows[0][item.column] ?? '') !== String(item.value ?? ''))
+              .map((item) => item.column),
+          );
           for (const assignment of assignments) merged.set(assignment.column, assignment.value);
           relationshipAssignments = [...merged.entries()].map(([column, value]) => ({ column, value }));
         }
       }
-      await validateWriteRelationships(client, user.uid, table, relationshipAssignments);
+      await validateWriteRelationships(client, user.uid, table, relationshipAssignments, changedRelationshipColumns);
 
       if (op.op === 'set') {
         const insertColumns = [...assignments.map((item) => item.column)];

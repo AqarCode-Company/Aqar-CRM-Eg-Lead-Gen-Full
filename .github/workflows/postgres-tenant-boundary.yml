@@ -40,3 +40,6 @@ jobs:
           bun-version: latest
       - run: bun install --frozen-lockfile
       - run: bun run test:postgres
+      - run: bun run typecheck
+      - run: bun run typecheck:server
+      - run: bun run test

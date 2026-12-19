@@ -248,15 +248,17 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       'insert into crm.campaigns (id, workspace_id, name) values ($1, $2, $3)',
       ['campaign-a-detail', campaignOwner.uid, 'Workspace A campaign'],
     );
-    await withLegacyCampaignTargetRows(() => pool!.query(
-      'insert into crm.campaign_targets (id, workspace_id, campaign_id, company_id, contact_id, channel, address, domain, tier) values ($1, $2, $3, $4, $5, $6, $7, $8, $9), ($10, $2, $3, $11, $12, $6, $13, $14, $15)',
-      ['corrupt-target', campaignOwner.uid, 'campaign-a-detail', 'foreign-company-detail', 'foreign-contact-id', 'email', 'private@foreign.example', 'foreign.example', 'A',
-       'corrupt-contact-target', 'owned-company-detail', 'foreign-contact-detail', 'private-contact@foreign.example', 'foreign-contact.example', 'B'],
-    ));
-    await pool.query(
-      'insert into crm.campaign_steps (id, workspace_id, campaign_id, position, channel, register, body) values ($1, $2, $3, 0, $4, $5, $6)',
-      ['foreign-step', foreignOwner.uid, 'campaign-a-detail', 'email', 'formal', 'must not be returned'],
-    );
+    await withLegacyCampaignTargetRows(async () => {
+      await pool!.query(
+        'insert into crm.campaign_targets (id, workspace_id, campaign_id, company_id, contact_id, channel, address, domain, tier) values ($1, $2, $3, $4, $5, $6, $7, $8, $9), ($10, $2, $3, $11, $12, $6, $13, $14, $15)',
+        ['corrupt-target', campaignOwner.uid, 'campaign-a-detail', 'foreign-company-detail', 'foreign-contact-id', 'email', 'private@foreign.example', 'foreign.example', 'A',
+         'corrupt-contact-target', 'owned-company-detail', 'foreign-contact-detail', 'private-contact@foreign.example', 'foreign-contact.example', 'B'],
+      );
+      await pool!.query(
+        'insert into crm.campaign_steps (id, workspace_id, campaign_id, position, channel, register, body) values ($1, $2, $3, 0, $4, $5, $6)',
+        ['foreign-step', foreignOwner.uid, 'campaign-a-detail', 'email', 'formal', 'must not be returned'],
+      );
+    });
 
     const result = await getCampaign(campaignOwner, { id: 'campaign-a-detail' });
     expect(result.status).toBe(200);

@@ -40,7 +40,7 @@ function publishablePost(overrides: Record<string, unknown> = {}) {
     published_at: null,
     external_id: null,
     error: null,
-    updated_at: new Date('2026-12-19T09:00:00.000Z'),
+    row_version: '123456',
     platform: 'facebook',
     page_id: 'page-a',
     external_account_id: 'external-account-a',
@@ -93,7 +93,7 @@ describe('social publishing claims', () => {
     expect(result).toEqual({ published: [], failed: [], stillScheduled: 1 });
     expect(query).toHaveBeenCalledWith(
       expect.stringContaining("status = $3 and updated_at = $4"),
-      expect.arrayContaining(['claim-race-post', owner.uid, 'scheduled', expect.any(Date), true]),
+      expect.arrayContaining(['claim-race-post', owner.uid, 'scheduled', '123456', true]),
     );
     expect(fetcher).not.toHaveBeenCalled();
   });

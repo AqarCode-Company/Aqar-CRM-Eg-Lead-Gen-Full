@@ -919,7 +919,7 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       'BEGIN:VEVENT', 'UID:tenant-boundary-reservation',
       'DTSTART;VALUE=DATE:20270104', 'DTEND;VALUE=DATE:20270105',
       'SUMMARY:Reserved', 'END:VEVENT', 'END:VCALENDAR',
-    ].join('\\r\\n');
+    ].join('\r\n');
     const fetcher = async () => new Response(calendar, { status: 200, headers: { 'content-type': 'text/calendar' } });
     const result = await channelFeedSync(workspaceA, { id: 'channel-feed-a' }, fetcher, new Date('2026-12-19T12:00:00.000Z'));
     expect(result.status).toBe(200);

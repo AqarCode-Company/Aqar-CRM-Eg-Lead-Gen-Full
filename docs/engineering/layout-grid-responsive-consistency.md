@@ -249,3 +249,11 @@ A focused follow-up branch, `fix/public-shell-mobile-navigation-a11y`, was creat
 - No browser screenshot capture or runtime accessibility audit has been run for this branch. CI success is not browser evidence; viewport and keyboard behavior remain pending until the audit is actually executed.
 - Do not merge solely on CI success. Complete the browser accessibility pass and obtain human review; keep the Vercel rate limit recorded separately from application build validation.
 
+### Browser audit failure diagnosis — run 50551868957
+
+The exact-head run on `292912bd4250434619d046f7b82e3d1d056a5741` completed all four public/legal routes, then Puppeteer timed out waiting for `main#crm-main` inside `openRoute` at `scripts/a11y/audit.mjs:169`. The stack trace points to authenticated route navigation after the public-route pass; it does not by itself prove that `signInThroughTheForm` timed out or identify whether auth, workspace bootstrap, or route rendering caused the missing shell.
+
+On the next run, the audit records the current URL, visible body, alert text, form control types, and root children at this timeout. The browser workflow also uploads local app and Auth emulator logs. These are diagnostics only; authenticated route, viewport, and keyboard evidence remain pending until the full audit succeeds.
+
+Latest diagnostic changes are on head `a80fc7f50e64d5368d86e33945210cb4dd55e187`; CI and browser-audit results for that head are pending.
+

@@ -7,7 +7,7 @@
 - Workspace, Sector, Company, Contact, Opportunity, PipelineStage, Activity
 - Competitor, CompetitorService, CompetitorPricingObservation, CompetitorMarketPresence, CompetitorDigitalPresence, CompetitorTechClaim, CompetitorReview, CompetitorFinding
 - EvidenceSource, CompetitorEvidenceLink, CompetitorCompanyLink, MarketNeed, MarketPain
-- Campaign, ICPProfile, communication/channel entities (exact table map pending full migration extraction)
+- Campaign, CampaignTarget, Attachment, SocialAccount, ICPProfile, communication/channel entities (exact table map pending full migration extraction)
 
 ## Proposed entities
 
@@ -22,14 +22,21 @@ erDiagram
   WORKSPACE ||--o{ RESEARCH_PROJECT : scopes_proposed
   SECTOR ||--o{ COMPANY : classifies
   SECTOR ||--o{ IDEA : classifies_proposed
-  COMPANY ||--o{ CONTACT : has
-  COMPANY ||--o{ OPPORTUNITY : relates_to
-  COMPANY ||--o{ ACTIVITY : appears_in
-  OPPORTUNITY ||--o{ ACTIVITY : tracks
+  COMPANY ||--o{ CONTACT : has_required_company_id
+  COMPANY ||--o{ OPPORTUNITY : has_required_company_id
+  COMPANY ||--o{ ACTIVITY : has_required_company_id
+  CONTACT o|--o{ ACTIVITY : optional_contact_id
+  OPPORTUNITY o|--o{ ACTIVITY : optional_opportunity_id
+  COMPANY ||--o{ ATTACHMENT : has_required_company_id
+  OPPORTUNITY o|--o{ ATTACHMENT : optional_opportunity_id
   COMPETITOR ||--o{ COMPETITOR_SERVICE : offers
-  COMPETITOR ||--o{ COMPETITOR_FINDING : informs
-  EVIDENCE_SOURCE ||--o{ MARKET_NEED : supports
-  EVIDENCE_SOURCE ||--o{ MARKET_PAIN : supports
+  COMPETITOR o|--o{ COMPETITOR_FINDING : optional_competitor_id
+  COMPANY o|--o{ COMPETITOR_FINDING : optional_company_id
+  EVIDENCE_SOURCE o|--o{ MARKET_NEED : optional_evidence_source_id
+  EVIDENCE_SOURCE o|--o{ MARKET_PAIN : optional_evidence_source_id
+  COMPANY o|--o{ SOCIAL_ACCOUNT : optional_company_id
+  COMPANY ||--o{ CAMPAIGN_TARGET : required_company_id
+  CONTACT o|--o{ CAMPAIGN_TARGET : optional_contact_id
   IDEA ||--o{ RESEARCH_PROJECT : investigated_by_proposed
   RESEARCH_PROJECT }o--o{ EVIDENCE_SOURCE : references_proposed
   RESEARCH_PROJECT }o--o{ MARKET_NEED : evaluates_proposed
@@ -42,6 +49,13 @@ erDiagram
   WORKFLOW_INSTANCE ||--o{ WORKFLOW_STAGE_RUN : executes_proposed
   WORKFLOW_INSTANCE ||--o{ WORKFLOW_EVENT : records_proposed
 ```
+
+## Cardinality legend
+
+- `||` means the child row requires exactly one parent reference in the inspected schema.
+- `o|` means the child reference is nullable (zero or one parent).
+- `o{` means zero or many child rows. Optional links are intentionally marked; do not turn them into required relationships in migrations or UI validation without a domain decision.
+- Proposed relationships remain conceptual and must not be treated as existing FKs.
 
 ## Design constraints
 

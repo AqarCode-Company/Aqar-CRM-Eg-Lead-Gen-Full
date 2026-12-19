@@ -166,10 +166,14 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
         ['company-a', workspaceA.uid, 'Company A', 'company-b', workspaceA.uid, 'Company B'],
       );
       await client.query('insert into crm.companies (id, workspace_id, name) values ($1, $2, $3)', ['foreign-company-relationship', workspaceB.uid, 'Foreign company']);
+      await client.query('savepoint generic_write_batch');
       await expect(executeWriteOps(client, workspaceA, [
         { op: 'set', collection: 'companies', id: 'batch-company', data: { name: 'Must roll back' } },
         { op: 'set', collection: 'contacts', id: 'foreign-contact', data: { companyId: 'foreign-company-relationship' } },
       ])).rejects.toMatchObject({ status: 400, code: 'INVALID_RELATIONSHIP' });
+      // runWrite owns the transaction and rolls it back on any operation failure.
+      // A savepoint models that boundary while keeping this test's outer fixture transaction alive.
+      await client.query('rollback to savepoint generic_write_batch');
       const rolledBack = await client.query('select id from crm.companies where id = $1', ['batch-company']);
       expect(rolledBack.rowCount).toBe(0);
       await client.query('insert into crm.contacts (id, workspace_id, company_id) values ($1, $2, $3)', ['contact-a', workspaceA.uid, 'company-a']);

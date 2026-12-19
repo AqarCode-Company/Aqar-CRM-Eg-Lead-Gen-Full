@@ -3,7 +3,7 @@
 **Inspected baseline:** `main` @ `23d1d6a63ebe9d2968aeb875df3b84b81b19f357`  
 **Scope:** Migration files `0000`–`0024`, up migrations.  
 **Extraction:** `CREATE TABLE`, `ALTER TABLE`, and `CREATE INDEX` object names.  
-**Not a substitute for:** complete column/type/default/nullability/constraint/trigger inventory or a live PostgreSQL catalog dump.
+**Not a substitute for:** a live PostgreSQL catalog dump or production data-integrity checks. Detailed relationship and tenant-integrity findings are in [Relational Ownership and Integrity Map](relational-ownership-and-integrity-map.md).
 
 ## 1. Migration-to-domain map
 
@@ -41,7 +41,7 @@ The base schema and competitor migration establish the following important links
 
 - Workspace is the tenant root; most workspace-owned tables reference `crm.workspaces(id)`.
 - Company, Contact, Opportunity, Activity, Attachment and import records are workspace-scoped.
-- Contact and Opportunity associate with Company within CRM context; exact composite-key enforcement and all cross-workspace constraints must be verified in the full DDL.
+- Contact and Opportunity carry logical company_id relationships, but the base migration does not declare FKs for these links; see the [Relational Ownership and Integrity Map](relational-ownership-and-integrity-map.md) for the verified gap list.
 - Competitor child records reference Competitor; pricing observations may reference a CompetitorService.
 - CompetitorEvidenceLink references EvidenceSource; CompetitorCompanyLink references both Competitor and Company.
 - MarketNeed and MarketPain can reference EvidenceSource.
@@ -51,6 +51,8 @@ The base schema and competitor migration establish the following important links
 - Channel feed rows are workspace-scoped; feed-night rows and feed credentials need dedicated tenancy and token-lifecycle review.
 
 ## 3. High-value table groups
+
+The migration chain defines 78 tables across migrations 0000–0024. The checked-in db/schema.sql is a 34-table snapshot and is not a substitute for applying the full migration chain; see the relational ownership map.
 
 ### CRM and reference data
 `workspaces`, `users`, `companies`, `contacts`, `opportunities`, `pipeline_stages`, `activities`, `attachments`, `sectors`, `countries`, `regions`, `sources`, `tags`, `saved_views`, `audit_logs`, `api_tokens`.
@@ -105,6 +107,9 @@ Index names were extracted from the up migrations. This is not a validation of i
 - Do not infer production schema parity from the checked-in migration chain alone.
 
 ## 6. Remaining extraction work
+
+- [x] Source-level relationship and tenant-ownership pass documented in [Relational Ownership and Integrity Map](relational-ownership-and-integrity-map.md).
+- [ ] Live/scrubbed database orphan and cross-workspace mismatch validation remains open.
 
 - [ ] Parse every column definition: type, nullability, default, generated expression and collation.
 - [ ] Extract primary keys, unique constraints, foreign keys, checks, exclusions, cascades and deferrability.

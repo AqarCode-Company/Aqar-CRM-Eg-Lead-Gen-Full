@@ -8,7 +8,7 @@ Welcome to the **AqarCode CRM** documentation hub. This index maps every authori
 |---|---|---|
 | **Architecture** | [architecture/overview.md](architecture/overview.md) | System architecture, frontend/backend boundaries, Express & Vercel adapters |
 | **Development** | [development/setup.md](development/setup.md) | Prerequisites, installation, local dev server, and troubleshooting |
-| **Database** | [database/overview.md](database/overview.md) | PostgreSQL/Neon setup, 24 versioned migrations (`0000`–`0023`), and isolation |
+| **Database** | [database/overview.md](database/overview.md) | PostgreSQL/Neon setup, 25 versioned migrations (`0000`–`0024`), and isolation |
 | **Database** | [backup-restore.md](backup-restore.md) | Backup and restore procedures and drill verification |
 | **Security** | [security/overview.md](security/overview.md) | Auth flow, workspace isolation, rate limiting, and secret management |
 | **Security** | [../security_spec.md](../security_spec.md) | Firestore security specification (Phase 0 invariants) |

@@ -137,9 +137,11 @@ A second pass inspected the merged audit's overflow implementation and the affec
 
 ## Verification update — PR #158 (2026-12-20)
 
-- PR #158, `fix(a11y): harden public mobile navigation and audit coverage`, is open as Draft; branch head at the latest check: `a1b9c7e115d30d806a0fa31b4f51789d04f65185`.
-- Earlier GitHub Actions CI run `50549701786` passed all application/server typechecks, Firebase rules lint, disposable database migrations, tenant-boundary security regressions, tooltip regressions, unit/contract/PostgreSQL integration tests, style-layer checks, and the production client build. A new `Verify application` check for the latest head is currently **Queued**; do not treat the earlier pass as validation of the latest docs/audit-script commits.
-- The latest Vercel commit status is **Failure — deployment rate limited, retry in 24 hours**. The earlier Ready Preview was associated with the PR-opening commit, not this latest head.
-- The new public/legal route and 11-width checks are implemented in the audit harness, but the audit itself has not yet been executed on this branch. All browser viewport and keyboard evidence therefore remains **Pending**.
-- CodeRabbit skipped review because the PR is Draft; no inline review threads were present at the latest check. Marking ready for review is the next gate, not a merge approval.
-- Source-level review confirmed that `useFocusTrap` restores focus to the opener on close, and the existing closed-sidebar CSS hides the mobile drawer while restoring it as a desktop grid column. This is source inspection, not runtime proof.
+- PR #158, `fix(a11y): harden public mobile navigation and audit coverage`, is open and **Ready for review**. Latest inspected head: `31e27c15b003a38c04443290187aa18b79c8a5fb`.
+- GitHub Actions run `50549963020` for that exact head completed successfully. The `Verify application` job passed application/server typechecks, Firebase rules lint, disposable PostgreSQL migrations, tenant-boundary security regressions, tooltip regressions, unit/contract/PostgreSQL integration tests, style-layer checks, and the production client build.
+- CodeAnt review `7d94280f2b3b` completed against that same head and flagged stale/conflicting status statements in this documentation. The checkpoint has been reconciled to one current status per service and commit.
+- CodeRabbit's bot reported its free OSS review limit was reached. It did not produce a substantive code review; no findings or approval are implied.
+- Vercel's latest inspected status is **Failure — deployment rate limited** (`api-deployments-free-per-day`, over 100 deployments; retry after 24 hours). A Ready Preview existed for an earlier commit and does not validate this head.
+- The public/legal route and 11-width checks are implemented in the audit harness, but no runtime browser audit or keyboard walkthrough has been executed for this branch. Browser viewport and keyboard evidence remains **Pending**.
+- Source inspection confirms the existing focus-trap utility restores focus to the opener and the closed-sidebar CSS hides the mobile drawer while retaining its desktop grid-column behavior. This is source inspection, not runtime proof.
+- Merge gate: CI passed for the recorded head, but do not merge until browser accessibility evidence and human review are complete. Treat Vercel rate limiting as an infrastructure constraint, not as a successful deployment or an application build failure.

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Pool, type PoolClient } from 'pg';
 import { closeDbPool, executeWriteOps, type AuthUser } from '../../api/_lib/db.js';
@@ -7,6 +8,30 @@ const databaseUrl = process.env.TENANT_BOUNDARY_TEST_DATABASE_URL;
 const enabled = Boolean(databaseUrl);
 if (databaseUrl) process.env.DATABASE_URL = databaseUrl;
 let pool: Pool | undefined;
+
+async function withLegacyCampaignTargetRows(run: () => Promise<unknown>): Promise<void> {
+  if (!pool) throw new Error('PostgreSQL test pool was not initialized.');
+  // Simulate rows written before migration 0025. Re-adding NOT VALID constraints
+  // preserves those historical rows while enforcing every subsequent write.
+  await pool.query(
+    'alter table crm.campaign_steps drop constraint campaign_steps_workspace_campaign_fk; ' +
+    'alter table crm.campaign_targets drop constraint campaign_targets_workspace_company_fk; ' +
+    'alter table crm.campaign_targets drop constraint campaign_targets_workspace_contact_fk',
+  );
+  try {
+    await run();
+  } finally {
+    await pool.query(
+      'alter table crm.campaign_steps add constraint campaign_steps_workspace_campaign_fk ' +
+      'foreign key (workspace_id, campaign_id) references crm.campaigns (workspace_id, id) on delete cascade not valid; ' +
+      'alter table crm.campaign_targets add constraint campaign_targets_workspace_company_fk ' +
+      'foreign key (workspace_id, company_id) references crm.companies (workspace_id, id) on delete cascade not valid; ' +
+      'alter table crm.campaign_targets add constraint campaign_targets_workspace_contact_fk ' +
+      'foreign key (workspace_id, contact_id) references crm.contacts (workspace_id, id) ' +
+      'on delete set null (contact_id) not valid',
+    );
+  }
+}
 
 const workspaceA: AuthUser = { uid: 'tenant-a', email: 'a@example.test', emailVerified: true };
 const workspaceB: AuthUser = { uid: 'tenant-b', email: 'b@example.test', emailVerified: true };
@@ -51,8 +76,16 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       'create table crm.contacts (id text primary key, workspace_id text not null references crm.workspaces(id), company_id text not null, is_deleted boolean not null default false);' +
       'create table crm.opportunities (id text primary key, workspace_id text not null references crm.workspaces(id), company_id text not null, sector_id text, stage_id text, stage_code text, is_deleted boolean not null default false);' +
       'create table crm.activities (id text primary key, workspace_id text not null references crm.workspaces(id), company_id text not null, contact_id text, opportunity_id text, is_deleted boolean not null default false);' +
-      'create table crm.attachments (id text primary key, workspace_id text not null references crm.workspaces(id), company_id text not null, opportunity_id text, file_name text not null);',
+      'create table crm.attachments (id text primary key, workspace_id text not null references crm.workspaces(id), company_id text not null, opportunity_id text, file_name text not null);' +
+      'create table crm.campaign_sends (id text primary key, workspace_id text not null references crm.workspaces(id), campaign_id text not null references crm.campaigns(id), target_id text not null references crm.campaign_targets(id), step_id text references crm.campaign_steps(id) on delete set null, channel text not null, address text not null, status text not null default \'queued\', created_at timestamptz not null default now());' +
+      'create table crm.jobs (id text primary key, workspace_id text not null references crm.workspaces(id));' +
+      'create table crm.job_items (id text primary key, workspace_id text not null references crm.workspaces(id), job_id text not null references crm.jobs(id) on delete cascade, company_id text not null references crm.companies(id) on delete cascade, position integer not null default 0, status text not null default \'pending\');',
     );
+    const workspaceConstraintsMigration = await readFile(
+      new URL('../../db/migrations/0025_workspace_qualified_campaign_job_fks.sql', import.meta.url),
+      'utf8',
+    );
+    await pool.query(workspaceConstraintsMigration);
   });
 
   afterAll(async () => {
@@ -147,10 +180,10 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       'insert into crm.campaign_steps (id, workspace_id, campaign_id, position, channel, register, body) values ($1, $2, $3, 0, $4, $5, $6)',
       ['approval-step', campaignOwner.uid, 'campaign-with-corrupt-target', 'email', 'formal', 'Hello'],
     );
-    await pool.query(
+    await withLegacyCampaignTargetRows(() => pool!.query(
       'insert into crm.campaign_targets (id, workspace_id, campaign_id, company_id, channel, tier) values ($1, $2, $3, $4, $5, $6)',
       ['approval-target', campaignOwner.uid, 'campaign-with-corrupt-target', 'approval-foreign-company', 'email', 'A'],
-    );
+    ));
 
     const result = await approveCampaign(campaignOwner, { id: 'campaign-with-corrupt-target' });
     expect(result.status).toBe(409);
@@ -215,15 +248,17 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       'insert into crm.campaigns (id, workspace_id, name) values ($1, $2, $3)',
       ['campaign-a-detail', campaignOwner.uid, 'Workspace A campaign'],
     );
-    await pool.query(
-      'insert into crm.campaign_targets (id, workspace_id, campaign_id, company_id, contact_id, channel, address, domain, tier) values ($1, $2, $3, $4, $5, $6, $7, $8, $9), ($10, $2, $3, $11, $12, $6, $13, $14, $15)',
-      ['corrupt-target', campaignOwner.uid, 'campaign-a-detail', 'foreign-company-detail', 'foreign-contact-id', 'email', 'private@foreign.example', 'foreign.example', 'A',
-       'corrupt-contact-target', 'owned-company-detail', 'foreign-contact-detail', 'private-contact@foreign.example', 'foreign-contact.example', 'B'],
-    );
-    await pool.query(
-      'insert into crm.campaign_steps (id, workspace_id, campaign_id, position, channel, register, body) values ($1, $2, $3, 0, $4, $5, $6)',
-      ['foreign-step', foreignOwner.uid, 'campaign-a-detail', 'email', 'formal', 'must not be returned'],
-    );
+    await withLegacyCampaignTargetRows(async () => {
+      await pool!.query(
+        'insert into crm.campaign_targets (id, workspace_id, campaign_id, company_id, contact_id, channel, address, domain, tier) values ($1, $2, $3, $4, $5, $6, $7, $8, $9), ($10, $2, $3, $11, $12, $6, $13, $14, $15)',
+        ['corrupt-target', campaignOwner.uid, 'campaign-a-detail', 'foreign-company-detail', 'foreign-contact-id', 'email', 'private@foreign.example', 'foreign.example', 'A',
+         'corrupt-contact-target', 'owned-company-detail', 'foreign-contact-detail', 'private-contact@foreign.example', 'foreign-contact.example', 'B'],
+      );
+      await pool!.query(
+        'insert into crm.campaign_steps (id, workspace_id, campaign_id, position, channel, register, body) values ($1, $2, $3, 0, $4, $5, $6)',
+        ['foreign-step', foreignOwner.uid, 'campaign-a-detail', 'email', 'formal', 'must not be returned'],
+      );
+    });
 
     const result = await getCampaign(campaignOwner, { id: 'campaign-a-detail' });
     expect(result.status).toBe(200);
@@ -569,6 +604,54 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       }]);
       const stored = await client.query('select workspace_id, name from crm.companies where id = $1', ['same-tenant-id']);
       expect(stored.rows[0]).toEqual({ workspace_id: workspaceA.uid, name: 'After' });
+    });
+  });
+
+  it('enforces workspace-qualified campaign and job foreign keys at the database boundary', async () => {
+    await withTransaction(async (client) => {
+      await client.query(
+        'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false), ($2, $2, false)',
+        [workspaceA.uid, workspaceB.uid],
+      );
+      await client.query(
+        'insert into crm.campaigns (id, workspace_id, name) values ($1, $2, $3)',
+        ['qualified-campaign-b', workspaceB.uid, 'Campaign B'],
+      );
+      await client.query(
+        'insert into crm.jobs (id, workspace_id) values ($1, $2)',
+        ['qualified-job-b', workspaceB.uid],
+      );
+      await client.query('insert into crm.companies (id, workspace_id, name) values ($1, $2, $3)', ['qualified-company-a', workspaceA.uid, 'Company A']);
+      await client.query('savepoint invalid_campaign_step');
+      await expect(client.query(
+        'insert into crm.campaign_steps (id, workspace_id, campaign_id, position, channel, register, body) values ($1, $2, $3, 0, $4, $5, $6)',
+        ['cross-tenant-step', workspaceA.uid, 'qualified-campaign-b', 'email', 'formal', 'Hello'],
+      )).rejects.toMatchObject({ code: '23503', constraint: 'campaign_steps_workspace_campaign_fk' });
+      await client.query('rollback to savepoint invalid_campaign_step');
+      await client.query('release savepoint invalid_campaign_step');
+      await client.query('savepoint invalid_job_item');
+      await expect(client.query(
+        'insert into crm.job_items (id, workspace_id, job_id, company_id) values ($1, $2, $3, $4)',
+        ['cross-tenant-job-item', workspaceA.uid, 'qualified-job-b', 'qualified-company-a'],
+      )).rejects.toMatchObject({ code: '23503', constraint: 'job_items_workspace_job_fk' });
+      await client.query('rollback to savepoint invalid_job_item');
+      await client.query('release savepoint invalid_job_item');
+      await client.query(
+        'insert into crm.campaigns (id, workspace_id, name) values ($1, $2, $3)',
+        ['qualified-campaign-a', workspaceA.uid, 'Campaign A'],
+      );
+      await client.query(
+        'insert into crm.jobs (id, workspace_id) values ($1, $2)',
+        ['qualified-job-a', workspaceA.uid],
+      );
+      await client.query(
+        'insert into crm.campaign_steps (id, workspace_id, campaign_id, position, channel, register, body) values ($1, $2, $3, 0, $4, $5, $6)',
+        ['same-tenant-step', workspaceA.uid, 'qualified-campaign-a', 'email', 'formal', 'Hello'],
+      );
+      await client.query(
+        'insert into crm.job_items (id, workspace_id, job_id, company_id) values ($1, $2, $3, $4)',
+        ['same-tenant-job-item', workspaceA.uid, 'qualified-job-a', 'qualified-company-a'],
+      );
     });
   });
 });

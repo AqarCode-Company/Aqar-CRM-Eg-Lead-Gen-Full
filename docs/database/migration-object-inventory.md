@@ -1,6 +1,6 @@
 # Database Migration Inventory (DDL Object-Level)
 
-**Inspected baseline:** `main` @ `23d1d6a63ebe9d2968aeb875df3b84b81b19f357`  
+**Inspected baseline:** PR #114 source @ `cd3f4cb8fb33521c53630d8907e4ea467afff995` (migration contents unchanged by documentation commits)  
 **Scope:** Migration files `0000`–`0024`, up migrations.  
 **Extraction:** `CREATE TABLE`, `ALTER TABLE`, and `CREATE INDEX` object names.  
 **Not a substitute for:** a live PostgreSQL catalog dump or production data-integrity checks. Detailed relationship and tenant-integrity findings are in [Relational Ownership and Integrity Map](relational-ownership-and-integrity-map.md).

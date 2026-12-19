@@ -138,7 +138,12 @@ export async function saveCampaign(user: AuthUser, body: unknown): Promise<DbApi
     const companyId = text(target.companyId);
     const channel = text(target.channel);
     const tier = text(target.tier).toUpperCase();
-    if (!companyId || !CHANNELS.includes(channel) || !TIERS.includes(tier)) continue;
+    if (!companyId || !CHANNELS.includes(channel) || !TIERS.includes(tier)) {
+      return {
+        status: 400,
+        body: { code: 'bad_target', error: 'Every campaign target needs a company, supported channel, and tier.' },
+      };
+    }
     const address = text(target.address) || null;
     targets.push({
       companyId,
@@ -173,14 +178,39 @@ export async function saveCampaign(user: AuthUser, body: unknown): Promise<DbApi
         body: { code: 'not_draft', error: 'An approved campaign is not edited; make a new one.' },
       };
     }
-    await client.query(
+
+    // A client-side composer is not an authorization boundary. Lock and verify every
+    // distinct target company in this workspace before writing any campaign data.
+    const requestedCompanyIds = [...new Set(targets.map((target) => target.companyId))];
+    const ownedCompanies = await client.query<{ id: string }>(
+      `select id from crm.companies
+        where workspace_id = $1 and is_deleted = false and id = any($2::text[])
+        for share`,
+      [user.uid, requestedCompanyIds],
+    );
+    const ownedCompanyIds = new Set(ownedCompanies.rows.map((row) => row.id));
+    const invalidCompanyIds = requestedCompanyIds.filter((companyId) => !ownedCompanyIds.has(companyId));
+    if (invalidCompanyIds.length) {
+      await client.query('rollback');
+      return {
+        status: 400,
+        body: {
+          code: 'invalid_targets',
+          error: 'Every target company must be active and belong to your workspace.',
+          invalidCompanyIds,
+        },
+      };
+    }
+
+    const savedCampaign = await client.query<{ id: string }>(
       `insert into crm.campaigns (id, workspace_id, name, status, icp, settings, country_code, timezone, goal)
        values ($1, $2, $3, 'draft', $4::jsonb, $5::jsonb, $6, $7, $8)
        on conflict (id) do update
           set name = excluded.name, icp = excluded.icp, settings = excluded.settings,
               country_code = excluded.country_code, timezone = excluded.timezone,
               goal = excluded.goal, updated_at = now()
-          where crm.campaigns.workspace_id = $2 and crm.campaigns.status = 'draft'`,
+          where crm.campaigns.workspace_id = $2 and crm.campaigns.status = 'draft'
+       returning id`,
       [
         id,
         user.uid,
@@ -192,6 +222,13 @@ export async function saveCampaign(user: AuthUser, body: unknown): Promise<DbApi
         text(payload.goal).slice(0, 400) || null,
       ],
     );
+    if (!savedCampaign.rowCount) {
+      await client.query('rollback');
+      return {
+        status: 409,
+        body: { code: 'campaign_conflict', error: 'This campaign ID is unavailable in your workspace.' },
+      };
+    }
     await client.query('delete from crm.campaign_steps where campaign_id = $1 and workspace_id = $2', [id, user.uid]);
     for (const step of steps) {
       await client.query(
@@ -234,8 +271,8 @@ export async function saveCampaign(user: AuthUser, body: unknown): Promise<DbApi
 export async function listCampaigns(user: AuthUser): Promise<DbApiResult> {
   const result = await getDbPool().query(
     `select c.id, c.name, c.status, c.country_code, c.timezone, c.created_at, c.updated_at,
-            (select count(*)::int from crm.campaign_targets t where t.campaign_id = c.id) targets,
-            (select count(*)::int from crm.campaign_steps s where s.campaign_id = c.id) steps
+            (select count(*)::int from crm.campaign_targets t where t.campaign_id = c.id and t.workspace_id = c.workspace_id) targets,
+            (select count(*)::int from crm.campaign_steps s where s.campaign_id = c.id and s.workspace_id = c.workspace_id) steps
        from crm.campaigns c where c.workspace_id = $1 order by c.updated_at desc limit 50`,
     [user.uid],
   );
@@ -250,13 +287,58 @@ export async function getCampaign(user: AuthUser, body: unknown): Promise<DbApiR
     await pool.query('select * from crm.campaigns where id = $1 and workspace_id = $2', [id, user.uid])
   ).rows[0];
   if (!campaign) return { status: 404, body: { code: 'not_found', error: 'No such campaign.' } };
-  const steps = (await pool.query('select * from crm.campaign_steps where campaign_id = $1 order by position', [id])).rows;
+  const steps = (
+    await pool.query(
+      'select * from crm.campaign_steps where campaign_id = $1 and workspace_id = $2 order by position',
+      [id, user.uid],
+    )
+  ).rows;
+  const mismatches = await pool.query<{ count: number }>(
+    `select count(*)::int as count
+       from crm.campaign_targets t
+       left join crm.companies c
+         on c.id = t.company_id
+        and c.workspace_id = t.workspace_id
+        and c.is_deleted = false
+       left join crm.contacts ct
+         on ct.id = t.contact_id
+        and ct.workspace_id = t.workspace_id
+        and ct.company_id = t.company_id
+        and ct.is_deleted = false
+      where t.campaign_id = $1 and t.workspace_id = $2
+        and (c.id is null or (t.contact_id is not null and ct.id is null))`,
+    [id, user.uid],
+  );
+  if (mismatches.rows[0]?.count) {
+    console.warn('campaign target ownership mismatch', {
+      campaignId: id,
+      workspaceId: user.uid,
+      count: mismatches.rows[0].count,
+    });
+  }
   const targets = (
     await pool.query(
-      `select t.*, c.name_ar from crm.campaign_targets t
-         join crm.companies c on c.id = t.company_id
-        where t.campaign_id = $1 order by t.tier, t.score desc`,
-      [id],
+      `select t.id, t.workspace_id, t.campaign_id,
+              case when c.id is null then null else t.company_id end as company_id,
+              case when c.id is not null and (t.contact_id is null or ct.id is not null) then t.contact_id end as contact_id,
+              t.channel,
+              case when c.id is not null and (t.contact_id is null or ct.id is not null) then t.address end as address,
+              case when c.id is not null and (t.contact_id is null or ct.id is not null) then t.domain end as domain,
+              t.tier, t.score,
+              t.reasons, t.status, t.created_at, c.name_ar
+         from crm.campaign_targets t
+         left join crm.companies c
+           on c.id = t.company_id
+          and c.workspace_id = t.workspace_id
+          and c.is_deleted = false
+         left join crm.contacts ct
+           on ct.id = t.contact_id
+          and ct.workspace_id = t.workspace_id
+          and ct.company_id = t.company_id
+          and ct.is_deleted = false
+        where t.campaign_id = $1 and t.workspace_id = $2
+        order by t.tier, t.score desc`,
+      [id, user.uid],
     )
   ).rows;
   return { status: 200, body: { campaign, steps, targets } };
@@ -266,25 +348,87 @@ export async function getCampaign(user: AuthUser, body: unknown): Promise<DbApiR
 export async function approveCampaign(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const id = text(asRecord(body).id);
   if (!id) return { status: 400, body: { code: 'no_id', error: 'Which campaign?' } };
-  const pool = getDbPool();
-  const counts = (
-    await pool.query(
-      `select (select count(*)::int from crm.campaign_steps where campaign_id = $1) steps,
-              (select count(*)::int from crm.campaign_targets where campaign_id = $1) targets`,
-      [id],
-    )
-  ).rows[0];
-  if (!counts.steps || !counts.targets) {
-    return { status: 400, body: { code: 'incomplete', error: 'A campaign needs at least one step and one company.' } };
+  const client = await getDbPool().connect();
+  try {
+    await client.query('begin');
+    const campaign = await client.query<{ status: string }>(
+      'select status from crm.campaigns where id = $1 and workspace_id = $2 for update',
+      [id, user.uid],
+    );
+    if (!campaign.rowCount) {
+      await client.query('rollback');
+      return { status: 404, body: { code: 'not_found', error: 'No such campaign.' } };
+    }
+    if (campaign.rows[0].status !== 'draft') {
+      await client.query('rollback');
+      return { status: 409, body: { code: 'not_draft', error: 'This campaign is not a draft.' } };
+    }
+
+    const counts = (
+      await client.query(
+        `select (select count(*)::int from crm.campaign_steps where campaign_id = $1 and workspace_id = $2) steps,
+                (select count(*)::int from crm.campaign_targets where campaign_id = $1 and workspace_id = $2) targets`,
+        [id, user.uid],
+      )
+    ).rows[0];
+    if (!counts.steps || !counts.targets) {
+      await client.query('rollback');
+      return { status: 400, body: { code: 'incomplete', error: 'A campaign needs at least one step and one company.' } };
+    }
+
+    // Lock target and company rows while validating. FOR SHARE blocks concurrent
+    // soft-delete/ownership updates until this approval transaction commits.
+    const validTargets = await client.query<{ id: string; contact_id: string | null }>(
+      `select t.id, t.contact_id
+         from crm.campaign_targets t
+         join crm.companies c
+           on c.id = t.company_id
+          and c.workspace_id = t.workspace_id
+          and c.is_deleted = false
+        where t.campaign_id = $1 and t.workspace_id = $2
+        for update of t
+        for share of c`,
+      [id, user.uid],
+    );
+    const contactCount = validTargets.rows.filter((target) => target.contact_id !== null).length;
+    const validContacts = await client.query<{ id: string }>(
+      `select ct.id
+         from crm.campaign_targets t
+         join crm.contacts ct
+           on ct.id = t.contact_id
+          and ct.workspace_id = t.workspace_id
+          and ct.company_id = t.company_id
+          and ct.is_deleted = false
+        where t.campaign_id = $1 and t.workspace_id = $2 and t.contact_id is not null
+        for share of ct`,
+      [id, user.uid],
+    );
+    if (validTargets.rowCount !== counts.targets || validContacts.rowCount !== contactCount) {
+      await client.query('rollback');
+      return {
+        status: 409,
+        body: { code: 'invalid_targets', error: 'Campaign targets must reference active companies and contacts in your workspace.' },
+      };
+    }
+
+    const result = await client.query(
+      `update crm.campaigns set status = 'approved', started_at = coalesce(started_at, now()), updated_at = now()
+        where id = $1 and workspace_id = $2 and status = 'draft'
+        returning id, status`,
+      [id, user.uid],
+    );
+    if (!result.rowCount) {
+      await client.query('rollback');
+      return { status: 409, body: { code: 'not_draft', error: 'This campaign is not a draft.' } };
+    }
+    await client.query('commit');
+    return { status: 200, body: { id, status: 'approved', steps: counts.steps, targets: counts.targets } };
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
   }
-  const result = await pool.query(
-    `update crm.campaigns set status = 'approved', started_at = coalesce(started_at, now()), updated_at = now()
-      where id = $1 and workspace_id = $2 and status = 'draft'
-      returning id, status`,
-    [id, user.uid],
-  );
-  if (!result.rowCount) return { status: 409, body: { code: 'not_draft', error: 'This campaign is not a draft.' } };
-  return { status: 200, body: { id, status: 'approved', steps: counts.steps, targets: counts.targets } };
 }
 
 /** The market comparison an offer cites: competitor prices, each with the page it was read from. */

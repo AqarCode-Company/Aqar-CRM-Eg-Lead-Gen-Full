@@ -9,10 +9,10 @@
 1. Ownership fields (`workspace_id` / `owner_id`, including `ownerId`) are never persisted from caller input. A legacy client may echo the authenticated UID; matching values are ignored, while mismatches are rejected. The server derives tenant identity from the verified identity/API token.
 2. ID-scoped `users` and `workspaces` records are self-only: generic writes cannot target another user's ID.
 3. The demo/read-only flag is server-controlled and cannot be changed through generic workspace writes.
-3. An `update` continues to include the authenticated workspace predicate in its `WHERE` clause.
-4. A generic `set` against a workspace-scoped collection may update an existing ID only if the stored row already belongs to the authenticated workspace.
-5. A cross-workspace ID collision returns a conflict and leaves the original row unchanged.
-6. Same-workspace upsert behavior remains supported, including legacy `ownerId` echoes that match the authenticated UID.
+4. An `update` continues to include the authenticated workspace predicate in its `WHERE` clause.
+5. A generic `set` against a workspace-scoped collection may update an existing ID only if the stored row already belongs to the authenticated workspace.
+6. A cross-workspace ID collision returns a conflict and leaves the original row unchanged.
+7. Same-workspace upsert behavior remains supported, including legacy `ownerId` echoes that match the authenticated UID.
 
 ## Implementation
 

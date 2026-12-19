@@ -62,7 +62,7 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     await pool.query(
       'create table crm.users (id text primary key, email text, last_seen_at timestamptz);' +
       'create table crm.workspaces (id text primary key, owner_id text not null, owner_email text, is_demo boolean not null default false);' +
-      'create table crm.companies (id text primary key, workspace_id text not null references crm.workspaces(id), name text not null, name_ar text, sector_id text, country_id text, governorate_id text, city_id text, area_id text, source_id text, current_stage_code text, tag_ids text[] not null default \'{}\', is_deleted boolean not null default false);' +
+      'create table crm.companies (id text primary key, workspace_id text not null references crm.workspaces(id), name text not null, name_ar text, sector_id text, country_id text, governorate_id text, city_id text, area_id text, source_id text, current_stage_code text, tag_ids text[] not null default \'{}\', is_deleted boolean not null default false, deleted_at timestamptz, updated_at timestamptz not null default now());' +
       'create table crm.campaigns (id text primary key, workspace_id text not null references crm.workspaces(id), name text not null, status text not null default \'draft\', icp jsonb not null default \'{}\'::jsonb, settings jsonb not null default \'{}\'::jsonb, country_code text, timezone text not null default \'Africa/Cairo\', goal text, started_at timestamptz, created_at timestamptz not null default now(), updated_at timestamptz not null default now());' +
       'create table crm.campaign_steps (id text primary key, workspace_id text not null references crm.workspaces(id), campaign_id text not null references crm.campaigns(id), position integer not null, channel text not null, register text not null, subject text, body text not null, wait_days integer not null default 3, created_at timestamptz not null default now());' +
       'create table crm.campaign_targets (id text primary key, workspace_id text not null references crm.workspaces(id), campaign_id text not null references crm.campaigns(id), company_id text not null references crm.companies(id), contact_id text, channel text not null, address text, domain text, tier text not null, score integer not null default 0, reasons jsonb not null default \'[]\'::jsonb, status text not null default \'queued\', created_at timestamptz not null default now(), unique (campaign_id, company_id, channel));' +
@@ -71,6 +71,8 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       'create table crm.regions (id text primary key, workspace_id text not null references crm.workspaces(id), country_id text, parent_id text, level text, is_active boolean not null default true);' +
       'create table crm.sources (id text primary key, workspace_id text not null references crm.workspaces(id), is_active boolean not null default true);' +
       'create table crm.import_batches (id text primary key, workspace_id text not null references crm.workspaces(id));' +
+      'create table crm.saved_views (id text primary key, workspace_id text not null references crm.workspaces(id), name text not null);' +
+      'create table crm.audit_logs (id text primary key, workspace_id text not null, actor_type text not null, actor_label text not null, action text not null, entity text not null, entity_id text not null, previous_values jsonb, new_values jsonb, changed_fields text[] not null default \'{}\', created_at timestamptz not null default now());' +
       'create table crm.tags (id text primary key, workspace_id text not null references crm.workspaces(id));' +
       'create table crm.pipeline_stages (id text primary key, workspace_id text not null references crm.workspaces(id), sector_id text, code text);' +
       'create table crm.contacts (id text primary key, workspace_id text not null references crm.workspaces(id), company_id text not null, is_deleted boolean not null default false);' +
@@ -95,6 +97,123 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       await pool.end();
       pool = undefined;
     }
+  });
+
+
+  it('soft-deletes lifecycle-managed records and writes one audit event idempotently', async () => {
+    await withTransaction(async (client) => {
+      await client.query(
+        'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)',
+        [workspaceA.uid],
+      );
+      await client.query(
+        'insert into crm.companies (id, workspace_id, name, is_deleted) values ($1, $2, $3, false)',
+        ['soft-delete-company', workspaceA.uid, 'Lifecycle company'],
+      );
+
+      await executeWriteOps(client, workspaceA, [{
+        op: 'delete', collection: 'companies', id: 'soft-delete-company',
+      }]);
+      await executeWriteOps(client, workspaceA, [{
+        op: 'delete', collection: 'companies', id: 'soft-delete-company',
+      }]);
+
+      const record = await client.query(
+        'select is_deleted, deleted_at from crm.companies where id = $1 and workspace_id = $2',
+        ['soft-delete-company', workspaceA.uid],
+      );
+      expect(record.rows[0].is_deleted).toBe(true);
+      expect(record.rows[0].deleted_at).toBeTruthy();
+
+      const audit = await client.query(
+        "select action, entity, entity_id, changed_fields from crm.audit_logs where workspace_id = $1 and entity_id = $2",
+        [workspaceA.uid, 'soft-delete-company'],
+      );
+      expect(audit.rows).toEqual([{
+        action: 'soft_delete',
+        entity: 'companies',
+        entity_id: 'soft-delete-company',
+        changed_fields: ['isDeleted', 'deletedAt'],
+      }]);
+    });
+  });
+
+  it('keeps generic hard deletion limited to saved-view configuration and audits it', async () => {
+    await withTransaction(async (client) => {
+      await client.query(
+        'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)',
+        [workspaceA.uid],
+      );
+      await client.query(
+        'insert into crm.saved_views (id, workspace_id, name) values ($1, $2, $3)',
+        ['saved-view-delete', workspaceA.uid, 'Temporary view'],
+      );
+
+      await executeWriteOps(client, workspaceA, [{
+        op: 'delete', collection: 'savedViews', id: 'saved-view-delete',
+      }]);
+
+      const record = await client.query('select id from crm.saved_views where id = $1', ['saved-view-delete']);
+      expect(record.rowCount).toBe(0);
+      const audit = await client.query(
+        "select action, entity, entity_id from crm.audit_logs where workspace_id = $1 and entity_id = $2",
+        [workspaceA.uid, 'saved-view-delete'],
+      );
+      expect(audit.rows).toEqual([{
+        action: 'delete', entity: 'saved_views', entity_id: 'saved-view-delete',
+      }]);
+    });
+  });
+
+  it('refuses generic hard deletion for files and business history', async () => {
+    await withTransaction(async (client) => {
+      await client.query(
+        'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)',
+        [workspaceA.uid],
+      );
+      await client.query(
+        'insert into crm.attachments (id, workspace_id, company_id, file_name) values ($1, $2, $3, $4)',
+        ['attachment-delete-blocked', workspaceA.uid, 'company-ref', 'contract.pdf'],
+      );
+      await client.query(
+        'insert into crm.import_batches (id, workspace_id) values ($1, $2)',
+        ['import-delete-blocked', workspaceA.uid],
+      );
+
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'delete', collection: 'attachments', id: 'attachment-delete-blocked',
+      }])).rejects.toMatchObject({ status: 403, code: 'LIFECYCLE_DELETE_REQUIRES_HANDLER' });
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'delete', collection: 'importBatches', id: 'import-delete-blocked',
+      }])).rejects.toMatchObject({ status: 403, code: 'LIFECYCLE_DELETE_REQUIRES_HANDLER' });
+
+      const attachments = await client.query('select id from crm.attachments where id = $1', ['attachment-delete-blocked']);
+      const imports = await client.query('select id from crm.import_batches where id = $1', ['import-delete-blocked']);
+      expect(attachments.rowCount).toBe(1);
+      expect(imports.rowCount).toBe(1);
+    });
+  });
+
+  it('does not soft-delete another workspace record or emit an audit event', async () => {
+    await withTransaction(async (client) => {
+      await client.query(
+        'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false), ($2, $2, false)',
+        [workspaceA.uid, workspaceB.uid],
+      );
+      await client.query(
+        'insert into crm.companies (id, workspace_id, name, is_deleted) values ($1, $2, $3, false)',
+        ['foreign-delete-company', workspaceB.uid, 'Foreign company'],
+      );
+
+      await executeWriteOps(client, workspaceA, [{
+        op: 'delete', collection: 'companies', id: 'foreign-delete-company',
+      }]);
+
+      const record = await client.query('select is_deleted from crm.companies where id = $1', ['foreign-delete-company']);
+      expect(record.rows[0].is_deleted).toBe(false);
+      const audit = await client.query('select id from crm.audit_logs where entity_id = $1', ['foreign-delete-company']);
+      expect(audit.rowCount).toBe(0);
+    });
   });
 
   it('rejects foreign and deleted campaign target companies before creating any campaign rows', async () => {

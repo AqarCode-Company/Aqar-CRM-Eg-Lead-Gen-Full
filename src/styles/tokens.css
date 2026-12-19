@@ -445,6 +445,10 @@ html[lang='en'] {
   --table-visible-rows: 5;
   --table-visible-rows-compact: 3;
   --table-visible-rows-tall: 8;
+  /* The smallest a list may get: one header row and three rows. Below this the box is not a table
+     any more, and on a short frame it used to shrink to nothing, taking the header and the empty
+     state with it and leaving the pagination under the filters. */
+  --table-workspace-floor: calc(var(--table-head-block) + var(--table-row-height) * 3);
   --cell-pad-block: var(--space-2);
   --cell-pad-inline: var(--space-2);
 

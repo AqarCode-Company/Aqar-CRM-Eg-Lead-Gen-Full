@@ -8,6 +8,48 @@ Status values: **fixed**, **open**, **needs his call**.
 
 ## Fixed
 
+### 45. "القائمة بتختفي تحت الفلاتر و"عرض 0-0 من 0" لوحدها"
+- Symptom: on a short window the prospects list under the filters was gone - no header row, no empty
+  message - and the pagination sat directly under the filters. Measured on the live page at 1280x560:
+  `.crm-table-workspace` 0px, the table 2px, the header present in the DOM and clipped away. The same
+  page at 1280x900 showed the header and the empty line normally.
+- Root cause: the "table fills the frame" layout gives the table's scroll box `min-block-size: 0` and
+  the shell `overflow: hidden`, so on a frame shorter than the fixed content the only thing that could
+  give up height was the table: it shrank to nothing and took the header and the empty state with it.
+  The empty state also lived inside the table body, so it disappeared with the table.
+- Fix: no rows is now a state of its own. `ProspectsView` renders the shared `EmptyState` (the same
+  centred "لا توجد بيانات" the audit log uses) in place of the table and the mobile cards, so the
+  screen says what it means at any height. The table box keeps a floor (`--table-workspace-floor`: one
+  header row and three rows) and the shell scrolls instead of clipping when the frame cannot hold the
+  page.
+- Verified: local rig (real Postgres, real API, seeded workspace), 1280x900 Arabic: 12 rows with the
+  header and the pagination; a search matching nothing gives the centred empty state and "عرض 0-0 من
+  0"; at 1280x560 the header stays visible and the page scrolls to the empty state and the pagination
+  instead of losing them. tsc, tsc -p tsconfig.server.json, check-style-layer and check-docs clean.
+
+### 44. "البحر الأحمر (128) واللستة فاضية"
+- Symptom: the governorate filter read "البحر الأحمر (128)" while the list under it returned no rows.
+- Root cause: the count beside each governorate and each source was read by its own query that applied
+  no filters at all - only the workspace, the delete flag and the demo flag - while the list and the
+  funnel were read under every filter. The badge could never follow the list, so any filter that
+  narrowed the result left the number at its unfiltered value. The ids were also trimmed on the way in,
+  so a stored id with a stray space matched in the count (which joins on the stored value) and matched
+  nothing in the list (which compared the trimmed one).
+- Fix: `prospectWhere(user, filters, except)` builds one clause for the list and, for each facet, the
+  same clause without that facet's own dimension, so the number beside an option is exactly what
+  picking it returns. Ids pass through as the database holds them (`identifier()` instead of `text()`),
+  and an option the reader has already picked stays in its list with count 0 instead of vanishing and
+  leaving the control reading "كل المحافظات" while it still narrows the list.
+- Verified: on the local rig with real rows (البحر الأحمر 4, القاهرة 3, الأقصر 3, الإسكندرية 2): picking
+  البحر الأحمر lists its 4 rows and the badge reads 4; adding a search that matches nothing gives "0
+  سجل", 0 rows, and the governorate keeps its place in the list at 0 - before the change the same state
+  read "البحر الأحمر (4)" over an empty list. `prospects.test.ts` pins the clause, its parameter
+  numbering, the dropped dimension and the untrimmed id.
+- Not verified: the live badge against his own workspace. His account signs in with Google only, the
+  popup sign-in cannot complete in the agent's browser, and the only session available (the Meta
+  reviewer account) has an empty workspace, so his 128 was not reproduced with his data. The count and
+  the list are one query either way; the live check runs when his account can be opened.
+
 ### 43. "الفيد اللي فشل مش بيحاول تاني غير تاني يوم"
 - Symptom: a channel feed whose pull failed stayed failed until the next day. The screen showed the
   error, the row looked as if it had just been read, and the only way to try again was «زامن الآن».

@@ -1,5 +1,6 @@
+import { Building2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Card, CardHeader, CardTitle, Input, Select, StatusText } from '../../components/ui/Primitives';
+import { Button, Card, CardHeader, CardTitle, EmptyState, Input, Select, StatusText } from '../../components/ui/Primitives';
 import { Table } from '../../components/ui/Controls';
 import { DataPagination } from '../../components/ui/DataWorkspace';
 import { useI18n } from '../../i18n/I18nContext';
@@ -120,6 +121,11 @@ export function ProspectsView() {
   };
 
   const total = overview?.total ?? data?.total ?? 0;
+  // No rows is a state of its own, not an empty table: the box around a table has no height of its
+  // own, so an empty body left nothing on screen under the filters. The screen says it in words,
+  // the way the audit log does, and the table only exists when there is something in it.
+  const items = data?.items ?? [];
+  const showEmpty = !loading && items.length === 0;
 
   return (
     <div className="crm-page-stack">
@@ -212,6 +218,14 @@ export function ProspectsView() {
           </Select>
         </div>
 
+        {showEmpty ? (
+          <EmptyState
+            icon={Building2}
+            title={t('common.noData')}
+            description={t('prospects.empty')}
+          />
+        ) : (
+          <>
         <div className="hidden md:block">
         <div className="crm-table-workspace">
           <Table className="crm-cell-pad" minInline="narrow" scroll="default">
@@ -257,13 +271,6 @@ export function ProspectsView() {
                     </td>
                   </tr>
                 ))}
-                {!loading && (data?.items.length ?? 0) === 0 && (
-                  <tr>
-                    <td colSpan={6} className="py-[var(--space-4)] text-center text-[var(--muted-foreground)]">
-                      {t('prospects.empty')}
-                    </td>
-                  </tr>
-                )}
               </tbody>
           </Table>
         </div>
@@ -307,12 +314,9 @@ export function ProspectsView() {
               </div>
             </div>
           ))}
-          {!loading && (data?.items.length ?? 0) === 0 && (
-            <p className="py-[var(--space-4)] text-center text-sm text-[var(--muted-foreground)]">
-              {t('prospects.empty')}
-            </p>
-          )}
         </div>
+          </>
+        )}
 
         <DataPagination
           page={page}

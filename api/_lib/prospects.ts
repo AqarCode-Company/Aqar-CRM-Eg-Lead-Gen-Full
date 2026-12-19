@@ -38,11 +38,22 @@ function text(value: unknown, max = 200): string {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
 }
 
+/**
+ * An identifier is passed through as the database holds it.
+ *
+ * Trimming one turns it into a different id: the count beside an option is read from the row the
+ * database has, so a filter that arrives with a stray space must compare with that same value or
+ * the list comes back empty while the count still says it has records.
+ */
+function identifier(value: unknown, max = 200): string {
+  return typeof value === 'string' ? value.slice(0, max) : '';
+}
+
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
-interface Filters {
+export interface Filters {
   bucket: ProspectBucket | null;
   governorateId: string;
   sourceId: string;
@@ -58,8 +69,8 @@ function readFilters(body: Record<string, unknown>): Filters {
   const lastContact = text(body.lastContact, 10);
   return {
     bucket,
-    governorateId: text(body.governorateId, 80),
-    sourceId: text(body.sourceId, 80),
+    governorateId: identifier(body.governorateId, 80),
+    sourceId: identifier(body.sourceId, 80),
     website: website === 'yes' || website === 'no' || website === 'stale' ? website : '',
     lastContact:
       lastContact === 'never' || lastContact === '7' || lastContact === '30' || lastContact === '90' ? lastContact : '',
@@ -67,8 +78,19 @@ function readFilters(body: Record<string, unknown>): Filters {
   };
 }
 
-/** The where clause and its parameters, shared by the count and the page so they cannot disagree. */
-function whereFor(user: AuthUser, filters: Filters): { sql: string; params: unknown[] } {
+/**
+ * The where clause and its parameters, shared by the count and the page so they cannot disagree.
+ *
+ * `except` drops one dimension, which is what a facet needs: the count beside a governorate answers
+ * "how many would I see if I picked this one", so it is read under every filter except its own.
+ */
+export type Facet = 'governorateId' | 'sourceId';
+
+export function prospectWhere(
+  user: AuthUser,
+  filters: Filters,
+  except?: Facet,
+): { sql: string; params: unknown[] } {
   const params: unknown[] = [user.uid];
   // A demo project is marked as one and never counted as a prospect: his four states describe real
   // clients, and a demo inside them would inflate the funnel he reads.
@@ -77,11 +99,11 @@ function whereFor(user: AuthUser, filters: Filters): { sql: string; params: unkn
     params.push([...PROSPECT_BUCKETS[filters.bucket].codes]);
     parts.push(`coalesce(c.current_stage_code, 'new') = any($${params.length}::text[])`);
   }
-  if (filters.governorateId) {
+  if (filters.governorateId && except !== 'governorateId') {
     params.push(filters.governorateId);
     parts.push(`c.governorate_id = $${params.length}`);
   }
-  if (filters.sourceId) {
+  if (filters.sourceId && except !== 'sourceId') {
     params.push(filters.sourceId);
     parts.push(`c.source_id = $${params.length}`);
   }
@@ -97,6 +119,11 @@ function whereFor(user: AuthUser, filters: Filters): { sql: string; params: unkn
     parts.push(`(lower(coalesce(c.name_ar, '')) like $${params.length} or lower(coalesce(c.name_en, '')) like $${params.length})`);
   }
   return { sql: parts.join(' and '), params };
+}
+
+/** The clause the count and the page use; nothing may read a different one. */
+function whereFor(user: AuthUser, filters: Filters): { sql: string; params: unknown[] } {
+  return prospectWhere(user, filters);
 }
 
 /** The funnel: how many rows sit in each of the four states, under the current filters. */
@@ -121,28 +148,69 @@ export async function prospectsOverview(user: AuthUser, body: unknown): Promise<
     const bucket = bucketOf(row.stage);
     if (bucket) byBucket[bucket] += n;
   }
+  // The two dropdowns are read under every filter except their own dimension, so the number beside
+  // an option is exactly the number of rows picking it would show. Before this they were counted
+  // with no filters at all, and the list under them could be empty while the badge still claimed
+  // its records: the count and the query have to be one query.
+  const govWhere = prospectWhere(user, filters, 'governorateId');
+  const srcWhere = prospectWhere(user, filters, 'sourceId');
   const [governorates, sources] = await Promise.all([
     pool.query<{ id: string; label: string; n: string }>(
       `select g.id, coalesce(g.name_ar, g.name_en, g.id) as label, count(c.id)::text as n
          from crm.companies c
          join crm.regions g on g.id = c.governorate_id
-        where c.workspace_id = $1 and c.is_deleted = false and c.is_demo = false
+        where ${govWhere.sql}
         group by 1, 2
         order by count(c.id) desc
         limit 60`,
-      [user.uid],
+      govWhere.params,
     ),
     pool.query<{ id: string; label: string; n: string }>(
       `select s.id, coalesce(s.name_ar, s.name_en, s.code, s.id) as label, count(c.id)::text as n
          from crm.companies c
          join crm.sources s on s.id = c.source_id
-        where c.workspace_id = $1 and c.is_deleted = false and c.is_demo = false
+        where ${srcWhere.sql}
         group by 1, 2
         order by count(c.id) desc
         limit 30`,
-      [user.uid],
+      srcWhere.params,
     ),
   ]);
+  // An option the reader has already picked stays in its own list even when nothing under it is left
+  // to count: a filter whose control says "all governorates" while it is still narrowing the list is
+  // the same lie as a badge that claims records the list does not return.
+  const keepSelected = async <T extends { id: string; label: string; count: number }>(
+    rows: T[],
+    selectedId: string,
+    loadLabel: () => Promise<string | null>,
+  ): Promise<T[]> => {
+    if (!selectedId || rows.some((row) => row.id === selectedId)) return rows;
+    const label = await loadLabel();
+    if (label === null) return rows;
+    return [{ id: selectedId, label, count: 0 } as T, ...rows];
+  };
+  const governorateRows = await keepSelected(
+    governorates.rows.map((row) => ({ id: row.id, label: row.label, count: Number(row.n) })),
+    filters.governorateId,
+    async () => {
+      const found = await pool.query<{ label: string }>(
+        'select coalesce(name_ar, name_en, id) as label from crm.regions where id = $1 limit 1',
+        [filters.governorateId],
+      );
+      return found.rows[0]?.label ?? null;
+    },
+  );
+  const sourceRows = await keepSelected(
+    sources.rows.map((row) => ({ id: row.id, label: row.label, count: Number(row.n) })),
+    filters.sourceId,
+    async () => {
+      const found = await pool.query<{ label: string }>(
+        'select coalesce(name_ar, name_en, code, id) as label from crm.sources where id = $1 limit 1',
+        [filters.sourceId],
+      );
+      return found.rows[0]?.label ?? null;
+    },
+  );
   return {
     status: 200,
     body: {
@@ -154,8 +222,8 @@ export async function prospectsOverview(user: AuthUser, body: unknown): Promise<
         count: byBucket[key] ?? 0,
       })),
       stages: byStage,
-      governorates: governorates.rows.map((row) => ({ id: row.id, label: row.label, count: Number(row.n) })),
-      sources: sources.rows.map((row) => ({ id: row.id, label: row.label, count: Number(row.n) })),
+      governorates: governorateRows,
+      sources: sourceRows,
     },
   };
 }

@@ -390,7 +390,9 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    min-block-size: 0;
+    /* A list that can shrink past this stops being a list: the header row and whatever the body
+       says disappear under the filters, and the pagination lands where the table was. */
+    min-block-size: var(--table-workspace-floor);
     block-size: 100%;
   }
   .crm-table-workspace > .crm-table-scroll {
@@ -638,7 +640,9 @@ table > thead > tr > th,
   .crm-shell-scroll:has(.crm-table-workspace) {
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    /* A frame shorter than the page scrolls instead of clipping it: with the floor on the table
+       below, the filters, the header and the empty state stay reachable at every height. */
+    overflow: auto;
     padding-block-end: var(--crm-gutter);
   }
   .crm-shell-scroll:has(.crm-table-workspace) > .crm-route-content {
@@ -659,7 +663,7 @@ table > thead > tr > th,
   .crm-shell-scroll:has(.crm-table-workspace) .crm-table-workspace {
     flex: 1 1 auto;
     block-size: auto;
-    min-block-size: 0;
+    min-block-size: var(--table-workspace-floor);
   }
   /* A page that keeps its table inside a card, behind a filter block, hands the flexible row
      down through every wrapper in between: each one becomes a column that can shrink, so the

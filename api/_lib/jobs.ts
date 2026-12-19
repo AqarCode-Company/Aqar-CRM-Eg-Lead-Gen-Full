@@ -124,16 +124,20 @@ export async function getJob(user: AuthUser, body: unknown): Promise<DbApiResult
   const id = text(asRecord(body).id);
   if (!id) return { status: 400, body: { code: 'no_id', error: 'Which job?' } };
   const pool = getDbPool();
-  const job = (await pool.query('select * from crm.jobs where id = $1 and workspace_id = $2', [id, user.uid])).rows[0];
+  const job = (await pool.query(
+    'select * from crm.jobs where id = $1 and workspace_id = $2',
+    [id, user.uid],
+  )).rows[0];
   if (!job) return { status: 404, body: { code: 'not_found', error: 'No such job.' } };
   const items = (
     await pool.query(
       `select i.id, i.company_id, c.name_ar, i.domain, i.status, i.proposals, i.error, i.finished_at
-         from crm.job_items i join crm.companies c on c.id = i.company_id
-        where i.job_id = $1
+         from crm.job_items i
+         join crm.companies c on c.id = i.company_id and c.workspace_id = i.workspace_id
+        where i.job_id = $1 and i.workspace_id = $2
         order by i.position
         limit 200`,
-      [id],
+      [id, user.uid],
     )
   ).rows;
   return { status: 200, body: { job, items } };
@@ -152,7 +156,10 @@ export async function runJobStep(user: AuthUser, body: unknown): Promise<DbApiRe
 
   const pool = getDbPool();
   const job = (
-    await pool.query('select * from crm.jobs where id = $1 and workspace_id = $2 for update', [id, user.uid])
+    await pool.query(
+      'select * from crm.jobs where id = $1 and workspace_id = $2 for update',
+      [id, user.uid],
+    )
   ).rows[0];
   if (!job) return { status: 404, body: { code: 'not_found', error: 'No such job.' } };
   if (job.status === 'done' || job.status === 'stopped') {
@@ -160,21 +167,24 @@ export async function runJobStep(user: AuthUser, body: unknown): Promise<DbApiRe
   }
   if (job.stop_requested) {
     await pool.query(
-      `update crm.jobs set status = 'stopped', finished_at = now(), updated_at = now() where id = $1`,
-      [id],
+      `update crm.jobs set status = 'stopped', finished_at = now(), updated_at = now()
+        where id = $1 and workspace_id = $2`,
+      [id, user.uid],
     );
     return { status: 200, body: { job: { ...job, status: 'stopped' }, worked: 0, stopped: true } };
   }
   await pool.query(
-    `update crm.jobs set status = 'running', started_at = coalesce(started_at, now()), updated_at = now() where id = $1`,
-    [id],
+    `update crm.jobs set status = 'running', started_at = coalesce(started_at, now()), updated_at = now()
+      where id = $1 and workspace_id = $2`,
+    [id, user.uid],
   );
 
   const items = (
     await pool.query(
       `select id, company_id from crm.job_items
-        where job_id = $1 and status = 'pending' order by position limit $2`,
-      [id, batch],
+        where job_id = $1 and workspace_id = $2 and status = 'pending'
+        order by position limit $3`,
+      [id, user.uid, batch],
     )
   ).rows;
 
@@ -183,9 +193,16 @@ export async function runJobStep(user: AuthUser, body: unknown): Promise<DbApiRe
   let found = 0;
   let failed = 0;
   for (const item of items) {
-    const stop = (await pool.query('select stop_requested from crm.jobs where id = $1', [id])).rows[0];
+    const stop = (await pool.query(
+      'select stop_requested from crm.jobs where id = $1 and workspace_id = $2',
+      [id, user.uid],
+    )).rows[0];
     if (stop?.stop_requested) break;
-    await pool.query(`update crm.job_items set status = 'running', started_at = now() where id = $1`, [item.id]);
+    await pool.query(
+      `update crm.job_items set status = 'running', started_at = now()
+        where id = $1 and job_id = $2 and workspace_id = $3`,
+      [item.id, id, user.uid],
+    );
     try {
       const result = await enrichCompanyFromWebsite(user, { companyId: item.company_id }, session);
       const proposal = (result.body as { proposal?: { id?: string } } | null)?.proposal;
@@ -193,26 +210,30 @@ export async function runJobStep(user: AuthUser, body: unknown): Promise<DbApiRe
       if (result.status === 200 && proposal?.id) {
         found += 1;
         await pool.query(
-          `update crm.job_items set status = 'done', proposals = 1, finished_at = now() where id = $1`,
-          [item.id],
+          `update crm.job_items set status = 'done', proposals = 1, finished_at = now()
+            where id = $1 and job_id = $2 and workspace_id = $3`,
+          [item.id, id, user.uid],
         );
       } else if (result.status === 200) {
         await pool.query(
-          `update crm.job_items set status = 'done', error = $2, finished_at = now() where id = $1`,
-          [item.id, note ?? 'nothing found'],
+          `update crm.job_items set status = 'done', error = $4, finished_at = now()
+            where id = $1 and job_id = $2 and workspace_id = $3`,
+          [item.id, id, user.uid, note ?? 'nothing found'],
         );
       } else {
         failed += 1;
         await pool.query(
-          `update crm.job_items set status = 'failed', error = $2, finished_at = now() where id = $1`,
-          [item.id, text((result.body as { error?: string } | null)?.error) || `HTTP ${result.status}`],
+          `update crm.job_items set status = 'failed', error = $4, finished_at = now()
+            where id = $1 and job_id = $2 and workspace_id = $3`,
+          [item.id, id, user.uid, text((result.body as { error?: string } | null)?.error) || `HTTP ${result.status}`],
         );
       }
     } catch (err) {
       failed += 1;
       await pool.query(
-        `update crm.job_items set status = 'failed', error = $2, finished_at = now() where id = $1`,
-        [item.id, err instanceof Error ? err.message.slice(0, 400) : 'failed'],
+        `update crm.job_items set status = 'failed', error = $4, finished_at = now()
+          where id = $1 and job_id = $2 and workspace_id = $3`,
+        [item.id, id, user.uid, err instanceof Error ? err.message.slice(0, 400) : 'failed'],
       );
     }
     worked += 1;
@@ -224,11 +245,14 @@ export async function runJobStep(user: AuthUser, body: unknown): Promise<DbApiRe
               count(*) filter (where status in ('done','failed'))::int finished,
               count(*) filter (where status = 'failed')::int failed,
               coalesce(sum(proposals), 0)::int proposals
-         from crm.job_items where job_id = $1`,
-      [id],
+         from crm.job_items where job_id = $1 and workspace_id = $2`,
+      [id, user.uid],
     )
   ).rows[0];
-  const stopped = (await pool.query('select stop_requested from crm.jobs where id = $1', [id])).rows[0]?.stop_requested;
+  const stopped = (await pool.query(
+    'select stop_requested from crm.jobs where id = $1 and workspace_id = $2',
+    [id, user.uid],
+  )).rows[0]?.stop_requested;
   const status = stopped ? 'stopped' : counts.pending === 0 ? 'done' : 'running';
   const updated = (
     await pool.query(
@@ -236,9 +260,9 @@ export async function runJobStep(user: AuthUser, body: unknown): Promise<DbApiRe
           set status = $2, done = $3, failed = $4, proposals = $5,
               finished_at = case when $2 in ('done','stopped') then now() else finished_at end,
               updated_at = now()
-        where id = $1
+        where id = $1 and workspace_id = $6
         returning id, status, total, done, failed, skipped, proposals, per_domain_cap`,
-      [id, status, counts.finished, counts.failed, counts.proposals],
+      [id, status, counts.finished, counts.failed, counts.proposals, user.uid],
     )
   ).rows[0];
   return { status: 200, body: { job: updated, worked, found, failed } };

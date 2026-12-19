@@ -12,6 +12,7 @@ const integration = describe.skipIf(!databaseUrl);
 integration('extraction jobs', () => {
   const run = randomUUID().slice(0, 8);
   const ws = `jobtest-${run}`;
+  const foreignWs = `jobtest-foreign-${run}`;
   const user = { uid: ws, email: `${ws}@example.invalid`, emailVerified: true };
   let mod: typeof import('./jobs');
   let pool: ReturnType<typeof import('./db').getDbPool>;
@@ -38,6 +39,7 @@ integration('extraction jobs', () => {
   });
 
   afterAll(async () => {
+    await pool.query('delete from crm.workspaces where id = $1', [foreignWs]);
     await pool.query('delete from crm.workspaces where id = $1', [ws]);
     await pool.end();
   });
@@ -66,6 +68,55 @@ integration('extraction jobs', () => {
     );
     expect(finished.rows.every((row) => row.status === 'done')).toBe(true);
     expect(finished.rows.some((row) => row.error)).toBe(true);
+  });
+
+
+  it('never returns, processes, or counts a legacy cross-workspace job item', async () => {
+    const created = await mod.createExtractionJob(user, { perDomainCap: 5 });
+    const id = (created.body as { id: string }).id;
+
+    await pool.query(
+      'insert into crm.workspaces (id, owner_id, owner_email) values ($1,$1,$2)',
+      [foreignWs, `${foreignWs}@example.invalid`],
+    );
+    const foreignCompanyId = `${foreignWs}-company`;
+    await pool.query(
+      `insert into crm.companies (id, workspace_id, name_ar, sector_id, country_id, website)
+       values ($1,$2,'شركة خارجية','t','t','https://foreign.invalid')`,
+      [foreignCompanyId, foreignWs],
+    );
+
+    // Model a pre-existing invalid row: NOT VALID composite constraints still protect new writes,
+    // but historical rows must remain invisible to every specialized job handler.
+    await pool.query('alter table crm.job_items drop constraint if exists job_items_workspace_job_fk');
+    try {
+      await pool.query(
+        `insert into crm.job_items (id, workspace_id, job_id, company_id, domain, position, status)
+         values ($1,$2,$3,$4,'foreign.invalid',999,'pending')`,
+        [`${foreignWs}-item`, foreignWs, id, foreignCompanyId],
+      );
+    } finally {
+      await pool.query(
+        `alter table crm.job_items add constraint job_items_workspace_job_fk
+         foreign key (workspace_id, job_id) references crm.jobs (workspace_id, id)
+         on delete cascade not valid`,
+      );
+    }
+
+    const detail = await mod.getJob(user, { id });
+    expect(detail.status).toBe(200);
+    const visibleItems = (detail.body as { items: Array<{ id: string }> }).items;
+    expect(visibleItems.some((item) => item.id === `${foreignWs}-item`)).toBe(false);
+
+    const step = await mod.runJobStep(user, { id, batch: 5 });
+    expect(step.status).toBe(200);
+    expect((step.body as { job: { status: string } }).job.status).toBe('done');
+
+    const foreignItem = await pool.query(
+      'select status from crm.job_items where id = $1 and workspace_id = $2',
+      [`${foreignWs}-item`, foreignWs],
+    );
+    expect(foreignItem.rows[0].status).toBe('pending');
   });
 
   it('stops a fresh job at the next boundary and does no further work', async () => {

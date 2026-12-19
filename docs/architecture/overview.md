@@ -31,6 +31,13 @@ flowchart LR
    - PostgreSQL (Neon) accessed exclusively server-side via `pg` with parameterized queries and server-side allow-lists for table/column names.
    - Workspace isolation is enforced on every query using the verified Firebase `uid`.
 
+## Platform Evolution
+
+- [Universal Platform Evolution Plan](../roadmap/universal-platform-evolution-plan.md)
+- [AI Agent Audit & Foundation Prompt](../agent-prompts/universal-platform-audit-and-foundation.md)
+
+The evolution plan is a proposed target-state roadmap. Existing architecture remains authoritative until each phase is audited, approved, implemented, and validated.
+
 ## Related Documentation
 
 - [API Contract](../api-contract.md) & [API Conventions](../api-contract-conventions.md)

@@ -372,6 +372,24 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     });
   });
 
+  it('prevents deactivating a region while active child regions still reference it', async () => {
+    await withTransaction(async (client) => {
+      await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);
+      await client.query('insert into crm.countries (id, workspace_id) values ($1, $2)', ['region-deactivation-country', workspaceA.uid]);
+      await client.query(
+        'insert into crm.regions (id, workspace_id, country_id, parent_id, level, is_active) values ($1, $2, $3, null, $4, true), ($5, $2, $3, $1, $6, true)',
+        ['active-governorate', workspaceA.uid, 'region-deactivation-country', 'governorate', 'active-city', 'city'],
+      );
+
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'update', collection: 'regions', id: 'active-governorate', data: { isActive: false },
+      }])).rejects.toMatchObject({ status: 409, code: 'REGION_HAS_ACTIVE_CHILDREN' });
+
+      const stored = await client.query('select is_active from crm.regions where id = $1', ['active-governorate']);
+      expect(stored.rows[0]).toEqual({ is_active: true });
+    });
+  });
+
   it('rejects opportunities whose selected stage belongs to a different sector or has a different code', async () => {
     await withTransaction(async (client) => {
       await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);

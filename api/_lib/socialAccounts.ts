@@ -415,7 +415,11 @@ export async function oauthStart(user: AuthUser, body: unknown): Promise<DbApiRe
   if (id && !account) return { status: 404, body: { code: 'not_found', error: 'No such account.' } };
   const state = signOAuthState(user.uid, id || 'new');
   if (!state) return { status: 409, body: { code: 'no_app_secret', error: 'META_APP_SECRET is not set.' } };
-  if (!await registerOAuthState(state)) {
+  try {
+    if (!await registerOAuthState(state)) {
+      return { status: 503, body: { code: 'oauth_state_store_unavailable', error: 'The connection could not be started safely. Try again.' } };
+    }
+  } catch {
     return { status: 503, body: { code: 'oauth_state_store_unavailable', error: 'The connection could not be started safely. Try again.' } };
   }
   const url = oauthDialogUrl({
@@ -437,6 +441,7 @@ export async function completeOAuth(
   code: string,
   fetcher: typeof fetch = fetch,
   expectedWorkspaceId?: string,
+  stateStore: OAuthStateStore = getDbPool(),
 ): Promise<DbApiResult> {
   const signed = readOAuthState(state);
   if (!signed) return { status: 400, body: { code: 'bad_state', error: 'This connection link is expired, invalid, or already used. Start again.' } };
@@ -454,7 +459,12 @@ export async function completeOAuth(
       },
     };
   }
-  const parsed = await consumeOAuthState(state);
+  let parsed: OAuthStatePayload | null;
+  try {
+    parsed = await consumeOAuthState(state, stateStore);
+  } catch {
+    return { status: 503, body: { code: 'oauth_state_store_unavailable', error: 'The connection could not be completed safely. Start again.' } };
+  }
   if (!parsed) return { status: 400, body: { code: 'bad_state', error: 'This connection link is expired, invalid, or already used. Start again.' } };
   // A consumed state cannot be replayed, even if the provider callback is retried.
   const appId = process.env.META_APP_ID ?? '';

@@ -242,6 +242,7 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --duration-press: 120ms;
   --duration-ui: 180ms;
+  --duration-surface: 260ms;
 
   /* Reusable shadcn-compatible semantic token aliases */
   --background: var(--canvas);

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { DURATION, EASE_OUT } from '../../lib/motion';
 import { formatAppError } from '../../lib/errors';
 import { MessageSquare, Send, Sparkles, X } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
@@ -80,6 +82,7 @@ const ASSISTANT_JOBS = [
 
 export function AssistantWidget() {
   const { t, locale } = useI18n();
+  const canAnimateTurns = useReducedMotion() === false;
   const [open, setOpen] = useState(false);
   const [settings, setSettings] = useState<AssistantSettings | null>(null);
   const [catalogue, setCatalogue] = useState<AssistantCatalogue | null>(null);
@@ -384,8 +387,16 @@ export function AssistantWidget() {
         {turns.length === 0 && (
           <p className="text-xs text-[var(--muted-foreground)]">{t('assistant.intro')}</p>
         )}
+        <AnimatePresence initial={false}>
         {turns.map((turn) => (
-          <div key={turn.id} className={turn.role === 'user' ? 'text-end' : 'text-start'}>
+          <motion.div
+            key={turn.id}
+            initial={{ opacity: 0, y: canAnimateTurns ? 6 : 0 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: canAnimateTurns ? DURATION.ui : 0, ease: EASE_OUT }}
+            className={turn.role === 'user' ? 'text-end' : 'text-start'}
+          >
             <div
               className={[
                 'inline-block max-w-[var(--bubble-max-inline)] whitespace-pre-wrap rounded-lg px-3 py-2 text-xs',
@@ -469,8 +480,9 @@ export function AssistantWidget() {
                 ))}
               </div>
             )}
-          </div>
+          </motion.div>
         ))}
+        </AnimatePresence>
         {truncated && !sending && (
           <p className="text-2xs text-[var(--warning-text)]">{t('assistant.truncated')}</p>
         )}

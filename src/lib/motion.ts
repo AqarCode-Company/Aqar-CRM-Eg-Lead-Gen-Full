@@ -25,12 +25,20 @@ export const DURATION = {
   tooltip: 0.14,
   /** Default UI transition. */
   ui: 0.18,
+  /** Route content entrance; no exit delay or navigation lock. */
+  route: 0.2,
+  /** Mobile navigation drawer and large surface movement. */
+  surface: 0.26,
+  /** Dashboard and short-list entrance. */
+  entrance: 0.32,
+  /** First presentation of real chart data. */
+  data: 0.5,
   /** Lane collapse/expand: on-screen movement, still under 300ms. */
   lane: 0.24,
 } as const;
 
 /** Card lift: physical, so a spring, with bounce kept subtle. */
-export const SPRING_LIFT: Transition = { type: 'spring', duration: 0.4, bounce: 0.12 };
+export const SPRING_LIFT: Transition = { type: 'spring', duration: 0.28, bounce: 0.08 };
 
 /** Entering cards and lanes: fade plus a short rise, never from scale(0). */
 export const enterFrom: Variants = {
@@ -93,6 +101,9 @@ export function useMotionPrefs(): MotionPrefs {
     return () => query.removeEventListener('change', sync);
   }, []);
 
-  const reduce = prefersReduced === true;
+  // Motion preference is unknown during the first render/hydration. Fail closed until
+  // the browser resolves it so decorative movement never flashes before the user
+  // preference is applied. `false` is the only state that opts into movement.
+  const reduce = prefersReduced !== false;
   return { reduce, hoverEnabled: canHover && !reduce };
 }

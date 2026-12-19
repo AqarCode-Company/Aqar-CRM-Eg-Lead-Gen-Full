@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { DURATION, EASE_OUT } from '../../lib/motion';
 import {
   Calendar,
@@ -69,7 +69,7 @@ export function Button({
       )}
       {...props}
     >
-      {loading && <Loader2 className="w-4 h-4 animate-spin shrink-0" />}
+      {loading && <Loader2 className="w-4 h-4 motion-safe:animate-spin shrink-0" />}
       {children}
     </button>
   );
@@ -443,6 +443,8 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
   const [query, setQuery] = useState('');
   const [highlightedIdx, setHighlightedIdx] = useState(-1);
   const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({});
+  const reduceMotion = useReducedMotion();
+  const canAnimate = reduceMotion === false;
 
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -658,10 +660,11 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
         />
       )}
 
-      {open &&
-        typeof document !== 'undefined' &&
+      {typeof document !== 'undefined' &&
         createPortal(
-          <div
+          <AnimatePresence initial={false}>
+            {open && (
+          <motion.div
             ref={menuRef}
             role="listbox"
             dir={
@@ -671,6 +674,10 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
             }
             style={menuStyle}
             onKeyDown={handleKeyDown}
+            initial={{ opacity: 0, y: canAnimate ? -4 : 0, scale: canAnimate ? 0.985 : 1 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: canAnimate ? -3 : 0, scale: canAnimate ? 0.99 : 1 }}
+            transition={{ duration: canAnimate ? DURATION.ui : 0, ease: EASE_OUT }}
             className="flex flex-col rounded-xl border border-[var(--border)] bg-[var(--popover)] p-1.5 text-[var(--popover-foreground)] shadow-[var(--shadow-popover)] backdrop-blur-md overflow-hidden"
           >
             {showSearch && (
@@ -736,7 +743,9 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
                 })
               )}
             </div>
-          </div>,
+          </motion.div>
+            )}
+          </AnimatePresence>,
           document.body,
         )}
     </>
@@ -1300,6 +1309,8 @@ export function DropdownMenuContent({
 }) {
   const ctx = useContext(DropdownContext);
   const [style, setStyle] = useState<React.CSSProperties>({});
+  const reduceMotion = useReducedMotion();
+  const canAnimate = reduceMotion === false;
 
   useEffect(() => {
     if (!ctx?.open) return;
@@ -1342,25 +1353,33 @@ export function DropdownMenuContent({
     };
   }, [ctx?.open, align]);
 
-  if (!ctx?.open || typeof document === 'undefined') return null;
+  if (!ctx || typeof document === 'undefined') return null;
 
   return createPortal(
-    <div
-      ref={ctx.menuRef}
-      role="menu"
-      dir={
-        ctx.triggerRef.current?.closest('[dir]')?.getAttribute('dir') ||
-        document.documentElement.dir ||
-        'rtl'
-      }
-      style={style}
-      className={cn(
-        'min-w-[var(--control-min-width)] rounded-xl border border-[var(--border)] bg-[var(--popover)] p-1.5 text-[var(--popover-foreground)] shadow-[var(--shadow-popover)] backdrop-blur-md',
-        className,
+    <AnimatePresence initial={false}>
+      {ctx.open && (
+        <motion.div
+          ref={ctx.menuRef}
+          role="menu"
+          dir={
+            ctx.triggerRef.current?.closest('[dir]')?.getAttribute('dir') ||
+            document.documentElement.dir ||
+            'rtl'
+          }
+          style={style}
+          initial={{ opacity: 0, y: canAnimate ? -4 : 0, scale: canAnimate ? 0.985 : 1 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: canAnimate ? -3 : 0, scale: canAnimate ? 0.99 : 1 }}
+          transition={{ duration: canAnimate ? DURATION.ui : 0, ease: EASE_OUT }}
+          className={cn(
+            'min-w-[var(--control-min-width)] rounded-xl border border-[var(--border)] bg-[var(--popover)] p-1.5 text-[var(--popover-foreground)] shadow-[var(--shadow-popover)] backdrop-blur-md',
+            className,
+          )}
+        >
+          {children}
+        </motion.div>
       )}
-    >
-      {children}
-    </div>,
+    </AnimatePresence>,
     document.body,
   );
 }
@@ -1455,7 +1474,7 @@ export function Progress({
       className={cn('h-2 w-full overflow-hidden rounded-full bg-[var(--canvas)] border border-[var(--border)]', className)}
     >
       <div
-        className={cn('crm-progress-fill h-full rounded-full transition-all duration-300', fillCls[tone])}
+        className={cn('crm-progress-fill h-full rounded-full transition-all duration-300 motion-reduce:transition-none', fillCls[tone])}
         style={{ '--meter-value': `${pct}%` } as React.CSSProperties}
       />
     </div>
@@ -1571,15 +1590,21 @@ export function Dialog({
   // Dialogs fade and lift in on the shared UI curve; reduced motion keeps the fade
   // but drops the transform, so nothing moves on screen.
   const reduce = useReducedMotion();
+  const canAnimate = reduce === false;
   // Capture the opener during render, before the panel's own autoFocus runs: an effect-time
   // capture already sees the first field inside the dialog and loses the trigger.
   const openerRef = useRef<HTMLElement | null>(null);
   const wasOpen = useRef(false);
+  const [isExiting, setIsExiting] = useState(false);
   if (open && !wasOpen.current) {
     openerRef.current = document.activeElement as HTMLElement | null;
+    if (isExiting) setIsExiting(false);
+  } else if (!open && wasOpen.current) {
+    setIsExiting(true);
   }
   wasOpen.current = open;
-  const panelRef = useFocusTrap<HTMLDivElement>(open, openerRef);
+  const modalActive = open || isExiting;
+  const panelRef = useFocusTrap<HTMLDivElement>(modalActive, openerRef);
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -1596,65 +1621,70 @@ export function Dialog({
   // so hiding the scrollbar does not change the width of anything behind the dialog and
   // there is no compensation padding to apply (which used to move the layout itself).
   useEffect(() => {
-    if (!open) return;
+    if (!modalActive) return;
     const { body } = document;
     const previousOverflow = body.style.overflow;
     body.style.overflow = 'hidden';
     return () => {
       body.style.overflow = previousOverflow;
     };
-  }, [open]);
+  }, [modalActive]);
 
-  if (!open) return null;
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: reduce ? 0 : DURATION.ui, ease: EASE_OUT }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="dialog-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) {
-          onClose();
-        }
-      }}
-    >
-      <motion.div
-        ref={panelRef}
-        tabIndex={-1}
-        initial={{ opacity: 0, scale: reduce ? 1 : 0.96, y: reduce ? 0 : 8 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: reduce ? 0 : DURATION.ui, ease: EASE_OUT }}
-        className={cn(
-          'w-full max-h-[var(--dialog-max-block)] flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[0_24px_60px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.04)]',
-          maxWidthClass,
-        )}
-      >
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[var(--border)] px-6 py-4">
-          <div className="min-w-0">
-            <h2 id="dialog-title" className="text-base font-semibold tracking-tight text-[var(--foreground)]">
-              {title}
-            </h2>
-            {subtitle && (
-              <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">{subtitle}</p>
+    <AnimatePresence initial={false} onExitComplete={() => setIsExiting(false)}>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: canAnimate ? DURATION.ui : 0, ease: EASE_OUT }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="dialog-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              onClose();
+            }
+          }}
+        >
+          <motion.div
+            ref={panelRef}
+            tabIndex={-1}
+            initial={{ opacity: 0, scale: canAnimate ? 0.96 : 1, y: canAnimate ? 8 : 0 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: canAnimate ? 0.985 : 1, y: canAnimate ? 4 : 0 }}
+            transition={{ duration: reduce ? 0 : DURATION.ui, ease: EASE_OUT }}
+            className={cn(
+              'w-full max-h-[var(--dialog-max-block)] flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[0_24px_60px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.04)]',
+              maxWidthClass,
             )}
-          </div>
-          <IconButton label={closeLabel} size="sm" onClick={onClose}>
-            <X className="w-4 h-4" />
-          </IconButton>
-        </div>
-        <div className="dialog-body min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5">
-          {children}
-        </div>
-        {footer ? (
-          <div className="shrink-0 border-t border-[var(--border)] bg-[var(--surface)] px-6 py-3">
-            {footer}
-          </div>
-        ) : null}
-      </motion.div>
-    </motion.div>
+          >
+            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[var(--border)] px-6 py-4">
+              <div className="min-w-0">
+                <h2 id="dialog-title" className="text-base font-semibold tracking-tight text-[var(--foreground)]">
+                  {title}
+                </h2>
+                {subtitle && (
+                  <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">{subtitle}</p>
+                )}
+              </div>
+              <IconButton label={closeLabel} size="sm" onClick={onClose}>
+                <X className="w-4 h-4" />
+              </IconButton>
+            </div>
+            <div className="dialog-body min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5">
+              {children}
+            </div>
+            {footer ? (
+              <div className="shrink-0 border-t border-[var(--border)] bg-[var(--surface)] px-6 py-3">
+                {footer}
+              </div>
+            ) : null}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -1737,7 +1767,7 @@ export function LoadingState({ rows = 6 }: { rows?: number }) {
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
-          className="h-10 w-full rounded-lg bg-[var(--surface-muted)] animate-pulse"
+          className="h-10 w-full rounded-lg bg-[var(--surface-muted)] motion-safe:animate-pulse"
         />
       ))}
     </div>

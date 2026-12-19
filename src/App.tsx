@@ -1,5 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { motion, MotionConfig, useReducedMotion } from 'motion/react';
 import { lazyView } from './lib/lazyView';
+import { DURATION, EASE_OUT } from './lib/motion';
 import { ViewBoundary } from './components/feedback/ViewBoundary';
 import type { ComponentType } from 'react';
 import { ErrorBoundary } from './components/feedback/ErrorBoundary';
@@ -10,8 +12,6 @@ import { LoadingState, SegmentedControl } from './components/ui/Primitives';
 import { AuthProvider, useAuth } from './firebase/AuthProvider';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { formatAppError } from './lib/errors';
-import { fetchReferenceData } from './services/crmService';
-import { ensureWorkspaceAndSeed } from './services/seedService';
 import type { CompanyFilterParams, ReferenceDataBundle, Workspace } from './types/crm';
 
 // Route screens are separate chunks. Heavy route-only dependencies (charts,
@@ -245,6 +245,7 @@ function locationPath(
 function AuthenticatedWorkspace() {
   const { user, authReady, authConfigured } = useAuth();
   const { t, locale } = useI18n();
+  const canAnimateRoutes = useReducedMotion() === false;
 
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [refs, setRefs] = useState<ReferenceDataBundle | null>(null);
@@ -294,6 +295,7 @@ function AuthenticatedWorkspace() {
 
   const refreshRefs = useCallback(async () => {
     if (!user) return;
+    const { fetchReferenceData } = await import('./services/crmService');
     const bundle = await fetchReferenceData(user.uid);
     setRefs(bundle);
   }, [user]);
@@ -306,19 +308,47 @@ function AuthenticatedWorkspace() {
     }
 
     let cancelled = false;
+    // Authenticated identity is already available locally. Render the shell with
+    // conservative workspace defaults while the authoritative workspace and
+    // reference data load; route content stays behind its data-ready boundary.
+    const provisionalWorkspace: Workspace = {
+      id: user.uid,
+      ownerId: user.uid,
+      ownerEmail: user.email || 'owner@aqarcode.local',
+      ownerName: user.displayName || user.email?.split('@')[0] || 'Owner',
+      locale: 'ar',
+      timezone: 'Africa/Cairo',
+      pageSize: 50,
+      seededVersion: 0,
+      createdAt: null,
+      updatedAt: null,
+    };
+    setWorkspace(provisionalWorkspace);
+    setRefs(null);
+
     (async () => {
       try {
         setBootError(null);
+        // Bootstrap services are not needed to paint the authenticated shell. Load
+        // them after the provisional shell is scheduled so their parse/compile work
+        // does not inflate the initial application entry chunk.
+        const [{ ensureWorkspaceAndSeed }, { fetchReferenceData }] = await Promise.all([
+          import('./services/seedService'),
+          import('./services/crmService'),
+        ]);
         const ws = await ensureWorkspaceAndSeed(
           user.uid,
           user.email || 'owner@aqarcode.local',
           user.displayName || 'Mostafa Said',
         );
+        // The authenticated shell does not depend on reference collections. Mount it as
+        // soon as the workspace is known, then let the active route wait behind its own
+        // stable loading boundary while the six reference collections are fetched.
+        if (cancelled) return;
+        setWorkspace(ws);
+
         const bundle = await fetchReferenceData(user.uid);
-        if (!cancelled) {
-          setWorkspace(ws);
-          setRefs(bundle);
-        }
+        if (!cancelled) setRefs(bundle);
       } catch (err) {
         if (!cancelled) {
           // The message never reaches the screen raw: a payload from the service is a JSON dump the
@@ -367,7 +397,7 @@ function AuthenticatedWorkspace() {
     );
   }
 
-  if (!workspace || !refs) {
+  if (!workspace || workspace.ownerId !== user.uid) {
     return (
       <div className="min-h-dvh bg-[var(--canvas)] p-6 flex items-center justify-center">
         <div className="crm-stack w-full max-w-md text-center" data-space="loose">
@@ -410,7 +440,29 @@ function AuthenticatedWorkspace() {
         <Suspense fallback={<RouteLoadingFallback />}>
           {/* The route's own boundary: a view that throws leaves the sidebar, the header and the rest of
               the app usable, and the reader can move to another screen instead of losing the tab. */}
+          <motion.div
+            key={`${route}:${selectedCompanyId ?? ''}:${selectedCompetitorId ?? ''}:${websitePricing}`}
+            initial={{ opacity: 0, y: canAnimateRoutes ? 6 : 0 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: canAnimateRoutes ? DURATION.route : 0, ease: EASE_OUT }}
+          >
           <ViewBoundary where={`route:${route}`}>
+          {!refs ? (
+            route === 'opportunities' ? (
+              <div className="crm-page-stack">
+                <header className="crm-page-header">
+                  <div className="crm-page-header-text">
+                    <h1 className="crm-page-title break-words">{t('opportunities.title')}</h1>
+                    <p className="crm-page-subtitle break-words">{t('opportunities.subtitle')}</p>
+                  </div>
+                </header>
+                <RouteLoadingFallback />
+              </div>
+            ) : (
+              <RouteLoadingFallback />
+            )
+          ) : (
+            <>
           {route === 'dashboard' && (
             <DashboardView
               refs={refs}
@@ -548,7 +600,10 @@ function AuthenticatedWorkspace() {
               onRefsChanged={refreshRefs}
             />
           )}
+            </>
+          )}
           </ViewBoundary>
+          </motion.div>
         </Suspense>
       </AppShell>
 
@@ -556,7 +611,7 @@ function AuthenticatedWorkspace() {
         <AssistantWidget />
       </Suspense>
 
-      {quickAddOpen && (
+      {quickAddOpen && refs && (
         <Suspense fallback={null}>
           <QuickAddDialog
             open={quickAddOpen}
@@ -591,26 +646,27 @@ const PUBLIC_PAGES: Record<string, ComponentType> = {
 export default function App() {
   const path = (window.location.pathname.replace(/\/+$/, '') || '/').toLowerCase();
   const PublicPage = PUBLIC_PAGES[path];
-  if (PublicPage) {
-    return (
-      <ErrorBoundary>
-        <I18nProvider>
-          <Suspense fallback={<div className="min-h-dvh bg-[var(--canvas)]" />}>
-            <PublicPage />
-          </Suspense>
-        </I18nProvider>
-      </ErrorBoundary>
-    );
-  }
   return (
-    <ErrorBoundary>
-      <I18nProvider>
-        <ToastProvider>
-          <AuthProvider>
-            <AuthenticatedWorkspace />
-          </AuthProvider>
-        </ToastProvider>
-      </I18nProvider>
-    </ErrorBoundary>
+    <MotionConfig reducedMotion="user">
+      {PublicPage ? (
+        <ErrorBoundary>
+          <I18nProvider>
+            <Suspense fallback={<div className="min-h-dvh bg-[var(--canvas)]" />}>
+              <PublicPage />
+            </Suspense>
+          </I18nProvider>
+        </ErrorBoundary>
+      ) : (
+        <ErrorBoundary>
+          <I18nProvider>
+            <ToastProvider>
+              <AuthProvider>
+                <AuthenticatedWorkspace />
+              </AuthProvider>
+            </ToastProvider>
+          </I18nProvider>
+        </ErrorBoundary>
+      )}
+    </MotionConfig>
   );
 }

@@ -147,7 +147,20 @@ describe('form controls come from components/ui', () => {
     // The opener is captured during render; capturing in the effect sees the panel's first field
     // and the close restore then lands on a detached node.
     expect(primitives).toMatch(/wasOpen\.current/);
-    expect(primitives).toMatch(/useFocusTrap<HTMLDivElement>\(open, openerRef\)/);
+    // The trap remains active while AnimatePresence completes the exit, then restores focus.
+    expect(primitives).toMatch(/useFocusTrap<HTMLDivElement>\(modalActive, openerRef\)/);
+    expect(primitives).toMatch(/onExitComplete=\{\(\) => setIsExiting\(false\)\}/);
+    expect(primitives).toMatch(/if \(!modalActive\) return;/);
+  });
+
+  it('animates shared dropdown and select menus without changing their semantics', () => {
+    const primitives = readFileSync(join(UI_DIR, 'Primitives.tsx'), 'utf8');
+    // Both portals retain their native ARIA roles and keyboard handlers while AnimatePresence
+    // handles exit; animation is gated until the user's reduced-motion preference is known.
+    expect(primitives).toMatch(/role="menu"[\s\S]*?onExitComplete/);
+    expect(primitives).toMatch(/role="listbox"[\s\S]*?onKeyDown=\{handleKeyDown\}[\s\S]*?AnimatePresence/);
+    expect(primitives.match(/const canAnimate = reduceMotion === false;/g)).toHaveLength(2);
+    expect(primitives.match(/exit=\{\{ opacity: 0, y: canAnimate \? -3 : 0/g)).toHaveLength(2);
   });
 
   it('keeps table headers and images accessible', () => {
@@ -394,6 +407,40 @@ describe('a failure reaches the screen in the owner language', () => {
       }
     }
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('motion preference safety', () => {
+  it('does not enable decorative movement before the user preference resolves', () => {
+    const motion = readFileSync(join(SRC, 'lib', 'motion.ts'), 'utf8');
+    const app = readFileSync(join(SRC, 'App.tsx'), 'utf8');
+    // useReducedMotion can be null during initial render/hydration. Only an explicit
+    // false means the browser has resolved that the user allows full motion.
+    expect(motion).toMatch(/const reduce = prefersReduced !== false;/);
+    expect(motion).toMatch(/hoverEnabled: canHover && !reduce/);
+    expect(motion).toMatch(/route: 0\.2/);
+    expect(motion).toMatch(/entrance: 0\.32/);
+    expect(motion).toMatch(/data: 0\.5/);
+    expect(motion).toMatch(/surface: 0\.26/);
+    const styles = readStyles();
+    expect(styles).toMatch(/--duration-surface: 260ms/);
+    expect(styles).toMatch(/transform var\(--duration-surface\) var\(--ease-out\)/);
+    expect(motion).toMatch(/duration: 0\.28, bounce: 0\.08/);
+    expect(app).toMatch(/const canAnimateRoutes = useReducedMotion\(\) === false;/);
+    expect(app).toMatch(/transition=\{\{ duration: canAnimateRoutes \? DURATION\.route : 0/);
+
+    const primitives = readFileSync(join(UI_DIR, 'Primitives.tsx'), 'utf8');
+    expect(primitives).toMatch(/const canAnimate = reduce === false;/);
+    expect(primitives).toMatch(/duration: canAnimate \? DURATION\.ui : 0/);
+
+    const toasts = readFileSync(join(SRC, 'components', 'feedback', 'ToastContext.tsx'), 'utf8');
+    expect(toasts).toMatch(/const canAnimate = reduceMotion === false;/);
+    expect(toasts).toMatch(/duration: canAnimate \? 0\.18 : 0/);
+
+    const assistant = readFileSync(join(SRC, 'features', 'assistant', 'AssistantWidget.tsx'), 'utf8');
+    expect(assistant).toMatch(/const canAnimateTurns = useReducedMotion\(\) === false;/);
+    expect(assistant).toMatch(/<AnimatePresence initial=\{false\}>[\s\S]*?turns\.map/);
+    expect(assistant).toMatch(/duration: canAnimateTurns \? DURATION\.ui : 0/);
   });
 });
 

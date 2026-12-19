@@ -248,6 +248,10 @@ export interface AuthUser {
 }
 
 const tokenCache = new Map<string, { user: AuthUser; expiresAt: number }>();
+// Parallel collection reads share the same Firebase ID token. Coalesce cold
+// verification so six reference-data requests do not all call Identity Toolkit
+// concurrently before any one of them can populate the short-lived cache.
+const tokenVerificationInFlight = new Map<string, Promise<AuthUser | null>>();
 const TOKEN_TTL_MS = 5 * 60 * 1000;
 
 function headerValue(headers: Record<string, string | string[] | undefined>, name: string): string {
@@ -264,29 +268,43 @@ async function verifyIdToken(idToken: string): Promise<AuthUser | null> {
   const cached = tokenCache.get(idToken);
   if (cached && cached.expiresAt > Date.now()) return cached.user;
 
-  const apiKey = process.env.FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY;
-  if (!apiKey) throw new Error('FIREBASE_API_KEY is not set');
+  const inFlight = tokenVerificationInFlight.get(idToken);
+  if (inFlight) return inFlight;
 
-  const response = await fetch(identityToolkitLookupUrl(apiKey), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ idToken }),
-  });
-  if (!response.ok) return null;
-  const payload = (await response.json()) as {
-    users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }>;
-  };
-  const account = payload.users?.[0];
-  if (!account?.localId) return null;
+  const verification = (async (): Promise<AuthUser | null> => {
+    const apiKey = process.env.FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY;
+    if (!apiKey) throw new Error('FIREBASE_API_KEY is not set');
 
-  const user: AuthUser = {
-    uid: account.localId,
-    email: account.email ?? null,
-    emailVerified: account.emailVerified === true,
-  };
-  if (tokenCache.size > 500) tokenCache.clear();
-  tokenCache.set(idToken, { user, expiresAt: Date.now() + TOKEN_TTL_MS });
-  return user;
+    const response = await fetch(identityToolkitLookupUrl(apiKey), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken }),
+    });
+    if (!response.ok) return null;
+    const payload = (await response.json()) as {
+      users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }>;
+    };
+    const account = payload.users?.[0];
+    if (!account?.localId) return null;
+
+    const user: AuthUser = {
+      uid: account.localId,
+      email: account.email ?? null,
+      emailVerified: account.emailVerified === true,
+    };
+    if (tokenCache.size > 500) tokenCache.clear();
+    tokenCache.set(idToken, { user, expiresAt: Date.now() + TOKEN_TTL_MS });
+    return user;
+  })();
+
+  tokenVerificationInFlight.set(idToken, verification);
+  try {
+    return await verification;
+  } finally {
+    if (tokenVerificationInFlight.get(idToken) === verification) {
+      tokenVerificationInFlight.delete(idToken);
+    }
+  }
 }
 
 export async function authenticateRequest(
@@ -484,13 +502,20 @@ function rowToDoc(row: Record<string, unknown>): { id: string; data: Record<stri
 // ---------------------------------------------------------------------------
 
 async function ensureWorkspace(client: Pool | PoolClient, user: AuthUser): Promise<void> {
+  // Keep the user heartbeat and workspace upsert in one database round trip.
+  // This helper is reserved for explicit write/bootstrap and specialized read
+  // entry points that still require legacy workspace self-provisioning.
   await client.query(
-    `insert into crm.users (id, email, last_seen_at) values ($1, $2, now())
-     on conflict (id) do update set email = coalesce(excluded.email, crm.users.email), last_seen_at = now()`,
-    [user.uid, user.email],
-  );
-  await client.query(
-    `insert into crm.workspaces (id, owner_id, owner_email) values ($1, $1, $2)
+    `with ensured_user as (
+       insert into crm.users (id, email, last_seen_at)
+       values ($1, $2, now())
+       on conflict (id) do update
+         set email = coalesce(excluded.email, crm.users.email),
+             last_seen_at = now()
+       returning id
+     )
+     insert into crm.workspaces (id, owner_id, owner_email)
+     select id, id, $2 from ensured_user
      on conflict (id) do nothing`,
     [user.uid, user.email],
   );
@@ -545,8 +570,10 @@ export function buildKeysetCursorPredicate(
 
 async function runQuery(user: AuthUser, body: QueryBody): Promise<DbApiResult> {
   const { table, scope } = resolveCollection(body.collection);
+  // Read handlers are intentionally side-effect free. Workspace provisioning belongs
+  // to the authenticated bootstrap/write path; repeating two upserts before every
+  // query adds latency to every request and multiplies across parallel reference reads.
   const client = getPool();
-  await ensureWorkspace(client, user);
 
   const params: unknown[] = [user.uid];
   const filters = await buildFilters(client, table, body.where, params);
@@ -605,8 +632,9 @@ async function runQuery(user: AuthUser, body: QueryBody): Promise<DbApiResult> {
 
 async function runGet(user: AuthUser, body: QueryBody & { id?: unknown }): Promise<DbApiResult> {
   const { table, scope } = resolveCollection(body.collection);
+  // Keep reads free of workspace/user upserts; the caller's authenticated
+  // bootstrap or write path is responsible for provisioning the workspace.
   const client = getPool();
-  await ensureWorkspace(client, user);
   const result = await client.query<{ doc: Record<string, unknown> }>(
     `select to_jsonb(t) as doc from crm.${table} t where t.${scope} = $1 and t.id = $2 limit 1`,
     [user.uid, String(body.id ?? '')],
@@ -618,7 +646,6 @@ async function runGet(user: AuthUser, body: QueryBody & { id?: unknown }): Promi
 async function runCount(user: AuthUser, body: QueryBody): Promise<DbApiResult> {
   const { table, scope } = resolveCollection(body.collection);
   const client = getPool();
-  await ensureWorkspace(client, user);
   const params: unknown[] = [user.uid];
   const filters = await buildFilters(client, table, body.where, params);
   const whereParts = [`t.${scope} = $1`, ...filters];

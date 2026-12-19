@@ -1,0 +1,143 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const ROOT = process.cwd();
+const dbSource = readFileSync(join(ROOT, 'api', '_lib', 'db.ts'), 'utf8');
+const seedSource = readFileSync(join(ROOT, 'src', 'services', 'seedService.ts'), 'utf8');
+const appSource = readFileSync(join(ROOT, 'src', 'App.tsx'), 'utf8');
+const htmlSource = readFileSync(join(ROOT, 'index.html'), 'utf8');
+const shellSource = readFileSync(join(ROOT, 'src', 'components', 'layout', 'AppShell.tsx'), 'utf8');
+const vercelDbHandler = readFileSync(join(ROOT, 'api', 'db', '[action].ts'), 'utf8');
+const localServer = readFileSync(join(ROOT, 'server.ts'), 'utf8');
+
+function functionBody(source: string, start: string, end: string): string {
+  const startIndex = source.indexOf(start);
+  const endIndex = source.indexOf(end, startIndex + start.length);
+  expect(startIndex, `missing function marker: ${start}`).toBeGreaterThanOrEqual(0);
+  expect(endIndex, `missing end marker: ${end}`).toBeGreaterThan(startIndex);
+  return source.slice(startIndex, endIndex);
+}
+
+describe('authenticated CRM read-path performance guards', () => {
+  it('performs explicit workspace bootstrap upserts in one database round trip', () => {
+    const bootstrap = functionBody(
+      dbSource,
+      'async function ensureWorkspace(',
+      '// ---------------------------------------------------------------------------\n// Operations',
+    );
+    expect(bootstrap.match(/client\.query\(/g)).toHaveLength(1);
+    expect(bootstrap).toContain('with ensured_user as');
+    expect(bootstrap).toContain('returning id');
+    expect(bootstrap).toContain('insert into crm.workspaces');
+  });
+
+  it('does not provision or upsert workspace rows inside read handlers', () => {
+    const handlers = [
+      functionBody(dbSource, 'async function runQuery(', 'async function runGet('),
+      functionBody(dbSource, 'async function runGet(', 'async function runCount('),
+      functionBody(dbSource, 'async function runCount(', 'export interface WriteOp'),
+    ];
+
+    for (const handler of handlers) {
+      expect(handler).not.toContain('ensureWorkspace(');
+      // Every read remains scoped to the authenticated identity, not a client-supplied owner.
+      expect(handler).toContain('user.uid');
+    }
+  });
+
+  it('keeps tenant scope in each SQL read after removing write-side bootstrap work', () => {
+    const queryHandler = functionBody(dbSource, 'async function runQuery(', 'async function runGet(');
+    const getHandler = functionBody(dbSource, 'async function runGet(', 'async function runCount(');
+    const countHandler = functionBody(dbSource, 'async function runCount(', 'export interface WriteOp');
+
+    expect(queryHandler).toContain('t.${scope} = $1');
+    expect(getHandler).toContain('t.${scope} = $1');
+    expect(countHandler).toContain('t.${scope} = $1');
+  });
+
+  it('uses one workspace snapshot instead of rereading after create and seed', () => {
+    const bootstrap = functionBody(
+      seedSource,
+      'export async function ensureWorkspaceAndSeed(',
+      'async function seedReferenceCollections(',
+    );
+
+    expect(bootstrap.match(/getDoc\(wsRef\)/g)).toHaveLength(1);
+    expect(bootstrap).not.toContain('currentSnap');
+    expect(bootstrap).not.toContain('finalSnap');
+    expect(bootstrap).toContain('seedReferenceCollections(ownerId)');
+    expect(bootstrap).toContain('CURRENT_SEED_VERSION');
+  });
+
+  it('coalesces concurrent cold Firebase token verification', () => {
+    const authSection = functionBody(
+      dbSource,
+      'const tokenCache =',
+      'export async function authenticateRequest(',
+    );
+    expect(authSection).toContain('tokenVerificationInFlight');
+    expect(authSection).toContain('if (inFlight) return inFlight');
+    expect(authSection).toContain('tokenVerificationInFlight.delete(idToken)');
+  });
+
+
+  it('exposes aggregate DB API timing without caching private responses', () => {
+    expect(vercelDbHandler).toContain("res.setHeader('Cache-Control', 'no-store')");
+    expect(vercelDbHandler).toContain("res.setHeader('Server-Timing', `dbapi;dur=");
+    expect(localServer).toContain("res.setHeader('Server-Timing', `dbapi;dur=");
+  });
+
+  it('keeps CRM service code out of the statically loaded application shell', () => {
+    expect(shellSource).not.toContain(
+      "import { fetchNotifications, searchGlobalRecords, type GlobalSearchResult, type NotificationSnapshot } from '../../services/crmService'",
+    );
+    expect(shellSource).toContain("import type { GlobalSearchResult, NotificationSnapshot } from '../../services/crmService'");
+    expect(shellSource).toContain("await import('../../services/crmService')");
+  });
+
+  it('renders the Opportunities page heading while reference data is pending', () => {
+    const pendingReferences = functionBody(
+      appSource,
+      '{!refs ? (',
+      '          {route === \'dashboard\' && (',
+    );
+    expect(pendingReferences).toContain("t('opportunities.title')");
+    expect(pendingReferences).toContain("t('opportunities.subtitle')");
+    expect(pendingReferences).toContain('crm-page-title');
+    expect(pendingReferences).toContain('<RouteLoadingFallback />');
+  });
+
+  it('preloads the Arabic semibold face used by the shared page title', () => {
+    const titleStyles = readFileSync(
+      join(ROOT, 'src', 'styles', 'primitives.css'),
+      'utf8',
+    );
+    expect(titleStyles).toMatch(/\.crm-page-title\s*\{[^}]*font-weight:\s*var\(--font-weight-semibold\)/);
+    expect(htmlSource).toContain('ibm-plex-sans-arabic-600-arabic');
+    expect(htmlSource).toContain("link.as = 'font'");
+  });
+
+  it('mounts the authenticated shell before API and reference-data completion', () => {
+    const bootstrap = functionBody(
+      appSource,
+      'const ws = await ensureWorkspaceAndSeed(',
+      '      } catch (err) {',
+    );
+    expect(bootstrap.indexOf('setWorkspace(ws)')).toBeGreaterThanOrEqual(0);
+    expect(bootstrap.indexOf('setWorkspace(ws)')).toBeLessThan(
+      bootstrap.indexOf('await fetchReferenceData(user.uid)'),
+    );
+    expect(appSource.indexOf('const provisionalWorkspace')).toBeLessThan(
+      appSource.indexOf('const ws = await ensureWorkspaceAndSeed('),
+    );
+    expect(appSource).toContain("import('./services/seedService')");
+    expect(appSource).toContain("import('./services/crmService')");
+    expect(appSource).not.toContain("import { fetchReferenceData } from './services/crmService'");
+    expect(appSource).toContain("const { fetchReferenceData } = await import('./services/crmService')");
+    expect(appSource).toContain('setWorkspace(provisionalWorkspace)');
+    expect(appSource).toContain('if (!workspace || workspace.ownerId !== user.uid)');
+    expect(appSource).toContain('{!refs ? (');
+    expect(appSource).toContain('{quickAddOpen && refs && (');
+  });
+});

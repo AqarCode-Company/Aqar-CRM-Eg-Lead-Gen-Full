@@ -698,7 +698,7 @@ table > thead > tr > th,
     padding: var(--space-2);
     transition:
       inline-size var(--duration-ui) var(--ease-out),
-      transform var(--duration-ui) var(--ease-out);
+      transform var(--duration-surface) var(--ease-out);
   }
   @media (min-width: 64rem) {
     .crm-shell-sidebar {

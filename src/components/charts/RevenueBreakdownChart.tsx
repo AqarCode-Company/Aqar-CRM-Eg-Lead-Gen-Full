@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useReducedMotion } from 'motion/react';
+import { DURATION } from '../../lib/motion';
 import {
   Bar,
   BarChart,
@@ -115,6 +117,15 @@ export function RevenueBreakdownChart({
   const hasAnyRevenue =
     stageData.some((d) => d.estimatedValue > 0 || d.weightedValue > 0) ||
     sectorData.some((d) => d.openValue > 0 || d.wonValue > 0);
+  const hasPresentedRevenueChart = useRef(false);
+  const reduceMotion = useReducedMotion();
+  const motionPreferenceReady = reduceMotion !== null;
+  const animateChart =
+    motionPreferenceReady && reduceMotion === false && hasAnyRevenue && !hasPresentedRevenueChart.current;
+
+  useEffect(() => {
+    if (motionPreferenceReady && hasAnyRevenue) hasPresentedRevenueChart.current = true;
+  }, [hasAnyRevenue, motionPreferenceReady]);
 
   return (
     <Card className="crm-panel">
@@ -208,6 +219,9 @@ export function RevenueBreakdownChart({
                     fill={palette.revenue}
                     radius={[4, 4, 0, 0]}
                     maxBarSize={44}
+                    isAnimationActive={animateChart}
+                    animationDuration={DURATION.data}
+                    animationEasing="ease-out"
                   />
                   <Bar
                     dataKey="weightedValue"
@@ -215,6 +229,9 @@ export function RevenueBreakdownChart({
                     fill={palette.profit}
                     radius={[4, 4, 0, 0]}
                     maxBarSize={44}
+                    isAnimationActive={animateChart}
+                    animationDuration={DURATION.data}
+                    animationEasing="ease-out"
                   />
                 </BarChart>
               ) : (
@@ -254,6 +271,9 @@ export function RevenueBreakdownChart({
                     fill={palette.profit}
                     radius={[4, 4, 0, 0]}
                     maxBarSize={44}
+                    isAnimationActive={animateChart}
+                    animationDuration={DURATION.data}
+                    animationEasing="ease-out"
                   />
                   <Bar
                     dataKey="wonValue"
@@ -261,6 +281,9 @@ export function RevenueBreakdownChart({
                     fill={palette.revenue}
                     radius={[4, 4, 0, 0]}
                     maxBarSize={44}
+                    isAnimationActive={animateChart}
+                    animationDuration={DURATION.data}
+                    animationEasing="ease-out"
                   />
                 </BarChart>
               )}

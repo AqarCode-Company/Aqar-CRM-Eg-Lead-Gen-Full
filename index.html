@@ -41,7 +41,7 @@
         document.documentElement.lang = locale;
         document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
         var faces = locale === 'ar'
-          ? ['ibm-plex-sans-arabic-400-arabic', 'ibm-plex-sans-latin']
+          ? ['ibm-plex-sans-arabic-400-arabic', 'ibm-plex-sans-arabic-600-arabic', 'ibm-plex-sans-latin']
           : ['ibm-plex-sans-latin'];
         for (var i = 0; i < faces.length; i += 1) {
           var link = document.createElement('link');

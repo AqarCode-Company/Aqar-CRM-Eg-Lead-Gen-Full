@@ -19,10 +19,11 @@ export async function storeRoutedInbound(client: PoolClient,
        set last_inbound_at = greatest(cv.last_inbound_at, excluded.last_inbound_at),
            window_expires_at = greatest(cv.window_expires_at, excluded.window_expires_at),
            display_name = coalesce(excluded.display_name, cv.display_name), updated_at = now()
+       where cv.workspace_id = excluded.workspace_id
      returning *`,
     [randomUUID(), workspaceId, accountId, message.externalContact, message.displayName, message.timestamp, windowed ? windowExpiry(message.timestamp) : null],
   )).rows[0];
-  if (conversation.workspace_id !== workspaceId) throw new Error('Channel conversation workspace mismatch.');
+  if (!conversation || conversation.workspace_id !== workspaceId) throw new Error('Channel conversation workspace mismatch.');
   const messageId = randomUUID();
   const providerId = message.providerId || `unverified:${messageId}`;
   const inserted = await client.query(

@@ -357,7 +357,7 @@ export function EmailComposerDialog({
           <DropdownMenu>
             <DropdownMenuTrigger>
               <Button variant="secondary" size="sm" type="button" className="h-9">
-                <FileText className="w-3.5 h-3.5 text-[var(--accent)]" />
+                <FileText className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                 <span>{t('email.templates')}</span>
                 <ChevronDown className="w-3.5 h-3.5 opacity-70" />
               </Button>
@@ -367,7 +367,7 @@ export function EmailComposerDialog({
               <DropdownMenuSeparator />
               {EMAIL_TEMPLATES.map((tpl) => (
                 <DropdownMenuItem key={tpl.id} onClick={() => applyTemplate(tpl)}>
-                  <Mail className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+                  <Mail className="w-3.5 h-3.5 text-[var(--accent-text)] shrink-0" />
                   <span className="truncate">
                     {locale === 'ar' ? tpl.labelAr : tpl.labelEn}
                   </span>
@@ -409,7 +409,7 @@ export function EmailComposerDialog({
           />
         </FormField>
 
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-3.5 space-y-3">
+        <div className="crm-stack crm-card p-3.5" data-space="loose" data-surface="canvas">
           <label className="flex items-center gap-2.5 text-xs font-medium text-[var(--foreground)] cursor-pointer">
             <Checkbox
               checked={scheduleFollowUp}
@@ -440,7 +440,7 @@ export function EmailComposerDialog({
           {toEmail.trim() ? (
             <a
               href={mailtoHref}
-              className="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] hover:text-[var(--accent)]"
+              className="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] hover:text-[var(--accent-text)]"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span>{t('email.openInMailApp')}</span>
@@ -449,7 +449,7 @@ export function EmailComposerDialog({
             <span />
           )}
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="crm-row">
             <Button variant="secondary" size="sm" type="button" onClick={onClose}>
               {t('common.cancel')}
             </Button>

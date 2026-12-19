@@ -1,7 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ArrowLeft,
-  ArrowRight,
   Check,
   Copy,
   Edit3,
@@ -15,10 +13,22 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react';
+/**
+ * The record's quick actions are links (a tel: call, a WhatsApp thread, a demo site), so they
+ * cannot be a Button. They share this one class string instead of each writing its own, which
+ * is how they ended up at three different paddings.
+ */
+const QUICK_ACTION_CLASS =
+  'inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-secondary)] px-3 text-xs font-medium text-[var(--foreground)] transition-colors duration-150 hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]';
+
 import { CompanyTimeline } from './CompanyTimeline';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { PageHeaderActions } from '../../components/ui/PageHeaderActions';
+import { PageHeaderBadge } from '../../components/ui/PageHeaderBadge';
 import { WebsiteBuilderField } from '../competitors/WebsiteBuilderField';
 import { useAuth } from '../../firebase/AuthProvider';
 import { TabNav } from '../../components/ui/TabNav';
+import { websiteStatusLabel } from '../../lib/companyLabels';
 import { bareDomain } from '../../lib/urls';
 import { Form } from '../../components/ui/Form';
 import { useI18n } from '../../i18n/I18nContext';
@@ -58,7 +68,6 @@ import {
   Input,
   LoadingState,
   Select,
-  StatusText,
   Textarea,
 } from '../../components/ui/Primitives';
 import { CompanyFormDialog } from './CompanyFormDialog';
@@ -82,7 +91,7 @@ export function CompanyDetailView({
   onDataChanged,
 }: CompanyDetailViewProps) {
   const { user } = useAuth();
-  const { t, locale, dir } = useI18n();
+  const { t, locale } = useI18n();
   const { showToast } = useToast();
 
   const [bundle, setBundle] = useState<CompanyDetailBundle | null>(null);
@@ -180,7 +189,7 @@ export function CompanyDetailView({
   if (loading) return <LoadingState rows={8} />;
   if (error || !bundle) {
     return (
-      <div className="space-y-4">
+      <div className="crm-stack" data-space="relaxed">
         <Button variant="ghost" size="sm" onClick={onBack}>
           {t('common.back')}
         </Button>
@@ -263,7 +272,6 @@ export function CompanyDetailView({
     }
   };
 
-  const BackIcon = dir === 'rtl' ? ArrowRight : ArrowLeft;
 
   const handleAddContact = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -435,103 +443,83 @@ export function CompanyDetailView({
 
   return (
     <div className="crm-page-stack">
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border)] pb-4">
-        <div className="space-y-1.5">
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-          >
-            <BackIcon className="w-3.5 h-3.5" />
-            <span>{t('companies.title')}</span>
-          </button>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-xl font-semibold text-[var(--foreground)]">
-              {company.nameAr || company.nameEn}
-            </h1>
-            {company.isDeleted && (
-              <StatusText tone="error">
-                {locale === 'ar' ? 'مؤرشفة' : 'Archived'}
-              </StatusText>
+      <PageHeader
+        back={{ label: t('companies.title'), onClick: onBack }}
+        title={company.nameAr || company.nameEn}
+        badge={
+          company.isDeleted && (
+            <PageHeaderBadge tone="danger">
+              {locale === 'ar' ? 'مؤرشفة' : 'Archived'}
+            </PageHeaderBadge>
+          )
+        }
+        actions={
+          <PageHeaderActions>
+            {telUrl && (
+              <a href={telUrl} className={QUICK_ACTION_CLASS}>
+                <Phone className="w-3.5 h-3.5 text-[var(--accent-text)]" />
+                <span>{t('companies.quickCall')}</span>
+              </a>
             )}
-          </div>
-
-          <div className="text-xs text-[var(--muted-foreground)] flex flex-wrap items-center gap-2">
-            {/* Only what the record holds: a missing sector leaves no placeholder and no stray separator. */}
-            {sector && <span>{locale === 'ar' ? sector.nameAr : sector.nameEn}</span>}
-            {sector && resolvedLoc.fullLabel && <span>·</span>}
-            {resolvedLoc.fullLabel && <span>{resolvedLoc.fullLabel}</span>}
-            <span>·</span>
-            <span className="text-[var(--accent)] font-medium">
-              {stageLabel(company.currentStageCode ?? 'new', sectorStages, locale)}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {telUrl && (
-            <a
-              href={telUrl}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-secondary)] px-3 text-xs font-medium text-[var(--foreground)] hover:border-[var(--accent)] transition-colors duration-150"
-            >
-              <Phone className="w-3.5 h-3.5 text-[var(--accent)]" />
-              <span>{t('companies.quickCall')}</span>
-            </a>
-          )}
-          {waUrl && (
-            <a
-              href={waUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-secondary)] px-3 text-xs font-medium text-[var(--foreground)] hover:border-[var(--accent)] transition-colors duration-150"
-            >
-              <MessageSquare className="w-3.5 h-3.5 text-[var(--accent)]" />
-              <span>{t('companies.quickWhatsApp')}</span>
-            </a>
-          )}
-          <Button variant="secondary" size="sm" onClick={() => openEmailComposer(company.email)}>
-            <Mail className="w-3.5 h-3.5 text-[var(--accent)]" />
-            <span>{t('companies.quickEmail')}</span>
-          </Button>
-          {company.demoUrl && (
-            <a
-              href={normalizeHttpUrl(company.demoUrl)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-secondary)] px-3 text-xs font-medium text-[var(--foreground)] hover:border-[var(--accent)] transition-colors duration-150"
-            >
-              <Globe className="w-3.5 h-3.5 text-[var(--accent)]" />
-              <span>{t('companies.openDemo')}</span>
-              <ExternalLink className="w-3 h-3 opacity-70" />
-            </a>
-          )}
-          <Button variant="secondary" size="sm" onClick={() => setEditOpen(true)}>
-            <Edit3 className="w-3.5 h-3.5" />
-            <span>{t('common.edit')}</span>
-          </Button>
-          {company.isDeleted ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={async () => {
-                if (!user) return;
-                await restoreCompany(user.uid, user.email || user.uid, company.id);
-                onDataChanged();
-                await load();
-              }}
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>{t('common.restore')}</span>
+            {waUrl && (
+              <a href={waUrl} target="_blank" rel="noopener noreferrer" className={QUICK_ACTION_CLASS}>
+                <MessageSquare className="w-3.5 h-3.5 text-[var(--accent-text)]" />
+                <span>{t('companies.quickWhatsApp')}</span>
+              </a>
+            )}
+            <Button variant="secondary" size="sm" onClick={() => openEmailComposer(company.email)}>
+              <Mail className="w-3.5 h-3.5 text-[var(--accent-text)]" />
+              <span>{t('companies.quickEmail')}</span>
             </Button>
-          ) : (
-            <Button variant="danger" size="sm" onClick={() => setDeleteOpen(true)}>
-              <Trash2 className="w-3.5 h-3.5" />
+            {company.demoUrl && (
+              <a
+                href={normalizeHttpUrl(company.demoUrl)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={QUICK_ACTION_CLASS}
+              >
+                <Globe className="w-3.5 h-3.5 text-[var(--accent-text)]" />
+                <span>{t('companies.openDemo')}</span>
+                <ExternalLink className="w-3 h-3 opacity-70" />
+              </a>
+            )}
+            <Button variant="secondary" size="sm" onClick={() => setEditOpen(true)}>
+              <Edit3 className="w-3.5 h-3.5" />
+              <span>{t('common.edit')}</span>
             </Button>
-          )}
+            {company.isDeleted ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={async () => {
+                  if (!user) return;
+                  await restoreCompany(user.uid, user.email || user.uid, company.id);
+                  onDataChanged();
+                  await load();
+                }}
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{t('common.restore')}</span>
+              </Button>
+            ) : (
+              <Button variant="danger" size="sm" aria-label={t('common.delete')} onClick={() => setDeleteOpen(true)}>
+                <Trash2 className="w-3.5 h-3.5" />
+              </Button>
+            )}
+          </PageHeaderActions>
+        }
+      >
+        <div className="flex flex-wrap items-center gap-[var(--space-2)] text-xs text-[var(--muted-foreground)]">
+          {/* Only what the record holds: a missing sector leaves no placeholder and no stray separator. */}
+          {sector && <span>{locale === 'ar' ? sector.nameAr : sector.nameEn}</span>}
+          {sector && resolvedLoc.fullLabel && <span>·</span>}
+          {resolvedLoc.fullLabel && <span>{resolvedLoc.fullLabel}</span>}
+          <span>·</span>
+          <span className="text-[var(--accent-text)] font-medium">
+            {stageLabel(company.currentStageCode ?? 'new', sectorStages, locale)}
+          </span>
         </div>
-      </div>
+      </PageHeader>
 
       {/* Tabs: the reference's tray-and-pill tab primitive, not an underline strip */}
       <TabNav
@@ -555,28 +543,28 @@ export function CompanyDetailView({
             <WebsiteBuilderField companyId={company.id} onChanged={onDataChanged} />
           </div>
           <Card className="lg:col-span-2 p-5 text-sm crm-grid-2">
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nameAr')}</div>
-              <div className="mt-1 font-medium">{company.nameAr || '—'}</div>
+              <div className="font-medium">{company.nameAr || '—'}</div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nameEn')}</div>
-              <div className="mt-1 font-medium" dir="ltr">{company.nameEn || '—'}</div>
+              <div className="font-medium" dir="ltr">{company.nameEn || '—'}</div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.phoneE164')}</div>
-              <div className="mt-1 font-mono-tech tabular-nums" dir="ltr">
+              <div className="font-mono-tech tabular-nums" dir="ltr">
                 {company.phoneE164 || company.phone || '—'}
               </div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.email')}</div>
-              <div className="mt-1 font-mono-tech" dir="ltr">
+              <div className="font-mono-tech" dir="ltr">
                 {company.email ? (
                   <button
                     type="button"
                     onClick={() => openEmailComposer(company.email)}
-                    className="inline-flex items-center gap-1.5 text-[var(--accent)] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-[var(--accent-text)] hover:underline cursor-pointer"
                   >
                     <span>{company.email}</span>
                     <Mail className="w-3.5 h-3.5" />
@@ -586,15 +574,15 @@ export function CompanyDetailView({
                 )}
               </div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.website')}</div>
-              <div className="mt-1 flex items-center gap-2">
+              <div className="crm-row" data-wrap="false">
                 {company.website ? (
                   <a
                     href={normalizeHttpUrl(company.website)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[var(--accent)] hover:underline truncate"
+                    className="text-[var(--accent-text)] hover:underline truncate"
                     dir="ltr"
                   >
                     <span dir="ltr">{bareDomain(company.website)}</span>
@@ -604,22 +592,22 @@ export function CompanyDetailView({
                 )}
               </div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.websiteStatus')}</div>
-              <div className="mt-1">{t(`companies.websiteStatuses.${company.websiteStatus}`)}</div>
+              <div>{websiteStatusLabel(company.websiteStatus, t, locale)}</div>
             </div>
             <div className="sm:col-span-2 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)]/40 p-3.5 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="crm-row" data-justify="between">
                 <span className="text-xs font-medium text-[var(--muted-foreground)]">
                   {t('companies.demoUrl')}
                 </span>
                 {company.demoUrl && (
-                  <div className="flex items-center gap-3">
+                  <div className="crm-row" data-wrap="false" data-space="loose">
                     <a
                       href={normalizeHttpUrl(company.demoUrl)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)] hover:underline"
                     >
                       <span>{t('companies.openDemo')}</span>
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -630,7 +618,7 @@ export function CompanyDetailView({
                       className="inline-flex items-center gap-1 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
                     >
                       {demoCopied ? (
-                        <Check className="w-3.5 h-3.5 text-[var(--success)]" />
+                        <Check className="w-3.5 h-3.5 text-[var(--success-text)]" />
                       ) : (
                         <Copy className="w-3.5 h-3.5" />
                       )}
@@ -669,44 +657,44 @@ export function CompanyDetailView({
                 hint={t('companies.demoProjectHint')}
               />
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.propertyType')}</div>
-              <div className="mt-1">{company.propertyType || '—'}</div>
+              <div>{company.propertyType || '—'}</div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.roomCount')}</div>
-              <div className="mt-1 font-mono-tech tabular-nums">{formatNumber(company.roomCount)}</div>
+              <div className="font-mono-tech tabular-nums">{formatNumber(company.roomCount)}</div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.source')}</div>
-              <div className="mt-1">
+              <div>
                 {source ? (locale === 'ar' ? source.nameAr : source.nameEn) : '—'}
               </div>
             </div>
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.lastContact')}</div>
-              <div className="mt-1 font-mono-tech tabular-nums">
+              <div className="font-mono-tech tabular-nums">
                 {formatDateTime(company.lastContactAt, locale, timezone)}
               </div>
             </div>
-            <div className="sm:col-span-2">
+            <div className="crm-stack sm:col-span-2" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.address')}</div>
-              <div className="mt-1">{company.address || '—'}</div>
+              <div>{company.address || '—'}</div>
             </div>
-            <div className="sm:col-span-2">
+            <div className="crm-stack sm:col-span-2" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('common.notes')}</div>
-              <div className="mt-1 whitespace-pre-wrap text-[var(--muted-foreground)]">
+              <div className=" whitespace-pre-wrap text-[var(--muted-foreground)]">
                 {company.notes || '—'}
               </div>
             </div>
           </Card>
 
           <Card className="crm-panel">
-            <div>
+            <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nextAction')}</div>
-              <div className="mt-1 text-sm font-medium">{company.nextAction || '—'}</div>
+              <div className="text-sm font-medium">{company.nextAction || '—'}</div>
               {company.nextActionDueAt && (
-                <div className="mt-1 text-xs font-mono-tech text-[var(--warning)]">
+                <div className="mt-1 text-xs font-mono-tech text-[var(--warning-text)]">
                   {formatDateOnly(company.nextActionDueAt, locale, timezone)}
                 </div>
               )}
@@ -727,7 +715,7 @@ export function CompanyDetailView({
       )}
 
       {tab === 'contacts' && (
-        <div className="space-y-3">
+        <div className="crm-stack" data-space="loose">
           <div className="flex justify-end">
             <Button size="sm" onClick={() => setContactOpen(true)}>
               <Plus className="w-4 h-4" />
@@ -745,11 +733,11 @@ export function CompanyDetailView({
                 const cWa = ct.hasWhatsapp ? buildWhatsAppUrl(ct.phoneE164) : null;
                 return (
                   <Card key={ct.id} className="p-4 flex items-start justify-between gap-3">
-                    <div className="space-y-1">
+                    <div className="crm-stack" data-space="tight">
                       <div className="text-sm font-semibold text-[var(--foreground)]">
                         {ct.fullName}{' '}
                         {ct.isPrimary && (
-                          <span className="text-xs font-normal text-[var(--accent)]">
+                          <span className="text-xs font-normal text-[var(--accent-text)]">
                             · {t('contacts.isPrimary')}
                           </span>
                         )}
@@ -768,7 +756,7 @@ export function CompanyDetailView({
                           className="crm-tile"
                           title={t('contacts.callNow')}
                         >
-                          <Phone className="w-3.5 h-3.5 text-[var(--accent)]" />
+                          <Phone className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                         </a>
                       )}
                       {cWa && (
@@ -779,7 +767,7 @@ export function CompanyDetailView({
                           className="crm-tile"
                           title={t('contacts.whatsappOpen')}
                         >
-                          <MessageSquare className="w-3.5 h-3.5 text-[var(--accent)]" />
+                          <MessageSquare className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                         </a>
                       )}
                       {ct.email && (
@@ -789,7 +777,7 @@ export function CompanyDetailView({
                           className="crm-tile cursor-pointer"
                           title={t('companies.quickEmail')}
                         >
-                          <Mail className="w-3.5 h-3.5 text-[var(--accent)]" />
+                          <Mail className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                         </button>
                       )}
                       <button
@@ -813,7 +801,7 @@ export function CompanyDetailView({
       )}
 
       {tab === 'opportunities' && (
-        <div className="space-y-3">
+        <div className="crm-stack" data-space="loose">
           <div className="flex justify-end">
             <Button size="sm" onClick={() => setOppOpen(true)}>
               <Plus className="w-4 h-4" />
@@ -828,7 +816,7 @@ export function CompanyDetailView({
             <div className="space-y-2.5">
               {opportunities.map((opp) => (
                 <Card key={opp.id} className="p-4 flex flex-wrap items-center justify-between gap-4">
-                  <div className="space-y-1">
+                  <div className="crm-stack" data-space="tight">
                     <div className="text-sm font-semibold text-[var(--foreground)]">
                       {opp.title}
                     </div>
@@ -845,7 +833,7 @@ export function CompanyDetailView({
                       {opp.lostReason && (
                         <>
                           <span>·</span>
-                          <span className="text-[var(--error)]">{opp.lostReason}</span>
+                          <span className="text-[var(--error-text)]">{opp.lostReason}</span>
                         </>
                       )}
                     </div>
@@ -869,7 +857,7 @@ export function CompanyDetailView({
       )}
 
       {tab === 'timeline' && (
-        <div className="space-y-3">
+        <div className="crm-stack" data-space="loose">
           <CompanyTimeline companyId={company.id} />
           {/* One way in: the card above writes every new interaction. What the old activity
               records hold is still here to read, and it is named for what it is. */}
@@ -885,8 +873,8 @@ export function CompanyDetailView({
             <Card className="divide-y divide-[var(--border)]">
               {activities.map((act) => (
                 <div key={act.id} className="p-4 space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[var(--accent)]">
+                  <div className="crm-row" data-wrap="false" data-justify="between">
+                    <span className="text-xs font-semibold text-[var(--accent-text)]">
                       {t(`activities.types.${act.type}`)}
                     </span>
                     <span className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
@@ -900,7 +888,7 @@ export function CompanyDetailView({
                     </div>
                   )}
                   {act.nextStep && (
-                    <div className="text-xs text-[var(--warning)]">
+                    <div className="text-xs text-[var(--warning-text)]">
                       {t('activities.nextStep')}: {act.nextStep}
                     </div>
                   )}
@@ -912,7 +900,7 @@ export function CompanyDetailView({
       )}
 
       {tab === 'attachments' && (
-        <div className="space-y-3">
+        <div className="crm-stack" data-space="loose">
           <div className="flex justify-end">
             <Button size="sm" onClick={() => setAttOpen(true)}>
               <Paperclip className="w-4 h-4" />
@@ -933,7 +921,7 @@ export function CompanyDetailView({
                       <div className="text-xs text-[var(--muted-foreground)]">{att.notes}</div>
                     )}
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="crm-row" data-wrap="false">
                     {att.externalUrl && (
                       <a
                         href={att.externalUrl}
@@ -941,7 +929,7 @@ export function CompanyDetailView({
                         rel="noopener noreferrer"
                         className="crm-tile"
                       >
-                        <ExternalLink className="w-3.5 h-3.5 text-[var(--accent)]" />
+                        <ExternalLink className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                       </a>
                     )}
                     <button
@@ -972,7 +960,7 @@ export function CompanyDetailView({
           ) : (
             auditLogs.map((log) => (
               <div key={log.id} className="p-4 space-y-1 text-xs">
-                <div className="flex items-center justify-between gap-2">
+                <div className="crm-row" data-wrap="false" data-justify="between">
                   <span className="font-semibold text-[var(--foreground)]">
                     {log.action} · {log.entity}
                   </span>
@@ -1054,15 +1042,15 @@ export function CompanyDetailView({
               <option value="en">{t('common.english')}</option>
             </Select>
           </FormField>
-          <div className="flex items-center gap-4 pt-1 text-xs">
-            <label className="flex items-center gap-2 cursor-pointer">
+          <div className="crm-row pt-1 text-xs" data-wrap="false" data-space="relaxed">
+            <label className="crm-row cursor-pointer" data-wrap="false">
               <Checkbox
                 checked={cWhatsapp}
                 onCheckedChange={setCWhatsapp}
               />
               <span>{t('contacts.hasWhatsapp')}</span>
             </label>
-            <label className="flex items-center gap-2 cursor-pointer">
+            <label className="crm-row cursor-pointer" data-wrap="false">
               <Checkbox
                 checked={cPrimary}
                 onCheckedChange={setCPrimary}
@@ -1070,7 +1058,7 @@ export function CompanyDetailView({
               <span>{t('contacts.isPrimary')}</span>
             </label>
           </div>
-          <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border)]">
+          <div className="crm-row pt-3 border-t border-[var(--border)]" data-wrap="false" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setContactOpen(false)}>
               {t('common.cancel')}
             </Button>
@@ -1112,7 +1100,7 @@ export function CompanyDetailView({
               onChange={(e) => setOValue(e.target.value)}
             />
           </FormField>
-          <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border)]">
+          <div className="crm-row pt-3 border-t border-[var(--border)]" data-wrap="false" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setOppOpen(false)}>
               {t('common.cancel')}
             </Button>
@@ -1155,7 +1143,7 @@ export function CompanyDetailView({
               />
             </FormField>
           )}
-          <div className="flex justify-end gap-2">
+          <div className="crm-row" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setStagePrompt(null)}>
               {t('common.cancel')}
             </Button>
@@ -1197,7 +1185,7 @@ export function CompanyDetailView({
           <FormField label={t('activities.dueAt')}>
             <DatePicker value={aDueAt} onChange={setADueAt} />
           </FormField>
-          <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border)]">
+          <div className="crm-row pt-3 border-t border-[var(--border)]" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setActOpen(false)}>
               {t('common.cancel')}
             </Button>
@@ -1225,7 +1213,7 @@ export function CompanyDetailView({
           <FormField label={t('common.notes')}>
             <Input value={attNotes} onChange={(e) => setAttNotes(e.target.value)} />
           </FormField>
-          <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border)]">
+          <div className="crm-row pt-3 border-t border-[var(--border)]" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setAttOpen(false)}>
               {t('common.cancel')}
             </Button>

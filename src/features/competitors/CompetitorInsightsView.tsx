@@ -8,6 +8,7 @@ import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import { getCompetitorOverview, getMarketInsights } from '../../services/competitorService';
 import type { CompetitorOverview, MarketInsights } from '../../types/competitor';
 import { Card, EmptyState, ErrorState, LoadingState } from '../../components/ui/Primitives';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 /**
  * What the records imply, stated as counts and not as claims.
@@ -91,13 +92,17 @@ export function CompetitorInsightsView({ refreshTick }: { refreshTick: number })
 
   return (
     <div className="crm-page-stack">
+      <PageHeader title={t('competitors.viewInsights')} />
+
       <div className="crm-grid-4">
         {cards.map((card) => (
           <Card key={card.label} className="crm-stat">
             <p className="crm-stat-label">{card.label}</p>
             <p
+<<<<<<< HEAD
               className={`crm-stat-value font-mono-tech tabular-nums ${
-                card.tone === 'warning' ? 'text-[var(--warning)]' : ''
+                card.tone === 'warning' ? 'text-[var(--warning-text)]' : ''
+              }`}
               }`}
             >
               {formatNumber(card.value)}
@@ -115,7 +120,7 @@ export function CompetitorInsightsView({ refreshTick }: { refreshTick: number })
         {uncovered.length === 0 ? (
           <p className="mt-3 text-xs text-[var(--muted-foreground)]">{t('competitors.noDataYet')}</p>
         ) : (
-          <ul className="mt-3 space-y-2">
+          <ul className="crm-stack mt-3">
             {uncovered.slice(0, 8).map((need) => (
               <li key={need.id} className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs">
                 <p className="font-medium">{need.need}</p>

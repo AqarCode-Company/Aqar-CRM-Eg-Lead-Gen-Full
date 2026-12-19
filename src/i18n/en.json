@@ -266,7 +266,11 @@
     "demoProject": "Demo project",
     "demoProjectHint": "Marked as a demo, so it is not counted among prospects.",
     "demoMarked": "Marked as a demo",
-    "demoUnmarked": "Demo mark removed"
+    "demoUnmarked": "Demo mark removed",
+    "unit": "Unit",
+    "followUp": "Follow-up",
+    "locationHeader": "Location",
+    "websiteStatusHeader": "Website"
   },
   "contacts": {
     "title": "Contacts",
@@ -291,6 +295,7 @@
     "currency": "Currency",
     "probability": "Probability %",
     "stage": "Stage",
+    "stageSelect": "Opportunity stage",
     "status": "Status",
     "lostReason": "Lost Reason (Required)",
     "deferredUntil": "Return Date (Required)",
@@ -1025,6 +1030,8 @@
     "sequence": "Message sequence",
     "addStep": "Add a message",
     "step": "Message",
+    "stepChannel": "Step channel",
+    "stepRegister": "Step register",
     "channels": {
       "email": "Email",
       "whatsapp": "WhatsApp",
@@ -1161,6 +1168,7 @@
       "created": "The month is planned. Write it now.",
       "existing": "Months",
       "generate": "Write the month",
+      "progress": "Month progress",
       "batchHint": "Writing goes two posts at a time. A post the model gets wrong leaves its slot empty with the reason on it.",
       "unwritten": "Not written yet"
     },
@@ -1445,6 +1453,11 @@
       "arabic": "عربي",
       "english": "English",
       "print": "Print / PDF"
+    },
+    "pricing": {
+      "title": "Website pricing",
+      "back": "Back to Websites",
+      "intro": "Edit the four plans on the public site. Saves publish immediately. Saudi and US prices are quoted separately."
     }
   },
   "channels": {
@@ -1520,7 +1533,14 @@
   "authError": {
     "wrongCredentials": "That email or password is not right.",
     "tooManyAttempts": "Too many attempts in a short time. Wait a moment and try again.",
-    "generic": "We could not sign you in. Try again."
+    "generic": "We could not sign you in. Try again.",
+    "notConfigured": "Cannot sign in: Firebase is not configured on this build."
+  },
+  "authConfig": {
+    "title": "Firebase is not configured",
+    "body": "The app opened, but it cannot sign anyone in because the Firebase web config is incomplete. The missing values are below; they belong in .env.local.",
+    "missing": "Missing:",
+    "hint": "Copy .env.example to .env.local, fill the values from Firebase console > Project settings > Your apps, then start the app again."
   },
   "style": {
     "title": "Style guide",
@@ -1610,5 +1630,9 @@
     "weightGood": "Important",
     "weightNice": "Nice to have",
     "statusSaved": "Status changed"
+  },
+  "prospects": {
+    "title": "Prospects",
+    "subtitle": "The whole base in four stages; move any record between them from here."
   }
 }

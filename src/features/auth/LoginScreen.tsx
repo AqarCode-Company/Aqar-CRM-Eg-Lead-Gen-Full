@@ -15,9 +15,9 @@ export function LoginScreen() {
 
   return (
     <div className="flex min-h-dvh flex-col justify-between bg-[var(--canvas)] p-6 text-[var(--foreground)]">
-      <div className="flex items-center justify-between max-w-5xl w-full mx-auto">
+      <header className="flex items-center justify-between max-w-5xl w-full mx-auto">
         <div className="flex items-center gap-2.5">
-          <div className="h-9 w-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs flex items-center justify-center text-[var(--accent)] font-mono-tech text-sm font-semibold">
+          <div className="crm-card h-9 w-9 flex items-center justify-center text-[var(--accent-text)] font-mono-tech text-sm font-semibold">
             AC
           </div>
           <span className="text-sm font-semibold tracking-tight">{t('app.name')}</span>
@@ -30,12 +30,12 @@ export function LoginScreen() {
         >
           {locale === 'ar' ? 'English' : 'العربية'}
         </button>
-      </div>
+      </header>
 
-      <div className="max-w-md w-full mx-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)] p-7 space-y-6">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
-            <Lock className="w-3.5 h-3.5 text-[var(--accent)]" />
+      <main className="max-w-md w-full mx-auto crm-card p-7 space-y-6">
+        <div className="crm-stack">
+          <div className="crm-row text-xs text-[var(--muted-foreground)]" data-wrap="false">
+            <Lock className="w-3.5 h-3.5 text-[var(--accent-text)]" />
             <span>{t('app.privateWorkspace')}</span>
           </div>
           <h1 className="text-xl font-semibold tracking-tight text-[var(--foreground)] text-balance">
@@ -47,7 +47,7 @@ export function LoginScreen() {
         </div>
 
         {authMessage && (
-          <div role="alert" className="rounded-lg border border-[var(--error)]/40 bg-[var(--error-muted)] p-3 text-xs leading-6 text-[var(--error)]">
+          <div role="alert" className="rounded-lg border border-[var(--error)]/40 bg-[var(--error-muted)] p-3 text-xs leading-relaxed text-[var(--error-text)]">
             {authMessage}
           </div>
         )}
@@ -69,7 +69,7 @@ export function LoginScreen() {
             void signInWithEmail(email, password);
           }}
         >
-          <div className="flex items-center gap-3 text-2xs text-[var(--muted-foreground)]">
+          <div className="crm-row text-2xs text-[var(--muted-foreground)]" data-wrap="false" data-space="loose">
             <span className="h-px flex-1 bg-[var(--border)]" />
             <span>{t('app.orReviewAccount')}</span>
             <span className="h-px flex-1 bg-[var(--border)]" />
@@ -100,10 +100,10 @@ export function LoginScreen() {
         </Form>
 
         <div className="border-t border-[var(--border)] pt-4 flex items-start gap-2.5 text-xs text-[var(--muted-foreground)]">
-          <ShieldCheck className="w-4 h-4 text-[var(--accent)] shrink-0 mt-0.5" />
+          <ShieldCheck className="w-4 h-4 text-[var(--accent-text)] shrink-0 mt-0.5" />
           <span>{t('app.accessNote')}</span>
         </div>
-      </div>
+      </main>
 
       <footer className="max-w-5xl w-full mx-auto text-center text-xs text-[var(--muted-foreground)]">
         {t('app.footer')}

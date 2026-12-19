@@ -219,22 +219,27 @@ describe('form controls come from components/ui', () => {
   it('keeps the skip link ahead of the sidebar in DOM order', () => {
     // The sidebar is a focusable nav; if it comes first in the document, the first Tab never
     // reaches the skip link and keyboard users have to walk the whole menu to get to content.
-    const source = readFileSync(join(process.cwd(), 'src', 'components', 'layout', 'AppShell.tsx'), 'utf8');
-    const skip = source.indexOf("href=\"#crm-main\"");
-    const aside = source.indexOf('<aside');
+    // Both live in the shell frame now, so the order is checked there, once, for every page.
+    const source = readFileSync(join(process.cwd(), 'src', 'components', 'layout', 'ShellFrame.tsx'), 'utf8');
+    const skip = source.indexOf('crm-skip-link');
+    const sidebar = source.indexOf('{sidebar}');
     expect(skip).toBeGreaterThan(-1);
-    expect(aside).toBeGreaterThan(-1);
-    expect(skip).toBeLessThan(aside);
+    expect(sidebar).toBeGreaterThan(-1);
+    expect(skip).toBeLessThan(sidebar);
   });
 
   it('keeps an Arabic family in the monospace stack', () => {
-    // JetBrains Mono has no Arabic glyphs. Without a shaping Arabic family in the stack, any
+    // Plex Mono has no Arabic glyphs. Without a shaping Arabic family in the stack, any
     // Arabic string that lands in a mono slot (a palette hint, an error message) renders with
-    // broken joins and clipped descenders.
+    // broken joins and clipped descenders. The stack is the --font-code token now, so the
+    // check follows the token instead of reading the name out of the rule.
     const css = readStyles();
+    const token = /--font-code:\s*([^;]+);/.exec(css);
+    expect(token).not.toBeNull();
+    expect(token?.[1]).toContain('IBM Plex Sans Arabic');
     const block = css.slice(css.indexOf('.font-mono-tech'));
-    const stack = block.slice(0, block.indexOf('}'));
-    expect(stack).toContain('IBM Plex Sans Arabic');
+    const rule = block.slice(0, block.indexOf('}'));
+    expect(rule).toContain('var(--font-code)');
   });
 
   it('renders every table through the table primitive', () => {
@@ -256,29 +261,57 @@ describe('form controls come from components/ui', () => {
 });
 
 /**
- * The footer sits on the bottom edge of the body, whatever the content length.
+ * The shell: one frame, three rows, and the footer is a row of its own.
  *
- * The shell is a column one viewport tall (dvh, so mobile browser chrome cannot leave a strip of
- * nothing), the main area takes the free space, and the content column is at least as tall as the
- * space it scrolls in with the footer pushed down by mt-auto. Without the last two the footer floats
- * under the skeleton rows in the middle of the screen whenever a page is shorter than the viewport.
+ * The footer used to be the last child of the scroller, pushed down with mt-auto. On a short page
+ * it floated in the middle of the screen, on a long one it sat under the last row of content
+ * instead of on the bottom edge, and on a phone it took a strip of the window the keyboard was
+ * about to cover. It is a row of the shell grid now: header, the one scrolling region, footer. Only
+ * the middle row scrolls. These tests pin that shape, because it is the whole point of the change
+ * and the easiest thing to undo by accident.
  */
-describe('the shell keeps the footer at the bottom of the body', () => {
-  const shell = readFileSync(join(SRC, 'components', 'layout', 'AppShell.tsx'), 'utf8');
+describe('the shell pins the footer outside the scroll region', () => {
+  const frame = readFileSync(join(SRC, 'components', 'layout', 'ShellFrame.tsx'), 'utf8');
+  const styles = readStyles();
 
-  it('sizes the shell to the dynamic viewport height', () => {
-    expect(shell).toMatch(/className="flex h-dvh w-full overflow-hidden/);
+  it('renders the footer after the scrolling region, never inside it', () => {
+    const mainOpen = frame.indexOf('crm-shell-scroll');
+    const mainClose = frame.indexOf('</main>');
+    const footer = frame.indexOf('crm-shell-footer');
+    expect(mainOpen).toBeGreaterThan(-1);
+    expect(mainClose).toBeGreaterThan(mainOpen);
+    expect(footer).toBeGreaterThan(mainClose);
+    // The scroller holds the route and nothing else.
+    expect(frame.slice(mainOpen, mainClose)).not.toContain('crm-shell-footer');
   });
 
-  it('gives the main area the free space', () => {
-    expect(shell).toMatch(/<main[^>]*className="[^"]*\bflex-1\b/);
+  it('leaves no footer markup to a screen', () => {
+    // One footer, in the frame. A screen that writes its own is a second bottom edge.
+    // Two exceptions, and they are not the app chrome: the proposal sheet prints its own footer
+    // onto the paper, and the login screen renders before a shell exists at all.
+    const allowed = new Set(['ShellFrame.tsx', 'ProposalSheet.tsx', 'LoginScreen.tsx']);
+    const offenders: string[] = [];
+    for (const file of walk(SRC)) {
+      if (allowed.has(file.split('/').pop() ?? '')) continue;
+      const rel = relative(SRC, file);
+      const source = readFileSync(file, 'utf8');
+      for (const match of source.matchAll(/<footer\b/g)) {
+        offenders.push(`${rel}:${source.slice(0, match.index).split('\n').length}`);
+      }
+    }
+    expect(offenders).toEqual([]);
   });
 
-  it('stretches the content column and pushes the footer to its bottom', () => {
-    const classLists = Array.from(shell.matchAll(/\bclassName="([^"]+)"/g), ([, value]) => value.split(/\s+/));
-    expect(classLists.some((classes) => classes.includes('crm-scroll-content'))).toBe(true);
-    expect(classLists.some((classes) => ['flex', 'min-h-full', 'flex-col'].every((token) => classes.includes(token)))).toBe(true);
-    expect(shell).toMatch(/<footer className="mt-auto /);
+  it('sizes the shell to the viewport and gives the scrolling row the free space', () => {
+    expect(styles).toMatch(/\.crm-shell\s*\{[^}]*block-size:\s*var\(--shell-block\)/);
+    expect(styles).toMatch(/\.crm-shell-content\s*\{[^}]*grid-template-rows:\s*auto minmax\(0, 1fr\) auto/);
+    expect(styles).toMatch(/\.crm-shell-scroll\s*\{[^}]*overflow-y:\s*auto/);
+  });
+
+  it('hides the footer while a field has focus, and brings it back', () => {
+    // A fixed footer on a phone competes with the keyboard. The rule is in the layer, so a new
+    // page inherits it and no page writes it.
+    expect(styles).toMatch(/\.crm-shell:has\([^}]*?:focus\)\s*\.crm-shell-footer\s*\{\s*display:\s*none/);
   });
 
   it('has no viewport unit other than dvh for a page-height column', () => {
@@ -290,6 +323,29 @@ describe('the shell keeps the footer at the bottom of the body', () => {
       }
     }
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('the public pages sit in the same shell, without a session', () => {
+  it('builds the legal pages on the public layout, not on auth', () => {
+    const legal = readFileSync(join(SRC, 'legal', 'LegalShell.tsx'), 'utf8');
+    const publicShell = readFileSync(join(SRC, 'components', 'layout', 'PublicShell.tsx'), 'utf8');
+    expect(legal).toContain('PublicShell');
+    const code = (source: string) =>
+      source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    for (const source of [legal, publicShell]) {
+      expect(code(source)).not.toMatch(/useAuth|AuthProvider|LoginScreen/);
+    }
+  });
+
+  it('renders them before the auth provider, so a signed-out visitor never sees a login', () => {
+    // A Meta reviewer opens /privacy-policy with no account. If the public pages rendered inside
+    // AuthProvider, a login screen would stand between them and the page.
+    const app = readFileSync(join(SRC, 'App.tsx'), 'utf8');
+    const publicRoute = app.indexOf('PUBLIC_PAGES[path]');
+    const provider = app.indexOf('<AuthProvider>');
+    expect(publicRoute).toBeGreaterThan(-1);
+    expect(provider).toBeGreaterThan(publicRoute);
   });
 });
 

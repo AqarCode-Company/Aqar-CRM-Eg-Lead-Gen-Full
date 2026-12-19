@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatAppError } from '../../lib/errors';
 import { Loader2, Play, RefreshCw, Square } from 'lucide-react';
 import { Button, Card, Select } from '../../components/ui/Primitives';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatDateTime } from '../../lib/formatting';
 import {
@@ -122,11 +123,9 @@ export function JobsView() {
 
   return (
     <div className="crm-page-stack">
+      <PageHeader title={t('jobs.title')} subtitle={t('jobs.subtitle')} />
+
       <Card className="crm-panel">
-        <div>
-          <h2 className="text-sm font-semibold">{t('jobs.title')}</h2>
-          <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">{t('jobs.subtitle')}</p>
-        </div>
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-2xs text-[var(--muted-foreground)]">
             {t('jobs.perDomainCap')}
@@ -141,17 +140,17 @@ export function JobsView() {
           </Button>
           <span className="text-2xs text-[var(--muted-foreground)]">{t('jobs.capHint')}</span>
         </div>
-        {error && <p className="text-xs text-[var(--error)]">{error}</p>}
+        {error && <p className="text-xs text-[var(--error-text)]">{error}</p>}
       </Card>
 
       <div className="crm-grid-3">
         <Card className="crm-panel lg:col-span-1">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold">{t('jobs.list')}</h3>
+            <h2 className="text-sm font-semibold">{t('jobs.list')}</h2>
             <button
               type="button"
               aria-label={t('jobs.refresh')}
-              className="rounded p-1 text-[var(--muted-foreground)] hover:text-[var(--accent)]"
+              className="rounded p-1 text-[var(--muted-foreground)] hover:text-[var(--accent-text)]"
               onClick={() => void load()}
             >
               <RefreshCw className="h-3.5 w-3.5" />
@@ -167,7 +166,7 @@ export function JobsView() {
                 selected?.job.id === job.id ? 'border-[var(--accent)]' : 'border-[var(--border)]'
               }`}
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="crm-row" data-wrap="false" data-justify="between">
                 <span className="font-medium">{t(STATUS_KEY[job.status])}</span>
                 <span className="tabular-nums text-[var(--muted-foreground)]">{`${job.done + job.failed}/${job.total}`}</span>
               </div>
@@ -186,14 +185,14 @@ export function JobsView() {
             <p className="text-xs text-[var(--muted-foreground)]">{t('jobs.pick')}</p>
           ) : (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="crm-row" data-justify="between">
                 <div>
-                  <h3 className="text-sm font-semibold">{t(STATUS_KEY[selected.job.status])}</h3>
+                  <h2 className="text-sm font-semibold">{t(STATUS_KEY[selected.job.status])}</h2>
                   <p className="mt-0.5 text-2xs text-[var(--muted-foreground)]">
                     {`${selected.job.done} ${t('jobs.doneWord')} · ${selected.job.failed} ${t('jobs.failedWord')} · ${selected.job.skipped} ${t('jobs.skippedWord')} · ${selected.job.proposals} ${t('jobs.proposals')} · ${t('jobs.perDomainCap')}: ${selected.job.per_domain_cap}`}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="crm-row" data-wrap="false">
                   <Button
                     size="sm"
                     onClick={() => void work(selected.job.id)}

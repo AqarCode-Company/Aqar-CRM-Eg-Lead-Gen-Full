@@ -37,6 +37,9 @@ import {
   StatusText,
   Textarea,
 } from '../../components/ui/Primitives';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { PageHeaderActions } from '../../components/ui/PageHeaderActions';
+import { PageHeaderBadge } from '../../components/ui/PageHeaderBadge';
 
 interface ActivitiesViewProps {
   mode: 'activities' | 'follow-ups';
@@ -272,36 +275,29 @@ export function ActivitiesView({
 
   return (
     <div className="crm-page-stack">
-      <div className="crm-page-header">
-        <div>
-          <div className="flex flex-wrap items-baseline gap-2.5">
-            <h1 className="text-xl font-semibold text-[var(--foreground)]">
-              {mode === 'follow-ups' ? t('activities.followUpsTitle') : t('activities.title')}
-            </h1>
-            {!loading && (
-              <span className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
-                ({formatNumber(filteredSorted.length)})
-              </span>
-            )}
-          </div>
-          <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-            {t('activities.subtitle')}
-          </p>
-        </div>
-
-        {mode === 'follow-ups' && (
-          <SegmentedControl
-            value={bucket}
-            onChange={setBucket}
-            options={[
-              { value: 'overdue', label: `${t('common.overdue')} (${followUpsByBucket.overdue.length})` },
-              { value: 'today', label: `${t('common.today')} (${followUpsByBucket.today.length})` },
-              { value: 'tomorrow', label: `${t('common.tomorrow')} (${followUpsByBucket.tomorrow.length})` },
-              { value: 'week', label: `${t('common.thisWeek')} (${followUpsByBucket.week.length})` },
-            ]}
-          />
-        )}
-      </div>
+      <PageHeader
+        title={mode === 'follow-ups' ? t('activities.followUpsTitle') : t('activities.title')}
+        subtitle={t('activities.subtitle')}
+        badge={
+          !loading && <PageHeaderBadge numeric>{formatNumber(filteredSorted.length)}</PageHeaderBadge>
+        }
+        actions={
+          <PageHeaderActions>
+          {mode === 'follow-ups' && (
+            <SegmentedControl
+              value={bucket}
+              onChange={setBucket}
+              options={[
+                { value: 'overdue', label: `${t('common.overdue')} (${followUpsByBucket.overdue.length})` },
+                { value: 'today', label: `${t('common.today')} (${followUpsByBucket.today.length})` },
+                { value: 'tomorrow', label: `${t('common.tomorrow')} (${followUpsByBucket.tomorrow.length})` },
+                { value: 'week', label: `${t('common.thisWeek')} (${followUpsByBucket.week.length})` },
+              ]}
+            />
+          )}
+          </PageHeaderActions>
+        }
+      />
 
       {/* Search, Type, Status & Sort Toolbar */}
       <Card className="crm-panel">
@@ -372,6 +368,7 @@ export function ActivitiesView({
       ) : filteredSorted.length === 0 ? (
         <EmptyState
           icon={CalendarClock}
+          headingLevel={2}
           title={t('common.noData')}
           action={
             activeFilterItems.length > 0 ? (
@@ -390,16 +387,16 @@ export function ActivitiesView({
                 className="p-4 flex flex-wrap items-center justify-between gap-4 hover:bg-[var(--surface-muted)]/70 transition-colors duration-150"
               >
                 <div className="space-y-1 min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <div className="crm-row text-xs">
                     <button
                       type="button"
                       onClick={() => onSelectCompany(act.companyId)}
-                      className="font-semibold text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                      className="font-semibold text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
                     >
                       {act.companyName}
                     </button>
                     <span className="text-[var(--muted-foreground)]">·</span>
-                    <span className="text-[var(--accent)]">{t(`activities.types.${act.type}`)}</span>
+                    <span className="text-[var(--accent-text)]">{t(`activities.types.${act.type}`)}</span>
                     <span className="text-[var(--muted-foreground)]">·</span>
                     <StatusText tone={act.isCompleted ? 'success' : 'warning'}>
                       {act.isCompleted ? t('common.completed') : t('common.open')}
@@ -409,7 +406,7 @@ export function ActivitiesView({
                   <div className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)] flex flex-wrap gap-3">
                     <span>{formatDateTime(act.occurredAt, locale, timezone)}</span>
                     {act.dueAt && (
-                      <span className="text-[var(--warning)]">
+                      <span className="text-[var(--warning-text)]">
                         {t('activities.dueAt')}: {formatDateOnly(act.dueAt, locale, timezone)}
                       </span>
                     )}
@@ -427,7 +424,7 @@ export function ActivitiesView({
                       setNextDue('');
                     }}
                   >
-                    <CheckCircle2 className="w-4 h-4 text-[var(--accent)]" />
+                    <CheckCircle2 className="w-4 h-4 text-[var(--accent-text)]" />
                     <span>{t('activities.completeAction')}</span>
                   </Button>
                 )}
@@ -495,7 +492,7 @@ export function ActivitiesView({
             </FormField>
           </div>
 
-          <div className="flex justify-end gap-2">
+          <div className="crm-row" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setCompleting(null)}>
               {t('common.cancel')}
             </Button>

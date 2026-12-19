@@ -17,6 +17,7 @@ import {
   LoadingState,
   StatusText,
 } from '../../components/ui/Primitives';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 /**
  * Side-by-side comparison of two to four competitors.
@@ -114,16 +115,13 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
 
   return (
     <div className="crm-page-stack">
-      <Card className="crm-panel">
-        <div className="flex items-center gap-2">
-          <Columns3 className="h-4 w-4 text-[var(--accent)]" />
-          <h2 className="text-lg font-semibold tracking-tight">{t('competitors.compareTitle')}</h2>
-        </div>
-        <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-          {t('competitors.compareSubtitle')}
-        </p>
+      <PageHeader
+        title={t('competitors.compareTitle')}
+        subtitle={t('competitors.compareSubtitle')}
+      />
 
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
+      <Card className="crm-panel">
+        <div className="flex flex-wrap gap-x-4 gap-y-2">
           {competitors.map((competitor) => (
             <LabelledCheckbox
               key={competitor.id}
@@ -143,7 +141,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
           </span>
         </div>
 
-        {error && <p className="mt-2 text-xs text-[var(--error)]">{error}</p>}
+        {error && <p className="mt-2 text-xs text-[var(--error-text)]">{error}</p>}
       </Card>
 
       {!columns && (
@@ -156,14 +154,14 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
 
       {columns && columns.length > 0 && (
         <Card className="p-0">
-          <Table className="text-xs" scroll="compact">
+          <Table className="crm-cell-pad text-xs" scroll="compact">
             <thead>
               <tr className="text-[var(--muted-foreground)]">
-                <th scope="col" className="px-3 py-2.5 text-start font-medium">
+                <th scope="col" className="text-start font-medium">
                   {t('competitors.compareAttribute')}
                 </th>
                 {columns.map((column) => (
-                  <th key={column.id} scope="col" className="px-3 py-2.5 text-start font-medium">
+                  <th key={column.id} scope="col" className="text-start font-medium">
                     <span className="font-semibold text-[var(--foreground)]">{column.name}</span>
                     <div className="text-2xs font-normal">
                       {typeLabel(column.competitorType)}
@@ -174,7 +172,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
               <tr>
-                <th scope="row" className="px-3 py-2 text-start font-normal text-[var(--muted-foreground)]">
+                <th scope="row" className="text-start font-normal text-[var(--muted-foreground)]">
                   {t('competitors.columnStatus')}
                 </th>
                 {columns.map((column) => (
@@ -190,7 +188,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
                 ))}
               </tr>
               <tr>
-                <th scope="row" className="px-3 py-2 text-start font-normal text-[var(--muted-foreground)]">
+                <th scope="row" className="text-start font-normal text-[var(--muted-foreground)]">
                   {t('competitors.tabServices')}
                 </th>
                 {columns.map((column) => (
@@ -200,7 +198,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
                 ))}
               </tr>
               <tr>
-                <th scope="row" className="px-3 py-2 text-start font-normal text-[var(--muted-foreground)]">
+                <th scope="row" className="text-start font-normal text-[var(--muted-foreground)]">
                   {t('competitors.serviceMarkets')}
                 </th>
                 {columns.map((column) => (
@@ -230,7 +228,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
                       | { state: string; note: string | null }
                       | undefined;
                     return (
-                      <td key={column.id} className="px-3 py-2" title={flag?.note ?? undefined}>
+                      <td key={column.id} title={flag?.note ?? undefined}>
                         {flag ? triLabel(flag.state) : t('competitors.triUnknown')}
                       </td>
                     );
@@ -238,7 +236,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
                 </tr>
               ))}
               <tr>
-                <th scope="row" className="px-3 py-2 text-start font-normal text-[var(--muted-foreground)]">
+                <th scope="row" className="text-start font-normal text-[var(--muted-foreground)]">
                   {t('competitors.overviewPricing')}
                 </th>
                 {columns.map((column) => (
@@ -257,7 +255,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
                 ))}
               </tr>
               <tr>
-                <th scope="row" className="px-3 py-2 text-start font-normal text-[var(--muted-foreground)]">
+                <th scope="row" className="text-start font-normal text-[var(--muted-foreground)]">
                   {t('competitors.tabDigital')}
                 </th>
                 {columns.map((column) => (
@@ -274,11 +272,11 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
                 ))}
               </tr>
               <tr>
-                <th scope="row" className="px-3 py-2 text-start font-normal text-[var(--muted-foreground)]">
+                <th scope="row" className="text-start font-normal text-[var(--muted-foreground)]">
                   {t('competitors.compareMissing')}
                 </th>
                 {columns.map((column) => (
-                  <td key={column.id} className="px-3 py-2 text-[var(--muted-foreground)]">
+                  <td key={column.id} className="text-[var(--muted-foreground)]">
                     {column.missing.length ? column.missing.join(' · ') : '—'}
                   </td>
                 ))}

@@ -20,13 +20,54 @@ const firebaseConfig: FirebaseOptions = {
   appId: env.VITE_FIREBASE_APP_ID,
 };
 
-if (!firebaseConfig.apiKey || !firebaseConfig.projectId || !firebaseConfig.appId) {
-  throw new Error(
-    'Firebase Auth is not configured. Copy .env.example to .env and fill in the VITE_FIREBASE_* values from Firebase console > Project settings > Your apps.',
+/**
+ * The three values Auth cannot start without, paired with the .env name the reader has to fill.
+ * A key alone is enough for the console to open the project, so the check stays on these three.
+ */
+const REQUIRED_FIREBASE_VARS: readonly (readonly [string, string | undefined])[] = [
+  ['VITE_FIREBASE_API_KEY', firebaseConfig.apiKey],
+  ['VITE_FIREBASE_PROJECT_ID', firebaseConfig.projectId],
+  ['VITE_FIREBASE_APP_ID', firebaseConfig.appId],
+];
+
+/** Empty .env names, in .env.example order. Empty means the app cannot sign anyone in. */
+export const missingFirebaseVars: string[] = REQUIRED_FIREBASE_VARS.filter(([, value]) => !value).map(
+  ([name]) => name,
+);
+
+/**
+ * Set when the web config is incomplete. This used to throw here, which killed the module before
+ * React could mount and left a blank page with the reason only in the console. The app now mounts and
+ * says what is missing, and AuthProvider refuses every sign-in while this is set.
+ */
+export const firebaseConfigError: string | null =
+  missingFirebaseVars.length > 0
+    ? `Firebase Auth is not configured: ${missingFirebaseVars.join(', ')} ${
+        missingFirebaseVars.length === 1 ? 'is' : 'are'
+      } empty.`
+    : null;
+
+/** False only when a required value is missing. The sign-in screen reads it. */
+export const isFirebaseConfigured = firebaseConfigError === null;
+
+if (firebaseConfigError) {
+  // Loud in the console for whoever is wiring the deploy, and never thrown: the shell still renders.
+  console.error(
+    `${firebaseConfigError} Copy .env.example to .env.local and fill in the VITE_FIREBASE_* values from Firebase console > Project settings > Your apps.`,
   );
 }
 
-const app = initializeApp(firebaseConfig);
+/**
+ * Auth refuses to construct with an empty apiKey (`auth/invalid-api-key`), which would put the blank
+ * page straight back. A placeholder keeps the handle constructible, and nothing reaches the network
+ * with it: every sign-in is refused while `firebaseConfigError` is set.
+ */
+const PLACEHOLDER_API_KEY = 'firebase-not-configured';
+
+const app = initializeApp({
+  ...firebaseConfig,
+  apiKey: firebaseConfig.apiKey || PLACEHOLDER_API_KEY,
+});
 
 /** Handle the data client passes around; the API itself is stateless. */
 export const db: DbHandle = { kind: 'postgres-api' };

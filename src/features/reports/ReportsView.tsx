@@ -15,6 +15,8 @@ import {
   LoadingState,
   SegmentedControl,
 } from '../../components/ui/Primitives';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { PageHeaderActions } from '../../components/ui/PageHeaderActions';
 
 export function ReportsView({ timezone }: { timezone: string }) {
   const { user } = useAuth();
@@ -63,21 +65,22 @@ export function ReportsView({ timezone }: { timezone: string }) {
 
   return (
     <div className="crm-page-stack">
-      <div className="crm-page-header">
-        <div>
-          <h1 className="text-xl font-semibold text-[var(--foreground)]">{t('reports.title')}</h1>
-          <p className="mt-1 text-sm text-[var(--muted-foreground)]">{t('reports.subtitle')}</p>
-        </div>
-
-        <SegmentedControl
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: 'audit', label: t('reports.auditLogTab') },
-            { value: 'openapi', label: t('reports.apiDocsTab') },
-          ]}
-        />
-      </div>
+      <PageHeader
+        title={t('reports.title')}
+        subtitle={t('reports.subtitle')}
+        actions={
+          <PageHeaderActions>
+          <SegmentedControl
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'audit', label: t('reports.auditLogTab') },
+              { value: 'openapi', label: t('reports.apiDocsTab') },
+            ]}
+          />
+          </PageHeaderActions>
+        }
+      />
 
       {loading ? (
         <LoadingState rows={6} />
@@ -85,7 +88,7 @@ export function ReportsView({ timezone }: { timezone: string }) {
         <ErrorState message={error} onRetry={() => void load()} retryLabel={t('common.retry')} />
       ) : tab === 'audit' ? (
         logs.length === 0 ? (
-          <EmptyState icon={Shield} title={t('common.noData')} />
+          <EmptyState icon={Shield} headingLevel={2} title={t('common.noData')} />
         ) : (
           <Card className="overflow-hidden p-0">
             <Table
@@ -108,7 +111,7 @@ export function ReportsView({ timezone }: { timezone: string }) {
                       {formatDateTime(log.createdAt, locale, timezone)}
                     </td>
                     <td className="py-2.5 px-3 font-mono-tech">{log.actorLabel}</td>
-                    <td className="py-2.5 px-3 text-[var(--accent)] font-medium">{log.action}</td>
+                    <td className="py-2.5 px-3 text-[var(--accent-text)] font-medium">{log.action}</td>
                     <td className="py-2.5 px-3">
                       {log.entity} · <span className="font-mono-tech text-[var(--muted-foreground)]">{log.entityId.slice(0, 8)}</span>
                     </td>
@@ -123,23 +126,23 @@ export function ReportsView({ timezone }: { timezone: string }) {
         )
       ) : (
         <Card className="crm-panel">
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2 text-sm font-semibold">
-              <FileCode2 className="h-4 w-4 shrink-0 text-[var(--accent)]" />
-              <span className="min-w-0 break-all">/api/v1/openapi.json</span>
+          <div className="flex items-center justify-between">
+            <div className="crm-row text-sm font-semibold" data-wrap="false">
+              <FileCode2 className="w-4 h-4 text-[var(--accent-text)]" />
+              <span>/api/v1/openapi.json</span>
             </div>
             <a
               href="/api/v1/openapi.json"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-[var(--accent)] hover:underline"
+              className="text-xs text-[var(--accent-text)] hover:underline"
             >
               Open Raw JSON
             </a>
           </div>
           <pre
             dir="ltr"
-            className="max-h-[var(--dialog-max-block-compact)] overflow-auto rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-4 text-xs font-mono-tech text-[var(--foreground)]"
+            className="max-h-[var(--dialog-max-block-compact)] crm-code-surface p-4 text-xs font-mono-tech"
           >
             {openApiJson || 'OpenAPI spec unavailable'}
           </pre>

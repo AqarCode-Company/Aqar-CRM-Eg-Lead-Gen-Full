@@ -170,13 +170,13 @@ export function AccountsPanel() {
               className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border)] p-3"
             >
               <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-[var(--foreground)]">
+                <div className="crm-row text-sm font-medium text-[var(--foreground)]">
                   <span>{account.displayName || account.externalId || t('social.accounts.untitled')}</span>
                   <span className="text-xs text-[var(--muted-foreground)]">
                     {account.platform === 'facebook_page' ? t('social.accounts.facebook') : t('social.accounts.instagram')}
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--muted-foreground)]">
+                <div className="crm-row text-xs text-[var(--muted-foreground)]" data-space="loose">
                   {account.companyName && <span>{account.companyName}</span>}
                   <StatusText tone={account.status === 'connected' ? 'success' : 'warning'}>
                     {account.status === 'connected' ? t('social.accounts.connectedStatus') : t('social.accounts.notConnected')}
@@ -189,7 +189,7 @@ export function AccountsPanel() {
                   </span>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="crm-row">
                 {meta?.oauthConfigured && (
                   <Button size="sm" variant="secondary" onClick={() => void startOauth(account.id)}>
                     <Link2 className="w-4 h-4" />

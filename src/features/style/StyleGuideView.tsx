@@ -29,18 +29,18 @@ export function StyleGuideView() {
   const [period, setPeriod] = useState('month');
 
   const stages = [
-    { name: t('style.rowProspect'), owner: t('style.ownerTeam'), stage: 'prospect', value: '٤٢' },
-    { name: t('style.rowQualified'), owner: t('style.ownerOwner'), stage: 'qualified', value: '١٨' },
-    { name: t('style.rowWon'), owner: t('style.ownerTeam'), stage: 'won', value: '٧' },
+    { name: t('style.rowProspect'), owner: t('style.ownerTeam'), stage: 'prospect', value: '42' },
+    { name: t('style.rowQualified'), owner: t('style.ownerOwner'), stage: 'qualified', value: '18' },
+    { name: t('style.rowWon'), owner: t('style.ownerTeam'), stage: 'won', value: '7' },
   ];
 
   return (
     <Page title={t('style.title')} description={t('style.description')}>
       <Grid columns={4}>
-        <Stat label={t('style.statProspects')} value="١٢٤" share={68} tone="info" />
-        <Stat label={t('style.statQualified')} value="٤٢" share={34} tone="success" />
-        <Stat label={t('style.statOverdue')} value="٦" share={12} tone="warning" />
-        <Stat label={t('style.statStale')} value="٣" share={6} tone="error" />
+        <Stat label={t('style.statProspects')} value="124" share={68} tone="info" />
+        <Stat label={t('style.statQualified')} value="42" share={34} tone="success" />
+        <Stat label={t('style.statOverdue')} value="6" share={12} tone="warning" />
+        <Stat label={t('style.statStale')} value="3" share={6} tone="error" />
       </Grid>
 
       <Panel>
@@ -101,7 +101,7 @@ export function StyleGuideView() {
           <Meta columns={2}>
             <MetaItem label={t('style.colOwner')} value={t('style.ownerOwner')} />
             <MetaItem label={t('style.colStage')} value={t('style.stageQualified')} />
-            <MetaItem label={t('style.colValue')} value="١٨" />
+            <MetaItem label={t('style.colValue')} value="18" />
             <MetaItem label={t('style.periodLabel')} value={t('style.periodMonth')} />
           </Meta>
           <Stack space="loose">

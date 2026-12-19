@@ -78,7 +78,7 @@ export function OpportunitiesTable({
       : '—';
 
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
+    <div className="crm-card">
       {/* Wide screens: the grid. */}
       <Table
         className="table-fixed border-separate border-spacing-0 text-xs"
@@ -154,7 +154,7 @@ export function OpportunitiesTable({
                     <button
                       type="button"
                       onClick={() => onSelectCompany(opp.companyId)}
-                      className="w-full truncate text-start font-medium text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                      className="w-full truncate text-start font-medium text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
                     >
                       {opp.companyName}
                     </button>
@@ -218,7 +218,7 @@ export function OpportunitiesTable({
       {/* Narrow screens: one stacked row per opportunity, no sideways scrolling. */}
       <ul className="divide-y divide-[var(--border)] lg:hidden">
         {rows.map((opp) => (
-          <li key={opp.id} className="space-y-2 p-3">
+          <li key={opp.id} className="crm-stack p-3">
             <div className="flex items-start justify-between gap-2">
               <button
                 type="button"
@@ -237,14 +237,14 @@ export function OpportunitiesTable({
               </StatusText>
             </div>
 
-            <div className="flex items-center justify-between gap-2 text-2xs">
+            <div className="crm-row text-2xs" data-wrap="false" data-justify="between">
               <span className="truncate text-[var(--muted-foreground)]">{stageLabel(opp)}</span>
-              <span className="shrink-0 font-mono-tech tabular-nums text-[var(--accent)]">
+              <span className="shrink-0 font-mono-tech tabular-nums text-[var(--accent-text)]">
                 {valueLabel(opp)}
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="crm-row" data-wrap="false">
               <Select
                 className="h-8 min-w-0 flex-1 text-xs"
                 value={opp.stageCode}

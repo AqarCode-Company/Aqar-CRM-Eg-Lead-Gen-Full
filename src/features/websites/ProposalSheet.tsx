@@ -86,7 +86,7 @@ const readableArabic = (text: string): string => text.replace(/\u0640(?=[\u0660-
 const money = (amount: number): string => new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 }).format(amount);
 
 const formatDate = (iso: string, lang: Lang): string =>
-  new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+  new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
     new Date(`${iso}T00:00:00.000Z`),
   );
 
@@ -170,7 +170,7 @@ export function ProposalSheet({
       </section>
 
       {quote.lines.some((line) => line.kind === 'addon' && (lang === 'ar' ? line.includesAr : line.includesEn)?.length) &&
-        <section className="mt-[var(--space-5)] space-y-[var(--space-2)]">
+        <section className="crm-stack mt-[var(--space-5)]">
           <h3 className="text-sm font-semibold text-neutral-900">{lang === 'ar' ? 'نطاق الإضافات' : 'Add-on scope'}</h3>
           {quote.lines.filter((line) => line.kind === 'addon').map((line) => {
             const includes = lang === 'ar' ? line.includesAr : line.includesEn;

@@ -57,6 +57,11 @@ const LoginScreen = lazyView(() =>
     default: module.LoginScreen,
   })),
 );
+const AuthNotConfigured = lazyView(() =>
+  import('./features/auth/AuthNotConfigured').then((module) => ({
+    default: module.AuthNotConfigured,
+  })),
+);
 const CompaniesView = lazyView(() =>
   import('./features/companies/CompaniesView').then((module) => ({
     default: module.CompaniesView,
@@ -175,7 +180,7 @@ const SettingsView = lazyView(() =>
 
 function RouteLoadingFallback() {
   return (
-    <div className="space-y-3" role="status" aria-live="polite" aria-busy="true">
+    <div className="crm-stack" data-space="loose" role="status" aria-live="polite" aria-busy="true">
       <span className="sr-only">Loading page</span>
       <LoadingState rows={5} />
     </div>
@@ -238,7 +243,7 @@ function locationPath(
 }
 
 function AuthenticatedWorkspace() {
-  const { user, authReady } = useAuth();
+  const { user, authReady, authConfigured } = useAuth();
   const { t, locale } = useI18n();
 
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
@@ -331,7 +336,7 @@ function AuthenticatedWorkspace() {
   if (!authReady) {
     return (
       <div className="min-h-dvh bg-[var(--canvas)] p-6 flex items-center justify-center">
-        <div className="w-full max-w-md space-y-3 text-center">
+        <div className="crm-stack w-full max-w-md text-center" data-space="loose">
           <div className="text-sm text-[var(--muted-foreground)]">{t('common.loading')}</div>
           <LoadingState rows={3} />
         </div>
@@ -343,7 +348,7 @@ function AuthenticatedWorkspace() {
     return (
       <ViewBoundary where="route">
       <Suspense fallback={<RouteLoadingFallback />}>
-        <LoginScreen />
+        {authConfigured ? <LoginScreen /> : <AuthNotConfigured />}
       </Suspense>
       </ViewBoundary>
     );
@@ -352,8 +357,8 @@ function AuthenticatedWorkspace() {
   if (bootError) {
     return (
       <div className="min-h-dvh bg-[var(--canvas)] p-6 flex items-center justify-center">
-        <div className="max-w-lg w-full rounded-xl border border-[var(--error)]/40 bg-[var(--surface)] p-6 space-y-3">
-          <h2 className="text-base font-semibold text-[var(--error)]">{t('common.error')}</h2>
+        <div className="crm-stack max-w-lg w-full rounded-xl border border-[var(--error)]/40 bg-[var(--surface)] p-6" data-space="loose">
+          <h2 className="text-base font-semibold text-[var(--error-text)]">{t('common.error')}</h2>
           <p className="text-sm leading-6 text-[var(--muted-foreground)] break-words">
             {formatAppError(bootError, locale)}
           </p>
@@ -365,7 +370,7 @@ function AuthenticatedWorkspace() {
   if (!workspace || !refs) {
     return (
       <div className="min-h-dvh bg-[var(--canvas)] p-6 flex items-center justify-center">
-        <div className="w-full max-w-md space-y-3 text-center">
+        <div className="crm-stack w-full max-w-md text-center" data-space="loose">
           <div className="text-sm text-[var(--muted-foreground)]">{t('app.loadingWorkspace')}</div>
           <LoadingState rows={4} />
         </div>

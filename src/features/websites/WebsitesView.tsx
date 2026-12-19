@@ -12,7 +12,7 @@ import {
   StatusText,
 } from '../../components/ui/Primitives';
 import { useI18n } from '../../i18n/I18nContext';
-import { PromptExamples } from './PromptExamples';
+import { PromptExamples } from './PromptExamples.tsx';
 import { QuoteBuilder } from './QuoteBuilder';
 import { PageHeader } from '../../components/ui/Layout';
 import {
@@ -132,7 +132,7 @@ export function WebsitesView() {
               {discipline.scope_in_ar && (
                 <div>
                   <div className="text-xs font-semibold text-[var(--foreground)]">{t('websites.scopeIn')}</div>
-                  <ul className="mt-[var(--space-1)] list-inside list-disc text-sm leading-6 text-[var(--foreground)]">
+                  <ul className="mt-[var(--space-1)] list-inside list-disc text-sm leading-relaxed text-[var(--foreground)]">
                     {discipline.scope_in_ar.map((line) => (
                       <li key={line}>{line}</li>
                     ))}
@@ -141,14 +141,14 @@ export function WebsitesView() {
               )}
               <div>
                 <div className="text-xs font-semibold text-[var(--foreground)]">{t('websites.scopeOut')}</div>
-                <ul className="mt-[var(--space-1)] list-inside list-disc text-sm leading-6 text-[var(--muted-foreground)]">
+                <ul className="mt-[var(--space-1)] list-inside list-disc text-sm leading-relaxed text-[var(--muted-foreground)]">
                   {outOfScopeWithOwners(disciplineId).map((line) => (
                     <li key={line.text}>
                       {line.text}
                       {line.ownerName && (
                         <button
                           type="button"
-                          className="ms-[var(--space-2)] rounded-sm text-[var(--accent)] underline focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40 focus-visible:outline-none"
+                          className="ms-[var(--space-2)] rounded-sm text-[var(--accent-text)] underline focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40 focus-visible:outline-none"
                           onClick={() => {
                             if (!line.ownerId) return;
                             setDisciplineId(line.ownerId);
@@ -165,7 +165,7 @@ export function WebsitesView() {
               {discipline.rules_ar && discipline.rules_ar.length > 0 && (
                 <details className="text-sm text-[var(--muted-foreground)]">
                   <summary className="cursor-pointer">{t('websites.rules')}</summary>
-                  <ul className="mt-[var(--space-2)] list-inside list-disc leading-6">
+                  <ul className="mt-[var(--space-2)] list-inside list-disc leading-relaxed">
                     {discipline.rules_ar.map((line) => (
                       <li key={line}>{line}</li>
                     ))}
@@ -222,11 +222,11 @@ export function WebsitesView() {
                   <span>{error.origin === 'discipline' ? t('websites.disciplineOnly') : builderName(error.builderId)}</span>
                   {error.severity && <span>{error.severity}</span>}
                 </div>
-                {error.symptom_ar && <p className="text-sm leading-6 text-[var(--foreground)]">{error.symptom_ar}</p>}
-                {error.cause_ar && <p className="text-sm leading-6 text-[var(--muted-foreground)]">{error.cause_ar}</p>}
-                {error.fix_ar && <p className="text-sm leading-6 text-[var(--foreground)]">{error.fix_ar}</p>}
+                {error.symptom_ar && <p className="text-sm leading-relaxed text-[var(--foreground)]">{error.symptom_ar}</p>}
+                {error.cause_ar && <p className="text-sm leading-relaxed text-[var(--muted-foreground)]">{error.cause_ar}</p>}
+                {error.fix_ar && <p className="text-sm leading-relaxed text-[var(--foreground)]">{error.fix_ar}</p>}
                 {error.guard && (
-                  <p dir="ltr" className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-[var(--space-2)] text-start text-xs leading-6 text-[var(--muted-foreground)]">
+                  <p dir="ltr" className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-[var(--space-2)] text-start text-xs leading-relaxed text-[var(--muted-foreground)]">
                     {error.guard}
                   </p>
                 )}
@@ -259,9 +259,9 @@ export function WebsitesView() {
               </Select>
             </FormField>
             {boundaryLine(disciplineId) && (
-              <p className="text-xs leading-6 text-[var(--muted-foreground)]">{boundaryLine(disciplineId)}</p>
+              <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{boundaryLine(disciplineId)}</p>
             )}
-            <p dir="ltr" className="max-h-[var(--code-max-block)] overflow-y-auto whitespace-pre-wrap rounded-lg border border-[var(--border)] bg-[var(--surface)] p-[var(--space-3)] text-start text-sm leading-6">
+            <p dir="ltr" className="max-h-[var(--code-max-block)] overflow-y-auto whitespace-pre-wrap rounded-lg border border-[var(--border)] bg-[var(--surface)] p-[var(--space-3)] text-start text-sm leading-relaxed">
               {prompt}
             </p>
             <div className="flex items-center gap-[var(--space-2)]">
@@ -299,9 +299,9 @@ export function WebsitesView() {
                 )}
                 <span>{stackName(tier.stack_id)}</span>
               </div>
-              {tier.price_note_ar && <p className="text-xs leading-6 text-[var(--muted-foreground)]">{tier.price_note_ar}</p>}
+              {tier.price_note_ar && <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{tier.price_note_ar}</p>}
               {tier.design_limits_ar && (
-                <ul className="list-inside list-disc text-sm leading-6 text-[var(--foreground)]">
+                <ul className="list-inside list-disc text-sm leading-relaxed text-[var(--foreground)]">
                   {tier.design_limits_ar.map((line) => (
                     <li key={line}>{line}</li>
                   ))}
@@ -318,7 +318,7 @@ export function WebsitesView() {
               <CardTitle>{stack.name_ar ?? stack.name}</CardTitle>
             </CardHeader>
             <CardContent className="card-rows">
-              {stack.why_ar && <p className="text-sm leading-6 text-[var(--foreground)]">{stack.why_ar}</p>}
+              {stack.why_ar && <p className="text-sm leading-relaxed text-[var(--foreground)]">{stack.why_ar}</p>}
             </CardContent>
           </Card>
         ))}
@@ -330,7 +330,7 @@ export function WebsitesView() {
               <CardTitle>{gate.name_ar ?? gate.id}</CardTitle>
             </CardHeader>
             <CardContent className="card-rows">
-              <ol className="list-inside list-decimal text-sm leading-6 text-[var(--foreground)]">
+              <ol className="list-inside list-decimal text-sm leading-relaxed text-[var(--foreground)]">
                 {(gate.defects ?? []).map((defect) => (
                   <li key={defect.id}>{defect.title_ar}</li>
                 ))}
@@ -346,9 +346,9 @@ export function WebsitesView() {
               <CardTitle>{t('websites.client.tax')}</CardTitle>
             </CardHeader>
             <CardContent className="card-rows">
-              <p className="text-sm leading-6 text-[var(--foreground)]">{KIT.client_facing.tax?.line_ar ?? '—'}</p>
+              <p className="text-sm leading-relaxed text-[var(--foreground)]">{KIT.client_facing.tax?.line_ar ?? '—'}</p>
               {KIT.client_facing.tax?.decision_ar && (
-                <p className="text-sm leading-6 text-[var(--muted-foreground)]">{KIT.client_facing.tax.decision_ar}</p>
+                <p className="text-sm leading-relaxed text-[var(--muted-foreground)]">{KIT.client_facing.tax.decision_ar}</p>
               )}
             </CardContent>
           </Card>

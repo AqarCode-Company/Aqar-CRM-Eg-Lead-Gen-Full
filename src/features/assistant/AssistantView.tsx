@@ -22,6 +22,7 @@ import { SkillsPanel } from './SkillsPanel';
  */
 const RECOMMENDED_MODEL_ID = 'gemini-3.5-flash-lite';
 import { Inset } from '../../components/ui/Layout';
+import { PageHeader } from '../../components/ui/PageHeader';
 import {
   API_TOKEN_SCOPES,
   fetchAssistantModels,
@@ -115,13 +116,15 @@ export function AssistantView() {
 
   return (
     <div className="crm-page-stack">
-      {error && <p className="text-xs text-[var(--error)]">{error}</p>}
+      <PageHeader title={t('assistant.title')} />
+
+      {error && <p className="text-xs text-[var(--error-text)]">{error}</p>}
 
       <ProviderCard providers={settings?.providers ?? []} onChanged={() => void load()} />
 
       <Card className="crm-panel">
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+        <div className="crm-row" data-wrap="false">
+          <ShieldCheck className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
           <h2 className="text-sm font-semibold">{t('assistant.permissionsTitle')}</h2>
         </div>
         <p className="mt-1 text-xs text-[var(--muted-foreground)]">{t('assistant.permissionsBody')}</p>
@@ -131,7 +134,7 @@ export function AssistantView() {
           ))}
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-2">
+          <div className="crm-row" data-wrap="false">
             <Switch
               checked={settings?.enabled ?? false}
               onCheckedChange={(next) => {
@@ -141,7 +144,7 @@ export function AssistantView() {
             />
             <span className="text-xs">{t('assistant.toggleLabel')}</span>
           </div>
-          <label className="flex items-center gap-2 text-xs">
+          <label className="crm-row text-xs" data-wrap="false">
             <span>{t('assistant.defaultModel')}</span>
             <Select
               value={
@@ -183,7 +186,7 @@ export function AssistantView() {
             : ''}
         </p>
         {!settings?.encryptionConfigured && (
-          <p className="mt-1 text-xs text-[var(--warning)]">{t('assistant.noEncryption')}</p>
+          <p className="mt-1 text-xs text-[var(--warning-text)]">{t('assistant.noEncryption')}</p>
         )}
         {models.length > 0 && (
           <p className="mt-1 text-2xs text-[var(--muted-foreground)]">
@@ -195,8 +198,8 @@ export function AssistantView() {
       <SkillsPanel catalogue={catalogue} />
 
       <Card className="crm-panel">
-        <div className="flex items-center gap-2">
-          <Terminal className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+        <div className="crm-row" data-wrap="false">
+          <Terminal className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
           <h2 className="text-sm font-semibold">{t('assistant.tokensTitle')}</h2>
         </div>
         <p className="mt-1 text-xs text-[var(--muted-foreground)]">{t('assistant.tokensBody')}</p>
@@ -238,7 +241,7 @@ export function AssistantView() {
             </code>
           </Inset>
         )}
-        <div className="mt-3 space-y-2">
+        <div className="crm-stack mt-3">
           {tokens.length === 0 && (
             <p className="text-xs text-[var(--muted-foreground)]">{t('assistant.noTokens')}</p>
           )}
@@ -253,7 +256,7 @@ export function AssistantView() {
                   {`${token.prefix}… · ${token.scopes.join(', ')}`}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="crm-row" data-wrap="false">
                 <span className="text-2xs text-[var(--muted-foreground)]">
                   {token.revokedAt ? t('assistant.revoked') : t('assistant.active')}
                 </span>

@@ -6,7 +6,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { socialErrorText } from '../social/socialErrors';
 import { SocialNotice } from '../social/SocialNotice';
 import { Stat } from '../../components/ui/Layout';
-import { PageHeader } from '../../components/ui/Layout';
+import { PageHeader } from '../../components/ui/PageHeader';
 import {
   fetchProspectOverview,
   fetchProspects,
@@ -122,10 +122,7 @@ export function ProspectsView() {
 
   return (
     <div className="crm-page-stack">
-      <PageHeader
-        title="المحتملون"
-        description="القاعدة كلها في الأربع حالات، ومن هنا تنقل أي سجل بينها."
-      />
+      <PageHeader title={t('prospects.title')} subtitle={t('prospects.subtitle')} />
 
       {error && <SocialNotice tone="error">{error}</SocialNotice>}
       {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
@@ -216,12 +213,12 @@ export function ProspectsView() {
         <Table minInline="narrow">
             <thead>
               <tr className="text-xs text-[var(--muted-foreground)]">
-                <th scope="col" className="py-[var(--space-2)] text-start font-medium">الاسم</th>
-                <th scope="col" className="py-[var(--space-2)] text-start font-medium">المحافظة</th>
-                <th scope="col" className="py-[var(--space-2)] text-start font-medium">المصدر</th>
-                <th scope="col" className="py-[var(--space-2)] text-start font-medium">الموقع</th>
-                <th scope="col" className="py-[var(--space-2)] text-start font-medium">آخر تواصل</th>
-                <th scope="col" className="py-[var(--space-2)] text-start font-medium">الحالة</th>
+                <th scope="col" className="py-[var(--space-2)] pe-[var(--space-3)] text-start font-medium whitespace-nowrap">الاسم</th>
+                <th scope="col" className="py-[var(--space-2)] pe-[var(--space-3)] text-start font-medium whitespace-nowrap">المحافظة</th>
+                <th scope="col" className="py-[var(--space-2)] pe-[var(--space-3)] text-start font-medium whitespace-nowrap">المصدر</th>
+                <th scope="col" className="py-[var(--space-2)] pe-[var(--space-3)] text-start font-medium whitespace-nowrap">الموقع</th>
+                <th scope="col" className="py-[var(--space-2)] pe-[var(--space-3)] text-start font-medium whitespace-nowrap">آخر تواصل</th>
+                <th scope="col" className="py-[var(--space-2)] text-start font-medium whitespace-nowrap">الحالة</th>
               </tr>
             </thead>
             <tbody>
@@ -231,13 +228,13 @@ export function ProspectsView() {
                   <td className="py-[var(--space-2)] pe-[var(--space-3)] text-[var(--muted-foreground)]">
                     {row.region ?? '—'}
                   </td>
-                  <td className="py-[var(--space-2)] pe-[var(--space-3)] text-[var(--muted-foreground)]">
+                  <td className="py-[var(--space-2)] pe-[var(--space-3)] text-[var(--muted-foreground)] whitespace-nowrap">
                     {row.source ?? '—'}
                   </td>
-                  <td className="py-[var(--space-2)] pe-[var(--space-3)] text-[var(--muted-foreground)]">
+                  <td className="py-[var(--space-2)] pe-[var(--space-3)] text-[var(--muted-foreground)] whitespace-nowrap">
                     {row.hasWebsite ? 'له موقع' : 'مفيش'}
                   </td>
-                  <td className="py-[var(--space-2)] pe-[var(--space-3)] text-[var(--muted-foreground)]">
+                  <td className="py-[var(--space-2)] pe-[var(--space-3)] text-[var(--muted-foreground)] whitespace-nowrap">
                     {formatDate(row.lastContactAt, locale)}
                   </td>
                   <td className="py-[var(--space-2)]">

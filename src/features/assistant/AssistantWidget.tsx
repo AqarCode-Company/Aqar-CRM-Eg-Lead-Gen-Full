@@ -277,12 +277,12 @@ export function AssistantWidget() {
 
   return (
     <Card className="fixed bottom-5 end-5 z-40 flex h-[var(--assistant-panel-block)] w-[var(--assistant-panel-inline)] flex-col overflow-hidden p-0 shadow-xl">
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-3 py-2">
-        <div className="flex items-center gap-2">
-          <MessageSquare className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+      <div className="crm-row border-b border-[var(--border)] px-3 py-2" data-wrap="false" data-justify="between">
+        <div className="crm-row" data-wrap="false">
+          <MessageSquare className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
           <span className="text-sm font-semibold">{t('assistant.title')}</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="crm-row" data-wrap="false">
           <Switch
             checked={settings?.enabled ?? false}
             onCheckedChange={toggleEnabled}
@@ -340,11 +340,11 @@ export function AssistantWidget() {
           ))}
         </Select>
         {answeredBy && answeredBy.startsWith(t('assistant.fellBack')) && (
-          <p className="mt-1 text-2xs text-[var(--warning)]">{`${t('assistant.answeredBy')} ${answeredBy}`}</p>
+          <p className="mt-1 text-2xs text-[var(--warning-text)]">{`${t('assistant.answeredBy')} ${answeredBy}`}</p>
         )}
         <button
           type="button"
-          className="mt-1 text-2xs text-[var(--accent)] hover:underline"
+          className="mt-1 text-2xs text-[var(--accent-text)] hover:underline"
           aria-expanded={detailsOpen ?? turns.length === 0}
           onClick={() => setDetailsOpen(!(detailsOpen ?? turns.length === 0))}
         >
@@ -357,7 +357,7 @@ export function AssistantWidget() {
             {`${t('assistant.catalogueLine')} ${catalogue.counts.total} · ${catalogue.counts.free} ${t('assistant.free')} · ${catalogue.counts.paid} ${t('assistant.paid')}`}
           </p>
         )}
-        {catalogueError && <p className="mt-1 text-2xs text-[var(--error)]">{catalogueError}</p>}
+        {catalogueError && <p className="mt-1 text-2xs text-[var(--error-text)]">{catalogueError}</p>}
         <p className="mt-2 text-2xs leading-relaxed text-[var(--muted-foreground)]">
           {t('assistant.privacyNote')}
         </p>
@@ -392,14 +392,14 @@ export function AssistantWidget() {
                 turn.role === 'user'
                   ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
                   : turn.error
-                    ? 'border border-[var(--error)] text-[var(--error)]'
+                    ? 'border border-[var(--error)] text-[var(--error-text)]'
                     : 'bg-[var(--surface-muted)]',
               ].join(' ')}
             >
               {turn.content}
             </div>
             {turn.proposals && turn.proposals.length > 0 && (
-              <div className="mt-2 space-y-2">
+              <div className="crm-stack mt-2">
                 {turn.proposals.map((proposal) => (
                   <div
                     key={proposal.id}
@@ -415,7 +415,7 @@ export function AssistantWidget() {
                           <p>
                             {`${t('assistant.target')}: `}
                             {proposal.target.href ? (
-                              <a className="text-[var(--accent)] underline" href={proposal.target.href}>
+                              <a className="text-[var(--accent-text)] underline" href={proposal.target.href}>
                                 {proposal.target.name ?? proposal.target.id}
                               </a>
                             ) : (
@@ -436,12 +436,12 @@ export function AssistantWidget() {
                           </p>
                         ))}
                         {proposal.tool === 'enrich_company' && (
-                          <p className="text-[var(--warning)]">{t('assistant.enrichWarn')}</p>
+                          <p className="text-[var(--warning-text)]">{t('assistant.enrichWarn')}</p>
                         )}
                       </div>
                     )}
                     {proposal.error && (
-                      <p className="mt-1 text-2xs text-[var(--error)]">
+                      <p className="mt-1 text-2xs text-[var(--error-text)]">
                         {applyErrorText(t, proposal.errorCode)}
                       </p>
                     )}
@@ -472,7 +472,7 @@ export function AssistantWidget() {
           </div>
         ))}
         {truncated && !sending && (
-          <p className="text-2xs text-[var(--warning)]">{t('assistant.truncated')}</p>
+          <p className="text-2xs text-[var(--warning-text)]">{t('assistant.truncated')}</p>
         )}
         {sending && (
           <p className="text-xs text-[var(--muted-foreground)]">{t('assistant.thinking')}</p>
@@ -481,9 +481,9 @@ export function AssistantWidget() {
 
       {(rateLimit || error || noKey || disabled) && (
         <div className="border-t border-[var(--border)] px-3 py-2 text-2xs">
-          {noKey && <p className="text-[var(--warning)]">{t('assistant.noKey')}</p>}
+          {noKey && <p className="text-[var(--warning-text)]">{t('assistant.noKey')}</p>}
           {disabled && <p className="text-[var(--muted-foreground)]">{t('assistant.off')}</p>}
-          {error && <p className="text-[var(--error)]">{error}</p>}
+          {error && <p className="text-[var(--error-text)]">{error}</p>}
           {settings?.account?.freeModelDaily.limit !== null &&
             settings?.account?.freeModelDaily.limit !== undefined && (
               <p className="text-[var(--muted-foreground)]">
@@ -494,7 +494,7 @@ export function AssistantWidget() {
             <p className="text-[var(--muted-foreground)]">
               {`${t('assistant.remaining')} ${rateLimit.remaining ?? '—'} / ${rateLimit.limit ?? '—'}`}
               {rateLimit.resetAt
-                ? ` · ${t('assistant.resets')} ${new Date(rateLimit.resetAt).toLocaleTimeString()}`
+                ? ` · ${t('assistant.resets')} ${new Date(rateLimit.resetAt).toLocaleTimeString('en-GB-u-nu-latn')}`
                 : ''}
             </p>
           )}
@@ -502,7 +502,7 @@ export function AssistantWidget() {
       )}
 
       <div className="border-t border-[var(--border)] p-2">
-        <div className="flex items-end gap-2">
+        <div className="crm-row" data-wrap="false" data-align="end">
           <Textarea
             value={draft}
             onChange={(event) => setDraft(event.target.value)}

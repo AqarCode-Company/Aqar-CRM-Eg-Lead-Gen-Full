@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Archive, Building2, Radar, SquareArrowOutUpRight } from 'lucide-react';
+import { Archive, Building2, SquareArrowOutUpRight } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
@@ -28,6 +28,8 @@ import {
   StatusText,
   Textarea,
 } from '../../components/ui/Primitives';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { PageHeaderActions } from '../../components/ui/PageHeaderActions';
 
 /**
  * The competitor directory: the first screen of the module and the one every other screen links
@@ -140,20 +142,20 @@ export function CompetitorsView({
 
   return (
     <div className="crm-page-stack">
+      <PageHeader
+        title={t('competitors.title')}
+        subtitle={t('competitors.subtitle')}
+        actions={
+          <PageHeaderActions
+            primary={
+              <Button onClick={() => setCreateOpen(true)}>{t('competitors.addCompetitor')}</Button>
+            }
+          />
+        }
+      />
+
       <Card className="crm-panel">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <Radar className="h-4 w-4 text-[var(--accent)]" />
-              <h2 className="text-lg font-semibold tracking-tight">{t('competitors.title')}</h2>
-            </div>
-            <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-              {t('competitors.subtitle')}
-            </p>
-          </div>
-          <Button onClick={() => setCreateOpen(true)}>{t('competitors.addCompetitor')}</Button>
-        </div>
-        <div className="crm-filter-grid mt-4">
+        <div className="crm-filter-grid">
           <SearchInput
             value={search}
             onChange={(value) => {
@@ -204,6 +206,7 @@ export function CompetitorsView({
       ) : rows.length === 0 ? (
         <EmptyState
           icon={Building2}
+          headingLevel={2}
           title={
             search || status !== 'all' || competitorType !== 'all'
               ? t('competitors.noMatchTitle')
@@ -281,7 +284,7 @@ export function CompetitorsView({
                     <button
                       type="button"
                       onClick={() => onOpenCompetitor(competitor.id)}
-                      className="text-start font-semibold text-[var(--foreground)] hover:text-[var(--accent)]"
+                      className="text-start font-semibold text-[var(--foreground)] hover:text-[var(--accent-text)]"
                     >
                       {competitor.displayName}
                     </button>
@@ -312,7 +315,7 @@ export function CompetitorsView({
                   </td>
                   <td className="hidden whitespace-nowrap px-3 py-2.5 font-mono-tech text-[var(--muted-foreground)] sm:table-cell">
                     {competitor.lastVerifiedAt
-                      ? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB').format(
+                      ? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB-u-nu-latn').format(
                           competitor.lastVerifiedAt,
                         )
                       : t('competitors.neverVerified')}
@@ -347,7 +350,7 @@ export function CompetitorsView({
             <span>
               {t('competitors.countLabel')}: {formatNumber(rows.length)} / {formatNumber(totalCount)}
             </span>
-            <div className="flex items-center gap-2">
+            <div className="crm-row" data-wrap="false">
               <Select
                 aria-label={t('competitors.pageSize')}
                 value={String(pageSize)}
@@ -405,7 +408,7 @@ export function CompetitorsView({
         subtitle={archiveTarget?.displayName}
         closeLabel={t('common.close')}
         footer={
-          <div className="flex justify-end gap-2">
+          <div className="crm-row" data-justify="end">
             <Button variant="ghost" onClick={() => setArchiveTarget(null)}>
               {t('common.cancel')}
             </Button>
@@ -462,7 +465,7 @@ function CreateCompetitorDialog({
       title={t('competitors.addCompetitor')}
       closeLabel={t('common.close')}
       footer={
-        <div className="flex justify-end gap-2">
+        <div className="crm-row" data-justify="end">
           <Button variant="ghost" onClick={onClose}>
             {t('common.cancel')}
           </Button>
@@ -489,7 +492,7 @@ function CreateCompetitorDialog({
         </div>
       }
     >
-      <div className="space-y-3">
+      <div className="crm-stack" data-space="loose">
         <FormField label={t('competitors.fieldNameAr')} required>
           <Input value={nameAr} onChange={(event) => setNameAr(event.target.value)} />
         </FormField>

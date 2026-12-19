@@ -53,7 +53,7 @@ export function ChatbotsPanel() {
       <Card className="card-anatomy">
         <CardHeader><CardTitle>{c.title}</CardTitle></CardHeader>
         <CardContent className="crm-stack">
-          <p className="text-sm leading-6 text-[var(--muted-foreground)]">{c.intro}</p>
+          <p className="text-sm leading-relaxed text-[var(--muted-foreground)]">{c.intro}</p>
           <div className="crm-toolbar">
             {!!bots?.length && <label className="min-w-0 grow text-sm">{c.pick}
               <Select aria-label={c.pick} className="w-full" disabled={busy} value={selected} onValueChange={setSelected}>
@@ -98,7 +98,7 @@ function WhatsappSetup({ c, busy, accounts, run, refresh }: {
   return <Card className="card-anatomy">
     <CardHeader><CardTitle>{c.waTitle}</CardTitle></CardHeader>
     <CardContent className="crm-stack">
-      <p className="text-sm leading-6 text-[var(--muted-foreground)]">{c.waIntro}</p>
+      <p className="text-sm leading-relaxed text-[var(--muted-foreground)]">{c.waIntro}</p>
       <Form className="crm-grid-4" onSubmit={(event) => {
         event.preventDefault();
         const fields = new FormData(event.currentTarget);
@@ -121,7 +121,7 @@ function WhatsappSetup({ c, busy, accounts, run, refresh }: {
           <p className="crm-toolbar"><bdi className="break-all font-medium">{item.display_name ?? c.channels.whatsapp}</bdi>
             {item.display_number && <bdi dir="ltr">{item.display_number}</bdi>}
             <span className="text-[var(--muted-foreground)]">{item.status === 'connected' ? c.waConnected : item.status === 'restricted' ? c.waRestricted : item.status === 'pending' ? c.waPending : c.off}</span></p>
-          {item.onboarding_state === 'awaiting_webhook' && <p className="max-w-3xl leading-6 text-[var(--muted-foreground)]">{c.waAwait}</p>}
+          {item.onboarding_state === 'awaiting_webhook' && <p className="max-w-3xl leading-relaxed text-[var(--muted-foreground)]">{c.waAwait}</p>}
         </li>)}
       </ul>}
     </CardContent>
@@ -211,7 +211,7 @@ function BotDetails({ bot, accounts, c, locale, busy, reload, refresh, run, fail
     </Card>
     <div className="crm-grid-2 min-w-0">
       <Card className="card-anatomy min-w-0"><CardHeader><CardTitle>{c.answers}</CardTitle></CardHeader><CardContent className="crm-stack">
-        <p className="text-sm leading-6 text-[var(--muted-foreground)]">{c.faqIntro}</p>
+        <p className="text-sm leading-relaxed text-[var(--muted-foreground)]">{c.faqIntro}</p>
         <Form className="crm-stack" data-space="tight" onSubmit={(event) => {
           event.preventDefault(); void run(async () => { await chatbotAnswerSave({ ...faq, botId: bot.id, id: faq.id || undefined }); setFaq({ id: '', question: '', answer: '' }); setResult(null); refresh(); });
         }}>
@@ -233,7 +233,7 @@ function BotDetails({ bot, accounts, c, locale, busy, reload, refresh, run, fail
           </li>)}</ul>}
       </CardContent></Card>
       <Card className="card-anatomy min-w-0"><CardHeader><CardTitle>{c.test}</CardTitle></CardHeader><CardContent className="crm-stack">
-        <p className="text-sm leading-6 text-[var(--muted-foreground)]">{c.testIntro}</p>
+        <p className="text-sm leading-relaxed text-[var(--muted-foreground)]">{c.testIntro}</p>
         <Form className="crm-stack" data-space="tight" onSubmit={(event) => { event.preventDefault(); void run(async () => { setResult(null); setResult((await chatbotTest(bot.id, query, previous ? 1 : 0)).decision); }); }}>
           <label className="block text-sm">{c.testQuestion}<Textarea dir="auto" required maxLength={4000} value={query} onChange={(event) => { setResult(null); setQuery(event.target.value); }} /></label>
           <LabelledCheckbox label={c.previous} checked={previous} onCheckedChange={(value) => { setPrevious(value); setResult(null); }} />

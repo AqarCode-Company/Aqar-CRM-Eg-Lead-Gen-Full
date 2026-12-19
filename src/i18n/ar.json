@@ -230,7 +230,7 @@
     "demoFilter": "حالة الديمو",
     "hasDemoOnly": "يوجد رابط ديمو",
     "noDemoOnly": "بدون رابط ديمو",
-    "roomsUnit": "غرفة",
+    "roomsUnit": "غرف",
     "sortOptions": {
       "updatedAt": "آخر تحديث",
       "name": "الاسم",
@@ -266,7 +266,11 @@
     "demoProject": "مشروع ديمو",
     "demoProjectHint": "يتعلّم كديمو ومش بيتحسب ضمن المحتملين.",
     "demoMarked": "اتعلّم كديمو",
-    "demoUnmarked": "اتشال عنه علامة الديمو"
+    "demoUnmarked": "اتشال عنه علامة الديمو",
+    "unit": "الوحدة",
+    "followUp": "المتابعة",
+    "locationHeader": "الموقع",
+    "websiteStatusHeader": "حالة الموقع"
   },
   "contacts": {
     "title": "جهات الاتصال",
@@ -291,6 +295,7 @@
     "currency": "العملة",
     "probability": "الاحتمالية %",
     "stage": "المرحلة",
+    "stageSelect": "مرحلة الفرصة",
     "status": "الحالة",
     "lostReason": "سبب الخسارة (إلزامي)",
     "deferredUntil": "تاريخ العودة للمتابعة (إلزامي)",
@@ -591,8 +596,8 @@
     "overviewByType": "التوزيع حسب النوع",
     "overviewFreshness": "حداثة التحقق",
     "overviewNever": "لم يُتحقق بعد",
-    "overviewFresh30": "تحقق خلال ٣٠ يومًا",
-    "overviewStale90": "أقدم من ٩٠ يومًا",
+    "overviewFresh30": "تحقق خلال 30 يومًا",
+    "overviewStale90": "أقدم من 90 يومًا",
     "overviewFindings": "الملاحظات حسب الحالة",
     "overviewRecent": "آخر تحديث",
     "noDataYet": "لا توجد بيانات بعد",
@@ -1025,6 +1030,8 @@
     "sequence": "تسلسل الرسائل",
     "addStep": "أضف رسالة",
     "step": "رسالة",
+    "stepChannel": "قناة الخطوة",
+    "stepRegister": "صيغة الخطوة",
     "channels": {
       "email": "بريد",
       "whatsapp": "واتساب",
@@ -1161,6 +1168,7 @@
       "created": "خطة الشهر جاهزة، اكتبها دلوقتي.",
       "existing": "الشهور",
       "generate": "اكتب الشهر",
+      "progress": "تقدم الشهر",
       "batchHint": "الكتابة بتمشي بوستين في المرة. لو الموديل رجّع بوست مش مظبوط، مكانه بيفضل فاضي والسبب بيتكتب عليه.",
       "unwritten": "لسه متكتبش"
     },
@@ -1445,6 +1453,11 @@
       "arabic": "عربي",
       "english": "English",
       "print": "طباعة / PDF"
+    },
+    "pricing": {
+      "title": "أسعار الموقع",
+      "back": "الرجوع للمواقع",
+      "intro": "عدّل الباقات الأربع على الموقع العام. الحفظ ينشر التعديلات فورًا. أسعار الريال والدولار بتتحدد في عرض السعر."
     }
   },
   "channels": {
@@ -1520,7 +1533,14 @@
   "authError": {
     "wrongCredentials": "البريد أو كلمة السر غلط.",
     "tooManyAttempts": "محاولات كتير في وقت قصير. استنى شوية وجرّب تاني.",
-    "generic": "مقدرناش نسجل الدخول. جرّب تاني."
+    "generic": "مقدرناش نسجل الدخول. جرّب تاني.",
+    "notConfigured": "مش قادر أسجّل دخول: إعداد Firebase مش مكتمل على النسخة دي."
+  },
+  "authConfig": {
+    "title": "إعداد Firebase ناقص",
+    "body": "التطبيق فتح، بس مش قادر يسجّل دخول لأن إعداد Firebase مش مكتمل. القيم الناقصة تحت، وفي .env.local بتتحط.",
+    "missing": "الناقص:",
+    "hint": "انسخ .env.example إلى .env.local واملأ القيم من Firebase console ← Project settings ← Your apps، وبعدين شغّل التطبيق تاني."
   },
   "style": {
     "title": "دليل الاستايل",
@@ -1610,5 +1630,9 @@
     "weightGood": "مهمة",
     "weightNice": "إضافة",
     "statusSaved": "اتغيّرت الحالة"
+  },
+  "prospects": {
+    "title": "المحتملون",
+    "subtitle": "القاعدة كلها في الأربع حالات، ومن هنا تنقل أي سجل بينها."
   }
 }

@@ -190,7 +190,7 @@ const MAX_PASTED_IMPORT_CHARS = 5 * 1024 * 1024;
 
 function assertImportRowLimit(rows: Array<unknown>): void {
   if (rows.length > MAX_IMPORT_ROWS) {
-    throw new Error(`This import contains ${rows.length.toLocaleString()} rows. The current limit is ${MAX_IMPORT_ROWS.toLocaleString()} rows per import.`);
+    throw new Error(`This import contains ${rows.length.toLocaleString('en-US')} rows. The current limit is ${MAX_IMPORT_ROWS.toLocaleString('en-US')} rows per import.`);
   }
 }
 

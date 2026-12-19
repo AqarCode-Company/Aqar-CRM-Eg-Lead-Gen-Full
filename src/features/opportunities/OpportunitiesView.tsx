@@ -44,6 +44,9 @@ import {
 import { IconButton } from '../../components/ui/Controls';
 
 import { Form } from '../../components/ui/Form';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { PageHeaderActions } from '../../components/ui/PageHeaderActions';
+import { PageHeaderBadge } from '../../components/ui/PageHeaderBadge';
 interface OpportunitiesViewProps {
   refs: ReferenceDataBundle;
   onSelectCompany: (companyId: string) => void;
@@ -375,33 +378,32 @@ export function OpportunitiesView({
 
   return (
     <div className="crm-page-stack">
-      <div className="crm-page-header">
-        <div>
-          <div className="flex flex-wrap items-baseline gap-3">
-            <h1 className="text-xl font-semibold text-[var(--foreground)]">
-              {t('opportunities.title')}
-            </h1>
-            {!loading && (
-              <span className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
-                ({formatNumber(filteredSortedOpps.length)} · {t('opportunities.totalValue')}:{' '}
-                {formatNumber(Math.round(summaryStats.totalValue))})
-              </span>
-            )}
-          </div>
-          <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-            {t('opportunities.subtitle')}
-          </p>
-        </div>
-
-        <SegmentedControl
-          value={viewMode}
-          onChange={setViewMode}
-          options={[
-            { value: 'kanban', label: t('opportunities.kanbanView') },
-            { value: 'table', label: t('opportunities.tableView') },
-          ]}
-        />
-      </div>
+      <PageHeader
+        title={t('opportunities.title')}
+        subtitle={t('opportunities.subtitle')}
+        badge={
+          !loading && (
+            <>
+              <PageHeaderBadge numeric>{formatNumber(filteredSortedOpps.length)}</PageHeaderBadge>
+              <PageHeaderBadge numeric>
+                {t('opportunities.totalValue')}: {formatNumber(Math.round(summaryStats.totalValue))}
+              </PageHeaderBadge>
+            </>
+          )
+        }
+        actions={
+          <PageHeaderActions>
+          <SegmentedControl
+            value={viewMode}
+            onChange={setViewMode}
+            options={[
+              { value: 'kanban', label: t('opportunities.kanbanView') },
+              { value: 'table', label: t('opportunities.tableView') },
+            ]}
+          />
+          </PageHeaderActions>
+        }
+      />
 
       {/* Search, Filters & Sort Toolbar */}
       <Card className="crm-panel">
@@ -495,9 +497,9 @@ export function OpportunitiesView({
               onClick={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
             >
               {sortDir === 'asc' ? (
-                <ArrowUpNarrowWide className="w-4 h-4 text-[var(--accent)]" />
+                <ArrowUpNarrowWide className="w-4 h-4 text-[var(--accent-text)]" />
               ) : (
-                <ArrowDownWideNarrow className="w-4 h-4 text-[var(--accent)]" />
+                <ArrowDownWideNarrow className="w-4 h-4 text-[var(--accent-text)]" />
               )}
             </IconButton>
           </div>
@@ -602,7 +604,7 @@ export function OpportunitiesView({
               />
             </FormField>
           )}
-          <div className="flex justify-end gap-2">
+          <div className="crm-row" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setStagePrompt(null)}>
               {t('common.cancel')}
             </Button>

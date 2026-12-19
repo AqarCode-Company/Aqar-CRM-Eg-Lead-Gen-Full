@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { formatAppError } from '../../lib/errors';
 import { Check, Plus, Send, Trash2, X } from 'lucide-react';
 import { Button, Card, Input, Select, Textarea } from '../../components/ui/Primitives';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   DEFAULT_ICP,
@@ -243,6 +244,8 @@ export function CampaignsView() {
 
   return (
     <div className="crm-page-stack">
+      <PageHeader title={t('nav.campaigns')} />
+
       <Card className="crm-panel">
         <div className="crm-grid-3">
           <label className="text-xs text-[var(--muted-foreground)]">
@@ -296,7 +299,7 @@ export function CampaignsView() {
           <h2 className="text-sm font-semibold">{t('campaigns.targets')}</h2>
           <span className="text-2xs text-[var(--muted-foreground)]">{t('campaigns.targetsHint')}</span>
         </div>
-        <div className="flex gap-2">
+        <div className="crm-row" data-wrap="false" data-align="stretch">
           <Input
             className="flex-1"
             placeholder={t('campaigns.addPlaceholder')}
@@ -322,7 +325,7 @@ export function CampaignsView() {
                 }}
               >
                 <span>{entry.row.name_ar}</span>
-                <Plus className="h-3.5 w-3.5 text-[var(--accent)]" />
+                <Plus className="h-3.5 w-3.5 text-[var(--accent-text)]" />
               </button>
             ))}
           </div>
@@ -336,12 +339,12 @@ export function CampaignsView() {
                   {`${entry.row.region_label ?? '—'} · ${entry.row.property_type ?? '—'} · ${t(`campaigns.channels.${entry.channels[0] ?? 'call'}`)}`}
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="crm-row" data-wrap="false">
                 <span className="rounded-full bg-[var(--muted)] px-2 py-0.5 text-2xs">{`${entry.verdict.tier} · ${entry.verdict.score}`}</span>
                 <button
                   type="button"
                   aria-label={t('campaigns.remove')}
-                  className="rounded p-1 text-[var(--muted-foreground)] hover:text-[var(--error)]"
+                  className="rounded p-1 text-[var(--muted-foreground)] hover:text-[var(--error-text)]"
                   onClick={() =>
                     setRemoved((current) => {
                       const next = new Set(current);
@@ -374,10 +377,11 @@ export function CampaignsView() {
         </div>
         {steps.map((step, index) => (
           <div key={index} className="crm-inset">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="crm-row">
               <span className="text-2xs text-[var(--muted-foreground)]">{`${t('campaigns.step')} ${index + 1}`}</span>
               <Select
                 className="w-32"
+                aria-label={`${t('campaigns.stepChannel')} ${index + 1}`}
                 value={step.channel}
                 onChange={(event) => updateStep(index, { channel: event.target.value as CampaignStepInput['channel'] })}
               >
@@ -387,6 +391,7 @@ export function CampaignsView() {
               </Select>
               <Select
                 className="w-32"
+                aria-label={`${t('campaigns.stepRegister')} ${index + 1}`}
                 value={step.register}
                 onChange={(event) => updateStep(index, { register: event.target.value as CampaignStepInput['register'] })}
               >
@@ -407,7 +412,7 @@ export function CampaignsView() {
                 <button
                   type="button"
                   aria-label={t('common.delete')}
-                  className="ms-auto rounded p-1 text-[var(--muted-foreground)] hover:text-[var(--error)]"
+                  className="ms-auto rounded p-1 text-[var(--muted-foreground)] hover:text-[var(--error-text)]"
                   onClick={() => setSteps((current) => current.filter((_, position) => position !== index))}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -454,7 +459,7 @@ export function CampaignsView() {
           </label>
         </div>
         <p className="text-2xs text-[var(--muted-foreground)]">{t('campaigns.offerZero')}</p>
-        <div className="space-y-2">
+        <div className="crm-stack">
           <p className="text-2xs font-medium text-[var(--muted-foreground)]">{t('campaigns.offerSources')}</p>
           {sources.length === 0 && <p className="text-xs text-[var(--muted-foreground)]">{t('common.noData')}</p>}
           {sources.map((source) => {
@@ -480,7 +485,7 @@ export function CampaignsView() {
               }
             >
               <span className="mt-0.5 inline-flex h-4 w-4 items-center justify-center rounded border border-[var(--border)]">
-                {offerSourceIds.has(source.id) ? <Check className="h-3 w-3 text-[var(--accent)]" /> : null}
+                {offerSourceIds.has(source.id) ? <Check className="h-3 w-3 text-[var(--accent-text)]" /> : null}
               </span>
               <span className="min-w-0">
                 <span className="font-medium">{source.competitor}</span>
@@ -542,9 +547,9 @@ export function CampaignsView() {
         <p className="text-xs text-[var(--muted-foreground)]">
           {`${t('campaigns.waitingNow')}: ${waiting.ready} · ${t('campaigns.waitingNext')}: ${waiting.later} · ${t('campaigns.blocked')}: ${waiting.blocked}`}
         </p>
-        {error && <p className="text-xs text-[var(--error)]">{error}</p>}
-        {notice && <p className="text-xs text-[var(--accent)]">{notice}</p>}
-        <div className="flex flex-wrap items-center gap-2">
+        {error && <p className="text-xs text-[var(--error-text)]">{error}</p>}
+        {notice && <p className="text-xs text-[var(--accent-text)]">{notice}</p>}
+        <div className="crm-row">
           <Button variant="outline" size="sm" onClick={() => void saveDraft()} disabled={saving}>
             {t('campaigns.saveDraft')}
           </Button>

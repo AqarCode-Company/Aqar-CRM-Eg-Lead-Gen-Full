@@ -23,7 +23,7 @@ export const PRESETS: QuotePreset[] = [
     id: 'preset:brochure',
     name_ar: 'موقع تعريفي',
     name_en: 'Brochure site',
-    why_ar: 'أكتر طلب: ٥–٦ صفحات، من غير إضافات، والتسليم في أسبوعين.',
+    why_ar: 'أكتر طلب: 5–6 صفحات، من غير إضافات، والتسليم في أسبوعين.',
     tierId: 'tier:t1-start',
     addonIds: [],
     extraPages: 0,

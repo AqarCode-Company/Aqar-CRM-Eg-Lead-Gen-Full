@@ -66,7 +66,7 @@ export function PostEditor({ post, onSaved }: { post: SocialPost; onSaved: (post
   };
 
   return (
-    <div className="space-y-3">
+    <div className="crm-stack" data-space="loose">
       {post.pain && (
         <div className="rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-3 text-xs leading-relaxed text-[var(--muted-foreground)]">
           <div className="font-medium text-[var(--foreground)]">{t('social.post.answers')}: {post.pain.title}</div>

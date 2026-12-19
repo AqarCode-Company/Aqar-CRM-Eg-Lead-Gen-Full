@@ -127,9 +127,16 @@
   }
   .crm-stack[data-space='tight'] { gap: var(--space-1); }
   .crm-stack[data-space='loose'] { gap: var(--space-3); }
+  .crm-stack[data-space='relaxed'] { gap: var(--space-4); }
   .crm-stack[data-space='section'] { gap: var(--section-gap); }
 
-  /* A toolbar is a row of controls that wraps rather than overflows. */
+  /* A row is the horizontal rhythm: a label and its value, a set of controls, a badge
+     and the text beside it. It is the same shape as the toolbar, so the two share one
+     rule; a toolbar only adds the end slot that pushes its trailing control away. The
+     gap steps are the stack's, so a screen still never writes a number.
+     `data-wrap='false'` is for a row that must stay on one line, and the align and
+     justify values are the three the app actually uses, not a free choice. */
+  .crm-row,
   .crm-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -137,6 +144,15 @@
     gap: var(--space-2);
     min-inline-size: 0;
   }
+  .crm-row[data-space='tight'] { gap: var(--space-1); }
+  .crm-row[data-space='loose'] { gap: var(--space-3); }
+  .crm-row[data-space='relaxed'] { gap: var(--space-4); }
+  .crm-row[data-wrap='false'] { flex-wrap: nowrap; }
+  .crm-row[data-align='start'] { align-items: flex-start; }
+  .crm-row[data-align='end'] { align-items: flex-end; }
+  .crm-row[data-align='stretch'] { align-items: stretch; }
+  .crm-row[data-justify='between'] { justify-content: space-between; }
+  .crm-row[data-justify='end'] { justify-content: flex-end; }
   .crm-toolbar > [data-toolbar-end] { margin-inline-start: auto; }
 
   /* A notice. One shape, four tones, all from the semantic tokens. */
@@ -177,9 +193,32 @@
     color: var(--info);
   }
 
-  /* A block inside a panel: the bordered, padded box a screen uses for a group of
-     rows. One shape, one padding, one gap; the surface variant is for a box that
-     sits on the panel colour and needs the canvas behind it. */
+  /* A scroll surface: a region that owns scrolling, not a card that happens to sit in
+     one. Its border and radius are its own so a board can be a container without
+     borrowing the card's surface, and so it can hold cards that carry their own edges. */
+  .crm-scroll-surface {
+    overflow: auto;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-card);
+    background: color-mix(in oklab, var(--surface) 25%, transparent);
+  }
+
+  /* A code surface: content, not chrome. Its own scroll, and a background darker than a
+     panel so a log or a payload reads as something printed into the page rather than as
+     another card. */
+  .crm-code-surface {
+    overflow: auto;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius);
+    background: var(--canvas);
+    color: var(--foreground);
+  }
+
+  /* Cell padding for the tables that do not take the fixed row height: one value for
+     every cell, so a table cannot end up with four different paddings across its rows. */
+  .crm-cell-pad > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+    padding: var(--cell-pad-block) var(--cell-pad-inline);
+  }
   /* The card: the one rounded surface a block of content sits on. The screen never
      writes a border, a radius or a shadow itself; it picks the card and, when it needs
      one, which surface the card is. These five are the surfaces the app has. */
@@ -196,6 +235,9 @@
     background: color-mix(in oklab, var(--surface-secondary) 55%, transparent);
   }
 
+  /* A block inside a panel: the bordered, padded box a screen uses for a group of rows.
+     One shape, one padding, one gap; the surface variant is for a box that sits on the
+     panel colour and needs the canvas behind it. */
   .crm-inset {
     display: grid;
     gap: var(--space-2);
@@ -337,9 +379,15 @@
 
   /* A table stops at the same height everywhere: the scroll box is one of three
      named sizes, never a number written on the screen. */
-  .crm-table-scroll[data-scroll='default'] { max-block-size: var(--dialog-max-block); }
-  .crm-table-scroll[data-scroll='compact'] { max-block-size: var(--dialog-max-block-compact); }
-  .crm-table-scroll[data-scroll='tall'] { max-block-size: var(--dialog-max-block-tall); }
+  .crm-table-scroll[data-scroll='default'] {
+    max-block-size: calc(var(--table-head-block) + var(--table-row-height) * var(--table-visible-rows) + 2 * var(--border-width));
+  }
+  .crm-table-scroll[data-scroll='compact'] {
+    max-block-size: calc(var(--table-head-block) + var(--table-row-height) * var(--table-visible-rows-compact) + 2 * var(--border-width));
+  }
+  .crm-table-scroll[data-scroll='tall'] {
+    max-block-size: calc(var(--table-head-block) + var(--table-row-height) * var(--table-visible-rows-tall) + 2 * var(--border-width));
+  }
 
   /* One column of a table, at one of the three widths the tables use. */
   .crm-col-narrow { inline-size: var(--col-narrow); }
@@ -475,9 +523,14 @@
 
 /* Tables opt into one two-line rhythm. Cell content that can be longer than
    that is clamped deliberately in the view, with its detail retained there. */
-.crm-uniform-table > tbody > tr { block-size: var(--table-row-height); }
+/* Variable-height and fixed-height tables share one cell-padding contract.
+   Only the uniform table opts into a fixed row height and vertical centring. */
+.crm-cell-pad > :is(thead, tbody, tfoot) > tr > :is(th, td),
 .crm-uniform-table > :is(thead, tbody) > tr > :is(th, td) {
   padding: var(--cell-pad-block) var(--cell-pad-inline);
+}
+.crm-uniform-table > tbody > tr { block-size: var(--table-row-height); }
+.crm-uniform-table > :is(thead, tbody) > tr > :is(th, td) {
   vertical-align: middle;
 }
 .crm-cell-line {
@@ -601,6 +654,18 @@
     }
   }
 
+  /* Closed on a narrow screen: removed from the page entirely rather than parked off-canvas.
+     A transform on a fixed element still extends the document's scrollable area, so a parked
+     sidebar let a narrow screen be dragged sideways into empty space. Above the breakpoint the
+     sidebar is a grid column and this never applies. */
+  .crm-shell-sidebar.crm-shell-sidebar-closed {
+    display: none;
+  }
+  @media (min-width: 1024px) {
+    .crm-shell-sidebar.crm-shell-sidebar-closed {
+      display: flex;
+    }
+  }
   .crm-shell-sidebar {
     position: fixed;
     inset-block: 0;
@@ -693,9 +758,11 @@
      same edge, so the bar keeps that corner clear instead of putting the page buttons
      underneath it. */
   .crm-data-pagination {
-    position: sticky;
-    inset-block-end: 0;
-    z-index: var(--z-sticky);
+    /* In flow, below the table. It used to stick to the bottom edge of the scroll region,
+       which put the bar over the last rows: at rest a row sat behind it and the row under
+       it was sliced by the panel edge. The table's own box ends between two rows now, so
+       the bar has a clean line to sit under. */
+    position: static;
     margin-block-start: var(--space-2);
     padding-inline-start: var(--space-4);
     padding-inline-end: calc(var(--crm-launcher-size) + var(--space-3));
@@ -808,7 +875,9 @@
     font-weight: var(--font-weight-semibold);
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
-    color: color-mix(in oklab, var(--muted-foreground) 60%, transparent);
+    /* Full strength: at 11px the 60% mix measured 2.87:1 against the sidebar, below the 4.5:1
+       minimum for body-size text. His call, taken on a before/after crop of the sidebar. */
+    color: var(--muted-foreground);
   }
   .crm-shell-nav-link {
     display: flex;
@@ -853,7 +922,7 @@
     place-items: center;
     inline-size: var(--space-8);
     block-size: var(--space-8);
-    border-radius: var(--radius-input);
+    border-radius: var(--radius-round);
     background: var(--primary);
     color: var(--primary-foreground);
     font-size: var(--text-3xs);
@@ -904,7 +973,12 @@
   .crm-shell {
     display: block;
     block-size: auto;
-    overflow: visible;
+    /* The closed mobile sidebar is fixed and translated off-canvas; a transform on a fixed element
+       still extends the document's scrollable area, so a narrow screen could be dragged sideways into
+       empty space. clip, not hidden: it trims the inline axis without making this a scroll container,
+       so the page still scrolls vertically and sticky children keep working. */
+    overflow-x: clip;
+    overflow-y: visible;
     background: transparent;
   }
   .crm-shell-content {

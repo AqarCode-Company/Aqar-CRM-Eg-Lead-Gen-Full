@@ -112,7 +112,7 @@ export function QuoteBuilder() {
     setExtraPages(String(preset.extraPages));
   };
 
-  if (!published) return <div className="space-y-[var(--space-2)]" role={priceError ? 'alert' : 'status'}>
+  if (!published) return <div className="crm-stack" role={priceError ? 'alert' : 'status'}>
     <p>{priceError ? (locale === 'ar' ? 'الأسعار المنشورة مش متاحة دلوقتي.' : 'Published prices are temporarily unavailable.') : (locale === 'ar' ? 'جاري تحميل الأسعار المنشورة' : 'Loading published prices')}</p>
     {priceError && <Button type="button" variant="outline" onClick={() => { setPriceError(false); setPriceRetry((n) => n + 1); }}>{locale === 'ar' ? 'جرّب تاني' : 'Try again'}</Button>}
   </div>;
@@ -123,7 +123,7 @@ export function QuoteBuilder() {
           <CardTitle>{t('websites.quote.title')}</CardTitle>
         </CardHeader>
         <CardContent className="card-rows">
-          <div className="space-y-[var(--space-2)]">
+          <div className="crm-stack">
             <div className="text-xs font-medium text-[var(--muted-foreground)]">{t('websites.quote.presets')}</div>
             <div className="flex flex-wrap gap-[var(--space-2)]" role="group" aria-label={t('websites.quote.presets')}>
               {PRESETS.map((preset) => (
@@ -158,7 +158,7 @@ export function QuoteBuilder() {
             </FormField>
           </div>
 
-          <div className="space-y-[var(--space-3)]">
+          <div className="crm-stack" data-space="loose">
             <div className="text-xs font-medium text-[var(--muted-foreground)]">{t('websites.quote.addons')}</div>
             <div className="crm-grid-2">
               {availableAddons.map((addon) => (
@@ -252,12 +252,12 @@ export function QuoteBuilder() {
                   <span className="text-[var(--muted-foreground)]">
                     {t('websites.quote.discount')} · {quote.value.discount.reason} · {quote.value.discount.actor}
                   </span>
-                  <span className="font-mono-tech tabular-nums text-[var(--error)]">− {money(quote.value.discount.amount)}</span>
+                  <span className="font-mono-tech tabular-nums text-[var(--error-text)]">− {money(quote.value.discount.amount)}</span>
                 </div>
               )}
               <div className="flex items-center justify-between gap-[var(--space-3)] text-base font-semibold">
                 <span>{locale === 'ar' ? 'إجمالي المشروع (مرة واحدة)' : 'One-time project total'}</span>
-                <span className="font-mono-tech tabular-nums text-[var(--accent)]">{money(quote.value.total)}</span>
+                <span className="font-mono-tech tabular-nums text-[var(--accent-text)]">{money(quote.value.total)}</span>
               </div>
               {!!quote.value.monthlyTotal && <div className="flex items-center justify-between gap-[var(--space-3)] text-base font-semibold">
                 <span>{locale === 'ar' ? 'الإجمالي الشهري' : 'Monthly total'}</span>

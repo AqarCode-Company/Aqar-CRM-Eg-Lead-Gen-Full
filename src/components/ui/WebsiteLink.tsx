@@ -34,7 +34,7 @@ export function WebsiteLink({
         target="_blank"
         rel="noopener noreferrer"
         onClick={(event) => event.stopPropagation()}
-        className="inline-flex min-w-0 items-center gap-1 truncate font-medium text-[var(--foreground)] hover:text-[var(--accent)] hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40 focus-visible:outline-none"
+        className="inline-flex min-w-0 items-center gap-1 truncate font-medium text-[var(--foreground)] hover:text-[var(--accent-text)] hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40 focus-visible:outline-none"
       >
         <span className="truncate">{label}</span>
         <ExternalLink className="size-3 shrink-0 text-[var(--muted-foreground)]" aria-hidden="true" />

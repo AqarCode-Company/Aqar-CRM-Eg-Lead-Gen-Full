@@ -91,7 +91,7 @@ export function CompetitorSettingsView({ refreshTick }: { refreshTick: number })
           </div>
           <div>
             <dt className="text-[var(--muted-foreground)]">{t('competitors.settingsImportGap')}</dt>
-            <dd className="text-[var(--warning)]">{t('competitors.settingsImportGapValue')}</dd>
+            <dd className="text-[var(--warning-text)]">{t('competitors.settingsImportGapValue')}</dd>
           </div>
         </dl>
       </Card>

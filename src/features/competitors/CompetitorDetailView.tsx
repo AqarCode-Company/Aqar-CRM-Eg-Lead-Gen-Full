@@ -194,7 +194,7 @@ export function CompetitorDetailView({
               href={competitor.website}
               target="_blank"
               rel="noreferrer noopener"
-              className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline"
+              className="inline-flex items-center gap-1 text-[var(--accent-text)] hover:underline"
             >
               <span dir="ltr">{bareDomain(competitor.website)}</span>
               <ExternalLink className="h-3 w-3" />
@@ -283,23 +283,23 @@ export function CompetitorDetailView({
             description={t('competitors.noPresenceBody')}
           />
         ) : (
-          <Card className="p-0">
-            <Table className="text-xs">
+          <Card>
+            <Table className="crm-cell-pad text-xs">
               <thead>
                 <tr className="text-[var(--muted-foreground)]">
-                  <th scope="col" className="px-3 py-2.5 text-start font-medium">{t('competitors.presenceSegment')}</th>
-                  <th scope="col" className="px-3 py-2.5 text-start font-medium">{t('competitors.presenceProperty')}</th>
-                  <th scope="col" className="px-3 py-2.5 text-start font-medium">{t('competitors.presenceCustomer')}</th>
-                  <th scope="col" className="px-3 py-2.5 text-start font-medium">{t('competitors.presenceObserved')}</th>
+                  <th scope="col" className="text-start font-medium">{t('competitors.presenceSegment')}</th>
+                  <th scope="col" className="text-start font-medium">{t('competitors.presenceProperty')}</th>
+                  <th scope="col" className="text-start font-medium">{t('competitors.presenceCustomer')}</th>
+                  <th scope="col" className="text-start font-medium">{t('competitors.presenceObserved')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
                 {detail.marketPresence.map((row) => (
                   <tr key={row.id}>
-                    <td className="px-3 py-2.5">{row.businessSegment ?? '—'}</td>
-                    <td className="px-3 py-2.5">{row.propertyCategory ?? '—'}</td>
-                    <td className="px-3 py-2.5">{row.customerSegment ?? '—'}</td>
-                    <td className="px-3 py-2.5 font-mono-tech">
+                    <td >{row.businessSegment ?? '—'}</td>
+                    <td >{row.propertyCategory ?? '—'}</td>
+                    <td >{row.customerSegment ?? '—'}</td>
+                    <td className="font-mono-tech">
                       {row.observedAt ? dateFmt.format(row.observedAt) : '—'}
                     </td>
                   </tr>
@@ -347,7 +347,7 @@ export function CompetitorDetailView({
                       href={url}
                       target="_blank"
                       rel="noreferrer noopener"
-                      className="text-[var(--accent)] hover:underline"
+                      className="text-[var(--accent-text)] hover:underline"
                       dir="ltr"
                     >
                       {network}
@@ -368,7 +368,7 @@ export function CompetitorDetailView({
                           href={claim.sourceUrl}
                           target="_blank"
                           rel="noreferrer noopener"
-                          className="ms-1 text-[var(--accent)] hover:underline"
+                          className="ms-1 text-[var(--accent-text)] hover:underline"
                         >
                           {t('competitors.source')}
                         </a>
@@ -389,32 +389,32 @@ export function CompetitorDetailView({
             description={t('competitors.noEvidenceBody')}
           />
         ) : (
-          <Card className="p-0">
-            <Table className="text-xs">
+          <Card>
+            <Table className="crm-cell-pad text-xs">
               <thead>
                 <tr className="text-[var(--muted-foreground)]">
-                  <th scope="col" className="px-3 py-2.5 text-start font-medium">{t('competitors.evidenceTitle')}</th>
-                  <th scope="col" className="px-3 py-2.5 text-start font-medium">{t('competitors.evidenceType')}</th>
-                  <th scope="col" className="px-3 py-2.5 text-start font-medium">{t('competitors.evidenceFetched')}</th>
+                  <th scope="col" className="text-start font-medium">{t('competitors.evidenceTitle')}</th>
+                  <th scope="col" className="text-start font-medium">{t('competitors.evidenceType')}</th>
+                  <th scope="col" className="text-start font-medium">{t('competitors.evidenceFetched')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
                 {detail.evidence.map((row) => (
                   <tr key={row.id}>
-                    <td className="px-3 py-2.5">
+                    <td >
                       <a
                         href={row.url}
                         target="_blank"
                         rel="noreferrer noopener"
-                        className="text-[var(--accent)] hover:underline"
+                        className="text-[var(--accent-text)] hover:underline"
                       >
                         {row.title ?? row.url}
                       </a>
                     </td>
-                    <td className="px-3 py-2.5 text-[var(--muted-foreground)]">
+                    <td className="text-[var(--muted-foreground)]">
                       {competitorLabel('sourceType', row.sourceType, t)}
                     </td>
-                    <td className="px-3 py-2.5 font-mono-tech">
+                    <td className="font-mono-tech">
                       {row.fetchedAt ? dateFmt.format(row.fetchedAt) : '—'}
                     </td>
                   </tr>
@@ -432,10 +432,10 @@ export function CompetitorDetailView({
             description={t('competitors.noFindingsBody')}
           />
         ) : (
-          <div className="space-y-2">
+          <div className="crm-stack">
             {detail.findings.map((finding) => (
               <Card key={finding.id} className="p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="crm-row" data-justify="between">
                   <h3 className="text-sm font-semibold">{finding.title}</h3>
                   <StatusText
                     tone={
@@ -465,35 +465,35 @@ export function CompetitorDetailView({
             description={t('competitors.noLinksBody')}
           />
         ) : (
-          <Card className="p-0">
+          <Card>
             <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-2">
               <h3 className="text-sm font-semibold">{t('competitors.builderCompanies')}</h3>
               <span className="text-xs text-[var(--muted-foreground)]">
                 {t('competitors.builderCompaniesCount')}: {formatNumber(detail.companyLinks.length)}
               </span>
             </div>
-            <Table className="text-xs">
+            <Table className="crm-cell-pad text-xs">
               <thead>
                 <tr className="text-[var(--muted-foreground)]">
-                  <th scope="col" className="px-3 py-2.5 text-start font-medium">{t('competitors.linkCompany')}</th>
-                  <th scope="col" className="px-3 py-2.5 text-start font-medium">{t('competitors.builderStage')}</th>
-                  <th scope="col" className="px-3 py-2.5 text-start font-medium">{t('competitors.linkRelationship')}</th>
-                  <th scope="col" className="px-3 py-2.5 text-end font-medium">{t('competitors.columnActions')}</th>
+                  <th scope="col" className="text-start font-medium">{t('competitors.linkCompany')}</th>
+                  <th scope="col" className="text-start font-medium">{t('competitors.builderStage')}</th>
+                  <th scope="col" className="text-start font-medium">{t('competitors.linkRelationship')}</th>
+                  <th scope="col" className="text-end font-medium">{t('competitors.columnActions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
                 {detail.companyLinks.map((link) => (
                   <tr key={link.id}>
-                    <td className="px-3 py-2.5 font-medium">{link.companyName}</td>
-                    <td className="px-3 py-2.5 text-[var(--muted-foreground)]">
+                    <td className="font-medium">{link.companyName}</td>
+                    <td className="text-[var(--muted-foreground)]">
                       {stages[link.companyId] ?? '—'}
                     </td>
-                    <td className="px-3 py-2.5 text-[var(--muted-foreground)]">
+                    <td className="text-[var(--muted-foreground)]">
                       {link.relationshipType === 'built_website'
                         ? t('competitors.builderLabel')
                         : link.relationshipType}
                     </td>
-                    <td className="px-3 py-2.5 text-end">
+                    <td className="text-end">
                       <Button
                         variant="ghost"
                         size="sm"
@@ -523,19 +523,19 @@ export function CompetitorDetailView({
       {detail.pricingObservations.length > 0 && tab === 'services' && (
         <Card className="crm-panel">
           <h3 className="text-sm font-semibold">{t('competitors.pricingObservations')}</h3>
-          <Table className="mt-2 text-xs">
+          <Table className="crm-cell-pad mt-2 text-xs">
             <thead>
               <tr className="text-[var(--muted-foreground)]">
-                <th scope="col" className="px-3 py-2 text-start font-medium">{t('competitors.pricePackage')}</th>
-                <th scope="col" className="px-3 py-2 text-start font-medium">{t('competitors.priceAmount')}</th>
-                <th scope="col" className="px-3 py-2 text-start font-medium">{t('competitors.pricePeriod')}</th>
-                <th scope="col" className="px-3 py-2 text-start font-medium">{t('competitors.priceStatus')}</th>
+                <th scope="col" className="text-start font-medium">{t('competitors.pricePackage')}</th>
+                <th scope="col" className="text-start font-medium">{t('competitors.priceAmount')}</th>
+                <th scope="col" className="text-start font-medium">{t('competitors.pricePeriod')}</th>
+                <th scope="col" className="text-start font-medium">{t('competitors.priceStatus')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
               {detail.pricingObservations.map((row) => (
                 <tr key={row.id}>
-                  <td className="px-3 py-2">
+                  <td >
                     {row.packageName ?? '—'}
                     {row.pricingModel && (
                       <div className="text-2xs text-[var(--muted-foreground)]">
@@ -543,7 +543,7 @@ export function CompetitorDetailView({
                       </div>
                     )}
                   </td>
-                  <td className="px-3 py-2 font-mono-tech whitespace-nowrap">
+                  <td className="font-mono-tech whitespace-nowrap">
                     {row.amountMin != null ? (
                       <>
                         <span dir="ltr">
@@ -559,10 +559,10 @@ export function CompetitorDetailView({
                       (row.rawText ?? '—')
                     )}
                   </td>
-                  <td className="px-3 py-2 whitespace-nowrap text-[var(--muted-foreground)]">
+                  <td className="whitespace-nowrap text-[var(--muted-foreground)]">
                     {competitorLabel('billing', row.billingPeriod, t)}
                   </td>
-                  <td className="px-3 py-2 whitespace-nowrap text-[var(--muted-foreground)]">
+                  <td className="whitespace-nowrap text-[var(--muted-foreground)]">
                     {verifLabel(row.verificationStatus)}
                   </td>
                 </tr>

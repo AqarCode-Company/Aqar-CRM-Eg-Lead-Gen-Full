@@ -461,7 +461,7 @@ export async function updatePost(user: AuthUser, body: unknown): Promise<DbApiRe
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { status: 400, body: { code: 'bad_date', error: 'The date must be yyyy-mm-dd.' } };
   if (!/^\d{2}:\d{2}$/.test(time)) return { status: 400, body: { code: 'bad_time', error: 'The time must be HH:MM.' } };
 
-  await getDbPool().query(
+  const updateResult = await getDbPool().query(
     `update crm.social_posts
         set headline = $3, caption = $4, hashtags = $5, media_url = $6, design_brief = $7::jsonb,
             video_brief = $8::jsonb, slot_date = $9, slot_time = $10, edited = true,
@@ -481,7 +481,7 @@ export async function updatePost(user: AuthUser, body: unknown): Promise<DbApiRe
       time,
     ],
   );
-  if (!result.rowCount) {
+  if (!updateResult.rowCount) {
     return { status: 409, body: { code: 'publishing', error: 'This post changed state while you were editing it.' } };
   }
   const row = (
@@ -542,14 +542,14 @@ export async function approvePosts(user: AuthUser, body: unknown): Promise<DbApi
       refused.push({ id, reason: 'empty' });
       continue;
     }
-    await pool.query(
+    const updateResult = await pool.query(
       `update crm.social_posts
           set status = 'approved', approved_at = now(), approved_by = $3, updated_at = now()
         where id = $1 and workspace_id = $2 and status not in ('published', 'publishing')
         returning id`,
       [id, user.uid, user.email ?? user.uid],
     );
-    if (result.rowCount) approved.push(id);
+    if (updateResult.rowCount) approved.push(id);
     else refused.push({ id, reason: 'state_changed' });
   }
   if (calendarId) {

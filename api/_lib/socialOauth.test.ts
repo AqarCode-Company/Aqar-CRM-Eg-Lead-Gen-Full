@@ -59,6 +59,19 @@ describe('the Meta OAuth return route', () => {
     expect(result.status).toBe(400);
   });
 
+  it('returns a safe 503 when the one-time state store is unavailable', async () => {
+    process.env.META_APP_SECRET = 'secret';
+    process.env.ASSISTANT_ENCRYPTION_KEY = Buffer.alloc(32).toString('base64');
+    const state = signOAuthState('workspace-1', 'account-1') as string;
+    const unavailable: OAuthStateStore = {
+      query: async () => { throw new Error('database password and host must not leak'); },
+    };
+    const result = await completeOAuth(state, 'code-1', fetch, undefined, unavailable);
+    expect(result.status).toBe(503);
+    expect((result.body as { code: string }).code).toBe('oauth_state_store_unavailable');
+    expect(JSON.stringify(result.body)).not.toContain('database password');
+  });
+
   it('refuses authenticated completion when the signed state belongs to another workspace', async () => {
     process.env.META_APP_SECRET = 'secret';
     const state = signOAuthState('workspace-owner', 'account-1') as string;
@@ -196,6 +209,22 @@ describe('a refused scope does not kill the connection', () => {
     const state = signOAuthState('workspace-1', 'account-1', ['read_insights']) as string;
     expect(oauthRetryUrl(state, 'Invalid Scopes: read_insights.')).toBeNull();
     expect(oauthRetryUrl(state, 'Permissions error')).toBeNull();
+  });
+
+  it('returns a safe 503 when callback state storage is unavailable', async () => {
+    configure();
+    const state = signOAuthState('workspace-1', 'account-1') as string;
+    const unavailable: OAuthStateStore = {
+      query: async () => { throw new Error('database secret'); },
+    };
+    const result = await handleMetaOauth({
+      error: 'invalid_scopes',
+      error_description: 'Invalid Scopes: read_insights.',
+      state,
+    }, unavailable);
+    expect(result.status).toBe(503);
+    expect((result.body as { code: string }).code).toBe('oauth_state_store_unavailable');
+    expect(JSON.stringify(result.body)).not.toContain('database secret');
   });
 
   it('sends the browser back to the dialog and rotates the consumed state', async () => {

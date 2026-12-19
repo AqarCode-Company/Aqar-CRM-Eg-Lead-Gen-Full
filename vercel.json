@@ -67,6 +67,13 @@
       "schedule": "15 3 * * *"
     }
   ],
+  "schedules": {
+    "channel-sync-retry": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/channels/feed",
+      "requestMethod": "GET"
+    }
+  },
   "git": {
     "deploymentEnabled": {
       "*": false,

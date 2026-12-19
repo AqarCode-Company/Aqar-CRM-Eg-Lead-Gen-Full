@@ -416,6 +416,11 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                         <p className="crm-cell-line h-4 text-2xs leading-snug text-[var(--error-text)]">
                           {feed.lastStatus === 'failed' ? errorText(feed.lastError) : null}
                         </p>
+                        {feed.lastStatus === 'failed' && feed.nextRetryAt && (
+                          <p className="crm-cell-line text-2xs leading-snug text-[var(--muted-foreground)]">
+                            {t('channels.nextRetry')}: {formatDateTime(new Date(feed.nextRetryAt), locale, timezone)}
+                          </p>
+                        )}
                       </button>
                       <div className="mt-2 flex items-center gap-2">
                         <Button
@@ -498,6 +503,11 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                                 {errorText(feed.lastError)}
                               </div>
                             )}
+                            {feed.lastStatus === 'failed' && feed.nextRetryAt && (
+                              <div className="crm-cell-line text-2xs leading-snug text-[var(--muted-foreground)]">
+                                {t('channels.nextRetry')}: {formatDateTime(new Date(feed.nextRetryAt), locale, timezone)}
+                              </div>
+                            )}
                           </div>
                         </TD>
                         <TD className="text-center text-xs tabular-nums">{feed.takenNights}</TD>
@@ -556,9 +566,14 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                       </span>
                     </div>
                   </div>
-                  {selected.lastStatus === 'failed' && selected.lastError && (
+                  {selected.lastStatus === 'failed' && (selected.lastError || selected.nextRetryAt) && (
                     <p className="mb-3 break-words text-xs leading-normal text-[var(--error-text)]">
                       {errorText(selected.lastError)}
+                      {selected.nextRetryAt && (
+                        <span className="block text-[var(--muted-foreground)]">
+                          {t('channels.nextRetry')}: {formatDateTime(new Date(selected.nextRetryAt), locale, timezone)}
+                        </span>
+                      )}
                     </p>
                   )}
                   <div className="crm-week-strip">

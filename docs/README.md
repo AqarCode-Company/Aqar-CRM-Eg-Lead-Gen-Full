@@ -44,6 +44,7 @@ Welcome to the **AqarCode CRM** documentation hub. This index maps every authori
 | Module | Documents |
 |---|---|
 | **AI Assistant** | [ai-assistant.md](ai-assistant.md) |
+| **Channel Sync** | [channel-sync.md](channel-sync.md) |
 | **Chatbot Service** | [chatbot-service.md](chatbot-service.md), [chatbot-staging-runbook.md](chatbot-staging-runbook.md) |
 | **Social Media** | [social-media-service.md](social-media-service.md) |
 | **Website Delivery Kit** | [website-delivery-kit.md](website-delivery-kit.md) |

@@ -1502,6 +1502,7 @@
     "statusOk": "OK",
     "statusFailed": "Failed",
     "statusNew": "Not synced yet",
+    "nextRetry": "Retries automatically",
     "never": "Never",
     "nightsTitle": "Nights taken ahead",
     "nightsEmpty": "No nights taken in the coming month.",

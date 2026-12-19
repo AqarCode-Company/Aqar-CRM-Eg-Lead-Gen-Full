@@ -25,6 +25,20 @@ const FETCH_TIMEOUT_MS = 10_000;
 /** A feed older than this is pulled again by the scheduled run. */
 export const STALE_AFTER_MINUTES = 180;
 
+/**
+ * How long after a failed attempt the next automatic one is allowed, by consecutive failures. The
+ * delay grows, so a channel that is briefly down is asked again on the next run, while one whose
+ * address is simply wrong settles at the ordinary staleness window instead of being asked every
+ * run. Past the last step a failed feed is pulled on the same cadence as a healthy one.
+ */
+const RETRY_DELAYS_MINUTES = [5, 15, 60, STALE_AFTER_MINUTES] as const;
+
+/** The delay before the next automatic attempt, after this many consecutive failures. */
+export function retryDelayMinutes(failureCount: number): number {
+  const step = Math.min(Math.max(Math.trunc(failureCount) || 1, 1), RETRY_DELAYS_MINUTES.length);
+  return RETRY_DELAYS_MINUTES[step - 1];
+}
+
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -192,6 +206,9 @@ interface FeedRow {
   ics_url: string | null;
   out_token: string | null;
   last_synced_at: Date | null;
+  last_attempt_at: Date | null;
+  failure_count: number;
+  next_attempt_at: Date | null;
   last_status: string;
   last_error: string | null;
   company_id: string | null;
@@ -207,7 +224,8 @@ export async function channelFeedsOverview(user: AuthUser): Promise<DbApiResult>
   const pool = getDbPool();
   const feeds = await pool.query<FeedRow>(
     `select f.id, f.channel, f.listing_name, f.direction, f.ics_url, f.out_token,
-            f.last_synced_at, f.last_status, f.last_error, f.company_id,
+            f.last_synced_at, f.last_attempt_at, f.failure_count, f.next_attempt_at,
+            f.last_status, f.last_error, f.company_id,
             coalesce(nullif(c.name_ar, ''), c.name_en) as company_name
        from crm.channel_feeds f
        left join crm.companies c on c.id = f.company_id and c.workspace_id = f.workspace_id
@@ -239,6 +257,9 @@ export async function channelFeedsOverview(user: AuthUser): Promise<DbApiResult>
       direction: row.direction,
       icsUrl: row.ics_url,
       lastSyncedAt: row.last_synced_at ? row.last_synced_at.toISOString() : null,
+      lastAttemptAt: row.last_attempt_at ? row.last_attempt_at.toISOString() : null,
+      failureCount: row.failure_count,
+      nextRetryAt: row.next_attempt_at ? row.next_attempt_at.toISOString() : null,
       lastStatus: row.last_status,
       lastError: row.last_error,
       companyId: row.company_id,
@@ -341,6 +362,7 @@ export async function channelFeedSync(
   user: AuthUser,
   raw: unknown,
   fetchImpl: typeof fetch = fetch,
+  now: Date = new Date(),
 ): Promise<DbApiResult> {
   const refused = await assertWritableWorkspace(user.uid);
   if (refused) return refused;
@@ -349,7 +371,9 @@ export async function channelFeedSync(
 
   const pool = getDbPool();
   const found = await pool.query<FeedRow>(
-    `select id, channel, listing_name, direction, ics_url, out_token, last_synced_at, last_status, last_error, company_id, null as company_name
+    `select id, channel, listing_name, direction, ics_url, out_token, last_synced_at,
+            last_attempt_at, failure_count, next_attempt_at, last_status, last_error, company_id,
+            null as company_name
        from crm.channel_feeds where id = $1 and workspace_id = $2`,
     [id, user.uid],
   );
@@ -367,12 +391,33 @@ export async function channelFeedSync(
 
   const fetched = await fetchCalendar(feed.ics_url, fetchImpl);
   if (!fetched.ok) {
-    await pool.query(
-      `update crm.channel_feeds set last_status = 'failed', last_error = $1, last_synced_at = now(), updated_at = now()
-        where id = $2 and workspace_id = $3`,
-      [fetched.code, feed.id, user.uid],
+    // A failure is recorded as an attempt, not as a sync. last_synced_at keeps the time of the last
+    // pull that actually read the calendar, so the staleness check is not fooled into thinking this
+    // feed was just read; next_attempt_at carries the retry, and its delay grows with each failure.
+    const failureCount = feed.failure_count + 1;
+    const retryAt = await pool.query<{ next_attempt_at: Date }>(
+      `update crm.channel_feeds
+          set last_status = 'failed', last_error = $1,
+              last_attempt_at = $5::timestamptz, failure_count = failure_count + 1,
+              next_attempt_at = $5::timestamptz + make_interval(mins => $2::int),
+              updated_at = $5::timestamptz
+        where id = $3 and workspace_id = $4
+        returning next_attempt_at`,
+      [fetched.code, retryDelayMinutes(failureCount), feed.id, user.uid, now.toISOString()],
     );
-    return { status: 200, body: { id: feed.id, ok: false, error: fetched.code, added: [], removed: [], taken: before.length } };
+    return {
+      status: 200,
+      body: {
+        id: feed.id,
+        ok: false,
+        error: fetched.code,
+        added: [],
+        removed: [],
+        taken: before.length,
+        failureCount,
+        retryAt: retryAt.rows[0]?.next_attempt_at.toISOString() ?? null,
+      },
+    };
   }
 
   const after = nightsFromIcs(fetched.body);
@@ -394,9 +439,12 @@ export async function channelFeedSync(
     }
     await client.query(
       `update crm.channel_feeds
-          set last_status = 'ok', last_error = null, last_synced_at = now(), updated_at = now()
+          set last_status = 'ok', last_error = null, last_synced_at = $4::timestamptz,
+              last_attempt_at = $4::timestamptz, failure_count = 0,
+              next_attempt_at = $4::timestamptz + make_interval(mins => $3::int),
+              updated_at = $4::timestamptz
         where id = $1 and workspace_id = $2`,
-      [feed.id, user.uid],
+      [feed.id, user.uid, STALE_AFTER_MINUTES, now.toISOString()],
     );
     await client.query('commit');
   } catch (error) {
@@ -420,35 +468,55 @@ export async function channelFeedSync(
 }
 
 /**
- * The scheduled pull. Every inbound feed that has never synced, or has not synced for
- * STALE_AFTER_MINUTES, is read once. One failing feed does not stop the others, and the result is
- * a summary the cron route returns.
+ * The scheduled pull. Every inbound feed that is due is read once: one that has never been tried,
+ * one whose last success is older than STALE_AFTER_MINUTES, or one that failed and whose retry delay
+ * has passed. A failure no longer stamps the sync time, so a feed that failed is due again on the
+ * schedule its failure count sets, not three hours later. One failing feed does not stop the others,
+ * and the result is a summary the cron route returns.
  */
 export async function syncStaleFeeds(
   fetchImpl: typeof fetch = fetch,
   now: Date = new Date(),
-): Promise<{ checked: number; ok: number; failed: number; failures: Array<{ id: string; error: string }> }> {
+): Promise<{
+  checked: number;
+  ok: number;
+  failed: number;
+  failures: Array<{ id: string; error: string; retryAt: string | null }>;
+}> {
   const pool = getDbPool();
   const due = await pool.query<{ id: string; workspace_id: string }>(
     `select id, workspace_id from crm.channel_feeds
       where direction = 'in' and ics_url is not null
-        and (last_synced_at is null or last_synced_at < $1::timestamptz - ($2 || ' minutes')::interval)
-      order by last_synced_at nulls first
+        and (next_attempt_at is null or next_attempt_at <= $1::timestamptz)
+      order by next_attempt_at nulls first
       limit 50`,
-    [now.toISOString(), String(STALE_AFTER_MINUTES)],
+    [now.toISOString()],
   );
 
   let ok = 0;
   let failed = 0;
-  const failures: Array<{ id: string; error: string }> = [];
+  const failures: Array<{ id: string; error: string; retryAt: string | null }> = [];
   for (const row of due.rows) {
-    const result = await channelFeedSync({ uid: row.workspace_id, email: null, emailVerified: true }, { id: row.id }, fetchImpl);
-    const body = result.body as { ok?: boolean; error?: string };
-    if (result.status === 200 && body.ok) {
-      ok += 1;
-    } else {
+    try {
+      const result = await channelFeedSync(
+        { uid: row.workspace_id, email: null, emailVerified: true },
+        { id: row.id },
+        fetchImpl,
+        now,
+      );
+      const body = result.body as { ok?: boolean; error?: string; retryAt?: string | null };
+      if (result.status === 200 && body.ok) {
+        ok += 1;
+      } else {
+        failed += 1;
+        failures.push({ id: row.id, error: body.error ?? 'Sync failed.', retryAt: body.retryAt ?? null });
+      }
+    } catch (error) {
+      // A feed that takes the database down with it is still one feed: record it and read the next
+      // one. Its attempt time was not written, so it stays due and the next run tries it again.
+      console.error('channel feed sync failed', row.id, error);
       failed += 1;
-      failures.push({ id: row.id, error: body.error ?? 'Sync failed.' });
+      failures.push({ id: row.id, error: 'SYNC_ERROR', retryAt: null });
     }
   }
   return { checked: due.rowCount ?? 0, ok, failed, failures };

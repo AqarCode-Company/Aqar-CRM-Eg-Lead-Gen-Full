@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   CHANNELS,
+  STALE_AFTER_MINUTES,
   fetchCalendar,
   newOutToken,
   nightsFromIcs,
   outFeedPath,
   outFeedUrl,
+  retryDelayMinutes,
   validateFeedInput,
 } from './channelFeeds';
 
@@ -126,6 +128,26 @@ describe('fetchCalendar', () => {
     const result = await fetchCalendar('https://ical.test/x.ics', fetchImpl as unknown as typeof fetch);
     expect(result).toEqual({ ok: false, code: 'HTTP_5XX' });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('retryDelayMinutes', () => {
+  it('waits longer after each consecutive failure', () => {
+    expect(retryDelayMinutes(1)).toBe(5);
+    expect(retryDelayMinutes(2)).toBe(15);
+    expect(retryDelayMinutes(3)).toBe(60);
+    expect(retryDelayMinutes(4)).toBe(STALE_AFTER_MINUTES);
+  });
+
+  it('settles at the ordinary staleness window instead of growing without bound', () => {
+    expect(retryDelayMinutes(9)).toBe(STALE_AFTER_MINUTES);
+    expect(retryDelayMinutes(500)).toBe(STALE_AFTER_MINUTES);
+  });
+
+  it('treats a missing or nonsensical count as the first failure', () => {
+    expect(retryDelayMinutes(0)).toBe(5);
+    expect(retryDelayMinutes(-3)).toBe(5);
+    expect(retryDelayMinutes(1.7)).toBe(5);
   });
 });
 

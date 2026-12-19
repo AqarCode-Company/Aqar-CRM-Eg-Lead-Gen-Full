@@ -8,6 +8,36 @@ Status values: **fixed**, **open**, **needs his call**.
 
 ## Fixed
 
+### 43. "الفيد اللي فشل مش بيحاول تاني غير تاني يوم"
+- Symptom: a channel feed whose pull failed stayed failed until the next day. The screen showed the
+  error, the row looked as if it had just been read, and the only way to try again was «زامن الآن».
+- Root cause: `channelFeedSync` wrote the failure into the same column a success writes -
+  `last_synced_at = now()` - so a failed feed looked freshly read. `syncStaleFeeds` picks up only
+  feeds whose `last_synced_at` is null or older than `STALE_AFTER_MINUTES` (180), so one failure
+  pushed the next attempt out by three hours, and with the daily cron by a day. Nothing retried in
+  between, and nothing recorded how often the feed had failed.
+- Fix: the attempt is now recorded apart from the success (`0024_channel_feed_retries`).
+  `last_synced_at` moves only on a success; `last_attempt_at`, `failure_count` and `next_attempt_at`
+  carry the attempt. A failure schedules the next automatic attempt 5, 15, 60 and then 180 minutes
+  out, so a feed that keeps failing is retried a few times and then settles at the ordinary
+  staleness window instead of being hammered on every run. `syncStaleFeeds` asks one question - is
+  `next_attempt_at` due - which also stops a failure from being mistaken for a fresh read. The
+  scheduled run itself now fires every fifteen minutes through a Vercel schedule
+  (`channel-sync-retry` in `vercel.json`), with the daily cron left in place as the floor, so a
+  retry lands within the backoff rather than the next day. A feed that throws instead of answering
+  is caught per feed, so one bad row cannot stop the others. The screen shows when the next
+  automatic attempt is due.
+- Verified: `channelFeedRetry.integration.test.ts` runs the real sync against a real database and a
+  real HTTP server that answers one calendar and fails the other: the failed feed keeps a null
+  `last_synced_at`, gets `failure_count = 1` and a due time five minutes out, the healthy feed
+  syncs in the same run, a run one minute later selects nothing, and the run after the delay
+  retries it with the next delay. Run by hand against a local database with three feeds - one
+  healthy, one that had never worked, one whose channel went down after a good sync - the failed
+  feed retried six minutes after the failure where the old rule would have waited three hours, and
+  a run two minutes after a failure selected nothing. `retryDelayMinutes` is unit-tested for the
+  escalation and the cap. tsc, tsc -p tsconfig.server.json, check-style-layer, check-docs and the
+  full suite pass.
+
 ### 42. "A screen turns into the error card and nothing was wrong"
 - Symptom: a route replaced itself with the error card while the rest of the app kept working, and
   "جرّب تاني" brought the route back. A bare rejected promise on `/companies` was enough to do it on

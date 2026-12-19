@@ -14,6 +14,12 @@ export interface ChannelFeed {
   direction: 'in' | 'out';
   icsUrl: string | null;
   lastSyncedAt: string | null;
+  /** When the feed was last attempted, whatever the outcome; null when it has never been tried. */
+  lastAttemptAt: string | null;
+  /** Consecutive failed attempts. Back to zero after a success. */
+  failureCount: number;
+  /** When the scheduled run will try this feed again; null when nothing is scheduled. */
+  nextRetryAt: string | null;
   lastStatus: 'new' | 'ok' | 'failed';
   lastError: string | null;
   companyId: string | null;
@@ -39,12 +45,21 @@ export interface SyncResult {
   removed: string[];
   taken: number;
   syncedAt?: string;
+  /** How many attempts in a row have failed, when this one did. */
+  failureCount?: number;
+  /** When the scheduled run will try again, when this attempt failed. */
+  retryAt?: string | null;
 }
 
 export async function fetchChannelFeeds(signal?: AbortSignal): Promise<ChannelOverview> {
   const response = await callApi<ChannelOverview>('channel-feeds', {}, signal);
   return {
-    feeds: response.feeds ?? [],
+    feeds: (response.feeds ?? []).map((feed) => ({
+      ...feed,
+      lastAttemptAt: feed.lastAttemptAt ?? null,
+      failureCount: feed.failureCount ?? 0,
+      nextRetryAt: feed.nextRetryAt ?? null,
+    })),
     staleAfterMinutes: response.staleAfterMinutes ?? 180,
     serverTime: response.serverTime ?? new Date().toISOString(),
     appUrlConfigured: response.appUrlConfigured ?? false,

@@ -145,7 +145,7 @@ Enforced:
 Limitations:
 - Most social and channel FKs do not include workspace in the referenced key.
 - Social posts do not encode a DB-enforced same-workspace relationship between post, calendar and account.
-- Social data deletion requests use a verification code and workspace metadata but are not FK-bound to a social account.
+- Social data deletion requests contain a Meta user identifier, confirmation code, status, timestamps and note only. The table has no `workspace_id`, no account foreign key, and no persisted workspace metadata; do not attribute a request to a tenant without a separately verified mapping.
 - The publishing lifecycle still requires the separate claim/idempotency/reconciliation controls documented in the social reliability review.
 
 ### 4.6 Chatbot: stronger composite-key precedent
@@ -254,7 +254,7 @@ Before adding Idea, Research Project, Solution, Commercial Proposal, Engagement 
 - [ ] Obtain a scrubbed live PostgreSQL catalog snapshot; source DDL alone cannot prove production parity.
 - [ ] Run orphan checks for every logical reference listed in section 3.
 - [ ] Run cross-workspace mismatch checks for every FK pair with a child workspace_id.
-- [ ] Check whether contacts belong to the same company referenced by each opportunity/activity/campaign/comms record.
+- [ ] Check same-company contact links only on records that actually expose `contact_id` (for example activities, campaign targets and communications records). The current base `opportunities` table has no `contact_id`; do not infer or document an Opportunity→Contact relationship without a new verified source.
 - [ ] Check duplicate/invalid codes for sectors, countries, regions, stages, sources and tags.
 - [ ] Inspect all triggers, functions, views, extensions, policies and grants in the live catalog.
 - [ ] Validate every down migration, including irreversible data loss and constraints added outside transaction-safe patterns.

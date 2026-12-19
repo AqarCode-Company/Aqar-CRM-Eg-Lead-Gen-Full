@@ -1,6 +1,6 @@
 # Aqar CRM Agent Skills
 
-Review date: 2026-12-19. Project-specific instructions are under .agents/skills. Each skill has an English SKILL.md (canonical agent entry point) and a SKILL.ar.md Arabic companion. For Arabic tasks, agents should read both. Automatic discovery varies by coding agent; root AGENTS.md routes work to the smallest relevant set.
+Review date: 2026-12-19. Project-specific instructions are under .agents/skills. Each skill has an English SKILL.md (canonical agent entry point) and a SKILL.ar.md Arabic companion. For Arabic tasks, read both. For every task, agents MUST read and apply each skill that materially matches the work, even if automatic discovery does not surface it; root AGENTS.md provides the fallback router.
 
 | Skill | Use | English | العربية |
 |---|---|---|---|
@@ -13,6 +13,7 @@ Review date: 2026-12-19. Project-specific instructions are under .agents/skills.
 | react-best-practices | React components, client state, rendering, bundle performance  | [SKILL.md](../../.agents/skills/react-best-practices/SKILL.md) | [SKILL.ar.md](../../.agents/skills/react-best-practices/SKILL.ar.md) |
 | web-design-guidelines | Accessibility, responsive UI, forms and interaction review  | [SKILL.md](../../.agents/skills/web-design-guidelines/SKILL.md) | [SKILL.ar.md](../../.agents/skills/web-design-guidelines/SKILL.ar.md) |
 | backend-api | Shared handlers, auth, validation, provider callbacks, adapter parity  | [SKILL.md](../../.agents/skills/backend-api/SKILL.md) | [SKILL.ar.md](../../.agents/skills/backend-api/SKILL.ar.md) |
+| ai-assistant-engineering | LLM providers, prompts, model selection, assistant tools and evaluations | [SKILL.md](../../.agents/skills/ai-assistant-engineering/SKILL.md) | [SKILL.ar.md](../../.agents/skills/ai-assistant-engineering/SKILL.ar.md) |
 | neon-postgres | Neon/PostgreSQL SQL, migrations, integrity, recovery  | [SKILL.md](../../.agents/skills/neon-postgres/SKILL.md) | [SKILL.ar.md](../../.agents/skills/neon-postgres/SKILL.ar.md) |
 | security-review | Defensive security review  | [SKILL.md](../../.agents/skills/security-review/SKILL.md) | [SKILL.ar.md](../../.agents/skills/security-review/SKILL.ar.md) |
 | tenant-boundaries | Workspace isolation, record-level access, relationship integrity  | [SKILL.md](../../.agents/skills/tenant-boundaries/SKILL.md) | [SKILL.ar.md](../../.agents/skills/tenant-boundaries/SKILL.ar.md) |

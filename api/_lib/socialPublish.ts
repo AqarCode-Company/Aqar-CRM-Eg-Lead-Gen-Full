@@ -203,7 +203,18 @@ async function publishScheduledPost(
   fetcher: typeof fetch,
 ): Promise<ScheduledPublishResult> {
   const post = await loadPublishable(workspaceId, id);
-  if (!post || post.status !== 'scheduled' || !post.scheduled_at || new Date(post.scheduled_at).getTime() > Date.now()) {
+  if (!post) {
+    const failed = await getDbPool().query(
+      `update crm.social_posts set status = 'failed', error = $3, updated_at = now()
+        where id = $1 and workspace_id = $2 and status = 'scheduled' and scheduled_at <= now()
+        returning id`,
+      [id, workspaceId, 'The post or connected account no longer exists.'],
+    );
+    return failed.rowCount
+      ? { kind: 'failed', error: 'The post or connected account no longer exists.' }
+      : { kind: 'skipped' };
+  }
+  if (post.status !== 'scheduled' || !post.scheduled_at || new Date(post.scheduled_at).getTime() > Date.now()) {
     return { kind: 'skipped' };
   }
 

@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Pool, type PoolClient } from 'pg';
 import { closeDbPool, executeWriteOps, type AuthUser } from '../../api/_lib/db.js';
 import { approveCampaign, getCampaign, saveCampaign } from '../../api/_lib/campaigns.js';
+import { consumeOAuthState, registerOAuthState, signOAuthState } from '../../api/_lib/socialAccounts.js';
 
 const databaseUrl = process.env.TENANT_BOUNDARY_TEST_DATABASE_URL;
 const enabled = Boolean(databaseUrl);
@@ -88,6 +89,11 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       'utf8',
     );
     await pool.query(workspaceConstraintsMigration);
+    const oauthStateMigration = await readFile(
+      new URL('../../db/migrations/0026_social_oauth_states.sql', import.meta.url),
+      'utf8',
+    );
+    await pool.query(oauthStateMigration);
   });
 
   afterAll(async () => {
@@ -214,6 +220,44 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       const audit = await client.query('select id from crm.audit_logs where entity_id = $1', ['foreign-delete-company']);
       expect(audit.rowCount).toBe(0);
     });
+  });
+
+
+  it('atomically consumes a persisted OAuth state once across concurrent callbacks', async () => {
+    if (!pool) throw new Error('PostgreSQL test pool was not initialized.');
+    const previousSecret = process.env.META_APP_SECRET;
+    process.env.META_APP_SECRET = 'postgres-oauth-state-test-secret';
+    const workspaceId = 'oauth-state-tenant';
+    try {
+      await pool.query(
+        'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)',
+        [workspaceId],
+      );
+      const state = signOAuthState(workspaceId, 'account-1');
+      expect(state).toBeTruthy();
+      const registered = await registerOAuthState(state as string, pool);
+      expect(registered).toBe(true);
+
+      const [first, second] = await Promise.all([
+        consumeOAuthState(state as string, pool),
+        consumeOAuthState(state as string, pool),
+      ]);
+      expect([first, second].filter(Boolean)).toHaveLength(1);
+
+      const stored = await pool.query(
+        'select state_hash, workspace_id, account_id, consumed_at from crm.social_oauth_states where workspace_id = $1',
+        [workspaceId],
+      );
+      expect(stored.rows).toHaveLength(1);
+      expect(stored.rows[0].state_hash).not.toBe(state);
+      expect(stored.rows[0].state_hash).toMatch(/^[a-f0-9]{64}$/);
+      expect(stored.rows[0].account_id).toBe('account-1');
+      expect(stored.rows[0].consumed_at).toBeTruthy();
+    } finally {
+      await pool.query('delete from crm.workspaces where id = $1', [workspaceId]);
+      if (previousSecret === undefined) delete process.env.META_APP_SECRET;
+      else process.env.META_APP_SECRET = previousSecret;
+    }
   });
 
   it('rejects foreign and deleted campaign target companies before creating any campaign rows', async () => {

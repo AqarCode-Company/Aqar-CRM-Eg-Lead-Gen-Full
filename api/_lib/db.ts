@@ -2607,6 +2607,7 @@ export async function handleDbAction(
       case 'social-account-disconnect':
         return await disconnectSocialAccount(auth, payload);
       case 'social-oauth-start':
+        await ensureWorkspace(getPool(), auth);
         return await oauthStart(auth, payload);
       case 'social-oauth-complete':
         return tokenId
@@ -2614,6 +2615,8 @@ export async function handleDbAction(
           : await completeSocialOAuth(
               typeof payload.state === 'string' ? payload.state : '',
               typeof payload.code === 'string' ? payload.code : '',
+              fetch,
+              auth.uid,
             );
       case 'social-calendars':
         return await listCalendars(auth, payload);

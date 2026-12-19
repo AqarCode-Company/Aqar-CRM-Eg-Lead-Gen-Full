@@ -218,7 +218,7 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
 
       <Card className="crm-panel">
         <div className="crm-grid-2">
-          <div className="space-y-2">
+          <div className="crm-stack">
             <FormField label={t('competitors.importSheetUrl')}>
               <Input
                 dir="ltr"
@@ -231,7 +231,7 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
               {t('competitors.importFetch')}
             </Button>
           </div>
-          <div className="space-y-2">
+          <div className="crm-stack">
             <FormField label={t('competitors.importFile')}>
               <FileInput
                 accept=".xlsx,.xls,.csv"
@@ -265,7 +265,7 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
           </div>
         </div>
 
-        {error && <p className="mt-3 text-xs text-[var(--error)]">{error}</p>}
+        {error && <p className="mt-3 text-xs text-[var(--error-text)]">{error}</p>}
       </Card>
 
       {!sheet && (
@@ -341,7 +341,7 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
                 {t('competitors.importAnalyse')}
               </Button>
               {!mappedName && (
-                <span className="text-xs text-[var(--warning)]">{t('competitors.importNeedName')}</span>
+                <span className="text-xs text-[var(--warning-text)]">{t('competitors.importNeedName')}</span>
               )}
             </div>
           </Card>
@@ -357,13 +357,13 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
                       {sheetResults.reduce((sum, entry) => sum + entry.analysis.rows.length, 0)}
                     </strong>
                   </span>
-                  <span className="text-[var(--warning)]">
+                  <span className="text-[var(--warning-text)]">
                     {t('competitors.importDuplicates')}:{' '}
                     <strong>
                       {sheetResults.reduce((sum, entry) => sum + entry.analysis.duplicates.length, 0)}
                     </strong>
                   </span>
-                  <span className="text-[var(--error)]">
+                  <span className="text-[var(--error-text)]">
                     {t('competitors.importErrors')}:{' '}
                     <strong>
                       {sheetResults.reduce((sum, entry) => sum + entry.analysis.errors.length, 0)}
@@ -374,7 +374,7 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
 
               {sheetResults.map((entry) => (
                 <div key={entry.sheet} className="mt-3 rounded-lg border border-[var(--border)] p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="crm-row" data-justify="between">
                     <h4 className="text-xs font-semibold">{entry.sheet}</h4>
                     <span className="text-2xs text-[var(--muted-foreground)]">
                       {t('competitors.importReady')}: {entry.analysis.rows.length} ·{' '}
@@ -383,19 +383,19 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
                     </span>
                   </div>
                   {entry.analysis.rows.length > 0 && (
-                    <Table className="mt-2 text-xs">
+                    <Table className="crm-cell-pad mt-2 text-xs">
                       <thead>
                         <tr className="text-[var(--muted-foreground)]">
-                          <th scope="col" className="px-3 py-2 text-start font-medium">
+                          <th scope="col" className="text-start font-medium">
                             {t('competitors.columnName')}
                           </th>
-                          <th scope="col" className="px-3 py-2 text-start font-medium">
+                          <th scope="col" className="text-start font-medium">
                             {t('competitors.fieldType')}
                           </th>
-                          <th scope="col" className="px-3 py-2 text-start font-medium">
+                          <th scope="col" className="text-start font-medium">
                             {t('competitors.fieldCity')}
                           </th>
-                          <th scope="col" className="px-3 py-2 text-start font-medium">
+                          <th scope="col" className="text-start font-medium">
                             {t('competitors.fieldPrice')}
                           </th>
                         </tr>
@@ -403,14 +403,14 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
                       <tbody className="divide-y divide-[var(--border)]">
                         {entry.analysis.rows.slice(0, 25).map((row) => (
                           <tr key={`${entry.sheet}-${row.displayName}-${row.normalizedName}`}>
-                            <td className="px-3 py-2 font-medium">{row.displayName}</td>
-                            <td className="px-3 py-2 text-[var(--muted-foreground)]">
+                            <td className="font-medium">{row.displayName}</td>
+                            <td className="text-[var(--muted-foreground)]">
                               {row.competitorType}
                             </td>
-                            <td className="px-3 py-2 text-[var(--muted-foreground)]">
+                            <td className="text-[var(--muted-foreground)]">
                               {row.city ?? '—'}
                             </td>
-                            <td className="px-3 py-2 text-[var(--muted-foreground)]">
+                            <td className="text-[var(--muted-foreground)]">
                               {row.price?.rawText ?? '—'}
                             </td>
                           </tr>
@@ -420,7 +420,7 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
                   )}
                   {entry.analysis.duplicates.length > 0 && (
                     <div className="mt-2 rounded-lg border border-[var(--warning)]/40 bg-[var(--surface-muted)] px-3 py-2 text-xs">
-                      <p className="font-semibold text-[var(--warning)]">
+                      <p className="font-semibold text-[var(--warning-text)]">
                         {t('competitors.importDuplicateTitle')}
                       </p>
                       <ul className="mt-1 space-y-0.5 text-[var(--muted-foreground)]">
@@ -433,7 +433,7 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
                     </div>
                   )}
                   {entry.analysis.errors.length > 0 && (
-                    <ul className="mt-2 space-y-0.5 text-xs text-[var(--error)]">
+                    <ul className="mt-2 space-y-0.5 text-xs text-[var(--error-text)]">
                       {entry.analysis.errors.slice(0, 10).map((row) => (
                         <li key={`${entry.sheet}-${row.row}-${row.code}`}>
                           {t('competitors.importRow')} {row.row}:{' '}
@@ -443,12 +443,12 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
                     </ul>
                   )}
                   {entry.summary && (
-                    <p className="mt-2 text-xs text-[var(--accent)]">
+                    <p className="mt-2 text-xs text-[var(--accent-text)]">
                       {t('competitors.importCreated')}: {entry.summary.created} ·{' '}
                       {t('competitors.importSkipped')}: {entry.summary.skipped}
                     </p>
                   )}
-                  {entry.error && <p className="mt-2 text-xs text-[var(--error)]">{entry.error}</p>}
+                  {entry.error && <p className="mt-2 text-xs text-[var(--error-text)]">{entry.error}</p>}
                 </div>
               ))}
 

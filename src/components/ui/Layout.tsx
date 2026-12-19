@@ -166,6 +166,37 @@ export function Stack({
   );
 }
 
+/** A row: a label and its value, a set of controls, a badge and the text beside it.
+ *  The gap steps are the stack's, so a screen picks a step rather than a number, and
+ *  `wrap={false}` is the exception for a row that must stay on one line. */
+export function Row({
+  space = 'default',
+  wrap = true,
+  align = 'center',
+  justify,
+  children,
+  ...rest
+}: {
+  space?: 'tight' | 'default' | 'loose' | 'relaxed';
+  wrap?: boolean;
+  align?: 'start' | 'center' | 'end' | 'stretch';
+  justify?: 'start' | 'between' | 'end';
+  children: React.ReactNode;
+} & React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      className="crm-row"
+      data-space={space === 'default' ? undefined : space}
+      data-wrap={wrap ? undefined : 'false'}
+      data-align={align === 'center' ? undefined : align}
+      data-justify={justify === 'start' ? undefined : justify}
+      {...rest}
+    >
+      {children}
+    </div>
+  );
+}
+
 /** A row of controls that wraps instead of overflowing. */
 export function Toolbar({
   children,

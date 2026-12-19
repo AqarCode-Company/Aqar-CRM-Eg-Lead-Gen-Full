@@ -368,6 +368,7 @@ export function ActivitiesView({
       ) : filteredSorted.length === 0 ? (
         <EmptyState
           icon={CalendarClock}
+          headingLevel={2}
           title={t('common.noData')}
           action={
             activeFilterItems.length > 0 ? (
@@ -386,16 +387,16 @@ export function ActivitiesView({
                 className="p-4 flex flex-wrap items-center justify-between gap-4 hover:bg-[var(--surface-muted)]/70 transition-colors duration-150"
               >
                 <div className="space-y-1 min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <div className="crm-row text-xs">
                     <button
                       type="button"
                       onClick={() => onSelectCompany(act.companyId)}
-                      className="font-semibold text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                      className="font-semibold text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
                     >
                       {act.companyName}
                     </button>
                     <span className="text-[var(--muted-foreground)]">·</span>
-                    <span className="text-[var(--accent)]">{t(`activities.types.${act.type}`)}</span>
+                    <span className="text-[var(--accent-text)]">{t(`activities.types.${act.type}`)}</span>
                     <span className="text-[var(--muted-foreground)]">·</span>
                     <StatusText tone={act.isCompleted ? 'success' : 'warning'}>
                       {act.isCompleted ? t('common.completed') : t('common.open')}
@@ -405,7 +406,7 @@ export function ActivitiesView({
                   <div className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)] flex flex-wrap gap-3">
                     <span>{formatDateTime(act.occurredAt, locale, timezone)}</span>
                     {act.dueAt && (
-                      <span className="text-[var(--warning)]">
+                      <span className="text-[var(--warning-text)]">
                         {t('activities.dueAt')}: {formatDateOnly(act.dueAt, locale, timezone)}
                       </span>
                     )}
@@ -423,7 +424,7 @@ export function ActivitiesView({
                       setNextDue('');
                     }}
                   >
-                    <CheckCircle2 className="w-4 h-4 text-[var(--accent)]" />
+                    <CheckCircle2 className="w-4 h-4 text-[var(--accent-text)]" />
                     <span>{t('activities.completeAction')}</span>
                   </Button>
                 )}
@@ -491,7 +492,7 @@ export function ActivitiesView({
             </FormField>
           </div>
 
-          <div className="flex justify-end gap-2">
+          <div className="crm-row" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setCompleting(null)}>
               {t('common.cancel')}
             </Button>

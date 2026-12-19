@@ -382,7 +382,7 @@ export function CompaniesView({
       items.push({
         key: 'websiteStatus',
         label: t('companies.websiteStatus'),
-        value: websiteStatusLabel(filters.websiteStatus, t),
+        value: websiteStatusLabel(filters.websiteStatus, t, locale),
         onClear: () => updateFilterPatch({ websiteStatus: '' }),
       });
     }
@@ -615,11 +615,11 @@ export function CompaniesView({
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => handleExport('csv')}>
-                  <Download className="w-3.5 h-3.5 text-[var(--accent)]" />
+                  <Download className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                   <span>{t('common.exportCsv')}</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => handleExport('xlsx')}>
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-[var(--info)]" />
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-[var(--info-text)]" />
                   <span>{t('common.exportXlsx')}</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -788,7 +788,7 @@ export function CompaniesView({
                 {(['none', 'outdated', 'active', 'ota_only', 'unknown'] as WebsiteStatus[]).map(
                   (st) => (
                     <option key={st} value={st}>
-                      {websiteStatusLabel(st, t)}
+                      {websiteStatusLabel(st, t, locale)}
                     </option>
                   ),
                 )}
@@ -868,7 +868,7 @@ export function CompaniesView({
             </FormField>
 
             <div className="flex flex-wrap items-center gap-4 sm:col-span-2 pt-4">
-              <label className="flex items-center gap-2 text-xs text-[var(--foreground)] cursor-pointer">
+              <label className="crm-row text-xs text-[var(--foreground)] cursor-pointer" data-wrap="false">
                 <Checkbox
                   checked={Boolean(filters.missingWebsite)}
                   onCheckedChange={(checked) => updateFilterPatch({ missingWebsite: checked })}
@@ -876,7 +876,7 @@ export function CompaniesView({
                 <span>{t('companies.missingWebsite')}</span>
               </label>
 
-              <label className="flex items-center gap-2 text-xs text-[var(--foreground)] cursor-pointer">
+              <label className="crm-row text-xs text-[var(--foreground)] cursor-pointer" data-wrap="false">
                 <Checkbox
                   checked={Boolean(filters.missingPhone)}
                   onCheckedChange={(checked) => updateFilterPatch({ missingPhone: checked })}
@@ -899,7 +899,7 @@ export function CompaniesView({
 
         {/* Saved view quick buttons */}
         {savedViews.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+          <div className="crm-row pt-1 text-xs">
             {savedViews.map((sv) => (
               <div
                 key={sv.id}
@@ -912,7 +912,7 @@ export function CompaniesView({
                     setFilters(f);
                     setSearchInput(f.search ?? '');
                   }}
-                  className="text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                  className="text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
                 >
                   {sv.name}
                 </button>
@@ -924,7 +924,7 @@ export function CompaniesView({
                       await deleteSavedView(user.uid, sv.id);
                       setSavedViews((prev) => prev.filter((item) => item.id !== sv.id));
                     }}
-                    className="text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer"
+                    className="text-[var(--muted-foreground)] hover:text-[var(--error-text)] cursor-pointer"
                     aria-label={t('companies.deleteSavedView')}
                   >
                     ×
@@ -939,7 +939,7 @@ export function CompaniesView({
       {/* Bulk Action Bar */}
       {selectedIds.length > 0 && (
         <div className="rounded-xl border border-[var(--accent)]/40 bg-[var(--surface-secondary)] px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3 text-xs">
+          <div className="crm-row text-xs" data-space="loose">
             <span className="font-medium font-mono-tech tabular-nums text-[var(--foreground)]">
               {formatNumber(selectedIds.length)} {t('common.selected')}
             </span>
@@ -947,7 +947,7 @@ export function CompaniesView({
               <button
                 type="button"
                 onClick={toggleSelectAllPage}
-                className="text-[var(--accent)] hover:underline cursor-pointer"
+                className="text-[var(--accent-text)] hover:underline cursor-pointer"
               >
                 {locale === 'ar'
                   ? `تحديد شركات الصفحة الحالية (${formatNumber(pagedCompanies.length)})`
@@ -962,7 +962,7 @@ export function CompaniesView({
               {t('common.clearAll')}
             </button>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="crm-row">
             <Select
               className="w-auto min-w-[var(--control-min-width)]"
               value={bulkStageCode}
@@ -1051,11 +1051,11 @@ export function CompaniesView({
                     : 'border-[var(--border)]'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-3.5 py-2.5">
+                <div className="crm-row border-b border-[var(--border)] px-3.5 py-2.5" data-wrap="false" data-justify="between">
                   <span className="text-xs font-semibold text-[var(--foreground)] truncate">
                     {stage.label}
                   </span>
-                  <div className="flex items-center gap-2 text-2xs font-mono-tech tabular-nums text-[var(--muted-foreground)] shrink-0">
+                  <div className="crm-row text-2xs font-mono-tech tabular-nums text-[var(--muted-foreground)] shrink-0" data-wrap="false">
                     {totalRooms > 0 && (
                       <span>
                         {formatNumber(totalRooms)} {t('companies.roomsUnit')}
@@ -1067,7 +1067,7 @@ export function CompaniesView({
                   </div>
                 </div>
 
-                <div className="p-2.5 space-y-2 overflow-y-auto flex-1">
+                <div className="crm-stack p-2.5 overflow-y-auto flex-1">
                   {stageCompanies.length === 0 ? (
                     <div className="py-8 text-center text-2xs text-[var(--muted-foreground)]">
                       {t('common.noData')}
@@ -1088,12 +1088,12 @@ export function CompaniesView({
                             setDraggedCompanyId(null);
                             setDragOverStage(null);
                           }}
-                          className="rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-3 space-y-2 cursor-grab active:cursor-grabbing hover:border-[var(--accent)]/50 transition-colors duration-150"
+                          className="crm-stack rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-3 cursor-grab active:cursor-grabbing hover:border-[var(--accent)]/50 transition-colors duration-150"
                         >
                           <button
                             type="button"
                             onClick={() => onSelectCompany(c.id)}
-                            className="text-start text-xs font-semibold text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer block truncate w-full"
+                            className="text-start text-xs font-semibold text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer block truncate w-full"
                           >
                             {c.nameAr || c.nameEn}
                           </button>
@@ -1112,13 +1112,13 @@ export function CompaniesView({
                             )}
                           </div>
 
-                          <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border)]/70">
-                            <div className="flex items-center gap-2 text-2xs">
+                          <div className="crm-row pt-1 border-t border-[var(--border)]/70" data-wrap="false" data-justify="between">
+                            <div className="crm-row text-2xs" data-wrap="false">
                               {telUrl && (
                                 <a
                                   href={telUrl}
                                   onClick={(e) => e.stopPropagation()}
-                                  className="text-[var(--muted-foreground)] hover:text-[var(--accent)]"
+                                  className="text-[var(--muted-foreground)] hover:text-[var(--accent-text)]"
                                   title={t('companies.quickCall')}
                                 >
                                   <Phone className="w-3.5 h-3.5" />
@@ -1130,7 +1130,7 @@ export function CompaniesView({
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={(e) => e.stopPropagation()}
-                                  className="text-[var(--muted-foreground)] hover:text-[var(--accent)]"
+                                  className="text-[var(--muted-foreground)] hover:text-[var(--accent-text)]"
                                   title={t('companies.quickWhatsApp')}
                                 >
                                   <MessageSquare className="w-3.5 h-3.5" />
@@ -1154,7 +1154,7 @@ export function CompaniesView({
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={(e) => e.stopPropagation()}
-                                  className="inline-flex items-center gap-1 font-medium text-[var(--accent)] hover:underline"
+                                  className="inline-flex items-center gap-1 font-medium text-[var(--accent-text)] hover:underline"
                                 >
                                   <span>{t('companies.openDemo')}</span>
                                   <ExternalLink className="w-3 h-3" />
@@ -1213,26 +1213,22 @@ export function CompaniesView({
                     onSort={() => handleSort('sector')}
                   />
                   <SortableTableHead
-                    label={`${t('companies.governorate')} · ${t('companies.city')}`}
+                    label={t('companies.locationHeader')}
                     active={sortBy === 'location'}
                     dir={sortDir}
                     onSort={() => handleSort('location')}
                   />
-                  <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
-                    {t('companies.propertyType')}
-                  </th>
                   <SortableTableHead
-                    label={t('companies.roomCount')}
+                    label={t('companies.unit')}
                     active={sortBy === 'roomCount'}
                     dir={sortDir}
                     onSort={() => handleSort('roomCount')}
-                    align="end"
                   />
-                  <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
+                  <th scope="col" className="text-start font-medium whitespace-normal">
                     {t('companies.phone')}
                   </th>
                   <SortableTableHead
-                    label={t('companies.websiteStatus')}
+                    label={t('companies.websiteStatusHeader')}
                     active={sortBy === 'websiteStatus'}
                     dir={sortDir}
                     onSort={() => handleSort('websiteStatus')}
@@ -1244,14 +1240,11 @@ export function CompaniesView({
                     onSort={() => handleSort('stage')}
                   />
                   <SortableTableHead
-                    label={t('companies.lastContact')}
+                    label={t('companies.followUp')}
                     active={sortBy === 'lastContactAt'}
                     dir={sortDir}
                     onSort={() => handleSort('lastContactAt')}
                   />
-                  <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
-                    {t('companies.nextAction')}
-                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
@@ -1274,11 +1267,11 @@ export function CompaniesView({
                           aria-label={c.nameAr || c.nameEn || c.id}
                         />
                       </td>
-                      <td className="py-2.5 px-3 font-medium">
+                      <td className="font-medium">
                         <button
                           type="button"
                           onClick={() => onSelectCompany(c.id)}
-                          className="block max-w-40 text-start text-[var(--foreground)] hover:text-[var(--accent)] transition-colors duration-150 cursor-pointer"
+                          className="block max-w-40 text-start text-[var(--foreground)] hover:text-[var(--accent-text)] transition-colors duration-150 cursor-pointer"
                         >
                           <div className="crm-cell-line">{c.nameAr || c.nameEn}</div>
                           {c.nameAr && c.nameEn && (
@@ -1288,27 +1281,29 @@ export function CompaniesView({
                           )}
                         </button>
                       </td>
-                      <td className="py-2.5 px-3 text-[var(--muted-foreground)] whitespace-nowrap">
-                        {sector ? (locale === 'ar' ? sector.nameAr : sector.nameEn) : '—'}
+                      <td className="text-[var(--muted-foreground)]">
+                        <div className="crm-cell-line max-w-28">
+                          {sector ? (locale === 'ar' ? sector.nameAr : sector.nameEn) : '—'}
+                        </div>
                       </td>
-                      <td className="py-2.5 px-3 text-[var(--muted-foreground)]">
-                        <div className="crm-cell-line max-w-36">{loc.hierarchyLabel}</div>
+                      <td className="text-[var(--muted-foreground)]">
+                        <div className="crm-cell-line max-w-28">{loc.hierarchyLabel}</div>
                         {loc.countryName && (
-                          <div className="text-2xs text-[var(--muted-foreground)]/75">
+                          <div className="text-2xs text-[var(--muted-foreground)]">
                             {loc.countryName}
                           </div>
                         )}
                       </td>
-                      <td className="py-2.5 px-3 text-[var(--muted-foreground)]">
-                        <span className="crm-cell-line max-w-28">{c.propertyType || '—'}</span>
+                      <td className="text-[var(--muted-foreground)]">
+                        <div className="crm-cell-line max-w-28">{c.propertyType || '—'}</div>
+                        <div className="text-2xs font-mono-tech tabular-nums">
+                          {formatNumber(c.roomCount)} {t('companies.roomsUnit')}
+                        </div>
                       </td>
-                      <td className="py-2.5 px-3 text-end font-mono-tech tabular-nums text-[var(--muted-foreground)]">
-                        {formatNumber(c.roomCount)}
-                      </td>
-                      <td className="py-2.5 px-3 font-mono-tech tabular-nums whitespace-nowrap" dir="ltr">
+                      <td className="font-mono-tech tabular-nums whitespace-nowrap" dir="ltr">
                         {c.phoneE164 || c.phone || '—'}
                       </td>
-                      <td className="py-2.5 px-3">
+                      <td>
                         <div className="flex flex-col gap-0.5">
                           <div className="flex items-center gap-1.5">
                             <StatusText
@@ -1320,7 +1315,7 @@ export function CompaniesView({
                                     : 'neutral'
                               }
                             >
-                              {websiteStatusLabel(c.websiteStatus, t)}
+                              {websiteStatusLabel(c.websiteStatus, t, locale)}
                             </StatusText>
                             {c.website && (
                               <a
@@ -1341,7 +1336,7 @@ export function CompaniesView({
                               target="_blank"
                               rel="noopener noreferrer"
                               onClick={(e) => e.stopPropagation()}
-                              className="inline-flex items-center gap-1 text-2xs font-medium text-[var(--accent)] hover:underline whitespace-nowrap"
+                              className="inline-flex items-center gap-1 text-2xs font-medium text-[var(--accent-text)] hover:underline whitespace-nowrap"
                             >
                               <span>{t('companies.openDemo')}</span>
                               <ExternalLink className="w-3 h-3" />
@@ -1349,14 +1344,14 @@ export function CompaniesView({
                           )}
                         </div>
                       </td>
-                      <td className="py-2.5 px-3 text-[var(--foreground)] whitespace-nowrap">
+                      <td className="text-[var(--foreground)] whitespace-nowrap">
                         {stageLabel(c.currentStageCode, stageObj ? [stageObj] : [], locale)}
                       </td>
-                      <td className="py-2.5 px-3 font-mono-tech tabular-nums text-[var(--muted-foreground)] whitespace-nowrap">
-                        {formatDateOnly(c.lastContactAt, locale, timezone)}
-                      </td>
-                      <td className="py-2.5 px-3 text-[var(--muted-foreground)] max-w-[var(--fact-label-width)] truncate">
-                        {c.nextAction || '—'}
+                      <td className="text-[var(--muted-foreground)]">
+                        <div className="text-2xs font-mono-tech tabular-nums">
+                          {formatDateOnly(c.lastContactAt, locale, timezone)}
+                        </div>
+                        <div className="crm-cell-line max-w-28 text-2xs">{c.nextAction || '—'}</div>
                       </td>
                     </tr>
                   );
@@ -1371,12 +1366,12 @@ export function CompaniesView({
               const sector = sectorMap.get(c.sectorId);
               const loc = resolveCompanyLocation(c, refs, locale);
               return (
-                <Card key={c.id} className="p-4 space-y-2">
+                <Card key={c.id} className="crm-stack p-4">
                   <div className="flex items-start justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => onSelectCompany(c.id)}
-                      className="text-start font-semibold text-sm text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                      className="text-start font-semibold text-sm text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
                     >
                       {c.nameAr || c.nameEn}
                     </button>
@@ -1401,7 +1396,7 @@ export function CompaniesView({
                             : 'neutral'
                       }
                     >
-                      {websiteStatusLabel(c.websiteStatus, t)}
+                      {websiteStatusLabel(c.websiteStatus, t, locale)}
                     </StatusText>
                     {c.demoUrl && (
                       <>
@@ -1411,7 +1406,7 @@ export function CompaniesView({
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 font-medium text-[var(--accent)] hover:underline"
+                          className="inline-flex items-center gap-1 font-medium text-[var(--accent-text)] hover:underline"
                         >
                           <span>{t('companies.openDemo')}</span>
                           <ExternalLink className="w-3 h-3" />
@@ -1459,7 +1454,7 @@ export function CompaniesView({
         title={t('companies.saveView')}
         maxWidthClass="max-w-sm"
       >
-        <div className="space-y-4">
+        <div className="crm-stack" data-space="relaxed">
           <FormField label={t('companies.viewName')} required>
             <Input
               autoFocus
@@ -1467,7 +1462,7 @@ export function CompaniesView({
               onChange={(e) => setViewName(e.target.value)}
             />
           </FormField>
-          <div className="flex justify-end gap-2">
+          <div className="crm-row" data-justify="end">
             <Button variant="secondary" size="sm" onClick={() => setSaveViewOpen(false)}>
               {t('common.cancel')}
             </Button>

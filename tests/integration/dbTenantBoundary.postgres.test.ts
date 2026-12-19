@@ -40,7 +40,7 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       'create table crm.companies (id text primary key, workspace_id text not null references crm.workspaces(id), name text not null, name_ar text, is_deleted boolean not null default false);' +
       'create table crm.campaigns (id text primary key, workspace_id text not null references crm.workspaces(id), name text not null, status text not null default \'draft\', icp jsonb not null default \'{}\'::jsonb, settings jsonb not null default \'{}\'::jsonb, country_code text, timezone text not null default \'Africa/Cairo\', goal text, created_at timestamptz not null default now(), updated_at timestamptz not null default now());' +
       'create table crm.campaign_steps (id text primary key, workspace_id text not null references crm.workspaces(id), campaign_id text not null references crm.campaigns(id), position integer not null, channel text not null, register text not null, subject text, body text not null, wait_days integer not null default 3, created_at timestamptz not null default now());' +
-      'create table crm.campaign_targets (id text primary key, workspace_id text not null references crm.workspaces(id), campaign_id text not null references crm.campaigns(id), company_id text not null references crm.companies(id), contact_id text, channel text not null, address text, domain text, tier text not null, score integer not null default 0, reasons jsonb not null default \'[]\'::jsonb, status text not null default \'queued\', created_at timestamptz not null default now(), unique (campaign_id, company_id, channel));',
+      'create table crm.campaign_targets (id text primary key, workspace_id text not null references crm.workspaces(id), campaign_id text not null references crm.campaigns(id), company_id text not null references crm.companies(id), contact_id text, channel text not null, address text, domain text, tier text not null, score integer not null default 0, reasons jsonb not null default \'[]\'::jsonb, status text not null default \'queued\', created_at timestamptz not null default now(), unique (campaign_id, company_id, channel));' +\n      'create table crm.sectors (id text primary key, workspace_id text not null references crm.workspaces(id));' +\n      'create table crm.countries (id text primary key, workspace_id text not null references crm.workspaces(id));' +\n      'create table crm.regions (id text primary key, workspace_id text not null references crm.workspaces(id), country_id text, parent_id text);' +\n      'create table crm.sources (id text primary key, workspace_id text not null references crm.workspaces(id));' +\n      'create table crm.tags (id text primary key, workspace_id text not null references crm.workspaces(id));' +\n      'create table crm.pipeline_stages (id text primary key, workspace_id text not null references crm.workspaces(id), sector_id text);' +\n      'create table crm.contacts (id text primary key, workspace_id text not null references crm.workspaces(id), company_id text not null, is_deleted boolean not null default false);' +\n      'create table crm.opportunities (id text primary key, workspace_id text not null references crm.workspaces(id), company_id text not null, is_deleted boolean not null default false);' +\n      'create table crm.activities (id text primary key, workspace_id text not null references crm.workspaces(id), company_id text not null, contact_id text, opportunity_id text, is_deleted boolean not null default false);' +\n      'create table crm.attachments (id text primary key, workspace_id text not null references crm.workspaces(id), company_id text not null, opportunity_id text);',
     );
   });
 
@@ -142,6 +142,41 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     expect(body.targets).toHaveLength(1);
     expect(body.targets[0]).toMatchObject({ company_id: null, name_ar: null });
     expect(body.steps).toHaveLength(0);
+  });
+
+  it('rejects foreign parent references and cross-company activity relationships atomically', async () => {
+    await withTransaction(async (client) => {
+      await client.query(
+        'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false), ($2, $2, false)',
+        [workspaceA.uid, workspaceB.uid],
+      );
+      await client.query(
+        'insert into crm.companies (id, workspace_id, name) values ($1, $2, $3), ($4, $5, $6)',
+        ['company-a', workspaceA.uid, 'Company A', 'company-b', workspaceA.uid, 'Company B'],
+      );
+      await client.query('insert into crm.companies (id, workspace_id, name) values ($1, $2, $3)', ['foreign-company', workspaceB.uid, 'Foreign company']);
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'set', collection: 'contacts', id: 'foreign-contact', data: { companyId: 'foreign-company' },
+      }])).rejects.toMatchObject({ status: 400, code: 'INVALID_RELATIONSHIP' });
+      await client.query('insert into crm.contacts (id, workspace_id, company_id) values ($1, $2, $3)', ['contact-a', workspaceA.uid, 'company-a']);
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'set', collection: 'activities', id: 'mismatched-activity', data: { companyId: 'company-b', contactId: 'contact-a' },
+      }])).rejects.toMatchObject({ status: 400, code: 'RELATIONSHIP_MISMATCH' });
+      const rows = await client.query("select id from crm.contacts where id = 'foreign-contact' union all select id from crm.activities where id = 'mismatched-activity'");
+      expect(rows.rowCount).toBe(0);
+    });
+  });
+
+  it('rejects a company tag array containing an ID from another workspace', async () => {
+    await withTransaction(async (client) => {
+      await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false), ($2, $2, false)', [workspaceA.uid, workspaceB.uid]);
+      await client.query('insert into crm.tags (id, workspace_id) values ($1, $2)', ['foreign-tag', workspaceB.uid]);
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'set', collection: 'companies', id: 'tagged-company', data: { name: 'Tagged company', tagIds: ['foreign-tag'] },
+      }])).rejects.toMatchObject({ status: 400, code: 'INVALID_RELATIONSHIP' });
+      const stored = await client.query('select id from crm.companies where id = $1', ['tagged-company']);
+      expect(stored.rowCount).toBe(0);
+    });
   });
 
   it.each(['workspaceId', 'workspace_id'])('rejects update attempts using %s and preserves the stored owner', async (field) => {

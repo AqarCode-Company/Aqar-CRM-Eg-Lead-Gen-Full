@@ -137,9 +137,9 @@ export function CompetitorsOverviewView({
 
       <div className="crm-grid-5">
         {tiles.map((tile) => (
-          <Card key={tile.label} className="p-4">
-            <p className="text-2xs font-medium text-[var(--muted-foreground)]">{tile.label}</p>
-            <p className="mt-1 font-mono-tech text-2xl font-semibold tabular-nums">
+          <Card key={tile.label} className="crm-stat">
+            <p className="crm-stat-label">{tile.label}</p>
+            <p className="crm-stat-value font-mono-tech tabular-nums">
               {formatNumber(tile.value)}
             </p>
           </Card>

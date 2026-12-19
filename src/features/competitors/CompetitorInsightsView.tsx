@@ -96,10 +96,10 @@ export function CompetitorInsightsView({ refreshTick }: { refreshTick: number })
 
       <div className="crm-grid-4">
         {cards.map((card) => (
-          <Card key={card.label} className="p-4">
-            <p className="text-2xs font-medium text-[var(--muted-foreground)]">{card.label}</p>
+          <Card key={card.label} className="crm-stat">
+            <p className="crm-stat-label">{card.label}</p>
             <p
-              className={`mt-1 font-mono-tech text-2xl font-semibold tabular-nums ${
+              className={`crm-stat-value font-mono-tech tabular-nums ${
                 card.tone === 'warning' ? 'text-[var(--warning-text)]' : ''
               }`}
             >

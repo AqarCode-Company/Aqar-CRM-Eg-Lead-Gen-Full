@@ -9,7 +9,7 @@
 Every `POST /api/db/<action>` request reaches `handleDbAction`. It has two identity modes:
 
 1. `Bearer aqc_...`: resolve token by SHA-256 hash, reject revoked/missing token, bind the identity to the token's workspace, and check the action/collection allow-list plus the required scope.
-2. Otherwise: verify the Firebase ID token; reject missing/invalid/expired token; require verified email. Firebase identity's UID is used as the workspace identity by the shared data layer.
+2. Otherwise: verify the Firebase ID token; reject missing/invalid/expired token; require verified email. Firebase identity's UID is used as the workspace identity by the shared data layer. The verifier caches a successfully resolved identity by raw token for up to five minutes. Consequently, a token verified shortly before its JWT expiry can remain accepted while that cache entry is still valid; the cache currently does not independently re-check the token's `exp` on every hit. Treat this as an explicit expiry-window limitation, not as per-request revalidation.
 
 The public `GET /api/db/website-pricing-public` route is handled before the POST-only check and does not use this authenticated dispatcher.
 
@@ -143,6 +143,7 @@ The route inventory must be reconciled with every file under `api/` and Express 
 | Invalid/expired Firebase ID token | 401 |
 | Firebase identity with unverified email | 403 |
 | Firebase verifier unavailable | 503 |
+| Token verified shortly before `exp`, then reused after `exp` while its five-minute cache entry remains live | Current behavior may still authenticate until cache expiry; add a regression and cap cache lifetime at the verified token expiry before claiming strict expiry enforcement |
 | Invalid or revoked `aqc_` token | 401 |
 | Valid token with unsupported action | 403 |
 | Valid token missing required scope | 403 |

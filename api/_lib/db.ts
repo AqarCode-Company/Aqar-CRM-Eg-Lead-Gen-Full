@@ -811,7 +811,7 @@ async function validateWriteRelationships(
 
   // Geographic hierarchy is a domain invariant, not just a tenant lookup:
   // governorate -> city -> area, with every selected region in the company's country.
-  if (table === 'companies') {
+  if (table === 'companies' && ['country_id', 'governorate_id', 'city_id', 'area_id'].some((column) => changedColumns.has(column))) {
     const countryId = values.get('country_id');
     const governorateId = values.get('governorate_id');
     const cityId = values.get('city_id');
@@ -878,7 +878,8 @@ async function validateWriteRelationships(
 
   // Region records have a strict, acyclic one-level parent chain. A parent must
   // be active, in the same country and exactly one level above the child.
-  if (table === 'regions') {
+  if (table === 'regions' && (['level', 'parent_id', 'country_id'].some((column) => changedColumns.has(column))
+    || (changedColumns.has('is_active') && values.get('is_active') === true))) {
     const level = values.get('level');
     const parentId = values.get('parent_id');
     const countryId = values.get('country_id');
@@ -919,7 +920,7 @@ async function validateWriteRelationships(
 
   // A selected opportunity stage must belong to the opportunity's sector and
   // its persisted code must match the denormalized stageCode used by the board.
-  if (table === 'opportunities') {
+  if (table === 'opportunities' && ['stage_id', 'sector_id', 'stage_code'].some((column) => changedColumns.has(column))) {
     const stageId = values.get('stage_id');
     if (stageId != null) {
       const stage = await client.query<{ sector_id: string; code: string }>(

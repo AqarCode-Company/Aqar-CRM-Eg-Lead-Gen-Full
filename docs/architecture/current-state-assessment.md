@@ -1,7 +1,7 @@
 # Current-State Architecture Assessment
 
 - **Inspected ref:** `main`
-- **Commit:** `23d1d6a63ebe9d2968aeb875df3b84b81b19f357`
+- **Commit:** `0a119a513f652ecd46b640f83cf216ffa1f3b042`
 - **Assessment date:** 2026-12-19
 - **Status:** Phase 0 baseline; partial where runtime or full call-graph verification is unavailable.
 
@@ -50,9 +50,10 @@ The service module `src/services/crmService.ts` exposes operations for companies
 ## Security and tenancy observations
 
 - The base schema uses `workspace_id` on core business records and foreign keys to `crm.workspaces` for many tables.
-- Workspace isolation is documented as enforced server-side using verified Firebase identity.
-- `api_tokens` stores token hashes and scopes; audit logs capture actor/action/entity and value snapshots.
-- The exact authorization matrix, per-record access rules, and coverage of every API action have not yet been fully traced. Do not infer that workspace scoping alone satisfies client-research confidentiality.
+- Verified Firebase identity is the source for server-side workspace scope on the audited generic-write and campaign paths.
+- BE-01/02 generic ownership boundaries, BE-03/04 campaign target integrity, BE-05 generic relationship validation, and BE-06 read-only historical audit are merged on main (PRs #115–#118); ID-scoped generic deletion is separately guarded (PR #119).
+- `api_tokens` stores token hashes and scopes; a newly minted raw token is returned once to the caller and must not be persisted or logged.
+- The exact authorization matrix, per-record access rules, and coverage of every specialized API action have not yet been fully traced. Do not infer that workspace scoping alone satisfies client-research confidentiality.
 - Do not publish production data, tokens, customer PII, or private research in audit artifacts.
 
 ## Build/test baseline
@@ -66,7 +67,7 @@ Commands declared in `package.json`:
 - `bun run test:e2e`
 - `bun run db:migrate:dry`
 
-CI also applies migrations to a disposable PostgreSQL 16 service and runs the test suites. These commands were inspected but **not executed in this remote repository review**. No test is claimed as passing.
+CI also applies migrations to a disposable PostgreSQL 16 service and runs the test suites. CI evidence: GitHub Actions run #590 passed on code baseline `9f665338c21980c73b6b1e308b6182aa63a36d06` (typechecks, Firebase rules lint, PostgreSQL migration/audit/security suites, unit/contract/integration tests, style validation, and production build). The subsequent main change through `0a119a5` was documentation-only.
 
 ## Known gaps / confidence
 

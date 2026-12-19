@@ -521,20 +521,21 @@ Guard: `src/components/ui/primitives.guard.test.ts` fails, naming file and line,
 | 17 | header compared control by control against the reference | — | **fixed** in the commit that adds the search trigger and `CommandPalette` (entry 22) |
 | 18 | section headers inside cards are still ours | — | **fixed** in the commit that adopts `CardTitle`/`CardDescription` in the cards (entry 23) |
 
-## Open — GitHub issues on Mostafa-SAID7/aqar-crm
+## GitHub issue status snapshot — 2026-12-19
 
-Pulled at 07:19. None of these is fixed by the work above; each is listed so nothing is lost.
+This table reports GitHub tracker state, not a fresh audit of every acceptance criterion. Closing an issue does not complete the independent layout continuation checklist or prove browser/runtime behavior.
 
-| Issue | Title | State on main today |
+| Issue | Title | GitHub state |
 |---|---|---|
-| #5 | Replace the companies 5,000-row client-side load with server-side pagination | **open** — the client load is unchanged |
-| #6 | Make contacts loading paginated and stop fetching a second capped company dataset | **open** — a branch exists (`codex/performance-contacts-related-companies-issue-6`), not merged |
-| #7 | Split route screens and heavy dependencies into lazy chunks | **done** in `2b04d0e` — route screens are their own chunks |
-| #8 | Reduce dashboard query fan-out | **partly** — `aff824f` de-duplicates in-flight metric queries and instruments them; the fan-out itself is unchanged |
-| #9 | Request cancellation and stale-response protection | **done** in `eb08b18` — a sequence guard drops superseded responses; it is not network cancellation |
-| #10 | Complete the global application header | **done** in `b79f859` — control order, search trigger and palette |
-| #11 | Centralize page headers, filters, tables, dialogs, feedback | **partly** — `Card`/`CardTitle`, `Form`, `Tooltip`, `TabNav`, `Input` variants and `CommandPalette` are shared now; page headers and tables are still per screen |
-| #12 | Accessibility and responsive audit across routes | **open** — palette, tablists and icon buttons carry roles and labels; no full audit |
-| #13 | Move spreadsheet parsing off the main thread | **open** |
-| #14 | Separate type-checking from linting, repeatable CI | **done** — `.github/workflows/ci.yml` runs tsc, ESLint on the rules, the test suite and the build on every PR and push to main |
-| #15 | Audit asset delivery, font loading, cache strategy | **done** in `397d908` and the font commits around it — hashed assets are immutable-cached and the unused font family is gone |
+| #5 | Replace the companies 5,000-row client-side load with server-side pagination | **Closed (completed)** |
+| #6 | Paginate contacts and avoid fetching a second capped company dataset | **Closed (completed)** |
+| #7 | Split route screens and heavy dependencies into lazy-loaded chunks | **Closed (completed)** |
+| #8 | Reduce dashboard query fan-out and calculate metrics efficiently on the server | **Closed (completed)** |
+| #9 | Add request cancellation, stale-response protection, and consistent async loading states | **Closed (completed)** |
+| #10 | Complete the global application header | **Closed (completed)** |
+| #11 | Centralize page headers, filters, tables, dialogs, and feedback patterns | **Closed (completed)** |
+| #12 | Audit all CRM routes for keyboard, touch, RTL, and narrow-screen usability | **Closed (completed)** — the separate layout continuation checklist still has 83 unchecked items; PR #158 remains open and its latest browser audit fails while waiting for `main#crm-main` in `openRoute`. |
+| #13 | Move large spreadsheet parsing off the main thread and virtualize import previews | **Closed (completed)** |
+| #14 | Separate type-checking from linting and enforce repeatable CI checks | **Closed (completed)** |
+| #15 | Audit production asset delivery, font loading, and cache strategy | **Closed (completed)** |
+

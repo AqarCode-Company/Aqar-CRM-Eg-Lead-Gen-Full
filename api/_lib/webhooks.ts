@@ -23,8 +23,15 @@ export interface ResendEvent {
 function decodeSecret(secret: string): Buffer | null {
   const trimmed = secret.trim();
   const raw = trimmed.startsWith('whsec_') ? trimmed.slice('whsec_'.length) : trimmed;
+  // Svix/Resend signing secrets are a base64-encoded 32-byte key. Buffer.from()
+  // silently ignores malformed base64 characters and accepts an empty key, which would
+  // make a misconfigured endpoint verifiable with a publicly reproducible HMAC.
+  if (!raw || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(raw)) {
+    return null;
+  }
   try {
-    return Buffer.from(raw, 'base64');
+    const key = Buffer.from(raw, 'base64');
+    return key.length === 32 && key.toString('base64') === raw ? key : null;
   } catch {
     return null;
   }
@@ -43,6 +50,9 @@ export function verifyResendSignature(
   secret: string,
   nowSeconds = Math.floor(Date.now() / 1000),
 ): { ok: boolean; reason?: string } {
+  const key = decodeSecret(secret);
+  if (!key) return { ok: false, reason: 'Webhook signing secret is malformed.' };
+
   const get = (name: string): string => {
     const value = headers[name];
     return Array.isArray(value) ? (value[0] ?? '') : (value ?? '');
@@ -61,9 +71,6 @@ export function verifyResendSignature(
   if (Math.abs(nowSeconds - ts) > TOLERANCE_SECONDS) {
     return { ok: false, reason: 'Webhook timestamp is outside the allowed tolerance.' };
   }
-
-  const key = decodeSecret(secret);
-  if (!key) return { ok: false, reason: 'Webhook signing secret is malformed.' };
 
   const expected = createHmac('sha256', key)
     .update(`${id}.${timestamp}.${rawBody}`)
@@ -104,7 +111,8 @@ export function handleResendWebhook(
 
   const check = verifyResendSignature(rawBody, headers, secret);
   if (!check.ok) {
-    return { status: 401, body: { error: check.reason ?? 'Invalid webhook signature.' } };
+    const status = check.reason === 'Webhook signing secret is malformed.' ? 503 : 401;
+    return { status, body: { error: check.reason ?? 'Invalid webhook signature.' } };
   }
 
   let event: ResendEvent = {};

@@ -200,24 +200,34 @@ try {
     const crossWorkspaceCount = hasTenantColumns
       ? 'count(*) filter (where p.id is not null and c.workspace_id is distinct from p.workspace_id)::text'
       : "'0'::text";
+    const softDeletedCount = parentFacts.has_is_deleted
+      ? 'count(*) filter (where p.id is not null and p.is_deleted = true)::text'
+      : "'0'::text";
     const result = await client.query(
-      `select count(*) filter (
+      `select count(*) filter (where p.id is null)::text as orphan_count,
+              count(*) filter (
                 where p.id is not null
                   and c.${quote(rule.childScopeColumn)} is distinct from p.${quote(rule.parentScopeColumn)}
               )::text as mismatched_count,
-              ${crossWorkspaceCount} as cross_workspace_count
+              ${crossWorkspaceCount} as cross_workspace_count,
+              ${softDeletedCount} as soft_deleted_count
          from ${child} c
          left join ${parent} p on p.id = c.${quote(rule.referenceColumn)}
         where c.${quote(rule.referenceColumn)} is not null`,
     );
+    const orphanRows = Number(result.rows[0].orphan_count);
+    const mismatchedRows = Number(result.rows[0].mismatched_count);
     const crossWorkspaceRows = Number(result.rows[0].cross_workspace_count);
+    const softDeletedParentRows = Number(result.rows[0].soft_deleted_count);
     consistencyFindings.push({
       childTable: rule.child,
       childColumn: rule.referenceColumn,
       parentTable: rule.parent,
       invariant: `${rule.childScopeColumn} matches ${rule.parentScopeColumn}`,
-      mismatchedRows: Number(result.rows[0].mismatched_count),
+      orphanRows,
+      mismatchedRows,
       crossWorkspaceRows,
+      softDeletedParentRows,
     });
   }
 
@@ -284,7 +294,7 @@ try {
   }), { orphanRows: 0, crossWorkspaceRows: 0, softDeletedParentRows: 0, crossCompanyRows: 0 });
 
   const consistencyTotals = consistencyFindings.reduce(
-    (total, item) => total + item.mismatchedRows + item.crossWorkspaceRows,
+    (total, item) => total + item.orphanRows + item.mismatchedRows + item.crossWorkspaceRows + item.softDeletedParentRows,
     0,
   );
 
@@ -297,12 +307,12 @@ try {
     totals,
     applicationRelationshipTotals: applicationTotals,
     applicationConsistencyRulesAudited: consistencyFindings.length,
-    applicationConsistencyMismatches: consistencyTotals,
+    applicationConsistencyViolations: consistencyTotals,
     findings: findings.filter((item) =>
       item.orphanRows || item.crossWorkspaceRows || item.softDeletedParentRows),
     applicationRelationshipFindings: applicationFindings.filter((item) =>
       item.orphanRows || item.crossWorkspaceRows || item.softDeletedParentRows || item.crossCompanyRows),
-    applicationConsistencyFindings: consistencyFindings.filter((item) => item.mismatchedRows || item.crossWorkspaceRows),
+    applicationConsistencyFindings: consistencyFindings.filter((item) => item.orphanRows || item.mismatchedRows || item.crossWorkspaceRows || item.softDeletedParentRows),
     note: 'Declared foreign keys and the schema-verified generic CRM relationship inventory are audited separately. Application consistency rules check same-parent and cross-workspace invariants for campaign targets/sends, social posts, channel messages, and competitor pricing. This does not cover arbitrary JSON, polymorphic, or external-service links.',
   }, null, 2));
 } catch (error) {

@@ -75,8 +75,17 @@ export async function evalStep(user: AuthUser, body: unknown, fetcher: typeof fe
     )
   ).rows[0];
   if (!run || !run.case_ids.includes(caseId)) return { status: 404, body: { error: 'No such evaluation step.' } };
-  const done = await pool.query(`select score, passed, error from crm.assistant_skill_runs where run_id = $1 and case_id = $2 and arm = $3`, [runId, caseId, arm]);
+  const done = await pool.query(`select score, passed, error from crm.assistant_skill_runs
+    where workspace_id = $1 and run_id = $2 and case_id = $3 and arm = $4`, [user.uid, runId, caseId, arm]);
   if (done.rows[0]) return { status: 200, body: { caseId, arm, repeated: true, ...done.rows[0] } };
+  // A legacy row may point at this run while carrying another workspace_id. Do not treat it as
+  // this owner's completed result, and do not disclose its score/output through the retry path.
+  const foreignResult = await pool.query(
+    `select 1 from crm.assistant_skill_runs
+      where run_id = $1 and case_id = $2 and arm = $3 and workspace_id <> $4 limit 1`,
+    [runId, caseId, arm, user.uid],
+  );
+  if (foreignResult.rowCount) return { status: 409, body: { error: 'An evaluation result conflicts with an existing record.' } };
 
   const testCase = casesForJob(run.job).find((c) => c.id === caseId);
   const version = (
@@ -127,13 +136,24 @@ export async function evalStep(user: AuthUser, body: unknown, fetcher: typeof fe
     checks = scored.checks.map((entry) => ({ kind: entry.check.kind, passed: entry.passed, reason: entry.reason }));
     cost = estimateCostUsd(resolved.model, result.usage);
   }
-  await pool.query(
+  const saved = await pool.query(
     `insert into crm.assistant_skill_runs
        (id, workspace_id, skill_id, case_label, passed, notes, latency_ms, run_id, case_id, arm, skill_version, score, checks, output, error, cost_usd)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,$15,$16)
-     on conflict do nothing`,
+     on conflict do nothing returning id`,
     [randomUUID(), user.uid, run.skill_id, testCase.label, passed, null, latency, runId, caseId, arm, run.skill_version, score, JSON.stringify(checks), output.slice(0, 4000), error, cost],
   );
+  if (!saved.rowCount) {
+    // Close the race where a conflicting legacy row appears after the preflight check. Only a
+    // same-workspace row is a valid idempotent completion; a foreign collision fails closed.
+    const ownResult = await pool.query(
+      `select 1 from crm.assistant_skill_runs
+        where workspace_id = $1 and run_id = $2 and case_id = $3 and arm = $4 limit 1`,
+      [user.uid, runId, caseId, arm],
+    );
+    if (ownResult.rowCount) return { status: 200, body: { caseId, arm, repeated: true, score, passed, error } };
+    return { status: 409, body: { error: 'An evaluation result conflicts with an existing record.' } };
+  }
   return { status: 200, body: { caseId, arm, score, passed, error, latencyMs: latency, costUsd: cost } };
 }
 

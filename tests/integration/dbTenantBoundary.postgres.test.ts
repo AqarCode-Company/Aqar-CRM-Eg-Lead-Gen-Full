@@ -819,7 +819,7 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
   it('enforces workspace-qualified social and channel child relationships on new writes', async () => {
     await withTransaction(async (client) => {
       await client.query(
-        'insert into crm.workspaces (id, owner_id, is_demo) values ($1,$1,false), ($2,$2,false)',
+        'insert into crm.workspaces (id, owner_id, is_demo) values ($1,$1,false), ($2,$2,false) on conflict (id) do nothing',
         [workspaceA.uid, workspaceB.uid],
       );
       await client.query(
@@ -873,7 +873,7 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
 
   it('does not count legacy foreign-workspace posts in social calendar summaries', async () => {
     await pool!.query(
-      'insert into crm.workspaces (id, owner_id, is_demo) values ($1,$1,false), ($2,$2,false)',
+      'insert into crm.workspaces (id, owner_id, is_demo) values ($1,$1,false), ($2,$2,false) on conflict (id) do nothing',
       [workspaceA.uid, workspaceB.uid],
     );
     await pool!.query(
@@ -902,7 +902,7 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
 
   it('repairs a legacy foreign-workspace channel night without importing it as owned availability', async () => {
     await pool!.query(
-      'insert into crm.workspaces (id, owner_id, is_demo) values ($1,$1,false), ($2,$2,false)',
+      'insert into crm.workspaces (id, owner_id, is_demo) values ($1,$1,false), ($2,$2,false) on conflict (id) do nothing',
       [workspaceA.uid, workspaceB.uid],
     );
     await pool!.query(

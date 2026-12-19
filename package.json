@@ -11,6 +11,7 @@
     "clean": "rm -rf dist server.js",
     "lint": "eslint firestore.rules --max-warnings=0",
     "test": "vitest run",
+    "test:postgres": "vitest run tests/integration/dbTenantBoundary.postgres.test.ts",
     "typecheck": "tsc --noEmit",
     "typecheck:server": "tsc -p tsconfig.server.json --noEmit",
     "verify:assets": "node scripts/verify-build-assets.mjs",
@@ -24,7 +25,8 @@
     "db:drill": "node scripts/backup-restore-drill.mjs",
     "contract:api": "node scripts/generate-api-contract.mjs",
     "contract:verify": "node scripts/verify-api-contract.mjs",
-    "alerts:check": "node scripts/check-alerts.mjs"
+    "alerts:check": "node scripts/check-alerts.mjs",
+    "audit:tenant-integrity": "node scripts/audit-tenant-integrity.mjs"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

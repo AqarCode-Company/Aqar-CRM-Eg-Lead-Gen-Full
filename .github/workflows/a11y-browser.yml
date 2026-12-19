@@ -72,6 +72,13 @@ jobs:
           A11Y_OUT: docs/a11y-audit.json
           A11Y_SHOTS: docs/a11y/screens
 
+      - name: Capture local rig logs
+        if: always()
+        run: |
+          mkdir -p docs/a11y/rig-logs
+          if [ -f /tmp/rig-app.log ]; then cp /tmp/rig-app.log docs/a11y/rig-logs/app.log; fi
+          if [ -f /tmp/rig-emulator.log ]; then cp /tmp/rig-emulator.log docs/a11y/rig-logs/auth-emulator.log; fi
+
       - name: Upload browser audit report and screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

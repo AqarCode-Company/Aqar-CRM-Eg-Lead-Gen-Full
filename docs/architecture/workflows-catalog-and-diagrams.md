@@ -231,7 +231,7 @@ flowchart TD
 
 Campaigns have campaign, step, target and send records; email suppression and domain state are represented in migration `0007`. Migration `0008` adds communication events and an outbox. The campaign module supports ICP profiles, campaign save/list/detail, approval and source listing. The communications module supports ingest, queue pull, result recording, manual logging and timeline reads.
 
-\`\`\`mermaid
+```mermaid
 flowchart TD
   A[Define ICP profile] --> B[Read campaign signals / offer sources]
   B --> C[Create campaign]
@@ -244,13 +244,13 @@ flowchart TD
   I -->|No| J[Keep campaign unapproved]
   I -->|Yes| K[Campaign status becomes approved]
   K --> L[Campaign and contact timeline]
-\`\`\`
+```
 
 Campaign approval is a status transition; `approveCampaign` does not create an outbox row. The producer that creates campaign send/outbox rows is not established by this handler and remains an open trace requirement.
 
 ### Communications outbox delivery (separate flow)
 
-\`\`\`mermaid
+```mermaid
 flowchart TD
   A[Outbox row already queued by a producer — producer not yet verified] --> B[Queue consumer requests work]
   B --> C[Pull eligible queue records]
@@ -258,7 +258,7 @@ flowchart TD
   D --> E[Record provider result]
   E --> F[Update outbox / send state]
   F --> G[Communication timeline]
-\`\`\`
+```
 
 ### Communications ingestion and queue workflow
 
@@ -289,7 +289,7 @@ flowchart TD
 
 The social module supports calendar/post creation, generation, editing, approval/rejection and scheduling. The publisher loads a publishable post, validates requirements, sends it and records the outcome. A cron handler supports due-post processing across workspaces.
 
-\`\`\`mermaid
+```mermaid
 flowchart TD
   A[Create social calendar] --> B[Generate or draft content]
   B --> C[Edit post and media]
@@ -309,7 +309,7 @@ flowchart TD
   O -->|Failure| Q[Persist failed state and error]
   P --> R[Calendar / reporting / audit]
   Q --> R
-\`\`\`
+```
 
 ### Operational concerns
 

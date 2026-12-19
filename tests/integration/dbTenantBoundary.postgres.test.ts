@@ -164,10 +164,10 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
         'insert into crm.companies (id, workspace_id, name) values ($1, $2, $3), ($4, $5, $6)',
         ['company-a', workspaceA.uid, 'Company A', 'company-b', workspaceA.uid, 'Company B'],
       );
-      await client.query('insert into crm.companies (id, workspace_id, name) values ($1, $2, $3)', ['foreign-company', workspaceB.uid, 'Foreign company']);
+      await client.query('insert into crm.companies (id, workspace_id, name) values ($1, $2, $3)', ['foreign-company-relationship', workspaceB.uid, 'Foreign company']);
       await expect(executeWriteOps(client, workspaceA, [
         { op: 'set', collection: 'companies', id: 'batch-company', data: { name: 'Must roll back' } },
-        { op: 'set', collection: 'contacts', id: 'foreign-contact', data: { companyId: 'foreign-company' } },
+        { op: 'set', collection: 'contacts', id: 'foreign-contact', data: { companyId: 'foreign-company-relationship' } },
       ])).rejects.toMatchObject({ status: 400, code: 'INVALID_RELATIONSHIP' });
       const rolledBack = await client.query('select id from crm.companies where id = $1', ['batch-company']);
       expect(rolledBack.rowCount).toBe(0);

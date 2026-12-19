@@ -1,6 +1,6 @@
 # Non-DB API Endpoint Inventory and Trust Boundaries
 
-**Source baseline:** `main` @ `23d1d6a63ebe9d2968aeb875df3b84b81b19f357`  
+**Source baseline:** `main` @ `0a119a513f652ecd46b640f83cf216ffa1f3b042`  
 **Sources:** complete `api/` directory listing, `server.ts`, `vercel.json`, endpoint adapters and shared handlers.  
 **Scope:** route inventory and first-pass trust-boundary review. No runtime code changed.
 
@@ -18,7 +18,7 @@
 | `/api/social/data-deletion` | `api/social/data-deletion.ts` | POST | Meta signed_request HMAC | Persist data-deletion request |
 | `/api/email/send` | `api/email/send.ts` | Adapter delegates method behavior to handler | Firebase verified-email bearer | Resend outbound email or client handoff |
 | `/api/sheets/fetch` | `api/sheets/fetch.ts` | Adapter delegates method behavior to handler | Firebase verified-email bearer | Fetch public Google Sheets CSV |
-| `/api/v1/openapi.json` | `api/v1/openapi.json.ts` | Read | Public API contract document | Exposes OpenAPI schema |
+| `/api/v1/openapi.json` | `api/v1/openapi.json.ts` and Express `server.ts` mount | GET | Public API contract document | Exposes OpenAPI schema |
 | `/api/health` | Express `server.ts` | GET | Public liveness | Static health status |
 | `/api/ready` | Express `server.ts` | GET | Public readiness | Bounded DB connectivity status |
 | `/api/metrics` | Express `server.ts` | GET | `METRICS_TOKEN` or loopback-only when unset | Prometheus metrics |
@@ -76,9 +76,9 @@ The public legal pages are static frontend routes, not API endpoints: `/privacy-
 
 ## 3. Express vs Vercel route parity
 
-The Vercel file tree contains `api/social/oauth.ts`, `api/social/data-deletion.ts`, `api/cron/social.ts` and `api/v1/openapi.json.ts`. The inspected Express `server.ts` explicitly mounts Meta/Telegram/Resend webhooks, health/readiness/metrics, sheets, DB actions, channel feed and email send, but does not show corresponding Express mounts for those four Vercel routes.
+The Vercel file tree contains `api/social/oauth.ts`, `api/social/data-deletion.ts`, `api/cron/social.ts` and `api/v1/openapi.json.ts`. Express `server.ts` explicitly mounts `/api/v1/openapi.json` (using the shared `OPENAPI_SPEC`), as well as Meta/Telegram/Resend webhooks, health/readiness/metrics, sheets, DB actions, channel feed and email send. The remaining routes without a corresponding Express mount in the inspected server are `/api/social/oauth`, `/api/social/data-deletion`, and `/api/cron/social`.
 
-This is a potential local-development parity gap. Confirm whether another middleware/adapter handles them before adding routes. Do not assume a Vercel function is reachable in local Express mode merely because the file exists.
+Treat those three as Vercel-only until an explicit Express adapter or a deliberate runtime-parity decision is added. Do not include OpenAPI in the parity gap.
 
 ## 4. Routing and deployment observations
 

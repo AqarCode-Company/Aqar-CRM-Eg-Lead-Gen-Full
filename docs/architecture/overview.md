@@ -63,3 +63,4 @@ See [Repository Workflow Catalogue & End-to-End Diagrams](workflows-catalog-and-
 - [Non-DB API Endpoint Inventory and Trust Boundaries](../security/non-db-api-endpoints-and-trust-boundaries.md)
 
 - [Social OAuth and Publishing Reliability Review](../security/social-oauth-and-publishing-reliability-review.md)
+- [Frontend-to-Backend Dependency Map](frontend-to-backend-dependency-map.md)

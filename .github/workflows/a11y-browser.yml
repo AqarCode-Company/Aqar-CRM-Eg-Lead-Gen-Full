@@ -56,6 +56,12 @@ jobs:
           RIG_PGPORT: 55432
           RIG_APP_PORT: 3000
 
+      - name: Remove stale audit output
+        run: |
+          rm -rf docs/a11y/screens
+          rm -f docs/a11y-audit.json docs/a11y-audit.md
+          mkdir -p docs/a11y/screens
+
       - name: Run real-browser accessibility and responsive audit
         run: bun run audit:a11y
         env:

@@ -87,3 +87,9 @@ Keep each PR to one coherent domain or infrastructure responsibility. Every PR m
 
 - [ ] Resolve high-priority API trust-boundary findings in [Non-DB Endpoint Inventory](../security/non-db-api-endpoints-and-trust-boundaries.md), especially cron query-string credentials, OAuth state lifecycle and data-deletion fulfillment.
 - [ ] Confirm Express/Vercel route parity for OAuth, data-deletion, cron and OpenAPI endpoints.
+
+- [ ] Implement one-time, expiry-bounded OAuth state consumption and bind the flow to the intended user/account policy.
+- [ ] Add atomic social publish claims, leases, attempt records and ambiguous-provider-outcome reconciliation before enabling automatic retries.
+- [ ] Decide and enforce who may approve social content; add role/transition tests if approval is not intentionally workspace-member-wide.
+- [ ] Remove query-string cron credentials and update the cron contract/tests to require Authorization Bearer.
+- [ ] Add DB-backed tests for OAuth persistence and concurrent manual/cron publishing.

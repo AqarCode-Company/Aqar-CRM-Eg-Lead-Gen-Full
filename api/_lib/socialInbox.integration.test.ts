@@ -1,10 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const integration = describe.skipIf(!databaseUrl);
 
 integration('social inbox workspace boundaries (PostgreSQL)', () => {
-  const run = Math.random().toString(36).slice(2, 10);
+  const run = randomUUID().slice(0, 8);
   const workspaceA = `inbox-tenant-a-${run}`;
   const workspaceB = `inbox-tenant-b-${run}`;
   const accountA = `inbox-account-a-${run}`;

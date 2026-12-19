@@ -11,3 +11,4 @@ This log records durable, evidence-backed changes to project-local Agent Skills.
 - Added Arabic companions for all project skills and routed Arabic tasks to read them with the canonical English files.
 - Updated backend, security, DevOps and testing guidance for the current shared API, assistant/tool boundaries, scheduled jobs, SHA-pinned Actions, Bun commands and test layout.
 - Moved root test fixtures and visual capture harnesses into their owning directories, archived the historical Firestore specification, and removed three one-off screenshot scripts after confirming they were temporary root artifacts.
+- Replaced the leftover Vite starter package name in package.json and Bun workspace metadata with the repository identity; repository search found no application references to the old name.

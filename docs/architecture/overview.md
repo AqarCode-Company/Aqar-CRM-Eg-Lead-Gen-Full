@@ -38,6 +38,23 @@ flowchart LR
 
 The evolution plan is a proposed target-state roadmap. Existing architecture remains authoritative until each phase is audited, approved, implemented, and validated.
 
+## Phase 0 Evidence and Engineering Workflow
+
+- [Current-state assessment](./current-state-assessment.md)
+- [Domain ownership matrix](./domain-ownership-matrix.md)
+- [Frontend-to-backend dependency map](./frontend-to-backend-dependency-map.md)
+- [API boundaries](./api-boundaries.md)
+- [API action catalogue and authorization](./api-action-catalogue-and-authorization.md)
+- [Target-state logical ERD](./target-state-logical-erd.md)
+- [Existing workflows and diagrams](./workflows-catalog-and-diagrams.md)
+- [Relational ownership and integrity map](../database/relational-ownership-and-integrity-map.md)
+- [Backend referential-integrity audit](../security/backend-referential-integrity-audit.md)
+- [Action-level authorization matrix](../security/action-level-authorization-matrix.md)
+- [Implementation backlog](../roadmap/implementation-backlog.md)
+- [Matt Pocock skills setup](../agents/matt-pocock-skills-setup.md)
+
+These documents are evidence and execution guidance, not permission to introduce new schema. The current database/API remains authoritative until the relevant domain decisions, security invariants, migration plan, and tests are approved.
+
 ## Related Documentation
 
 - [API Contract](../api-contract.md) & [API Conventions](../api-contract-conventions.md)

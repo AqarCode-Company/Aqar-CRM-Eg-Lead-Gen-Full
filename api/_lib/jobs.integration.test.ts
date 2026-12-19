@@ -39,6 +39,7 @@ integration('extraction jobs', () => {
   });
 
   afterAll(async () => {
+    await pool.query('delete from crm.job_items where id = $1', [`${ws}-company-mismatch-item`]);
     await pool.query('delete from crm.workspaces where id = $1', [foreignWs]);
     await pool.query('delete from crm.workspaces where id = $1', [ws]);
     await pool.end();
@@ -103,10 +104,28 @@ integration('extraction jobs', () => {
       );
     }
 
+    // Also model a corrupt child whose workspace/job are valid but whose company belongs elsewhere.
+    // This exercises the second composite FK independently from the job ownership constraint.
+    await pool.query('alter table crm.job_items drop constraint if exists job_items_workspace_company_fk');
+    try {
+      await pool.query(
+        `insert into crm.job_items (id, workspace_id, job_id, company_id, domain, position, status)
+         values ($1,$2,$3,$4,'foreign.invalid',1000,'pending')`,
+        [`${ws}-company-mismatch-item`, ws, id, foreignCompanyId],
+      );
+    } finally {
+      await pool.query(
+        `alter table crm.job_items add constraint job_items_workspace_company_fk
+         foreign key (workspace_id, company_id) references crm.companies (workspace_id, id)
+         on delete cascade not valid`,
+      );
+    }
+
     const detail = await mod.getJob(user, { id });
     expect(detail.status).toBe(200);
     const visibleItems = (detail.body as { items: Array<{ id: string }> }).items;
     expect(visibleItems.some((item) => item.id === `${foreignWs}-item`)).toBe(false);
+    expect(visibleItems.some((item) => item.id === `${ws}-company-mismatch-item`)).toBe(false);
 
     const step = await mod.runJobStep(user, { id, batch: 5 });
     expect(step.status).toBe(200);
@@ -117,6 +136,11 @@ integration('extraction jobs', () => {
       [`${foreignWs}-item`, foreignWs],
     );
     expect(foreignItem.rows[0].status).toBe('pending');
+    const mismatchedCompanyItem = await pool.query(
+      'select status from crm.job_items where id = $1 and workspace_id = $2',
+      [`${ws}-company-mismatch-item`, ws],
+    );
+    expect(mismatchedCompanyItem.rows[0].status).toBe('pending');
   });
 
   it('stops a fresh job at the next boundary and does no further work', async () => {

@@ -181,9 +181,10 @@ export async function runJobStep(user: AuthUser, body: unknown): Promise<DbApiRe
 
   const items = (
     await pool.query(
-      `select id, company_id from crm.job_items
-        where job_id = $1 and workspace_id = $2 and status = 'pending'
-        order by position limit $3`,
+      `select i.id, i.company_id from crm.job_items i
+         join crm.companies c on c.id = i.company_id and c.workspace_id = i.workspace_id
+        where i.job_id = $1 and i.workspace_id = $2 and i.status = 'pending'
+        order by i.position limit $3`,
       [id, user.uid, batch],
     )
   ).rows;
@@ -241,11 +242,13 @@ export async function runJobStep(user: AuthUser, body: unknown): Promise<DbApiRe
 
   const counts = (
     await pool.query(
-      `select count(*) filter (where status = 'pending')::int pending,
-              count(*) filter (where status in ('done','failed'))::int finished,
-              count(*) filter (where status = 'failed')::int failed,
-              coalesce(sum(proposals), 0)::int proposals
-         from crm.job_items where job_id = $1 and workspace_id = $2`,
+      `select count(*) filter (where i.status = 'pending')::int pending,
+              count(*) filter (where i.status in ('done','failed'))::int finished,
+              count(*) filter (where i.status = 'failed')::int failed,
+              coalesce(sum(i.proposals), 0)::int proposals
+         from crm.job_items i
+         join crm.companies c on c.id = i.company_id and c.workspace_id = i.workspace_id
+        where i.job_id = $1 and i.workspace_id = $2`,
       [id, user.uid],
     )
   ).rows[0];

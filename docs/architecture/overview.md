@@ -31,6 +31,19 @@ flowchart LR
    - PostgreSQL (Neon) accessed exclusively server-side via `pg` with parameterized queries and server-side allow-lists for table/column names.
    - Workspace isolation is enforced on every query using the verified Firebase `uid`.
 
+## Universal Platform Evolution
+
+The Phase 0 repository assessment and proposed implementation sequence are tracked in:
+- [Current-State Assessment](current-state-assessment.md)
+- [Domain Ownership Matrix](domain-ownership-matrix.md)
+- [Conflict & Duplication Register](conflict-duplication-register.md)
+- [Target-State Logical ERD](target-state-logical-erd.md)
+- [API Boundaries](api-boundaries.md)
+- [Migration Compatibility Strategy](migration-compatibility-strategy.md)
+- [Implementation Backlog](../roadmap/implementation-backlog.md)
+
+The approved direction and full agent execution prompt are documented in [PR #113](https://github.com/Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full/pull/113). Phase 0 documents are an initial evidence-backed baseline and must be reviewed/completed before product schema or behavior changes.
+
 ## Related Documentation
 
 - [API Contract](../api-contract.md) & [API Conventions](../api-contract-conventions.md)

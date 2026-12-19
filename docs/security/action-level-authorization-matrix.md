@@ -125,6 +125,7 @@ These endpoints are outside `DB_ACTIONS`; they require their own threat model an
 |---|---|---|
 | `GET /api/db/website-pricing-public` | Public-safe data projection | Accidental exposure of internal pricing metadata or history |
 | `/api/webhooks/meta` | Provider verification/signature/secret validation | Spoofed inbound messages, replay, tenant resolution, duplicate delivery |
+| `/api/webhooks/resend` | Svix signature with canonical base64-encoded 32-byte signing key and five-minute timestamp tolerance | Spoofed delivery/bounce events, malformed secret configuration, replay and event correlation |
 | `/api/cron/social` | `Authorization: Bearer CRON_SECRET` only; query credentials rejected (API-01 merged in PR #135) | Header-only secret handling; still verify cron secret rotation, publish idempotency and duplicate schedule execution |
 | `/api/channels/feed` | Outbound per-feed token; inbound cron secret | Token entropy, rotation/revocation, tenant isolation, SSRF, ICS parsing and retry |
 | `/api/social/oauth` | OAuth state and provider callback | CSRF, state replay, workspace/user mix-up, credential leakage |
@@ -153,7 +154,8 @@ The route inventory must be reconciled with every file under `api/` and Express 
 | Workspace A reads/updates/deletes workspace B record | No data returned or changed |
 | Workspace A references Workspace B company/contact in write | Reject |
 | Demo workspace writes business data | 403 |
-| Webhook invalid signature/secret | Reject without side effects |
+| Resend webhook with missing or malformed signing configuration | 503 before request-header checks, payload parsing, or side effects |
+| Resend webhook with a valid configured secret but missing/invalid headers, expired timestamp, or mismatched signature | 401 with no payload parsing or side effects |
 | Cron invalid/missing header secret, including a valid secret supplied only in the query string | Reject without publishing (API-01 regression test) |
 | OAuth forged, expired, future-issued, or replayed state | Reject and do not persist credentials; state consumption is atomic and one-time (API-04 regression coverage) |
 | Duplicate webhook/cron retry | One logical effect only |

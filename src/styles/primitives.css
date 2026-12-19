@@ -756,16 +756,13 @@ table > thead > tr > th,
     overflow-x: hidden;
     overflow-y: auto;
     scrollbar-gutter: stable;
-    scrollbar-width: auto;
-    scrollbar-color: auto;
-  }
-  .crm-shell-scroll::-webkit-scrollbar-track {
-    margin-block: var(--space-2);
-  }
     border: var(--border-width) solid var(--shell-edge);
     border-radius: var(--radius-shell);
     background: var(--canvas);
     box-shadow: var(--shadow-card);
+  }
+  .crm-shell-scroll::-webkit-scrollbar-track {
+    margin-block: var(--space-2);
   }
 
   /* The pagination belongs to the list and has to be reachable at rest, not at the end

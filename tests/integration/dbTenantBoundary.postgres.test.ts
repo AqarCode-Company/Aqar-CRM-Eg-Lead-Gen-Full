@@ -911,7 +911,7 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
        'social-post-foreign', workspaceB.uid, 'Foreign post', 'published'],
     ));
 
-    const listed = await listCalendars(workspaceA);
+    const listed = await listCalendars(workspaceA, {});
     expect(listed.status).toBe(200);
     const calendar = (listed.body as { calendars: Array<{ id: string; approved: number; published: number }> })
       .calendars.find((row) => row.id === 'social-calendar-a');

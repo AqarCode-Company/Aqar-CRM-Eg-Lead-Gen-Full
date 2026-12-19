@@ -162,7 +162,7 @@ export const OPENAPI_SPEC = {
       },
     },
     '/api/webhooks/resend': {
-      post: { summary: 'Resend delivery webhook, verified by signature', responses: { '200': { description: 'Accepted.' }, '401': { description: 'Signature did not verify.' } }, security: [] },
+      post: { summary: 'Resend delivery webhook, verified by signature', responses: { '200': { description: 'Accepted.' }, '401': { description: 'Request signature is invalid.' }, '503': { description: 'RESEND_WEBHOOK_SECRET is missing or malformed; operator action is required.' } }, security: [] },
     },
     '/api/webhooks/meta': {
       post: { summary: 'Meta webhook, verified by signature', responses: { '200': { description: 'Accepted.' } }, security: [] },

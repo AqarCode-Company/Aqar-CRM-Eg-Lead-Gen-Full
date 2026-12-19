@@ -649,7 +649,7 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       );
       await expectForeignKeyViolation(
         'insert into crm.campaign_targets (id, workspace_id, campaign_id, company_id, contact_id, channel, tier) values ($1, $2, $3, $4, $5, $6, $7)',
-        ['bad-target-contact', workspaceA.uid, 'qualified-campaign-a', 'qualified-company-a', 'qualified-contact-b', 'email', 'A'],
+        ['bad-target-contact', workspaceA.uid, 'qualified-campaign-a', 'qualified-company-a', 'qualified-contact-b', 'call', 'A'],
         'campaign_targets_workspace_contact_fk',
       );
       await expectForeignKeyViolation(

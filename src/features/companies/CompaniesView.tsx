@@ -1186,7 +1186,7 @@ export function CompaniesView({
       ) : (
         <>
           {/* Desktop Sortable Data Grid */}
-          <div className="hidden lg:block">
+          <div className="hidden lg:flex crm-table-workspace">
             <Table
               className="crm-uniform-table text-start text-xs"
               scroll="default"

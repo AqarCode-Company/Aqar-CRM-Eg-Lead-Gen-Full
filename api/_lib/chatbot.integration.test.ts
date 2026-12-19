@@ -56,6 +56,20 @@ describe.skipIf(!databaseUrl)('tenant chatbot through the real signed webhook an
     await closeDbPool();
     vi.unstubAllEnvs();
   });
+  it('rejects a handoff linked to a conversation in another workspace', async () => {
+    const conversationId = randomUUID();
+    await getDbPool().query(
+      `insert into crm.channel_conversations (id, workspace_id, channel_account_id, external_contact)
+       values ($1,$2,$3,$4)`,
+      [conversationId, user.uid, accountId, `handoff-contact-${unique}`],
+    );
+    await expect(getDbPool().query(
+      `insert into crm.channel_handoffs (id, workspace_id, conversation_id, reason, detail)
+       values ($1,$2,$3,'manual','cross-workspace fixture')`,
+      [randomUUID(), other.uid, conversationId],
+    )).rejects.toMatchObject({ code: '23503' });
+  });
+
   it('tests a draft without connecting, emits no message, and isolates tenants', async () => {
     expect((await admin('answer-save', { botId, question: ask, answer: approved })).status).toBe(200);
     expect((await admin('test', { botId, text: ask })).body).toMatchObject({ decision: { reply: approved } });

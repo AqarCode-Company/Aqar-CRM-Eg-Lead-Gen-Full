@@ -37,19 +37,19 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     await pool.query(
       'create table crm.users (id text primary key, email text, last_seen_at timestamptz);' +
       'create table crm.workspaces (id text primary key, owner_id text not null, owner_email text, is_demo boolean not null default false);' +
-      'create table crm.companies (id text primary key, workspace_id text not null references crm.workspaces(id), name text not null, name_ar text, tag_ids text[] not null default \'{}\', is_deleted boolean not null default false);' +
+      'create table crm.companies (id text primary key, workspace_id text not null references crm.workspaces(id), name text not null, name_ar text, sector_id text, country_id text, governorate_id text, city_id text, area_id text, source_id text, current_stage_code text, tag_ids text[] not null default \'{}\', is_deleted boolean not null default false);' +
       'create table crm.campaigns (id text primary key, workspace_id text not null references crm.workspaces(id), name text not null, status text not null default \'draft\', icp jsonb not null default \'{}\'::jsonb, settings jsonb not null default \'{}\'::jsonb, country_code text, timezone text not null default \'Africa/Cairo\', goal text, started_at timestamptz, created_at timestamptz not null default now(), updated_at timestamptz not null default now());' +
       'create table crm.campaign_steps (id text primary key, workspace_id text not null references crm.workspaces(id), campaign_id text not null references crm.campaigns(id), position integer not null, channel text not null, register text not null, subject text, body text not null, wait_days integer not null default 3, created_at timestamptz not null default now());' +
       'create table crm.campaign_targets (id text primary key, workspace_id text not null references crm.workspaces(id), campaign_id text not null references crm.campaigns(id), company_id text not null references crm.companies(id), contact_id text, channel text not null, address text, domain text, tier text not null, score integer not null default 0, reasons jsonb not null default \'[]\'::jsonb, status text not null default \'queued\', created_at timestamptz not null default now(), unique (campaign_id, company_id, channel));' +
-      'create table crm.sectors (id text primary key, workspace_id text not null references crm.workspaces(id));' +
-      'create table crm.countries (id text primary key, workspace_id text not null references crm.workspaces(id));' +
-      'create table crm.regions (id text primary key, workspace_id text not null references crm.workspaces(id), country_id text, parent_id text);' +
-      'create table crm.sources (id text primary key, workspace_id text not null references crm.workspaces(id));' +
+      'create table crm.sectors (id text primary key, workspace_id text not null references crm.workspaces(id), is_active boolean not null default true);' +
+      'create table crm.countries (id text primary key, workspace_id text not null references crm.workspaces(id), is_active boolean not null default true);' +
+      'create table crm.regions (id text primary key, workspace_id text not null references crm.workspaces(id), country_id text, parent_id text, level text, is_active boolean not null default true);' +
+      'create table crm.sources (id text primary key, workspace_id text not null references crm.workspaces(id), is_active boolean not null default true);' +
       'create table crm.import_batches (id text primary key, workspace_id text not null references crm.workspaces(id));' +
       'create table crm.tags (id text primary key, workspace_id text not null references crm.workspaces(id));' +
-      'create table crm.pipeline_stages (id text primary key, workspace_id text not null references crm.workspaces(id), sector_id text);' +
+      'create table crm.pipeline_stages (id text primary key, workspace_id text not null references crm.workspaces(id), sector_id text, code text);' +
       'create table crm.contacts (id text primary key, workspace_id text not null references crm.workspaces(id), company_id text not null, is_deleted boolean not null default false);' +
-      'create table crm.opportunities (id text primary key, workspace_id text not null references crm.workspaces(id), company_id text not null, is_deleted boolean not null default false);' +
+      'create table crm.opportunities (id text primary key, workspace_id text not null references crm.workspaces(id), company_id text not null, sector_id text, stage_id text, stage_code text, is_deleted boolean not null default false);' +
       'create table crm.activities (id text primary key, workspace_id text not null references crm.workspaces(id), company_id text not null, contact_id text, opportunity_id text, is_deleted boolean not null default false);' +
       'create table crm.attachments (id text primary key, workspace_id text not null references crm.workspaces(id), company_id text not null, opportunity_id text, file_name text not null);',
     );
@@ -277,6 +277,195 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
         "select id from crm.contacts where id = 'foreign-contact' union all select id from crm.activities where id in ('mismatched-activity', 'mismatched-opportunity-activity') union all select id from crm.attachments where id = 'mismatched-attachment'",
       );
       expect(rows.rowCount).toBe(0);
+    });
+  });
+
+  it('rejects inactive sectors, countries, regions, and sources as relationship targets', async () => {
+    await withTransaction(async (client) => {
+      await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);
+      await client.query('insert into crm.sectors (id, workspace_id, is_active) values ($1, $2, false), ($3, $2, true)', ['inactive-sector', workspaceA.uid, 'active-sector']);
+      await client.query('insert into crm.countries (id, workspace_id, is_active) values ($1, $2, false), ($3, $2, true)', ['inactive-country', workspaceA.uid, 'active-country']);
+      await client.query('insert into crm.regions (id, workspace_id, country_id, parent_id, level, is_active) values ($1, $2, $3, null, $4, false)', ['inactive-region', workspaceA.uid, 'active-country', 'governorate']);
+      await client.query('insert into crm.sources (id, workspace_id, is_active) values ($1, $2, false)', ['inactive-source', workspaceA.uid]);
+
+      const invalidReferences = [
+        { id: 'inactive-sector-company', data: { name: 'Invalid sector', sectorId: 'inactive-sector' } },
+        { id: 'inactive-country-company', data: { name: 'Invalid country', countryId: 'inactive-country' } },
+        { id: 'inactive-region-company', data: { name: 'Invalid region', countryId: 'active-country', governorateId: 'inactive-region' } },
+        { id: 'inactive-source-company', data: { name: 'Invalid source', sourceId: 'inactive-source' } },
+      ];
+      for (const item of invalidReferences) {
+        await expect(executeWriteOps(client, workspaceA, [{
+          op: 'set', collection: 'companies', id: item.id, data: item.data,
+        }])).rejects.toMatchObject({ status: 400, code: 'INVALID_RELATIONSHIP' });
+      }
+      const stored = await client.query(
+        'select id from crm.companies where id = any($1::text[])',
+        [invalidReferences.map((item) => item.id)],
+      );
+      expect(stored.rowCount).toBe(0);
+
+      // Existing historical links remain editable after a lookup is deactivated,
+      // but a new reassignment to that inactive lookup is refused.
+      await client.query(
+        'insert into crm.companies (id, workspace_id, name, sector_id) values ($1, $2, $3, $4), ($5, $2, $6, $7)',
+        ['legacy-inactive-sector-company', workspaceA.uid, 'Legacy inactive sector', 'inactive-sector',
+          'active-sector-company', 'Active sector company', 'active-sector'],
+      );
+      await executeWriteOps(client, workspaceA, [{
+        op: 'update', collection: 'companies', id: 'legacy-inactive-sector-company',
+        data: { name: 'Legacy company updated' },
+      }]);
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'update', collection: 'companies', id: 'active-sector-company',
+        data: { sectorId: 'inactive-sector' },
+      }])).rejects.toMatchObject({ status: 400, code: 'INVALID_RELATIONSHIP' });
+      const legacy = await client.query('select name from crm.companies where id = $1', ['legacy-inactive-sector-company']);
+      expect(legacy.rows[0]).toEqual({ name: 'Legacy company updated' });
+
+      await client.query(
+        'insert into crm.regions (id, workspace_id, country_id, parent_id, level, is_active) values ($1, $2, $3, null, $4, true), ($5, $2, $3, $1, $6, false), ($7, $2, $3, $5, $8, true)',
+        ['active-governorate', workspaceA.uid, 'active-country', 'governorate', 'inactive-city', 'city', 'active-area', 'area'],
+      );
+      await client.query(
+        'insert into crm.companies (id, workspace_id, name, country_id, city_id) values ($1, $2, $3, $4, $5)',
+        ['inactive-city-existing-company', workspaceA.uid, 'Inactive city legacy', 'active-country', 'inactive-city'],
+      );
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'update', collection: 'companies', id: 'inactive-city-existing-company',
+        data: { areaId: 'active-area' },
+      }])).rejects.toMatchObject({ status: 400, code: 'INVALID_RELATIONSHIP' });
+    });
+  });
+
+  it('rejects a company city that is not a child of its selected governorate', async () => {
+    await withTransaction(async (client) => {
+      await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);
+      await client.query('insert into crm.countries (id, workspace_id) values ($1, $2)', ['country-a', workspaceA.uid]);
+      await client.query(
+        'insert into crm.regions (id, workspace_id, country_id, parent_id, level) values ($1, $2, $3, null, $4), ($5, $2, $3, null, $4), ($6, $2, $3, $5, $7)',
+        ['governorate-a', workspaceA.uid, 'country-a', 'governorate', 'governorate-b', 'city-under-b', 'city'],
+      );
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'set', collection: 'companies', id: 'wrong-city-company',
+        data: { name: 'Wrong city', countryId: 'country-a', governorateId: 'governorate-a', cityId: 'city-under-b' },
+      }])).rejects.toMatchObject({ status: 400, code: 'RELATIONSHIP_MISMATCH' });
+      const stored = await client.query('select id from crm.companies where id = $1', ['wrong-city-company']);
+      expect(stored.rowCount).toBe(0);
+    });
+  });
+
+  it('rejects a selected city with an invalid parent even when no governorate is selected on the company', async () => {
+    await withTransaction(async (client) => {
+      await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);
+      await client.query('insert into crm.countries (id, workspace_id) values ($1, $2)', ['country-a', workspaceA.uid]);
+      await client.query(
+        'insert into crm.regions (id, workspace_id, country_id, parent_id, level) values ($1, $2, $3, null, $4), ($5, $2, $3, $1, $6)',
+        ['governorate-a', workspaceA.uid, 'country-a', 'governorate', 'invalid-city-parent', 'area'],
+      );
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'set', collection: 'companies', id: 'invalid-city-chain-company',
+        data: { name: 'Invalid city chain', countryId: 'country-a', cityId: 'invalid-city-parent' },
+      }])).rejects.toMatchObject({ status: 400, code: 'RELATIONSHIP_MISMATCH' });
+    });
+  });
+
+  it('rejects region records whose parent is not exactly one level above in the same country', async () => {
+    await withTransaction(async (client) => {
+      await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);
+      await client.query('insert into crm.countries (id, workspace_id) values ($1, $2)', ['country-a', workspaceA.uid]);
+      await client.query(
+        'insert into crm.regions (id, workspace_id, country_id, parent_id, level) values ($1, $2, $3, null, $4), ($5, $2, $3, $1, $6)',
+        ['governorate-a', workspaceA.uid, 'country-a', 'governorate', 'area-parent', 'area'],
+      );
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'set', collection: 'regions', id: 'city-with-area-parent',
+        data: { countryId: 'country-a', parentId: 'area-parent', level: 'city' },
+      }])).rejects.toMatchObject({ status: 400, code: 'RELATIONSHIP_MISMATCH' });
+    });
+  });
+
+  it('prevents deactivating a region while active child regions still reference it', async () => {
+    await withTransaction(async (client) => {
+      await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);
+      await client.query('insert into crm.countries (id, workspace_id) values ($1, $2)', ['region-deactivation-country', workspaceA.uid]);
+      await client.query(
+        'insert into crm.regions (id, workspace_id, country_id, parent_id, level, is_active) values ($1, $2, $3, null, $4, true), ($5, $2, $3, $1, $6, true)',
+        ['active-governorate', workspaceA.uid, 'region-deactivation-country', 'governorate', 'active-city', 'city'],
+      );
+
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'update', collection: 'regions', id: 'active-governorate', data: { isActive: false },
+      }])).rejects.toMatchObject({ status: 409, code: 'REGION_HAS_ACTIVE_CHILDREN' });
+
+      const stored = await client.query('select is_active from crm.regions where id = $1', ['active-governorate']);
+      expect(stored.rows[0]).toEqual({ is_active: true });
+    });
+  });
+
+  it('rejects opportunities whose selected stage belongs to a different sector or has a different code', async () => {
+    await withTransaction(async (client) => {
+      await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);
+      await client.query('insert into crm.companies (id, workspace_id, name) values ($1, $2, $3)', ['stage-company', workspaceA.uid, 'Stage company']);
+      await client.query('insert into crm.sectors (id, workspace_id) values ($1, $2), ($3, $2)', ['sector-a', workspaceA.uid, 'sector-b']);
+      await client.query('insert into crm.pipeline_stages (id, workspace_id, sector_id, code) values ($1, $2, $3, $4)', ['stage-b', workspaceA.uid, 'sector-b', 'qualified']);
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'set', collection: 'opportunities', id: 'wrong-sector-opportunity',
+        data: { companyId: 'stage-company', sectorId: 'sector-a', stageId: 'stage-b', stageCode: 'qualified' },
+      }])).rejects.toMatchObject({ status: 400, code: 'RELATIONSHIP_MISMATCH' });
+      const stored = await client.query('select id from crm.opportunities where id = $1', ['wrong-sector-opportunity']);
+      expect(stored.rowCount).toBe(0);
+    });
+  });
+
+  it('rejects company regions from a different country', async () => {
+    await withTransaction(async (client) => {
+      await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);
+      await client.query('insert into crm.countries (id, workspace_id) values ($1, $2), ($3, $2)', ['company-country', workspaceA.uid, 'region-country']);
+      await client.query(
+        'insert into crm.regions (id, workspace_id, country_id, parent_id, level) values ($1, $2, $3, null, $4)',
+        ['foreign-country-governorate', workspaceA.uid, 'region-country', 'governorate'],
+      );
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'set', collection: 'companies', id: 'foreign-country-region-company',
+        data: { name: 'Foreign country region', countryId: 'company-country', governorateId: 'foreign-country-governorate' },
+      }])).rejects.toMatchObject({ status: 400, code: 'RELATIONSHIP_MISMATCH' });
+    });
+  });
+
+  it('rejects an opportunity stage code that differs from its canonical stage in the same sector', async () => {
+    await withTransaction(async (client) => {
+      await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);
+      await client.query('insert into crm.companies (id, workspace_id, name) values ($1, $2, $3)', ['stage-code-company', workspaceA.uid, 'Stage code company']);
+      await client.query('insert into crm.sectors (id, workspace_id) values ($1, $2)', ['stage-code-sector', workspaceA.uid]);
+      await client.query('insert into crm.pipeline_stages (id, workspace_id, sector_id, code) values ($1, $2, $3, $4)', ['canonical-stage', workspaceA.uid, 'stage-code-sector', 'qualified']);
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'set', collection: 'opportunities', id: 'wrong-stage-code-opportunity',
+        data: { companyId: 'stage-code-company', sectorId: 'stage-code-sector', stageId: 'canonical-stage', stageCode: 'proposal' },
+      }])).rejects.toMatchObject({ status: 400, code: 'RELATIONSHIP_MISMATCH' });
+    });
+  });
+
+  it('accepts a valid company region chain and opportunity stage in the same sector', async () => {
+    await withTransaction(async (client) => {
+      await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);
+      await client.query('insert into crm.countries (id, workspace_id) values ($1, $2)', ['country-valid', workspaceA.uid]);
+      await client.query('insert into crm.sectors (id, workspace_id) values ($1, $2)', ['sector-valid', workspaceA.uid]);
+      await client.query(
+        'insert into crm.regions (id, workspace_id, country_id, parent_id, level) values ($1, $2, $3, null, $4), ($5, $2, $3, $1, $6), ($7, $2, $3, $5, $8)',
+        ['gov-valid', workspaceA.uid, 'country-valid', 'governorate', 'city-valid', 'city', 'area-valid', 'area'],
+      );
+      await client.query('insert into crm.pipeline_stages (id, workspace_id, sector_id, code) values ($1, $2, $3, $4)', ['stage-valid', workspaceA.uid, 'sector-valid', 'qualified']);
+      await executeWriteOps(client, workspaceA, [{
+        op: 'set', collection: 'companies', id: 'valid-location-company',
+        data: { name: 'Valid location', sectorId: 'sector-valid', countryId: 'country-valid', governorateId: 'gov-valid', cityId: 'city-valid', areaId: 'area-valid' },
+      }]);
+      await executeWriteOps(client, workspaceA, [{
+        op: 'set', collection: 'opportunities', id: 'valid-stage-opportunity',
+        data: { companyId: 'valid-location-company', sectorId: 'sector-valid', stageId: 'stage-valid', stageCode: 'qualified' },
+      }]);
+      const rows = await client.query('select id from crm.opportunities where id = $1', ['valid-stage-opportunity']);
+      expect(rows.rowCount).toBe(1);
     });
   });
 

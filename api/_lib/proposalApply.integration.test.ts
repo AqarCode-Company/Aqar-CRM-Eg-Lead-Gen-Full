@@ -81,6 +81,19 @@ integration('applying an approved proposal', () => {
     mod = await import('./proposalApply');
     pool = db.getDbPool();
     await pool.query('insert into crm.workspaces (id, owner_id, owner_email) values ($1,$1,$2)', [ws, `${ws}@example.invalid`]);
+    // The relationship validator checks persisted company references on partial updates too.
+    // Seed valid same-workspace parents so this integration test exercises proposal application,
+    // not an intentionally invalid sector/country fixture.
+    await pool.query(
+      `insert into crm.sectors (id, workspace_id, code, name_ar, name_en)
+       values ('t', $1, 'test', 'اختبار', 'Test')`,
+      [ws],
+    );
+    await pool.query(
+      `insert into crm.countries (id, workspace_id, code, name_ar, name_en, currency)
+       values ('t', $1, 'TST', 'اختبار', 'Test', 'TST')`,
+      [ws],
+    );
     await pool.query(
       `insert into crm.companies (id, workspace_id, name_ar, sector_id, country_id, website, search_text)
        values ($1,$2,'فندق الاختبار','t','t','https://example.invalid/','فندق الاختبار')`,

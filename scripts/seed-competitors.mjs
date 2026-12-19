@@ -78,7 +78,7 @@ const COMPETITORS = [
         deliveryModel: 'retainer',
         markets: ['القاهرة', 'الجيزة'],
         differentiators: 'سجل وهمي: فريق مبيعات داخلي وتغطية للمحافظات.',
-        capabilityFlags: { seo: { value: true }, paid: { value: true } },
+        capabilityFlags: { seo: { state: 'yes', note: null }, paid: { state: 'yes', note: null } },
       },
       {
         nameAr: 'إدارة صفحات التواصل',
@@ -100,7 +100,7 @@ const COMPETITORS = [
       nameAr: 'منافس تجريبي — شركة وهمية ب',
       nameEn: 'Rig Sample Indirect B',
       displayName: 'منافس تجريبي — شركة وهمية ب',
-      competitorType: 'developer',
+      competitorType: 'other',
       classification: 'indirect',
       positioning: 'سجل وهمي لفحص الشاشة: تصنيف غير مباشر وبلا موقع إلكتروني.',
       status: 'active',
@@ -116,7 +116,7 @@ const COMPETITORS = [
         deliveryModel: 'outsourced',
         markets: [],
         differentiators: null,
-        capabilityFlags: { seo: { value: false } },
+        capabilityFlags: { seo: { state: 'no', note: null } },
       },
     ],
     links: 0,
@@ -209,34 +209,70 @@ const created = await cdp.eval(`(async () => {
   const existing = new Map((await service.listCompetitors(ownerId, { maxRows: 100 })).map((row) => [row.displayName, row.id]));
   for (const entry of records) {
     if (existing.has(entry.record.displayName)) {
-      // Already there: top up only the rows a screenshot needs, never a duplicate record.
+      // Top up each related collection by its natural identity. Re-running this script must
+      // not duplicate services, prices, or company links, and must not silently hide failures.
       const knownId = existing.get(entry.record.displayName);
-      let topUp = 0;
-      if (entry.links) {
-        const crm = await import('/src/services/crmService.ts');
-        const list = await crm.listCompaniesPage(ownerId, { page: 1, pageSize: entry.links, filters: {} });
-        for (const company of (list?.items ?? []).slice(0, entry.links)) {
-          try { await service.linkCompetitorToCompany(ownerId, knownId, company.id, 'observed', 'rig seed script'); topUp += 1; } catch (err) { /* already linked */ }
+      const detail = await service.getCompetitorDetail(ownerId, knownId);
+      let servicesAdded = 0;
+      for (const row of entry.services) {
+        const alreadyExists = detail.services.some((item) =>
+          (item.nameAr ?? '').trim() === (row.nameAr ?? '').trim()
+        );
+        if (!alreadyExists) {
+          await service.addCompetitorService(ownerId, knownId, row, 'rig seed script');
+          servicesAdded += 1;
         }
       }
-      made.push({ skipped: entry.record.displayName, reason: 'already seeded', links: topUp });
+      let pricesAdded = 0;
+      for (const row of entry.prices) {
+        const alreadyExists = detail.pricingObservations.some((item) =>
+          item.packageName === row.packageName &&
+          item.amountMin === row.amountMin &&
+          item.amountMax === row.amountMax &&
+          item.currency === row.currency &&
+          item.billingPeriod === row.billingPeriod
+        );
+        if (!alreadyExists) {
+          await service.addPricingObservation(ownerId, knownId, row, 'rig seed script');
+          pricesAdded += 1;
+        }
+      }
+      let linksAdded = 0;
+      if (entry.links) {
+        const crm = await import('/src/services/crmService.ts');
+        const list = await crm.listCompaniesPage(ownerId, { page: 1, pageSize: 5, filters: {} });
+        const linkedCompanyIds = new Set(detail.companyLinks.map((link) => link.companyId));
+        for (const company of (list?.items ?? []).slice(0, entry.links)) {
+          if (linkedCompanyIds.has(company.id)) continue;
+          await service.linkCompetitorToCompany(ownerId, knownId, company.id, 'other', 'rig seed script');
+          linksAdded += 1;
+        }
+      }
+      made.push({
+        skipped: entry.record.displayName,
+        reason: 'already seeded; missing related rows topped up',
+        servicesAdded,
+        pricesAdded,
+        linksAdded,
+      });
       continue;
     }
     const id = await service.createCompetitor(ownerId, entry.record, 'rig seed script');
     for (const row of entry.services) await service.addCompetitorService(ownerId, id, row, 'rig seed script');
     let prices = 0;
     for (const row of entry.prices) {
-      // A price row is a nice-to-have for a screenshot; a missing one must not stop the seed.
-      try { await service.addPricingObservation(ownerId, id, row, 'rig seed script'); prices += 1; } catch (err) { prices += 0; }
+      await service.addPricingObservation(ownerId, id, row, 'rig seed script');
+      prices += 1;
     }
     // Two company links, so the links tab has rows and its table has something to prove.
     let links = 0;
     if (entry.links) {
       const crm = await import('/src/services/crmService.ts');
-      const page = await crm.listCompaniesPage(ownerId, { page: 1, pageSize: 5 });
+      const page = await crm.listCompaniesPage(ownerId, { page: 1, pageSize: 5, filters: {} });
       const ids = (page?.items ?? []).slice(0, entry.links).map((row) => row.id);
       for (const companyId of ids) {
-        try { await service.linkCompetitorToCompany(ownerId, id, companyId, 'observed', 'rig seed script'); links += 1; } catch (err) { /* a link is optional */ }
+        await service.linkCompetitorToCompany(ownerId, id, companyId, 'other', 'rig seed script');
+        links += 1;
       }
     }
     made.push({ id, name: entry.record.displayName, services: entry.services.length, prices, links });

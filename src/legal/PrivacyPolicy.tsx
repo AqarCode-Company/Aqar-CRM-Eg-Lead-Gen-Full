@@ -57,7 +57,7 @@ export function PrivacyPolicy() {
       <LegalSection title="حقوقك">
         <p>
           يمكنك طلب نسخة من بياناتك أو تصحيحها أو حذفها في أي وقت من صفحة{' '}
-          <a className="text-[var(--accent)]" href="/data-deletion">
+          <a className="text-[var(--accent-text)]" href="/data-deletion">
             حذف البيانات
           </a>
           . وطلب الحذف لا يحتاج حسابًا داخل النظام.

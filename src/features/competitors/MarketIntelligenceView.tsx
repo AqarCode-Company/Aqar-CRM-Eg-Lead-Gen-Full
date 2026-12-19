@@ -227,7 +227,7 @@ export function MarketIntelligenceView({
                       {/* The gap is a sentence, not a status: it stays in text colour and the
                           severity, which is a state, carries the one mark. */}
                       {need.gap ? (
-                        <div className="flex items-start gap-2">
+                        <div className="crm-row" data-wrap="false" data-align="start">
                           <StatusText tone={severityTone(need.severity)}>
                             {need.severity === 'high'
                               ? t('competitors.severityHigh')
@@ -256,7 +256,7 @@ export function MarketIntelligenceView({
             description={t('competitors.intelNoPainsBody')}
           />
         ) : (
-          <div className="space-y-2">
+          <div className="crm-stack">
             {data.pains.map((pain) => (
               <Card key={pain.id} className="p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -287,14 +287,14 @@ export function MarketIntelligenceView({
         ))}
 
       {tab === 'findings' && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+        <div className="crm-row" data-justify="between">
+          <div className="crm-row" data-wrap="false">
             <Button loading={detecting} onClick={runDetection}>
               {t('competitors.detectAction')}
             </Button>
             <span className="text-xs text-[var(--muted-foreground)]">{t('competitors.detectHint')}</span>
           </div>
-          {notice && <span className="text-xs text-[var(--accent)]">{notice}</span>}
+          {notice && <span className="text-xs text-[var(--accent-text)]">{notice}</span>}
         </div>
       )}
 
@@ -306,12 +306,12 @@ export function MarketIntelligenceView({
             description={t('competitors.intelNoFindingsBody')}
           />
         ) : (
-          <div className="space-y-2">
+          <div className="crm-stack">
             {data.findings.map((finding) => (
               <Card key={finding.id} className="p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="crm-row" data-justify="between">
                   <h3 className="text-sm font-semibold">{finding.title}</h3>
-                  <div className="flex items-center gap-2">
+                  <div className="crm-row" data-wrap="false">
                     <StatusText
                       tone={
                         finding.status === 'approved' || finding.status === 'converted'

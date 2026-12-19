@@ -230,7 +230,7 @@
     "demoFilter": "حالة الديمو",
     "hasDemoOnly": "يوجد رابط ديمو",
     "noDemoOnly": "بدون رابط ديمو",
-    "roomsUnit": "غرفة",
+    "roomsUnit": "غرف",
     "sortOptions": {
       "updatedAt": "آخر تحديث",
       "name": "الاسم",
@@ -266,7 +266,11 @@
     "demoProject": "مشروع ديمو",
     "demoProjectHint": "يتعلّم كديمو ومش بيتحسب ضمن المحتملين.",
     "demoMarked": "اتعلّم كديمو",
-    "demoUnmarked": "اتشال عنه علامة الديمو"
+    "demoUnmarked": "اتشال عنه علامة الديمو",
+    "unit": "الوحدة",
+    "followUp": "المتابعة",
+    "locationHeader": "الموقع",
+    "websiteStatusHeader": "حالة الموقع"
   },
   "contacts": {
     "title": "جهات الاتصال",
@@ -291,6 +295,7 @@
     "currency": "العملة",
     "probability": "الاحتمالية %",
     "stage": "المرحلة",
+    "stageSelect": "مرحلة الفرصة",
     "status": "الحالة",
     "lostReason": "سبب الخسارة (إلزامي)",
     "deferredUntil": "تاريخ العودة للمتابعة (إلزامي)",
@@ -1025,6 +1030,8 @@
     "sequence": "تسلسل الرسائل",
     "addStep": "أضف رسالة",
     "step": "رسالة",
+    "stepChannel": "قناة الخطوة",
+    "stepRegister": "صيغة الخطوة",
     "channels": {
       "email": "بريد",
       "whatsapp": "واتساب",
@@ -1161,6 +1168,7 @@
       "created": "خطة الشهر جاهزة، اكتبها دلوقتي.",
       "existing": "الشهور",
       "generate": "اكتب الشهر",
+      "progress": "تقدم الشهر",
       "batchHint": "الكتابة بتمشي بوستين في المرة. لو الموديل رجّع بوست مش مظبوط، مكانه بيفضل فاضي والسبب بيتكتب عليه.",
       "unwritten": "لسه متكتبش"
     },

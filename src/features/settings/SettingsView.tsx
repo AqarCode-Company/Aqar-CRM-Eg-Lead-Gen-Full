@@ -538,7 +538,7 @@ export function SettingsView({
                       </span>
                       {st.nameAr} · {st.nameEn}
                     </span>
-                    <span className="font-mono-tech text-[var(--accent)]">{st.outcomeType}</span>
+                    <span className="font-mono-tech text-[var(--accent-text)]">{st.outcomeType}</span>
                   </div>
                 ))}
             </div>
@@ -683,8 +683,8 @@ export function SettingsView({
       {tab === 'tokens' && (
         <div className="crm-grid-2">
           <Card className="crm-panel">
-            <div className="flex items-center gap-2 text-sm font-semibold">
-              <KeyRound className="w-4 h-4 text-[var(--accent)]" />
+            <div className="crm-row text-sm font-semibold" data-wrap="false">
+              <KeyRound className="w-4 h-4 text-[var(--accent-text)]" />
               <span>{t('settings.tabs.tokens')}</span>
             </div>
 
@@ -701,7 +701,7 @@ export function SettingsView({
                         {formatDateTime(tk.createdAt, locale, workspace.timezone)}
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="crm-row shrink-0" data-wrap="false">
                       <StatusText tone={tk.revokedAt ? 'error' : 'success'}>
                         {tk.revokedAt ? t('settings.revoked') : t('settings.active')}
                       </StatusText>
@@ -739,7 +739,7 @@ export function SettingsView({
                 />
               </FormField>
               <FormField label={t('settings.tokenScopes')}>
-                <div className="flex items-center gap-4 text-xs">
+                <div className="crm-row text-xs" data-wrap="false" data-space="relaxed">
                   {(['read', 'write', 'admin'] as ApiScope[]).map((sc) => (
                     <label key={sc} className="inline-flex items-center gap-2 cursor-pointer">
                       <Checkbox
@@ -766,8 +766,8 @@ export function SettingsView({
         title={t('settings.createToken')}
         maxWidthClass="max-w-md"
       >
-        <div className="space-y-4">
-          <p className="text-xs text-[var(--warning)]">{t('settings.tokenOnceWarning')}</p>
+        <div className="crm-stack" data-space="relaxed">
+          <p className="text-xs text-[var(--warning-text)]">{t('settings.tokenOnceWarning')}</p>
           <div className="crm-inset">
             <code className="flex-1 text-xs font-mono-tech break-all" dir="ltr">
               {createdPlaintextToken}

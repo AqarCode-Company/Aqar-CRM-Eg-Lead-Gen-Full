@@ -497,9 +497,9 @@ export function OpportunitiesView({
               onClick={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
             >
               {sortDir === 'asc' ? (
-                <ArrowUpNarrowWide className="w-4 h-4 text-[var(--accent)]" />
+                <ArrowUpNarrowWide className="w-4 h-4 text-[var(--accent-text)]" />
               ) : (
-                <ArrowDownWideNarrow className="w-4 h-4 text-[var(--accent)]" />
+                <ArrowDownWideNarrow className="w-4 h-4 text-[var(--accent-text)]" />
               )}
             </IconButton>
           </div>
@@ -604,7 +604,7 @@ export function OpportunitiesView({
               />
             </FormField>
           )}
-          <div className="flex justify-end gap-2">
+          <div className="crm-row" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setStagePrompt(null)}>
               {t('common.cancel')}
             </Button>

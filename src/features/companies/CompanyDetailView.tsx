@@ -189,7 +189,7 @@ export function CompanyDetailView({
   if (loading) return <LoadingState rows={8} />;
   if (error || !bundle) {
     return (
-      <div className="space-y-4">
+      <div className="crm-stack" data-space="relaxed">
         <Button variant="ghost" size="sm" onClick={onBack}>
           {t('common.back')}
         </Button>
@@ -457,18 +457,18 @@ export function CompanyDetailView({
           <PageHeaderActions>
             {telUrl && (
               <a href={telUrl} className={QUICK_ACTION_CLASS}>
-                <Phone className="w-3.5 h-3.5 text-[var(--accent)]" />
+                <Phone className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                 <span>{t('companies.quickCall')}</span>
               </a>
             )}
             {waUrl && (
               <a href={waUrl} target="_blank" rel="noopener noreferrer" className={QUICK_ACTION_CLASS}>
-                <MessageSquare className="w-3.5 h-3.5 text-[var(--accent)]" />
+                <MessageSquare className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                 <span>{t('companies.quickWhatsApp')}</span>
               </a>
             )}
             <Button variant="secondary" size="sm" onClick={() => openEmailComposer(company.email)}>
-              <Mail className="w-3.5 h-3.5 text-[var(--accent)]" />
+              <Mail className="w-3.5 h-3.5 text-[var(--accent-text)]" />
               <span>{t('companies.quickEmail')}</span>
             </Button>
             {company.demoUrl && (
@@ -478,7 +478,7 @@ export function CompanyDetailView({
                 rel="noopener noreferrer"
                 className={QUICK_ACTION_CLASS}
               >
-                <Globe className="w-3.5 h-3.5 text-[var(--accent)]" />
+                <Globe className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                 <span>{t('companies.openDemo')}</span>
                 <ExternalLink className="w-3 h-3 opacity-70" />
               </a>
@@ -502,7 +502,7 @@ export function CompanyDetailView({
                 <span>{t('common.restore')}</span>
               </Button>
             ) : (
-              <Button variant="danger" size="sm" onClick={() => setDeleteOpen(true)}>
+              <Button variant="danger" size="sm" aria-label={t('common.delete')} onClick={() => setDeleteOpen(true)}>
                 <Trash2 className="w-3.5 h-3.5" />
               </Button>
             )}
@@ -515,7 +515,7 @@ export function CompanyDetailView({
           {sector && resolvedLoc.fullLabel && <span>·</span>}
           {resolvedLoc.fullLabel && <span>{resolvedLoc.fullLabel}</span>}
           <span>·</span>
-          <span className="text-[var(--accent)] font-medium">
+          <span className="text-[var(--accent-text)] font-medium">
             {stageLabel(company.currentStageCode ?? 'new', sectorStages, locale)}
           </span>
         </div>
@@ -564,7 +564,7 @@ export function CompanyDetailView({
                   <button
                     type="button"
                     onClick={() => openEmailComposer(company.email)}
-                    className="inline-flex items-center gap-1.5 text-[var(--accent)] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-[var(--accent-text)] hover:underline cursor-pointer"
                   >
                     <span>{company.email}</span>
                     <Mail className="w-3.5 h-3.5" />
@@ -576,13 +576,13 @@ export function CompanyDetailView({
             </div>
             <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.website')}</div>
-              <div className="flex items-center gap-2">
+              <div className="crm-row" data-wrap="false">
                 {company.website ? (
                   <a
                     href={normalizeHttpUrl(company.website)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[var(--accent)] hover:underline truncate"
+                    className="text-[var(--accent-text)] hover:underline truncate"
                     dir="ltr"
                   >
                     <span dir="ltr">{bareDomain(company.website)}</span>
@@ -594,20 +594,20 @@ export function CompanyDetailView({
             </div>
             <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.websiteStatus')}</div>
-              <div className="">{websiteStatusLabel(company.websiteStatus, t)}</div>
+              <div>{websiteStatusLabel(company.websiteStatus, t, locale)}</div>
             </div>
             <div className="sm:col-span-2 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)]/40 p-3.5 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="crm-row" data-justify="between">
                 <span className="text-xs font-medium text-[var(--muted-foreground)]">
                   {t('companies.demoUrl')}
                 </span>
                 {company.demoUrl && (
-                  <div className="flex items-center gap-3">
+                  <div className="crm-row" data-wrap="false" data-space="loose">
                     <a
                       href={normalizeHttpUrl(company.demoUrl)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)] hover:underline"
                     >
                       <span>{t('companies.openDemo')}</span>
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -618,7 +618,7 @@ export function CompanyDetailView({
                       className="inline-flex items-center gap-1 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
                     >
                       {demoCopied ? (
-                        <Check className="w-3.5 h-3.5 text-[var(--success)]" />
+                        <Check className="w-3.5 h-3.5 text-[var(--success-text)]" />
                       ) : (
                         <Copy className="w-3.5 h-3.5" />
                       )}
@@ -659,7 +659,7 @@ export function CompanyDetailView({
             </div>
             <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.propertyType')}</div>
-              <div className="">{company.propertyType || '—'}</div>
+              <div>{company.propertyType || '—'}</div>
             </div>
             <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.roomCount')}</div>
@@ -667,7 +667,7 @@ export function CompanyDetailView({
             </div>
             <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.source')}</div>
-              <div className="">
+              <div>
                 {source ? (locale === 'ar' ? source.nameAr : source.nameEn) : '—'}
               </div>
             </div>
@@ -679,7 +679,7 @@ export function CompanyDetailView({
             </div>
             <div className="crm-stack sm:col-span-2" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.address')}</div>
-              <div className="">{company.address || '—'}</div>
+              <div>{company.address || '—'}</div>
             </div>
             <div className="crm-stack sm:col-span-2" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('common.notes')}</div>
@@ -694,7 +694,7 @@ export function CompanyDetailView({
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nextAction')}</div>
               <div className="text-sm font-medium">{company.nextAction || '—'}</div>
               {company.nextActionDueAt && (
-                <div className="mt-1 text-xs font-mono-tech text-[var(--warning)]">
+                <div className="mt-1 text-xs font-mono-tech text-[var(--warning-text)]">
                   {formatDateOnly(company.nextActionDueAt, locale, timezone)}
                 </div>
               )}
@@ -737,7 +737,7 @@ export function CompanyDetailView({
                       <div className="text-sm font-semibold text-[var(--foreground)]">
                         {ct.fullName}{' '}
                         {ct.isPrimary && (
-                          <span className="text-xs font-normal text-[var(--accent)]">
+                          <span className="text-xs font-normal text-[var(--accent-text)]">
                             · {t('contacts.isPrimary')}
                           </span>
                         )}
@@ -756,7 +756,7 @@ export function CompanyDetailView({
                           className="crm-tile"
                           title={t('contacts.callNow')}
                         >
-                          <Phone className="w-3.5 h-3.5 text-[var(--accent)]" />
+                          <Phone className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                         </a>
                       )}
                       {cWa && (
@@ -767,7 +767,7 @@ export function CompanyDetailView({
                           className="crm-tile"
                           title={t('contacts.whatsappOpen')}
                         >
-                          <MessageSquare className="w-3.5 h-3.5 text-[var(--accent)]" />
+                          <MessageSquare className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                         </a>
                       )}
                       {ct.email && (
@@ -777,7 +777,7 @@ export function CompanyDetailView({
                           className="crm-tile cursor-pointer"
                           title={t('companies.quickEmail')}
                         >
-                          <Mail className="w-3.5 h-3.5 text-[var(--accent)]" />
+                          <Mail className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                         </button>
                       )}
                       <button
@@ -833,7 +833,7 @@ export function CompanyDetailView({
                       {opp.lostReason && (
                         <>
                           <span>·</span>
-                          <span className="text-[var(--error)]">{opp.lostReason}</span>
+                          <span className="text-[var(--error-text)]">{opp.lostReason}</span>
                         </>
                       )}
                     </div>
@@ -873,8 +873,8 @@ export function CompanyDetailView({
             <Card className="divide-y divide-[var(--border)]">
               {activities.map((act) => (
                 <div key={act.id} className="p-4 space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[var(--accent)]">
+                  <div className="crm-row" data-wrap="false" data-justify="between">
+                    <span className="text-xs font-semibold text-[var(--accent-text)]">
                       {t(`activities.types.${act.type}`)}
                     </span>
                     <span className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
@@ -888,7 +888,7 @@ export function CompanyDetailView({
                     </div>
                   )}
                   {act.nextStep && (
-                    <div className="text-xs text-[var(--warning)]">
+                    <div className="text-xs text-[var(--warning-text)]">
                       {t('activities.nextStep')}: {act.nextStep}
                     </div>
                   )}
@@ -921,7 +921,7 @@ export function CompanyDetailView({
                       <div className="text-xs text-[var(--muted-foreground)]">{att.notes}</div>
                     )}
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="crm-row" data-wrap="false">
                     {att.externalUrl && (
                       <a
                         href={att.externalUrl}
@@ -929,7 +929,7 @@ export function CompanyDetailView({
                         rel="noopener noreferrer"
                         className="crm-tile"
                       >
-                        <ExternalLink className="w-3.5 h-3.5 text-[var(--accent)]" />
+                        <ExternalLink className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                       </a>
                     )}
                     <button
@@ -960,7 +960,7 @@ export function CompanyDetailView({
           ) : (
             auditLogs.map((log) => (
               <div key={log.id} className="p-4 space-y-1 text-xs">
-                <div className="flex items-center justify-between gap-2">
+                <div className="crm-row" data-wrap="false" data-justify="between">
                   <span className="font-semibold text-[var(--foreground)]">
                     {log.action} · {log.entity}
                   </span>
@@ -1042,15 +1042,15 @@ export function CompanyDetailView({
               <option value="en">{t('common.english')}</option>
             </Select>
           </FormField>
-          <div className="flex items-center gap-4 pt-1 text-xs">
-            <label className="flex items-center gap-2 cursor-pointer">
+          <div className="crm-row pt-1 text-xs" data-wrap="false" data-space="relaxed">
+            <label className="crm-row cursor-pointer" data-wrap="false">
               <Checkbox
                 checked={cWhatsapp}
                 onCheckedChange={setCWhatsapp}
               />
               <span>{t('contacts.hasWhatsapp')}</span>
             </label>
-            <label className="flex items-center gap-2 cursor-pointer">
+            <label className="crm-row cursor-pointer" data-wrap="false">
               <Checkbox
                 checked={cPrimary}
                 onCheckedChange={setCPrimary}
@@ -1058,7 +1058,7 @@ export function CompanyDetailView({
               <span>{t('contacts.isPrimary')}</span>
             </label>
           </div>
-          <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border)]">
+          <div className="crm-row pt-3 border-t border-[var(--border)]" data-wrap="false" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setContactOpen(false)}>
               {t('common.cancel')}
             </Button>
@@ -1100,7 +1100,7 @@ export function CompanyDetailView({
               onChange={(e) => setOValue(e.target.value)}
             />
           </FormField>
-          <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border)]">
+          <div className="crm-row pt-3 border-t border-[var(--border)]" data-wrap="false" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setOppOpen(false)}>
               {t('common.cancel')}
             </Button>
@@ -1143,7 +1143,7 @@ export function CompanyDetailView({
               />
             </FormField>
           )}
-          <div className="flex justify-end gap-2">
+          <div className="crm-row" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setStagePrompt(null)}>
               {t('common.cancel')}
             </Button>
@@ -1185,7 +1185,7 @@ export function CompanyDetailView({
           <FormField label={t('activities.dueAt')}>
             <DatePicker value={aDueAt} onChange={setADueAt} />
           </FormField>
-          <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border)]">
+          <div className="crm-row pt-3 border-t border-[var(--border)]" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setActOpen(false)}>
               {t('common.cancel')}
             </Button>
@@ -1213,7 +1213,7 @@ export function CompanyDetailView({
           <FormField label={t('common.notes')}>
             <Input value={attNotes} onChange={(e) => setAttNotes(e.target.value)} />
           </FormField>
-          <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border)]">
+          <div className="crm-row pt-3 border-t border-[var(--border)]" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setAttOpen(false)}>
               {t('common.cancel')}
             </Button>

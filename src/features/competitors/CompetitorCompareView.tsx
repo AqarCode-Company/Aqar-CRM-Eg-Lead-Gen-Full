@@ -141,7 +141,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
           </span>
         </div>
 
-        {error && <p className="mt-2 text-xs text-[var(--error)]">{error}</p>}
+        {error && <p className="mt-2 text-xs text-[var(--error-text)]">{error}</p>}
       </Card>
 
       {!columns && (
@@ -176,7 +176,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
                   {t('competitors.columnStatus')}
                 </th>
                 {columns.map((column) => (
-                  <td key={column.id} >
+                  <td key={column.id} className="px-3 py-2">
                     <StatusText tone={column.status === 'active' ? 'success' : 'warning'}>
                       {column.status === 'active'
                         ? t('competitors.statusActive')
@@ -192,7 +192,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
                   {t('competitors.tabServices')}
                 </th>
                 {columns.map((column) => (
-                  <td key={column.id} >
+                  <td key={column.id} className="px-3 py-2">
                     {column.services.length ? column.services.join(' · ') : t('competitors.noDataYet')}
                   </td>
                 ))}
@@ -202,7 +202,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
                   {t('competitors.serviceMarkets')}
                 </th>
                 {columns.map((column) => (
-                  <td key={column.id} >
+                  <td key={column.id} className="px-3 py-2">
                     {column.markets.length ? column.markets.join(' · ') : t('competitors.noDataYet')}
                   </td>
                 ))}
@@ -213,7 +213,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
                 <tr key={key}>
                   <th
                     scope="row"
-                    className="text-start font-normal text-[var(--muted-foreground)]"
+                    className="px-3 py-2 text-start font-normal text-[var(--muted-foreground)]"
                   >
                     {capabilityLabel(
                       key,
@@ -228,7 +228,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
                       | { state: string; note: string | null }
                       | undefined;
                     return (
-                      <td key={column.id}  title={flag?.note ?? undefined}>
+                      <td key={column.id} title={flag?.note ?? undefined}>
                         {flag ? triLabel(flag.state) : t('competitors.triUnknown')}
                       </td>
                     );
@@ -240,7 +240,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
                   {t('competitors.overviewPricing')}
                 </th>
                 {columns.map((column) => (
-                  <td key={column.id} >
+                  <td key={column.id} className="px-3 py-2">
                     {column.pricing.length === 0
                       ? t('competitors.noDataYet')
                       : column.pricing.map((entry, index) => (
@@ -259,7 +259,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
                   {t('competitors.tabDigital')}
                 </th>
                 {columns.map((column) => (
-                  <td key={column.id} >
+                  <td key={column.id} className="px-3 py-2">
                     {column.digitalPresence ? (
                       <span>
                         {t('competitors.capBookingEngine')}:{' '}

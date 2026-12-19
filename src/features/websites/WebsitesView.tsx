@@ -29,6 +29,7 @@ import {
   errorsForDiscipline,
   kitStamp,
   outOfScopeWithOwners,
+  promptLines,
   stackName,
 } from './websitesData';
 
@@ -338,11 +339,32 @@ export function WebsitesView() {
               </div>
             )}
             {boundaryLine(disciplineId) && (
-              <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{boundaryLine(disciplineId)}</p>
+              <p dir="auto" className="text-xs leading-relaxed text-[var(--muted-foreground)]">
+                {boundaryLine(disciplineId)}
+              </p>
             )}
-            <p dir="ltr" className="max-h-[var(--code-max-block)] overflow-y-auto whitespace-pre-wrap rounded-lg border border-[var(--border)] bg-[var(--surface)] p-[var(--space-3)] text-start text-sm leading-relaxed">
-              {prompt}
-            </p>
+            {/* The prompt is Arabic with Latin labels and Latin guards in it. One direction for the whole
+                block cannot be right for both: an LTR block reorders the Arabic parentheses, and an RTL block
+                turns the Latin lines around. Each line takes its own direction from its own first strong
+                character, so a line that starts with `Tier:` reads left to right and a line that starts in
+                Arabic reads right to left, with no range or bracket moving. */}
+            <div
+              dir="rtl"
+              className="max-h-[var(--code-max-block)] overflow-y-auto whitespace-pre-wrap rounded-lg border border-[var(--border)] bg-[var(--surface)] p-[var(--space-3)] text-start text-sm leading-relaxed"
+            >
+              {promptLines(prompt).map((line, index) =>
+                line.startsWith('- ') ? (
+                  // A bullet is a list item, not a hyphen inside a right-to-left line: the marker belongs
+                  // on the right where the line starts, and the sentence after it runs the same way.
+                  <div key={index} className="flex gap-[var(--space-2)]">
+                    <span aria-hidden="true">•</span>
+                    <span>{line.slice(2)}</span>
+                  </div>
+                ) : (
+                  <div key={index}>{line || '\u00a0'}</div>
+                ),
+              )}
+            </div>
             <div className="flex items-center gap-[var(--space-2)]">
               <Button size="sm" onClick={() => void copy()}>
                 {t('websites.prompt.copy')}

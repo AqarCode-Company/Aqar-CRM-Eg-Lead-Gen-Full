@@ -1,0 +1,27 @@
+import puppeteer from 'puppeteer-core';
+const BASE='http://localhost:5199', OUT='/downloads';
+const browser = await puppeteer.launch({executablePath:'/usr/bin/google-chrome', headless:'new', args:['--no-sandbox','--disable-dev-shm-usage','--lang=ar']});
+const page = await browser.newPage();
+await page.setViewport({width:1280,height:900,deviceScaleFactor:1});
+await page.goto(`${BASE}/screenshot.html?view=websites&lang=ar`, {waitUntil:'networkidle2'});
+await page.evaluate(()=>document.fonts.ready);
+await new Promise(r=>setTimeout(r,600));
+const clickText = async (t) => { await page.evaluate((t)=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith(t)); b?.click();}, t); await new Promise(r=>setTimeout(r,250)); };
+const pickOption = async (label, text) => {
+  await page.evaluate((l)=>{const f=document.querySelector(`[data-field-label="${l}"]`); f?.querySelector('button[role="combobox"]')?.click();}, label);
+  await new Promise(r=>setTimeout(r,350));
+  await page.evaluate((t)=>{const o=[...document.querySelectorAll('[role="option"]')].find(o=>o.textContent.includes(t)); o?.click();}, text);
+  await new Promise(r=>setTimeout(r,350));
+};
+await clickText('البرومبت');
+await page.waitForSelector('[data-field-label="الباقة"]');
+await pickOption('الباقة','متجر بحسابات ودفع');
+await pickOption('الستاك','نكست + سوبابيز');
+await page.evaluate(()=>{const l=[...document.querySelectorAll('label')].find(l=>l.textContent.includes('صيانة ودعم شهري')); l?.querySelector('input[type=checkbox]')?.click();});
+await new Promise(r=>setTimeout(r,400));
+const y = await page.evaluate(()=>{const el=document.querySelector('div[dir="rtl"].whitespace-pre-wrap'); return el? el.getBoundingClientRect().top+window.scrollY : -1;});
+console.log('scroll to', y);
+await page.evaluate((y)=>window.scrollTo(0,Math.max(0,y-140)), y);
+await new Promise(r=>setTimeout(r,300));
+await page.screenshot({path:`${OUT}/websites-6-prompt-bidi.png`});
+await browser.close(); console.log('done');

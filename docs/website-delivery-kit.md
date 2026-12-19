@@ -33,6 +33,16 @@ Two rules keep the prompt honest:
 Changing the tier clears the add-ons and moves the stack to the new tier's own stack, the same way
 the quote builder clears add-ons when the tier changes.
 
+### Direction
+
+The prompt is Arabic with Latin labels, paths, numbers and guard sentences inside it, so one direction for
+the whole block cannot be right for both halves. The block reads right to left, and `promptLines()` in
+`websitesData.ts` isolates every Latin run (and every backticked fragment) as its own left-to-right unit
+before the screen renders it. That is what keeps a page range reading `15-20` instead of `20-15` and what
+keeps the parentheses in the out-of-scope line around the phrase they belong to. A bullet line becomes a
+list item with its marker on the right rather than a hyphen inside the sentence. The isolate characters
+are invisible and never leave the screen: the copy button copies the raw prompt.
+
 ## The stacks screen
 
 The **الستاكس** tab renders, for each stack, its `why_ar` and then its `structure` list: the folder

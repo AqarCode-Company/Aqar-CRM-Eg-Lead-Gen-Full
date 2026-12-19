@@ -328,6 +328,28 @@ export function buildPrompt(input: { builderId: string; tierId: string; stackId:
 }
 
 
+/**
+ * The prompt is Arabic with Latin labels, paths, numbers and guard sentences inside it, so a single
+ * direction for the block cannot be right for all of it. The block reads right to left, as the rest of
+ * the screen does, and every Latin run inside a line is isolated as its own left-to-right unit. That is
+ * what stops a page range reversing to "20-15" and what keeps "Tier:" and a guard sentence reading the
+ * way they were written. The isolate characters are invisible and are never copied: the clipboard takes
+ * the raw prompt, not these lines.
+ */
+// A backticked fragment is taken whole, so a guard's `using (true)` never gets split into two runs
+// that then order themselves against each other.
+const LATIN_RUN = /`[^`]*`|[A-Za-z0-9][A-Za-z0-9 .,;:'"\/&+%#@=<>|_\-–—:]*/g;
+
+export function promptLines(prompt: string): string[] {
+  return prompt.split('\n').map((line) =>
+    line.replace(LATIN_RUN, (run) => {
+      const trimmed = run.replace(/\s+$/, '');
+      const trailing = run.slice(trimmed.length);
+      return `\u2066${trimmed}\u2069${trailing}`;
+    }),
+  );
+}
+
 /** The disciplines in the export, in a stable order, for the rail at the top of the module. */
 export function disciplineList(): Array<{ id: string; name: string }> {
   return KIT.disciplines.map((entry) => ({ id: entry.id, name: entry.name_ar ?? entry.name_en ?? entry.id }));

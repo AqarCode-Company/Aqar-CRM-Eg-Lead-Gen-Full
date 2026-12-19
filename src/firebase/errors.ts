@@ -1,4 +1,5 @@
 import { auth } from './config';
+import { markDataLayerRejection } from '../lib/dataLayerRejection';
 
 export enum OperationType {
   CREATE = 'create',
@@ -85,5 +86,8 @@ export function handleFirestoreError(
   };
   const code = typeof source.code === 'string' && source.code ? source.code : undefined;
   const status = typeof source.status === 'number' ? source.status : undefined;
-  throw new ServiceError(errInfo, code, status);
+  // The wrapper is a new Error, so the mark the transport put on the failure has to be carried over:
+  // this is still our data layer failing, and a screen that was never handled the rejection is where
+  // it has to be said. See `lib/dataLayerRejection`.
+  throw markDataLayerRejection(new ServiceError(errInfo, code, status));
 }

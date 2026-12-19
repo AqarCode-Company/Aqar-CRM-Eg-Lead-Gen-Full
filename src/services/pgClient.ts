@@ -14,6 +14,7 @@
  */
 
 import { auth } from '../firebase/config';
+import { markDataLayerRejection } from '../lib/dataLayerRejection';
 
 const BASE = '/api/db';
 
@@ -243,31 +244,53 @@ export async function callApi<T>(action: string, body: unknown, signal?: AbortSi
   return post<T>(action, body, signal);
 }
 
+/** True for the rejection a cancelled request produces: not a failure, and not ours to report. */
+function isAbortError(error: unknown): boolean {
+  return (
+    error !== null &&
+    typeof error === 'object' &&
+    (error as { name?: unknown }).name === 'AbortError'
+  );
+}
+
+/**
+ * Every read and write of the CRM's data goes through here, which is why this is where a data-layer
+ * failure is marked (see `lib/dataLayerRejection`): a rejection that was never handled can then be told
+ * apart from the noise a browser produces, and only the marked one takes a screen down.
+ *
+ * An abort is the exception. A caller that cancelled its own request is not a failure, and a cancelled
+ * request nobody handled must not blank a route.
+ */
 async function post<T>(action: string, body: unknown, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(`${BASE}/${action}`, {
-    method: 'POST',
-    headers: await authHeaders(),
-    body: JSON.stringify(body),
-    signal,
-  });
-  const text = await response.text();
-  let parsed: unknown = null;
   try {
-    parsed = text ? JSON.parse(text) : null;
-  } catch {
-    parsed = null;
+    const response = await fetch(`${BASE}/${action}`, {
+      method: 'POST',
+      headers: await authHeaders(),
+      body: JSON.stringify(body),
+      signal,
+    });
+    const text = await response.text();
+    let parsed: unknown = null;
+    try {
+      parsed = text ? JSON.parse(text) : null;
+    } catch {
+      parsed = null;
+    }
+    if (!response.ok) {
+      const errorBody = parsed && typeof parsed === 'object' ? (parsed as { error?: unknown; code?: unknown }) : null;
+      const message = errorBody && 'error' in errorBody ? String(errorBody.error) : `Data API error (HTTP ${response.status})`;
+      const error = new Error(message) as Error & { code?: string; status?: number };
+      // A refusal carries a code so the screen can say it in the owner's language; the English
+      // message stays for the logs.
+      if (errorBody && typeof errorBody.code === 'string') error.code = errorBody.code;
+      error.status = response.status;
+      throw error;
+    }
+    return parsed as T;
+  } catch (error) {
+    if (isAbortError(error)) throw error;
+    throw markDataLayerRejection(error);
   }
-  if (!response.ok) {
-    const body = parsed && typeof parsed === 'object' ? (parsed as { error?: unknown; code?: unknown }) : null;
-    const message = body && 'error' in body ? String(body.error) : `Data API error (HTTP ${response.status})`;
-    const error = new Error(message) as Error & { code?: string; status?: number };
-    // A refusal carries a code so the screen can say it in the owner's language; the English
-    // message stays for the logs.
-    if (body && typeof body.code === 'string') error.code = body.code;
-    error.status = response.status;
-    throw error;
-  }
-  return parsed as T;
 }
 
 interface WireDoc {

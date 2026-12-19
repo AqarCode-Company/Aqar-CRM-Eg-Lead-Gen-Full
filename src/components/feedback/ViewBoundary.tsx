@@ -1,14 +1,20 @@
 import React from 'react';
+import { isDataLayerRejection } from '../../lib/dataLayerRejection';
 import { isChunkLoadError, reloadOnceForNewVersion } from '../../lib/lazyView';
 
 /**
  * The one boundary every view sits inside.
  *
  * Three things can take a screen down: a component that throws while rendering, a lazily loaded view
- * whose chunk is gone because a deploy replaced it, and a promise nobody caught. They are not the same
- * failure and they do not get the same answer. A chunk that is gone means the tab is a build behind,
- * so it reloads once, guarded in sessionStorage so a broken deploy cannot put a tab in a loop.
+ * whose chunk is gone because a deploy replaced it, and a promise of ours nobody caught. They are not
+ * the same failure and they do not get the same answer. A chunk that is gone means the tab is a build
+ * behind, so it reloads once, guarded in sessionStorage so a broken deploy cannot put a tab in a loop.
  * Everything else keeps the app alive and shows the fallback, in Arabic, in the app's own styling.
+ *
+ * Only our own rejections count. The data layer marks its failures (see `lib/dataLayerRejection`), and
+ * a rejection without that mark leaves the route alone: a browser extension, a third-party script, a
+ * permission prompt the reader dismissed and a request the app cancelled all reject here, and none of
+ * them means this screen is broken.
  *
  * Errors are logged, never swallowed: the console gets the error and the component stack, which is
  * what makes a report debuggable afterwards.
@@ -50,6 +56,16 @@ export class ViewBoundary extends React.Component<ViewBoundaryProps, ViewBoundar
 
   private onRejection = (event: PromiseRejectionEvent): void => {
     const reason = event.reason;
+    // A rejection is this route's problem only when it is ours: a data-layer failure nobody handled, or
+    // a chunk that is gone after a deploy. Anything else is logged and left alone. Replacing a working
+    // route because an extension or a third-party script rejected is worse than the failure itself.
+    if (!isDataLayerRejection(reason) && !isChunkLoadError(reason)) {
+      console.warn(
+        `[view-boundary:${this.props.where}] ignored an unhandled rejection that is not the data layer`,
+        reason,
+      );
+      return;
+    }
     if (isChunkLoadError(reason)) {
       if (reloadOnceForNewVersion()) return;
     }

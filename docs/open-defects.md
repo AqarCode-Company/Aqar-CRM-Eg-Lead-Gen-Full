@@ -8,6 +8,28 @@ Status values: **fixed**, **open**, **needs his call**.
 
 ## Fixed
 
+### 42. "A screen turns into the error card and nothing was wrong"
+- Symptom: a route replaced itself with the error card while the rest of the app kept working, and
+  "جرّب تاني" brought the route back. A bare rejected promise on `/companies` was enough to do it on
+  the live build; a walk of 15 routes produced none, so the ordinary flow never trips it.
+- Root cause: `ViewBoundary` listened to `window.unhandledrejection` and replaced the route with the card
+  for every rejection it saw, whatever the reason. Everything that can reject in a browser lands on that
+  window: an extension, a third-party script, a permission prompt the reader dismissed, a request the app
+  itself cancelled. Any of them could blank a working screen, and the card blamed the app for it.
+- Fix: the data layer marks its own rejections. `post` in `src/services/pgClient.ts` is where every read
+  and write passes, so a failed call is marked there, and an aborted request is deliberately left
+  unmarked because a cancellation is not a failure. `handleFirestoreError` rethrows as a new
+  `ServiceError`, so it carries the mark over. `ViewBoundary` takes a route down only for a marked
+  rejection that is a real `Error` with a stack, or for a chunk that is gone after a deploy; anything
+  else goes to the console with `console.warn` and the route stays as it was.
+- Verified: `boundaries.test.tsx` now dispatches what the browser delivers and both directions hold.
+  With the old listener restored, the three "not ours" cases fail (a bare `Error`, a non-Error reason, an
+  aborted request each replaced the route with the card); with the fix they keep the route, and a marked
+  data-layer rejection still shows the card with the shell around it intact. `pgClient.test.ts` proves the
+  transport marks a failed request and a refusal and leaves an abort alone. Full suite 732 passed, tsc
+  clean, production build clean. The live probe on `aqar-crm-pink.vercel.app` runs when Vercel deploys
+  this commit.
+
 ### 41. Form fields and search boxes had no accessible name
 - Symptom: a screen reader announced the labelled fields on every screen by their placeholder,
   or as an unnamed edit box, and the two filter checkboxes on contacts were unnamed buttons.

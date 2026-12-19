@@ -52,11 +52,23 @@ export interface KitExport {
     unit?: string;
     applies_to_tier_ids?: string[];
   }>;
-  stacks: Array<{ id: string; name: string; name_ar?: string; why_ar?: string; tier_ids?: string[]; constraints?: string[]; forbidden?: string[]; commands?: Record<string, string> }>;
+  stacks: Array<{
+    id: string;
+    name: string;
+    name_ar?: string;
+    why_ar?: string;
+    tier_ids?: string[];
+    /** The folder tree a build on this stack starts from, one line per path. */
+    structure?: string[];
+    constraints?: string[];
+    forbidden?: string[];
+    commands?: Record<string, string>;
+  }>;
   disciplines: Array<{
     id: string;
     name_ar?: string;
     name_en?: string;
+    applies_to_stack_ids?: string[];
     scope_in_ar?: string[];
     scope_out_ar?: string[];
     rules_ar?: string[];

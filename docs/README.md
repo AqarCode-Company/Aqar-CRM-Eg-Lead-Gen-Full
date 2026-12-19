@@ -46,6 +46,7 @@ Welcome to the **AqarCode CRM** documentation hub. This index maps every authori
 | **AI Assistant** | [ai-assistant.md](ai-assistant.md) |
 | **Chatbot Service** | [chatbot-service.md](chatbot-service.md), [chatbot-staging-runbook.md](chatbot-staging-runbook.md) |
 | **Social Media** | [social-media-service.md](social-media-service.md) |
+| **Website Delivery Kit** | [website-delivery-kit.md](website-delivery-kit.md) |
 | **Website Pricing** | [website-pricing.md](website-pricing.md) |
 | **Competitor Intelligence** | [competitor-intelligence.md](competitor-intelligence.md), [competitor-acceptance.md](competitor-acceptance.md), [competitor-brief-audit.md](competitor-brief-audit.md), [competitor-pre-implementation-audit.md](competitor-pre-implementation-audit.md), [competitor-final-report.md](competitor-final-report.md) |
 

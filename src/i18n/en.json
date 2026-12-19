@@ -1383,7 +1383,9 @@
       "chars": "characters",
       "gate": "Includes the gate",
       "copyCommand": "Copy command",
-      "addonsLabel": "Add-ons"
+      "addonsLabel": "Add-ons",
+      "noStack": "This tier is design only, so the prompt names no stack.",
+      "stackMismatch": "This discipline does not run on the selected stack. Check the pair before you take the prompt."
     },
     "tierIncludes": "What the price includes",
     "tierExcludes": "What it excludes",
@@ -1460,7 +1462,8 @@
       "title": "Website pricing",
       "back": "Back to Websites",
       "intro": "Edit the four plans on the public site. Saves publish immediately. Saudi and US prices are quoted separately."
-    }
+    },
+    "stackStructure": "Folder structure"
   },
   "channels": {
     "title": "Channel sync",

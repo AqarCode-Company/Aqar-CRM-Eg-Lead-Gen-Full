@@ -11,7 +11,9 @@ import {
   Select,
   StatusText,
 } from '../../components/ui/Primitives';
+import { Checkbox } from '../../components/ui/Choice';
 import { useI18n } from '../../i18n/I18nContext';
+import { formatNumber } from '../../lib/formatting';
 import { PromptExamples } from './PromptExamples.tsx';
 import { QuoteBuilder } from './QuoteBuilder';
 import { PageHeader } from '../../components/ui/Layout';
@@ -57,6 +59,11 @@ export function WebsitesView() {
   const [disciplineId, setDisciplineId] = useState(disciplines[0]?.id ?? '');
   const [section, setSection] = useState<Section>('overview');
   const [builderId, setBuilderId] = useState('');
+  // The prompt is built from what was chosen, not from the first row of the export. The defaults are
+  // only where the screen starts; every one of them is a control the user can move.
+  const [tierId, setTierId] = useState(KIT.tiers[0]?.id ?? '');
+  const [stackId, setStackId] = useState(KIT.tiers[0]?.stack_id ?? KIT.stacks[0]?.id ?? '');
+  const [addonIds, setAddonIds] = useState<string[]>([]);
   const [search, setSearch] = useState('');
   const [copied, setCopied] = useState(false);
 
@@ -71,13 +78,35 @@ export function WebsitesView() {
     return [error.title_ar, error.symptom_ar, error.cause_ar, error.fix_ar].join(' ').toLowerCase().includes(needle);
   });
 
+  const tier = KIT.tiers.find((entry) => entry.id === tierId);
+  // A tier that does not build (a design-only tier) has no stack, and the prompt must not invent one.
+  const stackAllowed = Boolean(tier?.stack_id !== null && tier !== undefined);
+  const promptStackId = stackAllowed ? stackId : '';
   const prompt = buildPrompt({
     builderId: builderId || builders[0]?.id || KIT.builders[0]?.id || '',
-    tierId: KIT.tiers[0]?.id ?? '',
-    stackId: KIT.stacks[0]?.id ?? '',
+    tierId,
+    stackId: promptStackId,
     disciplineId,
-    addonIds: [],
+    addonIds,
   });
+
+  // Only the add-ons the export says apply to this tier are offered, the same rule the quote uses.
+  const promptAddons = KIT.addons.filter((addon) => {
+    const allowed = addon.applies_to_tier_ids;
+    return !allowed?.length || allowed.includes(tierId);
+  });
+
+  // A discipline that does not run on the chosen stack is a real mismatch, not a preference: say it
+  // beside the prompt instead of letting the generated text imply the pair is fine.
+  const disciplineStack = KIT.disciplines.find((entry) => entry.id === disciplineId)?.applies_to_stack_ids;
+  const stackMismatch = Boolean(promptStackId && disciplineStack?.length && !disciplineStack.includes(promptStackId));
+
+  const selectTier = (next: string) => {
+    setTierId(next);
+    setAddonIds([]);
+    const nextStack = KIT.tiers.find((entry) => entry.id === next)?.stack_id;
+    setStackId(nextStack ?? '');
+  };
 
   const copy = async () => {
     try {
@@ -249,15 +278,65 @@ export function WebsitesView() {
             </CardTitle>
           </CardHeader>
           <CardContent className="card-rows">
-            <FormField label={t('websites.prompt.builder')}>
-              <Select value={builderId} onValueChange={setBuilderId}>
-                {builders.map((builder) => (
-                  <option key={builder.id} value={builder.id}>
-                    {builder.name}
-                  </option>
-                ))}
-              </Select>
-            </FormField>
+            <div className="crm-grid-2">
+              <FormField label={t('websites.prompt.tier')}>
+                <Select value={tierId} onValueChange={selectTier}>
+                  {KIT.tiers.map((entry) => (
+                    <option key={entry.id} value={entry.id}>
+                      {entry.name_ar ?? entry.name}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+              <FormField label={t('websites.prompt.stack')}>
+                <Select value={promptStackId} onValueChange={setStackId} disabled={!stackAllowed}>
+                  {!stackAllowed && <option value="">{t('websites.prompt.noStack')}</option>}
+                  {KIT.stacks.map((entry) => (
+                    <option key={entry.id} value={entry.id}>
+                      {entry.name_ar ?? entry.name}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+              <FormField label={t('websites.prompt.builder')}>
+                <Select value={builderId} onValueChange={setBuilderId}>
+                  {builders.map((builder) => (
+                    <option key={builder.id} value={builder.id}>
+                      {builder.name}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+            </div>
+            {stackMismatch && (
+              <StatusText tone="warning" wrap>
+                {t('websites.prompt.stackMismatch')}
+              </StatusText>
+            )}
+            {promptAddons.length > 0 && (
+              <div className="crm-stack">
+                <div className="text-xs font-medium text-[var(--muted-foreground)]">{t('websites.prompt.addonsLabel')}</div>
+                <div className="crm-grid-2">
+                  {promptAddons.map((addon) => (
+                    <Checkbox
+                      key={addon.id}
+                      checked={addonIds.includes(addon.id)}
+                      onChange={(event) =>
+                        setAddonIds((prev) =>
+                          event.target.checked ? [...prev, addon.id] : prev.filter((id) => id !== addon.id),
+                        )
+                      }
+                      label={addon.name_ar ?? addon.name ?? addon.id}
+                      hint={
+                        addon.price_default != null || addon.price != null
+                          ? `${formatNumber((addon.price_default ?? addon.price) as number)} ${t('websites.egp')}`
+                          : t('websites.priceOnRequest')
+                      }
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
             {boundaryLine(disciplineId) && (
               <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{boundaryLine(disciplineId)}</p>
             )}
@@ -319,6 +398,20 @@ export function WebsitesView() {
             </CardHeader>
             <CardContent className="card-rows">
               {stack.why_ar && <p className="text-sm leading-relaxed text-[var(--foreground)]">{stack.why_ar}</p>}
+              {stack.structure && stack.structure.length > 0 && (
+                <div className="crm-stack">
+                  <div className="text-xs font-medium text-[var(--muted-foreground)]">{t('websites.stackStructure')}</div>
+                  {/* The tree is a folder tree: monospaced, left to right, and its alignment kept, because
+                      the column of arrows is what makes it readable. */}
+                  <ul dir="ltr" className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-[var(--space-3)] text-start">
+                    {stack.structure.map((line) => (
+                      <li key={line} className="whitespace-pre font-mono-tech text-xs leading-relaxed text-[var(--foreground)]">
+                        {line}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </CardContent>
           </Card>
         ))}

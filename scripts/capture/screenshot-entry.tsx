@@ -4,17 +4,19 @@ import '../../src/index.css';
 import { I18nProvider, useI18n } from '../../src/i18n/I18nContext';
 import { StyleGuideView } from '../../src/features/style/StyleGuideView';
 import { ProspectsView } from '../../src/features/prospects/ProspectsView';
+import { WebsitesView } from '../../src/features/websites/WebsitesView';
 
 /**
  * A capture harness, not part of the app.
  *
  * It mounts a screen in the same content column the app's shell gives it, with the real
  * stylesheet and the real components, so a screenshot shows what the screen looks like
- * without needing a signed-in session and a seeded database. `?view=style` or
- * `?view=prospects` picks the screen, `?lang=ar|en` picks the language and the direction.
+ * without needing a signed-in session and a seeded database. `?view=style`, `?view=prospects` or
+ * `?view=websites` picks the screen, `?lang=ar|en` picks the language and the direction.
  */
 const params = new URLSearchParams(window.location.search);
-const view = params.get('view') === 'prospects' ? 'prospects' : 'style';
+const requested = params.get('view');
+const view = requested === 'prospects' || requested === 'websites' ? requested : 'style';
 const lang = params.get('lang') === 'en' ? 'en' : 'ar';
 
 function SetLocale() {
@@ -30,7 +32,9 @@ function Frame() {
   return (
     <div dir={dir} className="min-h-dvh bg-[var(--canvas)] text-[var(--foreground)]">
       <main className="crm-scroll-content">
-        <div className="w-full">{view === 'prospects' ? <ProspectsView /> : <StyleGuideView />}</div>
+        <div className="w-full">
+          {view === 'websites' ? <WebsitesView /> : view === 'prospects' ? <ProspectsView /> : <StyleGuideView />}
+        </div>
       </main>
     </div>
   );

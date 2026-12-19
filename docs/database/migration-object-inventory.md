@@ -1,6 +1,6 @@
 # Database Migration Inventory (DDL Object-Level)
 
-**Inspected baseline:** PR #114 source @ `cd3f4cb8fb33521c53630d8907e4ea467afff995` (migration contents unchanged by documentation commits)  
+**Inspected baseline:** `main` @ `0a119a513f652ecd46b640f83cf216ffa1f3b042`  
 **Scope:** Migration files `0000`–`0024`, up migrations.  
 **Extraction:** `CREATE TABLE`, `ALTER TABLE`, and `CREATE INDEX` object names.  
 **Not a substitute for:** a live PostgreSQL catalog dump or production data-integrity checks. Detailed relationship and tenant-integrity findings are in [Relational Ownership and Integrity Map](relational-ownership-and-integrity-map.md).
@@ -10,7 +10,7 @@
 | Migration | New tables | Existing tables altered |
 |---|---|---|
 | 0000 base schema | activities, api_tokens, attachments, audit_logs, companies, contacts, countries, import_batches, import_rows, mapping_templates, opportunities, pipeline_stages, regions, saved_views, sectors, sources, tags, users, workspaces | Base schema |
-| 0001 competitor intelligence | schema_migrations, competitors, competitor_services, competitor_market_presence, competitor_digital_presence, competitor_tech_claims, competitor_pricing_observations, competitor_reviews, evidence_sources, competitor_evidence_links, competitor_company_links, market_needs, market_pains, competitor_findings | — |
+| 0001 competitor intelligence | schema_migrations, competitors, competitor_services, competitor_market_presence, competitor_digital_presence, competitor_tech_claims, competitor_pricing_observations, competitor_reviews, evidence_sources, competitor_evidence_links, competitor_company_links, market_needs, market_pains, competitor_findings | import_batches, import_rows (adds entity_type) |
 | 0002 assistant | assistant_settings, assistant_messages, assistant_proposals, assistant_skills, assistant_skill_runs | — |
 | 0003 assistant providers | assistant_providers | assistant_settings, assistant_messages |
 | 0004 assistant skills | assistant_skill_versions, assistant_eval_runs | assistant_skills, assistant_skill_runs |
@@ -79,6 +79,8 @@ The migration chain defines 78 tables across migrations 0000–0024. The checked
 
 Index names were extracted from the up migrations. This is not a validation of index definitions or uniqueness semantics.
 
+- 0000: `activities_ws_company_idx`, `activities_ws_due_idx`, `activities_ws_occurred_idx`, `activities_ws_open_idx`, `api_tokens_ws_idx`, `attachments_ws_company_idx`, `audit_logs_ws_created_idx`, `audit_logs_ws_entity_idx`, `companies_ws_active_idx`, `companies_ws_batch_idx`, `companies_ws_name_idx`, `companies_ws_phone_idx`, `companies_ws_region_idx`, `companies_ws_sector_idx`, `companies_ws_stage_idx`, `companies_ws_updated_idx`, `contacts_ws_active_idx`, `contacts_ws_company_idx`, `countries_ws_idx`, `import_batches_ws_idx`, `import_rows_ws_batch_idx`, `mapping_templates_ws_idx`, `opportunities_ws_active_idx`, `opportunities_ws_company_idx`, `opportunities_ws_stage_idx`, `opportunities_ws_status_idx`, `opportunities_ws_updated_idx`, `pipeline_stages_ws_idx`, `regions_parent_idx`, `regions_ws_idx`, `saved_views_ws_idx`, `sectors_ws_idx`, `sources_ws_idx`, `tags_ws_idx`.
+- 0001: `competitors_ws_name_uidx`, `competitors_ws_status_idx`, `competitors_ws_type_idx`, `competitors_ws_updated_idx`, `competitors_ws_batch_idx`, `competitor_services_ws_comp_idx`, `competitor_presence_ws_comp_idx`, `competitor_presence_ws_region_idx`, `competitor_digital_ws_comp_idx`, `competitor_tech_ws_comp_idx`, `competitor_pricing_ws_comp_idx`, `competitor_reviews_ws_comp_idx`, `evidence_sources_ws_url_uidx`, `competitor_evidence_ws_unique`, `competitor_evidence_ws_entity_idx`, `competitor_company_ws_unique`, `competitor_company_ws_company_idx`, `market_needs_ws_status_idx`, `market_pains_ws_idx`, `competitor_findings_ws_status_idx`, `competitor_findings_ws_competitor_idx`, `import_batches_entity_type_idx`.
 - 0002: `assistant_messages_thread_idx`, `assistant_proposals_ws_idx`, `assistant_skill_runs_skill_idx`.
 - 0003: `assistant_providers_ws_idx`.
 - 0004: `assistant_eval_runs_skill_idx`, `assistant_skill_runs_case_arm_idx`.

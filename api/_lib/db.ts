@@ -737,6 +737,7 @@ async function validateWriteRelationships(
   workspaceId: string,
   table: string,
   assignments: Array<{ column: string; value: unknown }>,
+  changedColumns: Set<string> = new Set(assignments.map((item) => item.column)),
 ): Promise<void> {
   const rules = WRITE_RELATIONSHIPS[table];
   if (!rules?.length) return;
@@ -754,10 +755,12 @@ async function validateWriteRelationships(
     const ids = values.map((value) => String(value)).filter(Boolean);
     if (!ids.length) continue;
 
-    const activeColumn = rule.activeColumn ?? (rule.activeOnly ? 'is_deleted' : undefined);
-    const activeClause = activeColumn === 'is_deleted'
+    // Soft-deleted CRM parents are never valid links. Lookup activation is
+    // enforced when a relationship is newly selected, while unchanged legacy
+    // links remain editable after an administrator deactivates a lookup value.
+    const activeClause = rule.activeOnly
       ? ' and coalesce(is_deleted, false) = false'
-      : activeColumn === 'is_active'
+      : rule.activeColumn && changedColumns.has(rule.column)
         ? ' and coalesce(is_active, false) = true'
         : '';
     const result = await client.query<{ id: string }>(
@@ -824,10 +827,11 @@ async function validateWriteRelationships(
     const regionRows = new Map<string, { country_id: string; parent_id: string | null; level: string }>();
     for (const selected of selectedRegions) {
       if (selected.id == null) continue;
+      const requireActive = changedColumns.has(selected.field);
       const result = await client.query<{ id: string; country_id: string; parent_id: string | null; level: string }>(
         `select id, country_id, parent_id, level
            from crm.regions
-          where workspace_id = $1 and id = $2 and is_active = true
+          where workspace_id = $1 and id = $2${requireActive ? ' and is_active = true' : ''}
           for share`,
         [workspaceId, String(selected.id)],
       );
@@ -850,9 +854,12 @@ async function validateWriteRelationships(
       if (!city.parent_id) {
         throw new DbError(400, 'A selected city must have a governorate parent.', 'RELATIONSHIP_MISMATCH');
       }
+      const requireActiveParent = changedColumns.has('city_id')
+        || changedColumns.has('governorate_id')
+        || changedColumns.has('area_id');
       const cityParent = await client.query<{ level: string; country_id: string }>(
         `select level, country_id from crm.regions
-          where workspace_id = $1 and id = $2 and is_active = true
+          where workspace_id = $1 and id = $2${requireActiveParent ? ' and is_active = true' : ''}
           for share`,
         [workspaceId, city.parent_id],
       );
@@ -891,9 +898,13 @@ async function validateWriteRelationships(
       if (parentId == null) {
         throw new DbError(400, 'A city or area must have its parent region.', 'RELATIONSHIP_MISMATCH');
       }
+      const requireActiveParent = changedColumns.has('parent_id')
+        || changedColumns.has('level')
+        || changedColumns.has('country_id')
+        || (changedColumns.has('is_active') && values.get('is_active') === true);
       const parent = await client.query<{ level: string; country_id: string }>(
         `select level, country_id from crm.regions
-          where workspace_id = $1 and id = $2 and is_active = true
+          where workspace_id = $1 and id = $2${requireActiveParent ? ' and is_active = true' : ''}
           for share`,
         [workspaceId, String(parentId)],
       );
@@ -999,7 +1010,7 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
           relationshipAssignments = [...merged.entries()].map(([column, value]) => ({ column, value }));
         }
       }
-      await validateWriteRelationships(client, user.uid, table, relationshipAssignments);
+      await validateWriteRelationships(client, user.uid, table, relationshipAssignments, new Set(assignments.map((item) => item.column)));
 
       if (op.op === 'set') {
         const insertColumns = [...assignments.map((item) => item.column)];

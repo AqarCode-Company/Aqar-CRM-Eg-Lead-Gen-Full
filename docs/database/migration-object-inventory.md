@@ -51,7 +51,7 @@ The base schema and competitor migration establish the following important links
 - CompetitorFinding can optionally reference Competitor and Company.
 - Campaign steps/targets/sends reference Campaign; targets reference Company and optional Contact; sends reference target and optional step.
 - Communication events and outbox rows may reference Company, Contact, Campaign, CampaignTarget and CampaignStep.
-- Channel feed rows and feed-night rows now have additive workspace-qualified `NOT VALID` constraints from migration 0027; historical mismatches still require an aggregate audit and remediation before validation.
+- Social calendars are workspace-qualified to their social account; social posts are workspace-qualified to both calendar and account. Channel feed nights are workspace-qualified to their feed. Migration 0027 adds these as `NOT VALID` constraints so new writes are protected while historical mismatches remain available for aggregate audit and reviewed remediation before explicit validation.
 
 ## 3. High-value table groups
 

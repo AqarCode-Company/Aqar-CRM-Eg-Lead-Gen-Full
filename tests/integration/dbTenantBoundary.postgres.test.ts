@@ -37,11 +37,21 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     await pool.query(
       'create table crm.users (id text primary key, email text, last_seen_at timestamptz);' +
       'create table crm.workspaces (id text primary key, owner_id text not null, owner_email text, is_demo boolean not null default false);' +
-      'create table crm.companies (id text primary key, workspace_id text not null references crm.workspaces(id), name text not null, name_ar text, is_deleted boolean not null default false);' +
-      'create table crm.contacts (id text primary key, workspace_id text not null references crm.workspaces(id), company_id text not null, is_deleted boolean not null default false);' +
+      'create table crm.companies (id text primary key, workspace_id text not null references crm.workspaces(id), name text not null, name_ar text, tag_ids text[] not null default \'{}\', is_deleted boolean not null default false);' +
       'create table crm.campaigns (id text primary key, workspace_id text not null references crm.workspaces(id), name text not null, status text not null default \'draft\', icp jsonb not null default \'{}\'::jsonb, settings jsonb not null default \'{}\'::jsonb, country_code text, timezone text not null default \'Africa/Cairo\', goal text, started_at timestamptz, created_at timestamptz not null default now(), updated_at timestamptz not null default now());' +
       'create table crm.campaign_steps (id text primary key, workspace_id text not null references crm.workspaces(id), campaign_id text not null references crm.campaigns(id), position integer not null, channel text not null, register text not null, subject text, body text not null, wait_days integer not null default 3, created_at timestamptz not null default now());' +
-      'create table crm.campaign_targets (id text primary key, workspace_id text not null references crm.workspaces(id), campaign_id text not null references crm.campaigns(id), company_id text not null references crm.companies(id), contact_id text, channel text not null, address text, domain text, tier text not null, score integer not null default 0, reasons jsonb not null default \'[]\'::jsonb, status text not null default \'queued\', created_at timestamptz not null default now(), unique (campaign_id, company_id, channel));',
+      'create table crm.campaign_targets (id text primary key, workspace_id text not null references crm.workspaces(id), campaign_id text not null references crm.campaigns(id), company_id text not null references crm.companies(id), contact_id text, channel text not null, address text, domain text, tier text not null, score integer not null default 0, reasons jsonb not null default \'[]\'::jsonb, status text not null default \'queued\', created_at timestamptz not null default now(), unique (campaign_id, company_id, channel));' +
+      'create table crm.sectors (id text primary key, workspace_id text not null references crm.workspaces(id));' +
+      'create table crm.countries (id text primary key, workspace_id text not null references crm.workspaces(id));' +
+      'create table crm.regions (id text primary key, workspace_id text not null references crm.workspaces(id), country_id text, parent_id text);' +
+      'create table crm.sources (id text primary key, workspace_id text not null references crm.workspaces(id));' +
+      'create table crm.import_batches (id text primary key, workspace_id text not null references crm.workspaces(id));' +
+      'create table crm.tags (id text primary key, workspace_id text not null references crm.workspaces(id));' +
+      'create table crm.pipeline_stages (id text primary key, workspace_id text not null references crm.workspaces(id), sector_id text);' +
+      'create table crm.contacts (id text primary key, workspace_id text not null references crm.workspaces(id), company_id text not null, is_deleted boolean not null default false);' +
+      'create table crm.opportunities (id text primary key, workspace_id text not null references crm.workspaces(id), company_id text not null, is_deleted boolean not null default false);' +
+      'create table crm.activities (id text primary key, workspace_id text not null references crm.workspaces(id), company_id text not null, contact_id text, opportunity_id text, is_deleted boolean not null default false);' +
+      'create table crm.attachments (id text primary key, workspace_id text not null references crm.workspaces(id), company_id text not null, opportunity_id text, file_name text not null);',
     );
   });
 
@@ -226,6 +236,62 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     expect(body.steps).toHaveLength(0);
   });
 
+  it('rejects foreign parent references and cross-company activity relationships atomically', async () => {
+    await withTransaction(async (client) => {
+      await client.query(
+        'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false), ($2, $2, false)',
+        [workspaceA.uid, workspaceB.uid],
+      );
+      await client.query(
+        'insert into crm.companies (id, workspace_id, name) values ($1, $2, $3), ($4, $5, $6)',
+        ['company-a', workspaceA.uid, 'Company A', 'company-b', workspaceA.uid, 'Company B'],
+      );
+      await client.query('insert into crm.companies (id, workspace_id, name) values ($1, $2, $3)', ['foreign-company-relationship', workspaceB.uid, 'Foreign company']);
+      await client.query('savepoint generic_write_batch');
+      await expect(executeWriteOps(client, workspaceA, [
+        { op: 'set', collection: 'companies', id: 'batch-company', data: { name: 'Must roll back' } },
+        { op: 'set', collection: 'contacts', id: 'foreign-contact', data: { companyId: 'foreign-company-relationship' } },
+      ])).rejects.toMatchObject({ status: 400, code: 'INVALID_RELATIONSHIP' });
+      // runWrite owns the transaction and rolls it back on any operation failure.
+      // A savepoint models that boundary while keeping this test's outer fixture transaction alive.
+      await client.query('rollback to savepoint generic_write_batch');
+      const rolledBack = await client.query('select id from crm.companies where id = $1', ['batch-company']);
+      expect(rolledBack.rowCount).toBe(0);
+      await client.query('insert into crm.contacts (id, workspace_id, company_id) values ($1, $2, $3)', ['contact-a', workspaceA.uid, 'company-a']);
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'set', collection: 'activities', id: 'mismatched-activity', data: { companyId: 'company-b', contactId: 'contact-a' },
+      }])).rejects.toMatchObject({ status: 400, code: 'RELATIONSHIP_MISMATCH' });
+      await client.query(
+        'insert into crm.opportunities (id, workspace_id, company_id) values ($1, $2, $3)',
+        ['opportunity-b', workspaceA.uid, 'company-b'],
+      );
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'set', collection: 'activities', id: 'mismatched-opportunity-activity',
+        data: { companyId: 'company-a', opportunityId: 'opportunity-b' },
+      }])).rejects.toMatchObject({ status: 400, code: 'RELATIONSHIP_MISMATCH' });
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'set', collection: 'attachments', id: 'mismatched-attachment',
+        data: { companyId: 'company-a', opportunityId: 'opportunity-b', fileName: 'contract.pdf' },
+      }])).rejects.toMatchObject({ status: 400, code: 'RELATIONSHIP_MISMATCH' });
+      const rows = await client.query(
+        "select id from crm.contacts where id = 'foreign-contact' union all select id from crm.activities where id in ('mismatched-activity', 'mismatched-opportunity-activity') union all select id from crm.attachments where id = 'mismatched-attachment'",
+      );
+      expect(rows.rowCount).toBe(0);
+    });
+  });
+
+  it('rejects a company tag array containing an ID from another workspace', async () => {
+    await withTransaction(async (client) => {
+      await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false), ($2, $2, false)', [workspaceA.uid, workspaceB.uid]);
+      await client.query('insert into crm.tags (id, workspace_id) values ($1, $2)', ['foreign-tag', workspaceB.uid]);
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'set', collection: 'companies', id: 'tagged-company', data: { name: 'Tagged company', tagIds: ['foreign-tag'] },
+      }])).rejects.toMatchObject({ status: 400, code: 'INVALID_RELATIONSHIP' });
+      const stored = await client.query('select id from crm.companies where id = $1', ['tagged-company']);
+      expect(stored.rowCount).toBe(0);
+    });
+  });
+
   it.each(['workspaceId', 'workspace_id', 'ownerId', 'owner_id'])('rejects update attempts using %s and preserves the stored owner', async (field) => {
     await withTransaction(async (client) => {
       await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);
@@ -235,6 +301,25 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       }])).rejects.toMatchObject({ status: 400, code: 'IMMUTABLE_OWNERSHIP_FIELD' });
       const stored = await client.query('select workspace_id, name from crm.companies where id = $1', ['company-a']);
       expect(stored.rows[0]).toEqual({ workspace_id: workspaceA.uid, name: 'Original A' });
+    });
+  });
+
+  it('refuses generic writes to another user or workspace ID', async () => {
+    await withTransaction(async (client) => {
+      await client.query('insert into crm.users (id, email) values ($1, $2)', [workspaceB.uid, 'b@example.test']);
+      await client.query('insert into crm.workspaces (id, owner_id, owner_email) values ($1, $1, $2)', [workspaceB.uid, 'b@example.test']);
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'update', collection: 'workspaces', id: workspaceB.uid,
+        data: { ownerId: workspaceA.uid, ownerEmail: 'hijacked@example.test' },
+      }])).rejects.toMatchObject({ status: 403, code: 'WORKSPACE_ACCESS_DENIED' });
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'update', collection: 'users', id: workspaceB.uid,
+        data: { email: 'hijacked@example.test' },
+      }])).rejects.toMatchObject({ status: 403, code: 'WORKSPACE_ACCESS_DENIED' });
+      const storedWorkspace = await client.query('select owner_id, owner_email from crm.workspaces where id = $1', [workspaceB.uid]);
+      const storedUser = await client.query('select email from crm.users where id = $1', [workspaceB.uid]);
+      expect(storedWorkspace.rows[0]).toEqual({ owner_id: workspaceB.uid, owner_email: 'b@example.test' });
+      expect(storedUser.rows[0]).toEqual({ email: 'b@example.test' });
     });
   });
 
@@ -265,25 +350,6 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       }])).rejects.toMatchObject({ status: 403, code: 'ID_SCOPED_DELETE_FORBIDDEN' });
       const stored = await client.query('select is_demo from crm.workspaces where id = $1', [workspaceA.uid]);
       expect(stored.rows[0]).toEqual({ is_demo: true });
-    });
-  });
-
-  it('refuses generic writes to another user or workspace ID', async () => {
-    await withTransaction(async (client) => {
-      await client.query('insert into crm.users (id, email) values ($1, $2)', [workspaceB.uid, 'b@example.test']);
-      await client.query('insert into crm.workspaces (id, owner_id, owner_email) values ($1, $1, $2)', [workspaceB.uid, 'b@example.test']);
-      await expect(executeWriteOps(client, workspaceA, [{
-        op: 'update', collection: 'workspaces', id: workspaceB.uid,
-        data: { ownerId: workspaceA.uid, ownerEmail: 'hijacked@example.test' },
-      }])).rejects.toMatchObject({ status: 403, code: 'WORKSPACE_ACCESS_DENIED' });
-      await expect(executeWriteOps(client, workspaceA, [{
-        op: 'update', collection: 'users', id: workspaceB.uid,
-        data: { email: 'hijacked@example.test' },
-      }])).rejects.toMatchObject({ status: 403, code: 'WORKSPACE_ACCESS_DENIED' });
-      const storedWorkspace = await client.query('select owner_id, owner_email from crm.workspaces where id = $1', [workspaceB.uid]);
-      const storedUser = await client.query('select email from crm.users where id = $1', [workspaceB.uid]);
-      expect(storedWorkspace.rows[0]).toEqual({ owner_id: workspaceB.uid, owner_email: 'b@example.test' });
-      expect(storedUser.rows[0]).toEqual({ email: 'b@example.test' });
     });
   });
 

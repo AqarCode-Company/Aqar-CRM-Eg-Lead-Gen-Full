@@ -53,6 +53,15 @@ const applicationRelationships = [
   { child: 'company_field_sources', column: 'company_id', parent: 'companies' },
 ];
 
+const applicationConsistencyRules = [
+  { child: 'campaign_targets', referenceColumn: 'contact_id', parent: 'contacts', childScopeColumn: 'company_id', parentScopeColumn: 'company_id' },
+  { child: 'campaign_sends', referenceColumn: 'target_id', parent: 'campaign_targets', childScopeColumn: 'campaign_id', parentScopeColumn: 'campaign_id' },
+  { child: 'campaign_sends', referenceColumn: 'step_id', parent: 'campaign_steps', childScopeColumn: 'campaign_id', parentScopeColumn: 'campaign_id' },
+  { child: 'social_posts', referenceColumn: 'calendar_id', parent: 'social_calendars', childScopeColumn: 'account_id', parentScopeColumn: 'account_id' },
+  { child: 'channel_messages', referenceColumn: 'conversation_id', parent: 'channel_conversations', childScopeColumn: 'channel_account_id', parentScopeColumn: 'channel_account_id' },
+  { child: 'competitor_pricing_observations', referenceColumn: 'service_id', parent: 'competitor_services', childScopeColumn: 'competitor_id', parentScopeColumn: 'competitor_id' },
+];
+
 await client.connect();
 try {
   await client.query('begin isolation level repeatable read read only');
@@ -154,6 +163,32 @@ try {
     });
   }
 
+  const consistencyFindings = [];
+  for (const rule of applicationConsistencyRules) {
+    const childFacts = tableFacts.get(rule.child);
+    const parentFacts = tableFacts.get(rule.parent);
+    if (!childFacts || !parentFacts) {
+      throw new Error(`Consistency rule references a missing table: ${rule.child}.${rule.referenceColumn} -> ${rule.parent}`);
+    }
+
+    const child = qualified(rule.child);
+    const parent = qualified(rule.parent);
+    const result = await client.query(
+      `select count(*)::text as count
+         from ${child} c
+         join ${parent} p on p.id = c.${quote(rule.referenceColumn)}
+        where c.${quote(rule.referenceColumn)} is not null
+          and c.${quote(rule.childScopeColumn)} is distinct from p.${quote(rule.parentScopeColumn)}`,
+    );
+    consistencyFindings.push({
+      childTable: rule.child,
+      childColumn: rule.referenceColumn,
+      parentTable: rule.parent,
+      invariant: `${rule.childScopeColumn} matches ${rule.parentScopeColumn}`,
+      mismatchedRows: Number(result.rows[0].count),
+    });
+  }
+
   const findings = [];
   for (const fk of constraintsResult.rows) {
     const child = qualified(fk.child_table);
@@ -216,6 +251,11 @@ try {
     crossCompanyRows: result.crossCompanyRows + item.crossCompanyRows,
   }), { orphanRows: 0, crossWorkspaceRows: 0, softDeletedParentRows: 0, crossCompanyRows: 0 });
 
+  const consistencyTotals = consistencyFindings.reduce(
+    (total, item) => total + item.mismatchedRows,
+    0,
+  );
+
   console.log(JSON.stringify({
     mode: 'read-only',
     schema: 'crm',
@@ -224,11 +264,14 @@ try {
     applicationRelationshipsAudited: applicationFindings.length,
     totals,
     applicationRelationshipTotals: applicationTotals,
+    applicationConsistencyRulesAudited: consistencyFindings.length,
+    applicationConsistencyMismatches: consistencyTotals,
     findings: findings.filter((item) =>
       item.orphanRows || item.crossWorkspaceRows || item.softDeletedParentRows),
     applicationRelationshipFindings: applicationFindings.filter((item) =>
       item.orphanRows || item.crossWorkspaceRows || item.softDeletedParentRows || item.crossCompanyRows),
-    note: 'Declared foreign keys and the schema-verified generic CRM relationship inventory are audited separately. This does not cover arbitrary JSON, polymorphic, or feature-specific links outside that inventory.',
+    applicationConsistencyFindings: consistencyFindings.filter((item) => item.mismatchedRows),
+    note: 'Declared foreign keys and the schema-verified generic CRM relationship inventory are audited separately. Application consistency rules check verified same-parent invariants for campaign targets/sends, social posts, channel messages, and competitor pricing. This does not cover arbitrary JSON, polymorphic, or external-service links.',
   }, null, 2));
 } catch (error) {
   await client.query('rollback').catch(() => undefined);

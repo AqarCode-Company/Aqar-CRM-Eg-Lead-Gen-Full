@@ -2,10 +2,18 @@
 
 The policy is not the proof. The restore is.
 
-`scripts/backup-restore-drill.mjs` dumps a database, restores it into a scratch database, and then
-compares the two: a row count for every table in the `crm` schema, and a spot check of real rows
-column by column. It prints the wall-clock time of each step and the recovery point, which is the
-moment the dump was taken.
+`scripts/backup-restore-drill.mjs` dumps a database, restores it into a scratch database on a
+separate server, and then compares the two: a row count for every table in the `crm` schema, and a
+spot check of real rows column by column. It prints the wall-clock time of each step and the
+recovery point, which is the moment the dump was taken.
+
+## The restore target has to be empty
+
+A Neon branch is created from its parent and starts with the parent's data, so a restore into a
+branch can report matching counts without a restore ever happening. The drill therefore restores into
+a database on a server that holds none of the source's data. For the run below that was a PostgreSQL
+19 cluster created with `initdb` for the drill: before the run it held only `postgres`, `template0`
+and `template1`, and it was deleted afterwards.
 
 ```bash
 bun run db:drill --source "$DATABASE_URL" --target "$SCRATCH_SERVER_URL"
@@ -18,20 +26,28 @@ unless you ask for it to be kept.
 
 ## The drill that was run
 
-Against the production database (`Neon aqar-crm`, host `ep-dark-bread-bda1lab7-pooler`, database
-`neondb`), restored into a scratch database on a local PostgreSQL 19 server:
+Against the production database (`Neon aqar-crm`, project `young-union-88563047`, branch
+`production`, the project's only endpoint `ep-dark-bread-bda1lab7`, database `neondb`), restored into
+a scratch database on an empty local PostgreSQL 19.0 cluster:
 
 | Step | Result |
 | --- | --- |
-| Read the source | `neondb`, 24 MB, PostgreSQL 18.7 |
-| Dump | 1.00 MiB custom format, **12.9 s** |
-| Create the scratch database | ok |
-| Restore | **347 ms**, skipped `pg_session_jwt` (a Neon extension the local server does not have) |
-| Row counts | **69 tables, 7 843 rows, 0 mismatches** |
+| Read the source | `neondb`, 25 MB, PostgreSQL 18.7 |
+| Dump | 1.03 MiB custom format, **9.4 s** |
+| Create the scratch database | ok, on a cluster created with `initdb` for the drill |
+| Restore | **348 ms**, skipped `pg_session_jwt` (a Neon extension the local server does not have) |
+| Row counts | **78 tables, 7 868 rows, 0 mismatches** |
 | Spot check | the three newest companies matched column by column (name, stage, `created_at`) |
-| Recovery point | `2026-12-18T20:25:11.754Z` — the instant the dump was taken |
+| Recovery point | `2026-12-19T09:23:55.357Z`, the instant the dump was taken |
 
-The scratch database was dropped and the dump deleted at the end of the run.
+An independent read-only pass over both schemas confirmed the same result: 87 tables on both sides,
+7 869 rows each (`crm` 7 868 and `neon_auth` 1), every row compared by content with no count, content
+or column differences, and the same 25-row migration ledger on both sides, newest
+`0024_channel_feed_retries`. `docs/backup-restore-drill.json` is the run's per-table record, with row
+values redacted.
+
+The scratch database was dropped, the dump was deleted, and the cluster the scratch database lived on
+was deleted at the end of the run.
 
 What that buys: a real backup of the production data was restored and verified in **under 15 seconds
 end to end**, and the verification is a comparison against the original rather than a count of tables
@@ -40,16 +56,16 @@ seconds, not hours.
 
 ## What is not proven yet, and why
 
-The issue asks for the restore to land in a **Neon scratch branch**, which is also the only route to
-point-in-time recovery (Neon keeps a WAL history per branch and can restore to a timestamp). That
-needs the Neon API (`POST /api/v2/projects/{project}/branches`), and there is no usable Neon API key
-in the vault: the entry named "Neon API key" holds the literal text `Memo` in its password field and
-has no username. Until a real key is saved, the drill restores into a scratch database on whatever
-server `--target` points at, which is what the numbers above show.
+Point-in-time recovery to an arbitrary timestamp is not exercised by this drill. Neon keeps a WAL
+history per branch and can restore to a timestamp, but that is a separate operation from the dump and
+restore above (the console's restore, or `POST /api/v2/projects/{project}/branches` with a
+`point_in_time` restore), and it needs a Neon API key rather than a connection string. Until a drill
+covers it, the achievable recovery point is the **backup cadence**: the moment of the last good dump.
+Everything written after the recovery point is lost when that dump is restored, so the recovery-point
+objective is "since the last dump", not zero.
 
-When the key exists, the same script needs no change for the dump and the verification; the branch
-creation becomes the step that replaces "create the scratch database", and point-in-time recovery
-becomes a timestamp argument instead of "now".
+The one extension a plain PostgreSQL server cannot carry (`pg_session_jwt`) is skipped by name rather
+than faked, so anything that depends on it is not proven by the restore.
 
 ## Getting a `pg_dump` that matches the server
 
@@ -66,10 +82,14 @@ export PGBIN=/tmp/pg19c/usr/lib/postgresql/19/bin
 The script looks in `PGBIN` first, then the versioned directories this box has, then `PATH`, and
 refuses to run when the client is older than the source server rather than producing a partial dump.
 
+The scratch server for the drill came from the same archive (`postgresql-19` and `libpq5`), unpacked
+the same way, with `liburing2` from the Ubuntu archive, and `initdb -L` pointed at the unpacked
+`share/postgresql/19` so the server runs without root.
+
 ## Operating it
 
-- **Owner:** the database owner (the Neon account holder). Nobody else can create a branch or read a
-  backup.
+- **Owner:** the database owner (the Neon account holder). Nobody else can read a backup or restore
+  one.
 - **Frequency:** Neon takes continuous backups on its own; the drill above is what proves they can be
   used. Run the drill monthly, and after any migration that touches a large table.
 - **Retention:** set by the Neon plan. Record it in the runbook when the plan is chosen, together

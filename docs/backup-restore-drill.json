@@ -1,29 +1,34 @@
 {
-  "generatedAt": "2026-12-18T20:25:29.063Z",
-  "recoveryPoint": "2026-12-18T20:25:11.754Z",
+  "generatedAt": "2026-12-19T09:24:09.011Z",
+  "recoveryPoint": "2026-12-19T09:23:55.357Z",
   "source": {
     "database": "neondb",
-    "size": "24 MB",
+    "size": "25 MB",
     "version": "PostgreSQL 18.7 (fc890652) on aarch64-unknown-linux-gnu"
   },
   "scratchDatabase": "aqar_restore_drill",
   "dump": {
-    "bytes": 1046215,
-    "ms": 12918,
+    "bytes": 1077766,
+    "ms": 9352,
     "client": "pg_dump (PostgreSQL) 19.0 (Ubuntu 19.0-2.pgdg22.04+1)"
   },
   "skippedExtensions": [
     "pg_session_jwt"
   ],
   "restore": {
-    "ms": 347
+    "ms": 348
   },
-  "totalMs": 13265,
+  "totalMs": 9700,
   "counts": [
     {
       "table": "activities",
       "source": 12,
       "restored": 12
+    },
+    {
+      "table": "api_rate_limits",
+      "source": 0,
+      "restored": 0
     },
     {
       "table": "api_tokens",
@@ -127,6 +132,26 @@
     },
     {
       "table": "channel_messages",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "chatbot_answers",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "chatbot_decisions",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "chatbot_staff_sends",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "chatbots",
       "source": 0,
       "restored": 0
     },
@@ -287,8 +312,8 @@
     },
     {
       "table": "schema_migrations",
-      "source": 17,
-      "restored": 17
+      "source": 25,
+      "restored": 25
     },
     {
       "table": "sectors",
@@ -351,6 +376,26 @@
       "restored": 13
     },
     {
+      "table": "website_pricing_addon_history",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "website_pricing_addons",
+      "source": 13,
+      "restored": 13
+    },
+    {
+      "table": "website_pricing_history",
+      "source": 0,
+      "restored": 0
+    },
+    {
+      "table": "website_pricing_plans",
+      "source": 4,
+      "restored": 4
+    },
+    {
       "table": "whatsapp_templates",
       "source": 0,
       "restored": 0
@@ -369,19 +414,19 @@
   "mismatches": [],
   "spot": [
     {
-      "id": "d-co-1",
+      "id": "row-1",
       "name": "[redacted]",
       "stage": "new",
       "same": true
     },
     {
-      "id": "d-co-2",
+      "id": "row-2",
       "name": "[redacted]",
       "stage": "new",
       "same": true
     },
     {
-      "id": "d-co-3",
+      "id": "row-3",
       "name": "[redacted]",
       "stage": "new",
       "same": true
@@ -391,7 +436,7 @@
     {
       "name": "read the source database",
       "ok": true,
-      "detail": "neondb, 24 MB, PostgreSQL 18.7 (fc890652) on aarch64-unknown-linux-gnu"
+      "detail": "neondb, 25 MB, PostgreSQL 18.7 (fc890652) on aarch64-unknown-linux-gnu"
     },
     {
       "name": "client version is new enough",
@@ -401,8 +446,8 @@
     {
       "name": "dump the source",
       "ok": true,
-      "detail": "1.00 MiB in 12918ms",
-      "ms": 12918
+      "detail": "1.03 MiB in 9352ms",
+      "ms": 9352
     },
     {
       "name": "create the scratch database",
@@ -412,18 +457,18 @@
     {
       "name": "restore into the scratch database",
       "ok": true,
-      "detail": "in 347ms, skipped extensions the target does not have: pg_session_jwt",
-      "ms": 347
+      "detail": "in 348ms, skipped extensions the target does not have: pg_session_jwt",
+      "ms": 348
     },
     {
       "name": "row counts match in every table",
       "ok": true,
-      "detail": "69 tables, 7843 rows"
+      "detail": "78 tables, 7868 rows"
     },
     {
       "name": "spot check of real rows matches",
       "ok": true,
-      "detail": "فندق الواحة الذهبية:new, منتجع شاطئ المرجان:new, شقق النيل الفندقية:new"
+      "detail": "3 of 3 sampled rows matched column by column (values redacted)"
     },
     {
       "name": "drop the scratch database",
@@ -436,5 +481,5 @@
       "detail": "it holds real customer data"
     }
   ],
-  "note": "Company names are redacted in the committed copy: the drill compares them, the repository does not need them."
+  "note": "Company names and row identifiers are redacted in the committed copy: the drill compares them, the repository does not need them."
 }

@@ -359,128 +359,130 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
       ) : (
         <>
           {viewMode === 'table' ? (
-            <Table className="crm-uniform-table text-start text-xs" minInline="narrow" scroll="default">
-                <thead>
-                  <tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                    <SortableTableHead
-                      label={t('contacts.fullName')}
-                      active={sortBy === 'fullName'}
-                      dir={sortDir}
-                      onSort={() => handleSort('fullName')}
-                    />
-                    <SortableTableHead
-                      label={t('contacts.jobTitle')}
-                      active={sortBy === 'jobTitle'}
-                      dir={sortDir}
-                      onSort={() => handleSort('jobTitle')}
-                    />
-                    <SortableTableHead
-                      label={locale === 'ar' ? 'الشركة' : 'Company'}
-                      active={sortBy === 'companyName'}
-                      dir={sortDir}
-                      onSort={() => handleSort('companyName')}
-                    />
-                    <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
-                      {t('companies.phone')}
-                    </th>
-                    <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
-                      {t('companies.email')}
-                    </th>
-                    <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
-                      {t('contacts.preferredLanguage')}
-                    </th>
-                    <th scope="col" className="py-2.5 px-3 text-end font-medium whitespace-nowrap">
-                      {t('common.actions')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border)]">
-                  {pagedContacts.map((ct) => {
-                    const telUrl = buildTelUrl(ct.phoneE164, ct.phone);
-                    const waUrl = ct.hasWhatsapp ? buildWhatsAppUrl(ct.phoneE164) : null;
-                    const companyLabel = companyNameMap.get(ct.companyId);
+            <div className="crm-table-workspace">
+              <Table className="crm-uniform-table text-start text-xs" minInline="narrow" scroll="default">
+                  <thead>
+                    <tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                      <SortableTableHead
+                        label={t('contacts.fullName')}
+                        active={sortBy === 'fullName'}
+                        dir={sortDir}
+                        onSort={() => handleSort('fullName')}
+                      />
+                      <SortableTableHead
+                        label={t('contacts.jobTitle')}
+                        active={sortBy === 'jobTitle'}
+                        dir={sortDir}
+                        onSort={() => handleSort('jobTitle')}
+                      />
+                      <SortableTableHead
+                        label={locale === 'ar' ? 'الشركة' : 'Company'}
+                        active={sortBy === 'companyName'}
+                        dir={sortDir}
+                        onSort={() => handleSort('companyName')}
+                      />
+                      <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
+                        {t('companies.phone')}
+                      </th>
+                      <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
+                        {t('companies.email')}
+                      </th>
+                      <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
+                        {t('contacts.preferredLanguage')}
+                      </th>
+                      <th scope="col" className="py-2.5 px-3 text-end font-medium whitespace-nowrap">
+                        {t('common.actions')}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)]">
+                    {pagedContacts.map((ct) => {
+                      const telUrl = buildTelUrl(ct.phoneE164, ct.phone);
+                      const waUrl = ct.hasWhatsapp ? buildWhatsAppUrl(ct.phoneE164) : null;
+                      const companyLabel = companyNameMap.get(ct.companyId);
 
-                    return (
-                      <tr key={ct.id} className="hover:bg-[var(--surface-muted)]/70 transition-colors">
-                        <td className="py-2.5 px-3 font-medium">
-                          <button
-                            type="button"
-                            onClick={() => onSelectCompany(ct.companyId)}
-                            className="crm-cell-line max-w-40 text-start text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
-                          >
-                            {ct.fullName}
-                            {ct.isPrimary && (
-                              <span className="ms-1.5 text-2xs font-normal text-[var(--accent-text)]">
-                                · {t('contacts.isPrimary')}
-                              </span>
-                            )}
-                          </button>
-                        </td>
-                        <td className="py-2.5 px-3 text-[var(--muted-foreground)]">
-                          <span className="crm-cell-line max-w-28">{ct.jobTitle || '—'}</span>
-                        </td>
-                        <td className="py-2.5 px-3">
-                          <button
-                            type="button"
-                            onClick={() => onSelectCompany(ct.companyId)}
-                            className="crm-cell-line max-w-40 text-start text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
-                          >
-                            {companyLabel || ct.companyId}
-                          </button>
-                        </td>
-                        <td className="py-2.5 px-3 font-mono-tech tabular-nums whitespace-nowrap" dir="ltr">
-                          {ct.phoneE164 || ct.phone || '—'}
-                        </td>
-                        <td className="py-2.5 px-3 font-mono-tech text-[var(--muted-foreground)]" dir="ltr">
-                          <span className="crm-cell-line max-w-44">{ct.email || '—'}</span>
-                        </td>
-                        <td className="py-2.5 px-3 text-[var(--muted-foreground)]">
-                          {ct.preferredLanguage === 'en' ? t('common.english') : t('common.arabic')}
-                        </td>
-                        <td className="py-2.5 px-3">
-                          <div className="flex items-center justify-end gap-1.5">
-                            {telUrl && (
-                              <Tooltip label={t('contacts.callNow')} side="top">
-                                <a
-                                  href={telUrl}
-                                  aria-label={t('contacts.callNow')}
-                                  className="crm-tile crm-tile-tight"
-                                >
-                                  <Phone className="w-3.5 h-3.5 text-[var(--accent-text)]" />
-                                </a>
-                              </Tooltip>
-                            )}
-                            {waUrl && (
-                              <Tooltip label={t('contacts.whatsappOpen')} side="top">
-                                <a
-                                  href={waUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  aria-label={t('contacts.whatsappOpen')}
-                                  className="crm-tile crm-tile-tight"
-                                >
-                                  <MessageSquare className="w-3.5 h-3.5 text-[var(--accent-text)]" />
-                                </a>
-                              </Tooltip>
-                            )}
-                            {ct.email && (
-                              <Tooltip label={ct.email} side="top">
-                                <a
-                                  href={`mailto:${encodeURIComponent(ct.email)}`}
-                                  aria-label={ct.email}
-                                  className="crm-tile crm-tile-tight"
-                                >
-                                  <Mail className="w-3.5 h-3.5 text-[var(--muted-foreground)]" />
-                                </a>
-                              </Tooltip>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-            </Table>
+                      return (
+                        <tr key={ct.id} className="hover:bg-[var(--surface-muted)]/70 transition-colors">
+                          <td className="py-2.5 px-3 font-medium">
+                            <button
+                              type="button"
+                              onClick={() => onSelectCompany(ct.companyId)}
+                              className="crm-cell-line max-w-40 text-start text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
+                            >
+                              {ct.fullName}
+                              {ct.isPrimary && (
+                                <span className="ms-1.5 text-2xs font-normal text-[var(--accent-text)]">
+                                  · {t('contacts.isPrimary')}
+                                </span>
+                              )}
+                            </button>
+                          </td>
+                          <td className="py-2.5 px-3 text-[var(--muted-foreground)]">
+                            <span className="crm-cell-line max-w-28">{ct.jobTitle || '—'}</span>
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <button
+                              type="button"
+                              onClick={() => onSelectCompany(ct.companyId)}
+                              className="crm-cell-line max-w-40 text-start text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
+                            >
+                              {companyLabel || ct.companyId}
+                            </button>
+                          </td>
+                          <td className="py-2.5 px-3 font-mono-tech tabular-nums whitespace-nowrap" dir="ltr">
+                            {ct.phoneE164 || ct.phone || '—'}
+                          </td>
+                          <td className="py-2.5 px-3 font-mono-tech text-[var(--muted-foreground)]" dir="ltr">
+                            <span className="crm-cell-line max-w-44">{ct.email || '—'}</span>
+                          </td>
+                          <td className="py-2.5 px-3 text-[var(--muted-foreground)]">
+                            {ct.preferredLanguage === 'en' ? t('common.english') : t('common.arabic')}
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <div className="flex items-center justify-end gap-1.5">
+                              {telUrl && (
+                                <Tooltip label={t('contacts.callNow')} side="top">
+                                  <a
+                                    href={telUrl}
+                                    aria-label={t('contacts.callNow')}
+                                    className="crm-tile crm-tile-tight"
+                                  >
+                                    <Phone className="w-3.5 h-3.5 text-[var(--accent-text)]" />
+                                  </a>
+                                </Tooltip>
+                              )}
+                              {waUrl && (
+                                <Tooltip label={t('contacts.whatsappOpen')} side="top">
+                                  <a
+                                    href={waUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={t('contacts.whatsappOpen')}
+                                    className="crm-tile crm-tile-tight"
+                                  >
+                                    <MessageSquare className="w-3.5 h-3.5 text-[var(--accent-text)]" />
+                                  </a>
+                                </Tooltip>
+                              )}
+                              {ct.email && (
+                                <Tooltip label={ct.email} side="top">
+                                  <a
+                                    href={`mailto:${encodeURIComponent(ct.email)}`}
+                                    aria-label={ct.email}
+                                    className="crm-tile crm-tile-tight"
+                                  >
+                                    <Mail className="w-3.5 h-3.5 text-[var(--muted-foreground)]" />
+                                  </a>
+                                </Tooltip>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+              </Table>
+            </div>
           ) : (
             <div className="crm-grid-3">
               {pagedContacts.map((ct) => (

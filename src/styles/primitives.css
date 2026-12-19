@@ -441,6 +441,32 @@
     z-index: var(--z-sticky);
   }
 
+  /* One table layout, on every page that has one.
+
+     The route fills the frame instead of growing past it: the page is a column, the table
+     is its one flexible row, and the pagination is the last row. Nothing is left under the
+     pagination, and the rows scroll inside the table rather than the page scrolling behind
+     it. Before this the shell's own scroller took the overflow while the table kept a height
+     written as a number of rows, so a page could scroll in two places at once, the box ended
+     a few pixels short of the fifth row in Arabic (the header is taller than the Latin face
+     the row token was measured on), and the rest of the window sat empty under the bar. */
+
+  /* In the workspace the table is the flexible row, so the named row counts are retired
+     here: a height written as a number of rows is wrong in one of the two languages and at
+     every viewport, and it is what clipped the last row and left the dead strip. */
+  .crm-table-workspace > .crm-table,
+  .crm-table-workspace > .crm-table-frame > .crm-table {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    max-block-size: none;
+  }
+  .crm-table-workspace > .crm-table-frame {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-block-size: 0;
+  }
+
   /* One column of a table, at one of the three widths the tables use. */
   .crm-col-narrow { inline-size: var(--col-narrow); }
   .crm-col-medium { inline-size: var(--col-medium); }
@@ -597,6 +623,55 @@ table > thead > tr > th,
 }
 
 .crm-route-content { margin-block-end: var(--section-gap); }
+
+/* A route that owns a data table fills the frame instead of growing past it.
+
+   The frame is the column: the shell's scroller stops scrolling and hands its whole height
+   down the route, the page is a column inside it, and the table is the one row that flexes.
+   Nothing is left under the pagination, and the rows scroll inside the table rather than the
+   page scrolling behind it. Before this the shell took the overflow while the table kept a
+   height written as a number of rows, so a page could scroll in two places at once, the box
+   ended a few pixels short of the fifth row in Arabic (the header is taller than the Latin
+   face the row token was measured on), and the rest of the window sat empty under the bar.
+   Unlayered on purpose: .crm-route-content sets its margin below outside the layer. */
+@media (min-width: 64rem) {
+  .crm-shell-scroll:has(.crm-table-workspace) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-block-end: var(--crm-gutter);
+  }
+  .crm-shell-scroll:has(.crm-table-workspace) > .crm-route-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-block-size: 0;
+    margin-block-end: 0;
+  }
+  .crm-shell-scroll:has(.crm-table-workspace) > .crm-route-content > *,
+  .crm-shell-scroll:has(.crm-table-workspace) > .crm-route-content > * > * {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-block-size: 0;
+    min-inline-size: 0;
+  }
+  .crm-shell-scroll:has(.crm-table-workspace) .crm-table-workspace {
+    flex: 1 1 auto;
+    block-size: auto;
+    min-block-size: 0;
+  }
+  /* A page that keeps its table inside a card, behind a filter block, hands the flexible row
+     down through every wrapper in between: each one becomes a column that can shrink, so the
+     table is the only thing left that gives up height. */
+  .crm-shell-scroll:has(.crm-table-workspace) .crm-page-stack :has(.crm-table-workspace) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-block-size: 0;
+  }
+}
+
 
 /* This tray can be wider than its host, but its own scroller takes the overflow.
    The shell should never shift sideways to reveal one off-screen option. */

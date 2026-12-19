@@ -236,116 +236,116 @@ export function CompetitorsView({
           }
         />
       ) : (
-        <Card className="p-0">
+        <Card className="crm-table-workspace p-0">
           <Table
             className="text-start text-xs"
             scroll="default" containerClassName="rounded-none border-0 shadow-none"
           >
-            <thead>
-              <tr className="text-[var(--muted-foreground)]">
-                <SortableTableHead
-                  label={t('competitors.columnName')}
-                  active={sortKey === 'name'}
-                  dir={sortDir}
-                  onSort={() => toggleSort('name')}
-                />
-                <th scope="col" className="px-3 py-2.5 text-start font-medium">
-                  {t('competitors.columnType')}
-                </th>
-                <SortableTableHead
-                  label={t('competitors.columnCity')}
-                  active={sortKey === 'city'}
-                  dir={sortDir}
-                  onSort={() => toggleSort('city')}
-                  className="hidden sm:table-cell"
-                />
-                <SortableTableHead
-                  label={t('competitors.columnStatus')}
-                  active={sortKey === 'status'}
-                  dir={sortDir}
-                  onSort={() => toggleSort('status')}
-                />
-                <SortableTableHead
-                  label={t('competitors.columnLastVerified')}
-                  active={sortKey === 'lastVerified'}
-                  dir={sortDir}
-                  onSort={() => toggleSort('lastVerified')}
-                  className="hidden sm:table-cell"
-                />
-                <th scope="col" className="hidden px-3 py-2.5 text-end font-medium sm:table-cell">
-                  {t('competitors.columnActions')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border)]">
-              {sorted.map((competitor) => (
-                <tr key={competitor.id} className="hover:bg-[var(--surface-muted)]/70">
-                  <td className="px-3 py-2.5">
-                    <button
-                      type="button"
-                      onClick={() => onOpenCompetitor(competitor.id)}
-                      className="text-start font-semibold text-[var(--foreground)] hover:text-[var(--accent-text)]"
-                    >
-                      {competitor.displayName}
-                    </button>
-                    {competitor.nameEn && competitor.nameEn !== competitor.displayName && (
-                      <div className="text-2xs text-[var(--muted-foreground)]">
-                        {competitor.nameEn}
-                      </div>
-                    )}
-                  </td>
-                  <td className="px-3 py-2.5 text-[var(--muted-foreground)]">
-                    {typeLabel(competitor.competitorType)}
-                  </td>
-                  <td className="hidden px-3 py-2.5 text-[var(--muted-foreground)] sm:table-cell">
-                    {competitor.city ?? '—'}
-                  </td>
-                  <td className="px-3 py-2.5">
-                    <StatusText
-                      tone={
-                        competitor.status === 'active'
-                          ? 'success'
-                          : competitor.status === 'watch'
-                            ? 'warning'
-                            : 'neutral'
-                      }
-                    >
-                      {statusLabel(competitor.status)}
-                    </StatusText>
-                  </td>
-                  <td className="hidden whitespace-nowrap px-3 py-2.5 font-mono-tech text-[var(--muted-foreground)] sm:table-cell">
-                    {competitor.lastVerifiedAt
-                      ? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB-u-nu-latn').format(
-                          competitor.lastVerifiedAt,
-                        )
-                      : t('competitors.neverVerified')}
-                  </td>
-                  <td className="hidden px-3 py-2.5 text-end sm:table-cell">
-                    <div className="flex items-center justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t('competitors.openRecord')}
-                        title={t('competitors.openRecord')}
-                        onClick={() => onOpenCompetitor(competitor.id)}
-                      >
-                        <SquareArrowOutUpRight className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t('competitors.archive')}
-                        title={t('competitors.archive')}
-                        onClick={() => setArchiveTarget(competitor)}
-                      >
-                        <Archive className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </td>
+              <thead>
+                <tr className="text-[var(--muted-foreground)]">
+                  <SortableTableHead
+                    label={t('competitors.columnName')}
+                    active={sortKey === 'name'}
+                    dir={sortDir}
+                    onSort={() => toggleSort('name')}
+                  />
+                  <th scope="col" className="px-3 py-2.5 text-start font-medium">
+                    {t('competitors.columnType')}
+                  </th>
+                  <SortableTableHead
+                    label={t('competitors.columnCity')}
+                    active={sortKey === 'city'}
+                    dir={sortDir}
+                    onSort={() => toggleSort('city')}
+                    className="hidden sm:table-cell"
+                  />
+                  <SortableTableHead
+                    label={t('competitors.columnStatus')}
+                    active={sortKey === 'status'}
+                    dir={sortDir}
+                    onSort={() => toggleSort('status')}
+                  />
+                  <SortableTableHead
+                    label={t('competitors.columnLastVerified')}
+                    active={sortKey === 'lastVerified'}
+                    dir={sortDir}
+                    onSort={() => toggleSort('lastVerified')}
+                    className="hidden sm:table-cell"
+                  />
+                  <th scope="col" className="hidden px-3 py-2.5 text-end font-medium sm:table-cell">
+                    {t('competitors.columnActions')}
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </Table>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {sorted.map((competitor) => (
+                  <tr key={competitor.id} className="hover:bg-[var(--surface-muted)]/70">
+                    <td className="px-3 py-2.5">
+                      <button
+                        type="button"
+                        onClick={() => onOpenCompetitor(competitor.id)}
+                        className="text-start font-semibold text-[var(--foreground)] hover:text-[var(--accent-text)]"
+                      >
+                        {competitor.displayName}
+                      </button>
+                      {competitor.nameEn && competitor.nameEn !== competitor.displayName && (
+                        <div className="text-2xs text-[var(--muted-foreground)]">
+                          {competitor.nameEn}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-3 py-2.5 text-[var(--muted-foreground)]">
+                      {typeLabel(competitor.competitorType)}
+                    </td>
+                    <td className="hidden px-3 py-2.5 text-[var(--muted-foreground)] sm:table-cell">
+                      {competitor.city ?? '—'}
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <StatusText
+                        tone={
+                          competitor.status === 'active'
+                            ? 'success'
+                            : competitor.status === 'watch'
+                              ? 'warning'
+                              : 'neutral'
+                        }
+                      >
+                        {statusLabel(competitor.status)}
+                      </StatusText>
+                    </td>
+                    <td className="hidden whitespace-nowrap px-3 py-2.5 font-mono-tech text-[var(--muted-foreground)] sm:table-cell">
+                      {competitor.lastVerifiedAt
+                        ? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB-u-nu-latn').format(
+                            competitor.lastVerifiedAt,
+                          )
+                        : t('competitors.neverVerified')}
+                    </td>
+                    <td className="hidden px-3 py-2.5 text-end sm:table-cell">
+                      <div className="flex items-center justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={t('competitors.openRecord')}
+                          title={t('competitors.openRecord')}
+                          onClick={() => onOpenCompetitor(competitor.id)}
+                        >
+                          <SquareArrowOutUpRight className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={t('competitors.archive')}
+                          title={t('competitors.archive')}
+                          onClick={() => setArchiveTarget(competitor)}
+                        >
+                          <Archive className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
           <div className="flex items-center justify-between border-t border-[var(--border)] px-4 py-2 text-xs text-[var(--muted-foreground)]">
             <span>
               {t('competitors.countLabel')}: {formatNumber(rows.length)} / {formatNumber(totalCount)}

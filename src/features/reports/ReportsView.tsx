@@ -90,7 +90,8 @@ export function ReportsView({ timezone }: { timezone: string }) {
         logs.length === 0 ? (
           <EmptyState icon={Shield} headingLevel={2} title={t('common.noData')} />
         ) : (
-          <Card className="overflow-hidden p-0">
+          <div className="crm-table-workspace">
+          <Card className="crm-table-frame overflow-hidden p-0">
             <Table
               className="text-start text-xs"
               scroll="compact" containerClassName="rounded-none border-0 shadow-none"
@@ -123,6 +124,7 @@ export function ReportsView({ timezone }: { timezone: string }) {
               </tbody>
             </Table>
           </Card>
+          </div>
         )
       ) : (
         <Card className="crm-panel">

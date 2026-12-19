@@ -78,7 +78,7 @@ export function OpportunitiesTable({
       : '—';
 
   return (
-    <div className="crm-card">
+    <div className="crm-card crm-table-workspace">
       {/* Wide screens: the grid. */}
       <Table
         className="table-fixed border-separate border-spacing-0 text-xs"

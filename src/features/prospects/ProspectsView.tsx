@@ -213,58 +213,60 @@ export function ProspectsView() {
         </div>
 
         <div className="hidden md:block">
-        <Table className="crm-cell-pad" minInline="narrow">
-            <thead>
-              <tr className="text-xs text-[var(--muted-foreground)]">
-                <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.name')}</th>
-                <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.governorate')}</th>
-                <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.source')}</th>
-                <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.website')}</th>
-                <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.lastContact')}</th>
-                <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.status')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(data?.items ?? []).map((row) => (
-                <tr key={row.id} className="border-t border-[var(--border)]">
-                  <td className="text-[var(--foreground)]">{row.name}</td>
-                  <td className="text-[var(--muted-foreground)]">
-                    {row.region ?? '—'}
-                  </td>
-                  <td className="text-[var(--muted-foreground)] whitespace-nowrap">
-                    {row.source ?? '—'}
-                  </td>
-                  <td className="text-[var(--muted-foreground)] whitespace-nowrap">
-                    {row.hasWebsite ? t('prospects.websiteYes') : t('prospects.websiteNo')}
-                  </td>
-                  <td className="text-[var(--muted-foreground)] whitespace-nowrap">
-                    {formatDate(row.lastContactAt, locale)}
-                  </td>
-                  <td>
-                    <Select
-                      value={row.stageCode}
-                      onValueChange={(value) => void move(row, value)}
-                      disabled={moving === row.id}
-                      aria-label={`${t('prospects.rowStateAria')} ${row.name}`}
-                    >
-                      {STAGE_CHOICES.map((choice) => (
-                        <option key={choice.code} value={choice.code}>
-                          {t(`prospects.buckets.${choice.bucket}`)}
-                        </option>
-                      ))}
-                    </Select>
-                  </td>
+        <div className="crm-table-workspace">
+          <Table className="crm-cell-pad" minInline="narrow" scroll="default">
+              <thead>
+                <tr className="text-xs text-[var(--muted-foreground)]">
+                  <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.name')}</th>
+                  <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.governorate')}</th>
+                  <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.source')}</th>
+                  <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.website')}</th>
+                  <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.lastContact')}</th>
+                  <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.status')}</th>
                 </tr>
-              ))}
-              {!loading && (data?.items.length ?? 0) === 0 && (
-                <tr>
-                  <td colSpan={6} className="py-[var(--space-4)] text-center text-[var(--muted-foreground)]">
-                    {t('prospects.empty')}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-        </Table>
+              </thead>
+              <tbody>
+                {(data?.items ?? []).map((row) => (
+                  <tr key={row.id} className="border-t border-[var(--border)]">
+                    <td className="text-[var(--foreground)]">{row.name}</td>
+                    <td className="text-[var(--muted-foreground)]">
+                      {row.region ?? '—'}
+                    </td>
+                    <td className="text-[var(--muted-foreground)] whitespace-nowrap">
+                      {row.source ?? '—'}
+                    </td>
+                    <td className="text-[var(--muted-foreground)] whitespace-nowrap">
+                      {row.hasWebsite ? t('prospects.websiteYes') : t('prospects.websiteNo')}
+                    </td>
+                    <td className="text-[var(--muted-foreground)] whitespace-nowrap">
+                      {formatDate(row.lastContactAt, locale)}
+                    </td>
+                    <td>
+                      <Select
+                        value={row.stageCode}
+                        onValueChange={(value) => void move(row, value)}
+                        disabled={moving === row.id}
+                        aria-label={`${t('prospects.rowStateAria')} ${row.name}`}
+                      >
+                        {STAGE_CHOICES.map((choice) => (
+                          <option key={choice.code} value={choice.code}>
+                            {t(`prospects.buckets.${choice.bucket}`)}
+                          </option>
+                        ))}
+                      </Select>
+                    </td>
+                  </tr>
+                ))}
+                {!loading && (data?.items.length ?? 0) === 0 && (
+                  <tr>
+                    <td colSpan={6} className="py-[var(--space-4)] text-center text-[var(--muted-foreground)]">
+                      {t('prospects.empty')}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+          </Table>
+        </div>
         </div>
 
         {/* One prospect per card below md: the table needs a sideways scroll at 390, and a card does

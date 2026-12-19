@@ -16,7 +16,7 @@
 
 - Read campaign steps and targets with both `campaign_id` and authenticated `workspace_id`.
 - Join companies on both company ID and workspace ID, and exclude soft-deleted companies from the detail projection.
-- Mask company-linked `contact_id`, `address`, and `domain` fields when the company does not pass the tenant join.
+- Mask company-linked `contact_id`, `address`, and `domain` fields when either the company or its optional contact reference fails the same-workspace, same-company, active-record joins.
 - Use a left join so a corrupted target remains observable as an integrity mismatch without exposing the foreign company's name.
 - Mask the target's `company_id` and `name_ar` when the company does not satisfy the tenant join.
 - Emit a structured server-side warning with campaign ID, workspace ID, and mismatch count; do not include foreign company fields.
@@ -28,7 +28,7 @@
 The existing `tests/integration/dbTenantBoundary.postgres.test.ts` now covers:
 
 1. A workspace attempting to save a campaign with both a foreign company and a soft-deleted company; the entire save is rejected and no campaign/target rows are persisted.
-2. A deliberately corrupted cross-workspace campaign target; campaign detail masks company/contact IDs, address, domain, and name, and excludes steps belonging to another workspace.
+2. A deliberately corrupted cross-workspace campaign target; campaign detail masks company/contact IDs, address, and domain for both foreign companies and foreign contacts, and excludes steps belonging to another workspace.
 3. Approval rejects historical cross-workspace targets and leaves the campaign in draft.
 4. Approval rejects a target contact that belongs to a different company, while valid same-workspace campaigns can still be approved.
 4. The earlier BE-01 and BE-02 generic write regressions remain in the same PostgreSQL suite.

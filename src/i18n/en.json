@@ -1,5 +1,6 @@
 {
   "app": {
+    "ownerFallback": "Owner",
     "name": "AqarCode CRM",
     "tagline": "Multi-Sector Lead & Customer Relationship Management",
     "privateWorkspace": "Private Workspace · Owner Account",
@@ -241,6 +242,7 @@
     },
     "confirmDeleteDesc": "This company will be soft-deleted while preserving full audit history. You can restore it anytime.",
     "websiteStatuses": {
+      "has": "Has Website",
       "none": "No Website",
       "outdated": "Outdated Website",
       "active": "Active Website",

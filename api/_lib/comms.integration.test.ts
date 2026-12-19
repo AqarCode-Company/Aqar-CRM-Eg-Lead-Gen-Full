@@ -13,6 +13,11 @@ integration('the communication layer', () => {
   const run = randomUUID().slice(0, 8);
   const ws = `commstest-${run}`;
   const company = `${ws}-co`;
+  const foreignWs = `${ws}-foreign`;
+  const foreignCompany = `${foreignWs}-co`;
+  const foreignContact = `${foreignWs}-contact`;
+  const otherLocalCompany = `${ws}-other-co`;
+  const otherLocalContact = `${ws}-other-contact`;
   const user = { uid: ws, email: `${ws}@example.invalid`, emailVerified: true };
   let mod: typeof import('./comms');
   let pool: ReturnType<typeof import('./db').getDbPool>;
@@ -34,10 +39,16 @@ integration('the communication layer', () => {
     const db = await import('./db');
     mod = await import('./comms');
     pool = db.getDbPool();
-    await pool.query('insert into crm.workspaces (id, owner_id, owner_email) values ($1,$1,$2)', [ws, `${ws}@example.invalid`]);
+    await pool.query('insert into crm.workspaces (id, owner_id, owner_email) values ($1,$1,$2),($3,$3,$4)', [ws, `${ws}@example.invalid`, foreignWs, `${foreignWs}@example.invalid`]);
     await pool.query(
-      `insert into crm.companies (id, workspace_id, name_ar, sector_id, country_id) values ($1,$2,'فندق الاختبار','t','t')`,
-      [company, ws],
+      `insert into crm.companies (id, workspace_id, name_ar, sector_id, country_id)
+       values ($1,$2,'فندق الاختبار','t','t'),($3,$4,'Foreign hotel','t','t'),($5,$2,'Other local hotel','t','t')`,
+      [company, ws, foreignCompany, foreignWs, otherLocalCompany],
+    );
+    await pool.query(
+      `insert into crm.contacts (id, workspace_id, company_id, full_name)
+       values ($1,$2,$3,'Foreign contact'),($4,$2,$5,'Other local contact')`,
+      [foreignContact, foreignWs, foreignCompany, otherLocalContact, otherLocalCompany],
     );
     campaignId = randomUUID();
     await pool.query(
@@ -47,7 +58,7 @@ integration('the communication layer', () => {
   });
 
   afterAll(async () => {
-    await pool.query('delete from crm.workspaces where id = $1', [ws]);
+    await pool.query('delete from crm.workspaces where id = any($1)', [[ws, foreignWs]]);
     await pool.end();
   });
 
@@ -75,6 +86,38 @@ integration('the communication layer', () => {
     const result = await mod.ingestComms(user, { records: [record({ companyId: 'not-mine' })] });
     const results = (result.body as { results: Array<{ code?: string }> }).results;
     expect(results[0]).toMatchObject({ status: 'rejected', code: 'unknown_company' });
+  });
+
+  it('refuses manual and agent timeline links to a contact in another workspace', async () => {
+    const manual = await mod.logComms(user, record({ companyId: null, contactId: foreignContact }));
+    expect(manual.status).toBe(404);
+    expect(manual.body).toMatchObject({ code: 'unknown_contact' });
+
+    const ingested = await mod.ingestComms(user, {
+      records: [record({ externalId: 'foreign-contact-message', companyId: null, contactId: foreignContact })],
+    });
+    expect(ingested.body).toMatchObject({ stored: 0, rejected: 1 });
+    expect((ingested.body as { results: Array<{ code?: string }> }).results[0].code).toBe('unknown_contact');
+
+    const rows = await pool.query(
+      'select count(*)::int count from crm.comms_events where workspace_id = $1 and contact_id = $2',
+      [ws, foreignContact],
+    );
+    expect(rows.rows[0].count).toBe(0);
+  });
+
+  it('rejects a contact paired with a different company in the same workspace', async () => {
+    const manual = await mod.logComms(user, record({ companyId: company, contactId: otherLocalContact }));
+    expect(manual.status).toBe(409);
+    expect(manual.body).toMatchObject({ code: 'contact_company_mismatch' });
+
+    const ingested = await mod.ingestComms(user, {
+      records: [record({ externalId: 'mismatched-contact-company', companyId: company, contactId: otherLocalContact })],
+    });
+    expect((ingested.body as { results: Array<{ code?: string }> }).results[0]).toMatchObject({
+      status: 'rejected',
+      code: 'contact_company_mismatch',
+    });
   });
 
   it('claims a queued message once, so two agents never send it twice', async () => {

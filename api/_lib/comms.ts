@@ -142,6 +142,16 @@ export async function ingestComms(user: AuthUser, body: unknown): Promise<DbApiR
         continue;
       }
     }
+    if (value.companyId && value.contactId) {
+      const linked = await pool.query(
+        'select 1 from crm.contacts where id = $1 and workspace_id = $2 and company_id = $3',
+        [value.contactId, user.uid, value.companyId],
+      );
+      if (!linked.rowCount) {
+        results.push({ index, externalId: value.externalId, status: 'rejected', code: 'contact_company_mismatch', error: 'That contact does not belong to the selected company.' });
+        continue;
+      }
+    }
 
     const inserted = await pool.query(
       `insert into crm.comms_events
@@ -324,6 +334,17 @@ export async function logComms(user: AuthUser, body: unknown): Promise<DbApiResu
   if (value.companyId) {
     const found = await getDbPool().query('select 1 from crm.companies where id = $1 and workspace_id = $2', [value.companyId, user.uid]);
     if (!found.rowCount) return { status: 404, body: { code: 'unknown_company', error: 'That company is not in this workspace.' } };
+  }
+  if (value.contactId) {
+    const found = await getDbPool().query('select 1 from crm.contacts where id = $1 and workspace_id = $2', [value.contactId, user.uid]);
+    if (!found.rowCount) return { status: 404, body: { code: 'unknown_contact', error: 'That contact is not in this workspace.' } };
+  }
+  if (value.companyId && value.contactId) {
+    const linked = await getDbPool().query(
+      'select 1 from crm.contacts where id = $1 and workspace_id = $2 and company_id = $3',
+      [value.contactId, user.uid, value.companyId],
+    );
+    if (!linked.rowCount) return { status: 409, body: { code: 'contact_company_mismatch', error: 'That contact does not belong to the selected company.' } };
   }
   const inserted = await getDbPool().query(
     `insert into crm.comms_events

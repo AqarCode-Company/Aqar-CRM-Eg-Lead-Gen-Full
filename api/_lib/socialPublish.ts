@@ -167,7 +167,7 @@ async function loadPublishable(workspaceId: string, id: string): Promise<Publish
               p.pain_key, p.audience, p.headline, p.caption, p.hashtags, p.design_brief, p.video_brief,
               p.media_url, p.status, p.edited, p.approved_at, p.scheduled_at, p.published_at, p.external_id,
               p.error, p.xmin::text as row_version, a.platform, a.page_id, a.external_id external_account_id
-         from crm.social_posts p join crm.social_accounts a on a.id = p.account_id
+         from crm.social_posts p join crm.social_accounts a on a.id = p.account_id and a.workspace_id = p.workspace_id
         where p.id = $1 and p.workspace_id = $2`,
       [id, workspaceId],
     )

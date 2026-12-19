@@ -6,3 +6,9 @@ description: Choose verification using Aqar CRM Bun, Vitest, PostgreSQL integrat
 Match checks to the changed layer. Use the repository's Bun lockfile and `bun run` scripts, Vitest, isolated PostgreSQL integration, Puppeteer E2E, axe accessibility and TypeScript checks. Do not add Playwright without an approved migration. Keep tests and test fixtures under `tests/`, `src/`, `api/_lib/`, `e2e/`, or an appropriate fixture directory; keep scratch and one-off captures out of the repository root.
 
 Prefer the narrowest meaningful existing check. Use synthetic data and isolated databases. Tenant/security changes need applicable negative PostgreSQL cases; UI changes should cover loading, empty/error states, keyboard, RTL/LTR and responsive behavior. Common commands: `bun run test`, `bun run test:postgres`, `bun run test:e2e`, `bun run audit:a11y`, `bun run typecheck`, `bun run typecheck:server`, `bun run check:docs`, `bun run build`. Report exact checks run and blockers; never use production credentials or data.
+
+For stateful outbound workflows, cover due-list rows that change before claim, lost conditional claims, stale row versions, manual-versus-scheduled races, and provider timeouts with ambiguous outcomes. Verify that a single claim wins, edits/transitions cannot overwrite an active publish, and retries are protected by idempotency or reconciliation. Keep these tests isolated from live providers.
+
+
+## Legacy tenant-boundary cases
+For parent/child features, add isolated PostgreSQL regressions that seed a malformed historical child row across workspaces and prove it is neither returned, processed, counted, nor reassigned. Cover joins and conflict-upserts as well as simple reads. Test the parent scope, child scope and workspace equality independently; do not rely only on constraints that may be staged or `NOT VALID`.

@@ -384,8 +384,9 @@ export async function channelFeedSync(
   }
 
   const known = await pool.query<{ night: string }>(
-    `select to_char(night, 'YYYY-MM-DD') as night from crm.channel_feed_nights where feed_id = $1`,
-    [feed.id],
+    `select to_char(night, 'YYYY-MM-DD') as night
+       from crm.channel_feed_nights where feed_id = $1 and workspace_id = $2`,
+    [feed.id, user.uid],
   );
   const before = known.rows.map((row) => row.night);
 
@@ -433,7 +434,7 @@ export async function channelFeedSync(
     for (const night of after) {
       await client.query(
         `insert into crm.channel_feed_nights (feed_id, workspace_id, night, source)
-         values ($1, $2, $3, 'feed') on conflict (feed_id, night) do update set last_seen_at = now()`,
+         values ($1, $2, $3, 'feed') on conflict (feed_id, night) do update set workspace_id = excluded.workspace_id, last_seen_at = now()`,
         [feed.id, user.uid, night],
       );
     }

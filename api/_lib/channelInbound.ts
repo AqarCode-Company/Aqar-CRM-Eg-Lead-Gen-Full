@@ -37,7 +37,7 @@ export async function storeRoutedInbound(client: PoolClient,
   );
   if (!inserted.rowCount) {
     const pending = (await client.query<{ id: string }>(
-      `select m.id from crm.channel_messages m join crm.chatbot_decisions d on d.inbound_message_id = m.id
+      `select m.id from crm.channel_messages m join crm.chatbot_decisions d on d.inbound_message_id = m.id and d.workspace_id = m.workspace_id
        where m.workspace_id = $1 and m.channel_account_id = $2 and m.external_id = $3 and d.delivery = 'pending'`,
       [workspaceId, accountId, providerId],
     )).rows[0];

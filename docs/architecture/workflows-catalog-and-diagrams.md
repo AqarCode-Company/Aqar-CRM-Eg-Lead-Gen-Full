@@ -1,6 +1,6 @@
 # Repository Workflow Catalogue & End-to-End Diagrams
 
-**Baseline:** `main` commit `23d1d6a63ebe9d2968aeb875df3b84b81b19f357`  
+**Baseline:** `main` commit `0a119a513f652ecd46b640f83cf216ffa1f3b042`  
 **Prepared on:** `chore/universal-platform-phase-0-audit`  
 **Purpose:** Explain the existing operational workflows, their main code boundaries, persisted concepts, failure paths, and the proposed universal-platform lifecycle.  
 **Status:** Source-backed architectural map, not a runtime trace. The exact route-to-action dispatch and every authorization branch still require completion in the Phase 0 action matrix.
@@ -9,7 +9,7 @@
 
 ## 1. System-wide request, identity, tenant and persistence workflow
 
-The product is a React/TypeScript client with shared service modules, an Express runtime and Vercel function adapters. Shared server-side handlers use PostgreSQL through `pg`. The database layer maintains a workspace-scoped collection map and injects the authenticated workspace scope into operations. Demo workspaces are explicitly read-only for business mutations.
+The product is a React/TypeScript client with shared service modules, an Express runtime and Vercel function adapters. Shared server-side handlers use PostgreSQL through `pg`. The database layer maintains a workspace-scoped collection map and injects the authenticated workspace scope into generic operations. The generic write path has a demo/read-only guard; specialized action handlers must enforce their own demo policy, so this is not a blanket guarantee for every write path.
 
 ```mermaid
 flowchart TD
@@ -27,8 +27,10 @@ flowchart TD
   K -->|No identity| X[401 response]
   K -->|Wrong workspace or forbidden| Y[403 / scoped not-found]
   K -->|Allowed read| L[Workspace-scoped query]
-  K -->|Allowed write| M[Ensure workspace / demo write guard]
+  K -->|Generic CRUD write| M[Ensure workspace / generic demo guard]
+  K -->|Specialized action| S[Action-specific authorization and demo policy]
   M --> N[Parameterized SQL / transaction as required]
+  S --> N
   L --> O[PostgreSQL crm schema]
   N --> O
   O --> P[Map result to API response]
@@ -40,8 +42,8 @@ flowchart TD
 1. Authentication establishes the caller identity; the browser-provided workspace identifier must not be treated as authoritative.
 2. Server handlers resolve the caller's workspace from trusted auth context.
 3. Generic collection operations use the collection-to-table map in `api/_lib/db.ts`; specialized domains use their own modules.
-4. Workspace-owned reads and writes must include workspace scope. Cross-workspace requests must never rely only on frontend filtering.
-5. The database layer contains an explicit demo-workspace read-only guard.
+4. Audited workspace-owned reads and writes must include server-side workspace scope. BE-01/02 generic ownership writes, BE-03/04 campaign targets, and BE-05 allowlisted generic relationships have dedicated regression coverage; specialized handlers and external callbacks still require action-by-action verification.
+5. The generic CRUD write layer contains an explicit demo-workspace read-only guard. Specialized actions such as campaign save use their own handlers and must be checked independently; do not infer universal demo immutability from the generic guard.
 6. Successful writes should be covered by audit/history behavior appropriate to the domain. A generic CRUD audit entry and a business lifecycle event are not interchangeable.
 7. The final response is mapped back through the client service to the relevant feature screen.
 
@@ -229,26 +231,34 @@ flowchart TD
 
 Campaigns have campaign, step, target and send records; email suppression and domain state are represented in migration `0007`. Migration `0008` adds communication events and an outbox. The campaign module supports ICP profiles, campaign save/list/detail, approval and source listing. The communications module supports ingest, queue pull, result recording, manual logging and timeline reads.
 
-```mermaid
+\`\`\`mermaid
 flowchart TD
   A[Define ICP profile] --> B[Read campaign signals / offer sources]
   B --> C[Create campaign]
   C --> D[Define ordered campaign steps]
-  D --> E[Select company and contact targets]
-  E --> F[Validate target and suppression state]
-  F --> G[Submit campaign for approval]
-  G --> H{Approved?}
-  H -->|No| I[Keep campaign unapproved]
-  H -->|Yes| J[Queue eligible send]
-  J --> K[Outbox / delivery worker]
-  K --> L[Send through provider]
-  L --> M{Provider result}
-  M -->|Accepted| N[Record send and comms event]
-  M -->|Failed| O[Record failure / retry policy]
-  N --> P[Update target / next-step eligibility]
-  O --> P
-  P --> Q[Campaign and contact timeline]
-```
+  D --> E[Select company and optional contact targets]
+  E --> F[Validate active same-workspace company and contact integrity]
+  F --> G[Suppression policy check — required, not verified in save/approve handler]
+  G --> H[Submit campaign for approval]
+  H --> I{Approved?}
+  I -->|No| J[Keep campaign unapproved]
+  I -->|Yes| K[Campaign status becomes approved]
+  K --> L[Campaign and contact timeline]
+\`\`\`
+
+Campaign approval is a status transition; `approveCampaign` does not create an outbox row. The producer that creates campaign send/outbox rows is not established by this handler and remains an open trace requirement.
+
+### Communications outbox delivery (separate flow)
+
+\`\`\`mermaid
+flowchart TD
+  A[Outbox row already queued by a producer — producer not yet verified] --> B[Queue consumer requests work]
+  B --> C[Pull eligible queue records]
+  C --> D[Deliver externally]
+  D --> E[Record provider result]
+  E --> F[Update outbox / send state]
+  F --> G[Communication timeline]
+\`\`\`
 
 ### Communications ingestion and queue workflow
 
@@ -279,7 +289,7 @@ flowchart TD
 
 The social module supports calendar/post creation, generation, editing, approval/rejection and scheduling. The publisher loads a publishable post, validates requirements, sends it and records the outcome. A cron handler supports due-post processing across workspaces.
 
-```mermaid
+\`\`\`mermaid
 flowchart TD
   A[Create social calendar] --> B[Generate or draft content]
   B --> C[Edit post and media]
@@ -288,22 +298,25 @@ flowchart TD
   E --> F{Approved?}
   F -->|No| G[Reject / return for edits]
   F -->|Yes| H[Schedule with timezone]
-  H --> I[Due-post scheduler / cron]
-  I --> J[Load publishable post]
-  J --> K[Validate account, media and channel rules]
-  K --> L[Publish through platform adapter]
-  L --> M{Platform response}
-  M -->|Success| N[Persist published state and remote ID]
-  M -->|Failure| O[Persist failure state and retry eligibility]
-  N --> P[Calendar / reporting / audit]
-  O --> P
-```
+  H --> I[Due selector: scheduled and due only]
+  I --> J[Reload current post]
+  J --> K[Recheck status and scheduled_at]
+  K --> L[Atomic scheduled-to-publishing claim]
+  L --> M[Validate account, media and channel rules]
+  M --> N[Publish through platform adapter]
+  N --> O{Platform response}
+  O -->|Success| P[Persist published state and remote ID]
+  O -->|Failure| Q[Persist failed state and error]
+  P --> R[Calendar / reporting / audit]
+  Q --> R
+\`\`\`
 
 ### Operational concerns
 
 - Schedule timestamps must be interpreted using the selected timezone; do not store a local wall-clock time as if it were UTC.
 - Approval must apply to the exact content/media version that will be published. Edits after approval should invalidate or require renewed approval.
-- Publishing retries need idempotency or a reconciliation lookup to avoid duplicate posts.
+- A failed post is not selected by the scheduled cron query and is not directly eligible for manual publish; it must be explicitly re-approved/rescheduled under the current lifecycle. Automatic retry is not implemented.
+- PR #120 introduces a row-version-bound atomic claim and blocks edit/approve/reject/reschedule while a post is in `publishing`; ambiguous process interruption still requires provider reconciliation before retry.
 - OAuth token refresh, revoked permissions, account disconnection and platform rate limits need explicit failure handling.
 - Data deletion webhooks and provider compliance flows are separate from ordinary post publishing.
 
@@ -594,11 +607,12 @@ Social account connection is separate from content publishing. The repository ex
 ```mermaid
 flowchart TD
   A[Admin chooses social platform] --> B[Start OAuth]
-  B --> C[Generate and persist state]
-  C --> D[Redirect to provider consent]
+  B --> C[Sign state payload with expiry]
+  C --> D[Redirect to provider consent with signed state]
   D --> E[Provider redirects with code and state]
-  E --> F[Validate callback state]
+  E --> F[Verify state signature and age — no stored one-time state record]
   F --> G[Exchange code for provider credentials]
+  F -.-> Z[Persisted one-time state consumption — proposed, not implemented]
   G --> H[Persist encrypted credential and account identity]
   H --> I[Account becomes available to calendar]
   I --> J[Sync inbox replies]
@@ -612,7 +626,7 @@ flowchart TD
   N -->|Ignore| R[Persist ignored state]
 ```
 
-**Controls:** state must be one-time and bound to the initiating workspace/user; credentials must be stored server-side and never returned to the browser; disconnected/revoked accounts must stop publishing; sending replies must enforce platform policy and duplicate prevention.
+**Current implementation:** OAuth state is signed and expiry-checked in the callback; the inspected flow does not persist or consume a one-time state record. **Required hardening:** bind state to the initiating actor/workspace and add one-time consumption. Credentials must be stored server-side and never returned to the browser; disconnected/revoked accounts must stop publishing; sending replies must enforce platform policy and duplicate prevention.
 
 ## 20. Assistant skills and evaluation workflow
 

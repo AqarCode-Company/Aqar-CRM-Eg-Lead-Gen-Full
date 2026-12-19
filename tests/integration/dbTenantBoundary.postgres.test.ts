@@ -84,6 +84,33 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     expect(targets.rowCount).toBe(0);
   });
 
+  it('still saves a campaign when every target company is active in the same workspace', async () => {
+    const campaignOwner: AuthUser = { uid: 'valid-campaign-owner', email: 'valid@example.test', emailVerified: true };
+    if (!pool) throw new Error('PostgreSQL test pool was not initialized.');
+    await pool.query(
+      'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)',
+      [campaignOwner.uid],
+    );
+    await pool.query(
+      'insert into crm.companies (id, workspace_id, name, name_ar, is_deleted) values ($1, $2, $3, $4, false)',
+      ['owned-active-company', campaignOwner.uid, 'Owned active company', 'شركة مملوكة'],
+    );
+
+    const result = await saveCampaign(campaignOwner, {
+      id: 'valid-target-campaign',
+      name: 'Valid campaign',
+      steps: [{ channel: 'email', register: 'formal', body: 'Hello' }],
+      targets: [{ companyId: 'owned-active-company', channel: 'email', tier: 'A' }],
+    });
+
+    expect(result.status).toBe(200);
+    const targets = await pool.query(
+      'select company_id, workspace_id from crm.campaign_targets where campaign_id = $1',
+      ['valid-target-campaign'],
+    );
+    expect(targets.rows).toEqual([{ company_id: 'owned-active-company', workspace_id: campaignOwner.uid }]);
+  });
+
   it('does not disclose a foreign company through a corrupted campaign target', async () => {
     const campaignOwner: AuthUser = { uid: 'detail-owner-a', email: 'detail-a@example.test', emailVerified: true };
     const foreignOwner: AuthUser = { uid: 'detail-owner-b', email: 'detail-b@example.test', emailVerified: true };

@@ -701,6 +701,11 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
       }
       const id = String(op.id ?? '');
       if (!id) throw new DbError(400, 'Every operation needs an id');
+      // ID-scoped collections (users and workspaces) are self-only. Unlike
+      // workspace-scoped business tables, they have no workspace_id predicate.
+      if (scope === 'id' && id !== user.uid) {
+        throw new DbError(403, 'You can only modify your own identity and workspace records.', 'WORKSPACE_ACCESS_DENIED');
+      }
 
       if (op.op === 'delete') {
         await client.query(`delete from crm.${table} where ${scope} = $1 and id = $2`, [
@@ -714,12 +719,27 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
       const data = op.data ?? {};
       const assignments: Array<{ column: string; value: unknown }> = [];
       for (const [field, rawValue] of Object.entries(data)) {
-        if (field === 'id' || field === 'ownerId') continue;
+        if (field === 'id') continue;
         if (rawValue === undefined) continue;
         let column = toSnake(field);
-        // The workspace document's ownerId is the workspace's own id column.
+        // ownerId maps to workspace_id for business records and owner_id for
+        // the workspace document. Accept the legacy client echo only when it
+        // matches the authenticated UID, then omit it: the server remains the
+        // sole source of the persisted ownership value.
         if (column === 'workspace_id' && !columns.has('workspace_id') && columns.has('owner_id')) {
           column = 'owner_id';
+        }
+        if (table === 'workspaces' && column === 'is_demo') {
+          if (rawValue !== demo) {
+            throw new DbError(400, 'Demo workspace status is server-controlled.', 'IMMUTABLE_WORKSPACE_FLAG');
+          }
+          continue;
+        }
+        if (column === 'workspace_id' || column === 'owner_id') {
+          if (rawValue !== user.uid) {
+            throw new DbError(400, 'Workspace ownership must match the authenticated identity.', 'IMMUTABLE_OWNERSHIP_FIELD');
+          }
+          continue;
         }
         if (!columns.has(column)) throw new DbError(400, `Unknown field ${field} on ${table}`);
         assignments.push({ column, value: normalizeWriteValue(rawValue) });
@@ -735,13 +755,26 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
         insertColumns.unshift('id');
         values.unshift(id);
         const placeholders = values.map((_value, index) => `$${index + 1}`);
-        const updates = insertColumns
-          .filter((column) => column !== 'id')
-          .map((column) => `${column} = excluded.${column}`);
-        const sql = `insert into crm.${table} (${insertColumns.join(', ')})
-                     values (${placeholders.join(', ')})
-                     ${updates.length ? `on conflict (id) do update set ${updates.join(', ')}` : 'on conflict (id) do nothing'}`;
-        await client.query(sql, values);
+        const updates = assignments.map((item) => `${item.column} = excluded.${item.column}`);
+        if (scope === 'workspace_id') {
+          // An ID collision is only an upsert when the existing row already belongs to
+          // this workspace. A foreign tenant's row yields no RETURNING row and is refused.
+          const conflictAssignments = updates.length ? updates.join(', ') : `id = crm.${table}.id`;
+          const sql = `insert into crm.${table} (${insertColumns.join(', ')})
+                       values (${placeholders.join(', ')})
+                       on conflict (id) do update set ${conflictAssignments}
+                       where crm.${table}.workspace_id = excluded.workspace_id
+                       returning id`;
+          const result = await client.query<{ id: string }>(sql, values);
+          if (result.rowCount === 0) {
+            throw new DbError(409, 'The record ID is already owned by another workspace.', 'WORKSPACE_CONFLICT');
+          }
+        } else {
+          const sql = `insert into crm.${table} (${insertColumns.join(', ')})
+                       values (${placeholders.join(', ')})
+                       ${updates.length ? `on conflict (id) do update set ${updates.join(', ')}` : 'on conflict (id) do nothing'}`;
+          await client.query(sql, values);
+        }
       } else if (op.op === 'update') {
         if (!assignments.length) continue;
         const params: unknown[] = [id];

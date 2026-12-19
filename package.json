@@ -11,6 +11,7 @@
     "clean": "rm -rf dist server.js",
     "lint": "eslint firestore.rules --max-warnings=0",
     "test": "vitest run",
+    "test:postgres": "vitest run tests/integration/dbTenantBoundary.postgres.test.ts",
     "typecheck": "tsc --noEmit",
     "typecheck:server": "tsc -p tsconfig.server.json --noEmit",
     "verify:assets": "node scripts/verify-build-assets.mjs",

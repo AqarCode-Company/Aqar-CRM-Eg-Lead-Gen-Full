@@ -322,6 +322,19 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       }])).rejects.toMatchObject({ status: 400, code: 'INVALID_RELATIONSHIP' });
       const legacy = await client.query('select name from crm.companies where id = $1', ['legacy-inactive-sector-company']);
       expect(legacy.rows[0]).toEqual({ name: 'Legacy company updated' });
+
+      await client.query(
+        'insert into crm.regions (id, workspace_id, country_id, parent_id, level, is_active) values ($1, $2, $3, null, $4, true), ($5, $2, $3, $1, $6, false), ($7, $2, $3, $5, $8, true)',
+        ['active-governorate', workspaceA.uid, 'active-country', 'governorate', 'inactive-city', 'city', 'active-area', 'area'],
+      );
+      await client.query(
+        'insert into crm.companies (id, workspace_id, name, country_id, city_id) values ($1, $2, $3, $4, $5)',
+        ['inactive-city-existing-company', workspaceA.uid, 'Inactive city legacy', 'active-country', 'inactive-city'],
+      );
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'update', collection: 'companies', id: 'inactive-city-existing-company',
+        data: { areaId: 'active-area' },
+      }])).rejects.toMatchObject({ status: 400, code: 'INVALID_RELATIONSHIP' });
     });
   });
 

@@ -466,7 +466,7 @@ export async function updatePost(user: AuthUser, body: unknown): Promise<DbApiRe
         set headline = $3, caption = $4, hashtags = $5, media_url = $6, design_brief = $7::jsonb,
             video_brief = $8::jsonb, slot_date = $9, slot_time = $10, edited = true,
             status = case when status = 'rejected' then 'draft' else status end, updated_at = now()
-      where id = $1 and workspace_id = $2 and status <> 'publishing'
+      where id = $1 and workspace_id = $2 and status not in ('published', 'publishing')
       returning id`,
     [
       id,

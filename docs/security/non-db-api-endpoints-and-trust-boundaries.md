@@ -92,7 +92,7 @@ Treat those three as Vercel-only until an explicit Express adapter or a delibera
 
 | ID | Finding / risk | Evidence | Priority | Required follow-up |
 |---|---|---|---|---|
-| API-01 | Cron secret accepted in query string as well as header | `api/_lib/socialCron.ts` | High | Remove query credential path; test header-only auth and migration of scheduler callers |
+| API-01 | Cron credentials in query strings can leak through logs, monitoring and copied URLs | `api/_lib/socialCron.ts`, `api/cron/social.ts` | High | [x] Require Authorization Bearer only; reject query-string credentials and test the Vercel header contract. External schedulers must migrate to the header before rollout |
 | API-02 | Resend verified events are logged but not persisted to CRM activity/outbox state | `api/_lib/webhooks.ts` | Medium | Define event correlation, persistence, idempotency and delivery-state transitions |
 | API-03 | Data-deletion callback records receipt but does not perform deletion | `api/social/data-deletion.ts`, `socialDataDeletion.ts` | High/compliance | Define fulfillment SLA, tenant/account mapping, deletion executor, evidence and completion status |
 | API-04 | OAuth callback state was signed and time-limited but reusable during its validity window; future-issued timestamps were accepted | `api/_lib/socialAccounts.ts`, `api/_lib/socialWebhooks.ts` | High | [x] Persist only a SHA-256 state hash, atomically consume each callback once, bind stored state to workspace/account/scopes, reject future/expired states, and cover replay/concurrency semantics. Migration `0026_social_oauth_states.sql` adds the state ledger |

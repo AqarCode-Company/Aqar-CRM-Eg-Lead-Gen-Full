@@ -92,7 +92,7 @@ All actions below are authenticated by the shared Firebase boundary unless expli
 | Extraction jobs | `jobs`, `job-get`, `job-create`, `job-step`, `job-stop` | Firebase only | Inspect job ownership, allowed transitions, worker concurrency, step idempotency and resource limits |
 | Assistant enrichment/skills/evaluation | `assistant-enrich-company`, `assistant-skills`, `assistant-skill-get/save/enable/delete/import`, `assistant-eval-start/step/history` | Firebase only | Inspect skill import trust, tool allow-list, workspace isolation, eval data access and execution budgets |
 | API token management | `api-tokens`, `api-token-mint`, `api-token-revoke` | Firebase verified-email session only; API-token callers cannot mint or revoke | Mint returns the raw secret once; only its SHA-256 hash/prefix are stored. The base table has no `created_by` column, so verify separate audit attribution before claiming creator persistence. |
-| Social accounts/OAuth | `social-accounts`, `social-account-save/connect/disconnect`, `social-oauth-start/complete` | Firebase for start; signed callback state for Meta redirect | OAuth state is now persisted by SHA-256 hash, bound to workspace/account/dropped scopes, expiry checked, and atomically consumed once (API-04 implementation on PR branch). Continue review of account ownership, callback redirect policy and credential lifecycle |
+| Social accounts/OAuth | `social-accounts`, `social-account-save/connect/disconnect`, `social-oauth-start/complete` | Firebase for start; signed callback state for Meta redirect | OAuth state is persisted by SHA-256 hash, bound to workspace/account/dropped scopes, expiry checked, and atomically consumed once (API-04 implementation on PR branch). Continue review of account ownership, callback redirect policy and credential lifecycle |
 | Social calendar/publishing | `social-calendars`, `social-calendar-get/create`, `social-generate-step`, `social-post-update/approve/reject/schedule`, `social-publish`, `social-tick` | Firebase only | Inspect approval authority, post/calendar/account tenant joins, publishing idempotency and provider rate limits |
 | Social engagement/analytics | `social-replies`, `social-replies-sync`, `social-reply-draft/save/send/ignore`, `social-metrics-sync`, `social-ads-sync`, `social-report`, `social-market` | Firebase only | Inspect reply send permissions, account scope, ad spend/read-only boundary and global market-library exposure |
 
@@ -125,7 +125,7 @@ These endpoints are outside `DB_ACTIONS`; they require their own threat model an
 |---|---|---|
 | `GET /api/db/website-pricing-public` | Public-safe data projection | Accidental exposure of internal pricing metadata or history |
 | `/api/webhooks/meta` | Provider verification/signature/secret validation | Spoofed inbound messages, replay, tenant resolution, duplicate delivery |
-| `/api/cron/social` | Cron secret | Secret leakage, unauthorized publish tick, duplicate schedule execution |
+| `/api/cron/social` | `Authorization: Bearer CRON_SECRET` only; query credentials rejected (API-01 implementation on PR branch) | Header-only secret handling; still verify cron secret rotation, publish idempotency and duplicate schedule execution |
 | `/api/channels/feed` | Outbound per-feed token; inbound cron secret | Token entropy, rotation/revocation, tenant isolation, SSRF, ICS parsing and retry |
 | `/api/social/oauth` | OAuth state and provider callback | CSRF, state replay, workspace/user mix-up, credential leakage |
 | `/api/email/send` | Dedicated handler authentication/authorization | Email abuse, tenant spoofing, consent and suppression |
@@ -154,7 +154,7 @@ The route inventory must be reconciled with every file under `api/` and Express 
 | Workspace A references Workspace B company/contact in write | Reject |
 | Demo workspace writes business data | 403 |
 | Webhook invalid signature/secret | Reject without side effects |
-| Cron invalid secret | Reject without publishing |
+| Cron invalid/missing header secret, including a valid secret supplied only in the query string | Reject without publishing (API-01 regression test) |
 | OAuth forged, expired, future-issued, or replayed state | Reject and do not persist credentials; state consumption is atomic and one-time (API-04 regression coverage) |
 | Duplicate webhook/cron retry | One logical effect only |
 

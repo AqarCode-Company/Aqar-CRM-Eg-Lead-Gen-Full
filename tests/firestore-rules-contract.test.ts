@@ -3,7 +3,7 @@ import path from 'path';
 import { describe, expect, it } from 'vitest';
 
 const rulesPath = path.resolve(process.cwd(), 'firestore.rules');
-const blueprintPath = path.resolve(process.cwd(), 'firebase-blueprint.json');
+const blueprintPath = path.resolve(process.cwd(), 'tests/fixtures/firebase-blueprint.json');
 
 const rulesText = fs.readFileSync(rulesPath, 'utf-8');
 const blueprint = JSON.parse(fs.readFileSync(blueprintPath, 'utf-8')) as {

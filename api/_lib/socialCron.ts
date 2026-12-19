@@ -16,16 +16,14 @@ export interface CronResult {
   body: unknown;
 }
 
-function readSecret(query: Record<string, string | string[] | undefined>, headers: Record<string, string | string[] | undefined>): string {
-  const header = headers.authorization;
+function readSecret(headers: Record<string, string | string[] | undefined>): string {
+  const header = headers.authorization ?? headers.Authorization;
   const value = Array.isArray(header) ? header[0] : header;
-  if (value && value.startsWith('Bearer ')) return value.slice('Bearer '.length).trim();
-  const fromQuery = query.secret;
-  return (Array.isArray(fromQuery) ? fromQuery[0] : fromQuery) ?? '';
+  if (!value || !value.startsWith('Bearer ')) return '';
+  return value.slice('Bearer '.length).trim();
 }
 
 export async function handleSocialCron(input: {
-  query: Record<string, string | string[] | undefined>;
   headers: Record<string, string | string[] | undefined>;
   limit?: number;
 }): Promise<CronResult> {
@@ -39,7 +37,7 @@ export async function handleSocialCron(input: {
       },
     };
   }
-  if (readSecret(input.query, input.headers) !== expected) {
+  if (readSecret(input.headers) !== expected) {
     return { status: 401, body: { code: 'unauthorized', error: 'Wrong or missing secret.' } };
   }
   const result = await publishDueAcrossWorkspaces(input.limit ?? 5);

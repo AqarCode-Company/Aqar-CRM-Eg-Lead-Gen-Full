@@ -1,6 +1,8 @@
 ---
 name: testing-quality
-description: Choose verification using Aqar CRM Vitest, PostgreSQL integration, Puppeteer, axe, and TypeScript tools.
+description: Choose verification using Aqar CRM Bun, Vitest, PostgreSQL integration, Puppeteer, axe, and TypeScript tooling.
 ---
 # Testing and Quality
-Match checks to the changed layer. Use existing Vitest, PostgreSQL integration, Puppeteer E2E, axe accessibility and TypeScript tooling; do not add Playwright without an approved migration. Prefer the narrowest meaningful existing check. Use synthetic data and isolated databases. Tenant/security changes need applicable negative PostgreSQL cases; UI changes should cover loading, empty/error states, keyboard, RTL/LTR and responsive behavior. Common commands: npm run test, test:postgres, test:e2e, audit:a11y, typecheck, typecheck:server, check:docs, build. Report exact checks run and blockers; never use production credentials/data.
+Match checks to the changed layer. Use the repository's Bun lockfile and `bun run` scripts, Vitest, isolated PostgreSQL integration, Puppeteer E2E, axe accessibility and TypeScript checks. Do not add Playwright without an approved migration. Keep tests and test fixtures under `tests/`, `src/`, `api/_lib/`, `e2e/`, or an appropriate fixture directory; keep scratch and one-off captures out of the repository root.
+
+Prefer the narrowest meaningful existing check. Use synthetic data and isolated databases. Tenant/security changes need applicable negative PostgreSQL cases; UI changes should cover loading, empty/error states, keyboard, RTL/LTR and responsive behavior. Common commands: `bun run test`, `bun run test:postgres`, `bun run test:e2e`, `bun run audit:a11y`, `bun run typecheck`, `bun run typecheck:server`, `bun run check:docs`, `bun run build`. Report exact checks run and blockers; never use production credentials or data.

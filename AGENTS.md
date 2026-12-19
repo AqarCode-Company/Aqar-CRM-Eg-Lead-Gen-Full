@@ -17,7 +17,7 @@
 - Never claim checks passed unless they ran on the exact commit. Never use production data or credentials for validation.
 
 ## Agent skills
-Project-local Agent Skills are under .agents/skills. Read the smallest relevant set before planning or implementation; use one primary skill and only directly affected secondary skills.
+Project-local Agent Skills are under .agents/skills. Each skill has an English SKILL.md (canonical loader entry point) and a SKILL.ar.md Arabic companion. Read the smallest relevant set before planning or implementation; use one primary skill and only directly affected secondary skills. For Arabic tasks, read both language files and keep them synchronized when a skill changes.
 
 - Large unclear initiatives: wayfinder; evidence gathering: research; unresolved business/architecture choices: grilling; domain boundaries: domain-modeling; experiments: prototype.
 - UI: frontend-design and react-best-practices; UI review/accessibility: web-design-guidelines; localization/copy: arabic-ux-content.

@@ -8,7 +8,7 @@ import { sendJson } from '../_lib/http.js';
  * that are already approved and due.
  */
 export default async function handler(
-  req: IncomingMessage & { query?: Record<string, string | string[]> },
+  req: IncomingMessage,
   res: ServerResponse,
 ) {
   const method = (req.method ?? 'GET').toUpperCase();
@@ -16,13 +16,7 @@ export default async function handler(
     sendJson(res, 405, { error: 'Use GET or POST.' });
     return;
   }
-  const url = new URL(req.url ?? '/', 'https://placeholder.invalid');
-  const query: Record<string, string | string[]> = { ...(req.query ?? {}) };
-  url.searchParams.forEach((value, key) => {
-    query[key] = value;
-  });
   const result = await handleSocialCron({
-    query,
     headers: req.headers as Record<string, string | string[] | undefined>,
   });
   sendJson(res, result.status, result.body);

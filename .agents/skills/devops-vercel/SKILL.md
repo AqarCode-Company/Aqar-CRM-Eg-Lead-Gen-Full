@@ -1,8 +1,96 @@
 ---
 name: devops-vercel
-description: Change or investigate GitHub Actions, Vercel deployments, Express operations, secrets, health checks, scheduled jobs, backup, or recovery.
+description: Audit, design, implement, and verify repository-wide DevOps automation for GitHub Actions, Vercel, Express, releases, labels, version tags, Docker/OCI, supply chain, secrets, observability, backups, and recovery.
 ---
-# DevOps and Operations
-Inspect `.github/workflows/`, `vercel.json`, `server.ts`, deployment docs, health checks, cron handlers and operational scripts. Keep Express and Vercel adapters aligned, use least-privilege workflow permissions, and never expose secrets. Pin GitHub Actions to verified full commit SHAs and use Dependabot for Bun and Actions updates. Distinguish application failures from provider quotas and missing configuration.
+# DevOps, CI/CD, Release Engineering, and Operations
 
-Never deploy, change production settings, rotate secrets, alter DNS, or run destructive drills without explicit authorization. Update runbooks with verification and rollback steps; test backup and recovery only with isolated data. Report exact workflows or commands inspected or run.
+## Mission
+Treat this repository as a production CRM platform, not a collection of isolated workflow YAML files. Build a coherent, least-privilege delivery system from PR intake through verification, release, deployment, monitoring, and recovery. Optimize for safe repeatability, traceability, maintainability, and low operational toil.
+
+## Mandatory repository discovery
+Before changing anything, inspect:
+- `.github/workflows/**`, `.github/labeler.yml`, issue/PR templates, CODEOWNERS, Dependabot, repository rulesets/branch protection and existing labels.
+- `package.json`, `bun.lock`, runtime versions, build/test scripts, server entry points, Vercel configuration, cron handlers and scheduled-job authentication.
+- Dockerfiles, Compose files, `.dockerignore`, deployment manifests, `ops/**`, backup/restore scripts, health/readiness endpoints and runbooks.
+- Existing skills, `AGENTS.md`, release/version policy, changelog, tags and GitHub Releases.
+- Current CI run history and failed/skipped jobs when accessible.
+
+Build an evidence-based inventory with columns: capability, current implementation, trigger, permissions/secrets, verification evidence, gap, risk, recommendation, owner/dependency. A filename alone is not proof that a capability works. Distinguish absent, partial, broken, redundant, provider-managed, and verified.
+
+## Delivery pipeline
+Design independent, composable workflows with explicit triggers, concurrency, timeouts, caching, artifacts, and clear failure behavior:
+1. PR validation: frozen lockfile install; client/server type checks; lint/style; unit/contract tests; PostgreSQL migration and tenant-boundary integration tests; production build; API contract and generated-artifact drift checks.
+2. Extended quality: E2E journey, accessibility, performance budgets, dependency/security scans and scheduled deep checks. Keep expensive suites scheduled or manually dispatchable only when that is justified; do not silently remove critical PR gates.
+3. Main integration: re-run required gates on the exact merge commit; publish build/test evidence and preserve useful failure artifacts without secrets.
+4. Preview/production: use Vercel Git integration unless evidence supports a CI-driven deploy. Never duplicate deployments accidentally. Separate preview from production, protect production with GitHub Environment approvals where appropriate, and deploy only verified commits.
+5. Post-deploy: smoke/health checks, key CRM/API journey checks, migration status, error monitoring and rollback instructions.
+
+Do not weaken an existing green gate to make CI pass. Detect skipped database suites, missing test reports, stale generated files and false-green jobs explicitly.
+
+## PR intake, labels, ownership and hygiene
+- Implement path-based auto-labeling with a maintained `.github/labeler.yml`; use labels that already exist or define a documented, consistent taxonomy before applying them.
+- Cover domains such as frontend, backend/API, database/migrations, security, tests, docs, DevOps, accessibility, performance, integrations and release.
+- Add size labels only if the repository has a reliable changed-lines policy; do not let size labels replace review.
+- Validate PR title/commit conventions if release automation depends on Conventional Commits.
+- Ensure PR templates request context, risk, tests, migrations, screenshots when relevant, rollout and rollback.
+- Configure CODEOWNERS only from verified maintainers/teams. Do not invent owners or auto-approve.
+- Consider stale issue/PR automation only with safe exclusions for pinned, blocked, security, release and actively worked items.
+- Avoid noisy label churn and duplicate/conflicting automation.
+
+## Release, changelog, semantic versioning and tags
+- Establish one authoritative versioning policy. For this private CRM application, prefer a GitHub Release + annotated `vMAJOR.MINOR.PATCH` tag and generated changelog; do not publish the app to npm.
+- Use Conventional Commits plus release-please or an equivalent single release orchestrator only after validating commit history and agreeing on the version source. Do not run multiple competing taggers.
+- Release creation must be idempotent, protected, and based on a successful main-branch commit. Validate tag syntax, prevent overwriting existing tags, and ensure the release points to the exact tested commit.
+- Generate release notes from merged PRs/labels or conventional commits; include migration notes, breaking changes, operational notes and known limitations.
+- Decide whether a release is source-only, Vercel deployment, or OCI image release. Do not imply that creating a Git tag deployed production.
+- Never create a tag or publish a release as a side effect of a PR validation workflow.
+
+## Docker and container strategy
+Docker is conditional, not a checkbox:
+- First decide whether containers solve a real need for this repo. Vercel remains the primary deployment path unless a verified requirement calls for a standalone Express host, reproducible self-hosting, or OCI artifact.
+- If justified, build a production multi-stage image for the actual Express runtime; use a supported pinned Node runtime, production-only dependencies, non-root user, minimal base, healthcheck, graceful shutdown, correct PORT binding, read-only filesystem where feasible, and a strict `.dockerignore`.
+- Never bake secrets, .env files, Firebase credentials, database URLs or service tokens into image layers/build args. Use runtime secret injection.
+- Add Compose only for useful local dependencies (e.g. PostgreSQL and Firebase Auth emulator) with health checks, named volumes, isolated networks and non-production credentials. Do not run a second production database inside the app container.
+- Validate `docker build`, image startup, health endpoint, graceful stop and a smoke test. Pin base images by reviewed version/digest and scan the image.
+- Publish to GHCR only when an actual deployment/consumption path exists. Use immutable SHA tags plus a semver tag; never rely solely on `latest`. Generate SBOM/provenance and sign images where supported and proportionate.
+- Do not containerize Vercel serverless functions merely to satisfy a checklist.
+
+## Supply-chain and security controls
+- Pin third-party GitHub Actions to verified full commit SHAs; document the corresponding release tag in comments.
+- Set workflow-level and job-level least-privilege permissions. Use `persist-credentials: false` unless a later step demonstrably needs write access.
+- Treat PR code, artifacts, issue text and external action output as untrusted. Never expose secrets to fork PRs; avoid `pull_request_target` for executing untrusted code.
+- Use Dependabot for Bun and GitHub Actions; configure sensible grouping/limits and review updates rather than auto-merging untested runtime changes.
+- Add CodeQL or equivalent static analysis, dependency/advisory scanning, secret scanning, and lockfile integrity checks when supported by the stack and repository settings.
+- For privileged deployments use protected GitHub Environments and short-lived OIDC credentials when the provider supports it. Do not create long-lived cloud keys when OIDC is available.
+- Keep logs/artifacts free of secrets, tokens, customer data and production dumps. Masking is not a substitute for not printing secrets.
+- Add license/SBOM review when distributing containers or dependencies externally.
+
+## Scheduled jobs and operational reliability
+- Inventory every cron in `vercel.json`, GitHub schedules and application handlers. Record timezone, frequency, auth, idempotency, retry behavior, timeout, observability and owner.
+- Prevent overlapping runs where unsafe; use durable database claims/leases for work that can overlap across instances. Retries must be bounded, idempotent and observable.
+- Verify cron authentication and avoid query-string secrets. Handle provider schedule limits and document provider-managed schedules distinctly from GitHub schedules.
+- Alert on repeated failures, missed runs and queue/backlog growth; do not treat a successful HTTP response as proof of business completion.
+
+## Observability, backup and disaster recovery
+- Define structured logs with correlation/request IDs and redaction; track API error rate/latency, DB pool/connection health, cron outcomes, webhook failures, queue age, deployment health and frontend exceptions.
+- Provide liveness/readiness semantics that do not leak secrets or sensitive infrastructure details.
+- Verify backup schedule, retention, encryption, access controls, restore procedure, RPO/RTO assumptions and last restore-drill evidence.
+- Run restore drills only against isolated disposable databases. Never overwrite production or use production credentials in CI.
+- Document incident triage, rollback, feature disablement, migration compatibility and recovery ownership.
+
+## Repository policy and governance
+- Document required status checks and branch protection/ruleset recommendations; do not change GitHub repository settings unless explicitly authorized and the integration supports it.
+- Protect `main`, require PR review and passing required checks, prevent force-push/deletion, and use signed commits/tags if the team's actual setup supports them.
+- Keep generated release assets and reports reproducible. Do not commit runtime output, secrets, caches or generated binaries unless the repo explicitly requires them.
+
+## Execution discipline
+1. Start with an inventory and a prioritized gap register; preserve working behavior.
+2. Separate safe repository changes from account-level settings/secrets/provider configuration.
+3. Implement in small, reviewable PRs. Avoid changing production deployment targets or database topology without explicit approval.
+4. Test YAML syntax/schema, action pin validity, label path rules, release dry-run/idempotency, Docker build/runtime when applicable, and each workflow trigger.
+5. Verify exact commit checks. Report actual run IDs/results, not assumptions. If external rate limits or missing secrets block deployment, continue all independent local/CI work and mark only the blocked verification.
+6. Update runbooks, this skill, its Arabic companion and the skill catalog when durable operational rules change.
+7. Finish with a capability matrix: implemented, verified, partially verified, blocked, intentionally not applicable, plus evidence and next owner.
+
+## Safety boundaries
+Never deploy, promote, roll back, modify production settings, rotate secrets, change DNS, alter repository protection, publish an image/release, or run destructive backup/restore drills without explicit authorization. Do not merge PRs just because automation is green. Do not invent secrets, owners, release versions, registry targets or hosting requirements.

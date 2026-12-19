@@ -8,6 +8,7 @@
 
 1. Ownership fields (`workspace_id` / `owner_id`, including `ownerId`) are never persisted from caller input. A legacy client may echo the authenticated UID; matching values are ignored, while mismatches are rejected. The server derives tenant identity from the verified identity/API token.
 2. ID-scoped `users` and `workspaces` records are self-only: generic writes cannot target another user's ID.
+3. The demo/read-only flag is server-controlled and cannot be changed through generic workspace writes.
 3. An `update` continues to include the authenticated workspace predicate in its `WHERE` clause.
 4. A generic `set` against a workspace-scoped collection may update an existing ID only if the stored row already belongs to the authenticated workspace.
 5. A cross-workspace ID collision returns a conflict and leaves the original row unchanged.
@@ -27,6 +28,7 @@
 - BE-01: rejects mismatched `workspaceId`, `workspace_id`, `ownerId`, and `owner_id` update payloads; verifies owner and business data remain unchanged.
 - BE-02: workspace B cannot take over workspace A's existing ID; verifies the original owner and data remain unchanged.
 - ID-scope isolation: a user cannot update another user's or workspace's ID-scoped record.
+- Demo protection: a demo workspace cannot clear its server-controlled read-only flag through generic writes.
 - Compatibility: same-workspace update and upsert still work when the legacy client echoes the authenticated `ownerId`.
 
 The dedicated GitHub Actions workflow provisions PostgreSQL 16 and runs `bun run test:postgres`. The test refuses non-local database hosts and database names that do not end in `_test`; it recreates the `crm` schema only inside that disposable test database.

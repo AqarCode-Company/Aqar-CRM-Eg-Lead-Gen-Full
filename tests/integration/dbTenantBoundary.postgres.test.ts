@@ -601,4 +601,49 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       expect(stored.rows[0]).toEqual({ workspace_id: workspaceA.uid, name: 'After' });
     });
   });
+
+  it('enforces workspace-qualified campaign and job foreign keys at the database boundary', async () => {
+    await withTransaction(async (client) => {
+      await client.query(
+        'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false), ($2, $2, false)',
+        [workspaceA.uid, workspaceB.uid],
+      );
+      await client.query(
+        'insert into crm.campaigns (id, workspace_id, name) values ($1, $2, $3)',
+        ['qualified-campaign-b', workspaceB.uid, 'Campaign B'],
+      );
+      await client.query(
+        'insert into crm.jobs (id, workspace_id) values ($1, $2)',
+        ['qualified-job-b', workspaceB.uid],
+      );
+      await expect(client.query(
+        'insert into crm.campaign_steps (id, workspace_id, campaign_id, position, channel, register, body) values ($1, $2, $3, 0, $4, $5, $6)',
+        ['cross-tenant-step', workspaceA.uid, 'qualified-campaign-b', 'email', 'formal', 'Hello'],
+      )).rejects.toMatchObject({ code: '23503', constraint: 'campaign_steps_workspace_campaign_fk' });
+      await expect(client.query(
+        'insert into crm.job_items (id, workspace_id, job_id, company_id) values ($1, $2, $3, $4)',
+        ['cross-tenant-job-item', workspaceA.uid, 'qualified-job-b', 'missing-company'],
+      )).rejects.toMatchObject({ code: '23503', constraint: 'job_items_workspace_job_fk' });
+      await client.query(
+        'insert into crm.campaigns (id, workspace_id, name) values ($1, $2, $3)',
+        ['qualified-campaign-a', workspaceA.uid, 'Campaign A'],
+      );
+      await client.query(
+        'insert into crm.jobs (id, workspace_id) values ($1, $2)',
+        ['qualified-job-a', workspaceA.uid],
+      );
+      await client.query(
+        'insert into crm.companies (id, workspace_id, name) values ($1, $2, $3)',
+        ['qualified-company-a', workspaceA.uid, 'Company A'],
+      );
+      await client.query(
+        'insert into crm.campaign_steps (id, workspace_id, campaign_id, position, channel, register, body) values ($1, $2, $3, 0, $4, $5, $6)',
+        ['same-tenant-step', workspaceA.uid, 'qualified-campaign-a', 'email', 'formal', 'Hello'],
+      );
+      await client.query(
+        'insert into crm.job_items (id, workspace_id, job_id, company_id) values ($1, $2, $3, $4)',
+        ['same-tenant-job-item', workspaceA.uid, 'qualified-job-a', 'qualified-company-a'],
+      );
+    });
+  });
 });

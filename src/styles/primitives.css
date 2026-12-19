@@ -387,12 +387,15 @@
   /* A table stops at the same height everywhere: the scroll box is one of three
      named sizes, never a number written on the screen. */
   .crm-table-scroll[data-scroll='default'] {
+    overflow-y: overlay;
     max-block-size: calc(var(--table-head-block) + var(--table-row-height) * var(--table-visible-rows) + 2 * var(--border-width));
   }
   .crm-table-scroll[data-scroll='compact'] {
+    overflow-y: overlay;
     max-block-size: calc(var(--table-head-block) + var(--table-row-height) * var(--table-visible-rows-compact) + 2 * var(--border-width));
   }
   .crm-table-scroll[data-scroll='tall'] {
+    overflow-y: overlay;
     max-block-size: calc(var(--table-head-block) + var(--table-row-height) * var(--table-visible-rows-tall) + 2 * var(--border-width));
   }
   .crm-table-scroll::-webkit-scrollbar-track {

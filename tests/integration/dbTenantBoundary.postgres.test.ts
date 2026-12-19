@@ -4,7 +4,7 @@ import { Pool, type PoolClient } from 'pg';
 import { closeDbPool, executeWriteOps, type AuthUser } from '../../api/_lib/db.js';
 import { approveCampaign, getCampaign, saveCampaign } from '../../api/_lib/campaigns.js';
 import { consumeOAuthState, registerOAuthState, signOAuthState } from '../../api/_lib/socialAccounts.js';
-import { listCalendars, calendarProgress } from '../../api/_lib/social.js';
+import { listCalendars, getCalendar, calendarProgress } from '../../api/_lib/social.js';
 import { channelFeedSync } from '../../api/_lib/channelFeeds.js';
 
 const databaseUrl = process.env.TENANT_BOUNDARY_TEST_DATABASE_URL;
@@ -39,6 +39,19 @@ async function withLegacyCampaignTargetRows(run: () => Promise<unknown>): Promis
 const workspaceA: AuthUser = { uid: 'tenant-a', email: 'a@example.test', emailVerified: true };
 const workspaceB: AuthUser = { uid: 'tenant-b', email: 'b@example.test', emailVerified: true };
 
+
+async function withLegacySocialCalendarRows(run: () => Promise<unknown>): Promise<void> {
+  if (!pool) throw new Error('PostgreSQL test pool was not initialized.');
+  await pool.query('alter table crm.social_calendars drop constraint social_calendars_workspace_account_fk');
+  try {
+    await run();
+  } finally {
+    await pool.query(
+      'alter table crm.social_calendars add constraint social_calendars_workspace_account_fk ' +
+      'foreign key (workspace_id, account_id) references crm.social_accounts (workspace_id, id) on delete cascade not valid',
+    );
+  }
+}
 
 async function withLegacySocialPostRows(run: () => Promise<unknown>): Promise<void> {
   if (!pool) throw new Error('PostgreSQL test pool was not initialized.');
@@ -881,9 +894,17 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       ['social-account-a', workspaceA.uid, 'facebook_page', 'Workspace A'],
     );
     await pool!.query(
+      'insert into crm.social_accounts (id, workspace_id, platform, display_name) values ($1,$2,$3,$4)',
+      ['social-account-b', workspaceB.uid, 'facebook_page', 'Workspace B'],
+    );
+    await pool!.query(
       'insert into crm.social_calendars (id, workspace_id, account_id, month, planned) values ($1,$2,$3,$4,2)',
       ['social-calendar-a', workspaceA.uid, 'social-account-a', '2027-01-01'],
     );
+    await withLegacySocialCalendarRows(() => pool!.query(
+      'insert into crm.social_calendars (id, workspace_id, account_id, month, planned) values ($1,$2,$3,$4,2)',
+      ['social-calendar-cross-account', workspaceA.uid, 'social-account-b', '2027-02-01'],
+    ));
     await withLegacySocialPostRows(() => pool!.query(
       'insert into crm.social_posts (id, workspace_id, calendar_id, account_id, caption, status) values ($1,$2,$3,$4,$5,$6), ($7,$8,$3,$4,$9,$10)',
       ['social-post-owned', workspaceA.uid, 'social-calendar-a', 'social-account-a', 'Owned post', 'approved',
@@ -895,6 +916,11 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     const calendar = (listed.body as { calendars: Array<{ id: string; approved: number; published: number }> })
       .calendars.find((row) => row.id === 'social-calendar-a');
     expect(calendar).toMatchObject({ approved: 1, published: 0 });
+    expect((listed.body as { calendars: Array<{ id: string }> }).calendars.some(
+      (row) => row.id === 'social-calendar-cross-account',
+    )).toBe(false);
+    const foreignCalendar = await getCalendar(workspaceA, { id: 'social-calendar-cross-account' });
+    expect(foreignCalendar.status).toBe(404);
 
     const progress = await calendarProgress(workspaceA, 'social-calendar-a');
     expect(progress).toMatchObject({ planned: 2, generated: 1, finished: false });

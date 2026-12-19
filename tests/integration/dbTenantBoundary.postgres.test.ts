@@ -601,41 +601,4 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       expect(stored.rows[0]).toEqual({ workspace_id: workspaceA.uid, name: 'After' });
     });
   });
-  it('enforces workspace-qualified campaign and job foreign keys at the database boundary', async () => {
-    await withTransaction(async (client) => {
-      await client.query(
-        'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false), ($2, $2, false)',
-        [workspaceA.uid, workspaceB.uid],
-      );
-      await client.query(
-        'insert into crm.companies (id, workspace_id, name) values ($1, $2, $3), ($4, $5, $6)',
-        ['qualified-company-a', workspaceA.uid, 'Company A', 'qualified-company-b', workspaceB.uid, 'Company B'],
-      );
-      await client.query(
-        'insert into crm.contacts (id, workspace_id, company_id) values ($1, $2, $3)',
-        ['qualified-contact-b', workspaceB.uid, 'qualified-company-b'],
-      );
-      await client.query(
-        'insert into crm.campaigns (id, workspace_id, name) values ($1, $2, $3), ($4, $5, $6)',
-        ['qualified-campaign-a', workspaceA.uid, 'Campaign A', 'qualified-campaign-b', workspaceB.uid, 'Campaign B'],
-      );
-      await client.query(
-        'insert into crm.campaign_steps (id, workspace_id, campaign_id, position, channel, register, body) values ($1, $2, $3, 0, $4, $5, $6), ($7, $8, $9, 0, $4, $5, $6)',
-        ['qualified-step-a', workspaceA.uid, 'qualified-campaign-a', 'email', 'formal', 'Hello', 'qualified-step-b', workspaceB.uid, 'qualified-campaign-b'],
-      );
-      await client.query(
-        'insert into crm.campaign_targets (id, workspace_id, campaign_id, company_id, channel, tier) values ($1, $2, $3, $4, $5, $6), ($7, $8, $9, $10, $5, $6)',
-        ['qualified-target-a', workspaceA.uid, 'qualified-campaign-a', 'qualified-company-a', 'email', 'A', 'qualified-target-b', workspaceB.uid, 'qualified-campaign-b', 'qualified-company-b'],
-      );
-      await client.query(
-        'insert into crm.campaign_sends (id, workspace_id, campaign_id, target_id, step_id, channel, address) values ($1, $2, $3, $4, $5, $6, $7)',
-        ['qualified-send-a', workspaceA.uid, 'qualified-campaign-a', 'qualified-target-a', 'qualified-step-a', 'email', 'a@example.test'],
-      );
-      await client.query(
-        'insert into crm.jobs (id, workspace_id) values ($1, $2), ($3, $4)',
-        ['qualified-job-a', workspaceA.uid, 'qualified-job-b', workspaceB.uid],
-      );
-      await client.query(
-        'insert into crm.job_items (id, workspace_id, job_id, company_id) values ($1, $2, $3, $4)',
-        ['qualified-item-a', workspaceA.uid, 'qualified-job-a', 'qualified-company-a'],
-      );
+});

@@ -729,6 +729,12 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
         if (column === 'workspace_id' && !columns.has('workspace_id') && columns.has('owner_id')) {
           column = 'owner_id';
         }
+        if (table === 'workspaces' && column === 'is_demo') {
+          if (rawValue !== demo) {
+            throw new DbError(400, 'Demo workspace status is server-controlled.', 'IMMUTABLE_WORKSPACE_FLAG');
+          }
+          continue;
+        }
         if (column === 'workspace_id' || column === 'owner_id') {
           if (rawValue !== user.uid) {
             throw new DbError(400, 'Workspace ownership must match the authenticated identity.', 'IMMUTABLE_OWNERSHIP_FIELD');

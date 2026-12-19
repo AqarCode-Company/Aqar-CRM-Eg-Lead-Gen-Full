@@ -841,9 +841,28 @@ async function validateWriteRelationships(
       regionRows.set(selected.field, region);
     }
     const city = regionRows.get('city_id');
+    const governorate = regionRows.get('governorate_id');
     const area = regionRows.get('area_id');
-    if (city && governorate && city.parent_id !== String(governorateId)) {
-      throw new DbError(400, 'The selected city must belong to the selected governorate.', 'RELATIONSHIP_MISMATCH');
+    if (governorate && governorate.parent_id !== null) {
+      throw new DbError(400, 'A selected governorate must be a root region.', 'RELATIONSHIP_MISMATCH');
+    }
+    if (city) {
+      if (!city.parent_id) {
+        throw new DbError(400, 'A selected city must have a governorate parent.', 'RELATIONSHIP_MISMATCH');
+      }
+      const cityParent = await client.query<{ level: string; country_id: string }>(
+        `select level, country_id from crm.regions
+          where workspace_id = $1 and id = $2 and is_active = true
+          for share`,
+        [workspaceId, city.parent_id],
+      );
+      if (!cityParent.rowCount || cityParent.rows[0].level !== 'governorate'
+        || String(cityParent.rows[0].country_id) !== String(countryId)) {
+        throw new DbError(400, 'A selected city must belong to an active governorate in the company country.', 'RELATIONSHIP_MISMATCH');
+      }
+      if (governorate && city.parent_id !== String(governorateId)) {
+        throw new DbError(400, 'The selected city must belong to the selected governorate.', 'RELATIONSHIP_MISMATCH');
+      }
     }
     if (area && (!city || area.parent_id !== String(cityId))) {
       throw new DbError(400, 'The selected area must belong to the selected city.', 'RELATIONSHIP_MISMATCH');

@@ -118,7 +118,7 @@ describe.skipIf(!databaseUrl)('tenant chatbot through the real signed webhook an
       `insert into crm.channel_messages
          (id, workspace_id, channel_account_id, conversation_id, direction, external_id, external_contact, kind, body)
        values ($1,$2,$3,$4,'in',$5,$6,'text','owned inbound fixture')`,
-      [messageId, user.uid, accountId, `external-${messageId}`, externalContact],
+      [messageId, user.uid, accountId, conversationId, `external-${messageId}`, externalContact],
     );
     await pool.query(
       `insert into crm.chatbots (id, workspace_id, channel, channel_account_id, name, enabled)

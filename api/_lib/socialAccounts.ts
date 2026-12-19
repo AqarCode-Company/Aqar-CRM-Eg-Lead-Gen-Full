@@ -425,9 +425,17 @@ export async function oauthStart(user: AuthUser, body: unknown): Promise<DbApiRe
  * administers become connected accounts, and each page's own token is sealed. A page that already
  * has an account row is updated in place rather than duplicated.
  */
-export async function completeOAuth(state: string, code: string, fetcher: typeof fetch = fetch): Promise<DbApiResult> {
+export async function completeOAuth(
+  state: string,
+  code: string,
+  fetcher: typeof fetch = fetch,
+  expectedWorkspaceId?: string,
+): Promise<DbApiResult> {
   const signed = readOAuthState(state);
   if (!signed) return { status: 400, body: { code: 'bad_state', error: 'This connection link is expired, invalid, or already used. Start again.' } };
+  if (expectedWorkspaceId && signed.workspaceId !== expectedWorkspaceId) {
+    return { status: 403, body: { code: 'workspace_mismatch', error: 'This connection belongs to a different workspace.' } };
+  }
   // Check local encryption readiness before consuming the one-time state, so configuration
   // failures do not strand a valid browser flow.
   if (!encryptionConfigured()) {

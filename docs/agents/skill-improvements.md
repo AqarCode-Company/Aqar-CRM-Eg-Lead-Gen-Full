@@ -12,3 +12,5 @@ This log records durable, evidence-backed changes to project-local Agent Skills.
 - Updated backend, security, DevOps and testing guidance for the current shared API, assistant/tool boundaries, scheduled jobs, SHA-pinned Actions, Bun commands and test layout.
 - Moved root test fixtures and visual capture harnesses into their owning directories, archived the historical Firestore specification, and removed three one-off screenshot scripts after confirming they were temporary root artifacts.
 - Replaced the leftover Vite starter package name in package.json and Bun workspace metadata with the repository identity; repository search found no application references to the old name.
+
+- Extended backend, security and testing skills with the verified social publishing race patterns documented in `api/_lib/socialPublish.ts`, `api/_lib/socialPublish.test.ts`, and `docs/security/social-oauth-and-publishing-reliability-review.md`. Agents should inspect claim/state/version races and ambiguous provider outcomes before adding retries to any outbound workflow.

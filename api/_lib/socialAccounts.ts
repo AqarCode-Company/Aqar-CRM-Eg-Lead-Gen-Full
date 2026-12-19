@@ -441,7 +441,7 @@ export async function completeOAuth(
   code: string,
   fetcher: typeof fetch = fetch,
   expectedWorkspaceId?: string,
-  stateStore: OAuthStateStore = getDbPool(),
+  stateStore?: OAuthStateStore,
 ): Promise<DbApiResult> {
   const signed = readOAuthState(state);
   if (!signed) return { status: 400, body: { code: 'bad_state', error: 'This connection link is expired, invalid, or already used. Start again.' } };

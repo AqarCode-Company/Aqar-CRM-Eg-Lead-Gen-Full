@@ -24,6 +24,34 @@ const client = new pg.Client({
 const quote = (identifier) => '"' + String(identifier).replaceAll('"', '""') + '"';
 const qualified = (table) => `crm.${quote(table)}`;
 
+/**
+ * Application-level relationships verified against api/_lib/db.ts WRITE_RELATIONSHIPS
+ * and db/migrations/0000_base_schema.sql. These links intentionally have no declared FK.
+ * Keep this inventory in sync with the generic write validator.
+ */
+const applicationRelationships = [
+  { child: 'companies', column: 'sector_id', parent: 'sectors' },
+  { child: 'companies', column: 'country_id', parent: 'countries' },
+  { child: 'companies', column: 'governorate_id', parent: 'regions' },
+  { child: 'companies', column: 'city_id', parent: 'regions' },
+  { child: 'companies', column: 'area_id', parent: 'regions' },
+  { child: 'companies', column: 'source_id', parent: 'sources' },
+  { child: 'companies', column: 'tag_ids', parent: 'tags', array: true },
+  { child: 'contacts', column: 'company_id', parent: 'companies', activeParent: true },
+  { child: 'opportunities', column: 'company_id', parent: 'companies', activeParent: true },
+  { child: 'opportunities', column: 'sector_id', parent: 'sectors' },
+  { child: 'opportunities', column: 'stage_id', parent: 'pipeline_stages' },
+  { child: 'activities', column: 'company_id', parent: 'companies', activeParent: true },
+  { child: 'activities', column: 'contact_id', parent: 'contacts', activeParent: true, sameCompany: true },
+  { child: 'activities', column: 'opportunity_id', parent: 'opportunities', activeParent: true, sameCompany: true },
+  { child: 'attachments', column: 'company_id', parent: 'companies', activeParent: true },
+  { child: 'attachments', column: 'opportunity_id', parent: 'opportunities', activeParent: true, sameCompany: true },
+  { child: 'pipeline_stages', column: 'sector_id', parent: 'sectors' },
+  { child: 'regions', column: 'country_id', parent: 'countries' },
+  { child: 'regions', column: 'parent_id', parent: 'regions' },
+  { child: 'import_rows', column: 'batch_id', parent: 'import_batches' },
+];
+
 await client.connect();
 try {
   await client.query('begin isolation level repeatable read read only');
@@ -61,6 +89,69 @@ try {
       group by con.oid, con.conname, child.relname, parent.relname
       order by child.relname, con.conname`,
   );
+
+
+  const applicationFindings = [];
+  for (const relationship of applicationRelationships) {
+    const childFacts = tableFacts.get(relationship.child);
+    const parentFacts = tableFacts.get(relationship.parent);
+    if (!childFacts || !parentFacts) {
+      throw new Error(`Application relationship references a missing table: ${relationship.child}.${relationship.column} -> ${relationship.parent}`);
+    }
+
+    const child = qualified(relationship.child);
+    const parent = qualified(relationship.parent);
+    const relationSource = relationship.array
+      ? `cross join lateral unnest(c.${quote(relationship.column)}) as relation(id)`
+      : `cross join lateral (select c.${quote(relationship.column)} as id) as relation`;
+    const base = `from ${child} c ${relationSource}
+      left join ${parent} p on p.id = relation.id
+      where relation.id is not null`;
+
+    const orphanResult = await client.query(
+      `select count(*)::text as count ${base} and p.id is null`,
+    );
+    const orphanRows = Number(orphanResult.rows[0].count);
+
+    let crossWorkspaceRows = 0;
+    if (childFacts.has_workspace_id && parentFacts.has_workspace_id) {
+      const tenantResult = await client.query(
+        `select count(*)::text as count ${base}
+          and p.id is not null and c.workspace_id <> p.workspace_id`,
+      );
+      crossWorkspaceRows = Number(tenantResult.rows[0].count);
+    }
+
+    let softDeletedParentRows = 0;
+    if (parentFacts.has_is_deleted) {
+      const deletedResult = await client.query(
+        `select count(*)::text as count ${base}
+          and p.id is not null and p.is_deleted = true`,
+      );
+      softDeletedParentRows = Number(deletedResult.rows[0].count);
+    }
+
+    let crossCompanyRows = 0;
+    if (relationship.sameCompany) {
+      const companyResult = await client.query(
+        `select count(*)::text as count ${base}
+          and p.id is not null
+          and p.company_id is distinct from c.company_id`,
+      );
+      crossCompanyRows = Number(companyResult.rows[0].count);
+    }
+
+    applicationFindings.push({
+      childTable: relationship.child,
+      childColumn: relationship.column,
+      parentTable: relationship.parent,
+      relationshipType: relationship.array ? 'array' : 'scalar',
+      orphanRows,
+      crossWorkspaceRows,
+      softDeletedParentRows,
+      crossCompanyRows,
+    });
+  }
 
   const findings = [];
   for (const fk of constraintsResult.rows) {
@@ -117,15 +208,31 @@ try {
     softDeletedParentRows: result.softDeletedParentRows + item.softDeletedParentRows,
   }), { orphanRows: 0, crossWorkspaceRows: 0, softDeletedParentRows: 0 });
 
+  const totals = findings.reduce((result, item) => ({
+    orphanRows: result.orphanRows + item.orphanRows,
+    crossWorkspaceRows: result.crossWorkspaceRows + item.crossWorkspaceRows,
+    softDeletedParentRows: result.softDeletedParentRows + item.softDeletedParentRows,
+  }), { orphanRows: 0, crossWorkspaceRows: 0, softDeletedParentRows: 0 });
+  const applicationTotals = applicationFindings.reduce((result, item) => ({
+    orphanRows: result.orphanRows + item.orphanRows,
+    crossWorkspaceRows: result.crossWorkspaceRows + item.crossWorkspaceRows,
+    softDeletedParentRows: result.softDeletedParentRows + item.softDeletedParentRows,
+    crossCompanyRows: result.crossCompanyRows + item.crossCompanyRows,
+  }), { orphanRows: 0, crossWorkspaceRows: 0, softDeletedParentRows: 0, crossCompanyRows: 0 });
+
   console.log(JSON.stringify({
     mode: 'read-only',
     schema: 'crm',
     tablesDiscovered: tableFacts.size,
     foreignKeysAudited: findings.length,
+    applicationRelationshipsAudited: applicationFindings.length,
     totals,
+    applicationRelationshipTotals: applicationTotals,
     findings: findings.filter((item) =>
       item.orphanRows || item.crossWorkspaceRows || item.softDeletedParentRows),
-    note: 'Only declared foreign keys are audited. Application-level relationships without database constraints require a separately maintained relationship inventory.',
+    applicationRelationshipFindings: applicationFindings.filter((item) =>
+      item.orphanRows || item.crossWorkspaceRows || item.softDeletedParentRows || item.crossCompanyRows),
+    note: 'Declared foreign keys and the schema-verified generic CRM relationship inventory are audited separately. This does not cover arbitrary JSON, polymorphic, or feature-specific links outside that inventory.',
   }, null, 2));
 } catch (error) {
   await client.query('rollback').catch(() => undefined);

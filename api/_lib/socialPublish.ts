@@ -165,7 +165,7 @@ async function loadPublishable(workspaceId: string, id: string): Promise<Publish
       `select p.id, p.calendar_id, p.account_id, p.position, p.slot_date, p.slot_time, p.format, p.pillar,
               p.pain_key, p.audience, p.headline, p.caption, p.hashtags, p.design_brief, p.video_brief,
               p.media_url, p.status, p.edited, p.approved_at, p.scheduled_at, p.published_at, p.external_id,
-              p.error, p.updated_at, a.platform, a.page_id, a.external_id external_account_id
+              p.error, p.xmin::text as row_version, a.platform, a.page_id, a.external_id external_account_id
          from crm.social_posts p join crm.social_accounts a on a.id = p.account_id
         where p.id = $1 and p.workspace_id = $2`,
       [id, workspaceId],
@@ -179,14 +179,14 @@ async function claimPostForPublishing(
   post: PublishablePost,
   dueOnly: boolean,
 ): Promise<boolean> {
-  if (!post.updated_at) return false;
+  if (!post.row_version) return false;
   const claimed = await getDbPool().query(
     `update crm.social_posts
         set status = 'publishing', updated_at = now()
-      where id = $1 and workspace_id = $2 and status = $3 and updated_at = $4
+      where id = $1 and workspace_id = $2 and status = $3 and xmin::text = $4
         and ($5::boolean = false or (status = 'scheduled' and scheduled_at <= now()))
       returning id`,
-    [post.id, workspaceId, post.status, post.updated_at, dueOnly],
+    [post.id, workspaceId, post.status, post.row_version, dueOnly],
   );
   return Boolean(claimed.rowCount);
 }
@@ -216,9 +216,9 @@ async function publishScheduledPost(
     const failed = await getDbPool().query(
       `update crm.social_posts set status = 'failed', error = $3, updated_at = now()
         where id = $1 and workspace_id = $2 and status = 'scheduled'
-          and scheduled_at <= now() and updated_at = $4
+          and scheduled_at <= now() and xmin::text = $4
         returning id`,
-      [id, workspaceId, missing, post.updated_at],
+      [id, workspaceId, missing, post.row_version],
     );
     return failed.rowCount ? { kind: 'failed', error: missing } : { kind: 'skipped' };
   }

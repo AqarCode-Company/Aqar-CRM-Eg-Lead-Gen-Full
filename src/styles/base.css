@@ -48,16 +48,21 @@ html {
      plus a soft shadow separates it from the rows passing underneath. The rule is direction
      agnostic: it pins to the block start, so RTL mirrors without extra utilities. */
   /* The band behind the header is solid, not translucent: a row passing underneath must never
-     show through at the header's edge, in either theme. */
+     show through at the header's edge, in either theme. It has one name, because the strip the
+     scrollbar gutter leaves beside the band is painted from the same value. */
+  .crm-table {
+    --table-head-bg: var(--surface-secondary);
+  }
+
   .crm-table thead {
-    background: var(--surface-secondary);
+    background: var(--table-head-bg);
   }
 
   .crm-table thead th {
     position: sticky;
     top: 0;
     z-index: 5;
-    background: var(--surface-secondary);
+    background: var(--table-head-bg);
     box-shadow: var(--shadow-hairline);
   }
 

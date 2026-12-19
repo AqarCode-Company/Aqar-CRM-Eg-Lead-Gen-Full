@@ -274,6 +274,25 @@ export function Table({
     return () => wrap.removeEventListener('scroll', onScroll);
   }, []);
 
+  // The vertical bar sits in the box, not in the table, so the header band stops at it and
+  // leaves a strip beside it. The primitive paints that strip at the header's own height,
+  // which the Arabic and the Latin face set differently, so the height is measured here and
+  // handed over as a custom property instead of being assumed from a token.
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    const head = wrap?.querySelector(':scope > table > thead');
+    if (!wrap || !head) return;
+    const measure = () => {
+      wrap.style.setProperty('--table-head-actual', `${Math.ceil(head.getBoundingClientRect().height)}px`);
+    };
+    measure();
+    // A test renderer has no layout and no observer; the measured value is all it needs.
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(head);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div
       ref={wrapRef}

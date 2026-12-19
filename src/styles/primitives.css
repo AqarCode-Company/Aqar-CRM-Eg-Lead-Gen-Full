@@ -400,16 +400,25 @@
   }
 
   .crm-table-scroll[data-scroll='default'] {
-    overflow-y: overlay;
     max-block-size: calc(var(--table-head-block) + var(--table-row-height) * var(--table-visible-rows) + 2 * var(--border-width));
   }
   .crm-table-scroll[data-scroll='compact'] {
-    overflow-y: overlay;
     max-block-size: calc(var(--table-head-block) + var(--table-row-height) * var(--table-visible-rows-compact) + 2 * var(--border-width));
   }
   .crm-table-scroll[data-scroll='tall'] {
-    overflow-y: overlay;
     max-block-size: calc(var(--table-head-block) + var(--table-row-height) * var(--table-visible-rows-tall) + 2 * var(--border-width));
+  }
+
+  /* The bar takes its width out of the box the table lives in, so the table, and with it the
+     header band, stops at the bar and leaves a bare strip beside it. The strip belongs to the
+     scroll box, so it is painted there, in the band's own colour, as tall as the header row
+     actually is in this language: the Arabic face and the Latin face do not set the same
+     leading, so the height arrives as a measured custom property rather than a token. */
+  .crm-table-scroll {
+    background-image: linear-gradient(var(--table-head-bg), var(--table-head-bg));
+    background-repeat: no-repeat;
+    background-position: top;
+    background-size: 100% var(--table-head-actual, 0);
   }
   .crm-table-scroll::-webkit-scrollbar-track {
     margin-block-start: var(--table-head-block);

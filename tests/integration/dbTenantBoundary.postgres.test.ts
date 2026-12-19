@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Pool, type PoolClient } from 'pg';
 import { closeDbPool, executeWriteOps, type AuthUser } from '../../api/_lib/db.js';
-import { getCampaign, saveCampaign } from '../../api/_lib/campaigns.js';
+import { approveCampaign, getCampaign, saveCampaign } from '../../api/_lib/campaigns.js';
 
 const databaseUrl = process.env.TENANT_BOUNDARY_TEST_DATABASE_URL;
 const enabled = Boolean(databaseUrl);
@@ -38,6 +38,7 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       'create table crm.users (id text primary key, email text, last_seen_at timestamptz);' +
       'create table crm.workspaces (id text primary key, owner_id text not null, owner_email text, is_demo boolean not null default false);' +
       'create table crm.companies (id text primary key, workspace_id text not null references crm.workspaces(id), name text not null, name_ar text, is_deleted boolean not null default false);' +
+      'create table crm.contacts (id text primary key, workspace_id text not null references crm.workspaces(id), company_id text not null, is_deleted boolean not null default false);' +
       'create table crm.campaigns (id text primary key, workspace_id text not null references crm.workspaces(id), name text not null, status text not null default \'draft\', icp jsonb not null default \'{}\'::jsonb, settings jsonb not null default \'{}\'::jsonb, country_code text, timezone text not null default \'Africa/Cairo\', goal text, created_at timestamptz not null default now(), updated_at timestamptz not null default now());' +
       'create table crm.campaign_steps (id text primary key, workspace_id text not null references crm.workspaces(id), campaign_id text not null references crm.campaigns(id), position integer not null, channel text not null, register text not null, subject text, body text not null, wait_days integer not null default 3, created_at timestamptz not null default now());' +
       'create table crm.campaign_targets (id text primary key, workspace_id text not null references crm.workspaces(id), campaign_id text not null references crm.campaigns(id), company_id text not null references crm.companies(id), contact_id text, channel text not null, address text, domain text, tier text not null, score integer not null default 0, reasons jsonb not null default \'[]\'::jsonb, status text not null default \'queued\', created_at timestamptz not null default now(), unique (campaign_id, company_id, channel));',
@@ -111,6 +112,38 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     expect(targets.rows).toEqual([{ company_id: 'owned-active-company', workspace_id: campaignOwner.uid }]);
   });
 
+  it('refuses to approve a draft campaign with a historical cross-workspace target', async () => {
+    const campaignOwner: AuthUser = { uid: 'approval-owner-a', email: 'approval-a@example.test', emailVerified: true };
+    const foreignOwner: AuthUser = { uid: 'approval-owner-b', email: 'approval-b@example.test', emailVerified: true };
+    if (!pool) throw new Error('PostgreSQL test pool was not initialized.');
+    await pool.query(
+      'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false), ($2, $2, false)',
+      [campaignOwner.uid, foreignOwner.uid],
+    );
+    await pool.query(
+      'insert into crm.companies (id, workspace_id, name, is_deleted) values ($1, $2, $3, false)',
+      ['approval-foreign-company', foreignOwner.uid, 'Foreign company'],
+    );
+    await pool.query(
+      'insert into crm.campaigns (id, workspace_id, name) values ($1, $2, $3)',
+      ['campaign-with-corrupt-target', campaignOwner.uid, 'Corrupt draft'],
+    );
+    await pool.query(
+      'insert into crm.campaign_steps (id, workspace_id, campaign_id, position, channel, register, body) values ($1, $2, $3, 0, $4, $5, $6)',
+      ['approval-step', campaignOwner.uid, 'campaign-with-corrupt-target', 'email', 'formal', 'Hello'],
+    );
+    await pool.query(
+      'insert into crm.campaign_targets (id, workspace_id, campaign_id, company_id, channel, tier) values ($1, $2, $3, $4, $5, $6)',
+      ['approval-target', campaignOwner.uid, 'campaign-with-corrupt-target', 'approval-foreign-company', 'email', 'A'],
+    );
+
+    const result = await approveCampaign(campaignOwner, { id: 'campaign-with-corrupt-target' });
+    expect(result.status).toBe(409);
+    expect(result.body).toMatchObject({ code: 'invalid_targets' });
+    const stored = await pool.query('select status from crm.campaigns where id = $1', ['campaign-with-corrupt-target']);
+    expect(stored.rows[0]).toEqual({ status: 'draft' });
+  });
+
   it('does not disclose a foreign company through a corrupted campaign target', async () => {
     const campaignOwner: AuthUser = { uid: 'detail-owner-a', email: 'detail-a@example.test', emailVerified: true };
     const foreignOwner: AuthUser = { uid: 'detail-owner-b', email: 'detail-b@example.test', emailVerified: true };
@@ -128,8 +161,8 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       ['campaign-a-detail', campaignOwner.uid, 'Workspace A campaign'],
     );
     await pool.query(
-      'insert into crm.campaign_targets (id, workspace_id, campaign_id, company_id, channel, tier) values ($1, $2, $3, $4, $5, $6)',
-      ['corrupt-target', campaignOwner.uid, 'campaign-a-detail', 'foreign-company-detail', 'email', 'A'],
+      'insert into crm.campaign_targets (id, workspace_id, campaign_id, company_id, contact_id, channel, address, domain, tier) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)',
+      ['corrupt-target', campaignOwner.uid, 'campaign-a-detail', 'foreign-company-detail', 'foreign-contact-id', 'email', 'private@foreign.example', 'foreign.example', 'A'],
     );
     await pool.query(
       'insert into crm.campaign_steps (id, workspace_id, campaign_id, position, channel, register, body) values ($1, $2, $3, 0, $4, $5, $6)',
@@ -140,7 +173,7 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     expect(result.status).toBe(200);
     const body = result.body as { targets: Array<Record<string, unknown>>; steps: unknown[] };
     expect(body.targets).toHaveLength(1);
-    expect(body.targets[0]).toMatchObject({ company_id: null, name_ar: null });
+    expect(body.targets[0]).toMatchObject({ company_id: null, contact_id: null, address: null, domain: null, name_ar: null });
     expect(body.steps).toHaveLength(0);
   });
 

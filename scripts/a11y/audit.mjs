@@ -101,12 +101,39 @@ const PUBLIC_ROUTES = [
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function signInThroughTheForm(page) {
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(String(error).slice(0, 240)));
   await page.goto(APP_URL + '/', { waitUntil: 'networkidle2' });
   await page.waitForSelector('input[type=email]', { timeout: 30000 });
   await page.type('input[type=email]', EMAIL);
   await page.type('input[type=password]', PASSWORD);
   await page.click('form button[type=submit]');
-  await page.waitForSelector('main#crm-main', { timeout: 30000 });
+
+  // Authentication and workspace bootstrap are separate async phases. Wait for either the
+  // authenticated shell or an explicit auth error, then fail with the visible reason instead
+  // of a generic selector timeout that hides why the rig could not sign in.
+  await page.waitForFunction(
+    () => Boolean(document.querySelector('main#crm-main') || document.querySelector('[role="alert"]')),
+    { timeout: 60000 },
+  ).catch(async () => {
+    const state = await page.evaluate(() => ({
+      url: location.href,
+      title: document.title,
+      body: (document.body?.innerText ?? '').replace(/\\s+/g, ' ').slice(0, 1200),
+      inputs: Array.from(document.querySelectorAll('input')).map((input) => ({
+        type: input.type,
+        valueLength: input.value.length,
+        invalid: input.getAttribute('aria-invalid'),
+      })),
+    }));
+    throw new Error(`Login did not reach the CRM shell or show an auth error within 60s: ${JSON.stringify({ state, pageErrors })}`);
+  });
+
+  const alert = await page.$eval('[role="alert"]', (element) => element.textContent?.trim() ?? '').catch(() => '');
+  if (alert) {
+    throw new Error(`Login rejected by the app: ${alert}; browser errors: ${JSON.stringify(pageErrors)}`);
+  }
+  await page.waitForSelector('main#crm-main', { timeout: 60000 });
   await sleep(1500);
 }
 

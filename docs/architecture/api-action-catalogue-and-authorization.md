@@ -1,6 +1,6 @@
 # API Action Catalogue and Authorization Boundaries
 
-**Source baseline:** `main` @ `23d1d6a63ebe9d2968aeb875df3b84b81b19f357`  
+**Source baseline:** `main` @ `0a119a513f652ecd46b640f83cf216ffa1f3b042`  
 **Primary sources:** `api/db/[action].ts`, `api/_lib/db.ts`, `api/_lib/dbActions.ts`, `api/_lib/tokenAuth.ts`.  
 **Status:** Action catalogue grouped by actual dispatcher cases. This is not yet a completed role/permission matrix; each domain-specific handler still needs its own authorization branch and negative tests recorded.
 
@@ -85,7 +85,9 @@ flowchart TD
 - Generic `query`, `get` and `count` actions resolve scope through an explicit collection allow-list.
 - Chatbot administration explicitly refuses API-token callers.
 - An API token may submit an assistant proposal but cannot decide or apply it.
-- Token management actions are not exposed to API tokens.
+- Token management actions are not exposed to API tokens; mint/revoke requires a signed-in Firebase session with verified email.
+- Mint returns the raw `aqc_` secret once to the authenticated caller; the database stores the SHA-256 hash and display prefix, not the recoverable secret. Never log or persist the raw response token.
+- The base `api_tokens` table has no `created_by` column; do not claim that the creator is persisted in that row. Confirm any separate audit-log attribution before relying on it.
 - OAuth callback is a browser redirect, not an API-token operation.
 
 ### Required security tests
@@ -126,6 +128,7 @@ Do not infer that authentication automatically implies authorization. The dispat
 - `/api/channels/feed`: tokenized outbound ICS read, or cron-secret inbound feed sync when no token is supplied.
 - `/api/social/oauth`: browser OAuth callback flow.
 - `/api/health`, `/api/ready`, `/api/metrics`: operational endpoints; inspect exposure and authentication requirements separately.
+- `GET /api/v1/openapi.json`: public API contract document; mounted in both Express and Vercel adapters.
 - `/api/email/send`, `/api/sheets/fetch`: dedicated handlers with their own validation/auth contracts.
 
 These must be included in the endpoint authorization inventory; the DB action allow-list does not cover them.

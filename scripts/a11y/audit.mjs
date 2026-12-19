@@ -40,7 +40,7 @@ const CHROME_PATH = process.env.CHROME_PATH ?? '/usr/bin/google-chrome';
 const OUT_JSON = process.env.A11Y_OUT ?? 'docs/a11y-audit.json';
 const SHOTS_DIR = process.env.A11Y_SHOTS ?? 'docs/a11y/screens';
 
-const WIDTHS = [320, 375, 768, 1024, 1280, 1440];
+const WIDTHS = [320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1440, 1920];
 
 /**
  * The translation catalogue, so the text pass can tell a real sentence from a key that was never
@@ -89,6 +89,13 @@ const ROUTES = [
   { name: 'Channels', path: '/channels' },
   { name: 'Work matching', path: '/matching' },
   { name: 'Style guide', path: '/style' },
+];
+
+const PUBLIC_ROUTES = [
+  { name: 'Privacy policy', path: '/privacy-policy' },
+  { name: 'Terms of use', path: '/terms' },
+  { name: 'Data deletion', path: '/data-deletion' },
+  { name: 'Data deletion confirmation', path: '/data-deletion/confirmed' },
 ];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -421,7 +428,7 @@ async function dialogPass(page, openerName) {
   const result = { opener: openerName, opened: false, focusMovedIn: false, trapHolds: true, escapeReturns: false, notes: [] };
   const opener = await page.evaluateHandle((name) => {
     const candidates = Array.from(document.querySelectorAll('button'));
-    return candidates.find((el) => (el.textContent ?? '').includes(name)) ?? null;
+    return candidates.find((el) => (el.getAttribute('aria-label') ?? '').includes(name) || (el.textContent ?? '').includes(name)) ?? null;
   }, openerName);
   const element = opener.asElement();
   if (!element) {
@@ -666,7 +673,7 @@ async function main() {
   page.on('pageerror', (error) => consoleErrors.push(String(error).slice(0, 200)));
 
   // The login screen is audited signed out, so it gets its own page.
-  const record = { generatedAt: new Date().toISOString(), appUrl: APP_URL, routes: [], login: null, dialogs: [], kanban: null, reducedMotion: null };
+  const record = { generatedAt: new Date().toISOString(), appUrl: APP_URL, publicRoutes: [], routes: [], login: null, dialogs: [], kanban: null, reducedMotion: null };
 
   const loginPage = await browser.newPage();
   await loginPage.setViewport({ width: 1440, height: 900 });
@@ -691,6 +698,47 @@ async function main() {
     leaks: await translationLeaks(loginPage, NAMESPACES),
   };
   await loginPage.close();
+
+  // Public/legal pages run outside AuthProvider. Audit both directions and include the public
+  // mobile navigation as a dialog pass; these routes must never be hidden behind the login gate.
+  const publicPage = await browser.newPage();
+  await publicPage.setViewport({ width: 1440, height: 900 });
+  for (const locale of ['ar', 'en']) {
+    await publicPage.goto(APP_URL + PUBLIC_ROUTES[0].path, { waitUntil: 'networkidle2' });
+    await setLocale(publicPage, locale);
+    await publicPage.reload({ waitUntil: 'networkidle2' });
+    for (const route of PUBLIC_ROUTES) {
+      await publicPage.setViewport({ width: 1440, height: 900 });
+      await openRoute(publicPage, route.path);
+      const axe = await runAxe(publicPage);
+      const overflow = [];
+      for (const width of WIDTHS) overflow.push(await overflowAt(publicPage, width));
+      await publicPage.setViewport({ width: 1440, height: 900 });
+      const keyboard = await keyboardWalk(publicPage);
+      const unnamed = await accessibilityTree(publicPage);
+      const targets = await smallTargets(publicPage);
+      const leaks = await translationLeaks(publicPage, NAMESPACES);
+      const direction = locale === 'ar' ? 'rtl' : 'ltr';
+      await shoot(publicPage, slug(route.name), direction);
+      record.publicRoutes.push({
+        name: `${route.name} (${locale})`,
+        path: route.path,
+        axe,
+        overflow,
+        keyboard,
+        unnamed,
+        smallTargets: targets,
+        leaks,
+      });
+      process.stdout.write(`audited public ${route.name} (${locale})\\n`);
+    }
+    if (locale === 'ar') {
+      await publicPage.setViewport({ width: 375, height: 900 });
+      await openRoute(publicPage, '/privacy-policy');
+      record.dialogs.push(await dialogPass(publicPage, 'فتح القائمة'));
+    }
+  }
+  await publicPage.close();
 
   const token = await emulatorToken();
   const companyId = await firstCompanyId(token);
@@ -785,7 +833,7 @@ async function main() {
 
 function summarize(record) {
   const serious = (route) => route.axe.violations.filter((item) => item.impact === 'serious' || item.impact === 'critical');
-  const all = [...record.routes, ...(record.login ? [{ name: 'Login', ...record.login }] : [])];
+  const all = [...record.publicRoutes, ...record.routes, ...(record.login ? [{ name: 'Login', ...record.login }] : [])];
   return {
     routesAudited: all.length,
     seriousViolations: all.reduce((total, route) => total + serious(route).length, 0),
@@ -820,7 +868,7 @@ function renderMarkdown(record, summary) {
   lines.push('', '## Per screen', '');
   lines.push('| Screen | axe serious/critical | axe total | overflow | no focus ring | unnamed | small targets |');
   lines.push('| --- | --- | --- | --- | --- | --- | --- |');
-  for (const route of [...record.routes, { name: 'Login', ...record.login }]) {
+  for (const route of [...record.publicRoutes, ...record.routes, { name: 'Login', ...record.login }]) {
     const serious = route.axe.violations.filter((item) => item.impact === 'serious' || item.impact === 'critical').length;
     const overflow = (route.overflow ?? []).filter((item) => item.overflow > 1).map((item) => `${item.width}px`);
     lines.push(

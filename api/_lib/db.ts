@@ -701,6 +701,11 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
       }
       const id = String(op.id ?? '');
       if (!id) throw new DbError(400, 'Every operation needs an id');
+      // ID-scoped collections (users and workspaces) are self-only. Unlike
+      // workspace-scoped business tables, they have no workspace_id predicate.
+      if (scope === 'id' && id !== user.uid) {
+        throw new DbError(403, 'You can only modify your own identity and workspace records.', 'WORKSPACE_ACCESS_DENIED');
+      }
 
       if (op.op === 'delete') {
         await client.query(`delete from crm.${table} where ${scope} = $1 and id = $2`, [
@@ -717,13 +722,24 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
         if (field === 'id') continue;
         if (rawValue === undefined) continue;
         let column = toSnake(field);
-        // The workspace document's ownerId maps to owner_id; both it and workspace_id
-        // are server-controlled tenant-boundary fields and must never be caller-writable.
+        // ownerId maps to workspace_id for business records and owner_id for
+        // the workspace document. Accept the legacy client echo only when it
+        // matches the authenticated UID, then omit it: the server remains the
+        // sole source of the persisted ownership value.
         if (column === 'workspace_id' && !columns.has('workspace_id') && columns.has('owner_id')) {
           column = 'owner_id';
         }
+        if (table === 'workspaces' && column === 'is_demo') {
+          if (rawValue !== demo) {
+            throw new DbError(400, 'Demo workspace status is server-controlled.', 'IMMUTABLE_WORKSPACE_FLAG');
+          }
+          continue;
+        }
         if (column === 'workspace_id' || column === 'owner_id') {
-          throw new DbError(400, 'Workspace ownership fields cannot be changed through generic writes.', 'IMMUTABLE_OWNERSHIP_FIELD');
+          if (rawValue !== user.uid) {
+            throw new DbError(400, 'Workspace ownership must match the authenticated identity.', 'IMMUTABLE_OWNERSHIP_FIELD');
+          }
+          continue;
         }
         if (!columns.has(column)) throw new DbError(400, `Unknown field ${field} on ${table}`);
         assignments.push({ column, value: normalizeWriteValue(rawValue) });

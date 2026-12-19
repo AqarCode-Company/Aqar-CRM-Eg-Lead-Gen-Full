@@ -217,7 +217,7 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     expect(body.steps).toHaveLength(0);
   });
 
-  it.each(['workspaceId', 'workspace_id'])('rejects update attempts using %s and preserves the stored owner', async (field) => {
+  it.each(['workspaceId', 'workspace_id', 'ownerId', 'owner_id'])('rejects update attempts using %s and preserves the stored owner', async (field) => {
     await withTransaction(async (client) => {
       await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);
       await client.query('insert into crm.companies (id, workspace_id, name) values ($1, $2, $3)', ['company-a', workspaceA.uid, 'Original A']);
@@ -226,6 +226,37 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       }])).rejects.toMatchObject({ status: 400, code: 'IMMUTABLE_OWNERSHIP_FIELD' });
       const stored = await client.query('select workspace_id, name from crm.companies where id = $1', ['company-a']);
       expect(stored.rows[0]).toEqual({ workspace_id: workspaceA.uid, name: 'Original A' });
+    });
+  });
+
+  it('does not let a demo workspace disable its server-controlled read-only flag', async () => {
+    await withTransaction(async (client) => {
+      await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, true)', [workspaceA.uid]);
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'update', collection: 'workspaces', id: workspaceA.uid,
+        data: { ownerId: workspaceA.uid, isDemo: false },
+      }])).rejects.toMatchObject({ status: 400, code: 'IMMUTABLE_WORKSPACE_FLAG' });
+      const stored = await client.query('select is_demo from crm.workspaces where id = $1', [workspaceA.uid]);
+      expect(stored.rows[0]).toEqual({ is_demo: true });
+    });
+  });
+
+  it('refuses generic writes to another user or workspace ID', async () => {
+    await withTransaction(async (client) => {
+      await client.query('insert into crm.users (id, email) values ($1, $2)', [workspaceB.uid, 'b@example.test']);
+      await client.query('insert into crm.workspaces (id, owner_id, owner_email) values ($1, $1, $2)', [workspaceB.uid, 'b@example.test']);
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'update', collection: 'workspaces', id: workspaceB.uid,
+        data: { ownerId: workspaceA.uid, ownerEmail: 'hijacked@example.test' },
+      }])).rejects.toMatchObject({ status: 403, code: 'WORKSPACE_ACCESS_DENIED' });
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'update', collection: 'users', id: workspaceB.uid,
+        data: { email: 'hijacked@example.test' },
+      }])).rejects.toMatchObject({ status: 403, code: 'WORKSPACE_ACCESS_DENIED' });
+      const storedWorkspace = await client.query('select owner_id, owner_email from crm.workspaces where id = $1', [workspaceB.uid]);
+      const storedUser = await client.query('select email from crm.users where id = $1', [workspaceB.uid]);
+      expect(storedWorkspace.rows[0]).toEqual({ owner_id: workspaceB.uid, owner_email: 'b@example.test' });
+      expect(storedUser.rows[0]).toEqual({ email: 'b@example.test' });
     });
   });
 
@@ -245,8 +276,14 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     await withTransaction(async (client) => {
       await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);
       await client.query('insert into crm.companies (id, workspace_id, name) values ($1, $2, $3)', ['same-tenant-id', workspaceA.uid, 'Before']);
+      // Legacy clients echo ownerId; matching authenticated ownership is ignored, not persisted.
       await executeWriteOps(client, workspaceA, [{
-        op: 'set', collection: 'companies', id: 'same-tenant-id', data: { name: 'After' },
+        op: 'update', collection: 'companies', id: 'same-tenant-id',
+        data: { name: 'Updated', ownerId: workspaceA.uid },
+      }]);
+      await executeWriteOps(client, workspaceA, [{
+        op: 'set', collection: 'companies', id: 'same-tenant-id',
+        data: { name: 'After', ownerId: workspaceA.uid },
       }]);
       const stored = await client.query('select workspace_id, name from crm.companies where id = $1', ['same-tenant-id']);
       expect(stored.rows[0]).toEqual({ workspace_id: workspaceA.uid, name: 'After' });

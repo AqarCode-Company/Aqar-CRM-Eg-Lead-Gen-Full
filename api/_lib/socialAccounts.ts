@@ -327,6 +327,13 @@ export async function registerOAuthState(
 ): Promise<boolean> {
   const parsed = readOAuthState(state);
   if (!parsed) return false;
+  // Opportunistically prune expired/consumed state hashes; the table never needs raw credentials.
+  await store.query(
+    `delete from crm.social_oauth_states
+      where expires_at < now() - interval '1 day'
+         or consumed_at < now() - interval '1 day'`,
+    [],
+  );
   const result = await store.query(
     `insert into crm.social_oauth_states
        (state_hash, workspace_id, account_id, dropped_scopes, expires_at)

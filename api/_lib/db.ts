@@ -876,6 +876,24 @@ async function validateWriteRelationships(
     }
   }
 
+  // Do not leave active child regions attached to an inactive parent. The
+  // current region row is already locked FOR UPDATE by executeWriteOps; child
+  // creation/reparenting takes FOR SHARE on this parent, so the check is race-safe.
+  if (table === 'regions' && changedColumns.has('is_active') && values.get('is_active') === false) {
+    const regionId = values.get('id');
+    if (regionId != null) {
+      const activeChildren = await client.query<{ id: string }>(
+        `select id from crm.regions
+          where workspace_id = $1 and parent_id = $2 and is_active = true
+          order by id`,
+        [workspaceId, String(regionId)],
+      );
+      if (activeChildren.rowCount) {
+        throw new DbError(409, 'Cannot deactivate a region while it has active child regions.', 'REGION_HAS_ACTIVE_CHILDREN');
+      }
+    }
+  }
+
   // Region records have a strict, acyclic one-level parent chain. A parent must
   // be active, in the same country and exactly one level above the child.
   if (table === 'regions' && (['level', 'parent_id', 'country_id'].some((column) => changedColumns.has(column))

@@ -437,14 +437,17 @@ export async function updatePost(user: AuthUser, body: unknown): Promise<DbApiRe
   const id = text(payload.id, 80);
   if (!id) return { status: 400, body: { code: 'no_id', error: 'Which post?' } };
   const existing = (
-    await getDbPool().query<PostRow>(`select ${POST_COLUMNS} from crm.social_posts where id = $1 and workspace_id = $2`, [
-      id,
-      user.uid,
-    ])
+    await getDbPool().query<PostRow & { row_version: string }>(
+      `select ${POST_COLUMNS}, xmin::text as row_version from crm.social_posts where id = $1 and workspace_id = $2`,
+      [id, user.uid],
+    )
   ).rows[0];
   if (!existing) return { status: 404, body: { code: 'not_found', error: 'No such post.' } };
   if (existing.status === 'published') {
     return { status: 409, body: { code: 'published', error: 'This post is already out; it is not edited.' } };
+  }
+  if (existing.status === 'publishing') {
+    return { status: 409, body: { code: 'publishing', error: 'This post is being published and cannot be edited.' } };
   }
   const caption = payload.caption === undefined ? existing.caption : text(payload.caption, 4000);
   const headline = payload.headline === undefined ? existing.headline : text(payload.headline, 200);
@@ -462,7 +465,9 @@ export async function updatePost(user: AuthUser, body: unknown): Promise<DbApiRe
         set headline = $3, caption = $4, hashtags = $5, media_url = $6, design_brief = $7::jsonb,
             video_brief = $8::jsonb, slot_date = $9, slot_time = $10, edited = true,
             status = case when status = 'rejected' then 'draft' else status end, updated_at = now()
-      where id = $1 and workspace_id = $2`,
+      where id = $1 and workspace_id = $2 and status not in ('publishing', 'published')
+        and xmin::text = $11
+      returning id`,
     [
       id,
       user.uid,
@@ -474,8 +479,12 @@ export async function updatePost(user: AuthUser, body: unknown): Promise<DbApiRe
       JSON.stringify(videoBrief),
       date,
       time,
+      existing.row_version,
     ],
   );
+  if (!updated.rowCount) {
+    return { status: 409, body: { code: 'post_changed', error: 'The post changed while you were editing it. Reload before saving.' } };
+  }
   const row = (
     await getDbPool().query<PostRow>(`select ${POST_COLUMNS} from crm.social_posts where id = $1 and workspace_id = $2`, [
       id,
@@ -513,7 +522,8 @@ export async function approvePosts(user: AuthUser, body: unknown): Promise<DbApi
   const refused: Array<{ id: string; reason: string }> = [];
   for (const id of ids) {
     const row = (
-      await pool.query<PostRow>(`select ${POST_COLUMNS} from crm.social_posts where id = $1 and workspace_id = $2`, [
+      await pool.query<PostRow & { row_version: string }>(
+        `select ${POST_COLUMNS}, xmin::text as row_version from crm.social_posts where id = $1 and workspace_id = $2`, [
         id,
         user.uid,
       ])
@@ -522,20 +532,25 @@ export async function approvePosts(user: AuthUser, body: unknown): Promise<DbApi
       refused.push({ id, reason: 'not_found' });
       continue;
     }
-    if (row.status === 'published') {
-      refused.push({ id, reason: 'published' });
+    if (row.status !== 'draft' && row.status !== 'in_review') {
+      refused.push({ id, reason: row.status === 'published' ? 'published' : row.status === 'publishing' ? 'publishing' : 'invalid_status' });
       continue;
     }
     if (!row.caption || !row.caption.trim()) {
       refused.push({ id, reason: 'empty' });
       continue;
     }
-    await pool.query(
+    const updated = await pool.query(
       `update crm.social_posts
           set status = 'approved', approved_at = now(), approved_by = $3, updated_at = now()
-        where id = $1 and workspace_id = $2 and status <> 'published'`,
-      [id, user.uid, user.email ?? user.uid],
+        where id = $1 and workspace_id = $2 and status in ('draft', 'in_review') and xmin::text = $4
+        returning id`,
+      [id, user.uid, user.email ?? user.uid, row.row_version],
     );
+    if (!updated.rowCount) {
+      refused.push({ id, reason: 'state_changed' });
+      continue;
+    }
     approved.push(id);
   }
   if (calendarId) {
@@ -555,7 +570,8 @@ export async function rejectPost(user: AuthUser, body: unknown): Promise<DbApiRe
   const result = await getDbPool().query(
     `update crm.social_posts
         set status = 'rejected', error = $3, updated_at = now()
-      where id = $1 and workspace_id = $2 and status <> 'published'`,
+      where id = $1 and workspace_id = $2 and status in ('draft', 'in_review', 'approved', 'scheduled')
+      returning id`,
     [id, user.uid, text(payload.reason, 300) || null],
   );
   if (!result.rowCount) return { status: 409, body: { code: 'not_rejected', error: 'That post cannot be rejected now.' } };

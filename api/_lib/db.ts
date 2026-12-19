@@ -862,7 +862,7 @@ async function validateWriteRelationships(
       city: 'governorate',
       area: 'city',
     };
-    if (typeof level !== 'string' || !(level in expectedParentLevel)) {
+    if (typeof level !== 'string' || !Object.prototype.hasOwnProperty.call(expectedParentLevel, level)) {
       throw new DbError(400, 'Region level must be governorate, city, or area.', 'RELATIONSHIP_MISMATCH');
     }
     const expected = expectedParentLevel[level];

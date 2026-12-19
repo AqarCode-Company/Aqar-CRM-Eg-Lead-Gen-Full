@@ -404,7 +404,9 @@
   .crm-table-scroll[data-scroll='tall'] {
     background: linear-gradient(
       to bottom,
-      var(--surface-secondary) var(--table-head-block),
+      var(--surface-secondary) calc(var(--table-head-block) - var(--border-width)),
+      var(--border) calc(var(--table-head-block) - var(--border-width)),
+      var(--border) var(--table-head-block),
       transparent var(--table-head-block)
     );
   }

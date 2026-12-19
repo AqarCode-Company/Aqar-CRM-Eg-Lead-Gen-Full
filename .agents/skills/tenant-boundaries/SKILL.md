@@ -8,3 +8,7 @@ Trace authenticated identity to workspace membership, lookups, joins, writes, im
 
 ## Child records and historical rows
 For every parent-owned child table, scope reads, joins, aggregates, updates and deletes by both the parent relationship and workspace. Do not assume a correct parent lookup makes a child query safe. On conflict, never overwrite tenant ownership from `excluded.workspace_id`; ensure the conflict key and update predicate preserve the existing tenant. Test malformed legacy cross-workspace children explicitly, because existing rows may predate current constraints.
+
+
+## Retry and conflict ownership
+Trace every retry, resume, deduplication and upsert path independently from the initial request. Scope a child result by workspace plus its parent/run key. For conflict updates, preserve the existing workspace and require an ownership predicate; a zero-row update means the write was not accepted. Never expose a foreign prior result or count a skipped conflict as a successful write.

@@ -8,3 +8,7 @@ Trace Express `server.ts` or Vercel `api/` adapters through shared `api/_lib/` h
 For callbacks, verify signatures and OAuth state; account for retries, duplicate delivery and ambiguous outcomes. For assistant/tool endpoints, check tool permissions on the server, constrain tool inputs and outputs, and treat retrieved documents, provider responses and user prompts as untrusted data. For jobs and cron handlers, inspect workspace scope, retries, locking, observability and failure recovery. Read `security-review` and `tenant-boundaries` for sensitive changes.
 
 For stateful outbound publishing, claim the row atomically before provider I/O using workspace, expected status and version predicates. Block edits and competing transitions while claimed. A timeout is an ambiguous provider outcome, not proof of failure; retry only after idempotency or reconciliation prevents duplicate side effects.
+
+
+## Retry and conflict paths
+For retryable handlers, scope result lookups by workspace as well as run/action identifiers; a parent owned by the caller does not make every legacy child row safe. For `ON CONFLICT`, include an ownership predicate on the existing row and never rewrite its workspace from `excluded`. Check `rowCount` before reporting a save or increasing counts, and never return another workspace's prior result.

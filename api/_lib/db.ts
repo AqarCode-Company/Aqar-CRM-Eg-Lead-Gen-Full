@@ -843,7 +843,19 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
         assignments.push({ column, value: normalizeWriteValue(rawValue) });
       }
 
-      await validateWriteRelationships(client, user.uid, table, assignments);\n\n      if (op.op === 'set') {
+      let relationshipAssignments = assignments;
+      if (scope === 'workspace_id' && (op.op === 'set' || op.op === 'update')) {
+        const current = await client.query<Record<string, unknown>>(
+          `select * from crm.${table} where id = $1 and workspace_id = $2 limit 1`,
+          [id, user.uid],
+        );
+        if (current.rows[0]) {
+          const merged = new Map<string, unknown>(Object.entries(current.rows[0]));
+          for (const assignment of assignments) merged.set(assignment.column, assignment.value);
+          relationshipAssignments = [...merged.entries()].map(([column, value]) => ({ column, value }));
+        }
+      }
+      await validateWriteRelationships(client, user.uid, table, relationshipAssignments);\n\n      if (op.op === 'set') {
         const insertColumns = [...assignments.map((item) => item.column)];
         const values = assignments.map((item) => item.value);
         if (scope === 'workspace_id') {

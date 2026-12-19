@@ -219,7 +219,6 @@
   .crm-cell-pad > :is(thead, tbody, tfoot) > tr > :is(th, td) {
     padding: var(--cell-pad-block) var(--cell-pad-inline);
   }
-
   /* The card: the one rounded surface a block of content sits on. The screen never
      writes a border, a radius or a shadow itself; it picks the card and, when it needs
      one, which surface the card is. These five are the surfaces the app has. */

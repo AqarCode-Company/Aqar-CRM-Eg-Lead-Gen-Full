@@ -83,3 +83,7 @@ CI also applies migrations to a disposable PostgreSQL 16 service and runs the te
 ## Phase 0 conclusion
 
 The existing platform already has meaningful CRM, competitor intelligence, market needs/pains, evidence, opportunities, activity, communication, campaign, assistant, and automation capabilities. The next design should extend these bounded contexts and avoid parallel versions of existing concepts. Phase 0 remains incomplete until the ownership matrix, conflict register, full ERD, API boundary map, and migration compatibility plan are validated against all code and schema references.
+
+## Workflow coverage
+
+The detailed workflow maps and explanations are maintained in [Workflow Catalogue & Diagrams](workflows-catalog-and-diagrams.md). They cover existing application modules and separately label the proposed Universal Business Lifecycle and Workflow Engine. The diagrams are architecture-level maps; exact route-to-action and per-action authorization tracing remains an open Phase 0 requirement.

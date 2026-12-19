@@ -29,7 +29,7 @@ flowchart LR
    - Both adapters delegate to shared handlers in `api/_lib/`.
 3. **Persistence (`db/migrations/`):**
    - PostgreSQL (Neon) accessed exclusively server-side via `pg` with parameterized queries and server-side allow-lists for table/column names.
-   - Workspace isolation is enforced on every query using the verified Firebase `uid`.
+   - Server handlers derive workspace scope from the verified Firebase `uid` on audited paths. The generic-write and campaign/relationship paths have dedicated tenant-boundary tests; specialized actions, webhooks, cron jobs, and provider callbacks still require action-by-action verification. Workspace scoping alone does not prove record-level client confidentiality.
 
 ## Universal Platform Evolution
 

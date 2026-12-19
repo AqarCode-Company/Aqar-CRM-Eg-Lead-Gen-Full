@@ -387,6 +387,34 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     });
   });
 
+  it('rejects company regions from a different country', async () => {
+    await withTransaction(async (client) => {
+      await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);
+      await client.query('insert into crm.countries (id, workspace_id) values ($1, $2), ($3, $2)', ['company-country', workspaceA.uid, 'region-country']);
+      await client.query(
+        'insert into crm.regions (id, workspace_id, country_id, parent_id, level) values ($1, $2, $3, null, $4)',
+        ['foreign-country-governorate', workspaceA.uid, 'region-country', 'governorate'],
+      );
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'set', collection: 'companies', id: 'foreign-country-region-company',
+        data: { name: 'Foreign country region', countryId: 'company-country', governorateId: 'foreign-country-governorate' },
+      }])).rejects.toMatchObject({ status: 400, code: 'RELATIONSHIP_MISMATCH' });
+    });
+  });
+
+  it('rejects an opportunity stage code that differs from its canonical stage in the same sector', async () => {
+    await withTransaction(async (client) => {
+      await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);
+      await client.query('insert into crm.companies (id, workspace_id, name) values ($1, $2, $3)', ['stage-code-company', workspaceA.uid, 'Stage code company']);
+      await client.query('insert into crm.sectors (id, workspace_id) values ($1, $2)', ['stage-code-sector', workspaceA.uid]);
+      await client.query('insert into crm.pipeline_stages (id, workspace_id, sector_id, code) values ($1, $2, $3, $4)', ['canonical-stage', workspaceA.uid, 'stage-code-sector', 'qualified']);
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'set', collection: 'opportunities', id: 'wrong-stage-code-opportunity',
+        data: { companyId: 'stage-code-company', sectorId: 'stage-code-sector', stageId: 'canonical-stage', stageCode: 'proposal' },
+      }])).rejects.toMatchObject({ status: 400, code: 'RELATIONSHIP_MISMATCH' });
+    });
+  });
+
   it('accepts a valid company region chain and opportunity stage in the same sector', async () => {
     await withTransaction(async (client) => {
       await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);

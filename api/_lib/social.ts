@@ -483,7 +483,7 @@ export async function updatePost(user: AuthUser, body: unknown): Promise<DbApiRe
     ],
   );
   if (!updateResult.rowCount) {
-    return { status: 409, body: { code: 'publishing', error: 'This post changed state while you were editing it.' } };
+    return { status: 409, body: { code: 'post_changed', error: 'The post changed while you were editing it. Reload before saving.' } };
   }
   const row = (
     await getDbPool().query<PostRow>(`select ${POST_COLUMNS} from crm.social_posts where id = $1 and workspace_id = $2`, [

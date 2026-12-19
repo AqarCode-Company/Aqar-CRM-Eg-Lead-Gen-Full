@@ -1,6 +1,6 @@
 # Aqar CRM Agent Skills
 
-Review date: 2026-12-19. Project-specific instructions are under .agents/skills. Each skill has an English SKILL.md (canonical agent entry point) and a SKILL.ar.md Arabic companion. For Arabic tasks, read both. For every task, agents MUST read and apply each skill that materially matches the work, even if automatic discovery does not surface it; root AGENTS.md provides the fallback router.
+Review date: 2026-12-20. Project-specific instructions are under .agents/skills. Each skill has an English SKILL.md (canonical agent entry point) and a SKILL.ar.md Arabic companion. For Arabic tasks, read both. For every task, agents MUST read and apply each skill that materially matches the work, even if automatic discovery does not surface it; root AGENTS.md provides the fallback router.
 
 | Skill | Use | English | العربية |
 |---|---|---|---|
@@ -19,7 +19,7 @@ Review date: 2026-12-19. Project-specific instructions are under .agents/skills.
 | tenant-boundaries | Workspace isolation, record-level access, relationship integrity  | [SKILL.md](../../.agents/skills/tenant-boundaries/SKILL.md) | [SKILL.ar.md](../../.agents/skills/tenant-boundaries/SKILL.ar.md) |
 | code-review | Focused diff review  | [SKILL.md](../../.agents/skills/code-review/SKILL.md) | [SKILL.ar.md](../../.agents/skills/code-review/SKILL.ar.md) |
 | testing-quality | Vitest, PostgreSQL integration, Puppeteer, axe, TypeScript checks  | [SKILL.md](../../.agents/skills/testing-quality/SKILL.md) | [SKILL.ar.md](../../.agents/skills/testing-quality/SKILL.ar.md) |
-| devops-vercel | GitHub Actions, Vercel, Express operations, backup/recovery  | [SKILL.md](../../.agents/skills/devops-vercel/SKILL.md) | [SKILL.ar.md](../../.agents/skills/devops-vercel/SKILL.ar.md) |
+| devops-vercel | CI/CD, PR automation/labels, releases/tags, Docker decision, supply chain, Vercel, observability and recovery  | [SKILL.md](../../.agents/skills/devops-vercel/SKILL.md) | [SKILL.ar.md](../../.agents/skills/devops-vercel/SKILL.ar.md) |
 | arabic-ux-content | Arabic/English copy, RTL/LTR, localization and real-estate social content  | [SKILL.md](../../.agents/skills/arabic-ux-content/SKILL.md) | [SKILL.ar.md](../../.agents/skills/arabic-ux-content/SKILL.ar.md) |
 | git-workflow | Safe repository state, branches, staging, commits and pushes  | [SKILL.md](../../.agents/skills/git-workflow/SKILL.md) | [SKILL.ar.md](../../.agents/skills/git-workflow/SKILL.ar.md) |
 | skill-maintenance | Improve skills from explicit corrections and verified project changes  | [SKILL.md](../../.agents/skills/skill-maintenance/SKILL.md) | [SKILL.ar.md](../../.agents/skills/skill-maintenance/SKILL.ar.md) |

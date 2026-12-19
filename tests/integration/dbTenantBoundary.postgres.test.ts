@@ -193,16 +193,22 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       [campaignOwner.uid, foreignOwner.uid],
     );
     await pool.query(
-      'insert into crm.companies (id, workspace_id, name, name_ar, is_deleted) values ($1, $2, $3, $4, false)',
-      ['foreign-company-detail', foreignOwner.uid, 'Private foreign company', 'اسم شركة خاص'],
+      'insert into crm.companies (id, workspace_id, name, name_ar, is_deleted) values ($1, $2, $3, $4, false), ($5, $6, $7, $8, false)',
+      ['foreign-company-detail', foreignOwner.uid, 'Private foreign company', 'اسم شركة خاص', 'owned-company-detail', campaignOwner.uid, 'Owned company', 'شركة مملوكة'],
+    );
+    // Deliberately corrupt a contact reference: its workspace does not match the target's workspace.
+    await pool.query(
+      'insert into crm.contacts (id, workspace_id, company_id, is_deleted) values ($1, $2, $3, false)',
+      ['foreign-contact-detail', foreignOwner.uid, 'owned-company-detail'],
     );
     await pool.query(
       'insert into crm.campaigns (id, workspace_id, name) values ($1, $2, $3)',
       ['campaign-a-detail', campaignOwner.uid, 'Workspace A campaign'],
     );
     await pool.query(
-      'insert into crm.campaign_targets (id, workspace_id, campaign_id, company_id, contact_id, channel, address, domain, tier) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)',
-      ['corrupt-target', campaignOwner.uid, 'campaign-a-detail', 'foreign-company-detail', 'foreign-contact-id', 'email', 'private@foreign.example', 'foreign.example', 'A'],
+      'insert into crm.campaign_targets (id, workspace_id, campaign_id, company_id, contact_id, channel, address, domain, tier) values ($1, $2, $3, $4, $5, $6, $7, $8, $9), ($10, $2, $3, $11, $12, $6, $13, $14, $15)',
+      ['corrupt-target', campaignOwner.uid, 'campaign-a-detail', 'foreign-company-detail', 'foreign-contact-id', 'email', 'private@foreign.example', 'foreign.example', 'A',
+       'corrupt-contact-target', 'owned-company-detail', 'foreign-contact-detail', 'private-contact@foreign.example', 'foreign-contact.example', 'B'],
     );
     await pool.query(
       'insert into crm.campaign_steps (id, workspace_id, campaign_id, position, channel, register, body) values ($1, $2, $3, 0, $4, $5, $6)',
@@ -212,8 +218,11 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     const result = await getCampaign(campaignOwner, { id: 'campaign-a-detail' });
     expect(result.status).toBe(200);
     const body = result.body as { targets: Array<Record<string, unknown>>; steps: unknown[] };
-    expect(body.targets).toHaveLength(1);
-    expect(body.targets[0]).toMatchObject({ company_id: null, contact_id: null, address: null, domain: null, name_ar: null });
+    expect(body.targets).toHaveLength(2);
+    const foreignCompanyTarget = body.targets.find((target) => target.id === 'corrupt-target');
+    const foreignContactTarget = body.targets.find((target) => target.id === 'corrupt-contact-target');
+    expect(foreignCompanyTarget).toMatchObject({ company_id: null, contact_id: null, address: null, domain: null, name_ar: null });
+    expect(foreignContactTarget).toMatchObject({ company_id: 'owned-company-detail', contact_id: null, address: null, domain: null, name_ar: 'Owned company' });
     expect(body.steps).toHaveLength(0);
   });
 

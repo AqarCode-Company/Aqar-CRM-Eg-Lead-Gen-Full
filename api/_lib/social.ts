@@ -80,8 +80,8 @@ export async function listCalendars(user: AuthUser, body: unknown): Promise<DbAp
   const result = await getDbPool().query(
     `select c.id, c.account_id, c.month, c.status, c.generated, c.planned, c.created_at, c.generated_at,
             a.display_name, a.platform,
-            (select count(*)::int from crm.social_posts p where p.calendar_id = c.id and p.status = 'approved') approved,
-            (select count(*)::int from crm.social_posts p where p.calendar_id = c.id and p.status = 'published') published
+            (select count(*)::int from crm.social_posts p where p.calendar_id = c.id and p.workspace_id = c.workspace_id and p.status = 'approved') approved,
+            (select count(*)::int from crm.social_posts p where p.calendar_id = c.id and p.workspace_id = c.workspace_id and p.status = 'published') published
        from crm.social_calendars c
        join crm.social_accounts a on a.id = c.account_id
       where c.workspace_id = $1 and ($2::text is null or c.account_id = $2)
@@ -351,7 +351,7 @@ export async function generateStep(user: AuthUser, body: unknown): Promise<DbApi
   await pool.query(
     `update crm.social_calendars
         set generated = (select count(*)::int from crm.social_posts p
-                          where p.calendar_id = $1 and p.caption is not null and p.caption <> ''),
+                          where p.calendar_id = $1 and p.workspace_id = $2 and p.caption is not null and p.caption <> ''),
             generated_at = now(), provider_id = $3, model_id = $4, updated_at = now()
       where id = $1 and workspace_id = $2`,
     [id, user.uid, model.providerId, model.model.id],
@@ -361,11 +361,11 @@ export async function generateStep(user: AuthUser, body: unknown): Promise<DbApi
   return { status: 200, body: { ...progress, generated, failed: failures.length, failures } };
 }
 
-async function calendarProgress(user: AuthUser, id: string): Promise<{ calendarId: string; planned: number; generated: number; finished: boolean }> {
+export async function calendarProgress(user: AuthUser, id: string): Promise<{ calendarId: string; planned: number; generated: number; finished: boolean }> {
   const row = (
     await getDbPool().query<{ planned: number; generated: number }>(
       `select c.planned,
-              (select count(*)::int from crm.social_posts p where p.calendar_id = c.id and p.caption is not null and p.caption <> '') generated
+              (select count(*)::int from crm.social_posts p where p.calendar_id = c.id and p.workspace_id = c.workspace_id and p.caption is not null and p.caption <> '') generated
          from crm.social_calendars c where c.id = $1 and c.workspace_id = $2`,
       [id, user.uid],
     )

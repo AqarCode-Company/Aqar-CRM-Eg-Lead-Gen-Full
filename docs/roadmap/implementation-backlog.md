@@ -7,7 +7,7 @@
 
 - [ ] Extract all migration DDL into a canonical table/column/FK/index inventory.
 - [ ] Generate current-state ERD from verified constraints.
-- [ ] Trace every DB action to server handler, service caller, frontend route, and tests.
+- [ ] Trace every DB action to server handler, service caller, frontend route, and tests (initial route/service map: [Frontend-to-Backend Dependency Map](../architecture/frontend-to-backend-dependency-map.md); exact handler/SQL/test trace remains open).
 - [ ] Build an endpoint/action authorization matrix including workspace and record-level checks.
 - [ ] Review all open/closed PRs relevant to current modules and inspect CI status.
 - [ ] Run CI-equivalent commands locally or in a disposable environment and record exact outputs.

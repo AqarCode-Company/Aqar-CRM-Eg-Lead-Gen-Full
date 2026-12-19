@@ -1,6 +1,8 @@
 ---
 name: security-review
-description: Review a focused code change for exploitable application security issues and evidence-backed fixes.
+description: Review a focused Aqar CRM change for exploitable application, tenant-isolation, assistant, and supply-chain risks.
 ---
 # Security Review
-Inspect the requested diff plus callers, config, middleware and tests. Trace attacker-controlled input to the sensitive operation and verify validation/protections before reporting. Cover authz/IDOR, injection, XSS, SSRF, CSRF, uploads, secrets, webhooks, OAuth state, rate limits, races, business logic, error leakage, supply chain, and prompt injection when relevant. Report confirmed findings with severity, location, attacker capability, impact, evidence and fix; mark unclear items for verification. Do not report theoretical style issues or attack live systems; use only local/authorized test environments.
+Inspect the requested change plus callers, authorization matrix, schema, middleware, configuration and relevant tests. Trace attacker-controlled input to sensitive operations and verify protections before reporting. Cover authentication versus authorization, IDOR, SQL injection, XSS, SSRF, CSRF, uploads, secrets, webhooks, OAuth state, rate limits, races, business logic, error leakage and supply-chain risks.
+
+For AI assistant features, treat prompts, imported records, retrieved content and provider output as untrusted; verify server-side authorization for every tool, constrain data returned to the current workspace, and check for prompt injection paths. Report confirmed findings with severity, location, attacker capability, impact, evidence and fix; mark uncertain items for verification. Do not test live systems; use only local or authorized environments.

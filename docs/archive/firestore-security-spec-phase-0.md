@@ -1,3 +1,5 @@
+> **Archived planning document:** This Phase 0 Firestore specification describes a historical data model. The active CRM persistence and authorization model is PostgreSQL through the authenticated server API. Do not use this file as current authorization guidance; consult `docs/architecture/api-action-catalogue-and-authorization.md`, `docs/database/relational-ownership-and-integrity-map.md`, and the current migrations instead.
+
 # AqarCode CRM — Firestore Security Specification (Phase 0)
 
 ## 1. Data Invariants

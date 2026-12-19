@@ -1,27 +1,27 @@
 # Aqar CRM Agent Skills
 
-Review date: 2026-12-19. Project-specific instructions are under .agents/skills as SKILL.md files. Automatic skill discovery varies by coding agent; root AGENTS.md routes work to the smallest relevant set.
+Review date: 2026-12-19. Project-specific instructions are under .agents/skills. Each skill has an English SKILL.md (canonical agent entry point) and a SKILL.ar.md Arabic companion. For Arabic tasks, agents should read both. Automatic discovery varies by coding agent; root AGENTS.md routes work to the smallest relevant set.
 
-| Skill | Use |
-|---|---|
-| wayfinder | Large initiatives with unclear destination or decision path |
-| research | Verify facts using code and high-trust primary sources |
-| grilling | Resolve decisions the repository cannot answer |
-| domain-modeling | Terms, ownership, lifecycle, invariants, relationships |
-| prototype | Isolated throwaway UI or state experiments |
-| frontend-design | Plan and implement substantial user-facing design |
-| react-best-practices | React components, client state, rendering, bundle performance |
-| web-design-guidelines | Accessibility, responsive UI, forms and interaction review |
-| backend-api | Shared handlers, auth, validation, provider callbacks, adapter parity |
-| neon-postgres | Neon/PostgreSQL SQL, migrations, integrity, recovery |
-| security-review | Defensive security review |
-| tenant-boundaries | Workspace isolation, record-level access, relationship integrity |
-| code-review | Focused diff review |
-| testing-quality | Vitest, PostgreSQL integration, Puppeteer, axe, TypeScript checks |
-| devops-vercel | GitHub Actions, Vercel, Express operations, backup/recovery |
-| arabic-ux-content | Arabic/English copy, RTL/LTR, localization and real-estate social content |
-| git-workflow | Safe repository state, branches, staging, commits and pushes |
-| skill-maintenance | Improve skills from explicit corrections and verified project changes |
+| Skill | Use | English | العربية |
+|---|---|---|---|
+| wayfinder | Large initiatives with unclear destination or decision path  | [SKILL.md](../../.agents/skills/wayfinder/SKILL.md) | [SKILL.ar.md](../../.agents/skills/wayfinder/SKILL.ar.md) |
+| research | Verify facts using code and high-trust primary sources  | [SKILL.md](../../.agents/skills/research/SKILL.md) | [SKILL.ar.md](../../.agents/skills/research/SKILL.ar.md) |
+| grilling | Resolve decisions the repository cannot answer  | [SKILL.md](../../.agents/skills/grilling/SKILL.md) | [SKILL.ar.md](../../.agents/skills/grilling/SKILL.ar.md) |
+| domain-modeling | Terms, ownership, lifecycle, invariants, relationships  | [SKILL.md](../../.agents/skills/domain-modeling/SKILL.md) | [SKILL.ar.md](../../.agents/skills/domain-modeling/SKILL.ar.md) |
+| prototype | Isolated throwaway UI or state experiments  | [SKILL.md](../../.agents/skills/prototype/SKILL.md) | [SKILL.ar.md](../../.agents/skills/prototype/SKILL.ar.md) |
+| frontend-design | Plan and implement substantial user-facing design  | [SKILL.md](../../.agents/skills/frontend-design/SKILL.md) | [SKILL.ar.md](../../.agents/skills/frontend-design/SKILL.ar.md) |
+| react-best-practices | React components, client state, rendering, bundle performance  | [SKILL.md](../../.agents/skills/react-best-practices/SKILL.md) | [SKILL.ar.md](../../.agents/skills/react-best-practices/SKILL.ar.md) |
+| web-design-guidelines | Accessibility, responsive UI, forms and interaction review  | [SKILL.md](../../.agents/skills/web-design-guidelines/SKILL.md) | [SKILL.ar.md](../../.agents/skills/web-design-guidelines/SKILL.ar.md) |
+| backend-api | Shared handlers, auth, validation, provider callbacks, adapter parity  | [SKILL.md](../../.agents/skills/backend-api/SKILL.md) | [SKILL.ar.md](../../.agents/skills/backend-api/SKILL.ar.md) |
+| neon-postgres | Neon/PostgreSQL SQL, migrations, integrity, recovery  | [SKILL.md](../../.agents/skills/neon-postgres/SKILL.md) | [SKILL.ar.md](../../.agents/skills/neon-postgres/SKILL.ar.md) |
+| security-review | Defensive security review  | [SKILL.md](../../.agents/skills/security-review/SKILL.md) | [SKILL.ar.md](../../.agents/skills/security-review/SKILL.ar.md) |
+| tenant-boundaries | Workspace isolation, record-level access, relationship integrity  | [SKILL.md](../../.agents/skills/tenant-boundaries/SKILL.md) | [SKILL.ar.md](../../.agents/skills/tenant-boundaries/SKILL.ar.md) |
+| code-review | Focused diff review  | [SKILL.md](../../.agents/skills/code-review/SKILL.md) | [SKILL.ar.md](../../.agents/skills/code-review/SKILL.ar.md) |
+| testing-quality | Vitest, PostgreSQL integration, Puppeteer, axe, TypeScript checks  | [SKILL.md](../../.agents/skills/testing-quality/SKILL.md) | [SKILL.ar.md](../../.agents/skills/testing-quality/SKILL.ar.md) |
+| devops-vercel | GitHub Actions, Vercel, Express operations, backup/recovery  | [SKILL.md](../../.agents/skills/devops-vercel/SKILL.md) | [SKILL.ar.md](../../.agents/skills/devops-vercel/SKILL.ar.md) |
+| arabic-ux-content | Arabic/English copy, RTL/LTR, localization and real-estate social content  | [SKILL.md](../../.agents/skills/arabic-ux-content/SKILL.md) | [SKILL.ar.md](../../.agents/skills/arabic-ux-content/SKILL.ar.md) |
+| git-workflow | Safe repository state, branches, staging, commits and pushes  | [SKILL.md](../../.agents/skills/git-workflow/SKILL.md) | [SKILL.ar.md](../../.agents/skills/git-workflow/SKILL.ar.md) |
+| skill-maintenance | Improve skills from explicit corrections and verified project changes  | [SKILL.md](../../.agents/skills/skill-maintenance/SKILL.md) | [SKILL.ar.md](../../.agents/skills/skill-maintenance/SKILL.ar.md) |
 
 ## Selection rules
 1. Read root AGENTS.md and classify the task.

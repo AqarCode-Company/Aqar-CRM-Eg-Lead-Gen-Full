@@ -54,17 +54,19 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
   });
 
   it('rejects foreign and deleted campaign target companies before creating any campaign rows', async () => {
+    const campaignOwner: AuthUser = { uid: 'campaign-owner-b', email: 'campaign-b@example.test', emailVerified: true };
+    const foreignOwner: AuthUser = { uid: 'campaign-owner-a', email: 'campaign-a@example.test', emailVerified: true };
     if (!pool) throw new Error('PostgreSQL test pool was not initialized.');
     await pool.query(
       'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false), ($2, $2, false)',
-      [workspaceA.uid, workspaceB.uid],
+      [foreignOwner.uid, campaignOwner.uid],
     );
     await pool.query(
       'insert into crm.companies (id, workspace_id, name, name_ar, is_deleted) values ($1, $2, $3, $4, false), ($5, $6, $7, $8, true)',
-      ['foreign-company', workspaceA.uid, 'Foreign company', 'شركة خارجية', 'deleted-company', workspaceB.uid, 'Deleted company', 'شركة محذوفة'],
+      ['foreign-company', foreignOwner.uid, 'Foreign company', 'شركة خارجية', 'deleted-company', campaignOwner.uid, 'Deleted company', 'شركة محذوفة'],
     );
 
-    const result = await saveCampaign(workspaceB, {
+    const result = await saveCampaign(campaignOwner, {
       id: 'invalid-target-campaign',
       name: 'Must not persist',
       steps: [{ channel: 'email', register: 'formal', body: 'Hello' }],
@@ -83,29 +85,31 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
   });
 
   it('does not disclose a foreign company through a corrupted campaign target', async () => {
+    const campaignOwner: AuthUser = { uid: 'detail-owner-a', email: 'detail-a@example.test', emailVerified: true };
+    const foreignOwner: AuthUser = { uid: 'detail-owner-b', email: 'detail-b@example.test', emailVerified: true };
     if (!pool) throw new Error('PostgreSQL test pool was not initialized.');
     await pool.query(
       'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false), ($2, $2, false)',
-      [workspaceA.uid, workspaceB.uid],
+      [campaignOwner.uid, foreignOwner.uid],
     );
     await pool.query(
       'insert into crm.companies (id, workspace_id, name, name_ar, is_deleted) values ($1, $2, $3, $4, false)',
-      ['foreign-company-detail', workspaceB.uid, 'Private foreign company', 'اسم شركة خاص'],
+      ['foreign-company-detail', foreignOwner.uid, 'Private foreign company', 'اسم شركة خاص'],
     );
     await pool.query(
       'insert into crm.campaigns (id, workspace_id, name) values ($1, $2, $3)',
-      ['campaign-a-detail', workspaceA.uid, 'Workspace A campaign'],
+      ['campaign-a-detail', campaignOwner.uid, 'Workspace A campaign'],
     );
     await pool.query(
       'insert into crm.campaign_targets (id, workspace_id, campaign_id, company_id, channel, tier) values ($1, $2, $3, $4, $5, $6)',
-      ['corrupt-target', workspaceA.uid, 'campaign-a-detail', 'foreign-company-detail', 'email', 'A'],
+      ['corrupt-target', campaignOwner.uid, 'campaign-a-detail', 'foreign-company-detail', 'email', 'A'],
     );
     await pool.query(
       'insert into crm.campaign_steps (id, workspace_id, campaign_id, position, channel, register, body) values ($1, $2, $3, 0, $4, $5, $6)',
-      ['foreign-step', workspaceB.uid, 'campaign-a-detail', 'email', 'formal', 'must not be returned'],
+      ['foreign-step', foreignOwner.uid, 'campaign-a-detail', 'email', 'formal', 'must not be returned'],
     );
 
-    const result = await getCampaign(workspaceA, { id: 'campaign-a-detail' });
+    const result = await getCampaign(campaignOwner, { id: 'campaign-a-detail' });
     expect(result.status).toBe(200);
     const body = result.body as { targets: Array<Record<string, unknown>>; steps: unknown[] };
     expect(body.targets).toHaveLength(1);

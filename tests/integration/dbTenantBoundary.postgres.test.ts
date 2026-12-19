@@ -110,6 +110,11 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       ['valid-target-campaign'],
     );
     expect(targets.rows).toEqual([{ company_id: 'owned-active-company', workspace_id: campaignOwner.uid }]);
+
+    const approval = await approveCampaign(campaignOwner, { id: 'valid-target-campaign' });
+    expect(approval.status).toBe(200);
+    const approved = await pool.query('select status from crm.campaigns where id = $1', ['valid-target-campaign']);
+    expect(approved.rows[0]).toEqual({ status: 'approved' });
   });
 
   it('refuses to approve a draft campaign with a historical cross-workspace target', async () => {
@@ -141,6 +146,41 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     expect(result.status).toBe(409);
     expect(result.body).toMatchObject({ code: 'invalid_targets' });
     const stored = await pool.query('select status from crm.campaigns where id = $1', ['campaign-with-corrupt-target']);
+    expect(stored.rows[0]).toEqual({ status: 'draft' });
+  });
+
+  it('refuses campaign approval when a target contact belongs to another company', async () => {
+    const campaignOwner: AuthUser = { uid: 'contact-approval-owner', email: 'contact-approval@example.test', emailVerified: true };
+    if (!pool) throw new Error('PostgreSQL test pool was not initialized.');
+    await pool.query(
+      'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)',
+      [campaignOwner.uid],
+    );
+    await pool.query(
+      'insert into crm.companies (id, workspace_id, name, is_deleted) values ($1, $2, $3, false), ($4, $2, $5, false)',
+      ['contact-company-a', campaignOwner.uid, 'Company A', 'contact-company-b', 'Company B'],
+    );
+    await pool.query(
+      'insert into crm.contacts (id, workspace_id, company_id, is_deleted) values ($1, $2, $3, false)',
+      ['contact-from-company-b', campaignOwner.uid, 'contact-company-b'],
+    );
+    await pool.query(
+      'insert into crm.campaigns (id, workspace_id, name) values ($1, $2, $3)',
+      ['campaign-contact-mismatch', campaignOwner.uid, 'Contact mismatch'],
+    );
+    await pool.query(
+      'insert into crm.campaign_steps (id, workspace_id, campaign_id, position, channel, register, body) values ($1, $2, $3, 0, $4, $5, $6)',
+      ['contact-mismatch-step', campaignOwner.uid, 'campaign-contact-mismatch', 'email', 'formal', 'Hello'],
+    );
+    await pool.query(
+      'insert into crm.campaign_targets (id, workspace_id, campaign_id, company_id, contact_id, channel, tier) values ($1, $2, $3, $4, $5, $6, $7)',
+      ['contact-mismatch-target', campaignOwner.uid, 'campaign-contact-mismatch', 'contact-company-a', 'contact-from-company-b', 'email', 'A'],
+    );
+
+    const result = await approveCampaign(campaignOwner, { id: 'campaign-contact-mismatch' });
+    expect(result.status).toBe(409);
+    expect(result.body).toMatchObject({ code: 'invalid_targets' });
+    const stored = await pool.query('select status from crm.campaigns where id = $1', ['campaign-contact-mismatch']);
     expect(stored.rows[0]).toEqual({ status: 'draft' });
   });
 

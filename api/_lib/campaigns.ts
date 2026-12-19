@@ -300,7 +300,13 @@ export async function getCampaign(user: AuthUser, body: unknown): Promise<DbApiR
          on c.id = t.company_id
         and c.workspace_id = t.workspace_id
         and c.is_deleted = false
-      where t.campaign_id = $1 and t.workspace_id = $2 and c.id is null`,
+       left join crm.contacts ct
+         on ct.id = t.contact_id
+        and ct.workspace_id = t.workspace_id
+        and ct.company_id = t.company_id
+        and ct.is_deleted = false
+      where t.campaign_id = $1 and t.workspace_id = $2
+        and (c.id is null or (t.contact_id is not null and ct.id is null))`,
     [id, user.uid],
   );
   if (mismatches.rows[0]?.count) {
@@ -314,10 +320,10 @@ export async function getCampaign(user: AuthUser, body: unknown): Promise<DbApiR
     await pool.query(
       `select t.id, t.workspace_id, t.campaign_id,
               case when c.id is null then null else t.company_id end as company_id,
-              case when c.id is null then null else t.contact_id end as contact_id,
+              case when c.id is not null and (t.contact_id is null or ct.id is not null) then t.contact_id end as contact_id,
               t.channel,
-              case when c.id is null then null else t.address end as address,
-              case when c.id is null then null else t.domain end as domain,
+              case when c.id is not null and (t.contact_id is null or ct.id is not null) then t.address end as address,
+              case when c.id is not null and (t.contact_id is null or ct.id is not null) then t.domain end as domain,
               t.tier, t.score,
               t.reasons, t.status, t.created_at, c.name_ar
          from crm.campaign_targets t
@@ -325,6 +331,11 @@ export async function getCampaign(user: AuthUser, body: unknown): Promise<DbApiR
            on c.id = t.company_id
           and c.workspace_id = t.workspace_id
           and c.is_deleted = false
+         left join crm.contacts ct
+           on ct.id = t.contact_id
+          and ct.workspace_id = t.workspace_id
+          and ct.company_id = t.company_id
+          and ct.is_deleted = false
         where t.campaign_id = $1 and t.workspace_id = $2
         order by t.tier, t.score desc`,
       [id, user.uid],

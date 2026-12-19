@@ -334,7 +334,7 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       );
       await expect(executeWriteOps(client, workspaceA, [{
         op: 'set', collection: 'regions', id: 'city-with-area-parent',
-        data: { countryId: 'country-a', parentId: 'area-parent', level: 'city', nameAr: 'مدينة' },
+        data: { countryId: 'country-a', parentId: 'area-parent', level: 'city' },
       }])).rejects.toMatchObject({ status: 400, code: 'RELATIONSHIP_MISMATCH' });
     });
   });

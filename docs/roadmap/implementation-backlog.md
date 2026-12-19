@@ -85,13 +85,13 @@ Keep each PR to one coherent domain or infrastructure responsibility. Every PR m
 - [ ] Close per-handler workspace, record-level and role checks in [Action-Level Authorization Matrix](../security/action-level-authorization-matrix.md); shared Firebase authentication alone is not authorization proof.
 - [ ] Reconcile all `api/` files and Express mounts against the non-DB endpoint inventory and add negative tests for every trust boundary.
 
-- [ ] Resolve high-priority API trust-boundary findings in [Non-DB Endpoint Inventory](../security/non-db-api-endpoints-and-trust-boundaries.md), especially cron query-string credentials, OAuth state lifecycle and data-deletion fulfillment.
+- [ ] Complete the remaining high-priority API trust-boundary findings in [Non-DB Endpoint Inventory](../security/non-db-api-endpoints-and-trust-boundaries.md). API-01 header-only cron credentials and API-04 one-time workspace-bound OAuth state are implemented and tested on `main`; data-deletion fulfillment (API-03), runtime parity, and OAuth persistence/recovery evidence remain open.
 - [ ] Confirm Express/Vercel route parity for OAuth, data-deletion, cron and OpenAPI endpoints.
 
-- [ ] Implement one-time, expiry-bounded OAuth state consumption and bind the flow to the intended user/account policy.
+- [x] Implement one-time, expiry-bounded, workspace/account-bound OAuth state consumption; migration `0026_social_oauth_states.sql` and replay/future-state tests are on `main` (`api/_lib/socialAccounts.ts`, `api/_lib/socialOauth.test.ts`).
 - [ ] Add atomic social publish claims, leases, attempt records and ambiguous-provider-outcome reconciliation before enabling automatic retries.
 - [ ] Decide and enforce who may approve social content; add role/transition tests if approval is not intentionally workspace-member-wide.
-- [ ] Remove query-string cron credentials and update the cron contract/tests to require Authorization Bearer.
+- [x] Remove query-string cron credentials; `handleSocialCron` accepts only Authorization Bearer and regression coverage rejects query credentials (commit `1f5ea608a6f29c212a8f5a2d0960f1448edcb2cd`).
 - [ ] Add DB-backed tests for OAuth persistence and concurrent manual/cron publishing.
 
 
@@ -104,5 +104,5 @@ Keep each PR to one coherent domain or infrastructure responsibility. Every PR m
 - [x] Add additive workspace-qualified `NOT VALID` foreign keys for campaign steps/targets/sends and job items (BE-06/BE-07), plus social calendars/posts and channel-feed nights (migration `0027_workspace_qualified_social_channel_fks.sql`, merged in PR #144). These enforce new writes without scanning or rejecting historical rows; parent composite unique indexes and rollback are included in migrations `0025` and `0027`.
 - [ ] Run the aggregate-only audit against an approved read-only production/staging snapshot, classify any historical cross-workspace rows, remediate through separately reviewed data changes, then validate the deferred BE-06/BE-07 constraints. Do not mark BE-06/BE-07 fully closed until this gate passes.
 - [x] Implement BE-08 lifecycle-aware generic deletion (merged in PR #134): soft-delete where supported, audited saved-view hard-delete exception, deny generic hard-delete for attachments/history/tokens, and PostgreSQL regressions. Dedicated offboarding, object-storage cleanup, retention schedules, restore, and purge workflows remain separate gates. See [Generic Delete Lifecycle Policy](../security/generic-delete-lifecycle-policy.md).
-- [ ] Complete cross-workspace negative test coverage across specialized handlers and external trust boundaries (BE-09); extraction-job scoping and legacy-row regression are merged in PR #143, and social/channel child ownership plus legacy-row regressions are merged in PR #144. Remaining assistant, chatbot, communications, provider-template and webhook paths still require their own evidence.
+- [ ] Complete cross-workspace negative test coverage across specialized handlers and external trust boundaries (BE-09); extraction-job scoping and legacy-row regression are merged in PRs #143 and #145, and social/channel child ownership plus legacy-row regressions are merged in PR #144. Assistant evaluation retry isolation is being hardened in PR #146. Remaining assistant proposal/skill relationships, chatbot runtime, communications, provider-template and webhook paths still require their own evidence.
 - [ ] Review [Backend Referential Integrity and Authorization Audit](../security/backend-referential-integrity-audit.md) and approve remediation sequencing before product schema work.

@@ -523,9 +523,14 @@
 
 /* Tables opt into one two-line rhythm. Cell content that can be longer than
    that is clamped deliberately in the view, with its detail retained there. */
-.crm-uniform-table > tbody > tr { block-size: var(--table-row-height); }
+/* Variable-height and fixed-height tables share one cell-padding contract.
+   Only the uniform table opts into a fixed row height and vertical centring. */
+.crm-cell-pad > :is(thead, tbody, tfoot) > tr > :is(th, td),
 .crm-uniform-table > :is(thead, tbody) > tr > :is(th, td) {
   padding: var(--cell-pad-block) var(--cell-pad-inline);
+}
+.crm-uniform-table > tbody > tr { block-size: var(--table-row-height); }
+.crm-uniform-table > :is(thead, tbody) > tr > :is(th, td) {
   vertical-align: middle;
 }
 .crm-cell-line {

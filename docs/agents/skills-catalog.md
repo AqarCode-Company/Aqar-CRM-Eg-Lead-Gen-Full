@@ -25,8 +25,8 @@ Review date: 2026-12-19. Project-specific instructions are under .agents/skills.
 | skill-maintenance | Improve skills from explicit corrections and verified project changes  | [SKILL.md](../../.agents/skills/skill-maintenance/SKILL.md) | [SKILL.ar.md](../../.agents/skills/skill-maintenance/SKILL.ar.md) |
 
 ## Selection rules
-1. Read root AGENTS.md and classify the task.
-2. Read one primary skill and only directly affected secondary skills.
+1. Read root AGENTS.md and map the task to applicable skills.
+2. MUST read and apply every skill that materially matches; use one primary and only directly affected secondary skills.
 3. Prefer project-specific rules over generic upstream advice.
 4. Research facts; ask the user only for decisions the code/docs cannot resolve.
 5. Skills do not authorize production changes, destructive repairs, live security tests, or external publishing.

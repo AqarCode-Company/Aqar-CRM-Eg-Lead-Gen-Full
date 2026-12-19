@@ -277,7 +277,7 @@ type OAuthStatePayload = {
   expiresAt: number;
 };
 
-type OAuthStateStore = {
+export type OAuthStateStore = {
   query: (sql: string, params: unknown[]) => Promise<{ rowCount?: number | null }>;
 };
 
@@ -440,7 +440,6 @@ export async function completeOAuth(state: string, code: string, fetcher: typeof
   const parsed = await consumeOAuthState(state);
   if (!parsed) return { status: 400, body: { code: 'bad_state', error: 'This connection link is expired, invalid, or already used. Start again.' } };
   // A consumed state cannot be replayed, even if the provider callback is retried.
-  // app, while this refusal is a thing the owner can be told to fix.
   const appId = process.env.META_APP_ID ?? '';
   const appSecret = process.env.META_APP_SECRET ?? '';
   const appUrl = (process.env.APP_URL ?? '').replace(/\/+$/, '');

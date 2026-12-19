@@ -76,3 +76,5 @@ Keep each PR to one coherent domain or infrastructure responsibility. Every PR m
 - [ ] Document the actual state machine for campaigns, extraction jobs, social publishing, chatbot conversations, and channel feeds.
 - [ ] Confirm webhook signature verification, OAuth state handling, secret storage, provider scopes, and inbound event idempotency per integration.
 - [ ] Verify failure/recovery paths and outbox semantics for all outbound delivery workflows.
+
+- [ ] Complete [API Action Catalogue and Authorization Boundaries](../architecture/api-action-catalogue-and-authorization.md) for every DB action and non-DB endpoint.

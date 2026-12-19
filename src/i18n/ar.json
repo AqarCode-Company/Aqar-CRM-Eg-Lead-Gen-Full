@@ -1533,7 +1533,14 @@
   "authError": {
     "wrongCredentials": "البريد أو كلمة السر غلط.",
     "tooManyAttempts": "محاولات كتير في وقت قصير. استنى شوية وجرّب تاني.",
-    "generic": "مقدرناش نسجل الدخول. جرّب تاني."
+    "generic": "مقدرناش نسجل الدخول. جرّب تاني.",
+    "notConfigured": "مش قادر أسجّل دخول: إعداد Firebase مش مكتمل على النسخة دي."
+  },
+  "authConfig": {
+    "title": "إعداد Firebase ناقص",
+    "body": "التطبيق فتح، بس مش قادر يسجّل دخول لأن إعداد Firebase مش مكتمل. القيم الناقصة تحت، وفي .env.local بتتحط.",
+    "missing": "الناقص:",
+    "hint": "انسخ .env.example إلى .env.local واملأ القيم من Firebase console ← Project settings ← Your apps، وبعدين شغّل التطبيق تاني."
   },
   "style": {
     "title": "دليل الاستايل",

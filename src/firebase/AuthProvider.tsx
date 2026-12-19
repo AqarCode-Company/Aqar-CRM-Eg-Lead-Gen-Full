@@ -1,10 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut as firebaseSignOut, User } from 'firebase/auth';
-import { auth, googleProvider } from './config';
+import { auth, firebaseConfigError, googleProvider } from './config';
 
 interface AuthContextValue {
   user: User | null;
   authReady: boolean;
+  /** False when a required VITE_FIREBASE_* value is empty: the shell says so instead of a blank page. */
+  authConfigured: boolean;
   signingIn: boolean;
   authError: string | null;
   signInWithGoogle: () => Promise<void>;
@@ -21,6 +23,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
+    // With no usable config there is nobody to hear from, and subscribing would only log provider
+    // noise. The screen is told it is ready with no user, and the sign-in card says why.
+    if (firebaseConfigError) {
+      setAuthReady(true);
+      return;
+    }
     const unsub = onAuthStateChanged(auth, (nextUser) => {
       setUser(nextUser);
       setAuthReady(true);
@@ -29,6 +37,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signInWithGoogle = useCallback(async () => {
+    if (firebaseConfigError) {
+      setAuthError('authError.notConfigured');
+      return;
+    }
     setSigningIn(true);
     setAuthError(null);
     try {
@@ -48,6 +60,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    * are the ones created in the console.
    */
   const signInWithEmail = useCallback(async (email: string, password: string) => {
+    if (firebaseConfigError) {
+      setAuthError('authError.notConfigured');
+      return;
+    }
     setSigningIn(true);
     setAuthError(null);
     try {
@@ -70,12 +86,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    if (firebaseConfigError) return;
     await firebaseSignOut(auth);
   }, []);
 
   return (
     <AuthContext.Provider
-      value={{ user, authReady, signingIn, authError, signInWithGoogle, signInWithEmail, signOut }}
+      value={{
+        user,
+        authReady,
+        authConfigured: !firebaseConfigError,
+        signingIn,
+        authError,
+        signInWithGoogle,
+        signInWithEmail,
+        signOut,
+      }}
     >
       {children}
     </AuthContext.Provider>

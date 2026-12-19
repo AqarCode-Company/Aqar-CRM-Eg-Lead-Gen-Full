@@ -57,6 +57,11 @@ const LoginScreen = lazyView(() =>
     default: module.LoginScreen,
   })),
 );
+const AuthNotConfigured = lazyView(() =>
+  import('./features/auth/AuthNotConfigured').then((module) => ({
+    default: module.AuthNotConfigured,
+  })),
+);
 const CompaniesView = lazyView(() =>
   import('./features/companies/CompaniesView').then((module) => ({
     default: module.CompaniesView,
@@ -238,7 +243,7 @@ function locationPath(
 }
 
 function AuthenticatedWorkspace() {
-  const { user, authReady } = useAuth();
+  const { user, authReady, authConfigured } = useAuth();
   const { t, locale } = useI18n();
 
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
@@ -343,7 +348,7 @@ function AuthenticatedWorkspace() {
     return (
       <ViewBoundary where="route">
       <Suspense fallback={<RouteLoadingFallback />}>
-        <LoginScreen />
+        {authConfigured ? <LoginScreen /> : <AuthNotConfigured />}
       </Suspense>
       </ViewBoundary>
     );

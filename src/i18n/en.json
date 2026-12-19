@@ -1533,7 +1533,14 @@
   "authError": {
     "wrongCredentials": "That email or password is not right.",
     "tooManyAttempts": "Too many attempts in a short time. Wait a moment and try again.",
-    "generic": "We could not sign you in. Try again."
+    "generic": "We could not sign you in. Try again.",
+    "notConfigured": "Cannot sign in: Firebase is not configured on this build."
+  },
+  "authConfig": {
+    "title": "Firebase is not configured",
+    "body": "The app opened, but it cannot sign anyone in because the Firebase web config is incomplete. The missing values are below; they belong in .env.local.",
+    "missing": "Missing:",
+    "hint": "Copy .env.example to .env.local, fill the values from Firebase console > Project settings > Your apps, then start the app again."
   },
   "style": {
     "title": "Style guide",

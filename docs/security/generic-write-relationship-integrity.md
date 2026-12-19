@@ -21,12 +21,12 @@ The relationship allowlist is server-owned. SQL identifiers are never derived fr
 
 ## Domain consistency enforced by the generic write boundary
 
-The relationship allowlist now distinguishes soft-delete state from lookup activation state. Sectors, countries, regions, and sources must be active; companies, contacts, and opportunities used as parents must not be soft-deleted. Tags remain workspace-scoped because the current tag model has no activation flag.
+The relationship allowlist now distinguishes soft-delete state from lookup activation state. Newly selected sectors, countries, regions, and sources must be active; companies, contacts, and opportunities used as parents must not be soft-deleted. An unchanged legacy lookup link remains editable after that lookup is deactivated, but it cannot be newly assigned. Tags remain workspace-scoped because the current tag model has no activation flag.
 
 Additional invariants are checked against the merged persisted row plus incoming assignments:
 
-- **Company geography:** selected governorate/city/area IDs must be active regions in the selected country and have the matching region level. A selected city must be a child of the selected governorate when one is supplied; an area requires a selected city and must be its child.
-- **Region hierarchy:** only `governorate`, `city`, and `area` are accepted. Governorates are roots; cities require an active governorate parent; areas require an active city parent. Parent and child must belong to the same country.
+- **Company geography:** newly selected governorate/city/area IDs must be active regions in the selected country and have the matching region level. A selected city must be a child of the selected governorate when one is supplied; an area requires a selected city and must be its child.
+- **Region hierarchy:** only `governorate`, `city`, and `area` are accepted. Governorates are roots; new city/area assignments require an active governorate/city parent respectively; unchanged legacy region links remain editable. Parent and child must belong to the same country.
 - **Opportunity pipeline:** when `stageId` is supplied, the stage must belong to the opportunity's sector and its canonical `code` must equal the opportunity's denormalized `stageCode`. The UI groups stages by sector and persists both values, so accepting a mismatch would put a deal in a stage from another pipeline.
 
 These checks preserve the existing optionality of company governorate/city/area fields. They do not invent a requirement that every company must have a complete address hierarchy, and they do not infer an opportunity stage when legacy rows only have `stageCode`.
@@ -43,7 +43,7 @@ For updates and same-workspace upserts, validation evaluates the merged persiste
 
 ## Validation
 
-PostgreSQL integration regressions cover foreign company references, cross-company activity links, foreign tag IDs, inactive lookup targets, mismatched company region chains, invalid region parent levels, opportunity stage/sector/code mismatches, and valid same-sector/location paths. The existing write transaction is responsible for rolling back all earlier operations in a batch if any relationship fails.
+PostgreSQL integration regressions cover foreign company references, cross-company activity links, foreign tag IDs, inactive lookup targets, preservation of unchanged legacy inactive references, mismatched company region chains, invalid region parent levels, opportunity stage/sector/code mismatches, and valid same-sector/location paths. The existing write transaction is responsible for rolling back all earlier operations in a batch if any relationship fails.
 
 ## Deliberate boundary
 

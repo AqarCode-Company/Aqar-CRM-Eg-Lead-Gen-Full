@@ -3,7 +3,7 @@
 **Audit branch:** `chore/universal-platform-phase-0-audit`  
 **Source baseline:** `80d49020a823d47a3266bf3bed59707e6b95f0b5`  
 **Scope:** Generic PostgreSQL CRUD, campaign persistence/read paths, assistant proposal application, prospect stage transitions, extraction jobs, and the import service's write path.  
-**Status:** This document preserves the source-level baseline findings. The current PR also implements BE-01/BE-02 generic-write ownership protections and BE-03/BE-04 campaign target/read protections, with PostgreSQL regression coverage. BE-05 relationship validation is partially implemented for the explicit allowlist in `api/_lib/db.ts`; it is not a claim of exhaustive relationship coverage. Schema-wide composite foreign keys and remaining handler-by-handler authorization review remain separate gates.
+**Status:** This document preserves the source-level baseline findings and records their current disposition. BE-01/BE-02 generic-write ownership protections, BE-03/BE-04 campaign target/read protections, and scoped BE-05 generic-write relationship rules are implemented on `main` with PostgreSQL regression coverage. BE-05 is complete for the current explicit generic-write allowlist, not exhaustive across every specialized handler. Schema-wide composite foreign keys (BE-06/BE-07), lifecycle-aware deletion (BE-08), and remaining handler-by-handler authorization review remain separate gates.
 
 ## 1. Executive summary
 
@@ -19,11 +19,11 @@ The audit also found a broader pattern: specialized modules often scope the pare
 
 | ID | Severity | Area | Finding | Evidence status |
 |---|---|---|---|---|
-| BE-01 | Critical | Generic CRUD | `update` accepts caller-supplied `workspaceId` / `workspace_id` and can change the row's `workspace_id` after locating it in the caller's workspace. | Confirmed in executor source |
-| BE-02 | Critical | Generic CRUD | `set` uses `ON CONFLICT (id) DO UPDATE` and includes `workspace_id` in the update list. A colliding ID can reassign an existing row from another workspace to the caller's workspace. | Confirmed in executor source |
-| BE-03 | High | Campaigns | `saveCampaign` inserts caller-supplied `companyId` into campaign targets without first asserting that each company belongs to `user.uid`. | Confirmed in handler source |
-| BE-04 | High | Campaign reads | `getCampaign` joins `campaign_targets.company_id` to `companies.id` without matching workspace IDs, so a cross-workspace target can expose the other company's `name_ar`. | Confirmed in handler source |
-| BE-05 | High | Generic CRUD relationships | Generic writes validate table/column names but do not validate referenced IDs against the caller's workspace. This permits cross-workspace links for logical relationships whose DB constraints are absent or ID-only. | Confirmed executor behavior; impact depends on collection and downstream query |
+| BE-01 | Critical | Generic CRUD | Baseline finding: `update` accepted caller-supplied tenant ownership fields. | Remediated on `main` with explicit ownership-field rejection and PostgreSQL regression coverage (PRs #115–#118) |
+| BE-02 | Critical | Generic CRUD | Baseline finding: `set` could reassign an existing row through an ID conflict. | Remediated on `main` with tenant-safe conflict handling and PostgreSQL regression coverage (PRs #115–#118) |
+| BE-03 | High | Campaigns | Baseline finding: campaign target company IDs were not validated against the authenticated workspace. | Remediated on `main` with workspace validation and PostgreSQL regression coverage |
+| BE-04 | High | Campaign reads | Baseline finding: campaign detail joins did not enforce matching workspace ownership. | Remediated on `main` with tenant-scoped joins and PostgreSQL regression coverage |
+| BE-05 | High | Generic CRUD relationships | Baseline finding: generic writes did not consistently validate referenced IDs and domain hierarchy/lookup invariants. | Remediated for the current generic-write allowlist in PR #129 with workspace, active-lookup, geography, region hierarchy, and opportunity-stage checks plus PostgreSQL regressions; specialized handlers and composite FK coverage remain open |
 | BE-06 | Medium | Campaign consistency | Campaign steps/targets and campaign sends use ID-only FKs; there is no DB invariant that child `workspace_id` matches the referenced campaign/target/step workspace. | Confirmed migration DDL |
 | BE-07 | Medium | Jobs consistency | Job items have separate workspace, job, and company references, but migration FKs are ID-only. Detail/worker child queries use parent IDs without repeating workspace joins. | Confirmed migration and handler source; exploitability not established |
 | BE-08 | Medium | Generic deletion | Generic `delete` hard-deletes workspace-scoped allow-listed records; ID-scoped `users` and `workspaces` are explicitly refused. Lifecycle-aware soft-delete and domain-specific cascade policy are not enforced consistently by the shared executor. | Confirmed executor source; impact varies by table |
@@ -57,7 +57,7 @@ If a caller supplies an ID that already exists in another workspace, the conflic
 - Add an integration test where A owns a row with a known ID and B attempts `set` with the same ID; assert B cannot read, alter, or claim the row and A's original row remains unchanged.
 - Add tests for mixed-workspace operations in one transaction and for all generic collection types.
 
-These two findings are one security remediation epic with separate PostgreSQL regression tests. The current implementation rejects mismatched ownership fields, tenant ID takeover, and verifies the stored row remains unchanged. Keep both findings open until the dedicated PostgreSQL workflow is green on the latest head and review confirms the SQL conflict predicate and update scope.
+These two findings formed one security remediation epic with separate PostgreSQL regression tests. Ownership-field rejection and tenant-safe upsert conflict behavior are merged on `main`; retain the tests as permanent regression coverage and reopen only if a future write-path change weakens the invariant.
 
 ## 4. Campaign related-record boundary
 
@@ -148,9 +148,9 @@ Before reusing generic delete for new entities:
 
 ## 7. Remediation order
 
-1. **P0 / security hotfix — implemented in this PR, validation gate pending review:** BE-01 and BE-02. Lock tenant ownership in generic writes and add PostgreSQL integration tests.
-2. **P1 / data boundary — implemented in this PR, validation gate pending review:** BE-03 and BE-04. Validate campaign target companies and tenant-scope campaign joins.
-3. **P1 / generic relationship policy — partially implemented:** validate allowlisted foreign/logical IDs for generic writes and cross-company activity/attachment relationships. Complete the remaining collection/column inventory and verify sector/region hierarchy consistency before calling BE-05 closed.
+1. **P0 / security hotfix — merged on `main`:** BE-01 and BE-02. Generic writes preserve tenant ownership and have PostgreSQL regression coverage.
+2. **P1 / data boundary — merged on `main`:** BE-03 and BE-04. Campaign target companies are workspace-validated and campaign joins are tenant-scoped.
+3. **P1 / generic relationship policy — scoped BE-05 implemented:** the current generic-write allowlist validates workspace ownership, active lookups, company geography, region hierarchy, and opportunity stage consistency (PR #129). Continue with separate specialized-handler relationship review and schema-wide composite FK planning; do not describe those remaining tasks as unfinished generic-write BE-05 coverage.
 4. **P2 / schema integrity:** introduce composite tenant-qualified FKs incrementally, after orphan and cross-workspace mismatch checks.
 5. **P2 / lifecycle semantics:** replace unrestricted generic hard-delete with explicit per-entity deletion policies.
 6. **P2 / test coverage:** add cross-tenant negative tests to the CI suite and include them in the security acceptance gate.

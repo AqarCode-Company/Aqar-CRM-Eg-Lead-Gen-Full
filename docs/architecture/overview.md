@@ -65,3 +65,5 @@ See [Repository Workflow Catalogue & End-to-End Diagrams](workflows-catalog-and-
 - [Social OAuth and Publishing Reliability Review](../security/social-oauth-and-publishing-reliability-review.md)
 - [Frontend-to-Backend Dependency Map](frontend-to-backend-dependency-map.md)
 - [Relational Ownership and Integrity Map](../database/relational-ownership-and-integrity-map.md)
+
+- [Backend Referential Integrity and Authorization Audit](../security/backend-referential-integrity-audit.md)

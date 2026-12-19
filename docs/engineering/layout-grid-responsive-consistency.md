@@ -229,7 +229,7 @@ Inspected `scripts/a11y/audit.mjs` and the affected route components on current 
 
 ## Continuation checkpoint — 2026-12-20
 
-A focused follow-up branch, `fix/public-shell-mobile-navigation-a11y`, was created from the latest `main` and contains four commits (four commits ahead, zero behind at the time of this checkpoint). It is intentionally scoped to public-shell keyboard accessibility and improving the existing browser-audit coverage; it does not claim to complete the repository-wide layout audit.
+A focused follow-up branch, `fix/public-shell-mobile-navigation-a11y`, was created from the latest `main`. PR #158 is open against `main`; see the verification update below for the current CI and deployment state. It is intentionally scoped to public-shell keyboard accessibility and improving the existing browser-audit coverage; it does not claim to complete the repository-wide layout audit.
 
 ### Changes committed on the follow-up branch
 
@@ -241,8 +241,10 @@ A focused follow-up branch, `fix/public-shell-mobile-navigation-a11y`, was creat
 
 ### Verification and limitations
 
-- The branch currently has no pull request yet; it is four commits ahead of `main` and zero commits behind.
-- The combined status currently reports a failing Vercel check with a build-rate-limit URL. This is an infrastructure/plan limit signal, not evidence of an application build failure. GitHub Actions CI has not yet been observed for this branch.
-- No local browser session, screenshot capture, runtime accessibility audit, or full test/build execution has been performed in this continuation. Do not mark the public navigation or viewport matrix as browser-verified.
-- Next: open a draft PR so GitHub Actions can execute the repository's typecheck, server typecheck, tests, style-layer checks and production build. Inspect every failing job and fix code/test failures before considering review readiness. Treat Vercel's rate-limit check separately and do not bypass required protections.
+- PR #158 is open as a Draft against `main`; the latest observed head is `4b3008c76ee4f7311eb8160c7eaab63eeb962592`.
+- GitHub Actions CI run `50549701786` completed successfully. Its `Verify application` job passed dependency installation, application/server typechecks, Firebase rules lint, disposable PostgreSQL migrations and tenant-boundary regressions, tooltip tests, unit/contract/PostgreSQL integration tests, style-layer checks, and the production client build.
+- Vercel posted a Preview deployment in `Ready` state for this branch. This supersedes the earlier rate-limit observation for this commit.
+- CodeRabbit explicitly skipped automatic review because the PR is Draft; no inline review threads were present at the latest inspection.
+- No browser screenshot capture or runtime accessibility audit has been run for this branch. CI success is not browser evidence; keep viewport and keyboard behavior marked pending until the audit is actually executed.
+- Next: complete a source-level review, update the audit matrix with this CI evidence, then mark the PR ready for review so automated review can run. Do not merge until review feedback and required checks are clear.
 

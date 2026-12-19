@@ -115,6 +115,10 @@ Do not implement this state machine by changing status strings alone. Define DB 
 
 **Confirmed high-priority gaps:** OAuth state replay protection and future timestamp acceptance; no atomic publish claim or safe handling of ambiguous provider outcomes; query-string cron secret accepted.
 
-**Still requires schema/test inspection:** exact social post/account FK and unique constraints, approval handler authorization, OAuth callback persistence behavior under DB failure, provider idempotency/reconciliation support, and all existing social test coverage.
+**Existing test coverage inspected:** `socialOauth.test.ts` covers callback redirects, forged state, missing encryption configuration and refused-scope retry, but does not cover expiry, future timestamps, one-time consumption or duplicate callback races. `socialGraph.test.ts` covers provider request shapes, token exchange shape, webhook signature and format preconditions; it does not exercise the DB publishing lifecycle or concurrent claims. `socialCron.test.ts` explicitly asserts that query-string cron credentials are accepted. No dedicated `socialPublish.test.ts` was found in the repository tree.
+
+**Additional approval finding:** `approvePosts` checks that each post belongs to the caller's workspace, is not published and has a non-empty caption, then records `approved_by` as the caller email/UID. No role/permission check appears in this handler. Whether every verified workspace member is intentionally allowed to approve is a product/security policy decision; if not, add an explicit approver permission and tests. The approval update is also not restricted to an expected prior status in its final UPDATE predicate, so concurrent edits/approval transitions deserve conditional state-transition handling.
+
+**Still requires schema/test inspection:** exact social post/account FK and unique constraints, OAuth callback persistence behavior under DB failure, provider idempotency/reconciliation support, and integration coverage of the publishing lifecycle.
 
 **No runtime changes made.** These findings should be accepted as engineering requirements before implementing schema or behavior changes.

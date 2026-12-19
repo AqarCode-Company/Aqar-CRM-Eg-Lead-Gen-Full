@@ -56,17 +56,18 @@ export interface AccountRow {
   last_checked_at: Date | null;
   created_at: Date;
   company_name?: string | null;
+  visible_company_id?: string | null;
 }
 
 const ACCOUNT_COLUMNS = `a.id, a.workspace_id, a.company_id, a.platform, a.external_id, a.page_id,
   a.display_name, a.status, a.token_ciphertext, a.token_expires_at, a.scopes, a.brand_voice,
-  a.timezone, a.connected_at, a.last_checked_at, a.created_at, c.name_ar company_name`;
+  a.timezone, a.connected_at, a.last_checked_at, a.created_at, c.id visible_company_id, c.name_ar company_name`;
 
 /** What the screen may see. The token is not in it, and there is no shape of this object that carries one. */
 export function publicAccount(row: AccountRow) {
   return {
     id: row.id,
-    companyId: row.company_id,
+    companyId: row.visible_company_id ?? null,
     companyName: row.company_name ?? null,
     platform: row.platform,
     externalId: row.external_id,
@@ -87,7 +88,7 @@ export function publicAccount(row: AccountRow) {
 async function loadAccount(workspaceId: string, id: string): Promise<AccountRow | null> {
   const result = await getDbPool().query<AccountRow>(
     `select ${ACCOUNT_COLUMNS} from crm.social_accounts a
-       left join crm.companies c on c.id = a.company_id
+       left join crm.companies c on c.id = a.company_id and c.workspace_id = a.workspace_id
       where a.id = $1 and a.workspace_id = $2`,
     [id, workspaceId],
   );
@@ -97,10 +98,10 @@ async function loadAccount(workspaceId: string, id: string): Promise<AccountRow 
 export async function listSocialAccounts(user: AuthUser): Promise<DbApiResult> {
   const result = await getDbPool().query<AccountRow>(
     `select ${ACCOUNT_COLUMNS}, 
-            (select count(*)::int from crm.social_posts p where p.account_id = a.id and p.status = 'published') published,
-            (select count(*)::int from crm.social_replies r where r.account_id = a.id and r.status in ('new', 'drafted')) inbox
+            (select count(*)::int from crm.social_posts p where p.account_id = a.id and p.workspace_id = a.workspace_id and p.status = 'published') published,
+            (select count(*)::int from crm.social_replies r where r.account_id = a.id and r.workspace_id = a.workspace_id and r.status in ('new', 'drafted')) inbox
        from crm.social_accounts a
-       left join crm.companies c on c.id = a.company_id
+       left join crm.companies c on c.id = a.company_id and c.workspace_id = a.workspace_id
       where a.workspace_id = $1
       order by a.created_at asc`,
     [user.uid],

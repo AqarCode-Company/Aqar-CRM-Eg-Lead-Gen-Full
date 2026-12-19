@@ -12,7 +12,7 @@ Provide a database connection explicitly; the script does not load secrets or se
 DATABASE_URL="$DATABASE_URL" bun run audit:tenant-integrity
 ```
 
-The command runs inside a PostgreSQL `REPEATABLE READ, READ ONLY` transaction. It does not insert, update, delete, repair, or export row contents. Output is limited to table/constraint names and aggregate counts.
+The command runs inside a PostgreSQL `REPEATABLE READ, READ ONLY` transaction. For remote databases, it requires `sslmode=verify-full` and leaves certificate verification enabled; local disposable hosts may use `sslmode=disable`. It does not insert, update, delete, repair, or export row contents. Output is limited to table/constraint names and aggregate counts.
 
 ## Checks performed
 
@@ -22,13 +22,13 @@ For each declared foreign key where both tables belong to the `crm` schema, the 
 - **Cross-workspace rows:** child and parent both exist and both expose `workspace_id`, but the workspace values differ.
 - **Soft-deleted parent rows:** a child references a parent whose table exposes `is_deleted` and the referenced parent is marked deleted.
 
-The script discovers tables and foreign keys from PostgreSQL catalogs at runtime; it does not hardcode a table count or assume that a migration snapshot is the live schema.
+The script discovers tables and foreign keys from PostgreSQL catalogs at runtime, verifies each declared application relationship's required columns exist, and does not hardcode a table count or assume that a migration snapshot is the live schema.
 
 ## Scope and limitations
 
 The audit covers two separate inventories: database-declared foreign keys discovered from PostgreSQL catalogs, and a schema-verified application-level inventory mirrored from `api/_lib/db.ts` `WRITE_RELATIONSHIPS`. The latter currently includes company reference data and `tag_ids`, contacts, opportunities, activities, attachments, pipeline stages, region hierarchy, import-row batches, and proposal field-source history linked to companies. It reports orphan references, cross-workspace references, soft-deleted parents where applicable, and cross-company activity/attachment links. Keep the inventory synchronized with the write validator whenever relationships change.
 
-A separate feature-level consistency inventory checks relationships that have valid foreign keys but must also share a business parent: campaign targets and sends must remain within the same company/campaign, social posts must use the same account as their calendar, channel messages must use the same channel account as their conversation, and competitor pricing observations must reference a service belonging to the same competitor. These are reported as consistency mismatches rather than duplicated FK/orphan counts.
+A separate feature-level consistency inventory checks relationships that must share a business parent and, when both sides expose `workspace_id`, the same workspace: campaign targets and sends must remain within the same company/campaign, social posts must use the same account as their calendar, channel messages must use the same channel account as their conversation, and competitor pricing observations must reference a service belonging to the same competitor. These are reported as consistency mismatches rather than duplicated FK/orphan counts.
 
 A zero count for a declared FK does not prove the entire CRM data model is valid. It only means that the corresponding declared constraint produced no finding at the audit snapshot.
 

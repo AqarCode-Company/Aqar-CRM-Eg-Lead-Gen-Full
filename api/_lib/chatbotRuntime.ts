@@ -117,7 +117,21 @@ export async function logChannelOutbound(client: PoolClient, cv: ConversationSta
 /** Commit the send claim before touching the provider. A replay never re-sends an ambiguous request. */
 export async function dispatchChatbotReply(messageId: string, fetcher: typeof fetch = fetch, clock = () => new Date()): Promise<number> {
   const claimed = await getDbPool().query(
-    `update crm.chatbot_decisions set delivery = 'uncertain' where inbound_message_id = $1 and delivery = 'pending'`, [messageId],
+    `update crm.chatbot_decisions as d set delivery = 'uncertain'
+      where d.inbound_message_id = $1 and d.delivery = 'pending'
+        and exists (
+          select 1
+            from crm.channel_messages m
+            join crm.channel_accounts a on (a.workspace_id, a.id) = (m.workspace_id, m.channel_account_id)
+            join crm.channel_conversations cv
+              on (cv.workspace_id, cv.channel_account_id, cv.id) = (m.workspace_id, m.channel_account_id, m.conversation_id)
+            join crm.chatbots b
+              on (b.workspace_id, b.channel_account_id, b.id) = (d.workspace_id, d.channel_account_id, d.bot_id)
+           where m.id = d.inbound_message_id
+             and m.workspace_id = d.workspace_id
+             and m.channel_account_id = d.channel_account_id
+        )`,
+    [messageId],
   );
   if (!claimed.rowCount) return 0;
   return chatbotTransaction(async (client) => {

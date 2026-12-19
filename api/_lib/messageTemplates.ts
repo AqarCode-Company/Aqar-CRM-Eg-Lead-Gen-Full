@@ -193,8 +193,8 @@ export async function syncTemplates(user: AuthUser): Promise<DbApiResult> {
   const templates = readTemplatePayload(payload);
   let stored = 0;
   for (const template of templates) {
-    await pool.query(
-      `insert into crm.whatsapp_templates
+    const saved = await pool.query(
+      `insert into crm.whatsapp_templates as current_template
          (id, workspace_id, channel_account_id, name, language, category, status, body, variables,
           meta_id, rejected_reason, synced_at)
        values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11, now())
@@ -206,7 +206,9 @@ export async function syncTemplates(user: AuthUser): Promise<DbApiResult> {
               meta_id = excluded.meta_id,
               rejected_reason = excluded.rejected_reason,
               synced_at = now(),
-              updated_at = now()`,
+              updated_at = now()
+        where current_template.workspace_id = excluded.workspace_id
+       returning id`,
       [
         randomUUID(),
         user.uid,
@@ -221,7 +223,7 @@ export async function syncTemplates(user: AuthUser): Promise<DbApiResult> {
         template.rejectedReason,
       ],
     );
-    stored += 1;
+    if (saved.rowCount) stored += 1;
   }
   return {
     status: 200,

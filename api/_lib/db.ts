@@ -855,7 +855,9 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
           relationshipAssignments = [...merged.entries()].map(([column, value]) => ({ column, value }));
         }
       }
-      await validateWriteRelationships(client, user.uid, table, relationshipAssignments);\n\n      if (op.op === 'set') {
+      await validateWriteRelationships(client, user.uid, table, relationshipAssignments);
+
+      if (op.op === 'set') {
         const insertColumns = [...assignments.map((item) => item.column)];
         const values = assignments.map((item) => item.value);
         if (scope === 'workspace_id') {

@@ -699,45 +699,40 @@ async function main() {
   };
   await loginPage.close();
 
-  // Public/legal pages run outside AuthProvider. Audit both directions and include the public
-  // mobile navigation as a dialog pass; these routes must never be hidden behind the login gate.
+  // Public/legal pages run outside AuthProvider and are Arabic/RTL today. Audit every public
+  // route at the full viewport matrix and exercise the public mobile navigation as a dialog.
   const publicPage = await browser.newPage();
   await publicPage.setViewport({ width: 1440, height: 900 });
-  for (const locale of ['ar', 'en']) {
-    await publicPage.goto(APP_URL + PUBLIC_ROUTES[0].path, { waitUntil: 'networkidle2' });
-    await setLocale(publicPage, locale);
-    await publicPage.reload({ waitUntil: 'networkidle2' });
-    for (const route of PUBLIC_ROUTES) {
-      await publicPage.setViewport({ width: 1440, height: 900 });
-      await openRoute(publicPage, route.path);
-      const axe = await runAxe(publicPage);
-      const overflow = [];
-      for (const width of WIDTHS) overflow.push(await overflowAt(publicPage, width));
-      await publicPage.setViewport({ width: 1440, height: 900 });
-      const keyboard = await keyboardWalk(publicPage);
-      const unnamed = await accessibilityTree(publicPage);
-      const targets = await smallTargets(publicPage);
-      const leaks = await translationLeaks(publicPage, NAMESPACES);
-      const direction = locale === 'ar' ? 'rtl' : 'ltr';
-      await shoot(publicPage, slug(route.name), direction);
-      record.publicRoutes.push({
-        name: `${route.name} (${locale})`,
-        path: route.path,
-        axe,
-        overflow,
-        keyboard,
-        unnamed,
-        smallTargets: targets,
-        leaks,
-      });
-      process.stdout.write(`audited public ${route.name} (${locale})\\n`);
-    }
-    if (locale === 'ar') {
-      await publicPage.setViewport({ width: 375, height: 900 });
-      await openRoute(publicPage, '/privacy-policy');
-      record.dialogs.push(await dialogPass(publicPage, 'فتح القائمة'));
-    }
+  await publicPage.goto(APP_URL + PUBLIC_ROUTES[0].path, { waitUntil: 'networkidle2' });
+  await setLocale(publicPage, 'ar');
+  await publicPage.reload({ waitUntil: 'networkidle2' });
+  for (const route of PUBLIC_ROUTES) {
+    await publicPage.setViewport({ width: 1440, height: 900 });
+    await openRoute(publicPage, route.path);
+    const axe = await runAxe(publicPage);
+    const overflow = [];
+    for (const width of WIDTHS) overflow.push(await overflowAt(publicPage, width));
+    await publicPage.setViewport({ width: 1440, height: 900 });
+    const keyboard = await keyboardWalk(publicPage);
+    const unnamed = await accessibilityTree(publicPage);
+    const targets = await smallTargets(publicPage);
+    const leaks = await translationLeaks(publicPage, NAMESPACES);
+    await shoot(publicPage, slug(route.name), 'rtl');
+    record.publicRoutes.push({
+      name: `${route.name} (ar/RTL)`,
+      path: route.path,
+      axe,
+      overflow,
+      keyboard,
+      unnamed,
+      smallTargets: targets,
+      leaks,
+    });
+    process.stdout.write(`audited public ${route.name} (ar/RTL)\\n`);
   }
+  await publicPage.setViewport({ width: 375, height: 900 });
+  await openRoute(publicPage, '/privacy-policy');
+  record.dialogs.push(await dialogPass(publicPage, 'فتح القائمة'));
   await publicPage.close();
 
   const token = await emulatorToken();
@@ -877,7 +872,7 @@ function renderMarkdown(record, summary) {
   }
   lines.push('', '## Violations', '');
   const seen = new Set();
-  for (const route of [...record.routes, { name: 'Login', ...record.login }]) {
+  for (const route of [...record.publicRoutes, ...record.routes, { name: 'Login', ...record.login }]) {
     for (const item of route.axe.violations) {
       const key = `${route.name}|${item.id}`;
       if (seen.has(key)) continue;

@@ -1,0 +1,43 @@
+# BE-06 — Historical Data Integrity Audit
+
+## Objective
+
+Establish a repeatable, non-destructive baseline for historical relational integrity in the CRM database before proposing any cleanup or constraint migration.
+
+## Run
+
+Provide a database connection explicitly; the script does not load secrets or select a database implicitly.
+
+```bash
+DATABASE_URL="$DATABASE_URL" bun run audit:tenant-integrity
+```
+
+The command runs inside a PostgreSQL `REPEATABLE READ, READ ONLY` transaction. It does not insert, update, delete, repair, or export row contents. Output is limited to table/constraint names and aggregate counts.
+
+## Checks performed
+
+For each declared foreign key where both tables belong to the `crm` schema, the audit reports:
+
+- **Orphan rows:** populated child key values without a matching parent row.
+- **Cross-workspace rows:** child and parent both exist and both expose `workspace_id`, but the workspace values differ.
+- **Soft-deleted parent rows:** a child references a parent whose table exposes `is_deleted` and the referenced parent is marked deleted.
+
+The script discovers tables and foreign keys from PostgreSQL catalogs at runtime; it does not hardcode a table count or assume that a migration snapshot is the live schema.
+
+## Scope and limitations
+
+This is a baseline for **database-declared foreign keys only**. Application-level links without a database FK (for example, array-based IDs such as `companies.tag_ids`, optional CRM links, or polymorphic references) are not covered by this first pass. They require an explicit, schema-verified relationship inventory and dedicated audit queries before they can be called clean.
+
+A zero count for a declared FK does not prove the entire CRM data model is valid. It only means that the corresponding declared constraint produced no finding at the audit snapshot.
+
+## Operational safeguards
+
+1. Run first against a disposable or staging database and review the aggregate output.
+2. Run against production only with an approved read-only database role and a controlled maintenance window.
+3. Store the aggregate report in an access-controlled engineering location; do not attach row samples or customer values.
+4. Do not auto-repair findings. Classify ownership, retention, and business impact first.
+5. Any remediation must be a separate reviewed migration with a dry-run plan, backup/restore readiness, and before/after counts.
+
+## Next audit increment
+
+Build a verified application-relationship inventory from `WRITE_RELATIONSHIPS` and the actual schema, then add read-only checks for links not represented by database foreign keys. Keep these results separate from declared-FK findings to avoid overstating coverage.

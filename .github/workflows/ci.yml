@@ -65,6 +65,12 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_test?sslmode=disable
 
+      # Exercise the metadata-driven integrity audit against the fully migrated throwaway schema.
+      - name: Run read-only tenant integrity audit
+        run: bun run audit:tenant-integrity
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_test?sslmode=disable
+
       - name: Create isolated tenant-boundary test database
         run: createdb -h localhost -U postgres security_test
         env:

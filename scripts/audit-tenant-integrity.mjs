@@ -16,10 +16,17 @@ if (!url) {
   process.exit(2);
 }
 
-const client = new pg.Client({
-  connectionString: url,
-  ssl: url.includes('sslmode=disable') ? undefined : { rejectUnauthorized: false },
-});
+const parsedUrl = new URL(url);
+const localHosts = new Set(['localhost', '127.0.0.1', 'postgres']);
+const sslMode = parsedUrl.searchParams.get('sslmode');
+if (!localHosts.has(parsedUrl.hostname) && sslMode !== 'verify-full') {
+  console.error('Remote database audits require sslmode=verify-full. No database was contacted.');
+  process.exit(2);
+}
+
+// Let node-postgres honor the URL's sslmode. Never override it with
+// rejectUnauthorized=false, which would disable certificate verification.
+const client = new pg.Client({ connectionString: url });
 
 const quote = (identifier) => '"' + String(identifier).replaceAll('"', '""') + '"';
 const qualified = (table) => `crm.${quote(table)}`;
@@ -68,6 +75,7 @@ try {
 
   const tablesResult = await client.query(
     `select table_name,
+            array_agg(column_name order by column_name) as columns,
             bool_or(column_name = 'workspace_id') as has_workspace_id,
             bool_or(column_name = 'is_deleted') as has_is_deleted
        from information_schema.columns
@@ -107,6 +115,15 @@ try {
     const parentFacts = tableFacts.get(relationship.parent);
     if (!childFacts || !parentFacts) {
       throw new Error(`Application relationship references a missing table: ${relationship.child}.${relationship.column} -> ${relationship.parent}`);
+    }
+    if (!childFacts.columns.includes(relationship.column) || !parentFacts.columns.includes('id')) {
+      throw new Error(`Application relationship references a missing column: ${relationship.child}.${relationship.column} -> ${relationship.parent}.id`);
+    }
+    if (relationship.activeParent && !parentFacts.columns.includes('is_deleted')) {
+      throw new Error(`Active-parent rule requires ${relationship.parent}.is_deleted`);
+    }
+    if (relationship.sameCompany && (!childFacts.columns.includes('company_id') || !parentFacts.columns.includes('company_id'))) {
+      throw new Error(`Same-company rule requires company_id on ${relationship.child} and ${relationship.parent}`);
     }
 
     const child = qualified(relationship.child);
@@ -170,22 +187,36 @@ try {
     if (!childFacts || !parentFacts) {
       throw new Error(`Consistency rule references a missing table: ${rule.child}.${rule.referenceColumn} -> ${rule.parent}`);
     }
+    if (!childFacts.columns.includes(rule.referenceColumn) ||
+        !childFacts.columns.includes(rule.childScopeColumn) ||
+        !parentFacts.columns.includes('id') ||
+        !parentFacts.columns.includes(rule.parentScopeColumn)) {
+      throw new Error(`Consistency rule references a missing column: ${rule.child} -> ${rule.parent}`);
+    }
 
     const child = qualified(rule.child);
     const parent = qualified(rule.parent);
     const result = await client.query(
-      `select count(*)::text as count
+      `select count(*) filter (
+                where p.id is not null
+                  and c.${quote(rule.childScopeColumn)} is distinct from p.${quote(rule.parentScopeColumn)}
+              )::text as mismatched_count,
+              count(*) filter (where p.id is not null
+                and c.workspace_id is distinct from p.workspace_id)::text as cross_workspace_count
          from ${child} c
-         join ${parent} p on p.id = c.${quote(rule.referenceColumn)}
-        where c.${quote(rule.referenceColumn)} is not null
-          and c.${quote(rule.childScopeColumn)} is distinct from p.${quote(rule.parentScopeColumn)}`,
+         left join ${parent} p on p.id = c.${quote(rule.referenceColumn)}
+        where c.${quote(rule.referenceColumn)} is not null`,
     );
+    const crossWorkspaceRows = childFacts.has_workspace_id && parentFacts.has_workspace_id
+      ? Number(result.rows[0].cross_workspace_count)
+      : 0;
     consistencyFindings.push({
       childTable: rule.child,
       childColumn: rule.referenceColumn,
       parentTable: rule.parent,
       invariant: `${rule.childScopeColumn} matches ${rule.parentScopeColumn}`,
-      mismatchedRows: Number(result.rows[0].count),
+      mismatchedRows: Number(result.rows[0].mismatched_count),
+      crossWorkspaceRows,
     });
   }
 
@@ -252,7 +283,7 @@ try {
   }), { orphanRows: 0, crossWorkspaceRows: 0, softDeletedParentRows: 0, crossCompanyRows: 0 });
 
   const consistencyTotals = consistencyFindings.reduce(
-    (total, item) => total + item.mismatchedRows,
+    (total, item) => total + item.mismatchedRows + item.crossWorkspaceRows,
     0,
   );
 
@@ -270,8 +301,8 @@ try {
       item.orphanRows || item.crossWorkspaceRows || item.softDeletedParentRows),
     applicationRelationshipFindings: applicationFindings.filter((item) =>
       item.orphanRows || item.crossWorkspaceRows || item.softDeletedParentRows || item.crossCompanyRows),
-    applicationConsistencyFindings: consistencyFindings.filter((item) => item.mismatchedRows),
-    note: 'Declared foreign keys and the schema-verified generic CRM relationship inventory are audited separately. Application consistency rules check verified same-parent invariants for campaign targets/sends, social posts, channel messages, and competitor pricing. This does not cover arbitrary JSON, polymorphic, or external-service links.',
+    applicationConsistencyFindings: consistencyFindings.filter((item) => item.mismatchedRows || item.crossWorkspaceRows),
+    note: 'Declared foreign keys and the schema-verified generic CRM relationship inventory are audited separately. Application consistency rules check same-parent and cross-workspace invariants for campaign targets/sends, social posts, channel messages, and competitor pricing. This does not cover arbitrary JSON, polymorphic, or external-service links.',
   }, null, 2));
 } catch (error) {
   await client.query('rollback').catch(() => undefined);

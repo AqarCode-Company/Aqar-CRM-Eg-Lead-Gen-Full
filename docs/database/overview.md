@@ -1,0 +1,34 @@
+# Database Overview
+
+- **Status:** Implemented
+- **Audience:** Backend Engineers, DevOps
+
+## Technology & Access Pattern
+
+- **Engine:** PostgreSQL (Neon) via `pg`.
+- **Access:** Strictly server-side through `api/_lib/`. The browser never connects directly to PostgreSQL.
+- **Safety:** All SQL values are parameterized; table and column names are resolved through server-side allow-lists.
+
+## Migrations (`db/migrations/`)
+
+The repository uses versioned SQL migrations (`0000` through `0023`), each paired with a `.down.sql` rollback script:
+
+- `0000_base_schema.sql` — Core CRM tables
+- `0001_competitor_intelligence.sql` — Competitor intelligence module
+- `0002`–`0005` — AI Assistant, providers, skills, and provider test tracking
+- `0006`–`0010` — Field sources, campaigns, comms, ICP profiles, background jobs
+- `0011`–`0013` — Social media service, data deletion, channels
+- `0014`–`0023` — Template screens, demo flags/workspaces, chatbot service & transports, website pricing & addons, channel feeds, work matching, API rate limits
+
+### Migration Commands
+
+```bash
+npm run db:migrate:dry   # Preview pending migrations
+npm run db:migrate       # Apply pending migrations
+npm run db:apply         # Apply base schema
+npm run db:drill         # Run backup/restore verification drill
+```
+
+## Related Documentation
+
+- [Backup & Restore](../backup-restore.md)

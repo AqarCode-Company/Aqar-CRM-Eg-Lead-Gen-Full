@@ -40,6 +40,7 @@ import {
   testAssistantProvider,
   updateAssistantSettings,
 } from './assistant.js';
+import { increment } from './metrics.js';
 import { deleteSkill, getSkill, importSkill, listSkills, saveSkill, setSkillEnabled } from './assistantSkills.js';
 import { evalHistory, evalStart, evalStep } from './assistantEval.js';
 import { authorizeToken, isTokenHeader } from './tokenAuth.js';
@@ -176,6 +177,14 @@ function getPool(): Pool {
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 10_000,
     ssl,
+  });
+  // A pool with no error listener turns any idle-client failure into an unhandled 'error' event, and
+  // an unhandled event ends the process. A database restart or failover therefore took the whole API
+  // down instead of degrading it: the caller got a dead socket rather than a 503 it could retry.
+  // Counted, logged once per kind, and the pool replaces the client on the next request.
+  pool.on('error', (error) => {
+    increment('crm_db_errors_total', { action: 'pool' });
+    console.error('database pool error', error instanceof Error ? error.message : String(error));
   });
   return pool;
 }

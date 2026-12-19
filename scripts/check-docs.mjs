@@ -1,0 +1,63 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = process.cwd();
+const IGNORE_DIRS = new Set(['node_modules', '.git', 'dist']);
+
+function walk(dir, files = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (IGNORE_DIRS.has(entry.name)) continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      walk(full, files);
+    } else if (entry.isFile() && /\.(md|mdx)$/i.test(entry.name)) {
+      files.push(full);
+    }
+  }
+  return files;
+}
+
+const mdFiles = walk(ROOT);
+const errors = [];
+const linkRegex = /\[[^\]]*\]\(([^)]+)\)/g;
+
+for (const file of mdFiles) {
+  const rel = path.relative(ROOT, file);
+  const content = fs.readFileSync(file, 'utf8');
+  if (!content.trim()) {
+    errors.push(`${rel}: empty markdown file`);
+    continue;
+  }
+
+  const stripped = content
+    .replace(/```[\s\S]*?```/g, '')
+    .replace(/`[^`]*`/g, '');
+
+  let match;
+  while ((match = linkRegex.exec(stripped)) !== null) {
+    const rawTarget = match[1].trim();
+    if (
+      !rawTarget ||
+      rawTarget.startsWith('http://') ||
+      rawTarget.startsWith('https://') ||
+      rawTarget.startsWith('mailto:') ||
+      rawTarget.startsWith('#')
+    ) {
+      continue;
+    }
+    const [targetPath] = rawTarget.split('#');
+    if (!targetPath) continue;
+    const resolved = path.resolve(path.dirname(file), targetPath);
+    if (!fs.existsSync(resolved)) {
+      errors.push(`${rel}: broken link -> ${rawTarget}`);
+    }
+  }
+}
+
+if (errors.length > 0) {
+  console.error(`Documentation check failed (${errors.length} issue(s)):`);
+  for (const err of errors) console.error(`  - ${err}`);
+  process.exit(1);
+}
+
+console.log(`docs: clean (${mdFiles.length} markdown files checked)`);

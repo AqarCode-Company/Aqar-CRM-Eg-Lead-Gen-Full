@@ -136,35 +136,35 @@ export function MarketIntelligenceView({
       <PageHeader title={t('competitors.viewIntel')} />
 
       <div className="crm-grid-4">
-        <Card className="crm-panel">
-          <p className="text-2xs font-medium text-[var(--muted-foreground)]">
+        <Card className="crm-stat">
+          <p className="crm-stat-label">
             {t('competitors.intelOpenNeeds')}
           </p>
-          <p className="mt-1 font-mono-tech text-2xl font-semibold tabular-nums">
+          <p className="crm-stat-value font-mono-tech tabular-nums">
             {formatNumber(data.coverage.openNeeds)}
           </p>
         </Card>
-        <Card className="crm-panel">
-          <p className="text-2xs font-medium text-[var(--muted-foreground)]">
+        <Card className="crm-stat">
+          <p className="crm-stat-label">
             {t('competitors.intelPains')}
           </p>
-          <p className="mt-1 font-mono-tech text-2xl font-semibold tabular-nums">
+          <p className="crm-stat-value font-mono-tech tabular-nums">
             {formatNumber(data.coverage.pains)}
           </p>
         </Card>
-        <Card className="crm-panel">
-          <p className="text-2xs font-medium text-[var(--muted-foreground)]">
+        <Card className="crm-stat">
+          <p className="crm-stat-label">
             {t('competitors.intelOpenFindings')}
           </p>
-          <p className="mt-1 font-mono-tech text-2xl font-semibold tabular-nums">
+          <p className="crm-stat-value font-mono-tech tabular-nums">
             {formatNumber(data.coverage.openFindings)}
           </p>
         </Card>
-        <Card className="crm-panel">
-          <p className="text-2xs font-medium text-[var(--muted-foreground)]">
+        <Card className="crm-stat">
+          <p className="crm-stat-label">
             {t('competitors.intelConverted')}
           </p>
-          <p className="mt-1 font-mono-tech text-2xl font-semibold tabular-nums">
+          <p className="crm-stat-value font-mono-tech tabular-nums">
             {formatNumber(data.coverage.convertedFindings)}
           </p>
         </Card>
@@ -190,22 +190,22 @@ export function MarketIntelligenceView({
           />
         ) : (
           <Card className="p-0">
-            <Table className="text-xs">
+            <Table className="crm-cell-pad text-xs">
               <thead>
                 <tr className="text-[var(--muted-foreground)]">
-                  <th scope="col" className="px-3 py-2.5 text-start font-medium">
+                  <th scope="col" className="text-start font-medium">
                     {t('competitors.intelNeed')}
                   </th>
-                  <th scope="col" className="px-3 py-2.5 text-start font-medium">
+                  <th scope="col" className="text-start font-medium">
                     {t('competitors.intelRequestedBy')}
                   </th>
-                  <th scope="col" className="px-3 py-2.5 text-start font-medium">
+                  <th scope="col" className="text-start font-medium">
                     {t('competitors.intelQuote')}
                   </th>
-                  <th scope="col" className="px-3 py-2.5 text-start font-medium">
+                  <th scope="col" className="text-start font-medium">
                     {t('competitors.intelCoveredBy')}
                   </th>
-                  <th scope="col" className="px-3 py-2.5 text-start font-medium">
+                  <th scope="col" className="text-start font-medium">
                     {t('competitors.intelGap')}
                   </th>
                 </tr>
@@ -213,21 +213,21 @@ export function MarketIntelligenceView({
               <tbody className="divide-y divide-[var(--border)]">
                 {data.needs.map((need) => (
                   <tr key={need.id}>
-                    <td className="px-3 py-2.5 font-medium">{need.need}</td>
-                    <td className="px-3 py-2.5 text-[var(--muted-foreground)]">
+                    <td className="font-medium">{need.need}</td>
+                    <td className="text-[var(--muted-foreground)]">
                       {need.requestedBy ?? '—'}
                     </td>
-                    <td className="px-3 py-2.5 text-[var(--muted-foreground)]">
+                    <td className="text-[var(--muted-foreground)]">
                       {need.evidenceQuote ?? '—'}
                     </td>
-                    <td className="px-3 py-2.5 text-[var(--muted-foreground)]">
+                    <td className="text-[var(--muted-foreground)]">
                       {need.coveredBy ?? '—'}
                     </td>
-                    <td className="px-3 py-2.5">
+                    <td>
                       {/* The gap is a sentence, not a status: it stays in text colour and the
                           severity, which is a state, carries the one mark. */}
                       {need.gap ? (
-                        <div className="flex items-start gap-2">
+                        <div className="crm-row" data-wrap="false" data-align="start">
                           <StatusText tone={severityTone(need.severity)}>
                             {need.severity === 'high'
                               ? t('competitors.severityHigh')
@@ -256,7 +256,7 @@ export function MarketIntelligenceView({
             description={t('competitors.intelNoPainsBody')}
           />
         ) : (
-          <div className="space-y-2">
+          <div className="crm-stack">
             {data.pains.map((pain) => (
               <Card key={pain.id} className="p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -287,14 +287,14 @@ export function MarketIntelligenceView({
         ))}
 
       {tab === 'findings' && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+        <div className="crm-row" data-justify="between">
+          <div className="crm-row" data-wrap="false">
             <Button loading={detecting} onClick={runDetection}>
               {t('competitors.detectAction')}
             </Button>
             <span className="text-xs text-[var(--muted-foreground)]">{t('competitors.detectHint')}</span>
           </div>
-          {notice && <span className="text-xs text-[var(--accent)]">{notice}</span>}
+          {notice && <span className="text-xs text-[var(--accent-text)]">{notice}</span>}
         </div>
       )}
 
@@ -306,12 +306,12 @@ export function MarketIntelligenceView({
             description={t('competitors.intelNoFindingsBody')}
           />
         ) : (
-          <div className="space-y-2">
+          <div className="crm-stack">
             {data.findings.map((finding) => (
               <Card key={finding.id} className="p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="crm-row" data-justify="between">
                   <h3 className="text-sm font-semibold">{finding.title}</h3>
-                  <div className="flex items-center gap-2">
+                  <div className="crm-row" data-wrap="false">
                     <StatusText
                       tone={
                         finding.status === 'approved' || finding.status === 'converted'

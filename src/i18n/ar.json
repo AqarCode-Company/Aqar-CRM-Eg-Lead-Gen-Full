@@ -1,5 +1,6 @@
 {
   "app": {
+    "ownerFallback": "مالك مساحة العمل",
     "name": "AqarCode CRM",
     "tagline": "نظام إدارة علاقات العملاء والفرص التجارية",
     "privateWorkspace": "مساحة عمل خاصة · حساب المالك",
@@ -230,7 +231,7 @@
     "demoFilter": "حالة الديمو",
     "hasDemoOnly": "يوجد رابط ديمو",
     "noDemoOnly": "بدون رابط ديمو",
-    "roomsUnit": "غرفة",
+    "roomsUnit": "غرف",
     "sortOptions": {
       "updatedAt": "آخر تحديث",
       "name": "الاسم",
@@ -241,6 +242,7 @@
     },
     "confirmDeleteDesc": "سيتم أرشفة الشركة (حذف ناعم) مع الاحتفاظ بسجل التدقيق الكامل. يمكنك استعادتها لاحقاً.",
     "websiteStatuses": {
+      "has": "لديه موقع",
       "none": "لا يوجد موقع",
       "outdated": "موقع قديم",
       "active": "موقع نشط",
@@ -266,7 +268,11 @@
     "demoProject": "مشروع ديمو",
     "demoProjectHint": "يتعلّم كديمو ومش بيتحسب ضمن المحتملين.",
     "demoMarked": "اتعلّم كديمو",
-    "demoUnmarked": "اتشال عنه علامة الديمو"
+    "demoUnmarked": "اتشال عنه علامة الديمو",
+    "unit": "الوحدة",
+    "followUp": "المتابعة",
+    "locationHeader": "الموقع",
+    "websiteStatusHeader": "حالة الموقع"
   },
   "contacts": {
     "title": "جهات الاتصال",
@@ -291,6 +297,7 @@
     "currency": "العملة",
     "probability": "الاحتمالية %",
     "stage": "المرحلة",
+    "stageSelect": "مرحلة الفرصة",
     "status": "الحالة",
     "lostReason": "سبب الخسارة (إلزامي)",
     "deferredUntil": "تاريخ العودة للمتابعة (إلزامي)",
@@ -1025,6 +1032,8 @@
     "sequence": "تسلسل الرسائل",
     "addStep": "أضف رسالة",
     "step": "رسالة",
+    "stepChannel": "قناة الخطوة",
+    "stepRegister": "صيغة الخطوة",
     "channels": {
       "email": "بريد",
       "whatsapp": "واتساب",
@@ -1161,6 +1170,7 @@
       "created": "خطة الشهر جاهزة، اكتبها دلوقتي.",
       "existing": "الشهور",
       "generate": "اكتب الشهر",
+      "progress": "تقدم الشهر",
       "batchHint": "الكتابة بتمشي بوستين في المرة. لو الموديل رجّع بوست مش مظبوط، مكانه بيفضل فاضي والسبب بيتكتب عليه.",
       "unwritten": "لسه متكتبش"
     },
@@ -1525,7 +1535,14 @@
   "authError": {
     "wrongCredentials": "البريد أو كلمة السر غلط.",
     "tooManyAttempts": "محاولات كتير في وقت قصير. استنى شوية وجرّب تاني.",
-    "generic": "مقدرناش نسجل الدخول. جرّب تاني."
+    "generic": "مقدرناش نسجل الدخول. جرّب تاني.",
+    "notConfigured": "مش قادر أسجّل دخول: إعداد Firebase مش مكتمل على النسخة دي."
+  },
+  "authConfig": {
+    "title": "إعداد Firebase ناقص",
+    "body": "التطبيق فتح، بس مش قادر يسجّل دخول لأن إعداد Firebase مش مكتمل. القيم الناقصة تحت، وفي .env.local بتتحط.",
+    "missing": "الناقص:",
+    "hint": "انسخ .env.example إلى .env.local واملأ القيم من Firebase console ← Project settings ← Your apps، وبعدين شغّل التطبيق تاني."
   },
   "style": {
     "title": "دليل الاستايل",
@@ -1618,6 +1635,36 @@
   },
   "prospects": {
     "title": "المحتملون",
-    "subtitle": "القاعدة كلها في الأربع حالات، ومن هنا تنقل أي سجل بينها."
+    "subtitle": "القاعدة كلها في الأربع حالات، ومن هنا تنقل أي سجل بينها.",
+    "funnel": "المسار",
+    "list": "القائمة",
+    "recordsSuffix": "سجل",
+    "searchPlaceholder": "ابحث باسم الفندق",
+    "governorate": "المحافظة",
+    "allGovernorates": "كل المحافظات",
+    "source": "المصدر",
+    "allSources": "كل المصادر",
+    "website": "الموقع",
+    "allWebsites": "الموقع: الكل",
+    "websiteYes": "له موقع",
+    "websiteNone": "مفيش موقع",
+    "websiteNo": "مفيش",
+    "websiteStale": "موقع قديم أو متعطل",
+    "lastContact": "آخر تواصل",
+    "allLastContact": "آخر تواصل: الكل",
+    "neverContacted": "لم يُتواصل معه",
+    "last7Days": "آخر 7 أيام",
+    "last30Days": "آخر 30 يومًا",
+    "last90Days": "آخر 90 يومًا",
+    "name": "الاسم",
+    "status": "الحالة",
+    "empty": "مفيش سجلات تحت الفلاتر دي.",
+    "rowStateAria": "حالة",
+    "buckets": {
+      "likely": "محتمل",
+      "responded": "رد",
+      "implemented": "تنفيذ",
+      "excluded": "مستبعد"
+    }
   }
 }

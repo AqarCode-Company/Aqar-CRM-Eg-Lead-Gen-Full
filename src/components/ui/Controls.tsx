@@ -19,11 +19,11 @@ export type ControlTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info' 
 const TONE_CLASSES: Record<ControlTone, string> = {
   neutral:
     'bg-[var(--surface-secondary)] text-[var(--muted-foreground)] border-[var(--border)]',
-  success: 'bg-[var(--success-muted)] text-[var(--success)] border-[color-mix(in_oklab,var(--success)_35%,transparent)]',
-  warning: 'bg-[var(--warning-muted)] text-[var(--warning)] border-[color-mix(in_oklab,var(--warning)_35%,transparent)]',
-  danger: 'bg-[var(--error-muted)] text-[var(--error)] border-[color-mix(in_oklab,var(--error)_35%,transparent)]',
-  info: 'bg-[var(--info-muted)] text-[var(--info)] border-[color-mix(in_oklab,var(--info)_35%,transparent)]',
-  accent: 'bg-[color-mix(in_oklab,var(--accent)_15%,transparent)] text-[var(--accent)] border-[color-mix(in_oklab,var(--accent)_35%,transparent)]',
+  success: 'bg-[var(--success-muted)] text-[var(--success-text)] border-[color-mix(in_oklab,var(--success)_35%,transparent)]',
+  warning: 'bg-[var(--warning-muted)] text-[var(--warning-text)] border-[color-mix(in_oklab,var(--warning)_35%,transparent)]',
+  danger: 'bg-[var(--error-muted)] text-[var(--error-text)] border-[color-mix(in_oklab,var(--error)_35%,transparent)]',
+  info: 'bg-[var(--info-muted)] text-[var(--info-text)] border-[color-mix(in_oklab,var(--info)_35%,transparent)]',
+  accent: 'bg-[color-mix(in_oklab,var(--accent)_15%,transparent)] text-[var(--accent-text)] border-[color-mix(in_oklab,var(--accent)_35%,transparent)]',
 };
 
 // =============================================================================
@@ -58,7 +58,7 @@ export function IconButton({
     outline:
       'bg-transparent text-[var(--foreground)] border border-[var(--border)] hover:bg-[var(--surface-secondary)]/70',
     danger:
-      'text-[var(--error)] hover:bg-[var(--error-muted)] border border-transparent',
+      'text-[var(--error-text)] hover:bg-[var(--error-muted)] border border-transparent',
   };
 
   return (
@@ -213,7 +213,7 @@ export function FilterChip({
       className={cn(
         'inline-flex items-center gap-1 rounded-full border px-2.5 h-7 text-xs transition-colors',
         active
-          ? 'border-[color-mix(in_oklab,var(--accent)_40%,transparent)] bg-[color-mix(in_oklab,var(--accent)_12%,transparent)] text-[var(--accent)]'
+          ? 'border-[color-mix(in_oklab,var(--accent)_40%,transparent)] bg-[color-mix(in_oklab,var(--accent)_12%,transparent)] text-[var(--accent-text)]'
           : 'border-[var(--border)] bg-[var(--surface-secondary)]/60 text-[var(--muted-foreground)]',
         className,
       )}

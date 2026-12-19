@@ -47,8 +47,8 @@ export class ErrorBoundary extends React.Component<
       const stale = isChunkLoadError(new Error(this.state.errorMessage));
       return (
         <div className="min-h-dvh bg-[var(--canvas)] text-[var(--foreground)] flex items-center justify-center p-6">
-          <div className="max-w-lg w-full rounded-xl border border-[var(--error)]/40 bg-[var(--surface)] p-6 space-y-4">
-            <h1 className="text-lg font-semibold text-[var(--error)]">
+          <div className="crm-stack max-w-lg w-full rounded-xl border border-[var(--error)]/40 bg-[var(--surface)] p-6" data-space="relaxed">
+            <h1 className="text-lg font-semibold text-[var(--error-text)]">
               {stale ? 'فيه نسخة جديدة من الموقع' : 'حصل خطأ في الصفحة'}
             </h1>
             <p className="text-sm leading-6 text-[var(--muted-foreground)] break-words">

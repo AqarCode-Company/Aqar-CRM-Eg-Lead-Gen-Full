@@ -55,7 +55,7 @@ export function Button({
     ghost:
       'bg-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-muted)] border border-transparent',
     danger:
-      'bg-[var(--error-muted)] text-[var(--error)] border border-[var(--error)]/35 hover:bg-[var(--error)] hover:text-[var(--foreground)]',
+      'bg-[var(--error-muted)] text-[var(--error-text)] border border-[var(--error)]/35 hover:bg-[var(--error)] hover:text-[var(--foreground)]',
   };
 
   const button = (
@@ -220,10 +220,10 @@ export function FormField({
     <div className={cn('flex flex-col gap-[var(--card-label-gap)]', className)} data-field-label={label}>
       <label id={labelId} className="text-xs font-medium text-[var(--muted-foreground)]">
         {label}
-        {required && <span className="text-[var(--error)] ms-1">*</span>}
+        {required && <span className="text-[var(--error-text)] ms-1">*</span>}
       </label>
       {child}
-      {error && <span className="text-xs text-[var(--error)]">{error}</span>}
+      {error && <span className="text-xs text-[var(--error-text)]">{error}</span>}
     </div>
   );
 }
@@ -408,6 +408,8 @@ export interface SelectProps {
   searchable?: boolean;
   className?: string;
   'aria-label'?: string;
+  /** FormField hands the visible label's id down; a combobox takes its name from it. */
+  'aria-labelledby'?: string;
   children?: React.ReactNode;
 }
 
@@ -425,6 +427,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
     searchable,
     className = '',
     'aria-label': ariaLabel,
+    'aria-labelledby': labelledBy,
     children,
   },
   ref,
@@ -611,6 +614,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-label={ariaLabel}
+        aria-labelledby={labelledBy}
         disabled={disabled}
         onClick={(e) => {
           e.stopPropagation();
@@ -639,7 +643,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
         <ChevronDown
           className={cn(
             'w-3.5 h-3.5 text-[var(--muted-foreground)] shrink-0 transition-transform duration-150',
-            open && 'rotate-180 text-[var(--accent)]',
+            open && 'rotate-180 text-[var(--accent-text)]',
           )}
         />
       </button>
@@ -725,14 +729,14 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
                         className={cn(
                           'w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-start text-xs transition-colors duration-100 cursor-pointer disabled:opacity-40 disabled:pointer-events-none',
                           isSelected
-                            ? 'bg-[var(--accent)]/14 text-[var(--accent)] font-semibold'
+                            ? 'bg-[var(--accent)]/14 text-[var(--accent-text)] font-semibold'
                             : isHighlighted
                               ? 'bg-[var(--surface-secondary)] text-[var(--foreground)]'
                               : 'text-[var(--foreground)] hover:bg-[var(--surface-secondary)]',
                         )}
                       >
                         <span className="truncate">{opt.label}</span>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />}
+                        {isSelected && <Check className="w-3.5 h-3.5 text-[var(--accent-text)] shrink-0" />}
                       </button>
                     </React.Fragment>
                   );
@@ -979,7 +983,7 @@ export function DatePicker({
             style={popoverStyle}
             className="rounded-xl border border-[var(--border)] bg-[var(--popover)] p-3 text-[var(--popover-foreground)] shadow-[var(--shadow-popover)] backdrop-blur-md"
           >
-            <div className="flex items-center justify-between gap-2 pb-2.5 mb-2 border-b border-[var(--border)]">
+            <div className="crm-row pb-2.5 mb-2 border-b border-[var(--border)]" data-wrap="false" data-justify="between">
               <IconButton
                 label={isArabic ? 'الشهر السابق' : 'Previous month'}
                 variant="outline"
@@ -1030,7 +1034,7 @@ export function DatePicker({
                       isSelected
                         ? 'bg-[var(--accent)] text-[var(--accent-foreground)] font-semibold'
                         : isToday
-                          ? 'border border-[var(--accent)]/60 text-[var(--accent)] hover:bg-[var(--surface-secondary)]'
+                          ? 'border border-[var(--accent)]/60 text-[var(--accent-text)] hover:bg-[var(--surface-secondary)]'
                           : inMonth
                             ? 'text-[var(--foreground)] hover:bg-[var(--surface-secondary)]'
                             : 'text-[var(--muted-foreground)]/40 hover:bg-[var(--surface-secondary)]/50',
@@ -1050,7 +1054,7 @@ export function DatePicker({
                     onChange(todayIso);
                     setOpen(false);
                   }}
-                  className="px-2 py-1 rounded-md text-2xs font-medium bg-[var(--surface-secondary)] text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                  className="px-2 py-1 rounded-md text-2xs font-medium bg-[var(--surface-secondary)] text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
                 >
                   {isArabic ? 'اليوم' : 'Today'}
                 </button>
@@ -1062,7 +1066,7 @@ export function DatePicker({
                     onChange(toIsoDateStr(nextWeek));
                     setOpen(false);
                   }}
-                  className="px-2 py-1 rounded-md text-2xs font-medium bg-[var(--surface-secondary)] text-[var(--foreground)] hover:text-[var(--accent)] cursor-pointer"
+                  className="px-2 py-1 rounded-md text-2xs font-medium bg-[var(--surface-secondary)] text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
                 >
                   {isArabic ? '+7 أيام' : '+7 days'}
                 </button>
@@ -1074,7 +1078,7 @@ export function DatePicker({
                     onChange('');
                     setOpen(false);
                   }}
-                  className="px-2 py-1 rounded-md text-2xs text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer"
+                  className="px-2 py-1 rounded-md text-2xs text-[var(--muted-foreground)] hover:text-[var(--error-text)] cursor-pointer"
                 >
                   {isArabic ? 'مسح' : 'Clear'}
                 </button>
@@ -1279,6 +1283,8 @@ export function DropdownMenuTrigger({
 }) {
   const ctx = useContext(DropdownContext);
   if (!ctx) return <>{children}</>;
+  // a11y-ok: the control is the child (a Button); this wrapper only catches a click that lands on
+  // the padding around it, and the child keeps the keyboard path.
   return (
     <div
       className={cn('inline-flex', className)}
@@ -1423,7 +1429,7 @@ export function DropdownMenuItem({
       className={cn(
         'w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-start text-xs font-medium transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:pointer-events-none',
         danger
-          ? 'text-[var(--error)] hover:bg-[var(--error-muted)]'
+          ? 'text-[var(--error-text)] hover:bg-[var(--error-muted)]'
           : 'text-[var(--foreground)] hover:bg-[var(--surface-secondary)]',
         className,
       )}
@@ -1440,11 +1446,14 @@ export function Progress({
   value,
   max = 100,
   tone = 'accent',
+  label,
   className = '',
 }: {
   value: number;
   max?: number;
   tone?: 'accent' | 'info' | 'warning' | 'error';
+  /** Required: a progressbar announces nothing but "progress bar" without it. */
+  label: string;
   className?: string;
 }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
@@ -1458,6 +1467,7 @@ export function Progress({
   return (
     <div
       role="progressbar"
+      aria-label={label}
       aria-valuenow={Math.round(pct)}
       aria-valuemin={0}
       aria-valuemax={100}
@@ -1542,10 +1552,10 @@ export function StatusText({
 }) {
   const toneClass: Record<string, string> = {
     neutral: 'text-[var(--muted-foreground)]',
-    success: 'text-[var(--success)]',
-    warning: 'text-[var(--warning)]',
-    error: 'text-[var(--error)]',
-    info: 'text-[var(--info)]',
+    success: 'text-[var(--success-text)]',
+    warning: 'text-[var(--warning-text)]',
+    error: 'text-[var(--error-text)]',
+    info: 'text-[var(--info-text)]',
   };
   return (
     <span className={cn('text-xs font-medium', wrap ? 'whitespace-normal break-words' : 'whitespace-nowrap', toneClass[tone])}>
@@ -1727,18 +1737,22 @@ export function EmptyState({
   title,
   description,
   action,
+  headingLevel = 3,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   title: string;
   description?: string;
   action?: React.ReactNode;
+  /** The card around it supplies the h2; a screen whose only content is this passes 2. */
+  headingLevel?: 2 | 3;
 }) {
+  const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-6 py-12 text-center shadow-[var(--shadow-card)]">
       <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] text-[var(--muted-foreground)]">
         <Icon className="w-5 h-5" />
       </div>
-      <h3 className="text-sm font-semibold text-[var(--foreground)]">{title}</h3>
+      <Heading className="text-sm font-semibold text-[var(--foreground)]">{title}</Heading>
       {description && (
         <p className="mt-1 max-w-md text-xs text-[var(--muted-foreground)]">{description}</p>
       )}
@@ -1771,7 +1785,7 @@ export function ErrorState({
 }) {
   return (
     <div className="rounded-xl border border-[var(--error)]/40 bg-[var(--error-muted)] p-4 flex items-center justify-between gap-4">
-      <p className="text-sm text-[var(--error)]">{message}</p>
+      <p className="text-sm text-[var(--error-text)]">{message}</p>
       {onRetry && retryLabel && (
         <Button variant="secondary" size="sm" onClick={onRetry}>
           {retryLabel}

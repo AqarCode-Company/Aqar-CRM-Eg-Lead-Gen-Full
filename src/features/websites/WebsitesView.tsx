@@ -12,7 +12,7 @@ import {
   StatusText,
 } from '../../components/ui/Primitives';
 import { useI18n } from '../../i18n/I18nContext';
-import { PromptExamples } from './PromptExamples';
+import { PromptExamples } from './PromptExamples.tsx';
 import { QuoteBuilder } from './QuoteBuilder';
 import { PageHeader } from '../../components/ui/Layout';
 import {
@@ -148,7 +148,7 @@ export function WebsitesView() {
                       {line.ownerName && (
                         <button
                           type="button"
-                          className="ms-[var(--space-2)] rounded-sm text-[var(--accent)] underline focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40 focus-visible:outline-none"
+                          className="ms-[var(--space-2)] rounded-sm text-[var(--accent-text)] underline focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40 focus-visible:outline-none"
                           onClick={() => {
                             if (!line.ownerId) return;
                             setDisciplineId(line.ownerId);

@@ -1,0 +1,1431 @@
+{
+  "generatedAt": "2026-12-18T20:25:50.900Z",
+  "generatedFrom": "api/_lib/db.ts",
+  "transport": {
+    "base": "/api/db",
+    "method": "POST",
+    "contentType": "application/json",
+    "authorization": "Bearer <Firebase ID token> or Bearer <aqc_... API token>"
+  },
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/api/webhooks/resend",
+      "adapter": "server.ts (Express)"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/webhooks/meta",
+      "adapter": "server.ts (Express)"
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhooks/telegram",
+      "adapter": "server.ts (Express)"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "adapter": "server.ts (Express)"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/openapi.json",
+      "adapter": "server.ts (Express)"
+    },
+    {
+      "method": "POST",
+      "path": "/api/sheets/fetch",
+      "adapter": "server.ts (Express)"
+    },
+    {
+      "method": "GET",
+      "path": "/api/db/website-pricing-public",
+      "adapter": "server.ts (Express)"
+    },
+    {
+      "method": "POST",
+      "path": "/api/db/:action",
+      "adapter": "server.ts (Express)"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/channels/feed",
+      "adapter": "server.ts (Express)"
+    },
+    {
+      "method": "POST",
+      "path": "/api/email/send",
+      "adapter": "server.ts (Express)"
+    },
+    {
+      "method": "GET",
+      "path": "*",
+      "adapter": "server.ts (Express)"
+    }
+  ],
+  "actions": [
+    {
+      "action": "website-pricing-public",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [
+        405
+      ],
+      "literalStatus": 405
+    },
+    {
+      "action": "website-addons-admin",
+      "handler": "websiteAddonsAdmin",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "website-addons-save",
+      "handler": "websiteAddonsAdmin",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "website-addons-history",
+      "handler": "websiteAddonsAdmin",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "website-pricing-access",
+      "handler": "websitePricingAdmin",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "website-pricing-admin",
+      "handler": "websitePricingAdmin",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "website-pricing-save",
+      "handler": "websitePricingAdmin",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "website-pricing-history",
+      "handler": "websitePricingAdmin",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "chatbot-list",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "chatbot-whatsapp-connect",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "chatbot-telegram-connect",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "chatbot-meta-link",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "chatbot-save",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "chatbot-details",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "chatbot-answer-save",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "chatbot-answer-delete",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "chatbot-test",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "chatbot-thread",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "chatbot-resume",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "chatbot-staff-send",
+      "handler": "handleChatbotAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "assistant-propose",
+      "handler": null,
+      "auth": "api-token",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": null
+    },
+    {
+      "action": "query",
+      "handler": "runQuery",
+      "auth": "session-or-api-token",
+      "requestBody": {
+        "type": "QueryBody",
+        "fields": [
+          {
+            "name": "collection",
+            "required": false,
+            "type": "unknown"
+          },
+          {
+            "name": "where",
+            "required": false,
+            "type": "WhereClause[]"
+          },
+          {
+            "name": "orderBy",
+            "required": false,
+            "type": "OrderClause[]"
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "type": "number"
+          },
+          {
+            "name": "startAfter",
+            "required": false,
+            "type": "{ id?: string; values?: Record<string, unknown> } | null"
+          }
+        ]
+      },
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "contacts-page",
+      "handler": "runContactsPage",
+      "auth": "session-or-api-token",
+      "requestBody": {
+        "type": "ContactsPageBody",
+        "fields": [
+          {
+            "name": "page",
+            "required": false,
+            "type": "unknown; pageSize?: unknown; search?: unknown; langFilter?: unknown"
+          },
+          {
+            "name": "whatsappOnly",
+            "required": false,
+            "type": "unknown; primaryOnly?: unknown; sortBy?: unknown; sortDir?: unknown"
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "type": "{ sortValue?: unknown; id?: unknown } | null"
+          }
+        ]
+      },
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "companies-page",
+      "handler": "runCompaniesPage",
+      "auth": "session-or-api-token",
+      "requestBody": {
+        "type": "CompaniesPageBody",
+        "fields": [
+          {
+            "name": "filters",
+            "required": false,
+            "type": "Record<string, unknown>; page?: unknown; pageSize?: unknown"
+          },
+          {
+            "name": "search",
+            "required": false,
+            "type": "unknown; sortBy?: unknown; sortDir?: unknown; locale?: unknown"
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "type": "{ sortValue?: unknown; id?: unknown } | null"
+          }
+        ]
+      },
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "get",
+      "handler": "runGet",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "count",
+      "handler": "runCount",
+      "auth": "session-or-api-token",
+      "requestBody": {
+        "type": "QueryBody",
+        "fields": [
+          {
+            "name": "collection",
+            "required": false,
+            "type": "unknown"
+          },
+          {
+            "name": "where",
+            "required": false,
+            "type": "WhereClause[]"
+          },
+          {
+            "name": "orderBy",
+            "required": false,
+            "type": "OrderClause[]"
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "type": "number"
+          },
+          {
+            "name": "startAfter",
+            "required": false,
+            "type": "{ id?: string; values?: Record<string, unknown> } | null"
+          }
+        ]
+      },
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "write",
+      "handler": "runWrite",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "board",
+      "handler": "runBoard",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "dashboard",
+      "handler": "runDashboard",
+      "auth": "session-or-api-token",
+      "requestBody": {
+        "type": "DashboardBody",
+        "fields": [
+          {
+            "name": "weekAgo",
+            "required": false,
+            "type": "unknown"
+          },
+          {
+            "name": "startOfToday",
+            "required": false,
+            "type": "unknown"
+          },
+          {
+            "name": "endOfToday",
+            "required": false,
+            "type": "unknown"
+          },
+          {
+            "name": "next7Days",
+            "required": false,
+            "type": "unknown"
+          }
+        ]
+      },
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "global-search",
+      "handler": "runGlobalSearch",
+      "auth": "session-or-api-token",
+      "requestBody": {
+        "type": "GlobalSearchBody",
+        "fields": [
+          {
+            "name": "query",
+            "required": false,
+            "type": "unknown; }"
+          },
+          {
+            "name": "type",
+            "required": true,
+            "type": "row.type,"
+          },
+          {
+            "name": "id",
+            "required": true,
+            "type": "String(row.id),"
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "type": "row.company_id ? String(row.company_id) : null,"
+          },
+          {
+            "name": "label",
+            "required": true,
+            "type": "row.label,"
+          },
+          {
+            "name": "secondary",
+            "required": true,
+            "type": "row.secondary,"
+          }
+        ]
+      },
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "notifications",
+      "handler": "runNotifications",
+      "auth": "session-or-api-token",
+      "requestBody": {
+        "type": "NotificationsBody",
+        "fields": [
+          {
+            "name": "startOfToday",
+            "required": false,
+            "type": "unknown; endOfToday?: unknown; next7Days?: unknown"
+          }
+        ]
+      },
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "competitor-overview",
+      "handler": "runCompetitorOverview",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "competitors-page",
+      "handler": "runCompetitorsPage",
+      "auth": "session-or-api-token",
+      "requestBody": {
+        "type": "CompetitorPageBody",
+        "fields": [
+          {
+            "name": "filters",
+            "required": false,
+            "type": "{ search?: unknown; status?: unknown; competitorType?: unknown; city?: unknown }"
+          },
+          {
+            "name": "page",
+            "required": false,
+            "type": "unknown"
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "type": "unknown"
+          }
+        ]
+      },
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "competitor-detail",
+      "handler": "runCompetitorDetail",
+      "auth": "session-or-api-token",
+      "requestBody": {
+        "type": "CompetitorIdBody",
+        "fields": [
+          {
+            "name": "id",
+            "required": false,
+            "type": "unknown"
+          }
+        ]
+      },
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "competitor-capability-coverage",
+      "handler": "runCompetitorCoverage",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "competitor-compare",
+      "handler": "runCompetitorCompare",
+      "auth": "session-or-api-token",
+      "requestBody": {
+        "type": "CompetitorCompareBody",
+        "fields": [
+          {
+            "name": "ids",
+            "required": false,
+            "type": "unknown"
+          }
+        ]
+      },
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "market-insights",
+      "handler": "runMarketInsights",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-models",
+      "handler": "getAssistantModels",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-settings",
+      "handler": "getAssistantSettings",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-provider-test",
+      "handler": "testAssistantProvider",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-provider-save",
+      "handler": "saveAssistantProvider",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-provider-options",
+      "handler": "setProviderOptions",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-provider-delete",
+      "handler": "deleteAssistantProvider",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-provider-models",
+      "handler": "refreshProviderModels",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-provider-retest",
+      "handler": "retestAssistantProvider",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-provider-probe",
+      "handler": "probeAssistantProvider",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-settings-update",
+      "handler": "updateAssistantSettings",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-chat",
+      "handler": "runAssistantChat",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-proposals",
+      "handler": "listProposals",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-proposal-decide",
+      "handler": "decideProposal",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-proposal-apply",
+      "handler": "applyProposal",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "comms-ingest",
+      "handler": "ingestComms",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "comms-queue",
+      "handler": "pullCommsQueue",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "comms-results",
+      "handler": "recordCommsResults",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "comms-timeline",
+      "handler": "readCommsTimeline",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "comms-log",
+      "handler": "logComms",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "campaign-signals",
+      "handler": "campaignSignals",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "icp-profiles",
+      "handler": "listIcpProfiles",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "icp-profile-save",
+      "handler": "saveIcpProfile",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "icp-profile-delete",
+      "handler": "deleteIcpProfile",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "campaign-save",
+      "handler": "saveCampaign",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "campaigns",
+      "handler": "listCampaigns",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "campaign-get",
+      "handler": "getCampaign",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "campaign-approve",
+      "handler": "approveCampaign",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "offer-sources",
+      "handler": "offerSources",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "templates-list",
+      "handler": "listTemplates",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "templates-sync",
+      "handler": "syncTemplates",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "prospects-overview",
+      "handler": "prospectsOverview",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "prospects-list",
+      "handler": "prospectsList",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "prospect-stage",
+      "handler": "prospectSetStage",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "channel-feeds",
+      "handler": "channelFeedsOverview",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "channel-feed-add",
+      "handler": "channelFeedAdd",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "channel-feed-remove",
+      "handler": "channelFeedRemove",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "channel-feed-rotate",
+      "handler": "channelFeedRotate",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "channel-feed-sync",
+      "handler": "channelFeedSync",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "work-matching",
+      "handler": "workMatchingOverview",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "work-post-add",
+      "handler": "workPostAdd",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "work-post-status",
+      "handler": "workPostStatus",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "work-post-remove",
+      "handler": "workPostRemove",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "work-profile-save",
+      "handler": "workProfileSave",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "jobs",
+      "handler": "listJobs",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "job-get",
+      "handler": "getJob",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "job-create",
+      "handler": "createExtractionJob",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "job-step",
+      "handler": "runJobStep",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "job-stop",
+      "handler": "stopJob",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-enrich-company",
+      "handler": "enrichCompanyFromWebsite",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-skills",
+      "handler": "listSkills",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-skill-get",
+      "handler": "getSkill",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-skill-save",
+      "handler": "saveSkill",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-skill-enable",
+      "handler": "setSkillEnabled",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-skill-delete",
+      "handler": "deleteSkill",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-skill-import",
+      "handler": "importSkill",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-eval-start",
+      "handler": "evalStart",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-eval-step",
+      "handler": "evalStep",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "assistant-eval-history",
+      "handler": "evalHistory",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "api-tokens",
+      "handler": "listApiTokens",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "api-token-mint",
+      "handler": "mintApiToken",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "api-token-revoke",
+      "handler": "revokeApiToken",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-accounts",
+      "handler": "listSocialAccounts",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-account-save",
+      "handler": "saveSocialAccount",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-account-connect",
+      "handler": "connectSocialAccount",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-account-disconnect",
+      "handler": "disconnectSocialAccount",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-oauth-start",
+      "handler": "oauthStart",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-oauth-complete",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": null
+    },
+    {
+      "action": "social-calendars",
+      "handler": "listCalendars",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-calendar-get",
+      "handler": "getCalendar",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-calendar-create",
+      "handler": "createCalendar",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-generate-step",
+      "handler": "generateStep",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-post-update",
+      "handler": "updatePost",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-post-approve",
+      "handler": "approvePosts",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-post-reject",
+      "handler": "rejectPost",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-post-schedule",
+      "handler": "schedulePost",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-publish",
+      "handler": "publishPost",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-tick",
+      "handler": "tick",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-replies",
+      "handler": "listReplies",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-replies-sync",
+      "handler": "syncReplies",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-reply-draft",
+      "handler": "draftReply",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-reply-save",
+      "handler": "saveReplyDraft",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-reply-send",
+      "handler": "sendReply",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-reply-ignore",
+      "handler": "ignoreReply",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-metrics-sync",
+      "handler": "syncMetrics",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-ads-sync",
+      "handler": "syncAds",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-report",
+      "handler": "monthlyReport",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "social-market",
+      "handler": "marketLibrary",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    }
+  ],
+  "collections": [
+    {
+      "collection": "workspaces",
+      "table": "workspaces",
+      "scope": "id"
+    },
+    {
+      "collection": "users",
+      "table": "users",
+      "scope": "id"
+    },
+    {
+      "collection": "sectors",
+      "table": "sectors",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "countries",
+      "table": "countries",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "regions",
+      "table": "regions",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "pipelineStages",
+      "table": "pipeline_stages",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "sources",
+      "table": "sources",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "tags",
+      "table": "tags",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "companies",
+      "table": "companies",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "contacts",
+      "table": "contacts",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "opportunities",
+      "table": "opportunities",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "activities",
+      "table": "activities",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "attachments",
+      "table": "attachments",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "importBatches",
+      "table": "import_batches",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "importRows",
+      "table": "import_rows",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "mappingTemplates",
+      "table": "mapping_templates",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "savedViews",
+      "table": "saved_views",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "apiTokens",
+      "table": "api_tokens",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "auditLogs",
+      "table": "audit_logs",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "competitors",
+      "table": "competitors",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "competitorServices",
+      "table": "competitor_services",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "competitorMarketPresence",
+      "table": "competitor_market_presence",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "competitorDigitalPresence",
+      "table": "competitor_digital_presence",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "competitorTechClaims",
+      "table": "competitor_tech_claims",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "competitorPricingObservations",
+      "table": "competitor_pricing_observations",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "competitorReviews",
+      "table": "competitor_reviews",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "evidenceSources",
+      "table": "evidence_sources",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "competitorEvidenceLinks",
+      "table": "competitor_evidence_links",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "competitorCompanyLinks",
+      "table": "competitor_company_links",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "marketNeeds",
+      "table": "market_needs",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "marketPains",
+      "table": "market_pains",
+      "scope": "workspace_id"
+    },
+    {
+      "collection": "competitorFindings",
+      "table": "competitor_findings",
+      "scope": "workspace_id"
+    }
+  ]
+}

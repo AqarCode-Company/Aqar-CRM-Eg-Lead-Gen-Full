@@ -36,6 +36,7 @@
     gap: var(--section-gap);
     min-inline-size: 0;
   }
+  .crm-page-stack > * { min-inline-size: 0; }
 
   .crm-page-header {
     display: flex;
@@ -43,7 +44,9 @@
     align-items: flex-end;
     justify-content: space-between;
     gap: var(--space-3);
+    min-inline-size: 0;
   }
+  .crm-page-header > * { min-inline-size: 0; }
 
   .crm-panel {
     display: grid;
@@ -63,15 +66,19 @@
     gap: var(--space-3);
     min-inline-size: 0;
   }
-  .crm-grid-4, .crm-grid-5, .crm-grid-6 { --crm-tracks: 2; }
-
+  .crm-grid-2 > *, .crm-grid-3 > *, .crm-grid-4 > *, .crm-grid-5 > *, .crm-grid-6 > * {
+    min-inline-size: 0;
+  }
   @media (min-width: 40rem) {
-    .crm-grid-2, .crm-grid-3, .crm-grid-5 { --crm-tracks: 2; }
+    .crm-grid-2, .crm-grid-3, .crm-grid-4, .crm-grid-5 { --crm-tracks: 2; }
     .crm-grid-6 { --crm-tracks: 3; }
   }
   @media (min-width: 64rem) {
     .crm-grid-3 { --crm-tracks: 3; }
     .crm-grid-4 { --crm-tracks: 4; }
+    .crm-grid-5, .crm-grid-6 { --crm-tracks: 3; }
+  }
+  @media (min-width: 80rem) {
     .crm-grid-5 { --crm-tracks: 5; }
     .crm-grid-6 { --crm-tracks: 6; }
   }
@@ -125,10 +132,18 @@
     gap: var(--space-2);
     min-inline-size: 0;
   }
+  .crm-stack[data-space='tight'] { gap: var(--space-1); }
   .crm-stack[data-space='loose'] { gap: var(--space-3); }
+  .crm-stack[data-space='relaxed'] { gap: var(--space-4); }
   .crm-stack[data-space='section'] { gap: var(--section-gap); }
 
-  /* A toolbar is a row of controls that wraps rather than overflows. */
+  /* A row is the horizontal rhythm: a label and its value, a set of controls, a badge
+     and the text beside it. It is the same shape as the toolbar, so the two share one
+     rule; a toolbar only adds the end slot that pushes its trailing control away. The
+     gap steps are the stack's, so a screen still never writes a number.
+     `data-wrap='false'` is for a row that must stay on one line, and the align and
+     justify values are the three the app actually uses, not a free choice. */
+  .crm-row,
   .crm-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -136,6 +151,15 @@
     gap: var(--space-2);
     min-inline-size: 0;
   }
+  .crm-row[data-space='tight'] { gap: var(--space-1); }
+  .crm-row[data-space='loose'] { gap: var(--space-3); }
+  .crm-row[data-space='relaxed'] { gap: var(--space-4); }
+  .crm-row[data-wrap='false'] { flex-wrap: nowrap; }
+  .crm-row[data-align='start'] { align-items: flex-start; }
+  .crm-row[data-align='end'] { align-items: flex-end; }
+  .crm-row[data-align='stretch'] { align-items: stretch; }
+  .crm-row[data-justify='between'] { justify-content: space-between; }
+  .crm-row[data-justify='end'] { justify-content: flex-end; }
   .crm-toolbar > [data-toolbar-end] { margin-inline-start: auto; }
 
   /* A notice. One shape, four tones, all from the semantic tokens. */
@@ -180,6 +204,7 @@
      one. Its border and radius are its own so a board can be a container without
      borrowing the card's surface, and so it can hold cards that carry their own edges. */
   .crm-scroll-surface {
+    overflow: auto;
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-card);
     background: color-mix(in oklab, var(--surface) 25%, transparent);
@@ -201,7 +226,6 @@
   .crm-cell-pad > :is(thead, tbody, tfoot) > tr > :is(th, td) {
     padding: var(--cell-pad-block) var(--cell-pad-inline);
   }
-
   /* The card: the one rounded surface a block of content sits on. The screen never
      writes a border, a radius or a shadow itself; it picks the card and, when it needs
      one, which surface the card is. These five are the surfaces the app has. */
@@ -362,9 +386,27 @@
 
   /* A table stops at the same height everywhere: the scroll box is one of three
      named sizes, never a number written on the screen. */
-  .crm-table-scroll[data-scroll='default'] { max-block-size: var(--dialog-max-block); }
-  .crm-table-scroll[data-scroll='compact'] { max-block-size: var(--dialog-max-block-compact); }
-  .crm-table-scroll[data-scroll='tall'] { max-block-size: var(--dialog-max-block-tall); }
+  .crm-table-scroll[data-scroll='default'] {
+    overflow-y: overlay;
+    max-block-size: calc(var(--table-head-block) + var(--table-row-height) * var(--table-visible-rows) + 2 * var(--border-width));
+  }
+  .crm-table-scroll[data-scroll='compact'] {
+    overflow-y: overlay;
+    max-block-size: calc(var(--table-head-block) + var(--table-row-height) * var(--table-visible-rows-compact) + 2 * var(--border-width));
+  }
+  .crm-table-scroll[data-scroll='tall'] {
+    overflow-y: overlay;
+    max-block-size: calc(var(--table-head-block) + var(--table-row-height) * var(--table-visible-rows-tall) + 2 * var(--border-width));
+  }
+  .crm-table-scroll::-webkit-scrollbar-track {
+    margin-block-start: var(--table-head-block);
+    margin-block-end: var(--space-2);
+  }
+  .crm-table-scroll thead {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+  }
 
   /* One column of a table, at one of the three widths the tables use. */
   .crm-col-narrow { inline-size: var(--col-narrow); }
@@ -500,11 +542,19 @@
 
 /* Tables opt into one two-line rhythm. Cell content that can be longer than
    that is clamped deliberately in the view, with its detail retained there. */
-.crm-uniform-table > tbody > tr { block-size: var(--table-row-height); }
+/* Variable-height and fixed-height tables share one cell-padding contract.
+   Only the uniform table opts into a fixed row height and vertical centring. */
+.crm-cell-pad > :is(thead, tbody, tfoot) > tr > :is(th, td),
 .crm-uniform-table > :is(thead, tbody) > tr > :is(th, td) {
   padding: var(--cell-pad-block) var(--cell-pad-inline);
   vertical-align: middle;
 }
+table > thead > tr > th,
+.crm-cell-pad > thead > tr > th,
+.crm-uniform-table > thead > tr > th {
+  white-space: nowrap;
+}
+.crm-uniform-table > tbody > tr { block-size: var(--table-row-height); }
 .crm-cell-line {
   display: block;
   min-inline-size: 0;
@@ -626,6 +676,18 @@
     }
   }
 
+  /* Closed on a narrow screen: removed from the page entirely rather than parked off-canvas.
+     A transform on a fixed element still extends the document's scrollable area, so a parked
+     sidebar let a narrow screen be dragged sideways into empty space. Above the breakpoint the
+     sidebar is a grid column and this never applies. */
+  .crm-shell-sidebar.crm-shell-sidebar-closed {
+    display: none;
+  }
+  @media (min-width: 1024px) {
+    .crm-shell-sidebar.crm-shell-sidebar-closed {
+      display: flex;
+    }
+  }
   .crm-shell-sidebar {
     position: fixed;
     inset-block: 0;
@@ -705,10 +767,14 @@
     min-inline-size: 0;
     overflow-x: hidden;
     overflow-y: auto;
+    scrollbar-gutter: stable;
     border: var(--border-width) solid var(--shell-edge);
     border-radius: var(--radius-shell);
     background: var(--canvas);
     box-shadow: var(--shadow-card);
+  }
+  .crm-shell-scroll::-webkit-scrollbar-track {
+    margin-block: var(--space-2);
   }
 
   /* The pagination belongs to the list and has to be reachable at rest, not at the end
@@ -718,9 +784,11 @@
      same edge, so the bar keeps that corner clear instead of putting the page buttons
      underneath it. */
   .crm-data-pagination {
-    position: sticky;
-    inset-block-end: 0;
-    z-index: var(--z-sticky);
+    /* In flow, below the table. It used to stick to the bottom edge of the scroll region,
+       which put the bar over the last rows: at rest a row sat behind it and the row under
+       it was sliced by the panel edge. The table's own box ends between two rows now, so
+       the bar has a clean line to sit under. */
+    position: static;
     margin-block-start: var(--space-2);
     padding-inline-start: var(--space-4);
     padding-inline-end: calc(var(--crm-launcher-size) + var(--space-3));
@@ -772,9 +840,11 @@
      the footer anyway, and the row it gives back is the row the field needs. It comes
      back the moment the field loses focus — one rule, so every page inherits it and
      no page writes it. */
-  @supports selector(:has(*)) {
-    .crm-shell:has(:is(input, textarea, select, [contenteditable='true']):focus) .crm-shell-footer {
-      display: none;
+  @media (max-width: 47.99rem) {
+    @supports selector(:has(*)) {
+      .crm-shell:has(:is(input, textarea, select, [contenteditable='true']):focus) .crm-shell-footer {
+        display: none;
+      }
     }
   }
 
@@ -833,7 +903,9 @@
     font-weight: var(--font-weight-semibold);
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
-    color: color-mix(in oklab, var(--muted-foreground) 60%, transparent);
+    /* Full strength: at 11px the 60% mix measured 2.87:1 against the sidebar, below the 4.5:1
+       minimum for body-size text. His call, taken on a before/after crop of the sidebar. */
+    color: var(--muted-foreground);
   }
   .crm-shell-nav-link {
     display: flex;
@@ -878,7 +950,7 @@
     place-items: center;
     inline-size: var(--space-8);
     block-size: var(--space-8);
-    border-radius: var(--radius-input);
+    border-radius: var(--radius-round);
     background: var(--primary);
     color: var(--primary-foreground);
     font-size: var(--text-3xs);
@@ -929,7 +1001,12 @@
   .crm-shell {
     display: block;
     block-size: auto;
-    overflow: visible;
+    /* The closed mobile sidebar is fixed and translated off-canvas; a transform on a fixed element
+       still extends the document's scrollable area, so a narrow screen could be dragged sideways into
+       empty space. clip, not hidden: it trims the inline axis without making this a scroll container,
+       so the page still scrolls vertically and sticky children keep working. */
+    overflow-x: clip;
+    overflow-y: visible;
     background: transparent;
   }
   .crm-shell-content {

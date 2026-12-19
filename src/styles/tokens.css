@@ -168,6 +168,19 @@
   --accent: oklch(0.75 0.15 155);
   --accent-foreground: oklch(0.14 0.01 155);
 
+  /* Text variants. In this theme they are the fill tokens unchanged, so nothing moves here.
+     The light theme darkens them, because a colour that is legible as a fill or a chip is not
+     legible as 11px text on a light surface. Fill tokens themselves are never altered. */
+  --accent-text: var(--accent);
+  /* For text on a tint of the accent itself (an active nav item): same hue, darker, because the
+     tint moves the background towards the text. */
+  --accent-text-strong: var(--accent);
+  --success-text: var(--success);
+  --warning-text: var(--warning);
+  --error-text: var(--error);
+  --info-text: var(--info);
+  --primary-text: var(--primary);
+
   /* Harmonized semantic tokens */
   --success: oklch(0.75 0.15 155);
   --success-muted: oklch(0.75 0.15 155 / 0.14);
@@ -204,6 +217,24 @@
   --card-row-gap: var(--space-2);
   --card-label-gap: var(--space-1);
   --section-gap: var(--space-6);
+
+  /* The shell frame. Each region is a panel: the gutter is the space between the window
+     edge and a panel, and between two panels; the radius and the edge are the card's, so
+     the shell cannot flatten into one slab. These names were referenced by the frame's
+     rules and never defined, so the frame had no height, no gutter, no radius and no
+     edge: it grew to its content and sat flush against the window. */
+  --shell-block: 100dvh;
+  --shell-gutter: var(--space-4);
+  --shell-footer-block: var(--space-8);
+  --shell-footer-gap: var(--space-4);
+  --shell-canvas: var(--canvas);
+  --shell-row-background: var(--surface);
+  --shell-edge: var(--border);
+  --radius-shell: var(--radius-card);
+  --radius-round: 50%;
+  --shell-scrim: oklch(0 0 0 / 0.45);
+  --blur-shell: 4px;
+  --legal-measure: 46rem;
 
   /* Motion tokens: the same curves and durations src/lib/motion.ts uses, so CSS
      transitions and Motion variants cannot drift apart. */
@@ -262,6 +293,18 @@ html:not(.dark) {
   --info: oklch(0.64 0.15 220);
   --info-muted: oklch(0.64 0.15 220 / 0.12);
 
+  /* Text variants, derived from the same hues. Measured against the darkest light surface text can
+     land on (--surface-secondary, luminance 0.831) rather than the lightest, so a card, a table row
+     and the canvas all pass: accent 4.63, success 4.63, warning 4.63, error 4.66, info 4.68. The
+     fills above are untouched. */
+  --accent-text: oklch(0.505 0.125 155);
+  --accent-text-strong: oklch(0.475 0.11 155);   /* 4.6:1 on a 10% or 20% accent tint */
+  --success-text: oklch(0.505 0.125 155);
+  --warning-text: oklch(0.525 0.11 72);
+  --error-text: oklch(0.545 0.22 25);
+  --info-text: oklch(0.51 0.09 220);
+  --primary-text: oklch(0.505 0.125 155);
+
   --popover: oklch(0.996 0.006 88);
   --input: oklch(0.915 0.018 86);
 
@@ -269,6 +312,13 @@ html:not(.dark) {
   --sidebar-foreground: oklch(0.18 0.02 82);
   --sidebar-accent: oklch(0.925 0.026 86);
   --sidebar-border: oklch(0.89 0.02 86);
+}
+
+/* The brand tile is a filled square with near-white initials on it. In this theme the fill token
+   measures 3.27:1 against those initials, so the tile takes the darker text variant as its
+   background. The fill token itself is untouched and every other surface keeps it. */
+html:not(.dark) .crm-shell-brand-tile {
+  background: var(--accent-text);
 }
 /* Tailwind's own vocabulary, mapped onto the same names, so `text-sm` and
    `font-semibold` are reads of this file rather than values of their own.
@@ -387,9 +437,16 @@ html[lang='en'] {
 
   /* The table rhythm: a row is one height, a cell is one padding, and the whole app
      scrolls and reads the same way because of it. */
-  --table-row-height: 3.75rem;
+  --table-row-height: 4rem;
+  /* The table's header row, and how many whole rows a scroll box shows. A box sized by a
+     percentage of the window cuts the row at its bottom edge; sized from these two it
+     always ends between two rows, so the last row on screen is a whole one. */
+  --table-head-block: 42px;
+  --table-visible-rows: 5;
+  --table-visible-rows-compact: 3;
+  --table-visible-rows-tall: 8;
   --cell-pad-block: var(--space-2);
-  --cell-pad-inline: var(--space-3);
+  --cell-pad-inline: var(--space-2);
 
   /* Column widths for the tables that need one fixed column. */
   --col-narrow: 10%;
@@ -470,7 +527,7 @@ html[lang='en'] {
   --z-launcher: 40;
   --z-overlay: 50;
   --z-toast: 60;
-  --z-tooltip: 70;
+  --z-tooltip: 135;
   --z-scrim: 100;
   --z-sidebar: 110;
   --z-menu: 125;

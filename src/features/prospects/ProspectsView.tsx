@@ -36,11 +36,11 @@ const EMPTY_FILTERS: ProspectFilters = {
 };
 
 /** The stages a row may be moved to, per bucket, so the picker offers his four states not eight. */
-const STAGE_CHOICES: Array<{ bucket: ProspectBucket; label: string; code: string }> = [
-  { bucket: 'likely', label: 'محتمل', code: 'new' },
-  { bucket: 'responded', label: 'رد', code: 'contacted' },
-  { bucket: 'implemented', label: 'تنفيذ', code: 'won' },
-  { bucket: 'excluded', label: 'مستبعد', code: 'lost' },
+const STAGE_CHOICES: Array<{ bucket: ProspectBucket; code: string }> = [
+  { bucket: 'likely', code: 'new' },
+  { bucket: 'responded', code: 'contacted' },
+  { bucket: 'implemented', code: 'won' },
+  { bucket: 'excluded', code: 'lost' },
 ];
 
 const BUCKET_TONE: Record<ProspectBucket, 'info' | 'warning' | 'success' | 'neutral'> = {
@@ -108,7 +108,8 @@ export function ProspectsView() {
     setNotice(null);
     try {
       await setProspectStage(row.id, stageCode);
-      const label = STAGE_CHOICES.find((choice) => choice.code === stageCode)?.label ?? stageCode;
+      const bucket = STAGE_CHOICES.find((choice) => choice.code === stageCode)?.bucket;
+      const label = bucket ? t(`prospects.buckets.${bucket}`) : stageCode;
       setNotice(`${row.name} → ${label}`);
       await load();
     } catch (err) {
@@ -129,9 +130,11 @@ export function ProspectsView() {
 
       <Card className="crm-panel">
         <CardHeader>
-          <CardTitle>المسار</CardTitle>
+          <CardTitle>{t('prospects.funnel')}</CardTitle>
           <span className="text-xs text-[var(--muted-foreground)]">
-            {loading ? t('common.loading') : `${total.toLocaleString('en-US')} سجل`}
+            {loading
+              ? t('common.loading')
+              : `${total.toLocaleString('en-US')} ${t('prospects.recordsSuffix')}`}
           </span>
         </CardHeader>
         <div className="crm-grid-4">
@@ -141,7 +144,7 @@ export function ProspectsView() {
             return (
               <Stat
                 key={bucket.key}
-                label={bucket.label}
+                label={t(`prospects.buckets.${bucket.key}`)}
                 hint={`${share}%`}
                 value={bucket.count.toLocaleString('en-US')}
                 share={share}
@@ -156,30 +159,30 @@ export function ProspectsView() {
 
       <Card className="crm-panel">
         <CardHeader>
-          <CardTitle>القائمة</CardTitle>
+          <CardTitle>{t('prospects.list')}</CardTitle>
         </CardHeader>
         <div className="crm-grid-5">
           <Input
             className="crm-filter-search"
             value={filters.search}
             onChange={(event) => setFilter('search', event.target.value)}
-            placeholder="ابحث باسم الفندق"
-            aria-label="بحث"
+            placeholder={t('prospects.searchPlaceholder')}
+            aria-label={t('common.search')}
           />
           <Select
             value={filters.governorateId}
             onValueChange={(value) => setFilter('governorateId', value)}
-            aria-label="المحافظة"
+            aria-label={t('prospects.governorate')}
           >
-            <option value="">كل المحافظات</option>
+            <option value="">{t('prospects.allGovernorates')}</option>
             {(overview?.governorates ?? []).map((row) => (
               <option key={row.id} value={row.id}>
                 {row.label} ({row.count})
               </option>
             ))}
           </Select>
-          <Select value={filters.sourceId} onValueChange={(value) => setFilter('sourceId', value)} aria-label="المصدر">
-            <option value="">كل المصادر</option>
+          <Select value={filters.sourceId} onValueChange={(value) => setFilter('sourceId', value)} aria-label={t('prospects.source')}>
+            <option value="">{t('prospects.allSources')}</option>
             {(overview?.sources ?? []).map((row) => (
               <option key={row.id} value={row.id}>
                 {row.label} ({row.count})
@@ -189,64 +192,64 @@ export function ProspectsView() {
           <Select
             value={filters.website}
             onValueChange={(value) => setFilter('website', value as ProspectFilters['website'])}
-            aria-label="الموقع"
+            aria-label={t('prospects.website')}
           >
-            <option value="">الموقع: الكل</option>
-            <option value="yes">له موقع</option>
-            <option value="no">مفيش موقع</option>
-            <option value="stale">موقع قديم أو متعطل</option>
+            <option value="">{t('prospects.allWebsites')}</option>
+            <option value="yes">{t('prospects.websiteYes')}</option>
+            <option value="no">{t('prospects.websiteNone')}</option>
+            <option value="stale">{t('prospects.websiteStale')}</option>
           </Select>
           <Select
             value={filters.lastContact}
             onValueChange={(value) => setFilter('lastContact', value as ProspectFilters['lastContact'])}
-            aria-label="آخر تواصل"
+            aria-label={t('prospects.lastContact')}
           >
-            <option value="">آخر تواصل: الكل</option>
-            <option value="never">لم يُتواصل معه</option>
-            <option value="7">آخر 7 أيام</option>
-            <option value="30">آخر 30 يومًا</option>
-            <option value="90">آخر 90 يومًا</option>
+            <option value="">{t('prospects.allLastContact')}</option>
+            <option value="never">{t('prospects.neverContacted')}</option>
+            <option value="7">{t('prospects.last7Days')}</option>
+            <option value="30">{t('prospects.last30Days')}</option>
+            <option value="90">{t('prospects.last90Days')}</option>
           </Select>
         </div>
 
         <div className="hidden md:block">
-        <Table minInline="narrow">
+        <Table className="crm-cell-pad" minInline="narrow">
             <thead>
               <tr className="text-xs text-[var(--muted-foreground)]">
-                <th scope="col" className="py-[var(--space-2)] text-start font-medium">الاسم</th>
-                <th scope="col" className="py-[var(--space-2)] text-start font-medium">المحافظة</th>
-                <th scope="col" className="py-[var(--space-2)] text-start font-medium">المصدر</th>
-                <th scope="col" className="py-[var(--space-2)] text-start font-medium">الموقع</th>
-                <th scope="col" className="py-[var(--space-2)] text-start font-medium">آخر تواصل</th>
-                <th scope="col" className="py-[var(--space-2)] text-start font-medium">الحالة</th>
+                <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.name')}</th>
+                <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.governorate')}</th>
+                <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.source')}</th>
+                <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.website')}</th>
+                <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.lastContact')}</th>
+                <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.status')}</th>
               </tr>
             </thead>
             <tbody>
               {(data?.items ?? []).map((row) => (
                 <tr key={row.id} className="border-t border-[var(--border)]">
-                  <td className="py-[var(--space-2)] pe-[var(--space-3)] text-[var(--foreground)]">{row.name}</td>
-                  <td className="py-[var(--space-2)] pe-[var(--space-3)] text-[var(--muted-foreground)]">
+                  <td className="text-[var(--foreground)]">{row.name}</td>
+                  <td className="text-[var(--muted-foreground)]">
                     {row.region ?? '—'}
                   </td>
-                  <td className="py-[var(--space-2)] pe-[var(--space-3)] text-[var(--muted-foreground)]">
+                  <td className="text-[var(--muted-foreground)] whitespace-nowrap">
                     {row.source ?? '—'}
                   </td>
-                  <td className="py-[var(--space-2)] pe-[var(--space-3)] text-[var(--muted-foreground)]">
-                    {row.hasWebsite ? 'له موقع' : 'مفيش'}
+                  <td className="text-[var(--muted-foreground)] whitespace-nowrap">
+                    {row.hasWebsite ? t('prospects.websiteYes') : t('prospects.websiteNo')}
                   </td>
-                  <td className="py-[var(--space-2)] pe-[var(--space-3)] text-[var(--muted-foreground)]">
+                  <td className="text-[var(--muted-foreground)] whitespace-nowrap">
                     {formatDate(row.lastContactAt, locale)}
                   </td>
-                  <td className="py-[var(--space-2)]">
+                  <td>
                     <Select
                       value={row.stageCode}
                       onValueChange={(value) => void move(row, value)}
                       disabled={moving === row.id}
-                      aria-label={`حالة ${row.name}`}
+                      aria-label={`${t('prospects.rowStateAria')} ${row.name}`}
                     >
                       {STAGE_CHOICES.map((choice) => (
                         <option key={choice.code} value={choice.code}>
-                          {choice.label}
+                          {t(`prospects.buckets.${choice.bucket}`)}
                         </option>
                       ))}
                     </Select>
@@ -256,7 +259,7 @@ export function ProspectsView() {
               {!loading && (data?.items.length ?? 0) === 0 && (
                 <tr>
                   <td colSpan={6} className="py-[var(--space-4)] text-center text-[var(--muted-foreground)]">
-                    مفيش سجلات تحت الفلاتر دي.
+                    {t('prospects.empty')}
                   </td>
                 </tr>
               )}
@@ -274,28 +277,28 @@ export function ProspectsView() {
             >
               <div className="text-sm font-medium text-[var(--foreground)]">{row.name}</div>
               <div className="card-label">
-                <span className="text-xs text-[var(--muted-foreground)]">المحافظة</span>
+                <span className="text-xs text-[var(--muted-foreground)]">{t('prospects.governorate')}</span>
                 <span className="text-xs text-[var(--foreground)]">{row.region ?? '—'}</span>
               </div>
               <div className="card-label">
-                <span className="text-xs text-[var(--muted-foreground)]">الموقع</span>
-                <span className="text-xs text-[var(--foreground)]">{row.hasWebsite ? 'له موقع' : 'مفيش'}</span>
+                <span className="text-xs text-[var(--muted-foreground)]">{t('prospects.website')}</span>
+                <span className="text-xs text-[var(--foreground)]">{row.hasWebsite ? t('prospects.websiteYes') : t('prospects.websiteNo')}</span>
               </div>
               <div className="card-label">
-                <span className="text-xs text-[var(--muted-foreground)]">آخر تواصل</span>
+                <span className="text-xs text-[var(--muted-foreground)]">{t('prospects.lastContact')}</span>
                 <span className="text-xs text-[var(--foreground)]">{formatDate(row.lastContactAt, locale)}</span>
               </div>
               <div className="card-label">
-                <span className="text-xs text-[var(--muted-foreground)]">الحالة</span>
+                <span className="text-xs text-[var(--muted-foreground)]">{t('prospects.status')}</span>
                 <Select
                   value={row.stageCode}
                   onValueChange={(value) => void move(row, value)}
                   disabled={moving === row.id}
-                  aria-label={`حالة ${row.name}`}
+                  aria-label={`${t('prospects.rowStateAria')} ${row.name}`}
                 >
                   {STAGE_CHOICES.map((choice) => (
                     <option key={choice.code} value={choice.code}>
-                      {choice.label}
+                      {t(`prospects.buckets.${choice.bucket}`)}
                     </option>
                   ))}
                 </Select>
@@ -304,7 +307,7 @@ export function ProspectsView() {
           ))}
           {!loading && (data?.items.length ?? 0) === 0 && (
             <p className="py-[var(--space-4)] text-center text-sm text-[var(--muted-foreground)]">
-              مفيش سجلات تحت الفلاتر دي.
+              {t('prospects.empty')}
             </p>
           )}
         </div>

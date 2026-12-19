@@ -46,10 +46,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           {toasts.map((toast) => {
           const borderCls =
             toast.tone === 'error'
-              ? 'border-[var(--error)]/60 text-[var(--error)]'
+              ? 'border-[var(--error)]/60 text-[var(--error-text)]'
               : toast.tone === 'info'
-                ? 'border-[var(--info)]/60 text-[var(--info)]'
-                : 'border-[var(--accent)]/60 text-[var(--accent)]';
+                ? 'border-[var(--info)]/60 text-[var(--info-text)]'
+                : 'border-[var(--accent)]/60 text-[var(--accent-text)]';
           return (
             <motion.div
               key={toast.id}

@@ -7,14 +7,30 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
 import { HEALTH_BODY, handleEmailSend, handleSheetsFetch } from './api/_lib/apiHandlers';
+import { increment, observe, renderPrometheus, statusClass } from './api/_lib/metrics';
 import { handleResendWebhook } from './api/_lib/webhooks';
 import { OPENAPI_SPEC } from './api/_lib/openapiSpec';
-import { closeDbPool, handleDbAction, handlePublicWebsitePricing } from './api/_lib/db';
+import { closeDbPool, getDbPool, handleDbAction, handlePublicWebsitePricing } from './api/_lib/db';
 import channelFeedHandler from './api/channels/feed';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+
+/** A bounded dependency check for /api/ready. Says which dependency answered, nothing more. */
+async function checkReadiness(): Promise<{ ready: boolean; checks: Record<string, string> }> {
+  const checks: Record<string, string> = {};
+  let ready = true;
+  const deadline = new Promise<never>((_resolve, reject) => setTimeout(() => reject(new Error('timeout')), 1500));
+  try {
+    await Promise.race([getDbPool().query('select 1'), deadline]);
+    checks.database = 'ok';
+  } catch {
+    checks.database = 'unavailable';
+    ready = false;
+  }
+  return { ready, checks };
+}
 
 async function startServer() {
   const app = express();
@@ -41,9 +57,14 @@ async function startServer() {
 
   app.use(express.json({ limit: '2mb' }));
 
-  // Private noindex header across application
-  app.use((_req, res, next) => {
-    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  // Public legal pages may be indexed; all application routes and API responses stay private.
+  // Keep this allowlist aligned with scripts/generate-public-seo.mjs and PUBLIC_PAGES in src/App.tsx.
+  const indexablePublicPaths = new Set(['/privacy-policy', '/terms', '/data-deletion']);
+  app.use((req, res, next) => {
+    const pathname = req.path.replace(/\/+$/, '') || '/';
+    if (!indexablePublicPaths.has(pathname)) {
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    }
     next();
   });
 
@@ -53,8 +74,36 @@ async function startServer() {
     res.status(result.status).json(result.body);
   });
 
+  // Liveness: the process is up and serving. It deliberately says nothing about dependencies, so a
+  // load balancer does not restart a healthy process because the database is briefly away.
   app.get('/api/health', (_req, res) => {
     res.json(HEALTH_BODY);
+  });
+
+  // Readiness: can this process serve a request that needs the database? Bounded, and it says only
+  // which dependency answered, never a host, a driver message or a stack.
+  app.get('/api/ready', async (_req, res) => {
+    const started = process.hrtime.bigint();
+    const outcome = await checkReadiness();
+    observe('crm_ready_duration_seconds', Number(process.hrtime.bigint() - started) / 1e9);
+    increment('crm_ready_checks_total', { outcome: outcome.ready ? 'ready' : 'unready' });
+    res.status(outcome.ready ? 200 : 503).json(outcome);
+  });
+
+  // Metrics: Prometheus text. With METRICS_TOKEN set, it needs that bearer token; without it, only a
+  // loopback caller may read it, which is what the local rig does and what a scraper on the same host
+  // does. Never public.
+  app.get('/api/metrics', (req, res) => {
+    const token = process.env.METRICS_TOKEN ?? '';
+    const authorization = req.get('authorization') ?? '';
+    const loopback = /^(127\.0\.0\.1|::1|::ffff:127\.0\.0\.1)$/.test(req.socket.remoteAddress ?? '');
+    const allowed = token ? authorization === `Bearer ${token}` : loopback;
+    if (!allowed) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    res.setHeader('Content-Type', 'text/plain; version=0.0.4; charset=utf-8');
+    res.send(renderPrometheus());
   });
 
   app.get('/api/v1/openapi.json', (_req, res) => {
@@ -74,11 +123,25 @@ async function startServer() {
     res.status(result.status).json(result.body);
   });
 
-  app.post('/api/db/:action', async (req, res) => {
-    const requestStartedAt = Date.now();
+  // POST only. `all` rather than `post`, because a GET on this path used to fall through to the SPA
+  // and answer 200 with index.html - a request that is wrong looked like a page that worked. The
+  // Vercel adapter has always answered 405 here; this makes the two adapters agree.
+  app.all('/api/db/:action', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
+    if (req.method !== 'POST') {
+      res.status(405).json({ error: 'Use POST.' });
+      return;
+    }
+    const started = process.hrtime.bigint();
     const result = await handleDbAction(req.params.action, req.body, req.headers);
-    res.setHeader('Server-Timing', `dbapi;dur=${Math.max(0, Date.now() - requestStartedAt)}`);
+    observe('crm_api_duration_seconds', Number(process.hrtime.bigint() - started) / 1e9, {
+      action: req.params.action,
+    });
+    increment('crm_api_requests_total', { action: req.params.action, status: statusClass(result.status) });
+    if (result.status === 401 || result.status === 403) {
+      increment('crm_auth_failures_total', { reason: result.status === 401 ? 'unauthenticated' : 'forbidden' });
+    }
+    if (result.status >= 500) increment('crm_db_errors_total', { action: req.params.action });
     res.status(result.status).json(result.body);
   });
 

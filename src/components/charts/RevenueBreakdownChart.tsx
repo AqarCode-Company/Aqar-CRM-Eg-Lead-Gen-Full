@@ -145,13 +145,13 @@ export function RevenueBreakdownChart({
             </div>
             <div>
               <div className="text-[var(--muted-foreground)]">{t('dashboard.weightedValue')}</div>
-              <div className="mt-0.5 text-sm font-semibold font-mono-tech tabular-nums text-[var(--info)]">
+              <div className="mt-0.5 text-sm font-semibold font-mono-tech tabular-nums text-[var(--info-text)]">
                 {formatNumber(metrics.weightedPipelineRevenue)} {metrics.primaryCurrency}
               </div>
             </div>
             <div>
               <div className="text-[var(--muted-foreground)]">{t('dashboard.wonRevenue')}</div>
-              <div className="mt-0.5 text-sm font-semibold font-mono-tech tabular-nums text-[var(--accent)]">
+              <div className="mt-0.5 text-sm font-semibold font-mono-tech tabular-nums text-[var(--accent-text)]">
                 {formatNumber(metrics.wonRevenue)} {metrics.primaryCurrency}
               </div>
             </div>

@@ -1,0 +1,54 @@
+# Documentation Index
+
+Welcome to the **AqarCode CRM** documentation hub. This index maps every authoritative document in the repository.
+
+## Core Engineering Documentation
+
+| Area | Document | Purpose |
+|---|---|---|
+| **Architecture** | [architecture/overview.md](architecture/overview.md) | System architecture, frontend/backend boundaries, Express & Vercel adapters |
+| **Development** | [development/setup.md](development/setup.md) | Prerequisites, installation, local dev server, and troubleshooting |
+| **Database** | [database/overview.md](database/overview.md) | PostgreSQL/Neon setup, 24 versioned migrations (`0000`–`0023`), and isolation |
+| **Database** | [backup-restore.md](backup-restore.md) | Backup and restore procedures and drill verification |
+| **Security** | [security/overview.md](security/overview.md) | Auth flow, workspace isolation, rate limiting, and secret management |
+| **Security** | [../security_spec.md](../security_spec.md) | Firestore security specification (Phase 0 invariants) |
+| **Deployment** | [deployment/overview.md](deployment/overview.md) | Express vs Vercel deployment, CI/CD workflows, and health checks |
+| **Observability** | [observability.md](observability.md) | Structured logs, metrics, and alert checks |
+
+## API & Contracts
+
+| Document | Purpose |
+|---|---|
+| [api-contract.md](api-contract.md) | Generated API contract reference |
+| [api-contract-conventions.md](api-contract-conventions.md) | API conventions, error formats, and versioning |
+
+## Testing & Quality
+
+| Document | Purpose |
+|---|---|
+| [e2e.md](e2e.md) | End-to-end journey testing (`e2e/journey.mjs`) |
+| [a11y-audit.md](a11y-audit.md) | Accessibility audit methodology and route checks |
+| [dev-rig.md](dev-rig.md) | Local development rig and test harness |
+| [open-defects.md](open-defects.md) | Tracked open defects |
+
+## Design System & UI
+
+| Document | Purpose |
+|---|---|
+| [spacing.md](spacing.md) | Spacing tokens and layout primitives |
+| [design-migration.md](design-migration.md) | Design system migration guide |
+| [design-migration-final-report.md](design-migration-final-report.md) | Design migration completion report |
+
+## Product Modules
+
+| Module | Documents |
+|---|---|
+| **AI Assistant** | [ai-assistant.md](ai-assistant.md) |
+| **Chatbot Service** | [chatbot-service.md](chatbot-service.md), [chatbot-staging-runbook.md](chatbot-staging-runbook.md) |
+| **Social Media** | [social-media-service.md](social-media-service.md) |
+| **Website Pricing** | [website-pricing.md](website-pricing.md) |
+| **Competitor Intelligence** | [competitor-intelligence.md](competitor-intelligence.md), [competitor-acceptance.md](competitor-acceptance.md), [competitor-brief-audit.md](competitor-brief-audit.md), [competitor-pre-implementation-audit.md](competitor-pre-implementation-audit.md), [competitor-final-report.md](competitor-final-report.md) |
+
+## Historical PR & Issue Notes
+
+- [docs/pr/](pr/) contains archived PR body templates and issue closing comments (`issue-12-*`, `issue-17-*`, `issue-19-*`, `issue-20-*`, `issue-21-*`).

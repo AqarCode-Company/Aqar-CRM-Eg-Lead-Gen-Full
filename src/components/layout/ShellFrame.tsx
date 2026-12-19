@@ -19,12 +19,17 @@ export function ShellFrame({
   children,
   skipLabel,
   mainId = 'crm-main',
+  footer = true,
 }: {
   sidebar: ReactNode;
   header: ReactNode;
   children: ReactNode;
   skipLabel: string;
   mainId?: string;
+  /** The public footer row: the product name and the three legal pages. It belongs to the
+   *  public shell, where a visitor with no account needs it; the signed-in app turns it off,
+   *  because the legal pages are not part of the CRM workspace. */
+  footer?: boolean;
 }) {
   return (
     <div className="crm-shell">
@@ -43,15 +48,15 @@ export function ShellFrame({
           {children}
         </main>
 
-        <ShellFooter />
+        {footer ? <ShellFooter /> : null}
       </div>
     </div>
   );
 }
 
 /**
- * The footer row. It is the same on every page, signed in or not: the product name and the three
- * public pages, one thin line, pinned to the bottom of the window.
+ * The footer row: the product name and the three public pages, one thin line, on the bottom edge
+ * of the window. The public pages render it; the signed-in app does not (see `footer` above).
  */
 export function ShellFooter() {
   return (
@@ -82,7 +87,7 @@ export function ShellBrand({
   compact?: boolean;
 }) {
   return (
-    <a href="/" className="crm-shell-brand" aria-label={name}>
+    <a href="/" className="crm-shell-brand">
       <span className="crm-shell-brand-tile font-mono-tech">AC</span>
       {compact ? null : (
         <span className="crm-shell-brand-text">

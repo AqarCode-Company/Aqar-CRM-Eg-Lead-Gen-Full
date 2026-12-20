@@ -4,8 +4,11 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "src/components/layout/PublicShell.tsx"
-      - "src/components/ui/useFocusTrap.ts"
+      # Any change to the client or to the API it calls can break the audit's authenticated
+      # phase: the first-login bootstrap that seeds a workspace lives in src/services, and a
+      # rejected write there leaves the audit with no shell to look at.
+      - "src/**"
+      - "api/**"
       - "scripts/a11y/**"
       - "scripts/rig-up.sh"
       - "tests/a11y-static.test.ts"

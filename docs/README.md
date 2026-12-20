@@ -11,6 +11,7 @@ Welcome to the **AqarCode CRM** documentation hub. This index maps every authori
 | **Architecture** | [architecture/frontend-business-journey-map.md](architecture/frontend-business-journey-map.md) | Phase 1 crosswalk of current journeys and proposed lifecycle stages |
 | **Architecture** | [architecture/frontend-screen-responsibility-matrix.md](architecture/frontend-screen-responsibility-matrix.md) | Current route and shared-surface responsibility audit with open evidence gaps |
 | **Architecture** | [architecture/frontend-navigation-architecture.md](architecture/frontend-navigation-architecture.md) | Verified current navigation and proposed task-led route grouping |
+| **Architecture** | [architecture/ui-presentation-decision-matrix.md](architecture/ui-presentation-decision-matrix.md) | Evidence-backed choices for page, section, tab, drawer, modal, and other UI presentations |
 | **Development** | [development/setup.md](development/setup.md) | Prerequisites, installation, local dev server, and troubleshooting |
 | **Database** | [database/overview.md](database/overview.md) | PostgreSQL/Neon setup, 25 versioned migrations (`0000`–`0024`), and isolation |
 | **Database** | [backup-restore.md](backup-restore.md) | Backup and restore procedures and drill verification |

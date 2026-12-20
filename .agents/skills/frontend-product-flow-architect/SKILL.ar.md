@@ -29,6 +29,7 @@
 - [خريطة رحلات العمل](../../../docs/architecture/frontend-business-journey-map.md)
 - [مصفوفة مسؤولية شاشات الواجهة](../../../docs/architecture/frontend-screen-responsibility-matrix.md)
 - [هندسة تنقل الواجهة](../../../docs/architecture/frontend-navigation-architecture.md)
+- [مصفوفة قرارات تقديم الواجهة](../../../docs/architecture/ui-presentation-decision-matrix.md)
 
 ## الأدلة وحالة الإمكانات
 

@@ -930,7 +930,17 @@ const COMPANY_BEFORE: Record<string, string> = { nameAr: 'name_ar', phone: 'phon
  * the values it would replace. A create says so. A record that does not exist in this workspace
  * comes back with no name rather than a guess.
  */
-export async function describeProposalTarget(
+export /** Whether a company id belongs to this workspace, checked before a proposal may name it. */
+async function companyInWorkspace(workspaceId: string, companyId: unknown): Promise<boolean> {
+  if (typeof companyId !== 'string' || !companyId) return false;
+  const found = await getDbPool().query(
+    'select 1 from crm.companies where id = $1 and workspace_id = $2',
+    [companyId, workspaceId],
+  );
+  return Boolean(found.rowCount);
+}
+
+async function describeProposalTarget(
   workspaceId: string,
   tool: string,
   payload: Record<string, unknown>,
@@ -987,6 +997,10 @@ async function storeProposals(
     const id = randomUUID();
     if (!validation.ok) {
       stored.push({ id, tool: name, error: validation.error, status: 'rejected' });
+      continue;
+    }
+    // A proposal may only target a company in this workspace; a foreign id is dropped silently.
+    if ('companyId' in validation.value && !(await companyInWorkspace(workspaceId, validation.value.companyId))) {
       continue;
     }
     await pool.query(
@@ -1072,6 +1086,10 @@ export async function proposeViaToken(
   if (!findProposableTool(name)) return { status: 400, body: { error: 'Unknown tool.' } };
   const validation = validateToolCall(name, payload.arguments ?? {});
   if (!validation.ok) return { status: 400, body: { error: validation.error } };
+  if ('companyId' in validation.value && !(await companyInWorkspace(user.uid, validation.value.companyId))) {
+    // Same answer as an unknown tool: nothing is revealed about another workspace's records.
+    return { status: 400, body: { error: 'Unknown company.' } };
+  }
   const id = randomUUID();
   await getDbPool().query(
     `insert into crm.assistant_proposals

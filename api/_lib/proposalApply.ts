@@ -302,6 +302,20 @@ export async function applyProposal(user: AuthUser, body: unknown): Promise<DbAp
       };
     }
 
+    // The target company must belong to this workspace. Without this check executeWriteOps writes
+    // nothing for a foreign id, yet the proposal would be marked applied and its provenance row
+    // would point at the foreign company.
+    const target = await client.query(
+      'select id from crm.companies where id = $1 and workspace_id = $2 for update',
+      [check.companyId, user.uid],
+    );
+    if (!target.rowCount) {
+      await client.query('rollback');
+      const error = { code: 'company_missing', error: 'The company this change targets is not in this workspace.' };
+      await storeApplyError(user.uid, id, error);
+      return { status: 404, body: { ...error, status: 'approved' } };
+    }
+
     await executeWriteOps(client, user, ops);
 
     const sourced = check.fields.filter((field) => field.sourceUrl && field.quote);

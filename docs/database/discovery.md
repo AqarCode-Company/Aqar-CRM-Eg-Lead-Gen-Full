@@ -1,8 +1,8 @@
 # Database Discovery: Verified Technology Profile and File Inventory
 
 - **Status:** Phase 0 deliverable, verified against `main` at `f2ceb19`.
-- **Scope:** the whole repository, not only `docs/database/`. Every fact below was read from source or produced by running the repository's own scripts; none is carried over from memory or from older documentation.
-- **Method:** static inspection of `db/**`, `api/**`, `scripts/**`, `.github/workflows/**`, `tests/**`, `package.json`, `.env.example`; plus a disposable PostgreSQL replay of the full migration chain (see "Executed evidence"). No hosted database was contacted, no customer data was read, and no secret was printed.
+- **Scope:** historical discovery from `main` at `f2ceb19`, with workflow migration `0036` reconciled from source. The live catalog counts below are the replay baseline through `0030`; later DDL changes are listed separately and still need a fresh disposable replay for catalog verification.
+- **Method:** static inspection of repository source plus a disposable PostgreSQL replay through `0030` (see "Executed evidence"). No hosted database was contacted, no customer data was read, and no secret was printed.
 
 ## 1. Verified technology profile
 
@@ -46,7 +46,7 @@ Produced by applying the full chain to a fresh database, then reading `informati
 | Unique constraints | 24 |
 | Check constraints | 79 |
 | Indexes | 213 |
-| Triggers | 0 |
+| Triggers | 0 in the replayed baseline; migration `0036` adds none |
 | Stored functions in `crm` | 0 |
 | `NOT VALID` constraints remaining | 0 (migration `0030` validated the fifteen added by `0025`–`0029`) |
 
@@ -138,9 +138,9 @@ Run on a disposable PostgreSQL server started from the `embedded-postgres` npm p
 
 | Command | Result |
 | --- | --- |
-| `node scripts/apply-migrations.mjs` on an empty database | All 31 migrations applied; `crmTables: 80` (79 tables + the view) at `0030`. The chain now runs to `0035`: `0034` adds `crm.ideas` and `0035` validates the `api_rate_limits` workspace foreign key, so a fresh replay reports 81. |
-| Same command a second time | `applied: []` — the ledger makes it a no-op |
-| `node scripts/apply-migrations.mjs --dry-run` on the migrated database | `wouldApply: []`, all 31 versions listed as already applied, no writes |
+| `node scripts/apply-migrations.mjs` on an empty database | Verified historical replay applied 31 migrations and reported `crmTables: 80` (79 tables + the view) at `0030`. Later source adds `0034` (`crm.ideas`), `0035` (rate-limit FK validation), and `0036` (nine workflow tables); expected current total is 89 tables plus the view, pending replay verification. |
+| Same command a second time | `applied: []` in the verified `0030` replay — the ledger makes it a no-op |
+| `node scripts/apply-migrations.mjs --dry-run` on the migrated database | `wouldApply: []` for the verified `0030` replay; later migrations remain pending verification |
 | `node scripts/apply-schema.mjs` on a fresh database | `crmTables: 34`, `crmIndexes: 90`, `publicTables: []` |
 | `node scripts/audit-tenant-integrity.mjs` against the migrated database | 138 foreign keys, 21 application relationships, 6 consistency rules, 3 domain rules audited; 0 findings on an empty schema; read-only |
 | `node scripts/check-docs.mjs` | `docs: clean (122 markdown files checked)` — the documentation link gate passes at this baseline |

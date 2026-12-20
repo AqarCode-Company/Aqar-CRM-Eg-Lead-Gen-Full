@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T08:11:01.961Z",
+  "generatedAt": "2026-12-20T17:21:55.669Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -16,6 +16,11 @@
     {
       "method": "ALL",
       "path": "/api/webhooks/meta",
+      "adapter": "server.ts (Express)"
+    },
+    {
+      "method": "POST",
+      "path": "/api/social/data-deletion",
       "adapter": "server.ts (Express)"
     },
     {
@@ -64,6 +69,16 @@
       "adapter": "server.ts (Express)"
     },
     {
+      "method": "GET",
+      "path": "/api/social/oauth",
+      "adapter": "server.ts (Express)"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/cron/social",
+      "adapter": "server.ts (Express)"
+    },
+    {
       "method": "POST",
       "path": "/api/email/send",
       "adapter": "server.ts (Express)"
@@ -84,6 +99,146 @@
         405
       ],
       "literalStatus": 405
+    },
+    {
+      "action": "workflow-template-list",
+      "handler": "handleWorkflowAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "workflow-validation-template",
+      "handler": "handleWorkflowAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "workflow-template-create",
+      "handler": "handleWorkflowAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "workflow-template-revise",
+      "handler": "handleWorkflowAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "workflow-template-publish",
+      "handler": "handleWorkflowAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "workflow-start",
+      "handler": "handleWorkflowAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "workflow-instance-get",
+      "handler": "handleWorkflowAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "workflow-transition",
+      "handler": "handleWorkflowAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "workflow-complete",
+      "handler": "handleWorkflowAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "workflow-approval-request",
+      "handler": "handleWorkflowAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "workflow-approval-decide",
+      "handler": "handleWorkflowAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "workflow-control",
+      "handler": "handleWorkflowAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "workflow-assignment-set",
+      "handler": "handleWorkflowAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "workflow-reopen",
+      "handler": "handleWorkflowAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
     },
     {
       "action": "website-addons-admin",
@@ -143,91 +298,113 @@
     },
     {
       "action": "chatbot-list",
-      "handler": null,
-      "auth": "session-or-api-token",
+      "handler": "handleChatbotAction",
+      "auth": "session",
       "requestBody": null,
-      "documentedStatuses": [],
-      "literalStatus": null
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
     },
     {
       "action": "chatbot-whatsapp-connect",
-      "handler": null,
-      "auth": "session-or-api-token",
+      "handler": "handleChatbotAction",
+      "auth": "session",
       "requestBody": null,
-      "documentedStatuses": [],
-      "literalStatus": null
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
     },
     {
       "action": "chatbot-telegram-connect",
-      "handler": null,
-      "auth": "session-or-api-token",
+      "handler": "handleChatbotAction",
+      "auth": "session",
       "requestBody": null,
-      "documentedStatuses": [],
-      "literalStatus": null
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
     },
     {
       "action": "chatbot-meta-link",
-      "handler": null,
-      "auth": "session-or-api-token",
+      "handler": "handleChatbotAction",
+      "auth": "session",
       "requestBody": null,
-      "documentedStatuses": [],
-      "literalStatus": null
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
     },
     {
       "action": "chatbot-save",
-      "handler": null,
-      "auth": "session-or-api-token",
+      "handler": "handleChatbotAction",
+      "auth": "session",
       "requestBody": null,
-      "documentedStatuses": [],
-      "literalStatus": null
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
     },
     {
       "action": "chatbot-details",
-      "handler": null,
-      "auth": "session-or-api-token",
+      "handler": "handleChatbotAction",
+      "auth": "session",
       "requestBody": null,
-      "documentedStatuses": [],
-      "literalStatus": null
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
     },
     {
       "action": "chatbot-answer-save",
-      "handler": null,
-      "auth": "session-or-api-token",
+      "handler": "handleChatbotAction",
+      "auth": "session",
       "requestBody": null,
-      "documentedStatuses": [],
-      "literalStatus": null
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
     },
     {
       "action": "chatbot-answer-delete",
-      "handler": null,
-      "auth": "session-or-api-token",
+      "handler": "handleChatbotAction",
+      "auth": "session",
       "requestBody": null,
-      "documentedStatuses": [],
-      "literalStatus": null
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
     },
     {
       "action": "chatbot-test",
-      "handler": null,
-      "auth": "session-or-api-token",
+      "handler": "handleChatbotAction",
+      "auth": "session",
       "requestBody": null,
-      "documentedStatuses": [],
-      "literalStatus": null
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
     },
     {
       "action": "chatbot-thread",
-      "handler": null,
-      "auth": "session-or-api-token",
+      "handler": "handleChatbotAction",
+      "auth": "session",
       "requestBody": null,
-      "documentedStatuses": [],
-      "literalStatus": null
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
     },
     {
       "action": "chatbot-resume",
-      "handler": null,
-      "auth": "session-or-api-token",
+      "handler": "handleChatbotAction",
+      "auth": "session",
       "requestBody": null,
-      "documentedStatuses": [],
-      "literalStatus": null
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
     },
     {
       "action": "chatbot-staff-send",
@@ -1270,6 +1447,46 @@
     {
       "action": "social-market",
       "handler": "marketLibrary",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "ideas-page",
+      "handler": "ideasPage",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "idea-get",
+      "handler": "ideaGet",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "idea-save",
+      "handler": "ideaSave",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "idea-transition",
+      "handler": "ideaTransition",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "idea-convert",
+      "handler": "ideaConvert",
       "auth": "session-or-api-token",
       "requestBody": null,
       "documentedStatuses": [],

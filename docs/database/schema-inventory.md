@@ -3,7 +3,7 @@
 - **Status:** Phase 4 deliverable. This is the canonical table inventory.
 - **Source:** the full migration chain (`0000`-`0030`) applied to a fresh, disposable PostgreSQL server, then read from `information_schema` and `pg_catalog`. Not hand-written, and not derived from `db/schema.sql` (a 34-table snapshot).
 - **Totals:** 79 tables, 950 columns across those tables, one view (`crm.inbox_items`, 24 columns), 138 foreign keys (21 composite workspace-qualified), 24 unique constraints, 79 check constraints, 213 indexes, 0 triggers, 0 stored functions in `crm`.
-- **Scope note:** the replay above stops at `0030`. Migrations `0031`-`0035` came after it: `0031`-`0033` add constraints and indexes, `0034` adds one table, `crm.ideas` (with `ideas_workspace_sector_fk` and `ideas_workspace_company_fk`), and `0035` validates the `api_rate_limits` workspace foreign key. The current chain produces 80 tables plus the view. Regenerate this file from a fresh replay to fold them in; until then, treat the numbers above as the `0030` baseline.
+- **Scope note:** the replay above stops at `0030`. Migrations `0031`-`0036` came after it: `0031`-`0033` add constraints and indexes, `0034` adds one table, `crm.ideas` (with `ideas_workspace_sector_fk` and `ideas_workspace_company_fk`), `0035` validates the `api_rate_limits` workspace foreign key, and `0036` adds nine `crm.workflow_*` tables with 14 foreign keys (12 workspace-qualified composites), 21 unique constraints, 30 check constraints and 43 indexes. The totals above stay the `0030` baseline. The current chain produces 89 tables plus the view. Regenerate this file from a fresh replay to fold them in; until then, treat the numbers above as the `0030` baseline.
 - **Supersedes:** `docs/database/migration-object-inventory.md`, which stopped at migration `0027` and is now historical.
 
 ## How to regenerate
@@ -110,4 +110,4 @@ Counts are per table. "Composite workspace FKs" counts foreign keys of the form 
 - `crm.companies` carries 11 indexes and 35 columns: it is the widest and most-indexed table, which matches it being the hot path in `database-performance`.
 - 21 composite foreign keys cover campaigns, jobs, social and channel children. Everything else that crosses tables is either a plain `id` reference or an application-level relationship validated in `api/_lib/db.ts` `WRITE_RELATIONSHIPS`.
 - Four tables carry `is_deleted` (`companies`, `competitors`, `contacts`, `opportunities`); the rest are deleted through their domain handler or not at all.
-- No table has a trigger or a stored function. There are no GIN or BRIN indexes, so JSONB and array columns have no index serving them today.
+- The checked-in replay snapshot through `0030` has no triggers or stored functions. Migration `0036` also adds none; published-version write restrictions are enforced by the workflow API. There are no GIN or BRIN indexes, so JSONB and array columns have no index serving them today.

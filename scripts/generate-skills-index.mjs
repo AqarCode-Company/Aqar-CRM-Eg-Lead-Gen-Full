@@ -64,6 +64,12 @@ function countLines(file) {
   return fs.readFileSync(file, 'utf8').split(/\r?\n/).length - 1;
 }
 
+// GitHub checkouts use LF while Windows checkouts may use CRLF. Count the committed representation
+// so the generated manifest is stable across operating systems and `core.autocrlf` settings.
+function countBytes(file) {
+  return Buffer.byteLength(fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n'));
+}
+
 function readSkills() {
   if (!fs.existsSync(SKILLS_DIR)) return [];
   const skills = [];
@@ -82,13 +88,13 @@ function readSkills() {
       english: {
         path: `.agents/skills/${entry.name}/SKILL.md`,
         lines: countLines(englishPath),
-        bytes: fs.statSync(englishPath).size,
+        bytes: countBytes(englishPath),
       },
       arabic: hasArabic
         ? {
             path: `.agents/skills/${entry.name}/SKILL.ar.md`,
             lines: countLines(arabicPath),
-            bytes: fs.statSync(arabicPath).size,
+            bytes: countBytes(arabicPath),
           }
         : null,
     });

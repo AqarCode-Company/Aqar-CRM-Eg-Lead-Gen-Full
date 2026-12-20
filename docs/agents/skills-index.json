@@ -118,12 +118,12 @@
       "english": {
         "path": ".agents/skills/database-performance/SKILL.md",
         "lines": 112,
-        "bytes": 7829
+        "bytes": 7873
       },
       "arabic": {
         "path": ".agents/skills/database-performance/SKILL.ar.md",
         "lines": 105,
-        "bytes": 9150
+        "bytes": 9208
       },
       "catalogued": true,
       "catalog_use": "Query plans, indexes, pagination, pool limits, hot paths"
@@ -135,7 +135,7 @@
       "english": {
         "path": ".agents/skills/database-schema-design/SKILL.md",
         "lines": 144,
-        "bytes": 13750
+        "bytes": 13804
       },
       "arabic": {
         "path": ".agents/skills/database-schema-design/SKILL.ar.md",

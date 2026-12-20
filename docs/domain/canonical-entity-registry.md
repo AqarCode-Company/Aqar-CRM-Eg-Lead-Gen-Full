@@ -176,6 +176,16 @@ All entries are **current canonical storage** unless marked otherwise.
 | Skill profile | `crm.skill_profiles` | 0021 | Workspace | |
 | Work post | `crm.work_posts` | 0021 | Workspace | |
 
+### 2.16 Workflow foundation (implemented in draft PR #190)
+
+| Concept | Storage | Migration | Tenant scope | Notes |
+|---|---|---|---|---|
+| Workflow template | `crm.workflow_templates` | 0036 | Workspace | Stable template identity; one key per workspace. |
+| Workflow template version | `crm.workflow_template_versions` | 0036 | Workspace | Draft/published/retired lifecycle; API revision creates a new draft. |
+| Stage definition / transition rule | `crm.workflow_stage_definitions`, `crm.workflow_transition_rules` | 0036 | Workspace + version | Normalized graph with required input keys and approval flags. |
+| Workflow instance / stage run | `crm.workflow_instances`, `crm.workflow_stage_runs` | 0036 | Workspace + instance | Instance pins a published version and tracks execution separately from domain status. |
+| Assignment / approval / event | `crm.workflow_assignments`, `crm.workflow_approvals`, `crm.workflow_events` | 0036 | Workspace + run/instance | Owner-only assignments until workspace membership exists; events are append-only through APIs. |
+
 ## 3. Proposed domains without storage (not implemented)
 
 The following are **proposed** target concepts from the [Universal Platform Evolution Plan](../roadmap/universal-platform-evolution-plan.md). They have no verified tables and must not be referenced as existing:
@@ -184,7 +194,6 @@ The following are **proposed** target concepts from the [Universal Platform Evol
 - Research project (an organizer of existing evidence, not a replacement).
 - Solution.
 - Commercial proposal (distinct from assistant proposals).
-- Workflow template, template version, stage definition, transition rule, instance, stage run, assignment, approval and event.
 - Client engagement / support case (only if the audit proves a gap).
 
 Each requires an owner, lifecycle, authorization policy, API contract, migration plan, tests and acceptance criteria before any table is created.

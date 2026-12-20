@@ -230,7 +230,7 @@ Reuse existing canonical records where the meaning matches:
 - assistant_proposals only for assistant-suggested mutations, not customer-facing commercial offers;
 - campaigns and comms_events/outbox for outreach and communication, not as a general workflow engine.
 
-New workflow tables should use tenant-qualified relationships and immutable template-version references. A workflow transition should invoke a domain command; it must not rely on arbitrary generic CRUD writes to move a business record.
+Workflow tables in migration `0036_workflow_foundation.sql` use tenant-qualified relationships and pinned template-version references. Workflow actions are excluded from generic CRUD; future domain bindings must invoke a declared domain command rather than directly mutate business records.
 
 Before adding Idea, Research Project, Solution, Commercial Proposal, Engagement or Workflow tables, define:
 - tenant ownership and whether a record can be shared across workspaces;

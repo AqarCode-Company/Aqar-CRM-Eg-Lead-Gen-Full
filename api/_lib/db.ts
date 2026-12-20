@@ -66,6 +66,7 @@ import {
 import { prospectSetStage, prospectsList, prospectsOverview } from './prospects.js';
 import { ideaConvert, ideaGet, ideaSave, ideaTransition, ideasPage } from './ideas.js';
 import { listTemplates, syncTemplates } from './messageTemplates.js';
+import { handleWorkflowAction } from './workflows.js';
 import {
   approveCampaign,
   campaignSignals,
@@ -2488,6 +2489,23 @@ export async function handleDbAction(
     switch (action) {
       case 'website-pricing-public':
         return { status: 405, body: { error: 'Use GET.' } };
+      case 'workflow-template-list':
+      case 'workflow-validation-template':
+      case 'workflow-template-create':
+      case 'workflow-template-revise':
+      case 'workflow-template-publish':
+      case 'workflow-start':
+      case 'workflow-instance-get':
+      case 'workflow-transition':
+      case 'workflow-complete':
+      case 'workflow-approval-request':
+      case 'workflow-approval-decide':
+      case 'workflow-control':
+      case 'workflow-assignment-set':
+      case 'workflow-reopen':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        await ensureWorkspace(getDbPool(), auth);
+        return await handleWorkflowAction(getPool(), auth.uid, action, payload);
       case 'website-addons-admin':
         return await websiteAddonsAdmin(getPool, auth, tokenId, 'read', payload);
       case 'website-addons-save':

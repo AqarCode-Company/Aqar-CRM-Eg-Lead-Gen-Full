@@ -51,6 +51,12 @@ function actions() {
 
   // Each `case 'x':` opens a group; the group runs until the next `case` or the group that follows.
   const parts = block.split(/\n\s*case '([a-z0-9-]+)':/).slice(1);
+  // A label with no body is a fall-through: it runs the next label's body, so that body decides its
+  // auth class and its statuses. Without this every label but the last in a group is documented as
+  // token-callable when the shared body returns 403 to a token.
+  for (let index = parts.length - 2; index >= 0; index -= 2) {
+    if (!parts[index + 1]?.trim() && parts[index + 3] !== undefined) parts[index + 1] = parts[index + 3];
+  }
   const found = [];
   for (let index = 0; index < parts.length; index += 2) {
     const name = parts[index];
@@ -60,6 +66,7 @@ function actions() {
     const bodyType = /payload as ([\w&{ }\s:]+?)\)/.exec(body)?.[1]?.trim() ?? null;
     const typeName = bodyType ? /^(\w+)/.exec(bodyType)?.[1] : null;
     const refusesToken = /if \(tokenId\) return \{ status: 403/.test(body);
+    const requiresSession = /Use a signed-in CRM session\./.test(body);
     const tokenOnly = /Proposals are submitted with an API token/.test(body);
     const statuses = new Set(
       [...body.matchAll(/status: (\d{3})/g)].map((match) => Number(match[1])),
@@ -67,7 +74,7 @@ function actions() {
     found.push({
       action: name,
       handler,
-      auth: tokenOnly ? 'api-token' : refusesToken ? 'session' : 'session-or-api-token',
+      auth: tokenOnly ? 'api-token' : refusesToken || requiresSession ? 'session' : 'session-or-api-token',
       requestBody: typeName && typeName !== 'Record' ? { type: typeName, fields: interfaceFields(typeName) } : null,
       documentedStatuses: [...statuses].sort(),
       literalStatus: literalStatus ? Number(literalStatus) : null,

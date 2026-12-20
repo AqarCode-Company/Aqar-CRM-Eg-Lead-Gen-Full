@@ -55,7 +55,7 @@ Verified cross-route reuse includes ActivitiesView for activities/follow-ups and
 | Solution design | No canonical Solution aggregate verified | Proposed |
 | Commercialization | Opportunity is the sales pipeline entity; AssistantProposal is a separate assistant mutation suggestion | CommercialProposal is proposed and must not alias either existing concept |
 | Client engagement & success | Company, Contact, Activity, communication, campaign/channel/social capabilities exist | Reuse and trace current ownership first; a dedicated client-success lifecycle is not verified |
-| Workflow coordination | Sales pipeline stages and operations/job state exist | No reusable, versioned cross-domain workflow engine verified |
+| Workflow coordination | Sales pipeline stages and operations/job state exist; API foundation is implemented in PR #190 | Workflow runtime is server-side only; there is no workflow designer or runtime UI |
 
 The lifecycle above is a target map from the roadmap, not an implemented sequential workflow. Current routes do not prove a single end-to-end lifecycle or automatic next-stage navigation.
 

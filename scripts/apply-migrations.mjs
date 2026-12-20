@@ -68,7 +68,7 @@ try {
     const applied = new Set(
       (await client.query('select version from crm.schema_migrations')).rows.map((row) => row.version),
     );
-    const pending = files.filter((file) => !applied.has(file.replace(/\\.sql$/, '')));
+    const pending = files.filter((file) => !applied.has(file.replace(/\.sql$/, '')));
 
     if (dryRun) {
       console.log(
@@ -85,7 +85,7 @@ try {
       const skippedAfterLock = [];
 
       for (const file of pending) {
-        const version = file.replace(/\\.sql$/, '');
+        const version = file.replace(/\.sql$/, '');
         const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
         await client.query('begin');
         try {

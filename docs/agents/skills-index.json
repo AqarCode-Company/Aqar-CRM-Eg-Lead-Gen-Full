@@ -3,6 +3,11 @@
   "generated_by": ".github/workflows/skills-index.yml",
   "skill_count": 26,
   "catalogued_count": 26,
+  "totals": {
+    "english_lines": 1145,
+    "arabic_lines": 1004,
+    "without_arabic": 0
+  },
   "skills": [
     {
       "name": "ai-assistant-engineering",

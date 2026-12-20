@@ -21,6 +21,14 @@ const DB = 'api/_lib/db.ts';
 const source = readFileSync(DB, 'utf8');
 
 /** The fields of a TypeScript interface declared in db.ts. */
+/**
+ * A markdown table cell. The backslash has to be escaped before the pipe: otherwise a value ending
+ * in a backslash escapes the pipe that closes its own cell.
+ */
+function escapeCell(value) {
+  return String(value).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+}
+
 function interfaceFields(name) {
   const match = new RegExp(`interface ${name} \\{([\\s\\S]*?)\\n\\}`).exec(source);
   if (!match) return null;
@@ -144,7 +152,7 @@ for (const action of contract.actions) {
       ? `\`${action.requestBody.type}\` (declared outside db.ts)`
       : 'none read in the adapter';
   const statuses = action.documentedStatuses.length ? action.documentedStatuses.join(', ') : '200, or the error the handler raises';
-  lines.push(`| \`${action.action}\` | ${action.auth} | ${fields.replace(/\|/g, '\\|')} | ${statuses} |`);
+  lines.push(`| \`${action.action}\` | ${action.auth} | ${escapeCell(fields)} | ${escapeCell(statuses)} |`);
 }
 lines.push('');
 lines.push('## Collections the generic actions accept', '');

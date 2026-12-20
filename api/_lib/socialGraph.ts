@@ -17,8 +17,15 @@
 
 export const DEFAULT_GRAPH_VERSION = 'v27.0';
 
+const GRAPH_VERSION = /^v\d{1,3}\.\d{1,3}$/;
+
+/**
+ * The version is pinned by the environment, but only a version-shaped value may reach the address:
+ * anything else falls back to the default rather than being pasted into the path.
+ */
 export function graphBase(version = process.env.META_GRAPH_VERSION || DEFAULT_GRAPH_VERSION): string {
-  return `https://graph.facebook.com/${version}`;
+  const resolved = GRAPH_VERSION.test(version) ? version : DEFAULT_GRAPH_VERSION;
+  return `https://graph.facebook.com/${resolved}`;
 }
 
 export interface GraphReply<T> {
@@ -39,7 +46,9 @@ async function call<T>(
   init: { method: 'GET' | 'POST'; token: string; params?: Record<string, string>; body?: unknown; version?: string },
   fetcher: typeof fetch = fetch,
 ): Promise<GraphReply<T>> {
-  const url = new URL(`${graphBase(init.version)}/${path.replace(/^\/+/, '')}`);
+  // Every segment is encoded, so a page, comment or post id cannot add a path segment or a query.
+  const segments = path.split('/').filter(Boolean).map((segment) => encodeURIComponent(segment));
+  const url = new URL(`${graphBase(init.version)}/${segments.join('/')}`);
   for (const [key, value] of Object.entries(init.params ?? {})) url.searchParams.set(key, value);
   let response: Response;
   try {

@@ -21,11 +21,12 @@
 2. كل جدول مملوك يحمل `workspace_id`. الجدول الذي لا يحمله لا يُبرَّر إلا كجدول عام بكاتب إداري فقط، مثل `crm.website_pricing_*`.
 3. العلاقات بين الجداول مقيّدة بمساحة العمل. مفتاح أجنبي يشير إلى `id` وحده يسمح بالربط بين مستأجرين؛ استخدم النمط المركب `(workspace_id, id)` من الترحيلات `0025`–`0030`.
 4. القيم تُمرَّر كمعاملات، وأسماء الجداول والأعمدة تأتي من قائمة مسموحة فقط.
-5. الملكية غير قابلة للتغيير، و`upsert` لا يتبنّى سجلًا أجنبيًا: شرط `where <table>.workspace_id = excluded.workspace_id`، ونتيجة صفر صفوف تعني رفضًا.
+5. الملكية غير قابلة للتغيير، و`upsert` لا يتبنّى سجلًا أجنبيًا: شرط `where <table>.workspace_id = excluded.workspace_id`، ونتيجة صفر صفوف تعني رفضًا. ولا يعيّن `workspace_id` أو أي عمود ملكية أبدًا: الأعمدة القابلة للتغيير وحدها مكانها في `do update set`.
 6. الحذف يتبع دورة الحياة: حذف ناعم عند وجود `is_deleted`، وحذف نهائي فقط حيث تسمح السياسة، وإلا فالمعالج المتخصص هو المالك.
 7. لا شيء مدمّر بدون خطة معتمدة: لا `DROP`، ولا ترحيل هبوط، ولا إصلاح بيانات على قاعدة تهم. ترحيلات الهبوط لقواعد مؤقتة فقط.
 8. بيانات الاتصال لا تظهر في المصدر أو السجلات أو المخرجات. لا تطبع `DATABASE_URL` ولا تلصقه، ولا توجّه سكربتًا إلى الإنتاج للاختبار.
 9. مجموعة اختبارات تم تخطيها ليست نجاحًا. CI في هذا المستودع يفشل أصلًا عند تخطي مجموعات قاعدة البيانات.
+10. سطر التدقيق يُثبَّت مع التغيير الذي يسجله. المسار الذي يتجاوز المنفّذ العام يكتب سطره بنفسه، في نفس المعاملة، وإلا صار في `crm.audit_logs` ثقب حيث يكون التغيير أكثر حساسية.
 
 ## مصفوفة التوجيه
 
@@ -85,6 +86,8 @@
 - ترقيم صفحات بـOFFSET على جدول كبير، مع أن المستودع يستخدم keyset في مواضع أخرى.
 - الوثوق بمستند يقول إن السلسلة تنتهي عند `0024` أو بعدد 78 جدولًا.
 - الإبلاغ عن نجاح لمجموعة تخطّت لأن `TEST_DATABASE_URL` غير مضبوط.
+- اختيار رقم ترحيل من الفرع بدل سجل `crm.schema_migrations` على قاعدة الهدف، فيتشارك ترحيلان رقمًا وأحدهما مطبق في الإنتاج.
+- بذرة تكتب ابنًا قبل أبيه أو تنقل صفًا مستوى للأعلى، فيفشل أول تسجيل دخول لمساحة جديدة على قيد لم تحققه البذرة أبدًا.
 
 ## المراجع الأساسية
 
@@ -93,6 +96,20 @@
 ## مهارات مرتبطة
 
 `database-schema-design`، `database-migrations`، `database-performance`، `database-testing`، `database-operations`، `tenant-boundaries`، `security-review`، `code-review`، `backend-api`، `domain-modeling`، `testing-quality`.
+
+## مراجع خارجية
+
+مصادر أساسية، كلها متحققة على ما يعمل عليه المستودع فعلًا: PostgreSQL 16 على Neon، و`pg` بـpool من أربعة اتصالات، بلا ORM، وجداول مقيدة بمساحة عمل بمفاتيح أجنبية مركبة. استشهد بواحد بجوار أي قاعدة تستوردها من الخارج؛ والقاعدة التي تصح فقط على إصدار أو طوبولوجيا مختلفة ليست مكانها هنا.
+
+| السؤال | المصدر |
+| --- | --- |
+| القيود المرحلية و`NOT VALID` والقفل الذي يأخذه `VALIDATE CONSTRAINT` | [PostgreSQL 16, ALTER TABLE](https://www.postgresql.org/docs/16/sql-altertable.html) |
+| لماذا القواعد العابرة للصفوف `unique`/`foreign key` لا `check`، ولماذا يحتاج المفتاح المركب قيدًا فريدًا | [PostgreSQL 16, constraints](https://www.postgresql.org/docs/16/ddl-constraints.html) |
+| قراءة الخطة | [PostgreSQL 16, using EXPLAIN](https://www.postgresql.org/docs/16/using-explain.html) |
+| لماذا أمن الصفوف ليس ضابط العزل هنا: مالك الجدول يتجاوز السياسات إلا بـ`FORCE ROW LEVEL SECURITY`، وفحوص السلامة المرجعية تتجاوز السياسات كلها | [PostgreSQL 16, row security policies](https://www.postgresql.org/docs/16/ddl-rowsecurity.html) |
+| دلالات التفريع والاستعادة على المستضيف | [Neon branching](https://neon.com/docs/introduction/branching) |
+| ما لا يدعمه pooler بوضع transaction | [Neon connection pooling](https://neon.com/docs/connect/connection-pooling) |
+| expand and contract لتغيير شكل يجب أن يصدر على خطوات | [Parallel change](https://martinfowler.com/bliki/ParallelChange.html) |
 
 ## تعديل هذه المهارة
 

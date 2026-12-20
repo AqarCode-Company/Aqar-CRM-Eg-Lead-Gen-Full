@@ -32,11 +32,12 @@ Pure UI work with no persistence change, a provider integration that stores noth
 2. **Every owned table carries `workspace_id`.** A table without it can only be justified as a global table with an admin-only writer, the way `crm.website_pricing_*` is.
 3. **Cross-table relationships are workspace-qualified.** A foreign key that references only `id` can join two tenants; use the composite `(workspace_id, id)` pattern from migrations `0025`–`0030`.
 4. **Values are parameterised; identifiers come from an allow-list.** No string-built SQL with request data, and no table or column name taken from a request.
-5. **Ownership is immutable and an upsert must not adopt.** A conflict update carries `where <table>.workspace_id = excluded.workspace_id` and a zero-row result is a refusal.
+5. **Ownership is immutable and an upsert must not adopt.** A conflict update carries `where <table>.workspace_id = excluded.workspace_id` and a zero-row result is a refusal. It also never *assigns* `workspace_id` or another ownership column: only mutable columns belong in the `do update set`.
 6. **Deletion follows the lifecycle.** Soft delete when the table has `is_deleted`; hard delete only where the policy allows it; otherwise the domain handler owns it.
 7. **Nothing destructive runs without an approved plan.** No `DROP`, no down migration, no data repair against a database that matters. Down migrations are for disposable databases only.
 8. **Credentials stay out of source, logs and output.** Never print or paste `DATABASE_URL`. Never point a script at production for a test.
 9. **A skipped suite is not a pass.** A green run whose database suites skipped proves nothing; the repository already fails CI for it.
+10. **An audit row commits with the change it records.** A path that bypasses the generic executor writes its own row, in the same transaction, or `crm.audit_logs` has a hole exactly where the change was most sensitive.
 
 ## Routing matrix
 
@@ -105,6 +106,8 @@ Never write "tests pass" without the command and its output. Never describe a ch
 - OFFSET pagination on a large table where the repository already uses keyset pagination elsewhere.
 - Trusting a document that says the chain ends at `0024`, or a 78-table count.
 - Reporting a green suite that skipped because `TEST_DATABASE_URL` was unset.
+- Choosing a migration number from the branch instead of the target database's `crm.schema_migrations` ledger, so two migrations share a version and one is already applied in production.
+- A seed that writes a child before its parent, or re-parents a row across a level, so first sign-in for a new workspace fails on a constraint the seed never satisfied.
 
 ## Deliverables
 
@@ -132,6 +135,20 @@ A database change is not finished until it has: the migration (or the query), th
 ## Related skills
 
 `database-schema-design`, `database-migrations`, `database-performance`, `database-testing`, `database-operations`, `tenant-boundaries`, `security-review`, `code-review`, `backend-api`, `domain-modeling`, `testing-quality`.
+
+## External references
+
+Primary sources, all checked against what this repository actually runs: PostgreSQL 16 on Neon, `pg` with a four-connection pool, no ORM, tenant-scoped tables with composite foreign keys. Cite one beside any rule you add from outside; a rule that holds only for a different version or topology does not belong here.
+
+| Question | Source |
+| --- | --- |
+| Staged constraints, `NOT VALID`, and the lock `VALIDATE CONSTRAINT` takes | [PostgreSQL 16, ALTER TABLE](https://www.postgresql.org/docs/16/sql-altertable.html) |
+| Why cross-row rules are `unique`/`foreign key` and not `check`, and why a composite FK needs a unique constraint | [PostgreSQL 16, constraints](https://www.postgresql.org/docs/16/ddl-constraints.html) |
+| Reading a plan | [PostgreSQL 16, using EXPLAIN](https://www.postgresql.org/docs/16/using-explain.html) |
+| Why row-level security is not the isolation control here: the table owner bypasses policies unless `FORCE ROW LEVEL SECURITY`, and referential integrity checks bypass policies entirely | [PostgreSQL 16, row security policies](https://www.postgresql.org/docs/16/ddl-rowsecurity.html) |
+| Branch and restore semantics on the host | [Neon branching](https://neon.com/docs/introduction/branching) |
+| What a transaction-mode pooler does not support | [Neon connection pooling](https://neon.com/docs/connect/connection-pooling) |
+| Expand and contract for a shape change that must ship in steps | [Parallel change](https://martinfowler.com/bliki/ParallelChange.html) |
 
 ## Changing this skill
 

@@ -37,9 +37,9 @@ The engine's job is to generalize *orchestration* (definitions, versions, instan
 | `workflow_templates` | id, workspace_id, key, name, description, status (`draft` / `published` / `archived`), created_by, timestamps | One template per key per workspace |
 | `workflow_template_versions` | id, template_id, workspace_id, version_number, status (`draft` / `published`), published_at, published_by | Immutable once published; `unique (template_id, version_number)` |
 | `workflow_stage_definitions` | id, version_id, workspace_id, key, name, kind (`start` / `active` / `approval` / `terminal`), position, required_fields jsonb | Belongs to one version; unique key per version |
-| `workflow_transition_rules` | id, version_id, workspace_id, from_stage_id, to_stage_id, name, requires_approval, guard jsonb | From/to must be stages of the same version |
+| `workflow_transition_rules` | id, version_id, workspace_id, from_stage_id, to_stage_id, name, requires_approval, on_rejection, guard jsonb | From/to must be stages of the same version; `on_rejection` names the transition a rejected approval follows |
 
-`guard jsonb` is a narrow, declared condition set (required fields, stage checks) - **not** executable code and not a generic expression language. A JSON blob is not a workflow engine; the runtime interprets a fixed vocabulary.
+`on_rejection` exists because a rejected approval is an outcome, not a failed transition: without it an approval stage has no route to a rejection stage, and the decision can only be recorded as an error. `guard jsonb` is a narrow, declared condition set (required fields, stage checks) - **not** executable code and not a generic expression language. A JSON blob is not a workflow engine; the runtime interprets a fixed vocabulary.
 
 ### 3.2 Runtime side
 

@@ -26,6 +26,12 @@ export interface TransitionRule {
   to: string;
   guard?: GuardSpec;
   requiresApproval?: boolean;
+  /**
+   * The transition to take instead when the approval comes back rejected, by name. Without it a
+   * rejection can only fail the transition, which leaves an approval stage with a rejected decision
+   * and no way to record the outcome as a stage run (`rejected` in the design doc).
+   */
+  onRejection?: string;
 }
 
 export interface TemplateDefinition {
@@ -158,7 +164,22 @@ export function decideTransition(
   }
   if (transition.requiresApproval) {
     if (context.approval === 'rejected') {
-      return { ok: false, code: 'approval_rejected', error: 'The approval was rejected.' };
+      // A rejection is an outcome, not a failure: follow the declared rejection route when the
+      // template has one, so the instance reaches its rejection stage instead of stopping here.
+      const rejection = transition.onRejection
+        ? definition.transitions.find((entry) => entry.name === transition.onRejection)
+        : undefined;
+      if (!rejection) {
+        return { ok: false, code: 'approval_rejected', error: 'The approval was rejected.' };
+      }
+      if (rejection.from !== currentStageId) {
+        return {
+          ok: false,
+          code: 'wrong_stage',
+          error: `The rejection route ${rejection.name} does not start from the current stage.`,
+        };
+      }
+      return { ok: true, to: rejection.to };
     }
     if (context.approval !== 'approved') {
       return { ok: false, code: 'approval_required', error: 'This transition requires an approval.' };

@@ -10,8 +10,9 @@ const valid: TemplateDefinition = {
   ],
   transitions: [
     { name: 'submit', from: 's1', to: 's2', guard: { requiredFields: ['title'] } },
-    { name: 'approve', from: 's2', to: 's3', requiresApproval: true },
-    { name: 'reject', from: 's2', to: 's4', requiresApproval: true },
+    { name: 'approve', from: 's2', to: 's3', requiresApproval: true, onRejection: 'reject' },
+    // The rejection route is the outcome of a rejected approval, so it does not itself need one.
+    { name: 'reject', from: 's2', to: 's4' },
   ],
 };
 
@@ -84,10 +85,37 @@ describe('workflow transition decision', () => {
 
   it('requires an approved decision for an approval transition', () => {
     expect(decideTransition(valid, 's2', 'approve')).toMatchObject({ ok: false, code: 'approval_required' });
-    expect(decideTransition(valid, 's2', 'approve', { approval: 'rejected' })).toMatchObject({
+    expect(decideTransition(valid, 's2', 'approve', { approval: 'approved' })).toEqual({ ok: true, to: 's3' });
+  });
+
+  it('follows the declared rejection route when the approval is rejected', () => {
+    // A rejected approval is an outcome, not a failed transition: it has to reach the rejection stage.
+    expect(decideTransition(valid, 's2', 'approve', { approval: 'rejected' })).toEqual({ ok: true, to: 's4' });
+  });
+
+  it('reports approval_rejected when the template declares no rejection route', () => {
+    const withoutRoute: TemplateDefinition = {
+      ...valid,
+      transitions: valid.transitions.map((entry) =>
+        entry.name === 'approve' ? { name: entry.name, from: entry.from, to: entry.to, requiresApproval: true } : entry,
+      ),
+    };
+    expect(decideTransition(withoutRoute, 's2', 'approve', { approval: 'rejected' })).toMatchObject({
       ok: false,
       code: 'approval_rejected',
     });
-    expect(decideTransition(valid, 's2', 'approve', { approval: 'approved' })).toEqual({ ok: true, to: 's3' });
+  });
+
+  it('refuses a rejection route that does not start from the current stage', () => {
+    const misplaced: TemplateDefinition = {
+      ...valid,
+      transitions: valid.transitions.map((entry) =>
+        entry.name === 'approve' ? { ...entry, onRejection: 'submit' } : entry,
+      ),
+    };
+    expect(decideTransition(misplaced, 's2', 'approve', { approval: 'rejected' })).toMatchObject({
+      ok: false,
+      code: 'wrong_stage',
+    });
   });
 });

@@ -138,6 +138,30 @@ function toIdea(row: IdeaRow) {
   };
 }
 
+type IdeaPayload = ReturnType<typeof toIdea>;
+
+/**
+ * The screen names the thing an idea was converted into, and `idea-get` promises a conversion
+ * target summary, so the payload carries the target's title next to its id. One query per page
+ * instead of a join on every list, and a target that has since been deleted leaves the id as the
+ * only thing to show rather than breaking the row.
+ */
+async function withConvertedTitles(workspaceId: string, ideas: IdeaPayload[]) {
+  const targetIds = ideas
+    .filter((idea) => idea.convertedType === 'opportunity' && idea.convertedId)
+    .map((idea) => idea.convertedId as string);
+  if (targetIds.length === 0) return ideas.map((idea) => ({ ...idea, convertedTitle: null }));
+  const found = await getDbPool().query<{ id: string; title: string }>(
+    `select id, title from crm.opportunities where workspace_id = $1 and id = any($2::text[])`,
+    [workspaceId, targetIds],
+  );
+  const titles = new Map(found.rows.map((row) => [row.id, row.title]));
+  return ideas.map((idea) => ({
+    ...idea,
+    convertedTitle: idea.convertedId ? titles.get(idea.convertedId) ?? null : null,
+  }));
+}
+
 async function recordAudit(
   client: PoolClient,
   user: AuthUser,
@@ -219,7 +243,7 @@ export async function ideasPage(user: AuthUser, body: unknown): Promise<DbApiRes
   return {
     status: 200,
     body: {
-      ideas: page.map(toIdea),
+      ideas: await withConvertedTitles(user.uid, page.map(toIdea)),
       hasMore,
       nextCursor: hasMore && last ? { updatedAt: last.updated_at, id: last.id } : null,
     },
@@ -235,7 +259,8 @@ export async function ideaGet(user: AuthUser, body: unknown): Promise<DbApiResul
   );
   const row = found.rows[0];
   if (!row) return fail(404, 'No such idea.', 'not_found');
-  return { status: 200, body: { idea: toIdea(row) } };
+  const [idea] = await withConvertedTitles(user.uid, [toIdea(row)]);
+  return { status: 200, body: { idea } };
 }
 
 export async function ideaSave(user: AuthUser, body: unknown): Promise<DbApiResult> {

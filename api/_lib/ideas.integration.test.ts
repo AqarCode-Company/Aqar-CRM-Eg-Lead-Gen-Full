@@ -99,5 +99,14 @@ integration('ideas workspace boundaries and lifecycle (PostgreSQL)', () => {
     expect(again.status).toBe(200);
     expect((again.body as { alreadyConverted?: boolean }).alreadyConverted).toBe(true);
     expect((await ideas.ideaTransition(userA, { id: ideaId, transition: 'archive' })).status).toBe(409);
+
+    // The list and the single read name the target, so the screen never shows a bare id.
+    const page = await ideas.ideasPage(userA, { status: 'converted' });
+    const listed = (page.body as { ideas: Array<{ convertedId: string; convertedTitle: string | null }> }).ideas;
+    expect(listed).toHaveLength(1);
+    expect(listed[0].convertedId).toBe(oppA);
+    expect(listed[0].convertedTitle).toBe('فرصة');
+    const single = await ideas.ideaGet(userA, { id: ideaId });
+    expect((single.body as { idea: { convertedTitle: string | null } }).idea.convertedTitle).toBe('فرصة');
   });
 });

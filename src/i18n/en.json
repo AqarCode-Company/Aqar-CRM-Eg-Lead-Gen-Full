@@ -61,6 +61,7 @@
     "allStatuses": "All statuses",
     "origin": "Origin",
     "priority": "Priority",
+    "priorityRange": "Priority must be a whole number between 0 and 100.",
     "reason": "Reason",
     "validationNotes": "Validation notes",
     "convert": "Convert",

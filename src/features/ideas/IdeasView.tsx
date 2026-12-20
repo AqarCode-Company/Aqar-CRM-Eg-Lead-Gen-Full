@@ -48,6 +48,18 @@ const EMPTY_FORM = {
 
 type FormState = typeof EMPTY_FORM;
 
+/** Mirrors the server's clamp in api/_lib/ideas.ts and the CHECK on crm.ideas.priority. */
+const PRIORITY_MIN = 0;
+const PRIORITY_MAX = 100;
+
+function priorityOf(value: string): { value: number; valid: boolean } {
+  if (value.trim() === '') return { value: PRIORITY_MIN, valid: true };
+  const parsed = Number(value);
+  const valid =
+    Number.isFinite(parsed) && Number.isInteger(parsed) && parsed >= PRIORITY_MIN && parsed <= PRIORITY_MAX;
+  return { value: valid ? parsed : PRIORITY_MIN, valid };
+}
+
 function toneOf(status: IdeaStatus): 'success' | 'error' | 'warning' | 'info' | 'neutral' {
   if (status === 'validated' || status === 'converted') return 'success';
   if (status === 'rejected') return 'error';
@@ -66,6 +78,8 @@ export function IdeasView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Which idea and transition is in flight: a shared flag put a spinner on every button in the list.
+  const [pending, setPending] = useState<{ id: string; transition: string } | null>(null);
 
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<Idea | null>(null);
@@ -138,8 +152,10 @@ export function IdeasView() {
     setEditorOpen(true);
   };
 
+  const priority = priorityOf(form.priority);
+
   const save = async () => {
-    if (!form.title.trim()) return;
+    if (!form.title.trim() || !priority.valid) return;
     setBusy(true);
     try {
       await saveIdea({
@@ -151,7 +167,7 @@ export function IdeasView() {
         targetAudience: form.targetAudience,
         expectedValue: form.expectedValue,
         origin: form.origin,
-        priority: Number(form.priority) || 0,
+        priority: priority.value,
       });
       setEditorOpen(false);
       showToast(t('ideas.saved'));
@@ -177,7 +193,7 @@ export function IdeasView() {
     transition: string,
     extra: { reason?: string; validationNotes?: string },
   ) => {
-    setBusy(true);
+    setPending({ id: idea.id, transition });
     try {
       await transitionIdea(idea.id, transition, extra);
       setReasonFor(null);
@@ -186,7 +202,7 @@ export function IdeasView() {
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   };
 
@@ -278,7 +294,9 @@ export function IdeasView() {
                 {idea.summary && <p className="text-xs text-[var(--muted-foreground)]">{idea.summary}</p>}
                 <div className="text-2xs text-[var(--muted-foreground)]">
                   {t(`ideas.origins.${idea.origin}`)} · {t('ideas.priority')}: {idea.priority}
-                  {idea.convertedId ? ` · ${t('ideas.convertedTo')}: ${idea.convertedId}` : ''}
+                  {idea.convertedId
+                    ? ` · ${t('ideas.convertedTo')}: ${idea.convertedTitle ?? idea.convertedId}`
+                    : ''}
                 </div>
                 <div className="crm-row" data-wrap="true">
                   <Button variant="secondary" size="sm" onClick={() => openEdit(idea)}>
@@ -290,7 +308,8 @@ export function IdeasView() {
                       key={entry.transition}
                       variant={entry.transition === 'reject' ? 'danger' : 'ghost'}
                       size="sm"
-                      loading={busy}
+                      loading={pending?.id === idea.id && pending.transition === entry.transition}
+                      disabled={pending !== null && !(pending.id === idea.id && pending.transition === entry.transition)}
                       onClick={() => void act(idea, entry.transition, entry.requires)}
                     >
                       {t(`ideas.transitions.${entry.transition}`)}
@@ -298,7 +317,7 @@ export function IdeasView() {
                   ))}
                   {idea.status === 'validated' && (
                     <Button size="sm" onClick={() => void openConvert(idea)}>
-                      <ArrowRightCircle className="w-3.5 h-3.5" />
+                      <ArrowRightCircle className="w-3.5 h-3.5 rtl:rotate-180" />
                       <span>{t('ideas.convert')}</span>
                     </Button>
                   )}
@@ -316,7 +335,13 @@ export function IdeasView() {
         </div>
       )}
 
-      <Dialog open={editorOpen} onClose={() => setEditorOpen(false)} title={editing ? t('ideas.edit') : t('ideas.new')} maxWidthClass="max-w-lg">
+      <Dialog
+        open={editorOpen}
+        onClose={() => setEditorOpen(false)}
+        title={editing ? t('ideas.edit') : t('ideas.new')}
+        closeLabel={t('common.close')}
+        maxWidthClass="max-w-lg"
+      >
         <div className="crm-stack">
           <FormField label={t('ideas.fields.title')} required>
             <Input value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} />
@@ -345,11 +370,18 @@ export function IdeasView() {
               ))}
             </Select>
           </FormField>
-          <FormField label={t('ideas.priority')}>
-            <Input type="number" value={form.priority} onChange={(event) => setForm({ ...form, priority: event.target.value })} />
+          <FormField label={t('ideas.priority')} error={priority.valid ? null : t('ideas.priorityRange')}>
+            <Input
+              type="number"
+              min={PRIORITY_MIN}
+              max={PRIORITY_MAX}
+              step={1}
+              value={form.priority}
+              onChange={(event) => setForm({ ...form, priority: event.target.value })}
+            />
           </FormField>
           <div className="crm-row" data-wrap="false">
-            <Button loading={busy} onClick={() => void save()} disabled={!form.title.trim()}>
+            <Button loading={busy} onClick={() => void save()} disabled={!form.title.trim() || !priority.valid}>
               {t('common.save')}
             </Button>
             <Button variant="ghost" onClick={() => setEditorOpen(false)}>
@@ -363,6 +395,7 @@ export function IdeasView() {
         open={Boolean(reasonFor)}
         onClose={() => setReasonFor(null)}
         title={reasonFor ? t(`ideas.transitions.${reasonFor.transition}`) : ''}
+        closeLabel={t('common.close')}
         maxWidthClass="max-w-md"
       >
         <div className="crm-stack">
@@ -371,8 +404,8 @@ export function IdeasView() {
           </FormField>
           <div className="crm-row" data-wrap="false">
             <Button
-              loading={busy}
-              disabled={!reason.trim()}
+              loading={pending !== null}
+              disabled={!reason.trim() || pending !== null}
               onClick={() =>
                 reasonFor &&
                 void runTransition(
@@ -393,7 +426,13 @@ export function IdeasView() {
         </div>
       </Dialog>
 
-      <Dialog open={Boolean(converting)} onClose={() => setConverting(null)} title={t('ideas.convert')} maxWidthClass="max-w-md">
+      <Dialog
+        open={Boolean(converting)}
+        onClose={() => setConverting(null)}
+        title={t('ideas.convert')}
+        closeLabel={t('common.close')}
+        maxWidthClass="max-w-md"
+      >
         <div className="crm-stack">
           {opportunitiesState === 'loading' ? (
             <p className="text-xs text-[var(--muted-foreground)]">{t('common.loading')}</p>

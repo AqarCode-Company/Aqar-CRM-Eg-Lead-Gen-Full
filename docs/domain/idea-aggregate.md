@@ -94,7 +94,7 @@ Rules:
 
 | Action | Purpose | Input | Auth |
 |---|---|---|---|
-| `ideas-page` | Filtered, keyset-paginated list | status, origin, sector, search, cursor | Firebase session |
+| `ideas-page` | Filtered, keyset-paginated list; a converted row carries `convertedTitle` next to `convertedId` | status, origin, sector, search, cursor | Firebase session |
 | `idea-get` | One idea with its conversion target summary | id | session |
 | `idea-save` | Create or update editable fields | id?, fields | session |
 | `idea-transition` | One lifecycle transition | id, transition, reason? | session |

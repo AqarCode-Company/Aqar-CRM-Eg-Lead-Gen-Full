@@ -64,6 +64,8 @@ export interface Idea {
   validationNotes: string | null;
   convertedType: string | null;
   convertedId: string | null;
+  /** The conversion target's title, resolved by the server; null when the target is gone. */
+  convertedTitle: string | null;
   convertedAt: string | null;
   createdAt: string;
   updatedAt: string;

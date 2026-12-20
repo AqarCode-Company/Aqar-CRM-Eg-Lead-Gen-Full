@@ -75,7 +75,7 @@ A rule is only *verified* when its enforcement layer was read and, where marked 
 | BR-32 | OAuth state is signed, expiring, workspace-bound, and consumed exactly once. | API + DB | `socialAccounts.ts:285-362`; `socialWebhooks.ts:44-75`; `social_oauth_states` (0026) | Enforced (TEST: replay/future-state tests per backlog) |
 | BR-33 | Channel-account onboarding moves `pending` → `connected` only when the stored onboarding state and webhook hash match. | API | `telegramChatbot.ts:98-100`; `metaChatbotChannel.ts:57-59`; `channels.ts:147-149` | Enforced |
 | BR-34 | Chatbot outbound delivery is claimed (`pending` → `uncertain`) before the provider call; a replay never re-sends an ambiguous request. | API | `chatbotRuntime.ts:117-153` | Enforced |
-| BR-35 | A social reply send has no atomic claim or approval gate. | — | `socialInbox.ts:307-372` | **OPEN** (P0-F-19) |
+| BR-35 | A social reply send is claimed (`approved`) before the provider call, the provider call is bounded, and success/failure are written back only under that claim. | API | `socialInbox.ts` `sendReply`; PostgreSQL regressions in `socialInbox.integration.test.ts` | Enforced (D-005); PG regressions pending CI |
 | BR-36 | Content generation has no claim on pending posts. | — | `social.ts:249-258` | **OPEN** (P0-F-20) |
 
 ## 7. Assistant and proposals

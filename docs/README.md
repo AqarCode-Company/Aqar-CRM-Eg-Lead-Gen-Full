@@ -122,6 +122,21 @@ historical rather than deleted.
 - [Frontend Interaction and State Matrix](architecture/frontend-interaction-state-matrix.md)
 - [UI Presentation Decision Matrix](architecture/ui-presentation-decision-matrix.md)
 
+## Migration inventory (`docs/migration/`)
+
+The Phase 0 no-feature-loss record for the Next.js + pnpm multi-app migration (epic #200, ticket #201). It adds the migration view of facts already recorded under `docs/architecture/`: which app or shared package owns each route, feature, service, API action and integration, and where the repository does not settle that question.
+
+- [Migration inventory index](migration/README.md): what each document covers, the inspected ref, and the limits of the phase
+- [Route Inventory and Route-to-App Map](migration/route-inventory.md)
+- [Feature Inventory](migration/feature-inventory.md)
+- [Service Inventory](migration/service-inventory.md)
+- [API Action Catalogue and Provider Dependency Map](migration/api-action-catalogue.md): records that the code has 143 actions while the older catalogue documents 124
+- [Integration Inventory](migration/integration-inventory.md)
+- [Component Reuse Inventory and Package Destination](migration/component-reuse-inventory.md)
+- [App Ownership Matrix](migration/app-ownership-matrix.md): the seven apps, the shared packages, aggregate ownership and the open decisions D-1 to D-8
+- [Existing-Behaviour Baseline](migration/existing-behaviour-baseline.md)
+- [Migration Risk Register](migration/risk-register.md)
+
 ## Database programme (`docs/database/`)
 
 - [Database Overview](database/overview.md)

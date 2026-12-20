@@ -32,6 +32,7 @@
 - [مصفوفة قرارات تقديم الواجهة](../../../docs/architecture/ui-presentation-decision-matrix.md)
 - [سجل قرارات دمج الشاشات](../../../docs/architecture/frontend-screen-consolidation-register.md)
 - [جرد إعادة استخدام مكونات الواجهة](../../../docs/architecture/frontend-component-reuse-inventory.md)
+- [مصفوفة التفاعل والحالات](../../../docs/architecture/frontend-interaction-state-matrix.md)
 
 ## الأدلة وحالة الإمكانات
 

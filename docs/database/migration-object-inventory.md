@@ -3,8 +3,8 @@
 # Database Migration Inventory (DDL Object-Level)
 
 
-**Inspected baseline:** Repository snapshot verified 2026-12-20; migration range `0000`–`0035`   
-**Scope:** Migration files `0000`–`0035`, up migrations.  
+**Inspected baseline:** Repository snapshot verified 2026-12-20; migration range `0000`–`0036`   
+**Scope:** Migration files `0000`–`0036`, up migrations.  
 
 **Extraction:** `CREATE TABLE`, `ALTER TABLE`, and `CREATE INDEX` object names.  
 **Not a substitute for:** a live PostgreSQL catalog dump or production data-integrity checks. Detailed relationship and tenant-integrity findings are in [Relational Ownership and Integrity Map](relational-ownership-and-integrity-map.md).
@@ -48,6 +48,7 @@
 | 0033 social post publishing status | — | social_posts (status CHECK extended) |
 | 0034 ideas | ideas | — |
 | 0035 validate api_rate_limits workspace FK | — | api_rate_limits (constraint validated) |
+| 0036 workflow foundation | workflow_templates, workflow_template_versions, workflow_stage_definitions, workflow_transition_rules, workflow_instances, workflow_stage_runs, workflow_assignments, workflow_approvals, workflow_events | workflow_template_versions, workflow_stage_definitions, workflow_transition_rules (three triggers), prevent_published_workflow_version_mutation(), require_draft_workflow_definition() |
 
 
 ## 2. Verified core foreign-key relationships
@@ -67,7 +68,7 @@ The base schema and competitor migration establish the following important links
 
 ## 3. High-value table groups
 
-The migration chain defines 80 tables across migrations 0000–0035 (0028–0033 add constraints and indexes only; 0034 adds `ideas`). The checked-in db/schema.sql is a 34-table snapshot and is not a substitute for applying the full migration chain; see the relational ownership map.
+The migration chain defines 89 tables across migrations 0000–0036 (0028–0033 add constraints and indexes only; 0034 adds `ideas`, 0036 adds the nine `workflow_*` tables). The checked-in db/schema.sql is a 34-table snapshot and is not a substitute for applying the full migration chain; see the relational ownership map.
 
 ### CRM and reference data
 `workspaces`, `users`, `companies`, `contacts`, `opportunities`, `pipeline_stages`, `activities`, `attachments`, `sectors`, `countries`, `regions`, `sources`, `tags`, `saved_views`, `audit_logs`, `api_tokens`.

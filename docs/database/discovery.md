@@ -46,8 +46,8 @@ Produced by applying the full chain to a fresh database, then reading `informati
 | Unique constraints | 24 |
 | Check constraints | 79 |
 | Indexes | 213 |
-| Triggers | 0 |
-| Stored functions in `crm` | 0 |
+| Triggers | 3, all on the workflow definition tables (`0036`): `workflow_template_versions_immutable`, `workflow_stage_definitions_draft_only`, `workflow_transition_rules_draft_only` |
+| Stored functions in `crm` | 2, both called only by those triggers (`0036`) |
 | `NOT VALID` constraints remaining | 0 (migration `0030` validated the fifteen added by `0025`–`0029`) |
 
 Tables with no `workspace_id`, and why:
@@ -138,7 +138,7 @@ Run on a disposable PostgreSQL server started from the `embedded-postgres` npm p
 
 | Command | Result |
 | --- | --- |
-| `node scripts/apply-migrations.mjs` on an empty database | All 31 migrations applied; `crmTables: 80` (79 tables + the view) at `0030`. The chain now runs to `0035`: `0034` adds `crm.ideas` and `0035` validates the `api_rate_limits` workspace foreign key, so a fresh replay reports 81. |
+| `node scripts/apply-migrations.mjs` on an empty database | All 31 migrations applied; `crmTables: 80` (79 tables + the view) at `0030`. The chain now runs to `0036`: `0034` adds `crm.ideas`, `0035` validates the `api_rate_limits` workspace foreign key and `0036` adds the nine `crm.workflow_*` tables, so a fresh replay reports 90. |
 | Same command a second time | `applied: []` — the ledger makes it a no-op |
 | `node scripts/apply-migrations.mjs --dry-run` on the migrated database | `wouldApply: []`, all 31 versions listed as already applied, no writes |
 | `node scripts/apply-schema.mjs` on a fresh database | `crmTables: 34`, `crmIndexes: 90`, `publicTables: []` |

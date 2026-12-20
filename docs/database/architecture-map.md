@@ -61,6 +61,7 @@ Measured by scanning every non-test file in `api/_lib/` for `crm.<table>` refere
 | Module | Tables it names |
 | --- | --- |
 | `ideas.ts` (4) | `ideas`, `audit_logs`, `companies`, `sectors`, `opportunities` |
+| `workflows.ts` (9) | `workflow_templates`, `workflow_template_versions`, `workflow_stage_definitions`, `workflow_transition_rules`, `workflow_instances`, `workflow_stage_runs`, `workflow_assignments`, `workflow_approvals`, `workflow_events` |
 | `db.ts` (27) | `activities`, `api_rate_limits`, `audit_logs`, `companies`, `competitor_*` (8), `contacts`, `countries`, `evidence_sources`, `import_*`, `mapping_templates`, `opportunities`, `pipeline_stages`, `regions`, `saved_views`, `sectors`, `sources`, `tags`, `users`, `workspaces` |
 | `socialInbox.ts` (12) | `assistant_providers`, `assistant_settings`, `channel_handoffs`, `comms_outbox`, `companies`, `inbox_items` (view), `social_accounts`, `social_ad_reads`, `social_metrics`, `social_posts`, `social_replies` |
 | `chatbotAdmin.ts` (9) | `channel_accounts`, `channel_conversations`, `channel_handoffs`, `channel_messages`, `chatbot_answers`, `chatbot_decisions`, `chatbot_staff_sends`, `chatbots`, `social_accounts` |
@@ -152,7 +153,7 @@ Recorded so no skill invents it:
 
 - No row-level security policies. Isolation is application-enforced plus composite foreign keys.
 - No database roles per tenant, no per-request role switch, one `DATABASE_URL` with full rights.
-- No triggers and no stored functions; all logic is in TypeScript.
+- No triggers and no stored functions, with one recorded exception: `0036` adds three triggers on the workflow definition tables and the two `crm` functions behind them, so a published workflow version cannot be edited or deleted while instances run on it (decision D-009). Every other behaviour is in TypeScript.
 - No ORM, no migrations framework, no schema versioning beyond the ledger.
 - No membership or role table; the workspace owner is the only principal.
 - No partitioning, no materialised views (one ordinary view, `crm.inbox_items`).

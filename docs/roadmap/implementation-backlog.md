@@ -16,6 +16,7 @@
 - [ ] Review the [Frontend Navigation Architecture](../architecture/frontend-navigation-architecture.md) against direct-link, mobile, keyboard, RTL/LTR, route-parent, and server-authorization evidence before changing runtime navigation.
 - [ ] Review the [UI Presentation Decision Matrix](../architecture/ui-presentation-decision-matrix.md) against actual route callers, permissions, recoverability, and accessibility before consolidating screens or changing interaction patterns.
 - [ ] Review the [Screen Consolidation Register](../architecture/frontend-screen-consolidation-register.md) and complete its evidence gates before deprecating routes or merging user tasks.
+- [ ] Review the [Component Reuse Inventory](../architecture/frontend-component-reuse-inventory.md), confirm actual callers and ownership, and extend shared UI only when semantics and accessibility contracts match.
 - [ ] Review and approve Phase 0 docs before schema/product work.
 
 ## Phase 1 — Idea foundation

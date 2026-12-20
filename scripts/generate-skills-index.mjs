@@ -123,20 +123,23 @@ function renderMarkdown(manifest) {
   );
   lines.push('');
   lines.push(
-    `**${manifest.skill_count} skills** on disk, **${manifest.catalogued_count}** listed in the catalog.`,
+    `**${manifest.skill_count} skills** on disk, **${manifest.catalogued_count}** listed in the catalog. ` +
+      `${manifest.totals.english_lines} English lines and ${manifest.totals.arabic_lines} Arabic lines.`,
   );
   lines.push('');
-  lines.push('| Skill | Description | English | العربية | Catalog |');
-  lines.push('|---|---|---|---|---|');
+  // Two descriptions side by side: the frontmatter one is what an agent's loader reads, the
+  // catalog one is the hand-written routing summary. A gap between them is worth seeing.
+  lines.push('| Skill | Frontmatter description | Catalog use | English | العربية | Catalog |');
+  lines.push('|---|---|---|---|---|---|');
   for (const skill of manifest.skills) {
     const english = `[${skill.english.lines} lines](${skill.english.path.replace('.agents/', '../../.agents/')})`;
     const arabic = skill.arabic
       ? `[${skill.arabic.lines} lines](${skill.arabic.path.replace('.agents/', '../../.agents/')})`
       : 'missing';
     lines.push(
-      `| ${skill.name} | ${skill.description.replace(/\|/g, '\\|')} | ${english} | ${arabic} | ${
-        skill.catalogued ? 'listed' : '**not listed**'
-      } |`,
+      `| ${skill.name} | ${skill.description.replace(/\|/g, '\\|')} | ${
+        (skill.catalog_use || '—').replace(/\|/g, '\\|')
+      } | ${english} | ${arabic} | ${skill.catalogued ? 'listed' : '**not listed**'} |`,
     );
   }
   const drift = manifest.drift;
@@ -179,6 +182,11 @@ const manifest = {
   generated_by: GENERATED_BY,
   skill_count: skills.length,
   catalogued_count: [...catalogNames].filter((name) => diskNames.has(name)).length,
+  totals: {
+    english_lines: skills.reduce((sum, skill) => sum + skill.english.lines, 0),
+    arabic_lines: skills.reduce((sum, skill) => sum + (skill.arabic ? skill.arabic.lines : 0), 0),
+    without_arabic: skills.filter((skill) => !skill.arabic).length,
+  },
   skills,
   drift: {
     missing_from_catalog: skills.filter((skill) => !skill.catalogued).map((skill) => skill.name),

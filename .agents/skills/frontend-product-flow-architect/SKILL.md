@@ -32,6 +32,7 @@ Read the current route/service map, domain ownership matrix, workflow catalogue,
 - [Frontend Business Journey Map](../../../docs/architecture/frontend-business-journey-map.md)
 - [Frontend Screen Responsibility Matrix](../../../docs/architecture/frontend-screen-responsibility-matrix.md)
 - [Frontend Navigation Architecture](../../../docs/architecture/frontend-navigation-architecture.md)
+- [UI Presentation Decision Matrix](../../../docs/architecture/ui-presentation-decision-matrix.md)
 
 ## Evidence and capability labels
 

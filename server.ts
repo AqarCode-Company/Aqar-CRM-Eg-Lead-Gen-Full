@@ -11,6 +11,7 @@ import { increment, observe, renderPrometheus, statusClass } from './api/_lib/me
 import { handleResendWebhook } from './api/_lib/webhooks';
 import { OPENAPI_SPEC } from './api/_lib/openapiSpec';
 import { closeDbPool, getDbPool, handleDbAction, handlePublicWebsitePricing } from './api/_lib/db';
+import { safeEqual } from './api/_lib/secretBox';
 import channelFeedHandler from './api/channels/feed';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -97,7 +98,7 @@ async function startServer() {
     const token = process.env.METRICS_TOKEN ?? '';
     const authorization = req.get('authorization') ?? '';
     const loopback = /^(127\.0\.0\.1|::1|::ffff:127\.0\.0\.1)$/.test(req.socket.remoteAddress ?? '');
-    const allowed = token ? authorization === `Bearer ${token}` : loopback;
+    const allowed = token ? safeEqual(authorization, `Bearer ${token}`) : loopback;
     if (!allowed) {
       res.status(401).json({ error: 'Authentication required.' });
       return;

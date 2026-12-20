@@ -13,6 +13,7 @@ import { randomUUID } from 'node:crypto';
 import { getDbPool } from './db.js';
 import { completeOAuth, consumeOAuthState, oauthRetryUrl, registerOAuthState, type OAuthStateStore } from './socialAccounts.js';
 import { verifyWebhookSignature } from './socialGraph.js';
+import { safeEqual } from './secretBox.js';
 import { storeWhatsappEvents } from './channels.js';
 import { storeLinkedMetaDm, type MetaDmEvent } from './metaChatbotChannel.js';
 
@@ -195,7 +196,7 @@ export async function handleMetaWebhook(input: {
   };
   if (input.method.toUpperCase() === 'GET') {
     const expected = process.env.META_VERIFY_TOKEN;
-    if (expected && read('hub.verify_token') === expected && read('hub.mode') === 'subscribe') {
+    if (expected && safeEqual(read('hub.verify_token'), expected) && read('hub.mode') === 'subscribe') {
       return { status: 200, body: read('hub.challenge') };
     }
     return { status: 403, body: { error: 'Verification failed.' } };

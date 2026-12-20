@@ -105,9 +105,18 @@ export async function escalateStaleHandoffs(workspaceId: string): Promise<Array<
       Date.now() - new Date(row.created_at).getTime() >= HANDOFF_ESCALATION_MINUTES * 60_000,
   );
   for (const row of stale) {
+    // Claim the handoff before queueing anything: two concurrent inbox reads must not send the same
+    // escalation email twice. The claim is conditional on it not being claimed yet.
+    const claimed = await pool.query(
+      `update crm.channel_handoffs set escalated_at = now()
+        where id = $1 and workspace_id = $2 and escalated_at is null
+        returning id`,
+      [row.id, workspaceId],
+    );
+    if (!claimed.rowCount) continue;
     // The escalation is an outbox row, not a send: the app never mails anything itself. With no owner
-    // address there is nowhere to escalate to, so the handoff stays in the app and unescalated rather
-    // than claiming a notification that never went.
+    // address there is nowhere to escalate to, so the claim is given back rather than pretending a
+    // notification went out.
     const queued = await pool.query(
       `insert into crm.comms_outbox (id, workspace_id, channel, address, subject, body, status)
        select $1, w.id, 'email', w.owner_email, $2, $3, 'queued'
@@ -120,8 +129,13 @@ export async function escalateStaleHandoffs(workspaceId: string): Promise<Array<
         workspaceId,
       ],
     );
-    if (!queued.rowCount) continue;
-    await pool.query('update crm.channel_handoffs set escalated_at = now() where id = $1', [row.id]);
+    if (!queued.rowCount) {
+      await pool.query(
+        'update crm.channel_handoffs set escalated_at = null where id = $1 and workspace_id = $2',
+        [row.id, workspaceId],
+      );
+      continue;
+    }
     row.escalated_at = new Date().toISOString();
   }
   return open.rows;
@@ -536,6 +550,11 @@ export async function syncAds(user: AuthUser, body: unknown, fetcher: typeof fet
   const month = text(payload.month, 7);
   if (!accountId || !adAccountId || !/^\d{4}-\d{2}$/.test(month)) {
     return { status: 400, body: { code: 'bad_request', error: 'An account, an ad account and a month are needed.' } };
+  }
+  // The ad account becomes part of a Graph path; only Meta's numeric form (with or without act_) is
+  // accepted so the value cannot alter the requested endpoint.
+  if (!/^(act_)?\d{1,32}$/.test(adAccountId)) {
+    return { status: 400, body: { code: 'bad_ad_account', error: 'The ad account must be numeric, for example act_1234567890.' } };
   }
   // No ads scope is requested until the ads work is real, so there is nothing to read yet. Saying
   // that plainly beats a Meta permission error the owner cannot act on.

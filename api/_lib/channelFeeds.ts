@@ -489,8 +489,11 @@ export async function channelFeedSync(
     ]);
     for (const night of after) {
       await client.query(
+        // A night row belongs to the workspace that owns its feed; the composite foreign key
+        // (workspace_id, feed_id) already enforces that. The conflict target must never rewrite
+        // workspace_id, or a conflicting row could be re-homed into the syncing workspace.
         `insert into crm.channel_feed_nights (feed_id, workspace_id, night, source)
-         values ($1, $2, $3, 'feed') on conflict (feed_id, night) do update set workspace_id = excluded.workspace_id, last_seen_at = now()`,
+         values ($1, $2, $3, 'feed') on conflict (feed_id, night) do update set last_seen_at = now()`,
         [feed.id, user.uid, night],
       );
     }

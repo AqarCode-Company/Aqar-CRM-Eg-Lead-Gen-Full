@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import {
   CHANNELS,
@@ -29,6 +30,19 @@ const CALENDAR = [
   'END:VEVENT',
   'END:VCALENDAR',
 ].join('\r\n');
+
+describe('feed-night ownership', () => {
+  it('never rewrites workspace_id when a night row already exists', () => {
+    // A night row belongs to the workspace that owns its feed, and the composite foreign key
+    // (workspace_id, feed_id) says so. If the upsert's conflict branch set workspace_id, a row
+    // carrying the same feed and night under another workspace could be moved into the syncing
+    // workspace instead of being left alone.
+    const source = readFileSync(new URL('./channelFeeds.ts', import.meta.url), 'utf8');
+    const conflict = source.match(/on conflict \(feed_id, night\) do update set ([^`]+)/);
+    expect(conflict).not.toBeNull();
+    expect(conflict?.[1]).not.toMatch(/workspace_id/);
+  });
+});
 
 describe('validateFeedInput', () => {
   it('takes a readable feed with an https calendar', () => {

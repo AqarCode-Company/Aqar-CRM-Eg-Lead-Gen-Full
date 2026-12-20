@@ -2,7 +2,7 @@
 
 - **Purpose:** Define the Idea domain completely enough to review a migration: ownership, fields, lifecycle, invariants, relationships, API, authorization, migration plan, tests and acceptance criteria.
 - **Source baseline:** Repository snapshot verified 2026-12-20 (no `.git`).
-- **Status:** **Implemented** (backend, migration `0034`, screen) under the owner authorization recorded as D-008. The migration is verified by the branch CI replay; the remaining Gate 0 catalog comparison is still open. Names in this document are logical; the actual SQL is in `db/migrations/0033_ideas.sql`.
+- **Status:** **Design only.** No table is created until Gate 0 is approved. The proposed names are logical, not approved SQL.
 - **Related:** [Context Map](context-map.md) (C10), [Canonical Entity Registry](canonical-entity-registry.md), [Target-State Logical ERD](../architecture/target-state-logical-erd.md), [Implementation Backlog](../roadmap/implementation-backlog.md).
 
 ## 1. Why a new aggregate is justified
@@ -104,9 +104,8 @@ API tokens get no Idea scope in the first version: no integration needs it, and 
 
 ## 7. Persistence and migration plan
 
-- Additive migration `0034_ideas.sql` (implemented): `crm.ideas` with `workspace_id` FK, `unique (workspace_id, id)` for future composite references, CHECKs for status/origin/conversion, indexes `(workspace_id, status, updated_at desc)`, `(workspace_id, sector_id)`, `(workspace_id, company_id)` and a partial unique index on the conversion target.
-- The first implementation enforces sector/company ownership in the save handler; composite FKs to `crm.sectors (workspace_id, id)` and `crm.companies (workspace_id, id)` are a follow-up (the 0025–0029 pattern).
-- Conversion links an existing opportunity (it does not create one), so the CRM's own creation rules stay canonical.
+- Additive migration `0033_ideas.sql`: create `crm.ideas` with `workspace_id` FK, `unique (workspace_id, id)` for future composite references, CHECKs for status/origin, and indexes `(workspace_id, status, updated_at desc)` and `(workspace_id, sector_id)`.
+- Optional composite FKs to `crm.sectors (workspace_id, id)` and `crm.companies (workspace_id, id)` once those unique keys exist (the 0025–0029 pattern).
 - Down migration drops only the new table (it has no data before release).
 - No backfill. No change to existing tables.
 - The migration is reviewed against a clean PostgreSQL 16 replay and a representative snapshot before merge.

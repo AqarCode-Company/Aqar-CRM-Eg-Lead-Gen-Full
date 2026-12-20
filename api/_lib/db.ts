@@ -64,7 +64,6 @@ import {
   workProfileSave,
 } from './workMatching.js';
 import { prospectSetStage, prospectsList, prospectsOverview } from './prospects.js';
-import { ideaConvert, ideaGet, ideaSave, ideaTransition, ideasPage } from './ideas.js';
 import { listTemplates, syncTemplates } from './messageTemplates.js';
 import {
   approveCampaign,
@@ -2738,16 +2737,6 @@ export async function handleDbAction(
         return await monthlyReport(auth, payload);
       case 'social-market':
         return await marketLibrary();
-      case 'ideas-page':
-        return await ideasPage(auth, payload);
-      case 'idea-get':
-        return await ideaGet(auth, payload);
-      case 'idea-save':
-        return await ideaSave(auth, payload);
-      case 'idea-transition':
-        return await ideaTransition(auth, payload);
-      case 'idea-convert':
-        return await ideaConvert(auth, payload);
       default:
         return { status: 404, body: { error: `Unknown action: ${action}` } };
     }

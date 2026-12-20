@@ -18,7 +18,7 @@
 |---|---|---|---|---|---|
 | **A. CRM Core** — companies, contacts, leads, opportunities, activities, attachments, notes, imports, search, notifications, saved views, audit | `companies`, `contacts`, `opportunities`, `activities`, `attachments`, `saved_views`, `audit_logs`, `import_*`, `sources`, `tags`, `sectors`, `countries`, `regions`, `pipeline_stages`; generic CRUD + `companies-page`, `contacts-page`, `board`, `dashboard`, `global-search`, `notifications`; routes `/companies`, `/contacts`, `/opportunities`, `/activities`, `/imports` | **Implemented** for the current single-owner scope | C2 | Duplicate detection/merge is not a canonical CRM feature (import-level dedupe exists); no lead assignment because there is one user; per-action authorization evidence incomplete | Finish action-level authorization; define lead vs company lifecycle |
 | **B. Sales & Customer Lifecycle** — intake, qualification, assignment, follow-up, opportunity, negotiation, proposal, approval, won/lost, onboarding, success, renewal, support | `opportunities` (open/won/lost/deferred), `pipeline_stages`, `prospects-*`, `activities`, `campaigns_*`, `comms_*`; no onboarding/success/renewal/support entities | **Partial** | C2, C3, C13 (candidate) | No assignment/ownership (single user), no commercial-proposal/approval lifecycle, no onboarding/success/renewal/support model; C13 not proven | Prove or reject C13 from the lifecycle trace |
-| **C. Idea Management** — submission, ownership, hypothesis, validation, prioritization, approval, conversion, history | `ideas` (migration 0034), `ideas-page`/`idea-get`/`idea-save`/`idea-transition`/`idea-convert`, `/ideas` screen, audit rows on every transition | **Implemented (MVP)** | C10 | Scoring method, evidence links, and research/solution conversion targets remain | Evidence linking and conversion expansion |
+| **C. Idea Management** — submission, ownership, hypothesis, validation, prioritization, approval, conversion, history | None. `assistant_proposals` and `opportunities` are explicitly not Ideas | **Missing** | C10 (proposed) | Whole aggregate absent | Idea aggregate design (Phase 1 of the repo backlog) |
 | **D. Research & Market Intelligence** — projects, objectives, questions, competitor/market analysis, evidence, findings, validation, conclusions, review | `competitors*`, `evidence_sources`, `competitor_evidence_links`, `market_needs`, `market_pains`, `competitor_findings`; competitor screens and market-insights action | **Partial** | C4, C10 (proposed) | No ResearchProject lifecycle, objectives/questions/hypotheses, validation state, conclusions, review/approval, or internal/client scope with record-level access | ResearchProject design on top of existing evidence |
 | **E. Solutions & Product Development** — problem-to-solution, requirements, feasibility, risk, approval, delivery | None | **Missing** | C11 (proposed) | Whole aggregate absent | Solution aggregate design |
 | **F. Commercial Proposals** — templates, versions, pricing, terms, validity, approval, acceptance, revision, conversion | None for the commercial aggregate. Website `QuoteBuilder`/`ProposalSheet` and `website_pricing_*` are product-pricing configuration, not a versioned client offer | **Missing** | C11 (proposed) | Whole aggregate absent; must not reuse `assistant_proposals` | CommercialProposal design |
@@ -43,8 +43,8 @@
 
 | Status | Capabilities |
 |---|---|
-| Implemented | A (current scope), C (Idea MVP), I (core integrations) |
+| Implemented | A (current scope), I (core integrations) |
 | Partial | B, D, H, I, J, K |
-| Missing | E, F, G |
+| Missing | C, E, F, G |
 
-The Idea domain was implemented under the owner authorization recorded as D-008. The remaining "Missing" domains still need their own ownership, lifecycle and migration review before schema work; the next design step is the workflow template/version model.
+No capability in the "Missing" set is authorized for schema work until Gate 0 is approved. The next design step is the Idea aggregate (the first missing domain in the repository backlog), followed by the workflow template/version model it depends on.

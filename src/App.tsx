@@ -127,11 +127,6 @@ const SocialView = lazyView(() =>
     default: module.SocialView,
   })),
 );
-const IdeasView = lazyView(() =>
-  import('./features/ideas/IdeasView').then((module) => ({
-    default: module.IdeasView,
-  })),
-);
 const JobsView = lazyView(() =>
   import('./features/jobs/JobsView').then((module) => ({
     default: module.JobsView,
@@ -199,7 +194,6 @@ function RouteLoadingFallback() {
 const ROUTE_PATHS: Record<NavRoute, string> = {
   dashboard: '/',
   prospects: '/prospects',
-  ideas: '/ideas',
   companies: '/companies',
   contacts: '/contacts',
   opportunities: '/opportunities',
@@ -585,8 +579,6 @@ function AuthenticatedWorkspace() {
 
           {route === 'channels' && <ChannelSyncView timezone={workspace.timezone} />}
           {route === 'matching' && <WorkMatchView timezone={workspace.timezone} />}
-
-          {route === 'ideas' && <IdeasView />}
 
           {route === 'assistant' && <AssistantView />}
 

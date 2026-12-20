@@ -168,6 +168,9 @@ See `.env.example` for the complete list and inline notes.
 | `npm run db:migrate` | Apply pending PostgreSQL migrations (`--dry-run` via `db:migrate:dry`) |
 | `npm run db:drill` | Run backup/restore verification drill |
 
+The full list, including the database, contract, accessibility and alerting scripts, is in
+[CONTRIBUTING.md](CONTRIBUTING.md#commands).
+
 ---
 
 ## Testing & Quality Gates

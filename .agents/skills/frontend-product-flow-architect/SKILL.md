@@ -30,6 +30,7 @@ Read the current route/service map, domain ownership matrix, workflow catalogue,
 - [Implementation Backlog](../../../docs/roadmap/implementation-backlog.md)
 - [Frontend Business-Journey Baseline](../../../docs/architecture/frontend-business-journey-baseline.md)
 - [Frontend Business Journey Map](../../../docs/architecture/frontend-business-journey-map.md)
+- [Frontend Screen Responsibility Matrix](../../../docs/architecture/frontend-screen-responsibility-matrix.md)
 
 ## Evidence and capability labels
 

@@ -76,7 +76,8 @@ integration('workspace workflow foundation (PostgreSQL)', () => {
     expect(evidenceMove.status).toBe(200);
     expect((evidenceMove.body as { instance: { currentStageKey: string } }).instance.currentStageKey).toBe('review-evidence');
     expect(await call('workflow-transition', {
-      instanceId: instance.id, transitionKey: 'evidence-approved', expectedVersion: 3, idempotencyKey: `move-${run}-003`, inputs: {},
+      instanceId: instance.id, transitionKey: 'evidence-approved', expectedVersion: 3, idempotencyKey: `move-${run}-003`,
+      inputs: { review_note: 'Evidence supports the problem statement.' },
     })).toMatchObject({ status: 409, body: { code: 'approval_required' } });
 
     expect(await call('workflow-approval-request', {
@@ -96,7 +97,8 @@ integration('workspace workflow foundation (PostgreSQL)', () => {
     expect((decisionReplay.body as { idempotent: boolean }).idempotent).toBe(true);
 
     const decisionMove = await call('workflow-transition', {
-      instanceId: instance.id, transitionKey: 'evidence-approved', expectedVersion: 3, idempotencyKey: `move-${run}-003`, inputs: {},
+      instanceId: instance.id, transitionKey: 'evidence-approved', expectedVersion: 3, idempotencyKey: `move-${run}-003`,
+      inputs: { review_note: 'Evidence supports the problem statement.' },
     });
     expect(decisionMove.status).toBe(200);
     const completed = await call('workflow-complete', {

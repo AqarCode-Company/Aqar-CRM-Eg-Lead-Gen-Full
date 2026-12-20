@@ -12,3 +12,7 @@ For stateful outbound publishing, claim the row atomically before provider I/O u
 
 ## Retry and conflict paths
 For retryable handlers, scope result lookups by workspace as well as run/action identifiers; a parent owned by the caller does not make every legacy child row safe. For `ON CONFLICT`, include an ownership predicate on the existing row and never rewrite its workspace from `excluded`. Check `rowCount` before reporting a save or increasing counts, and never return another workspace's prior result.
+
+## Where SQL lives
+
+SQL belongs in `api/_lib` modules, not in route adapters and not in the browser. The generic path (`api/_lib/db.ts`) is the constrained one: allow-listed tables and columns, server-owned ownership fields, tenant-qualified upserts, relationship validation, lifecycle-aware delete, audit. A specialized handler that re-implements generic behaviour with fewer checks is a defect. For any schema, migration or query-design question, load `neon-postgres` and the specialist it routes to.

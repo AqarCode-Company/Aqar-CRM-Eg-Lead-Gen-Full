@@ -100,8 +100,14 @@ read with the record before writing.
 ## Rate limits
 
 Outbound integration actions (email, sheets, assistant providers) pass through a shared limiter keyed
-by workspace; over the limit is `429`. Reads and writes to the CRM are not rate limited by the
-application — the database pool is the real ceiling, and it is bounded.
+by workspace; over the limit is `429`. Reads and writes to the CRM itself are not rate limited by the
+application: the database pool is the real ceiling, and it is bounded.
+
+Two routes are limited in the Node adapter (`server.ts`) by a fixed window keyed on the caller's
+address: `/api/channels/feed`, which any method reaches, at 120 requests a minute, and the SPA fallback
+in production at 600 a minute. Both answer `429` with a `Retry-After` header and increment
+`crm_rate_limited_total`. Each instance keeps its own window, so the ceiling is per instance rather
+than global, and the Vercel functions do not run this middleware.
 
 ## Versioning
 

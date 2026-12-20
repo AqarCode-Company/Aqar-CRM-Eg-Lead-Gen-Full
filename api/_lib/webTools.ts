@@ -131,13 +131,21 @@ async function rulesFor(session: FetchSession, origin: string, host: string): Pr
   return rules;
 }
 
+const HTML_ENTITIES: Record<string, string> = {
+  '&nbsp;': ' ',
+  '&amp;': '&',
+  '&quot;': '"',
+  '&#39;': "'",
+};
+
 export function readableText(html: string): string {
   return html
     .replace(/<(script|style|noscript|template|svg)[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/<br\s*\/?>|<\/(p|div|li|h[1-6]|tr)>/gi, '\n')
     .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    // One pass, so "&amp;nbsp;" stays the text "&nbsp;" instead of being unescaped twice into a space.
+    .replace(/&(nbsp|amp|quot|#39);/g, (entity) => HTML_ENTITIES[entity] ?? entity)
     .replace(/[ \t\f\v]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
 }
 

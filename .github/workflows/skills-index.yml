@@ -1,0 +1,84 @@
+name: Skills index
+
+# .agents/skills is the routing surface every agent reads, and docs/agents/skills-catalog.md is the
+# hand-written table that explains it. Nothing kept the two in step: a skill could be added,
+# renamed, or lose its Arabic companion and the catalog would keep describing the old set.
+#
+# This workflow regenerates docs/agents/skills-index.json and docs/agents/skills-index.md from the
+# skill files themselves, and commits them only when the output actually differs. The commit is
+# authored by github-actions[bot] because the job, not a person, produced the change. It writes
+# those two generated files and nothing else.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.agents/skills/**'
+      - 'docs/agents/skills-catalog.md'
+      - 'scripts/generate-skills-index.mjs'
+      - '.github/workflows/skills-index.yml'
+  workflow_dispatch:
+
+# contents: write is needed for the commit below; the job never touches anything else.
+permissions:
+  contents: write
+
+# One writer at a time, so two pushes cannot race on the same generated files.
+concurrency:
+  group: skills-index
+  cancel-in-progress: false
+
+jobs:
+  index:
+    name: Refresh the generated skills index
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The generator is plain Node with no dependencies, so the runner's own node is enough.
+      - name: Generate the manifest
+        run: node scripts/generate-skills-index.mjs
+
+      - name: Commit when the manifest changed
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+          # Regenerate and stage; return 1 when there is nothing to commit.
+          stage() {
+            node scripts/generate-skills-index.mjs
+            git add docs/agents/skills-index.json docs/agents/skills-index.md
+            ! git diff --cached --quiet
+          }
+
+          if ! stage; then
+            echo "Skills index is already current; nothing to commit."
+            exit 0
+          fi
+          git commit -q -m "docs(agents): refresh the generated skills index"
+
+          # main can move while this job runs. Rebase onto whatever landed first and regenerate,
+          # because the newer commit may have changed the skills the manifest describes.
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then
+              echo "Pushed the refreshed skills index (attempt ${attempt})."
+              exit 0
+            fi
+            echo "Push rejected on attempt ${attempt}; rebasing onto origin/main." >&2
+            git fetch -q origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              git reset -q --hard origin/main
+            fi
+            if ! stage; then
+              echo "Skills index is already current after the rebase; nothing to commit."
+              exit 0
+            fi
+            git commit -q -m "docs(agents): refresh the generated skills index"
+          done
+
+          echo "Could not push the refreshed skills index after 3 attempts." >&2
+          exit 1

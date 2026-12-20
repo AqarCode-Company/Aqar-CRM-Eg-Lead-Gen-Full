@@ -48,6 +48,7 @@ jobs:
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
 
+
       # TypeScript type-checking and Firebase rules linting are separate gates.
       - name: Type-check application
         run: bun run typecheck
@@ -60,6 +61,11 @@ jobs:
         run: bun run lint
 
       # The integration suites need the schema, not just a server: they read real tables.
+      - name: Verify migration dry-run performs no database writes
+        run: node scripts/verify-migrations-dry-run.mjs
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_test?sslmode=disable
+
       - name: Apply migrations to the disposable database
         run: bun run db:migrate
         env:

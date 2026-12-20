@@ -1,3 +1,5 @@
+> **Historical document.** This inventory stops at migration `0027` and was produced by reading the migration files, not a database. The canonical, replay-verified inventory is [`schema-inventory.md`](schema-inventory.md), which covers `0000`-`0030` and is generated from `information_schema` and `pg_catalog`. Keep this file for the DDL-level object reading it records; do not use its table set as the current schema.
+
 # Database Migration Inventory (DDL Object-Level)
 
 **Inspected baseline:** `main` after PR #143; migration range `0000`–`0027`  

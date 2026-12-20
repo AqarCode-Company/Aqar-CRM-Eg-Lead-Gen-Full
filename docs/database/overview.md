@@ -11,7 +11,7 @@
 
 ## Migrations (`db/migrations/`)
 
-The repository uses versioned SQL migrations (`0000` through `0024`), each paired with a `.down.sql` rollback script:
+The repository uses versioned SQL migrations (`0000` through `0030`), each paired with a `.down.sql` rollback script:
 
 - `0000_base_schema.sql` — Core CRM tables
 - `0001_competitor_intelligence.sql` — Competitor intelligence module
@@ -19,6 +19,8 @@ The repository uses versioned SQL migrations (`0000` through `0024`), each paire
 - `0006`–`0010` — Field sources, campaigns, comms, ICP profiles, background jobs
 - `0011`–`0013` — Social media service, data deletion, channels
 - `0014`–`0024` — Template screens, demo flags/workspaces, chatbot service & transports, website pricing & addons, channel feeds, work matching, API rate limits, channel feed retries
+- `0025`–`0029` — Workspace-qualified foreign keys on campaign, job, social and channel children, added `NOT VALID`
+- `0030` — Validates those fifteen constraints once the historical rows were shown to satisfy them
 
 ### Migration Commands
 

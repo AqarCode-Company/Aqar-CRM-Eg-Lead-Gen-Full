@@ -1,6 +1,6 @@
 # Aqar CRM Agent Skills
 
-Review date: 2026-12-19. Project-specific instructions are under .agents/skills. Each skill has an English SKILL.md (canonical agent entry point) and a SKILL.ar.md Arabic companion. For Arabic tasks, agents should read both. Automatic discovery varies by coding agent; root AGENTS.md routes work to the smallest relevant set.
+Review date: 2026-12-20. Project-specific instructions are under .agents/skills. Each skill has an English SKILL.md (canonical agent entry point) and a SKILL.ar.md Arabic companion. For Arabic tasks, read both. For every task, agents MUST read and apply each skill that materially matches the work, even if automatic discovery does not surface it; root AGENTS.md provides the fallback router.
 
 | Skill | Use | English | العربية |
 |---|---|---|---|
@@ -10,26 +10,35 @@ Review date: 2026-12-19. Project-specific instructions are under .agents/skills.
 | domain-modeling | Terms, ownership, lifecycle, invariants, relationships  | [SKILL.md](../../.agents/skills/domain-modeling/SKILL.md) | [SKILL.ar.md](../../.agents/skills/domain-modeling/SKILL.ar.md) |
 | prototype | Isolated throwaway UI or state experiments  | [SKILL.md](../../.agents/skills/prototype/SKILL.md) | [SKILL.ar.md](../../.agents/skills/prototype/SKILL.ar.md) |
 | frontend-design | Plan and implement substantial user-facing design  | [SKILL.md](../../.agents/skills/frontend-design/SKILL.md) | [SKILL.ar.md](../../.agents/skills/frontend-design/SKILL.ar.md) |
+| frontend-product-flow-architect | Audit and shape journeys, route responsibilities, navigation, and screen presentation  | [SKILL.md](../../.agents/skills/frontend-product-flow-architect/SKILL.md) | [SKILL.ar.md](../../.agents/skills/frontend-product-flow-architect/SKILL.ar.md) |
 | react-best-practices | React components, client state, rendering, bundle performance  | [SKILL.md](../../.agents/skills/react-best-practices/SKILL.md) | [SKILL.ar.md](../../.agents/skills/react-best-practices/SKILL.ar.md) |
 | web-design-guidelines | Accessibility, responsive UI, forms and interaction review  | [SKILL.md](../../.agents/skills/web-design-guidelines/SKILL.md) | [SKILL.ar.md](../../.agents/skills/web-design-guidelines/SKILL.ar.md) |
 | backend-api | Shared handlers, auth, validation, provider callbacks, adapter parity  | [SKILL.md](../../.agents/skills/backend-api/SKILL.md) | [SKILL.ar.md](../../.agents/skills/backend-api/SKILL.ar.md) |
-| neon-postgres | Neon/PostgreSQL SQL, migrations, integrity, recovery  | [SKILL.md](../../.agents/skills/neon-postgres/SKILL.md) | [SKILL.ar.md](../../.agents/skills/neon-postgres/SKILL.ar.md) |
+| ai-assistant-engineering | LLM providers, prompts, model selection, assistant tools and evaluations | [SKILL.md](../../.agents/skills/ai-assistant-engineering/SKILL.md) | [SKILL.ar.md](../../.agents/skills/ai-assistant-engineering/SKILL.ar.md) |
+| neon-postgres | **Entry point for every database task**: routing matrix, invariants, validation, review gate | [SKILL.md](../../.agents/skills/neon-postgres/SKILL.md) | [SKILL.ar.md](../../.agents/skills/neon-postgres/SKILL.ar.md) |
+| database-schema-design | Table, column, constraint, id and index design in the `crm` schema | [SKILL.md](../../.agents/skills/database-schema-design/SKILL.md) | [SKILL.ar.md](../../.agents/skills/database-schema-design/SKILL.ar.md) |
+| database-migrations | Authoring, replaying and applying `db/migrations` safely | [SKILL.md](../../.agents/skills/database-migrations/SKILL.md) | [SKILL.ar.md](../../.agents/skills/database-migrations/SKILL.ar.md) |
+| database-performance | Query plans, indexes, pagination, pool limits, hot paths | [SKILL.md](../../.agents/skills/database-performance/SKILL.md) | [SKILL.ar.md](../../.agents/skills/database-performance/SKILL.ar.md) |
+| database-testing | Disposable PostgreSQL, migration replay, negative tenant cases | [SKILL.md](../../.agents/skills/database-testing/SKILL.md) | [SKILL.ar.md](../../.agents/skills/database-testing/SKILL.ar.md) |
+| database-operations | Backup and restore proof, connection and pool failures, monitoring, retention, PII | [SKILL.md](../../.agents/skills/database-operations/SKILL.md) | [SKILL.ar.md](../../.agents/skills/database-operations/SKILL.ar.md) |
 | security-review | Defensive security review  | [SKILL.md](../../.agents/skills/security-review/SKILL.md) | [SKILL.ar.md](../../.agents/skills/security-review/SKILL.ar.md) |
 | tenant-boundaries | Workspace isolation, record-level access, relationship integrity  | [SKILL.md](../../.agents/skills/tenant-boundaries/SKILL.md) | [SKILL.ar.md](../../.agents/skills/tenant-boundaries/SKILL.ar.md) |
 | code-review | Focused diff review  | [SKILL.md](../../.agents/skills/code-review/SKILL.md) | [SKILL.ar.md](../../.agents/skills/code-review/SKILL.ar.md) |
 | testing-quality | Vitest, PostgreSQL integration, Puppeteer, axe, TypeScript checks  | [SKILL.md](../../.agents/skills/testing-quality/SKILL.md) | [SKILL.ar.md](../../.agents/skills/testing-quality/SKILL.ar.md) |
-| devops-vercel | GitHub Actions, Vercel, Express operations, backup/recovery  | [SKILL.md](../../.agents/skills/devops-vercel/SKILL.md) | [SKILL.ar.md](../../.agents/skills/devops-vercel/SKILL.ar.md) |
+| devops-vercel | CI/CD, PR automation/labels, releases/tags, Docker decision, supply chain, Vercel, observability and recovery  | [SKILL.md](../../.agents/skills/devops-vercel/SKILL.md) | [SKILL.ar.md](../../.agents/skills/devops-vercel/SKILL.ar.md) |
 | arabic-ux-content | Arabic/English copy, RTL/LTR, localization and real-estate social content  | [SKILL.md](../../.agents/skills/arabic-ux-content/SKILL.md) | [SKILL.ar.md](../../.agents/skills/arabic-ux-content/SKILL.ar.md) |
+| issue-delivery | Issue-linked work from ticket selection through review, comments, verification and merge  | [SKILL.md](../../.agents/skills/issue-delivery/SKILL.md) | [SKILL.ar.md](../../.agents/skills/issue-delivery/SKILL.ar.md) |
 | git-workflow | Safe repository state, branches, staging, commits and pushes  | [SKILL.md](../../.agents/skills/git-workflow/SKILL.md) | [SKILL.ar.md](../../.agents/skills/git-workflow/SKILL.ar.md) |
 | skill-maintenance | Improve skills from explicit corrections and verified project changes  | [SKILL.md](../../.agents/skills/skill-maintenance/SKILL.md) | [SKILL.ar.md](../../.agents/skills/skill-maintenance/SKILL.ar.md) |
 
 ## Selection rules
-1. Read root AGENTS.md and classify the task.
-2. Read one primary skill and only directly affected secondary skills.
+1. Read root AGENTS.md and map the task to applicable skills.
+2. MUST read and apply every skill that materially matches; for issue-linked delivery, include issue-delivery and the directly affected implementation/review skills.
 3. Prefer project-specific rules over generic upstream advice.
 4. Research facts; ask the user only for decisions the code/docs cannot resolve.
 5. Skills do not authorize production changes, destructive repairs, live security tests, or external publishing.
-6. State what ran and what remains unverified.
+6. Every database task starts at `neon-postgres`, which routes to the specialist it needs. Do not work on schema, SQL, a migration, a query, a database test or a restore from memory.
+7. State what ran and what remains unverified.
 
 ## Skill adaptation loop
 

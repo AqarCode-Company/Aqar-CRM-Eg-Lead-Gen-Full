@@ -1,0 +1,80 @@
+# Path-based pull request labels, applied by .github/workflows/pr-labeler.yml.
+#
+# The taxonomy is defined once in .github/labels.json: this file supplies the area:* labels
+# from the files a pull request changes, the workflow supplies the type:* label from the
+# conventional-commit prefix in the title, and the diff size supplies size:*.
+#
+# The action only adds labels (sync-labels is false), so a label a reviewer applied by hand
+# is never removed. Quote every key: the names contain a colon and a space.
+
+"area: frontend":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/**"
+          - "index.html"
+          - "public/**"
+
+"area: backend":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "api/**"
+          - "server.ts"
+
+"area: database":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "db/**"
+          - "scripts/*migrat*"
+          - "scripts/*schema*"
+          - "scripts/seed-*"
+          - "scripts/import-*"
+          - "scripts/audit-tenant-integrity.mjs"
+          - "scripts/backup-restore-drill.mjs"
+          - "scripts/dump-firestore.py"
+          - "docs/database/**"
+
+"area: security":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "api/_lib/*auth*"
+          - "api/_lib/*Auth*"
+          - "api/_lib/*webhook*"
+          - "api/_lib/*Webhook*"
+          - "api/_lib/secretBox.ts"
+          - "api/webhooks/**"
+          - "src/firebase/**"
+          - "docs/security/**"
+          - "scripts/audit-tenant-integrity.mjs"
+          - ".github/workflows/codeql.yml"
+
+"area: devops":
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/**"
+          - "ops/**"
+          - "vercel.json"
+          - "package.json"
+          - "bun.lock"
+          - "scripts/check-alerts.mjs"
+          - "scripts/rig-up.sh"
+          - "scripts/capture/**"
+          - "docs/deployment/**"
+
+"area: accessibility":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "scripts/a11y/**"
+          - "docs/a11y/**"
+          - "src/components/ui/**"
+          - "src/components/layout/**"
+          - "src/i18n/**"
+
+"area: integrations":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/services/**"
+          - "api/channels/**"
+          - "api/social/**"
+          - "api/email/**"
+          - "api/sheets/**"
+          - "api/cron/**"

@@ -35,6 +35,13 @@ own code when the owner acts on it.
 A provider is tested before it is saved: the app lists its models and spends one minimal call, and
 only stores it when that call answers. The key is sealed and only a masked hint comes back.
 
+**A base URL is configuration with a boundary.** It has to be `https`, or `http` on a loopback host,
+which is what a local model in development uses. It may not carry credentials in the address, and it
+may not point at a private, link-local or carrier-grade-NAT address, a `.local` or `.internal` name, or
+an IPv6 literal. `resolveChatBase` in `api/_lib/openrouter.ts` refuses it before the request goes out,
+so a workspace's provider row cannot aim the app at an internal service and hand the answer back as
+model output.
+
 **A catalogue is not proof a model works.** Gemini lists `models/gemini-2.5-flash` and answers it
 with HTTP 404 "no longer available to new users". So every model is probed with one minimal call,
 the result is stored with its timestamp, and only a model whose probe answered `ok` is offered in the

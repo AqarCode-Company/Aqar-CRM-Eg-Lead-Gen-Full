@@ -1,0 +1,99 @@
+{
+  "$comment": "Source of truth for the issue and pull request labels. .github/workflows/labels.yml applies it: it renames the entries in `renames` in place, then creates or updates every entry in `labels`. It never deletes a label, so labels owned by Dependabot (dependencies, javascript), the issue tracker (wayfinder:*) and GitHub's triage defaults (good first issue, help wanted, question, duplicate, invalid, wontfix) are left alone.",
+  "renames": {
+    "bug": "type: bug",
+    "enhancement": "type: feature",
+    "documentation": "type: docs",
+    "database": "area: database",
+    "devops": "area: devops",
+    "security": "area: security",
+    "accessibility": "area: accessibility"
+  },
+  "labels": [
+    {
+      "name": "type: bug",
+      "color": "d73a4a",
+      "description": "Something is broken or does not behave as intended"
+    },
+    {
+      "name": "type: feature",
+      "color": "a2eeef",
+      "description": "New capability or a change in user-visible behaviour"
+    },
+    {
+      "name": "type: docs",
+      "color": "0075ca",
+      "description": "Documentation, skills, comments or copy only"
+    },
+    {
+      "name": "type: chore",
+      "color": "ededed",
+      "description": "Refactor, build, dependencies, CI or maintenance with no behaviour change"
+    },
+    {
+      "name": "area: frontend",
+      "color": "1d76db",
+      "description": "React app in src/, index.html and public assets"
+    },
+    {
+      "name": "area: backend",
+      "color": "0e8a16",
+      "description": "API routes, server.ts and shared server libraries"
+    },
+    {
+      "name": "area: database",
+      "color": "fbca04",
+      "description": "Schema, migrations, seeds and database tooling in db/ and scripts/"
+    },
+    {
+      "name": "area: security",
+      "color": "b60205",
+      "description": "Auth, tenancy, webhooks, secrets and security documentation"
+    },
+    {
+      "name": "area: devops",
+      "color": "5319e7",
+      "description": "CI, release, deployment and repository automation"
+    },
+    {
+      "name": "area: accessibility",
+      "color": "7057ff",
+      "description": "Accessibility audits, RTL/LTR and accessible components"
+    },
+    {
+      "name": "area: integrations",
+      "color": "006b75",
+      "description": "Firebase, providers, social channels, email and scheduled sync"
+    },
+    {
+      "name": "size:XS",
+      "color": "1d76db",
+      "description": "This PR changes 0-9 lines, ignoring generated files"
+    },
+    {
+      "name": "size:S",
+      "color": "e99695",
+      "description": "This PR changes 10-29 lines, ignoring generated files"
+    },
+    {
+      "name": "size:M",
+      "color": "c5def5",
+      "description": "This PR changes 30-99 lines, ignoring generated files"
+    },
+    {
+      "name": "size:L",
+      "color": "bfd4f2",
+      "description": "This PR changes 100-499 lines, ignoring generated files"
+    },
+    {
+      "name": "size:XL",
+      "color": "d4c5f9",
+      "description": "This PR changes 500-999 lines, ignoring generated files"
+    },
+    {
+      "name": "size:XXL",
+      "color": "d1bcf9",
+      "description": "This PR changes 1000+ lines, ignoring generated files"
+    }
+  ]
+}

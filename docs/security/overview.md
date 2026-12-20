@@ -8,7 +8,7 @@
 - **Identity:** Firebase Authentication establishes user identity on the client.
 - **API Verification:** Every protected API endpoint in `api/` verifies the Firebase ID token (`Authorization: Bearer <token>`) server-side.
 - **Workspace Isolation:** The server derives `ownerId` / workspace scope from the verified token and scopes all PostgreSQL queries to that workspace.
-- **Rate Limiting:** Implemented in `db/migrations/0023_api_rate_limits.sql` and API middleware.
+- **Rate Limiting:** Outbound integration actions pass through a shared limiter keyed by workspace, implemented in `db/migrations/0023_api_rate_limits.sql` and API middleware. The Node adapter also applies per-instance fixed-window limits to `/api/channels/feed` and the production SPA fallback, keyed on the caller's address; see [API conventions](../api-contract-conventions.md#rate-limits).
 
 ## Secrets Management
 
@@ -18,5 +18,7 @@
 ## Related Documentation
 
 - [BE-05 generic write relationship integrity](./generic-write-relationship-integrity.md)
+- [Action-level authorization matrix](./action-level-authorization-matrix.md)
+- [Backend referential-integrity audit](./backend-referential-integrity-audit.md)
 
-- [Firestore Security Specification (Phase 0)](../../security_spec.md)
+`firestore.rules` is the repository's Firebase rules source and is linted by CI. It does not replace authorization in the authenticated CRM API or PostgreSQL layer.

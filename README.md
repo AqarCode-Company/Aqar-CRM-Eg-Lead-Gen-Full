@@ -48,7 +48,7 @@ A bilingual (**Arabic RTL** default / **English LTR**) multi-sector B2B CRM for 
 |---|---|
 | **Frontend** | React 19, TypeScript, Vite 8, Tailwind CSS v4, Motion, Recharts, Lucide Icons |
 | **Backend / Adapters** | Express (`server.ts`), Vercel Serverless Functions (`api/`), `tsx` |
-| **Database** | PostgreSQL (Neon) via `pg`, versioned SQL migrations (`db/migrations/0000`–`0024`) |
+| **Database** | PostgreSQL (Neon) via `pg`, versioned SQL migrations (`db/migrations/0000`–`0030`) |
 | **Authentication** | Firebase Authentication (client) + Firebase Identity Toolkit / ID-token verification (server) |
 | **Integrations** | Google Gemini (`@google/genai`), Resend (email & webhooks), Meta (social), Google Sheets proxy |
 | **Testing & Quality** | Vitest, Testing Library, `axe-core` + Puppeteer (a11y & E2E), ESLint (Firestore rules), `tsc` |
@@ -82,7 +82,7 @@ For deeper details, see [docs/architecture/overview.md](docs/architecture/overvi
 ```text
 .
 ├── api/                 # Vercel serverless functions & shared handlers (api/_lib)
-├── db/migrations/       # Versioned up/down SQL migrations (0000–0024)
+├── db/migrations/       # Versioned up/down SQL migrations (0000–0030)
 ├── docs/                # Project documentation (see docs/README.md)
 ├── e2e/                 # End-to-end journey tests
 ├── ops/                 # Operational configs & runbooks
@@ -90,10 +90,10 @@ For deeper details, see [docs/architecture/overview.md](docs/architecture/overvi
 ├── scripts/             # Build, style-layer, migration, a11y, and contract scripts
 ├── src/                 # React 19 frontend application
 ├── tests/               # Vitest unit & contract tests
-├── workflows/           # CI/CD workflow definitions
+├── .github/workflows/   # GitHub Actions CI and E2E workflows
 ├── server.ts            # Express + Vite dev/prod server adapter
 ├── vercel.json          # Vercel build & routing configuration
-└── security_spec.md     # Firestore security specification (Phase 0 invariants)
+└── firestore.rules      # Firebase rules source, linted by CI
 ```
 
 ---
@@ -168,6 +168,9 @@ See `.env.example` for the complete list and inline notes.
 | `npm run db:migrate` | Apply pending PostgreSQL migrations (`--dry-run` via `db:migrate:dry`) |
 | `npm run db:drill` | Run backup/restore verification drill |
 
+The full list, including the database, contract, accessibility and alerting scripts, is in
+[CONTRIBUTING.md](CONTRIBUTING.md#commands).
+
 ---
 
 ## Testing & Quality Gates
@@ -190,7 +193,7 @@ Full documentation index: **[docs/README.md](docs/README.md)**
 - **Development Setup:** [docs/development/setup.md](docs/development/setup.md)
 - **API Contract:** [docs/api-contract.md](docs/api-contract.md) & [docs/api-contract-conventions.md](docs/api-contract-conventions.md)
 - **Database & Migrations:** [docs/database/overview.md](docs/database/overview.md) & [docs/backup-restore.md](docs/backup-restore.md)
-- **Security:** [docs/security/overview.md](docs/security/overview.md) & [security_spec.md](security_spec.md)
+- **Security:** [docs/security/overview.md](docs/security/overview.md) & [action-level authorization matrix](docs/security/action-level-authorization-matrix.md)
 - **Testing & A11y:** [docs/e2e.md](docs/e2e.md) & [docs/a11y-audit.md](docs/a11y-audit.md)
 - **Deployment & Ops:** [docs/deployment/overview.md](docs/deployment/overview.md) & [docs/observability.md](docs/observability.md)
 
@@ -210,4 +213,4 @@ See [docs/deployment/overview.md](docs/deployment/overview.md) for CI/CD workflo
 
 - Never commit `.env`, service-account JSON files, or production customer data.
 - All CRM API routes require verified Firebase ID tokens and enforce workspace isolation.
-- See [docs/security/overview.md](docs/security/overview.md) and [security_spec.md](security_spec.md) for security invariants.
+- See [docs/security/overview.md](docs/security/overview.md), the [action-level authorization matrix](docs/security/action-level-authorization-matrix.md), and the [backend referential-integrity audit](docs/security/backend-referential-integrity-audit.md).

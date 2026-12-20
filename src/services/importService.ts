@@ -402,6 +402,21 @@ export async function parsePastedTableText(
   };
 }
 
+/** A booking portal's own domain, not any address that merely mentions one. */
+const OTA_HOST = /(^|\.)(booking\.com|airbnb\.[a-z.]{2,}|expedia\.[a-z.]{2,})$/i;
+
+function isOtaWebsite(website: string): boolean {
+  const raw = website.trim();
+  if (!raw) return false;
+  let hostname: string;
+  try {
+    hostname = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`).hostname;
+  } catch {
+    return false;
+  }
+  return OTA_HOST.test(hostname.replace(/\.$/, ''));
+}
+
 function inferWebsiteStatus(
   website: string | null,
   explicitStatus: string | null,
@@ -459,10 +474,7 @@ function inferWebsiteStatus(
   if (!website) {
     return otaPlatforms ? 'ota_only' : 'none';
   }
-  const low = website.toLowerCase();
-  if (low.includes('booking.com') || low.includes('airbnb') || low.includes('expedia')) {
-    return 'ota_only';
-  }
+  if (isOtaWebsite(website)) return 'ota_only';
   return 'active';
 }
 

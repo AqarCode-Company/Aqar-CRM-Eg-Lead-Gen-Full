@@ -17,6 +17,8 @@
  * and never echoed back.
  */
 
+import { isIP } from 'node:net';
+
 const CATALOGUE_URL = 'https://openrouter.ai/api/v1/models';
 const KEY_URL = 'https://openrouter.ai/api/v1/key';
 
@@ -299,6 +301,54 @@ export function readRateLimit(headers: Headers): RateLimit {
   };
 }
 
+/**
+ * A provider base URL is operator configuration, but it still may not point into the app's own
+ * network: only https (or loopback, for a local model in development), no credentials, and a public
+ * hostname. Without this, a workspace's provider row would be a way to reach internal addresses.
+ */
+function resolveChatBase(raw: string | undefined): { ok: true; url: string } | { ok: false; error: string } {
+  const candidate = (raw ?? '').trim() || CHAT_URL.replace('/chat/completions', '');
+  let parsed: URL;
+  try {
+    parsed = new URL(candidate);
+  } catch {
+    return { ok: false, error: 'The provider base URL is not a valid address.' };
+  }
+  const loopback = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '::1';
+  if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && loopback)) {
+    return { ok: false, error: 'The provider base URL must be an https address.' };
+  }
+  if (parsed.username || parsed.password) {
+    return { ok: false, error: 'The provider base URL must not carry credentials.' };
+  }
+  if (!loopback && privateHost(parsed.hostname)) {
+    return { ok: false, error: 'The provider base URL must be a public address.' };
+  }
+  return { ok: true, url: parsed.toString().replace(/\/+$/, '') };
+}
+
+function privateHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) {
+    return true;
+  }
+  const version = isIP(host);
+  if (version === 4) {
+    const [a, b] = host.split('.').map(Number);
+    return (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 100 && b >= 64 && b <= 127)
+    );
+  }
+  // An IPv6 literal is never a model provider; loopback was already allowed above.
+  return version === 6;
+}
+
 export interface ChatRequest {
   key: string;
   model: string;
@@ -325,9 +375,24 @@ export async function chatCompletion(request: ChatRequest): Promise<ChatResult> 
   if (typeof request.maxTokens === 'number') body.max_tokens = request.maxTokens;
   if (request.tools && request.tools.length > 0) body.tools = request.tools;
 
+  const base = resolveChatBase(request.baseUrl);
+  if (!base.ok) {
+    return {
+      ok: false,
+      status: 400,
+      text: '',
+      usage: { promptTokens: null, completionTokens: null },
+      rateLimit: { limit: null, remaining: null, resetAt: null },
+      error: base.error,
+      toolCalls: [],
+      fromReasoning: false,
+      finishReason: null,
+    };
+  }
+
   let response: Response;
   try {
-    const chatUrl = `${(request.baseUrl ?? CHAT_URL.replace('/chat/completions', '')).replace(/\/+$/, '')}/chat/completions`;
+    const chatUrl = `${base.url}/chat/completions`;
     response = await fetcher(chatUrl, {
       method: 'POST',
       headers: {

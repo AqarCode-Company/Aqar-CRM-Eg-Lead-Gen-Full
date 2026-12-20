@@ -30,8 +30,27 @@ export function parseGoogleSheetsUrl(
   if (parsed.hostname !== 'docs.google.com') return null;
   const match = parsed.pathname.match(/^\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
   if (!match) return null;
-  const gid = parsed.searchParams.get('gid') ?? '0';
+  // The gid becomes part of the export address, so only digits may pass through.
+  const rawGid = parsed.searchParams.get('gid') ?? '0';
+  const gid = /^\d{1,12}$/.test(rawGid) ? rawGid : '0';
   return { spreadsheetId: match[1], gid };
+}
+
+/**
+ * Linear-time address check. The old /^[^\s@]+@[^\s@]+\.[^\s@]+$/ backtracked polynomially on a long
+ * run of dots after the '@', so a crafted recipient could stall the handler that validated it.
+ */
+export function isEmailAddress(value: string): boolean {
+  if (!value || value.length > 254) return false;
+  if (/\s/.test(value)) return false;
+  const at = value.indexOf('@');
+  if (at <= 0 || at !== value.lastIndexOf('@')) return false;
+  const local = value.slice(0, at);
+  const domain = value.slice(at + 1);
+  if (!local || local.length > 64) return false;
+  if (!domain || domain.length > 253) return false;
+  if (domain.startsWith('.') || domain.endsWith('.') || domain.includes('..')) return false;
+  return domain.lastIndexOf('.') > 0;
 }
 
 /** Safe public Google Sheets CSV proxy: avoids browser CORS and blocks SSRF. */
@@ -65,8 +84,13 @@ export async function handleSheetsFetch(
       return { status: 429, body: { error: 'Too many spreadsheet requests. Please try again later.', retryAfterSeconds: 600 } };
     }
 
-    const exportUrl = `https://docs.google.com/spreadsheets/d/${parsed.spreadsheetId}/export?format=csv&gid=${parsed.gid}`;
-    const response = await fetch(exportUrl, {
+    // The host is fixed here, and the sheet id and gid are already restricted to
+    // [a-zA-Z0-9-_] and digits, so no part of this address can be steered elsewhere.
+    const exportUrl = new URL('https://docs.google.com');
+    exportUrl.pathname = `/spreadsheets/d/${parsed.spreadsheetId}/export`;
+    exportUrl.searchParams.set('format', 'csv');
+    exportUrl.searchParams.set('gid', parsed.gid);
+    const response = await fetch(exportUrl.toString(), {
       headers: { 'User-Agent': 'AqarCode-CRM/1.0' },
       redirect: 'follow',
     });
@@ -145,8 +169,7 @@ export async function handleEmailSend(
     const text = typeof body.body === 'string' ? body.body.trim() : '';
     const replyTo = typeof body.replyTo === 'string' ? body.replyTo.trim() : '';
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(to)) {
+    if (!isEmailAddress(to)) {
       return { status: 400, body: { error: 'A valid recipient email address is required.' } };
     }
     if (!subject || subject.length > 250) {
@@ -155,7 +178,7 @@ export async function handleEmailSend(
     if (!text || text.length > 10000) {
       return { status: 400, body: { error: 'Email body is required (max 10000 characters).' } };
     }
-    if (replyTo && !emailRegex.test(replyTo)) {
+    if (replyTo && !isEmailAddress(replyTo)) {
       return { status: 400, body: { error: 'Invalid reply-to email address.' } };
     }
 

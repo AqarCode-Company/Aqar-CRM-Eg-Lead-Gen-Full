@@ -7,7 +7,7 @@
 
 ## 1. Scope summary
 
-- **80 distinct tables** in schema `crm` across migrations `0000`–`0033` (independently counted at 79 through `0029`, plus `ideas` in `0033`).
+- **80 distinct tables** in schema `crm` across migrations `0000`–`0034` (independently counted at 79 through `0029`, plus `ideas` in `0034`).
 - **72 tables carry `workspace_id`**; 8 do not: `users`, `workspaces`, `schema_migrations`, `social_data_deletion_requests`, `website_pricing_plans`, `website_pricing_history`, `website_pricing_addons`, `website_pricing_addon_history`.
 - `workspace_id` is the verified Firebase UID. There is no membership, team or role table.
 - Soft delete (`is_deleted`) exists on `companies`, `contacts`, `opportunities` and `competitors` only.
@@ -167,7 +167,7 @@ All entries are **current canonical storage** unless marked otherwise.
 
 | Concept | Storage | Migration | Tenant scope | Notes |
 |---|---|---|---|---|
-| Idea | `crm.ideas` | 0033 | Workspace | Hypothesis with its own lifecycle (`draft`…`converted`), optional sector/company, one conversion target. Not an opportunity, assistant proposal, market need or pipeline stage. |
+| Idea | `crm.ideas` | 0034 | Workspace | Hypothesis with its own lifecycle (`draft`…`converted`), optional sector/company, one conversion target. Not an opportunity, assistant proposal, market need or pipeline stage. |
 
 ### 2.16 Work matching
 
@@ -180,7 +180,7 @@ All entries are **current canonical storage** unless marked otherwise.
 
 The following are **proposed** target concepts from the [Universal Platform Evolution Plan](../roadmap/universal-platform-evolution-plan.md). They have no verified tables and must not be referenced as existing:
 
-- Idea: **now implemented** in `0033` (see §2.15); the remaining Idea enhancements are scoring, evidence links and research/solution conversion.
+- Idea: **now implemented** in `0034` (see §2.15); the remaining Idea enhancements are scoring, evidence links and research/solution conversion.
 - Research project (an organizer of existing evidence, not a replacement).
 - Solution.
 - Commercial proposal (distinct from assistant proposals).

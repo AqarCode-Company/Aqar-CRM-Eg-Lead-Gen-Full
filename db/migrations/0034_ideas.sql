@@ -1,4 +1,4 @@
--- 0033_ideas.sql
+-- 0034_ideas.sql
 -- The Idea domain: hypotheses with their own lifecycle, owned by the workspace.
 -- An idea is not an opportunity, an assistant proposal, a market need or a pipeline stage; the
 -- canonical registry and docs/domain/idea-aggregate.md record why no existing aggregate fits.

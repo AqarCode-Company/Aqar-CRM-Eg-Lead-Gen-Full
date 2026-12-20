@@ -105,6 +105,10 @@ jobs:
           # database is created and destroyed with the job.
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_test?sslmode=disable
           TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_test?sslmode=disable
+          # The tenant-boundary suite also runs in its own step above. It runs here as well so the
+          # anti-skip gate below sees it: without this variable it would skip in this step, and a
+          # gate that covers *.postgres.test.ts would then fail on a suite that did run elsewhere.
+          TENANT_BOUNDARY_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/security_test?sslmode=disable
           # Well-formed placeholders, not secrets: the tests that need Meta values set them in the
           # test itself. Nothing here contacts Meta or Firebase.
           META_APP_SECRET: ci-placeholder-app-secret
@@ -112,7 +116,8 @@ jobs:
           META_VERIFY_TOKEN: ci-placeholder-verify-token
           ASSISTANT_ENCRYPTION_KEY: Y2ktcGxhY2Vob2xkZXIta2V5LTMyLWJ5dGVzLWxvbmctISE=
 
-      # A skipped database suite looks like a green run. This makes it red.
+      # A skipped database suite looks like a green run. This makes it red, for both naming
+      # conventions: *.integration.test.ts and *.postgres.test.ts.
       - name: Fail when the database suites did not run
         run: node scripts/assert-db-suites.mjs /tmp/vitest.json
 

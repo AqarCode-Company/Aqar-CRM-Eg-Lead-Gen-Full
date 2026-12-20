@@ -13,6 +13,9 @@ import { OPENAPI_SPEC } from './api/_lib/openapiSpec';
 import { closeDbPool, getDbPool, handleDbAction, handlePublicWebsitePricing } from './api/_lib/db';
 import { safeEqual } from './api/_lib/secretBox';
 import channelFeedHandler from './api/channels/feed';
+import socialCronHandler from './api/cron/social';
+import socialDataDeletionHandler from './api/social/data-deletion';
+import socialOauthHandler from './api/social/oauth';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -54,6 +57,12 @@ async function startServer() {
     const result = await handleMetaWebhook({ method: req.method, query, rawBody: raw, headers: req.headers });
     if (req.method === 'GET' && result.status === 200 && typeof result.body === 'string') return res.status(200).type('text').send(result.body);
     return res.status(result.status).json(result.body);
+  });
+
+  // Meta's data-deletion callback posts a signed_request form body; it reads the raw body itself,
+  // so it is mounted before the JSON parser like the other signed webhooks.
+  app.post('/api/social/data-deletion', (req, res) => {
+    void socialDataDeletionHandler(req, res);
   });
 
   app.use(express.json({ limit: '2mb' }));
@@ -154,6 +163,15 @@ async function startServer() {
   // address works in local development; in production the file under api/ is the function.
   app.all('/api/channels/feed', (req, res) => {
     void channelFeedHandler(req, res);
+  });
+
+  // Parity with the Vercel functions: the same routes exist on both hosts. /api/ready and
+  // /api/metrics stay Express-only operational endpoints.
+  app.get('/api/social/oauth', (req, res) => {
+    void socialOauthHandler(req, res);
+  });
+  app.all('/api/cron/social', (req, res) => {
+    void socialCronHandler(req, res);
   });
 
   app.post('/api/email/send', async (req, res) => {

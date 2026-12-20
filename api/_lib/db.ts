@@ -64,6 +64,7 @@ import {
   workProfileSave,
 } from './workMatching.js';
 import { prospectSetStage, prospectsList, prospectsOverview } from './prospects.js';
+import { ideaConvert, ideaGet, ideaSave, ideaTransition, ideasPage } from './ideas.js';
 import { listTemplates, syncTemplates } from './messageTemplates.js';
 import {
   approveCampaign,
@@ -2464,6 +2465,11 @@ export async function handleDbAction(
   if (rateLimit) {
     let allowed: boolean;
     try {
+      // The limiter row carries a foreign key to the tenant root (migration 0031), so the tenant
+      // row has to exist before the first limit call. The email and Sheets callers do the same;
+      // without it a caller whose workspace row is not there yet gets a 23503 that this catch
+      // would report as an outage instead of serving the request.
+      await ensureWorkspaceFor(auth);
       allowed = await consumeApiRateLimit(auth.uid, action as RateLimitAction, rateLimit.max, rateLimit.windowSeconds);
     } catch (err) {
       console.error('API rate-limit store unavailable.', err instanceof Error ? err.name : 'unknown');
@@ -2737,6 +2743,16 @@ export async function handleDbAction(
         return await monthlyReport(auth, payload);
       case 'social-market':
         return await marketLibrary();
+      case 'ideas-page':
+        return await ideasPage(auth, payload);
+      case 'idea-get':
+        return await ideaGet(auth, payload);
+      case 'idea-save':
+        return await ideaSave(auth, payload);
+      case 'idea-transition':
+        return await ideaTransition(auth, payload);
+      case 'idea-convert':
+        return await ideaConvert(auth, payload);
       default:
         return { status: 404, body: { error: `Unknown action: ${action}` } };
     }

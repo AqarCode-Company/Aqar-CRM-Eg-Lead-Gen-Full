@@ -490,7 +490,8 @@ export async function channelFeedSync(
     for (const night of after) {
       await client.query(
         `insert into crm.channel_feed_nights (feed_id, workspace_id, night, source)
-         values ($1, $2, $3, 'feed') on conflict (feed_id, night) do update set workspace_id = excluded.workspace_id, last_seen_at = now()`,
+         values ($1, $2, $3, 'feed') on conflict (feed_id, night) do update set last_seen_at = now()
+         where crm.channel_feed_nights.workspace_id = excluded.workspace_id`,
         [feed.id, user.uid, night],
       );
     }

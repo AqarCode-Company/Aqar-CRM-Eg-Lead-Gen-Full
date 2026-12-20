@@ -158,7 +158,7 @@ export async function prospectsOverview(user: AuthUser, body: unknown): Promise<
     pool.query<{ id: string; label: string; n: string }>(
       `select g.id, coalesce(g.name_ar, g.name_en, g.id) as label, count(c.id)::text as n
          from crm.companies c
-         join crm.regions g on g.id = c.governorate_id
+         join crm.regions g on g.id = c.governorate_id and g.workspace_id = c.workspace_id
         where ${govWhere.sql}
         group by 1, 2
         order by count(c.id) desc
@@ -168,7 +168,7 @@ export async function prospectsOverview(user: AuthUser, body: unknown): Promise<
     pool.query<{ id: string; label: string; n: string }>(
       `select s.id, coalesce(s.name_ar, s.name_en, s.code, s.id) as label, count(c.id)::text as n
          from crm.companies c
-         join crm.sources s on s.id = c.source_id
+         join crm.sources s on s.id = c.source_id and s.workspace_id = c.workspace_id
         where ${srcWhere.sql}
         group by 1, 2
         order by count(c.id) desc
@@ -194,8 +194,8 @@ export async function prospectsOverview(user: AuthUser, body: unknown): Promise<
     filters.governorateId,
     async () => {
       const found = await pool.query<{ label: string }>(
-        'select coalesce(name_ar, name_en, id) as label from crm.regions where id = $1 limit 1',
-        [filters.governorateId],
+        'select coalesce(name_ar, name_en, id) as label from crm.regions where id = $1 and workspace_id = $2 limit 1',
+        [filters.governorateId, user.uid],
       );
       return found.rows[0]?.label ?? null;
     },
@@ -205,8 +205,8 @@ export async function prospectsOverview(user: AuthUser, body: unknown): Promise<
     filters.sourceId,
     async () => {
       const found = await pool.query<{ label: string }>(
-        'select coalesce(name_ar, name_en, code, id) as label from crm.sources where id = $1 limit 1',
-        [filters.sourceId],
+        'select coalesce(name_ar, name_en, code, id) as label from crm.sources where id = $1 and workspace_id = $2 limit 1',
+        [filters.sourceId, user.uid],
       );
       return found.rows[0]?.label ?? null;
     },
@@ -266,8 +266,8 @@ export async function prospectsList(user: AuthUser, body: unknown): Promise<DbAp
             c.next_action,
             c.next_action_due_at
        from crm.companies c
-       left join crm.regions r on r.id = coalesce(c.area_id, c.city_id, c.governorate_id)
-       left join crm.sources s on s.id = c.source_id
+       left join crm.regions r on r.id = coalesce(c.area_id, c.city_id, c.governorate_id) and r.workspace_id = c.workspace_id
+       left join crm.sources s on s.id = c.source_id and s.workspace_id = c.workspace_id
       where ${sql}
       order by coalesce(c.last_contact_at, c.updated_at) desc, c.id
       limit $${pageParams.length - 1} offset $${pageParams.length}`,
@@ -319,8 +319,8 @@ export async function prospectSetStage(user: AuthUser, body: unknown): Promise<D
   );
   if (!company.rowCount) return { status: 404, body: { code: 'not_found', error: 'No such prospect.' } };
   const sectorId = company.rows[0].sector_id;
-  const stage = await pool.query<{ id: string }>(
-    `select id from crm.pipeline_stages
+  const stage = await pool.query<{ id: string; outcome_type: string | null }>(
+    `select id, outcome_type from crm.pipeline_stages
       where workspace_id = $1 and code = $2 and ($3::text is null or sector_id = $3)
       limit 1`,
     [user.uid, stageCode, sectorId],
@@ -328,11 +328,7 @@ export async function prospectSetStage(user: AuthUser, body: unknown): Promise<D
   if (!stage.rowCount) {
     return { status: 400, body: { code: 'bad_stage', error: 'That stage does not exist for this prospect\'s sector.' } };
   }
-  const outcome = await pool.query<{ outcome_type: string | null }>(
-    'select outcome_type from crm.pipeline_stages where id = $1',
-    [stage.rows[0].id],
-  );
-  const outcomeType = outcome.rows[0]?.outcome_type ?? 'open';
+  const outcomeType = stage.rows[0]?.outcome_type ?? 'open';
   const client = await pool.connect();
   try {
     await client.query('begin');

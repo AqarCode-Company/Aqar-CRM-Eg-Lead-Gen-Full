@@ -438,7 +438,7 @@ export async function offerSources(user: AuthUser): Promise<DbApiResult> {
             o.amount_min, o.amount_max, o.currency, o.billing_period, o.source_url, o.observed_at,
             o.verification_status
        from crm.competitor_pricing_observations o
-       join crm.competitors c on c.id = o.competitor_id
+       join crm.competitors c on c.id = o.competitor_id and c.workspace_id = o.workspace_id
       where o.workspace_id = $1
       order by o.observed_at desc
       limit 50`,

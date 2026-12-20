@@ -103,6 +103,7 @@ A rule is only *verified* when its enforcement layer was read and, where marked 
 | BR-45 | Cron endpoints require `Authorization: Bearer CRON_SECRET` and fail closed when it is unset. | API | `socialCron.ts:26-42`; `channels/feed.ts:78-89` | Enforced (query credentials rejected) |
 | BR-46 | `db:migrate` is the canonical migration path; `db/apply` is a legacy snapshot. | Ops | `docs/database/relational-ownership-and-integrity-map.md` §6 | **Proposed** (D-004), not enforced |
 | BR-47 | `/api/db/*` has no rate limiting. | — | Only email and Sheets are limited (`apiHandlers.ts:59,127`) | **OPEN** (P0-F-10) |
+| BR-48 | An upsert never rewrites an existing row's workspace from `excluded`; a conflict either updates within the same tenant or does nothing. | API | `db.ts:1131-1143`, `channelFeeds.ts` feed-night insert | Enforced |
 
 ## 10. Rules that must not be invented
 

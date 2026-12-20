@@ -87,7 +87,7 @@ export async function recordChatbotInbound(client: PoolClient, input: {
     now: input.now,
   });
   if (decision.kind !== 'hold') {
-    await client.query(`update crm.channel_conversations set low_confidence_streak = $2 where id = $1`, [cv.id, decision.lowConfidence]);
+    await client.query(`update crm.channel_conversations set low_confidence_streak = $2 where id = $1 and workspace_id = $3`, [cv.id, decision.lowConfidence, cv.workspace_id]);
   }
   if ('reply' in decision) {
     await insert(decision.kind, null, decision.reply);
@@ -111,7 +111,7 @@ export async function logChannelOutbound(client: PoolClient, cv: ConversationSta
   );
   await client.query(`update crm.channel_conversations set last_outbound_at = now(), updated_at = now(),
        last_human_reply_at = case when $2 then now() else last_human_reply_at end,
-       bot_paused = bot_paused or $2 where id = $1`, [cv.id, input.human]);
+       bot_paused = bot_paused or $2 where id = $1 and workspace_id = $3`, [cv.id, input.human, cv.workspace_id]);
 }
 
 /** Commit the send claim before touching the provider. A replay never re-sends an ambiguous request. */
@@ -149,7 +149,8 @@ export async function dispatchChatbotReply(messageId: string, fetcher: typeof fe
     )).rows[0];
     if (!row) return 0;
     const setDelivery = (delivery: string, reason: string | null = null) => client.query(
-      `update crm.chatbot_decisions set delivery = $2, reason = $3 where inbound_message_id = $1`, [messageId, delivery, reason],
+      `update crm.chatbot_decisions set delivery = $2, reason = $3 where inbound_message_id = $1 and workspace_id = $4`,
+      [messageId, delivery, reason, row.workspace_id],
     );
     if (!row.bot_enabled || row.status !== 'connected' || row.bot_paused || row.needs_human ||
         (row.last_inbound_at && row.received_at < row.last_inbound_at)) {

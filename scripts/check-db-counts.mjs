@@ -2,11 +2,11 @@
 /**
  * Check the numbers the documentation states about the migration chain against the tree.
  *
- * The chain's size appears in nine places: the root README, the docs index, the database overview,
- * the object inventory (twice: the range and the table count), the migration strategy, the
- * current-state assessment, and both languages of the `database-migrations` skill. Every one of them
- * has been wrong at least once, and the last drift was an off-by-one that survived review because
- * the number looked plausible.
+ * The chain's size appears in ten documents: the root README (twice), CONTRIBUTING, the docs index,
+ * the database overview, the object inventory (twice), the migration strategy, the current-state
+ * assessment, the canonical entity registry, and both languages of the `database-migrations` skill.
+ * Every one of them has been wrong at least once, and the last drift was an off-by-one that survived
+ * review because the number looked plausible.
  *
  * So the numbers are checked, not trusted. This script reads `db/migrations/`, works out the facts
  * (first version, last version, up-file count, table count), and then holds each stated number to
@@ -20,9 +20,10 @@
  *   node scripts/check-db-counts.mjs --root DIR # check a fixture instead of this repository
  *
  * Historical documents are deliberately not checked. `consolidation-report.md`, the Phase 4 scope
- * note in `relational-ownership-and-integrity-map.md`, `schema-inventory.md` and the phase-0
- * acceptance report describe the chain as it stood when they were written, and rewriting their
- * numbers would falsify the record.
+ * note in `relational-ownership-and-integrity-map.md`, `schema-inventory.md`, the phase-0
+ * acceptance report, `discovery.md`, `architecture-map.md`, `documentation-register.md`,
+ * `skills-coverage.md` and the chatbot staging runbook describe the chain as it stood when they
+ * were written, and rewriting their numbers would falsify the record.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,6 +37,26 @@ export const CLAIMS = [
     file: 'README.md',
     re: /SQL migrations \((\d{4})[–-](\d{4})\)/,
     facts: ['first', 'last'],
+  },
+  {
+    file: 'README.md',
+    re: /versioned SQL migrations \(`db\/migrations\/\d{4}`[–-]`(\d{4})`\)/,
+    facts: ['last'],
+  },
+  {
+    file: 'CONTRIBUTING.md',
+    re: /chain currently runs `(\d{4})` to `(\d{4})`, (\d+)\s+migrations/,
+    facts: ['first', 'last', 'upCount'],
+  },
+  {
+    file: 'docs/database/migration-object-inventory.md',
+    re: /\*\*Scope:\*\* Migration files `(\d{4})`[–-]`(\d{4})`/,
+    facts: ['first', 'last'],
+  },
+  {
+    file: 'docs/domain/canonical-entity-registry.md',
+    re: /\*\*(\d+) distinct tables\*\* in schema `crm` across migrations `(\d{4})`[–-]`(\d{4})`/,
+    facts: ['tableCount', 'first', 'last'],
   },
   {
     file: 'docs/README.md',
@@ -188,6 +209,12 @@ export function checkClaims(root, chain) {
 }
 
 function main(argv) {
+  if (argv.includes('--list-claims')) {
+    // The test builds its fixture from this list instead of importing the module, so it cannot
+    // drift from the claims and it does not need a type declaration for a .mjs file.
+    console.log(JSON.stringify([...new Set(CLAIMS.map((claim) => claim.file))], null, 2));
+    return;
+  }
   const rootIndex = argv.indexOf('--root');
   const root = rootIndex === -1 ? DEFAULT_ROOT : path.resolve(argv[rootIndex + 1]);
   const chain = readChain(root);

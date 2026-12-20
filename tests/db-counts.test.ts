@@ -15,12 +15,16 @@ import { dirname, join } from 'node:path';
  */
 const script = 'scripts/check-db-counts.mjs';
 
-type Claim = { file: string };
-
-const claims = async (): Promise<Claim[]> => {
-  const module = await import('../../scripts/check-db-counts.mjs');
-  return module.CLAIMS as Claim[];
-};
+/**
+ * The script names the documents it checks, and the fixture copies exactly those. Importing the
+ * module would need a type declaration for a `.mjs` file and put the path above the repository
+ * root; asking the script instead keeps one source of truth and stays plain JavaScript.
+ */
+function documents(): string[] {
+  const result = spawnSync(process.execPath, [script, '--list-claims'], { encoding: 'utf8' });
+  expect(result.status).toBe(0);
+  return JSON.parse(result.stdout) as string[];
+}
 
 function fixture(): string {
   const root = mkdtempSync(join(tmpdir(), 'db-counts-'));
@@ -28,11 +32,11 @@ function fixture(): string {
   return root;
 }
 
-async function withDocuments(root: string) {
-  for (const claim of await claims()) {
-    const target = join(root, claim.file);
+function withDocuments(root: string) {
+  for (const file of documents()) {
+    const target = join(root, file);
     mkdirSync(dirname(target), { recursive: true });
-    cpSync(claim.file, target);
+    cpSync(file, target);
   }
 }
 
@@ -48,9 +52,9 @@ describe('the migration-count guard', () => {
     expect(result.stdout).toMatch(/up, \d+ down, \d{4}-\d{4}, \d+ tables/);
   });
 
-  it('fails when a document states the wrong range', async () => {
+  it('fails when a document states the wrong range', () => {
     const root = fixture();
-    await withDocuments(root);
+    withDocuments(root);
     const readme = join(root, 'README.md');
     const before = readFileSync(readme, 'utf8');
     const after = before.replace(/SQL migrations \(\d{4}[–-]\d{4}\)/, 'SQL migrations (0000–0099)');
@@ -63,9 +67,9 @@ describe('the migration-count guard', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  it('fails when a document stops matching its pattern', async () => {
+  it('fails when a document stops matching its pattern', () => {
     const root = fixture();
-    await withDocuments(root);
+    withDocuments(root);
     const overview = join(root, 'docs/database/overview.md');
     writeFileSync(overview, '# Overview\n\nThe repository uses migrations.\n');
 
@@ -75,9 +79,9 @@ describe('the migration-count guard', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  it('fails when an up migration has no down file', async () => {
+  it('fails when an up migration has no down file', () => {
     const root = fixture();
-    await withDocuments(root);
+    withDocuments(root);
     rmSync(join(root, 'db/migrations', '0036_workflow_foundation.down.sql'));
 
     const result = run(root);
@@ -86,9 +90,9 @@ describe('the migration-count guard', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  it('fails when the chain skips a number', async () => {
+  it('fails when the chain skips a number', () => {
     const root = fixture();
-    await withDocuments(root);
+    withDocuments(root);
     // 0035 is the tenant-boundary migration; removing it leaves 0036 in place and a hole at 0035,
     // which is the shape a branch-held number leaves behind if it is lost rather than merged.
     rmSync(join(root, 'db/migrations', '0035_validate_api_rate_limit_workspace_fk.sql'));

@@ -8,6 +8,7 @@ Welcome to the **AqarCode CRM** documentation hub. This index maps every authori
 |---|---|---|
 | **Architecture** | [architecture/overview.md](architecture/overview.md) | System architecture, frontend/backend boundaries, Express & Vercel adapters |
 | **Architecture** | [architecture/frontend-business-journey-baseline.md](architecture/frontend-business-journey-baseline.md) | Phase 0 frontend route, feature, and domain crosswalk for journey-based design |
+| **Architecture** | [architecture/frontend-business-journey-map.md](architecture/frontend-business-journey-map.md) | Phase 1 crosswalk of current journeys and proposed lifecycle stages |
 | **Development** | [development/setup.md](development/setup.md) | Prerequisites, installation, local dev server, and troubleshooting |
 | **Database** | [database/overview.md](database/overview.md) | PostgreSQL/Neon setup, 25 versioned migrations (`0000`–`0024`), and isolation |
 | **Database** | [backup-restore.md](backup-restore.md) | Backup and restore procedures and drill verification |

@@ -1,0 +1,79 @@
+---
+name: workspace-architecture
+description: Place code correctly in the pnpm workspace, keep app and shared-package boundaries honest, and apply the migration stack contract that says whether this tree is the current Vite app or the target Next.js apps.
+---
+# Workspace Architecture
+
+Use for: adding or moving a route, screen, component, service, type, config or dependency; creating a workspace package; changing build, environment or deployment configuration; deciding whether something belongs to an app, a package, the central backend, the database or a public surface; reviewing a PR that crosses those lines. For journey and screen design use `frontend-product-flow-architect`; for database placement use `neon-postgres`.
+
+## Stack contract and the phase gate
+
+The migration tracked by #200 replaces the stack in place, phase by phase. Two states exist at once, and no skill, document or brief may present one as the other.
+
+| | Current, governs today | Target, governs after its phase lands |
+|---|---|---|
+| Frontend | React 19 + Vite SPA: `src/App.tsx` route registry, `index.html`, `vite.config.ts` | Next.js App Router, one app per business journey under `apps/` (#203) |
+| Package manager | Bun: `bun.lock`, `bun run <script>` | pnpm: `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `pnpm <script>` (#202) |
+| Backend | Express `server.ts` plus `api/` adapters over shared `api/_lib` handlers | the same central backend; Next apps reach it through contracts |
+| Layout | one root application | `apps/<journey>/`, `packages/<capability>/`, `backend/`, `database/`, `infrastructure/` |
+| Deploy | one Vercel project (`vercel.json`) | one deployment per app, central API preserved (#200 P8) |
+
+Rules that follow from having two states:
+
+- **The tree decides.** Read `package.json`, the lockfile, `pnpm-workspace.yaml`, `apps/`, `packages/`, `src/` and `vercel.json` before saying which state you are in. If a skill, document or task brief describes a state the tree is not in, the tree wins: correct the skill through `skill-maintenance` and say so in the summary.
+- **Date the claim.** A statement about the stack names its phase (`current`, `after #202`, `after #203`). A bare present tense goes stale within a week and is how a document starts lying.
+- **Never present the target as implemented.** A Next.js app that does not exist is proposed. A pnpm command no lockfile supports does not run.
+- **One phase per PR.** #201 inventory, #202 pnpm, #203 Next foundation, then per-app extraction. A PR that mixes phases cannot be reviewed for feature parity.
+
+Phase evidence at 2026-12-21, main `2c77acb`: no `pnpm-workspace.yaml`, no `apps/`, no `packages/`, `bun.lock` present, `src/App.tsx` is the route registry, `vercel.json` deploys a single app. Re-record this evidence when a phase lands instead of carrying the paragraph forward unverified.
+
+## Placement rules
+
+- **App** (`apps/<journey>/`) — routes, screens, feature modules and UI that serve one business responsibility only. Venture Studio, Market Research, Solution Studio, Commercial Hub, CRM & Sales, Delivery & Success, Growth & Operations.
+- **Shared package** (`packages/<capability>/`) — a capability two or more apps need with one implementation: auth/session, tenant context, API client, contracts, permissions, i18n, telemetry, design tokens, UI primitives, testing utilities, lint and TypeScript config.
+- **Central backend** — anything that must be enforced server-side: identity, authorization, validation, SQL, provider calls, webhooks, jobs. A Next.js route handler is an adapter over the central contract; it does not become a second source of business truth.
+- **Database** — schema, migrations and the integrity audits stay in `db/` and `scripts/`. No app owns a table.
+- **Public and legal surface** — privacy, terms and data deletion keep working URLs. A move preserves the path or ships a redirect, never a silent 404.
+
+Tests live with what they test: a package's tests inside the package, app parity tests inside the app, cross-tenant isolation in the database suites.
+
+Two questions place anything ambiguous: if you cannot name the second app that needs it, it is app code, not a package. If you cannot name the single app that owns it, it is package or backend code.
+
+## Package rules
+
+- Explicit public exports only: an `exports` map or a single `index.ts`. No deep imports into another package's internals, and no imports of an app's source from anywhere.
+- One direction: app → package → contracts. No package imports an app; no app imports another app. `contracts` holds wire types shared by frontend and backend and imports neither.
+- No cycles. Add the dependency-graph check the repository actually runs before trusting a graph you drew by hand.
+- Each package states its owner, its public API, its tests and its versioning stance (internal-only or published).
+- Config packages (`eslint-config`, `typescript-config`) export configuration, never runtime code.
+
+## Independent deployment consequences
+
+- Each app has its own build command, environment, auth callback and API base URL. Never assume two apps share a cookie domain, a session storage key or a token format.
+- Cross-app navigation uses validated return URLs: an allow-list of hosts, no open redirect, no token in a query string.
+- A shared-package change invalidates every app that depends on it; a change inside one app must not rebuild the other six.
+- Preview and production stay separate. A preview host is never registered as a production auth callback.
+
+## Parity and ownership
+
+- Every route, screen, service, API action, integration and test has exactly one destination: an app, a package, the central backend, or the documented public/legal surface. #201 owns the inventory; this skill owns the rule that nothing ends up without a destination.
+- One owner per aggregate. `Company` stays canonical and no app grows a second client or customer organization table.
+- Cross-app reads go through contracts; cross-app writes go through the owning domain's command. No app writes another domain's tables.
+- Workspace identity is derived on the server in every app from the verified token, never from a client field, a header or a URL segment.
+
+## Anti-patterns
+
+- A `shared/`, `lib/` or `utils/` folder inside an app that re-implements auth, the API client, permissions, i18n or design tokens. This is the duplication #200 forbids.
+- Cross-app relative imports such as `../../crm-sales/src/...`.
+- A package that exists to hold one helper one app uses.
+- Moving backend files into an app because the folder looked tidy, or moving `api/_lib` handlers before their contract is published.
+- "Temporarily" copying a contract instead of publishing it.
+- Writing the target architecture into a skill or document as though the tree already had it.
+
+## Definition of done
+
+- Placement named and justified, dependency direction checked, no cycle, no cross-app import.
+- Tests: the package's own tests, an app parity test for a moved screen, and any isolation test the change touches.
+- The phase named in the PR and in every stack statement the change adds.
+- `node scripts/generate-skills-index.mjs` run when a skill changed, `check:skills-index` and `check:docs` pass.
+- What remains unverified is listed explicitly, not implied by silence.

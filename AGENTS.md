@@ -7,6 +7,15 @@
 4. For security, read the relevant authorization matrix and backend referential-integrity audit.
 5. Keep docs/roadmap/universal-platform-evolution-plan.md explicitly proposed.
 
+## Stack and migration phase gate
+
+The migration tracked by #200 replaces the stack in place, phase by phase. Two states exist at once and nothing here, in a skill or in a task brief may present one as the other:
+
+- **Current, governs today:** React 19 + Vite SPA (`src/App.tsx` route registry, `index.html`, `vite.config.ts`), Bun (`bun.lock`, `bun run <script>`), one Vercel project, Express `server.ts` plus `api/` adapters over shared `api/_lib` handlers.
+- **Target, governs after its phase lands:** Next.js App Router, pnpm workspaces (`pnpm-workspace.yaml`, `pnpm-lock.yaml`), seven independently deployed apps under `apps/` over shared `packages/`, with the same central backend and database.
+
+Read the tree before saying which state you are in: `package.json`, the lockfile, `pnpm-workspace.yaml`, `apps/`, `packages/`, `src/`, `vercel.json`. The tree wins over any skill or document; when they disagree, correct the skill through `skill-maintenance` and say so in the task summary. Date every stack claim with the phase it belongs to, and never describe a proposed app, package or command as implemented. `workspace-architecture` owns the detail.
+
 ## Non-negotiable invariants
 - Authenticated server identity determines workspace_id; never trust client-supplied workspace or owner fields.
 - Validate every related record within the same workspace. UI filtering is not authorization.
@@ -23,6 +32,7 @@ Project-local Agent Skills are under .agents/skills. Each skill has an English S
 - UI: frontend-design and react-best-practices; journey, route and screen architecture: frontend-product-flow-architect; UI review/accessibility: web-design-guidelines; localization/copy: arabic-ux-content.
 - Server/API: backend-api; SQL/migrations: neon-postgres; security: security-review; tenant access/relationships: tenant-boundaries.
 - Diff review: code-review; checks: testing-quality; CI/deployment/operations: devops-vercel.
+- Workspace placement, app/package boundaries, dependency direction, per-app deployment and the phase gate: workspace-architecture.
 - Git state, branches, staging, commits and pushes: git-workflow; durable skill adaptation: skill-maintenance.
 - Issue-linked implementation, PR review, comments, and delivery through merge: issue-delivery, paired with git-workflow, code-review, and testing-quality as applicable.
 

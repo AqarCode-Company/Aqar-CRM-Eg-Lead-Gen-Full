@@ -25,3 +25,38 @@ jobs:
         with:
           configuration-path: .github/labeler.yml
           sync-labels: false
+
+      # The title carries the intent; the changed files carry the area. A conventional-commit
+      # prefix is the one reliable type signal in this repository, so map it and stop there.
+      # Labels are only ever added, so a reviewer's own type label wins.
+      - name: Apply the type label from the conventional-commit prefix
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+
+          prefix=$(printf '%s' "$TITLE" |
+            sed -nE 's/^([A-Za-z]+)(\([^)]*\))?!?:.*/\1/p' | tr '[:upper:]' '[:lower:]')
+
+          case "${prefix:-}" in
+            feat) label="type: feature" ;;
+            fix | hotfix | security) label="type: bug" ;;
+            docs) label="type: docs" ;;
+            build | chore | ci | db | deps | perf | refactor | revert | style | test) label="type: chore" ;;
+            *)
+              echo "No conventional-commit prefix in \"$TITLE\"; leaving type labels to a reviewer."
+              exit 0
+              ;;
+          esac
+
+          encoded=$(jq -rn --arg value "$label" '$value | @uri')
+          if ! gh api "repos/$REPO/labels/$encoded" >/dev/null 2>&1; then
+            echo "Label \"$label\" does not exist yet; run the Repository labels workflow first."
+            exit 0
+          fi
+
+          echo "Title prefix \"$prefix\" adds \"$label\"."
+          gh api -X POST "repos/$REPO/issues/$PR/labels" -f "labels[]=$label" >/dev/null

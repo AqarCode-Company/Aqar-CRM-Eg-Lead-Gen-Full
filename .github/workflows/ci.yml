@@ -43,6 +43,11 @@ jobs:
       - name: Check the generated skills index is current
         run: node scripts/generate-skills-index.mjs --check
 
+      # Documentation is a gate like the code: an empty page, or a relative link that no longer
+      # resolves, fails here in about a second, before anything is installed or built.
+      - name: Check documentation links and empty pages
+        run: node scripts/check-docs.mjs
+
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:

@@ -466,7 +466,7 @@ async function startWorkflow(pool: Pool, workspaceId: string, payload: JsonRecor
     );
     await client.query(
       `insert into crm.workflow_events (id, workspace_id, workflow_instance_id, stage_run_id, event_type, actor_uid, idempotency_key, payload)
-       values ($1, $2, $3, $4, 'started', $2, $5, jsonb_build_object('templateVersionId', $6))`,
+       values ($1, $2, $3, $4, 'started', $2, $5, jsonb_build_object('templateVersionId', $6::text))`,
       [randomUUID(), workspaceId, instanceId, stageRunId, requestKey, templateVersionId],
     );
     return { status: 201, body: { instance: await instanceSnapshot(client, workspaceId, instanceId) } };
@@ -920,9 +920,7 @@ export async function handleWorkflowAction(pool: Pool, workspaceId: string, acti
     }
   } catch (error) {
     if (error instanceof WorkflowError) return { status: error.status, body: { code: error.code, error: error.message } };
-    console.error('Workflow action failed:', error instanceof Error
-      ? { name: error.name, message: error.message }
-      : { name: 'unknown' });
+    console.error('Workflow action failed:', error instanceof Error ? error.name : 'unknown');
     return { status: 503, body: { code: 'unavailable', error: 'The workflow service is temporarily unavailable.' } };
   }
 }

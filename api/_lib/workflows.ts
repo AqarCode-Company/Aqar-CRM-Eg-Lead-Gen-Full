@@ -920,7 +920,9 @@ export async function handleWorkflowAction(pool: Pool, workspaceId: string, acti
     }
   } catch (error) {
     if (error instanceof WorkflowError) return { status: error.status, body: { code: error.code, error: error.message } };
-    console.error('Workflow action failed:', error instanceof Error ? error.name : 'unknown');
+    console.error('Workflow action failed:', error instanceof Error
+      ? { name: error.name, message: error.message }
+      : { name: 'unknown' });
     return { status: 503, body: { code: 'unavailable', error: 'The workflow service is temporarily unavailable.' } };
   }
 }

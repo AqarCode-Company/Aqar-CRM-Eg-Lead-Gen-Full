@@ -16,6 +16,7 @@ status class, never a user, a workspace or a path parameter.
 | `crm_db_errors_total{action}` | counter | database failures, including pool-level ones (`action="pool"`) |
 | `crm_ready_checks_total{outcome}` | counter | readiness answered, and how often it said no |
 | `crm_ready_duration_seconds` | histogram | whether the dependency check itself is slow |
+| `crm_rate_limited_total{route}` | counter | requests refused by the Node adapter's fixed-window limiter, by route |
 
 ## Where a person can see it
 

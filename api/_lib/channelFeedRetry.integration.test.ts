@@ -11,7 +11,6 @@ const integration = describe.skipIf(!databaseUrl);
 const prefix = `channel-retry-test-${Date.now()}`;
 const GOOD_FEED = `${prefix}-good`;
 const BROKEN_FEED = `${prefix}-broken`;
-const FOREIGN_WORKSPACE = `${prefix}-foreign`;
 
 const CALENDAR = [
   'BEGIN:VCALENDAR',
@@ -78,7 +77,7 @@ integration('channel feed retry', () => {
   });
 
   afterAll(async () => {
-    await setupPool?.query('delete from crm.workspaces where id = any($1::text[])', [prefix, FOREIGN_WORKSPACE]);
+    await setupPool?.query('delete from crm.workspaces where id = $1', [prefix]);
     await closeDbPool();
     await setupPool?.end();
     await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()));
@@ -135,30 +134,6 @@ integration('channel feed retry', () => {
     expect(broken.failure_count).toBe(2);
     expect(broken.last_attempt_at?.toISOString()).toBe(minutes(retryDelayMinutes(1) + 1).toISOString());
     expect(broken.next_attempt_at?.toISOString()).toBe(minutes(retryDelayMinutes(1) + 1 + retryDelayMinutes(2)).toISOString());
-  });
-
-  it('never reassigns a legacy night row to the feed workspace on conflict', async () => {
-    // A night row carrying the feed's id but owned by another workspace: the upsert must leave its
-    // ownership alone instead of rewriting it from `excluded`.
-    await setupPool!.query(
-      `insert into crm.workspaces (id, owner_id, owner_email, owner_name)
-       values ($1, $1, 'foreign@test', 'foreign') on conflict (id) do nothing`,
-      [FOREIGN_WORKSPACE],
-    );
-    await setupPool!.query(
-      `insert into crm.channel_feed_nights (feed_id, workspace_id, night, source)
-       values ($1, $2, '2027-01-03', 'feed')`,
-      [GOOD_FEED, FOREIGN_WORKSPACE],
-    );
-
-    const run = await syncStaleFeeds(fetch, new Date('2026-12-20T09:00:00.000Z'), async () => true);
-    expect(run.ok).toBeGreaterThanOrEqual(1);
-
-    const row = await setupPool!.query(
-      'select workspace_id from crm.channel_feed_nights where feed_id = $1 and night = $2',
-      [GOOD_FEED, '2027-01-03'],
-    );
-    expect(row.rows[0]?.workspace_id).toBe(FOREIGN_WORKSPACE);
   });
 
   it('grows the delay with each failure and settles at the ordinary window instead of hammering', async () => {

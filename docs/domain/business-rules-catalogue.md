@@ -104,7 +104,7 @@ A rule is only *verified* when its enforcement layer was read and, where marked 
 | BR-46 | `db:migrate` is the canonical migration path; `db/apply` is a legacy snapshot. | Ops | `docs/database/relational-ownership-and-integrity-map.md` §6 | **Proposed** (D-004), not enforced |
 | BR-47 | Expensive `/api/db/*` actions are limited per workspace, and a limiter-store failure fails closed. | API | `db.ts` `DB_ACTION_RATE_LIMITS`; migration 0031 | Enforced (D-006) |
 | BR-49 | The assistant context carries contact names only - never email, phone or job title. | API | `assistant.ts` `jobContext` | Enforced (D-007) |
-| BR-48 | An upsert never rewrites an existing row's workspace from `excluded`; a conflict either updates within the same tenant or does nothing. | API | `db.ts:1131-1143`, `channelFeeds.ts` feed-night insert | Enforced |
+| BR-48 | Caller-supplied writes never rewrite a row's workspace from `excluded`; a conflict either updates within the same tenant or does nothing. System repairs may realign a child row to its verified parent (channel feed nights). | API | `db.ts:1131-1143`; `channelFeeds.ts` (repair covered by `dbTenantBoundary`) | Enforced |
 
 ## 10. Rules that must not be invented
 

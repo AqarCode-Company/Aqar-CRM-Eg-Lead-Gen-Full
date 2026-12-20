@@ -28,6 +28,7 @@ Read from the live catalog of the replayed migration chain, not from memory. A c
 | Tenant column | `workspace_id text not null references crm.workspaces(id) on delete cascade`, plus an index beginning with `workspace_id` | live catalog; 66 tenant foreign keys at `0030` |
 | Referenced tables | Add `unique (workspace_id, id)` so a composite foreign key can point at it | `companies_workspace_id_id_uidx`; migrations `0025`–`0030` |
 | Relationships | Either a composite `(workspace_id, <col>)` foreign key, or an entry in `WRITE_RELATIONSHIPS` — never neither | `db.ts`; `docs/security/generic-write-relationship-integrity.md` |
+| Version-qualified keys | When a child points at a row *inside a version* of a versioned parent, the key carries the version: the parent gets `unique (workspace_id, <parent>_version_id, id)` and the child's foreign key repeats all three columns. A workspace-qualified key alone would still let a stage from version 2 be attached to a run of version 3 | migration `0036`: the unique on `workflow_stage_definitions (workspace_id, template_version_id, id)`, the `workflow_transition_rules` foreign keys that repeat it, and `workflow_stage_runs` → `workflow_instances (workspace_id, id, template_version_id)` |
 | Timestamps | `created_at timestamptz not null default now()`; `updated_at` where the record changes (46 tables at `0030`) | live catalog |
 | Soft delete | Only `companies`, `competitors`, `contacts`, `opportunities` carry `is_deleted` / `deleted_at`. The generic executor soft-deletes when the column exists and refuses hard delete elsewhere | `db.ts` `executeWriteOps`; `docs/security/generic-delete-lifecycle-policy.md` |
 | Reference data | Bilingual by design: `code`, `name_ar`, `name_en`, `is_active`, `sort_order` | `crm.sectors`, `crm.countries`, `crm.regions`, `crm.pipeline_stages` |
@@ -37,6 +38,19 @@ Read from the live catalog of the replayed migration chain, not from memory. A c
 | Indexes | 213 at `0030`; partial indexes for conditional hot paths (`channel_feeds_due_idx … where direction = 'in'`, `channel_handoffs_open_idx … where resolved_at is null`) | live catalog |
 | Triggers and functions | None. All behaviour is in TypeScript. Do not add a trigger. A requirement that seems to need one is a decision that changes this row: update it, the counts in `docs/database/discovery.md`, and the note in `database-performance` in the same commit, because every skill and document that says zero becomes wrong the moment the trigger lands. | source review through `0036`: 0 triggers, 0 `crm` functions; current chain replay remains pending |
 | Global tables | `crm.website_pricing_*` are intentionally not workspace-scoped and only dedicated admin handlers write them | migration `0017`, `0022`; `websitePricing.ts` |
+
+## Immutability by construction
+
+For append-only or versioned tables, the cheapest guarantee is that no code path can write the row
+at all. `crm.workflow_*` is the worked example: published versions have no update action, revision
+always inserts a new draft, and the definition tables are absent from the generic write allowlist, so
+there is no statement to write. A source-shape test pins it
+(`tests/integration/workflows.integration.test.ts`, "workflow definition immutability by
+construction": the only write to a version is the `status = 'published'` flip). That test is what
+replaced the trigger the first design carried, and it is the trade this repository made: a trigger
+enforces a rule against every writer including future ones, while a test enforces it against the
+writers that exist and is visible in the code review of the next one. Choose the test only when the
+tables are also unreachable from the generic write path; otherwise the rule needs the database.
 
 ## Naming the objects
 

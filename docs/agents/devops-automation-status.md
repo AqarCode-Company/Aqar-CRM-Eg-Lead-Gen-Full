@@ -1,0 +1,28 @@
+# DevOps automation inventory
+
+Review date: 2026-12-20. This is a repository-level snapshot, not proof that every workflow ran successfully.
+
+| Capability | Current evidence | Status | Next action |
+|---|---|---|---|
+| PR and main CI | `.github/workflows/ci.yml` contains the repository validation pipeline. | Configured; exact current-head run must be checked per PR. | Keep exact-head CI as the merge gate and retain failure artifacts. |
+| Browser/E2E | `.github/workflows/e2e.yml` and `scripts/a11y/audit.mjs` exist; PR #158 currently has a browser-audit bootstrap failure. | Partial; browser evidence is blocked for that PR. | Repair the authenticated audit path, inspect exact-run logs/artifacts, then resume the layout checklist. |
+| Dependency updates | `.github/dependabot.yml` exists for Bun and GitHub Actions. | Configured; update PRs still require review. | Keep grouped updates and avoid blind auto-merge. |
+| PR path labels | This PR adds `.github/labeler.yml` and a pinned, base-only `pull_request_target` workflow. | Implemented in this branch; first run is only possible after merge because the workflow uses the trusted base revision. | After merge, verify labels on representative PR paths. |
+| PR template | Existing template had only generic project impact and verification prompts. | Expanded in this branch with risk, data, rollout/rollback, security, accessibility, release-note and evidence prompts. | Review actual use after the next feature PR. |
+| Releases and tags | No releases/tags existed at review time; `package.json` is a `0.0.0` placeholder. This PR adds `.github/workflows/release.yml`: manual dispatch from current `main`, strict `vMAJOR.MINOR.PATCH` validation, successful CI required for the exact main SHA, annotated Git tag, and generated draft GitHub Release. | Configured; not dispatched. | Maintainer chooses each version and publishes the draft after checking generated notes. No npm publish or production deploy. |
+| Docker/OCI | Vercel is the production deployment path. The local rig and disposable PostgreSQL/auth setup already exist in scripts and CI. No container deployment target was identified in inspected repository configuration. | Intentionally not added for this audit. | Revisit only for an approved self-hosted/alternate-hosting target or a measured local test-parity gap. |
+| Supply-chain scans | Workflows use pinned Actions in the inspected CI files; Dependabot is configured. No dedicated CodeQL or dependency-review workflow is present in the workflow directory. GitHub account security settings were not inspectable through the connected API. | Partial/unknown. | Evaluate repository plan/support and enable supported scans without exposing secrets to PR code. |
+| Vercel deployment | `vercel.json` controls Vercel Git deployment and scheduled routes. | Provider-managed configuration exists; deployment quota failures are external to CI. | Keep one deployment source and add smoke checks only when they can run without production customer data. |
+| Backup and recovery | `scripts/backup-restore-drill.mjs` and package scripts exist. | Tooling exists; no restore drill is claimed from this review. | Record isolated drill evidence, retention, and RPO/RTO with the operations owner. |
+
+## Label behavior
+
+The labeler maps changed paths to `frontend`, `backend`, `database`, `security`, `tests`, `documentation`, `devops`, `accessibility`, `performance`, `integrations`, and `release`. Existing manual labels are preserved. The workflow runs on `pull_request_target` because it needs label-write permissions for fork PRs; it uses only a SHA-pinned action and the base branch configuration, and never checks out or runs PR code.
+
+## Release workflow guardrails
+
+The workflow is deliberately manual and creates a draft release. The maintainer supplies the first version at dispatch time, so the repository's `0.0.0` placeholder is not treated as a baseline. It refuses non-main dispatches, stale main commits, missing successful CI for the exact SHA, invalid SemVer, and an existing tag. It creates an annotated tag and generated draft GitHub Release; publishing the draft remains a maintainer action. It does not publish to npm or deploy production.
+
+## Docker decision
+
+Docker is conditional. Do not add Dockerfiles or Compose merely to satisfy a checklist. A documented self-hosting/OCI consumer or a verified local setup gap that Compose solves would reopen this decision.

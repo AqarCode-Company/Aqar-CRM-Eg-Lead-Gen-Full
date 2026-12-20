@@ -12,3 +12,4 @@ coverage/
 
 # npm lockfile is not used; this repo installs with bun (bun.lock)
 package-lock.json
+node_modules

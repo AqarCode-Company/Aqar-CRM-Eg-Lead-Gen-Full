@@ -43,6 +43,7 @@
 | R-18 | A provider path changes and the integration silently stops | High | Meta, Telegram, Resend and Vercel cron all call fixed paths (`/api/webhooks/*`, `/api/social/oauth`, `/api/social/data-deletion`, `/api/cron/social`, `/api/channels/feed`) | paths are external contracts: keep them byte-identical; add a smoke test per path | 2–8 |
 | R-19 | Legal and data-deletion URLs break | **STOP** | Meta review depends on `/privacy-policy`, `/terms`, `/data-deletion`, `/data-deletion/confirmed` at the registered domain | settle decision D-6 before any app stops serving them | 2 |
 | R-20 | Credentials are unavailable in the new deployment | **STOP** | `META_*`, `RESEND_*`, `S3_*`, `CRON_SECRET`, `ASSISTANT_ENCRYPTION_KEY`, `PRICING_ADMIN_UIDS`, `DATABASE_URL` are all required for full behaviour; none is verifiable from the repository | list every variable per app in the phase 8 environment matrix and confirm provisioning with the owner before cutover | 8 |
+| R-23 | The accessibility audit cannot be re-measured against a frozen commit | Medium | `.github/workflows/a11y-browser.yml` has no `workflow_dispatch` and fires only on `pull_request` with a path filter on `src/**`, `api/**`, `scripts/a11y/**` and `tests/a11y-static.test.ts` | Any later "accessibility preserved" claim either comes from a pull-request run or has no evidence at all; adding a manual trigger is a workflow change and needs its own review | 2 |
 | R-21 | Per-app deployments change rate limiting and CORS/cookie behaviour | Medium | limits live in both the Vercel adapter and Express; auth cookies and redirects are same-origin today | design the auth callback and cookie scope per app before the first split deployment; test cross-app navigation return URLs | 8 |
 | R-22 | SEO regressions on public pages | Medium | `scripts/generate-public-seo.mjs` and `verify-build-assets.mjs` run inside `npm run build` | port both to the app build, keep the sitemap/robots output identical, verify with the SEO test | 2 |
 
@@ -54,9 +55,23 @@
 | U-2 | Meta app type, review status and which pages/accounts belong to the workspace | publishing and webhooks cannot be validated without it |
 | U-3 | Actual row counts and production data shape | a migration that assumes shape can destroy data |
 | U-4 | Whether `npm run contract:verify` passes at this ref given R-13 | the parity baseline depends on it |
-| U-5 | Whether the 127 test files pass at this ref | no suite was executed in this phase |
+| U-5 | Whether the 127 test files pass at this ref | answered by the baseline run recorded below; this document still did not execute them |
 | U-6 | Which of the eight decisions D-1…D-8 the owner has already made outside the repository | every extraction depends on them |
 
 ## Stop conditions (mission section 16, made concrete here)
 
 Stop the affected path and report if: existing behaviour cannot be established (R-15, U-5); a change would rewrite production data (R-09); domain ownership is ambiguous (D-1…D-8); authorization is insufficient for a new sharing model (R-10); a provider integration cannot be preserved (R-18); a required secret is unavailable (R-20); baseline tests cannot be established (U-5); external URLs would break (R-02, R-19); a schema decision is unapproved (R-09).
+
+## Baseline at the inspected ref
+
+Recorded from the CI run on `2c77acb` (workflow runs `50691036047` and `50691043183`), reported to this task by the orchestrating agent. This document does not re-run them and does not claim to have observed them.
+
+| Area | Result |
+|---|---|
+| CI | 21/21, including the migration dry-run, applying the chain to a disposable database, the read-only tenant integrity audit, the tenant-boundary PostgreSQL regressions, unit + contract + integration suites, the anti-skip gate, the style layer and the production build |
+| End-to-end journey | passed with PostgreSQL, the Auth emulator and Chrome |
+| CodeQL | passed |
+| Skills index | current |
+| Browser accessibility audit | **not measured** — see R-23. This is a gap in the baseline, not a pass |
+
+The baseline is green for every behavioural gate that can run on a frozen commit, and the one gate that cannot is named above rather than assumed.

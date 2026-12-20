@@ -12,6 +12,7 @@
 - [ ] Review all open/closed PRs relevant to current modules and inspect CI status.
 - [ ] Run CI-equivalent commands locally or in a disposable environment and record exact outputs.
 - [ ] Complete conflict register with caller evidence and safe remediation plans.
+- [ ] Complete the route-to-screen responsibility, navigation, and UI-state audit linked from the [Screen Responsibility Matrix](../architecture/frontend-screen-responsibility-matrix.md); close its handler/permission/recovery gaps before route or product-domain changes.
 - [ ] Review and approve Phase 0 docs before schema/product work.
 
 ## Phase 1 — Idea foundation

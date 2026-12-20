@@ -2,8 +2,8 @@
 
 # Database Migration Inventory (DDL Object-Level)
 
-**Inspected baseline:** Repository snapshot verified 2026-12-20; migration range `0000`–`0033`  
-**Scope:** Migration files `0000`–`0033`, up migrations.  
+**Inspected baseline:** Repository snapshot verified 2026-12-20; migration range `0000`–`0035` (`0034` reserved by the Ideas pull request)  
+**Scope:** Migration files `0000`–`0035`, up migrations.  
 **Extraction:** `CREATE TABLE`, `ALTER TABLE`, and `CREATE INDEX` object names.  
 **Not a substitute for:** a live PostgreSQL catalog dump or production data-integrity checks. Detailed relationship and tenant-integrity findings are in [Relational Ownership and Integrity Map](relational-ownership-and-integrity-map.md).
 
@@ -44,6 +44,7 @@
 | 0031 API token and rate-limit integrity | — | api_tokens (unique token hash), api_rate_limits (workspace FK) |
 | 0032 DB-action rate limits | — | api_rate_limits (action CHECK extended) |
 | 0033 social post publishing status | — | social_posts (status CHECK extended) |
+| 0035 validate api_rate_limits workspace FK | — | api_rate_limits (constraint validated) |
 
 ## 2. Verified core foreign-key relationships
 

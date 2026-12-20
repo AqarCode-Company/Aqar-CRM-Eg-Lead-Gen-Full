@@ -11,7 +11,7 @@
 
 ## Migrations (`db/migrations/`)
 
-The repository uses versioned SQL migrations (`0000` through `0033`), each paired with a `.down.sql` rollback script:
+The repository uses versioned SQL migrations (`0000` through `0035`), each paired with a `.down.sql` rollback script. `0034` is reserved by the Ideas pull request and is not on `main` yet:
 
 - `0000_base_schema.sql` — Core CRM tables
 - `0001_competitor_intelligence.sql` — Competitor intelligence module
@@ -24,6 +24,7 @@ The repository uses versioned SQL migrations (`0000` through `0033`), each paire
 - `0031` — Unique API-token hash index (refuses to build on historical duplicates) and the workspace foreign key on API rate-limit rows
 - `0032` — Extends the rate-limit action vocabulary to the limited DB actions (limits are server-owned in `api/_lib/db.ts`)
 - `0033` — Adds the `publishing` state the publisher already writes to the `social_posts` status CHECK
+- `0035` — Validates the `api_rate_limits` workspace foreign key `0031` staged as `NOT VALID`, refusing to run while an orphan row exists
 
 ### Migration Commands
 

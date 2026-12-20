@@ -25,6 +25,8 @@ This log records durable, evidence-backed changes to project-local Agent Skills.
 
 ## 2026-12-20
 
+- Fixed the migration dry-run so it does not create the CRM schema or ledger, added transaction-scoped locking/rechecks for concurrent runs, and added a manually gated production workflow that reads only a GitHub secret. CI now checks the no-write dry-run behavior against a fresh disposable database. Updated the bilingual `neon-postgres` skill. The production database was not contacted; the provided DSN must be rotated before use. Inventory: `docs/agents/devops-automation-status.md`.
+
 - Added scheduled/on-push/on-PR CodeQL scanning with SHA-pinned actions. A Bun full-lockfile audit trial uncovered two high advisories in direct `xlsx@0.18.5`, tracked in Issue #164; defer turning the audit into a merge gate until the dependency is fixed. A Dependency Review trial failed because repository Dependency Graph is disabled, so its workflow was removed; do not re-add it until an admin enables that GitHub security setting. GitHub's supported dependency graph table also does not list Bun, so `bun audit` is the project-wide Bun lockfile check. Inventory: `docs/agents/devops-automation-status.md`.
 
 - Added a SHA-pinned, base-config-only PR path labeler and expanded the pull request template with risk, rollout/rollback, exact-head CI and RTL/LTR evidence prompts. Added a manual release workflow that accepts the maintainer-selected SemVer at dispatch, verifies current main and exact-SHA CI, and prepares an annotated tag plus draft GitHub Release; it was not dispatched during PR validation. Docker remains conditional on a documented OCI/self-hosting target or a measured local parity gap. Inventory: `docs/agents/devops-automation-status.md`.

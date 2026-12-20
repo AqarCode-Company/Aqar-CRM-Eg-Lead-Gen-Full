@@ -29,12 +29,33 @@ create table if not exists crm.ideas (
   updated_at        timestamptz not null default now(),
   unique (workspace_id, id),
   -- A conversion is all-or-nothing, and a converted idea must have its target.
-  check ((converted_type is null) = (converted_id is null)),
-  check ((converted_type is null) = (converted_at is null)),
-  check (status <> 'converted' or converted_id is not null),
+  constraint ideas_conversion_type_and_target_ck
+    check ((converted_type is null) = (converted_id is null)),
+  constraint ideas_conversion_type_and_time_ck
+    check ((converted_type is null) = (converted_at is null)),
+  constraint ideas_converted_status_requires_target_ck
+    check (status <> 'converted' or converted_id is not null),
   -- A rejection has to say why.
-  check (status <> 'rejected' or (decision_reason is not null and btrim(decision_reason) <> ''))
+  constraint ideas_rejection_requires_reason_ck
+    check (status <> 'rejected' or (decision_reason is not null and btrim(decision_reason) <> ''))
 );
+
+-- The optional sector and company have to belong to the same workspace as the idea. The handler
+-- checks that today; these two composite foreign keys make the database enforce it as well, the way
+-- every other cross-table relationship in this schema is enforced. A null sector or company is not
+-- checked (MATCH SIMPLE), which is what an optional link needs.
+create unique index if not exists sectors_workspace_id_id_uidx
+  on crm.sectors (workspace_id, id);
+
+alter table crm.ideas
+  add constraint ideas_workspace_sector_fk
+  foreign key (workspace_id, sector_id) references crm.sectors (workspace_id, id)
+  not valid;
+
+alter table crm.ideas
+  add constraint ideas_workspace_company_fk
+  foreign key (workspace_id, company_id) references crm.companies (workspace_id, id)
+  not valid;
 
 create index if not exists ideas_workspace_status_idx
   on crm.ideas (workspace_id, status, updated_at desc);
@@ -46,3 +67,8 @@ create index if not exists ideas_workspace_company_idx
 create unique index if not exists ideas_workspace_converted_uidx
   on crm.ideas (workspace_id, converted_type, converted_id)
   where converted_id is not null;
+
+-- The table is created in this migration and holds no rows, so validation is immediate; the
+-- constraints are added NOT VALID first to keep the repository's staged-constraint pattern.
+alter table crm.ideas validate constraint ideas_workspace_sector_fk;
+alter table crm.ideas validate constraint ideas_workspace_company_fk;

@@ -18,7 +18,7 @@ historical rather than deleted.
 | **Security policy** | [SECURITY.md](../SECURITY.md) | Scope, how to report a vulnerability privately, what happens next |
 | **Agents** | [AGENTS.md](../AGENTS.md) | The invariants and the skill routing every change follows |
 | **Architecture** | [architecture/overview.md](architecture/overview.md) | The client, the Express and Vercel adapters, the shared handlers, PostgreSQL |
-| **Database** | [database/overview.md](database/overview.md) | PostgreSQL/Neon setup, the 36 migrations (`0000` to `0035`), isolation |
+| **Database** | [database/overview.md](database/overview.md) | PostgreSQL/Neon setup, the 37 migrations (`0000` to `0036`), isolation |
 | **Database map** | [database/documentation-register.md](database/documentation-register.md) | Which database document is canonical, and which is historical |
 | **Security** | [security/overview.md](security/overview.md) | Auth, workspace isolation, rate limiting, secret handling |
 | **Development** | [development/setup.md](development/setup.md) | Prerequisites, installation, the dev server, verification commands |

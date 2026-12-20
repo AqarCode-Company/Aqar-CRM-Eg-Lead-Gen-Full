@@ -7,7 +7,7 @@
 
 ## 1. Scope summary
 
-- **86 distinct tables** in schema `crm` across migrations `0000`–`0035` (79 counted independently through `0029`; `0028`–`0033` add no tables; `0034` adds four workflow definition tables and `0035` three runtime tables).
+- **87 distinct tables** in schema `crm` across migrations `0000`–`0035` (79 counted independently through `0029`; `0028`–`0033` add no tables; `0034` adds four workflow definition tables and `0035` three runtime tables).
 - **71 tables carry `workspace_id`**; 8 do not: `users`, `workspaces`, `schema_migrations`, `social_data_deletion_requests`, `website_pricing_plans`, `website_pricing_history`, `website_pricing_addons`, `website_pricing_addon_history`.
 - `workspace_id` is the verified Firebase UID. There is no membership, team or role table.
 - Soft delete (`is_deleted`) exists on `companies`, `contacts`, `opportunities` and `competitors` only.
@@ -174,8 +174,9 @@ All entries are **current canonical storage** unless marked otherwise.
 | Workflow instance | `crm.workflow_instances` | 0035 | Workspace | Pins one immutable version; one running instance per template and subject. |
 | Workflow stage run | `crm.workflow_stage_runs` | 0035 | Workspace | One active run per instance. |
 | Workflow event | `crm.workflow_events` | 0035 | Workspace | Append-only history with per-instance sequence and idempotency key. |
+| Workflow approval | `crm.workflow_approvals` | 0036 | Workspace | One decision per approver per stage run; transitions read it instead of trusting the payload. |
 
-Approvals and assignments do not exist yet; see [Workflow Engine Design](workflow-engine.md).
+Assignments do not exist yet; see [Workflow Engine Design](workflow-engine.md).
 
 ### 2.16 Work matching
 

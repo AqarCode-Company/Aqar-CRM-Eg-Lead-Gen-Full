@@ -2,7 +2,7 @@
 
 - **Purpose:** Define a reusable, versioned workflow and automation foundation that coordinates domain records without becoming a second database for them.
 - **Source baseline:** Repository snapshot verified 2026-12-20 (no `.git`).
-- **Status:** **Definition side and runtime core implemented** (migration `0034`: templates, versions, stages, transition rules; `0035`: instances, stage runs, append-only events; nine API actions; pure decision core). Approvals, assignments and automation remain **design only**.
+- **Status:** **Definitions, runtime core and approvals implemented** (migration `0034`: templates, versions, stages, transition rules; `0035`: instances, stage runs, append-only events; `0036`: approvals; ten API actions; pure decision core). Assignments, automation rules and the workflow UI remain **design only**.
 - **Related:** [Context Map](context-map.md) (C12), [Domain Event Catalogue](domain-event-catalogue.md), [Target-State Logical ERD](../architecture/target-state-logical-erd.md), [Universal Platform Evolution Plan](../roadmap/universal-platform-evolution-plan.md).
 
 ## 1. What already exists (the workflow registry)
@@ -104,7 +104,7 @@ API tokens get no workflow scope in the first version.
 
 1. `workflow_templates`, `workflow_template_versions`, stage definitions and transition rules. **Implemented in `0034`** with the `workflow-template*` actions.
 2. `workflow_instances`, stage runs, events. **Implemented in `0035`** with the `workflow-instance*` and `workflow-transition` actions (approval decisions are recorded on the transition; a dedicated approvals table is still pending).
-3. Assignments and approvals.
+3. Assignments and approvals. **Approvals implemented in `0036`** (the `workflow-approve` action); assignments stay pending a membership model.
 4. One end-to-end template for validation.
 
 Each migration is additive with a down migration, indexes `(workspace_id, status)` and `(instance_id, sequence)`, and a PostgreSQL regression for tenant isolation, version immutability and duplicate idempotency keys.

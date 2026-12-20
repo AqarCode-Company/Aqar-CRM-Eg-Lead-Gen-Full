@@ -138,6 +138,7 @@ export const DB_ACTIONS = [
   "workflow-instance-get",
   "workflow-instance-start",
   "workflow-transition",
+  "workflow-approve",
   "workflow-instance-cancel",
 ] as const;
 

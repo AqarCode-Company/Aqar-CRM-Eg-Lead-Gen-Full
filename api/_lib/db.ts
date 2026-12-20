@@ -71,6 +71,7 @@ import {
   workflowTemplates,
 } from './workflows.js';
 import {
+  workflowApprove,
   workflowInstanceCancel,
   workflowInstanceGet,
   workflowInstanceStart,
@@ -2766,6 +2767,8 @@ export async function handleDbAction(
         return await workflowInstanceStart(auth, payload);
       case 'workflow-transition':
         return await workflowTransition(auth, payload);
+      case 'workflow-approve':
+        return await workflowApprove(auth, payload);
       case 'workflow-instance-cancel':
         return await workflowInstanceCancel(auth, payload);
       default:

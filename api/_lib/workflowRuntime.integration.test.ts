@@ -88,6 +88,8 @@ integration('workflow runtime (PostgreSQL)', () => {
     expect(detail.instance.status).toBe('running');
     expect(detail.currentStage.kind).toBe('start');
     expect(detail.events.map((event) => event.type)).toEqual(['started']);
+    // The start stage is not an approval stage.
+    expect((await runtime.workflowApprove(userA, { id: instanceId, decision: 'approved' })).status).toBe(409);
 
     const duplicate = await runtime.workflowInstanceStart(userA, {
       versionId,
@@ -133,7 +135,7 @@ integration('workflow runtime (PostgreSQL)', () => {
     expect(again.status).toBe(409);
   });
 
-  it('requires an approval to complete and records the terminal event', async () => {
+  it('requires a recorded approval to complete and records the terminal event', async () => {
     const withoutApproval = await runtime.workflowTransition(userA, {
       id: instanceId,
       transition: 'approve',
@@ -141,11 +143,34 @@ integration('workflow runtime (PostgreSQL)', () => {
     });
     expect(withoutApproval.status).toBe(409);
 
-    const done = await runtime.workflowTransition(userA, {
+    // The caller cannot grant its own approval through the transition payload.
+    const viaPayload = await runtime.workflowTransition(userA, {
+      id: instanceId,
+      transition: 'approve',
+      idempotencyKey: 'k3b',
+      approval: 'approved',
+    });
+    expect(viaPayload.status).toBe(409);
+
+    // A foreign workspace cannot decide on this instance.
+    expect((await runtime.workflowApprove(userB, { id: instanceId, decision: 'approved' })).status).toBe(404);
+
+    expect((await runtime.workflowApprove(userA, { id: instanceId, decision: 'approved' })).status).toBe(200);
+    // A later rejection replaces the decision and blocks the transition.
+    expect((await runtime.workflowApprove(userA, { id: instanceId, decision: 'rejected', reason: 'no' })).status).toBe(200);
+    const rejected = await runtime.workflowTransition(userA, {
       id: instanceId,
       transition: 'approve',
       idempotencyKey: 'k4',
-      approval: 'approved',
+    });
+    expect(rejected.status).toBe(409);
+    expect((rejected.body as { code: string }).code).toBe('approval_rejected');
+
+    expect((await runtime.workflowApprove(userA, { id: instanceId, decision: 'approved' })).status).toBe(200);
+    const done = await runtime.workflowTransition(userA, {
+      id: instanceId,
+      transition: 'approve',
+      idempotencyKey: 'k5',
     });
     expect(done.status).toBe(200);
     expect((done.body as { completed: boolean }).completed).toBe(true);

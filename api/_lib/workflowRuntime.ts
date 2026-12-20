@@ -324,7 +324,6 @@ export async function workflowTransition(user: AuthUser, body: unknown): Promise
   if (!instanceId || !transitionName) return fail(400, 'An instance and a transition are required.', 'bad_request');
   if (!idempotencyKey) return fail(400, 'An idempotency key is required.', 'no_idempotency_key');
   const fields = asRecord(payload.fields);
-  const approval = payload.approval === 'approved' || payload.approval === 'rejected' ? payload.approval : undefined;
 
   const pool = getDbPool();
   const client = await pool.connect();
@@ -361,6 +360,27 @@ export async function workflowTransition(user: AuthUser, body: unknown): Promise
       return fail(409, `This workflow is ${row.status}.`, 'not_running');
     }
 
+    const active = await client.query<{ id: string }>(
+      `select id from crm.workflow_stage_runs
+        where instance_id = $1 and workspace_id = $2 and status = 'active' for update`,
+      [instanceId, user.uid],
+    );
+    const stageRunId = active.rows[0]?.id;
+    if (!stageRunId) {
+      await client.query('rollback');
+      return fail(409, 'The workflow has no active stage.', 'no_active_stage');
+    }
+    // An approval is evidence from the approvals table, never the request payload.
+    const decisions = await client.query<{ decision: string }>(
+      `select decision from crm.workflow_approvals where workspace_id = $1 and stage_run_id = $2`,
+      [user.uid, stageRunId],
+    );
+    const approval = decisions.rows.some((entry) => entry.decision === 'approved')
+      ? 'approved'
+      : decisions.rows.some((entry) => entry.decision === 'rejected')
+        ? 'rejected'
+        : undefined;
+
     const definition = await loadDefinition(client, user.uid, row.template_version_id);
     const decision: TransitionDecision = decideTransition(definition, row.current_stage_id, transitionName, {
       fields,
@@ -389,8 +409,8 @@ export async function workflowTransition(user: AuthUser, body: unknown): Promise
     }
     await client.query(
       `update crm.workflow_stage_runs set status = 'completed', exited_at = now(), outcome = $3
-        where instance_id = $1 and workspace_id = $2 and status = 'active'`,
-      [instanceId, user.uid, transitionName],
+        where id = $1 and workspace_id = $2 and status = 'active'`,
+      [stageRunId, user.uid, transitionName],
     );
     if (!completed) {
       await client.query(
@@ -425,6 +445,69 @@ export async function workflowTransition(user: AuthUser, body: unknown): Promise
     if ((error as { code?: string }).code === '23505') {
       return { status: 200, body: { replayed: true } };
     }
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+/**
+ * Record this approver's decision on the active stage run. The transition reads it back from the
+ * table, so a caller cannot claim an approval it never recorded.
+ */
+export async function workflowApprove(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const instanceId = text(payload.id, 80);
+  const decision = payload.decision === 'approved' || payload.decision === 'rejected' ? payload.decision : '';
+  const reason = text(payload.reason, 2000) || null;
+  if (!instanceId || !decision) return fail(400, 'An instance and a decision are required.', 'bad_request');
+
+  const pool = getDbPool();
+  const client = await pool.connect();
+  try {
+    await client.query('begin');
+    const instance = await client.query<{ status: string }>(
+      `select status from crm.workflow_instances where id = $1 and workspace_id = $2 for update`,
+      [instanceId, user.uid],
+    );
+    if (!instance.rows[0]) {
+      await client.query('rollback');
+      return fail(404, 'No such workflow instance.', 'not_found');
+    }
+    if (instance.rows[0].status !== 'running') {
+      await client.query('rollback');
+      return fail(409, `This workflow is ${instance.rows[0].status}.`, 'not_running');
+    }
+    const run = await client.query<{ id: string; kind: string }>(
+      `select r.id, s.kind
+         from crm.workflow_stage_runs r
+         join crm.workflow_stage_definitions s on s.id = r.stage_id and s.workspace_id = r.workspace_id
+        where r.instance_id = $1 and r.workspace_id = $2 and r.status = 'active'
+        for update of r`,
+      [instanceId, user.uid],
+    );
+    const active = run.rows[0];
+    if (!active) {
+      await client.query('rollback');
+      return fail(409, 'The workflow has no active stage.', 'no_active_stage');
+    }
+    if (active.kind !== 'approval') {
+      await client.query('rollback');
+      return fail(409, 'The active stage is not an approval stage.', 'not_approval_stage');
+    }
+
+    await client.query(
+      `insert into crm.workflow_approvals (id, workspace_id, stage_run_id, approver_id, decision, reason)
+       values ($1, $2, $3, $4, $5, $6)
+       on conflict (stage_run_id, approver_id) do update
+         set decision = excluded.decision, reason = excluded.reason, decided_at = now()
+         where crm.workflow_approvals.workspace_id = excluded.workspace_id`,
+      [randomUUID(), user.uid, active.id, user.uid, decision, reason],
+    );
+    await client.query('commit');
+    return { status: 200, body: { instanceId, stageRunId: active.id, decision } };
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined);
     throw error;
   } finally {
     client.release();

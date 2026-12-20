@@ -25,6 +25,8 @@ This log records durable, evidence-backed changes to project-local Agent Skills.
 
 ## 2026-12-20
 
+- Added PR dependency review and scheduled/on-push/on-PR CodeQL scanning with SHA-pinned actions, and wired Bun's full-lockfile vulnerability audit into CI. The dependency review graph does not currently list Bun in GitHub's supported ecosystem table, so agents must not claim that it scans the whole Bun transitive lock; `bun audit` is the project-wide lockfile gate. Inventory: `docs/agents/devops-automation-status.md`.
+
 - Added a SHA-pinned, base-config-only PR path labeler and expanded the pull request template with risk, rollout/rollback, exact-head CI and RTL/LTR evidence prompts. Added a manual release workflow that accepts the maintainer-selected SemVer at dispatch, verifies current main and exact-SHA CI, and prepares an annotated tag plus draft GitHub Release; it was not dispatched during PR validation. Docker remains conditional on a documented OCI/self-hosting target or a measured local parity gap. Inventory: `docs/agents/devops-automation-status.md`.
 
 - Expanded `devops-vercel` in English and Arabic after the user identified missing lifecycle automation beyond basic CI/CD: PR auto-labeling, release orchestration, semantic versioning, annotated Git tags, Docker/OCI decision-making, supply-chain security, scheduled-job reliability, observability, backups and disaster recovery.

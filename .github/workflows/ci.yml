@@ -48,6 +48,7 @@ jobs:
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
 
+
       # TypeScript type-checking and Firebase rules linting are separate gates.
       - name: Type-check application
         run: bun run typecheck

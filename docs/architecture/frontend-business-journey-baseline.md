@@ -1,6 +1,6 @@
 # Frontend Business-Journey Baseline
 
-- **Inspected ref:** main @ 73fef5fb1b3bf2a87f80d7b315edacf70657c2e0
+- **Inspected ref:** main @ 5706f500725d5676ac4a59b6501ac350ff0fb22b
 - **Assessment date:** 2026-12-20
 - **Status:** Phase 0 route/feature/domain baseline refresh. This is an evidence inventory, not a redesign or a claim that every journey is complete.
 - **Scope:** Current SPA route ownership and its relationship to existing/proposed business lifecycle stages.
@@ -79,7 +79,7 @@ Subsequent frontend-product-flow records (journey map, domain-to-screen matrix, 
 
 ## Phase 0 verification addendum
 
-- **Current inspected ref:** main @ 73fef5fb1b3bf2a87f80d7b315edacf70657c2e0
+- **Current inspected ref:** main @ 5706f500725d5676ac4a59b6501ac350ff0fb22b
 - **Code evidence:** The merge since the prior baseline changed skills and documentation only. Route and component observations below were rechecked against current main source.
 
 ### Route-to-component and shared UI inventory
@@ -124,6 +124,15 @@ The checked-in e2e/journey.mjs directly navigates through /, /companies, and /pr
 
 **Verified now:** the current route registry, the named route-to-primary-view composition, the feature directory names, major nested surface composition, principal service imports in primary route modules, current/proposed lifecycle boundary, and the limited direct E2E route journey described above.
 
-**Still open:** a repository-wide component import/consumer graph; every control-to-service callback; all route-specific data dependencies and UI states; exact API action-to-handler-to-SQL-to-authorization-to-test links; action-level roles and record permissions; complete deep-link/navigation and back/forward verification; route-specific keyboard/responsive/RTL/LTR behavior; actual usage telemetry; and architecture review of the complete Gate 0 package.
+**Still open:** non-TSX and runtime/config-driven component consumers; every control-to-service callback; all route-specific data dependencies and UI states; exact API action-to-handler-to-SQL-to-authorization-to-test links; action-level roles and record permissions; complete deep-link/navigation and back/forward verification; route-specific keyboard/responsive/RTL/LTR behavior; actual usage telemetry; and architecture review of the complete Gate 0 package.
 
 No route is classified for consolidation or removal in this audit. The workflow remains at Phase 0 until the remaining evidence gates in docs/roadmap/implementation-backlog.md are reviewed.
+
+
+### Static TSX import-graph pass
+
+A static pass over the recursive main tree identified 88 non-test TSX files under src. Following literal relative static imports and literal dynamic imports outward from src/App.tsx reached 86 of those files. src/main.tsx is the application entry point that imports App, so it is outside the App-to-descendants direction. src/components/ui/WebsiteLink.tsx did not appear reachable from App through the inspected literal import graph.
+
+This is an **unreferenced-component candidate**, not proof of dead code: the pass does not cover runtime string-based loading, non-TSX consumers, generated references, external consumers, or all package/tooling entry points. No deletion or consolidation is recommended from this finding. Search actual repo callers and verify exports/package use before any cleanup decision.
+
+The route entry components and the major nested competitors, companies, opportunities, social, websites, assistant, and shared layout/UI components were reachable in the pass. Source graph presence also does not prove a control is visible to a user, reachable under permissions, or covered by an E2E test.

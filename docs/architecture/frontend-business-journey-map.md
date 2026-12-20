@@ -12,7 +12,7 @@
 - **Proposed:** a roadmap target, not an implemented capability.
 - **Unknown / decision needed:** current code and docs do not establish the behavior.
 
-The route and component evidence is maintained in [Frontend Business-Journey Baseline](frontend-business-journey-baseline.md). Service/action boundaries are in [Frontend-to-Backend Dependency Map](frontend-to-backend-dependency-map.md). Canonical entity semantics and target workflow rules are in [Domain Ownership Matrix](domain-ownership-matrix.md) and [Workflow Catalogue](workflows-catalog-and-diagrams.md).
+The route and component evidence is maintained in [Frontend Business-Journey Baseline](frontend-business-journey-baseline.md) and [Frontend Screen Responsibility Matrix](frontend-screen-responsibility-matrix.md). Service/action boundaries are in [Frontend-to-Backend Dependency Map](frontend-to-backend-dependency-map.md). Canonical entity semantics and target workflow rules are in [Domain Ownership Matrix](domain-ownership-matrix.md) and [Workflow Catalogue](workflows-catalog-and-diagrams.md).
 
 ## Current user journeys
 

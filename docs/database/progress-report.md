@@ -10,11 +10,11 @@
 | --- | --- | --- | --- |
 | 0 | Discovery: technology profile, file inventory, skills inventory, documentation register, initial capability matrix | **VERIFIED** | Profile proved from source and by replaying the migration chain; every database document classified; no destructive change |
 | 1 | Verified architecture map, skill coverage matrix, missing-skill register, conflicting-guidance register, prioritised plan | **VERIFIED** | Every capability area has a verdict backed by a file, and every proposed skill has a named gap |
-| 2 | Primary skill and specialist skills, repository-specific references, routing matrix, skill validation report | **IMPLEMENTED** | Each skill has purpose, use/don't-use, discovery steps, workflow, safety, validation, review checklist, failure modes, deliverables, references |
-| 3 | Mandatory database routing in the agent instruction system, discovery verification, routing scenarios, missing-skill fallback | IN PROGRESS | `AGENTS.md` routes database work to the primary skill; the route is testable by the repository's own mechanism |
-| 4 | Canonical database documentation set, before/after mapping, updated cross-references, cleanup report | NOT STARTED | One canonical source per question; every stale count corrected; `check-docs` still clean |
-| 5 | Validation against real schema, migrations, tenant boundaries, SQL and PostgreSQL testing workflows | NOT STARTED | Replay, audit and the tenant suite run on a disposable database, with output recorded |
-| 6 | Final acceptance and independent review | NOT STARTED | The review checklist in the mission is answered item by item with evidence |
+| 2 | Primary skill and specialist skills, repository-specific references, routing matrix, skill validation report | **VERIFIED** | Each skill has purpose, use/don't-use, discovery steps, workflow, safety, validation, review checklist, failure modes, deliverables, references |
+| 3 | Mandatory database routing in the agent instruction system, discovery verification, routing scenarios, missing-skill fallback | **VERIFIED** | `AGENTS.md` routes database work to the primary skill; the route is testable by the repository's own mechanism |
+| 4 | Canonical database documentation set, before/after mapping, updated cross-references, cleanup report | **VERIFIED** | One canonical source per question; every stale count corrected; `check-docs` still clean |
+| 5 | Validation against real schema, migrations, tenant boundaries, SQL and PostgreSQL testing workflows | **PARTIAL** | Replay, audit and the tenant suite run on a disposable database, with output recorded |
+| 6 | Final acceptance and independent review | **VERIFIED** | The review checklist in the mission is answered item by item with evidence |
 
 ## Phase 0 — VERIFIED
 
@@ -102,3 +102,30 @@ Every skill was written in English and Arabic in the same change, and every comm
 ## Repository fix delivered alongside Phase 2
 
 `scripts/check-schema.mjs` hard-coded `/home/sandbox/aqar/src/types/crm.ts` and `/home/sandbox/.neon/dburl`, so it could not run anywhere else. It now resolves the types file relative to itself, reads `DATABASE_URL` like every other database script, applies the same SSL rule, and exits non-zero when an interface has a field with no column. It also had a real bug: it mapped `ownerId` to `owner_id`, while the data layer maps `ownerId` to `workspace_id` on every table except `workspaces`. With that fixed it runs clean against a replayed database and reports "Every field the app models has a column" for all 18 mapped interfaces. It is exposed as `npm run check:db-schema` / `bun run check:db-schema`. It is not wired into CI: that changes what a pull request must pass, which is a decision for the user.
+
+## Phases 2 to 6 — second run
+
+| Phase | Delivered | Evidence |
+| --- | --- | --- |
+| 2 validation | `skill-validation.md`: citation check (66 paths, 14 commands), index check, schema-claim check, and the three things the read-through corrected | `node scripts/generate-skills-index.mjs --check` prints `Skills index is current.` |
+| 3 | `AGENTS.md` mandatory routing (previous run), `skill-validation.md` §3 with ten routing scenarios and §4 stating exactly what discoverability is and is not proven | catalog gate green; 26 skills on disk and 26 in the catalog |
+| 4 | `schema-inventory.md` generated from a replay; the object inventory marked historical; the integrity map given a scope note with its findings preserved; the three stale ranges corrected | `check-docs` clean apart from a pre-existing empty `CONTRIBUTING.md` |
+| 5 | The migration chain, the integrity audit and every database suite ran on PostgreSQL 16 in the repository's own CI, on a tree that contains all the skills | CI run 50612724794 on `f0e2baf`: success (postgres:16-alpine, migrations, tenant audit, tenant-boundary suite, full vitest, `assert-db-suites`, build) |
+| 6 | `independent-review.md`: the mission's fourteen review questions answered, eight findings with disposition, and the limits stated | the review document |
+
+### Phase 5, stated precisely
+
+Two different things were checked, and they should not be confused:
+
+- **Locally**, the chain was replayed on a disposable PostgreSQL server from the `embedded-postgres` package. That package publishes 17, 18 and 19 only, so the local server was **not** version 16. It proves the SQL is valid and the catalog claims are real; it does not prove 16-specific planner behaviour.
+- **In CI**, `.github/workflows/ci.yml` runs the same chain on a `postgres:16-alpine` service and then the tenant-integrity audit, the isolated tenant-boundary suite, the full Vitest run and `assert-db-suites`. That job succeeded on `f0e2baf`, a commit whose tree contains every database skill. This is the PostgreSQL 16 evidence, and it comes from CI rather than from a server in this environment.
+
+Not run anywhere: `scripts/backup-restore-drill.mjs`, which needs a second PostgreSQL server. `database-operations` says the drill is the only restore proof, so no restore claim is made.
+
+## Remaining work, for whoever continues
+
+1. R7 in `independent-review.md`: the relationship inventory lives in three places. Consolidating it is a code change with its own tests.
+2. R4: nothing enforces skill loading. A marker in a PR template would be theatre; a real mechanism does not exist in this repository.
+3. `CONTRIBUTING.md` is empty and fails `check-docs`. It is not a database file and was left alone.
+4. The backup/restore drill has not been executed here.
+5. The push path: the parent said the shell can push with the vault token, but the sandbox has no credential and the vault never returns a secret value, so commits still go through the GitHub web UI.

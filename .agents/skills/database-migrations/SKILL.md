@@ -42,6 +42,14 @@ Deciding what the schema should be (`database-schema-design`), or a data repair 
 8. **State the conflict target and its mutable columns** for any table whose writer upserts. A migration that adds a natural key is also deciding which columns a later write may change, and the tenant column is never one of them.
 9. **Never rewrite an applied migration.** A mistake gets a new migration that corrects it.
 
+## Before you pick a number and a table name
+
+The ledger on the target database settles the number, and the open branches settle the table. Both checks cost a minute and both failures are quiet.
+
+- **Two branches can number themselves the same version.** On 2026-12-20 three open pull requests all carried a `0034`: the ideas domain, the workflow foundation and the workflow definitions, while `main` already had `0035`. Read `git ls-tree` on every open branch, not only on `main`, and take a number nobody else holds.
+- **Two branches can create the same table with different columns.** The workflow foundation and the workflow definitions both created `crm.workflow_templates` and three siblings, with `template_key` vs `key` and `version_no` vs `version_number`. `create table if not exists` makes the second create a silent no-op, and the failure surfaces one statement later as a missing column on that branch's own index. A table name is a shared resource across branches the same way a version number is.
+- **A renumbering that misses the header is not finished.** A file named `0034_workflow_definitions.sql` whose first line says `0035` tells the next reader two different things.
+
 ## Renumbering a branch
 
 Renumbering is a rename plus a sweep, not a rewrite. When a number is already applied anywhere that matters, the branch moves:

@@ -32,7 +32,7 @@ Run from the repository root after `bun install --frozen-lockfile` (500 packages
 | `bun run audit:a11y` | **Not run — blocked** | Requires a running app and Puppeteer browser. |
 | `bun run contract:api` | **Pass** | Generated the contract: 124 actions, 13 routes, 32 collections. |
 | `bun run contract:verify` | **Not run — blocked** | Needs a running server and the Firebase Auth emulator (`ECONNREFUSED 127.0.0.1:9099`). |
-| Repository CI on the branch (`platform/phase-0-1-evidence`) | **Pass** | Latest verified GitHub Actions run 50619169640 (after the branch merge and the Ideas migration): migrations through `0034` applied to PostgreSQL 16, tenant-integrity audit, PostgreSQL tenant-boundary regressions, Idea PostgreSQL regressions, full Vitest suite, style check and production build. Earlier run 50615827875 verified the same gates through `0032`. |
+| Repository CI on the branch (`platform/phase-0-1-evidence`) | **Pass** | Latest verified GitHub Actions run on this branch applied migrations through `0033` to PostgreSQL 16, then ran the tenant-integrity audit, the PostgreSQL tenant-boundary regressions, the full Vitest suite, the style check and the production build. Run 50615827875 verified the same gates through `0032`. The idea domain is no longer part of this branch: it moves to its own pull request. |
 
 No check is claimed as passing unless it appears in this table.
 

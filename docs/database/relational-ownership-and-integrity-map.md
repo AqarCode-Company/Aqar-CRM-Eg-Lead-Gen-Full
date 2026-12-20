@@ -1,7 +1,7 @@
 # Relational Ownership and Integrity Map
 
 **Audit ref:** cd3f4cb8fb33521c53630d8907e4ea467afff995  
-**Scope:** db/migrations/0000–0024 up migrations, rollback samples, db/schema.sql, migration scripts, CI and local rig setup. Later migrations `0025`–`0030` exist in the current snapshot (2026-12-20) and are inventoried in [Migration Object Inventory](migration-object-inventory.md); their workspace-qualified `NOT VALID` constraints address part of the integrity findings below and do not replace a catalog replay.  
+**Scope:** db/migrations/0000–0024 up migrations, rollback samples, db/schema.sql, migration scripts, CI and local rig setup. Later migrations `0025`–`0031` exist in the current snapshot (2026-12-20) and are inventoried in [Migration Object Inventory](migration-object-inventory.md); their workspace-qualified `NOT VALID` constraints address part of the integrity findings below and do not replace a catalog replay.  
 **Method:** Source-level DDL inspection. This is not a live production catalog dump; no customer data was accessed or changed.
 
 ## 1. Executive findings

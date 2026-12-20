@@ -155,6 +155,25 @@ const COLLECTIONS: Record<string, { table: string; scope: 'workspace_id' | 'id' 
 
 const MAX_LIMIT = 5000;
 
+/**
+ * Per-workspace limits for DB actions that spend money, call a provider or drain a queue. Generic
+ * reads are deliberately not limited: a database write on every read would cost more than it saves.
+ * Windows are ten minutes; adjust here, not in the migration.
+ */
+const DB_ACTION_RATE_LIMITS: Record<string, { max: number; windowSeconds: number }> = {
+  'assistant-chat': { max: 60, windowSeconds: 600 },
+  'assistant-eval-step': { max: 60, windowSeconds: 600 },
+  'assistant-propose': { max: 120, windowSeconds: 600 },
+  'comms-queue': { max: 600, windowSeconds: 600 },
+  'social-publish': { max: 60, windowSeconds: 600 },
+  'social-tick': { max: 60, windowSeconds: 600 },
+  'job-step': { max: 120, windowSeconds: 600 },
+  'templates-sync': { max: 30, windowSeconds: 600 },
+  'social-replies-sync': { max: 30, windowSeconds: 600 },
+  'social-metrics-sync': { max: 30, windowSeconds: 600 },
+  'social-ads-sync': { max: 30, windowSeconds: 600 },
+};
+
 // Generic hard deletion is intentionally limited to disposable saved-view configuration.
 // Files require storage cleanup, API tokens require revocation, and business/history records
 // must use their domain lifecycle instead of bypassing retention and audit rules.
@@ -234,9 +253,25 @@ export function getDbPool(): Pool {
  * The caller supplies an authenticated Firebase UID and a small, server-owned action key.
  * Missing migration/schema is intentionally an error (fail closed at the API boundary).
  */
+/** Actions the shared limiter stores. Mirrors the CHECK maintained by migrations 0023 and 0031. */
+export type RateLimitAction =
+  | 'email-send'
+  | 'sheets-fetch'
+  | 'assistant-chat'
+  | 'assistant-eval-step'
+  | 'assistant-propose'
+  | 'comms-queue'
+  | 'social-publish'
+  | 'social-tick'
+  | 'job-step'
+  | 'templates-sync'
+  | 'social-replies-sync'
+  | 'social-metrics-sync'
+  | 'social-ads-sync';
+
 export async function consumeApiRateLimit(
   workspaceId: string,
-  action: 'email-send' | 'sheets-fetch',
+  action: RateLimitAction,
   maxRequests: number,
   windowSeconds: number,
 ): Promise<boolean> {
@@ -2397,6 +2432,25 @@ export async function handleDbAction(
     auth = await authenticate(headers);
   }
   if ('status' in auth) return auth;
+
+  // Expensive actions are limited per workspace before any handler runs. A limiter store that
+  // cannot answer fails closed, exactly like the email and Sheets callers.
+  const rateLimit = DB_ACTION_RATE_LIMITS[action];
+  if (rateLimit) {
+    let allowed: boolean;
+    try {
+      allowed = await consumeApiRateLimit(auth.uid, action as RateLimitAction, rateLimit.max, rateLimit.windowSeconds);
+    } catch (err) {
+      console.error('API rate-limit store unavailable.', err instanceof Error ? err.name : 'unknown');
+      return { status: 503, body: { code: 'unavailable', error: 'The service is temporarily unavailable. Please try again later.' } };
+    }
+    if (!allowed) {
+      return {
+        status: 429,
+        body: { code: 'rate_limited', error: 'Too many requests. Please try again later.', retryAfterSeconds: rateLimit.windowSeconds },
+      };
+    }
+  }
 
   const payload = (body ?? {}) as Record<string, unknown>;
   try {

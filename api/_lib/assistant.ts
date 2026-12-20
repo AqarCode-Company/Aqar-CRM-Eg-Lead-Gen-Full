@@ -627,15 +627,20 @@ async function jobContext(user: AuthUser, job: RealJob | null, lastUserText: str
     [companyId, user.uid],
   );
   if (!company.rows[0]) return snapshot;
-  const contacts = await pool.query<{ full_name: string | null; job_title: string | null; email: string | null }>(
-    `select full_name, job_title, email from crm.contacts where company_id = $1 and workspace_id = $2 and is_deleted = false order by created_at asc limit 5`,
+  // Names only: contact details (email, phone, title) are not needed to draft a reply and must not
+  // reach a token that holds only assistant:chat without the corresponding read scopes.
+  const contacts = await pool.query<{ full_name: string | null }>(
+    `select full_name from crm.contacts where company_id = $1 and workspace_id = $2 and is_deleted = false order by created_at asc limit 5`,
     [companyId, user.uid],
   );
   const row = company.rows[0];
   return [
     snapshot,
     `الشركة: ${row.name_ar ?? row.name_en ?? ''}${row.region_label ? ` (${row.region_label})` : ''}`,
-    ...contacts.rows.map((c) => `جهة اتصال: ${[c.full_name, c.job_title, c.email].filter(Boolean).join(' · ')}`),
+    ...contacts.rows
+      .map((c) => c.full_name)
+      .filter((name): name is string => Boolean(name))
+      .map((name) => `جهة اتصال: ${name}`),
   ].join('\n');
 }
 

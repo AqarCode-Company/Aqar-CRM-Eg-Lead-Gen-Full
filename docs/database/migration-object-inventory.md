@@ -1,7 +1,7 @@
 # Database Migration Inventory (DDL Object-Level)
 
-**Inspected baseline:** Repository snapshot verified 2026-12-20; migration range `0000`–`0030`  
-**Scope:** Migration files `0000`–`0030`, up migrations.  
+**Inspected baseline:** Repository snapshot verified 2026-12-20; migration range `0000`–`0031`  
+**Scope:** Migration files `0000`–`0031`, up migrations.  
 **Extraction:** `CREATE TABLE`, `ALTER TABLE`, and `CREATE INDEX` object names.  
 **Not a substitute for:** a live PostgreSQL catalog dump or production data-integrity checks. Detailed relationship and tenant-integrity findings are in [Relational Ownership and Integrity Map](relational-ownership-and-integrity-map.md).
 
@@ -40,6 +40,7 @@
 | 0028 workspace-qualified channel conversations | — | channel_accounts, channel_conversations |
 | 0029 workspace-qualified channel handoffs | — | channel_handoffs |
 | 0030 API token and rate-limit integrity | — | api_tokens (unique token hash), api_rate_limits (workspace FK) |
+| 0031 DB-action rate limits | — | api_rate_limits (action CHECK extended) |
 
 ## 2. Verified core foreign-key relationships
 
@@ -58,7 +59,7 @@ The base schema and competitor migration establish the following important links
 
 ## 3. High-value table groups
 
-The migration chain defines 79 tables across migrations 0000–0030 (0028–0030 add constraints and indexes only, no tables). The checked-in db/schema.sql is a 34-table snapshot and is not a substitute for applying the full migration chain; see the relational ownership map.
+The migration chain defines 79 tables across migrations 0000–0031 (0028–0031 add constraints and indexes only, no tables). The checked-in db/schema.sql is a 34-table snapshot and is not a substitute for applying the full migration chain; see the relational ownership map.
 
 ### CRM and reference data
 `workspaces`, `users`, `companies`, `contacts`, `opportunities`, `pipeline_stages`, `activities`, `attachments`, `sectors`, `countries`, `regions`, `sources`, `tags`, `saved_views`, `audit_logs`, `api_tokens`.

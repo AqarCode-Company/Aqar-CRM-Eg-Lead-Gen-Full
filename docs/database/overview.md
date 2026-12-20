@@ -11,7 +11,7 @@
 
 ## Migrations (`db/migrations/`)
 
-The repository uses versioned SQL migrations (`0000` through `0030`), each paired with a `.down.sql` rollback script:
+The repository uses versioned SQL migrations (`0000` through `0031`), each paired with a `.down.sql` rollback script:
 
 - `0000_base_schema.sql` — Core CRM tables
 - `0001_competitor_intelligence.sql` — Competitor intelligence module
@@ -21,6 +21,7 @@ The repository uses versioned SQL migrations (`0000` through `0030`), each paire
 - `0014`–`0024` — Template screens, demo flags/workspaces, chatbot service & transports, website pricing & addons, channel feeds, work matching, API rate limits, channel feed retries
 - `0025`–`0029` — Workspace-qualified campaign/job foreign keys, social OAuth state persistence, and workspace-qualified social/channel/conversation/handoff foreign keys (`NOT VALID` where historical rows require audit)
 - `0030` — Unique API-token hash index (refuses to build on historical duplicates) and the workspace foreign key on API rate-limit rows
+- `0031` — Extends the rate-limit action vocabulary to the limited DB actions (limits are server-owned in `api/_lib/db.ts`)
 
 ### Migration Commands
 

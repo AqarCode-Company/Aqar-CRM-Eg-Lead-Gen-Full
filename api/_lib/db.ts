@@ -64,6 +64,12 @@ import {
   workProfileSave,
 } from './workMatching.js';
 import { prospectSetStage, prospectsList, prospectsOverview } from './prospects.js';
+import {
+  workflowTemplateGet,
+  workflowTemplatePublish,
+  workflowTemplateSave,
+  workflowTemplates,
+} from './workflows.js';
 import { listTemplates, syncTemplates } from './messageTemplates.js';
 import {
   approveCampaign,
@@ -2737,6 +2743,14 @@ export async function handleDbAction(
         return await monthlyReport(auth, payload);
       case 'social-market':
         return await marketLibrary();
+      case 'workflow-templates':
+        return await workflowTemplates(auth);
+      case 'workflow-template-get':
+        return await workflowTemplateGet(auth, payload);
+      case 'workflow-template-save':
+        return await workflowTemplateSave(auth, payload);
+      case 'workflow-template-publish':
+        return await workflowTemplatePublish(auth, payload);
       default:
         return { status: 404, body: { error: `Unknown action: ${action}` } };
     }

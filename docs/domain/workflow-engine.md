@@ -2,7 +2,7 @@
 
 - **Purpose:** Define a reusable, versioned workflow and automation foundation that coordinates domain records without becoming a second database for them.
 - **Source baseline:** Repository snapshot verified 2026-12-20 (no `.git`).
-- **Status:** **Design only.** No workflow table exists. The proposed names are logical.
+- **Status:** **Definition side implemented** (migration `0034`: templates, versions, stages, transition rules, four API actions, pure decision core). The runtime (instances, approvals, events, automation) remains **design only**.
 - **Related:** [Context Map](context-map.md) (C12), [Domain Event Catalogue](domain-event-catalogue.md), [Target-State Logical ERD](../architecture/target-state-logical-erd.md), [Universal Platform Evolution Plan](../roadmap/universal-platform-evolution-plan.md).
 
 ## 1. What already exists (the workflow registry)
@@ -102,7 +102,7 @@ API tokens get no workflow scope in the first version.
 
 ## 8. Migration sequence (proposed)
 
-1. `workflow_templates`, `workflow_template_versions`, stage definitions and transition rules.
+1. `workflow_templates`, `workflow_template_versions`, stage definitions and transition rules. **Implemented in `0034`** with the `workflow-template*` actions.
 2. `workflow_instances`, stage runs, events.
 3. Assignments and approvals.
 4. One end-to-end template for validation.

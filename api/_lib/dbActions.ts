@@ -130,6 +130,10 @@ export const DB_ACTIONS = [
   "social-ads-sync",
   "social-report",
   "social-market",
+  "workflow-templates",
+  "workflow-template-get",
+  "workflow-template-save",
+  "workflow-template-publish",
 ] as const;
 
 export type DbAction = (typeof DB_ACTIONS)[number];

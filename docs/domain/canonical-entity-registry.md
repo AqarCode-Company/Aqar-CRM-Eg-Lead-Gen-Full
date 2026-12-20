@@ -7,7 +7,7 @@
 
 ## 1. Scope summary
 
-- **79 distinct tables** in schema `crm` across migrations `0000`–`0029` (independently counted).
+- **83 distinct tables** in schema `crm` across migrations `0000`–`0034` (79 counted independently through `0029`; `0028`–`0033` add no tables; `0034` adds the four workflow definition tables).
 - **71 tables carry `workspace_id`**; 8 do not: `users`, `workspaces`, `schema_migrations`, `social_data_deletion_requests`, `website_pricing_plans`, `website_pricing_history`, `website_pricing_addons`, `website_pricing_addon_history`.
 - `workspace_id` is the verified Firebase UID. There is no membership, team or role table.
 - Soft delete (`is_deleted`) exists on `companies`, `contacts`, `opportunities` and `competitors` only.
@@ -163,7 +163,18 @@ All entries are **current canonical storage** unless marked otherwise.
 | Website pricing add-on | `crm.website_pricing_addons` | 0022 | **Global** | |
 | Website pricing add-on history | `crm.website_pricing_addon_history` | 0022 | **Global** | |
 
-### 2.15 Work matching
+### 2.15 Workflow and automation
+
+| Concept | Storage | Migration | Tenant scope | Notes |
+|---|---|---|---|---|
+| Workflow template | `crm.workflow_templates` | 0034 | Workspace | Stable identity per key; status `draft`/`published`/`archived`. |
+| Workflow template version | `crm.workflow_template_versions` | 0034 | Workspace | Immutable once published; one editable draft per template. |
+| Workflow stage definition | `crm.workflow_stage_definitions` | 0034 | Workspace | Belongs to one version; kind start/active/approval/terminal. |
+| Workflow transition rule | `crm.workflow_transition_rules` | 0034 | Workspace | Named edge between two stages of the same version; fixed guard vocabulary. |
+
+Runtime tables (instances, stage runs, assignments, approvals, events) do not exist yet; see [Workflow Engine Design](workflow-engine.md).
+
+### 2.16 Work matching
 
 | Concept | Storage | Migration | Tenant scope | Notes |
 |---|---|---|---|---|

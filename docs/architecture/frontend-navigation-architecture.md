@@ -1,6 +1,6 @@
 # Frontend Navigation Architecture
 
-- **Inspected ref:** main @ 8e9d04dabe80bb75cb16e82656c9d5fb971b88c6
+- **Inspected ref:** `main` at `2c77acb` (route count reconciled for Issue #201 on 2026-12-20)
 - **Phase:** 3 — Navigation Architecture
 - **Status:** Existing navigation is verified. The proposed grouping is a reviewable IA direction, not an approved runtime change.
 - **Scope:** Authenticated groups, route entry points, nested URL states, global actions, and public routes.
@@ -40,7 +40,7 @@ Search/command palette, notifications, Quick Add, locale/theme controls, and Ass
 
 | Entry | Current target | Future direction | Status |
 |---|---|---|---|
-| Main navigation | 19 authenticated routes | Consider task groups above after discoverability and mobile-density review. | Existing groups verified; regrouping is proposed. |
+| Main navigation | 20 authenticated routes, including `/ideas` | Consider task groups above after discoverability and mobile-density review. | Existing groups verified; regrouping is proposed. |
 | Company detail | /companies/:id | Subordinate to Companies; retain direct URL, browser history, and a clear return to the list. | URL-backed; missing/forbidden and filter restoration need tracing. |
 | Competitor detail | /competitors/:id | Subordinate to Competitors; retain direct URL and return context. | URL-backed; source subview is not URL-backed. |
 | Website pricing | /websites/pricing | Subordinate to Websites; communicate access level. Do not equate it with a client CommercialProposal. | Nested URL state; access path is distinct. |

@@ -43,6 +43,7 @@ The evolution plan is a proposed target-state roadmap. Existing architecture rem
 - [Current-state assessment](./current-state-assessment.md)
 - [Domain ownership matrix](./domain-ownership-matrix.md)
 - [Frontend-to-backend dependency map](./frontend-to-backend-dependency-map.md)
+- [Next.js and seven-app migration roadmap](./migration/migration-roadmap.md) — Issue #201 inventory and migration gates; current Vite behavior remains authoritative until approved route slices pass acceptance.
 - [API boundaries](./api-boundaries.md)
 - [API action catalogue and authorization](./api-action-catalogue-and-authorization.md)
 - [Target-state logical ERD](./target-state-logical-erd.md)

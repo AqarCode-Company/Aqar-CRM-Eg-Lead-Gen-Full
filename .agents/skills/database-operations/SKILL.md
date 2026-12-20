@@ -46,6 +46,10 @@ When asked whether the database is backed up, answer with what the drill proved 
 
 A pool `error` event is counted and logged and the client is replaced on the next request. That is degradation, not recovery: the request that hit the dead client still failed.
 
+### Pooling on the host
+
+`DATABASE_URL` points at Neon's pooler, which runs PgBouncer in transaction mode: a server connection goes back to the pool when the transaction ends, so anything that needs one continuous session does not survive. Concretely, session-level advisory locks, `SET`/`RESET`, `PREPARE`/`DEALLOCATE` and `CREATE INDEX CONCURRENTLY` are not available on a pooled connection. That is why the migration runner takes `pg_advisory_xact_lock` (transaction-scoped) and re-checks the version inside the same transaction, and why a handler must not depend on session settings it set earlier. A migration, a backup or a `pg_dump` uses a direct connection, not the pooler. [Neon connection pooling](https://neon.com/docs/connect/connection-pooling)
+
 ## Audit rows
 
 `crm.audit_logs` answers who changed what. A row that can go missing is worse than no trail at all, because its absence reads as "nothing happened".
@@ -140,6 +144,12 @@ There is **no written retention policy** in this repository. Do not invent one, 
 - Deleting rows to satisfy a "tidy up" request that was never a retention decision.
 - A token or credential change committed before its audit row, so the trail has a hole exactly where it matters most.
 - Dismissing a rate-limiting finding as a false positive without recording which limiter covers the route.
+
+## External references
+
+- A branch is a copy-on-write clone that starts with its parent's data, so matching counts on a branch prove nothing about a restore. [Neon branching](https://neon.com/docs/introduction/branching)
+- Pooler behaviour: PgBouncer in transaction mode, and what does not survive it. [Neon connection pooling](https://neon.com/docs/connect/connection-pooling)
+- Staged constraints and the locks they take, which is the tool for tightening a table without an outage. [PostgreSQL 16, ALTER TABLE](https://www.postgresql.org/docs/16/sql-altertable.html)
 
 ## Related skills
 

@@ -4,8 +4,8 @@
   "skill_count": 26,
   "catalogued_count": 26,
   "totals": {
-    "english_lines": 1227,
-    "arabic_lines": 1086,
+    "english_lines": 1276,
+    "arabic_lines": 1136,
     "without_arabic": 0
   },
   "skills": [
@@ -83,13 +83,13 @@
       "description": "Author, review, replay or apply an Aqar CRM SQL migration in db/migrations, including backfills and production safety.",
       "english": {
         "path": ".agents/skills/database-migrations/SKILL.md",
-        "lines": 121,
-        "bytes": 8749
+        "lines": 132,
+        "bytes": 10635
       },
       "arabic": {
         "path": ".agents/skills/database-migrations/SKILL.ar.md",
-        "lines": 109,
-        "bytes": 10899
+        "lines": 120,
+        "bytes": 13188
       },
       "catalogued": true,
       "catalog_use": "Authoring, replaying and applying `db/migrations` safely"
@@ -100,13 +100,13 @@
       "description": "Operate the Aqar CRM database — backup and restore proof, connection and pool failures, monitoring signals, retention, PII and incident steps.",
       "english": {
         "path": ".agents/skills/database-operations/SKILL.md",
-        "lines": 146,
-        "bytes": 10321
+        "lines": 156,
+        "bytes": 11650
       },
       "arabic": {
         "path": ".agents/skills/database-operations/SKILL.ar.md",
-        "lines": 137,
-        "bytes": 12813
+        "lines": 147,
+        "bytes": 14346
       },
       "catalogued": true,
       "catalog_use": "Backup and restore proof, connection and pool failures, monitoring, retention, PII"
@@ -117,13 +117,13 @@
       "description": "Diagnose or prevent slow Aqar CRM database work — query plans, indexes, pagination, pool limits and the known hot paths.",
       "english": {
         "path": ".agents/skills/database-performance/SKILL.md",
-        "lines": 107,
-        "bytes": 7266
+        "lines": 112,
+        "bytes": 7828
       },
       "arabic": {
         "path": ".agents/skills/database-performance/SKILL.ar.md",
-        "lines": 100,
-        "bytes": 8476
+        "lines": 105,
+        "bytes": 9136
       },
       "catalogued": true,
       "catalog_use": "Query plans, indexes, pagination, pool limits, hot paths"
@@ -134,13 +134,13 @@
       "description": "Design or change Aqar CRM tables, columns, constraints, ids, indexes and ownership in the crm schema.",
       "english": {
         "path": ".agents/skills/database-schema-design/SKILL.md",
-        "lines": 128,
-        "bytes": 10790
+        "lines": 137,
+        "bytes": 12388
       },
       "arabic": {
         "path": ".agents/skills/database-schema-design/SKILL.ar.md",
-        "lines": 115,
-        "bytes": 11699
+        "lines": 125,
+        "bytes": 13963
       },
       "catalogued": true,
       "catalog_use": "Table, column, constraint, id and index design in the `crm` schema"
@@ -152,12 +152,12 @@
       "english": {
         "path": ".agents/skills/database-testing/SKILL.md",
         "lines": 120,
-        "bytes": 7900
+        "bytes": 8043
       },
       "arabic": {
         "path": ".agents/skills/database-testing/SKILL.ar.md",
         "lines": 107,
-        "bytes": 9383
+        "bytes": 9564
       },
       "catalogued": true,
       "catalog_use": "Disposable PostgreSQL, migration replay, negative tenant cases"
@@ -287,13 +287,13 @@
       "description": "Entry point for every Aqar CRM database task — schema, SQL, migrations, queries, constraints, indexes, transactions, data access, integrity, database tests, performance, recovery.",
       "english": {
         "path": ".agents/skills/neon-postgres/SKILL.md",
-        "lines": 141,
-        "bytes": 11159
+        "lines": 155,
+        "bytes": 12680
       },
       "arabic": {
         "path": ".agents/skills/neon-postgres/SKILL.ar.md",
-        "lines": 102,
-        "bytes": 12147
+        "lines": 116,
+        "bytes": 14051
       },
       "catalogued": true,
       "catalog_use": "**Entry point for every database task**: routing matrix, invariants, validation, review gate"

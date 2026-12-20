@@ -136,6 +136,20 @@ A database change is not finished until it has: the migration (or the query), th
 
 `database-schema-design`, `database-migrations`, `database-performance`, `database-testing`, `database-operations`, `tenant-boundaries`, `security-review`, `code-review`, `backend-api`, `domain-modeling`, `testing-quality`.
 
+## External references
+
+Primary sources, all checked against what this repository actually runs: PostgreSQL 16 on Neon, `pg` with a four-connection pool, no ORM, tenant-scoped tables with composite foreign keys. Cite one beside any rule you add from outside; a rule that holds only for a different version or topology does not belong here.
+
+| Question | Source |
+| --- | --- |
+| Staged constraints, `NOT VALID`, and the lock `VALIDATE CONSTRAINT` takes | [PostgreSQL 16, ALTER TABLE](https://www.postgresql.org/docs/16/sql-altertable.html) |
+| Why cross-row rules are `unique`/`foreign key` and not `check`, and why a composite FK needs a unique constraint | [PostgreSQL 16, constraints](https://www.postgresql.org/docs/16/ddl-constraints.html) |
+| Reading a plan | [PostgreSQL 16, using EXPLAIN](https://www.postgresql.org/docs/16/using-explain.html) |
+| Why row-level security is not the isolation control here: the table owner bypasses policies unless `FORCE ROW LEVEL SECURITY`, and referential integrity checks bypass policies entirely | [PostgreSQL 16, row security policies](https://www.postgresql.org/docs/16/ddl-rowsecurity.html) |
+| Branch and restore semantics on the host | [Neon branching](https://neon.com/docs/introduction/branching) |
+| What a transaction-mode pooler does not support | [Neon connection pooling](https://neon.com/docs/connect/connection-pooling) |
+| Expand and contract for a shape change that must ship in steps | [Parallel change](https://martinfowler.com/bliki/ParallelChange.html) |
+
 ## Changing this skill
 
 Use `skill-maintenance`. A rule added here needs a source: a migration, a handler, a test or a canonical document. Do not encode a guess, a one-off task detail, or anything from an untrusted page.

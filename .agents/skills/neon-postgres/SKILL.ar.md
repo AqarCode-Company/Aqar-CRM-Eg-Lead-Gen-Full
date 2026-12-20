@@ -97,6 +97,20 @@
 
 `database-schema-design`، `database-migrations`، `database-performance`، `database-testing`، `database-operations`، `tenant-boundaries`، `security-review`، `code-review`، `backend-api`، `domain-modeling`، `testing-quality`.
 
+## مراجع خارجية
+
+مصادر أساسية، كلها متحققة على ما يعمل عليه المستودع فعلًا: PostgreSQL 16 على Neon، و`pg` بـpool من أربعة اتصالات، بلا ORM، وجداول مقيدة بمساحة عمل بمفاتيح أجنبية مركبة. استشهد بواحد بجوار أي قاعدة تستوردها من الخارج؛ والقاعدة التي تصح فقط على إصدار أو طوبولوجيا مختلفة ليست مكانها هنا.
+
+| السؤال | المصدر |
+| --- | --- |
+| القيود المرحلية و`NOT VALID` والقفل الذي يأخذه `VALIDATE CONSTRAINT` | [PostgreSQL 16, ALTER TABLE](https://www.postgresql.org/docs/16/sql-altertable.html) |
+| لماذا القواعد العابرة للصفوف `unique`/`foreign key` لا `check`، ولماذا يحتاج المفتاح المركب قيدًا فريدًا | [PostgreSQL 16, constraints](https://www.postgresql.org/docs/16/ddl-constraints.html) |
+| قراءة الخطة | [PostgreSQL 16, using EXPLAIN](https://www.postgresql.org/docs/16/using-explain.html) |
+| لماذا أمن الصفوف ليس ضابط العزل هنا: مالك الجدول يتجاوز السياسات إلا بـ`FORCE ROW LEVEL SECURITY`، وفحوص السلامة المرجعية تتجاوز السياسات كلها | [PostgreSQL 16, row security policies](https://www.postgresql.org/docs/16/ddl-rowsecurity.html) |
+| دلالات التفريع والاستعادة على المستضيف | [Neon branching](https://neon.com/docs/introduction/branching) |
+| ما لا يدعمه pooler بوضع transaction | [Neon connection pooling](https://neon.com/docs/connect/connection-pooling) |
+| expand and contract لتغيير شكل يجب أن يصدر على خطوات | [Parallel change](https://martinfowler.com/bliki/ParallelChange.html) |
+
 ## تعديل هذه المهارة
 
 استخدم `skill-maintenance`. كل قاعدة تُضاف هنا تحتاج مصدرًا: ترحيل أو معالج أو اختبار أو مستند أساسي. لا تُدرج تخمينًا ولا تفصيل مهمة عابرة ولا محتوى من صفحة غير موثوقة.

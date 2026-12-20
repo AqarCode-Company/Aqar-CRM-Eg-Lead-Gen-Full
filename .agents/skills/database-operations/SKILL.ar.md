@@ -41,6 +41,10 @@
 
 حدث `error` في الـpool يُحسب ويُسجَّل ويُستبدل العميل في الطلب التالي. هذا تدهور لا استعادة: الطلب الذي صادف العميل الميت فشل فعلًا.
 
+### التجميع على المستضيف
+
+`DATABASE_URL` يشير إلى pooler الخاص بـNeon، وهو PgBouncer بوضع transaction: يعود اتصال الخادم إلى الحوض بانتهاء المعاملة، فما يحتاج جلسة متصلة لا ينجو. عمليًا: أقفال advisory على مستوى الجلسة، و`SET`/`RESET`، و`PREPARE`/`DEALLOCATE`، و`CREATE INDEX CONCURRENTLY` غير متاحة على اتصال مجمّع. ولهذا يأخذ الـrunner `pg_advisory_xact_lock` (على مستوى المعاملة) ويعيد فحص الإصدار في المعاملة نفسها، ولهذا لا يجوز لمعالج أن يعتمد على إعداد جلسة ضبطه سابقًا. والترحيل والنسخ و`pg_dump` تستخدم اتصالًا مباشرًا لا الـpooler. [Neon connection pooling](https://neon.com/docs/connect/connection-pooling)
+
 ## إشارات المراقبة
 
 - `crm_api_requests_total` و`crm_api_duration_seconds` في `api/_lib/metrics.ts` و`docs/observability.md`.
@@ -131,6 +135,12 @@
 - حذف صفوف لتلبية طلب «ترتيب» لم يكن قرار احتفاظ أصلًا.
 - تغيير توكن أو بيان اعتماد يُثبَّت قبل سطر تدقيقه، فيكون في السجل ثقب حيث يكون أهم ما يكون.
 - إسقاط نتيجة تحديد معدل كإيجابية خاطئة دون تسجيل أي محدّد يغطي المسار.
+
+## مراجع خارجية
+
+- الفرع نسخة copy-on-write تبدأ ببيانات أبيه، فتطابق الأعداد على فرع لا يثبت استعادة. [Neon branching](https://neon.com/docs/introduction/branching)
+- سلوك الـpooler: PgBouncer بوضع transaction، وما لا ينجو منه. [Neon connection pooling](https://neon.com/docs/connect/connection-pooling)
+- القيود المرحلية والأقفال التي تأخذها، وهي الأداة لتشديد جدول بلا توقف. [PostgreSQL 16, ALTER TABLE](https://www.postgresql.org/docs/16/sql-altertable.html)
 
 ## مهارات مرتبطة
 

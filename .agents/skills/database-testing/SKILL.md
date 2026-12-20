@@ -72,7 +72,7 @@ Some rules are cheapest to prove against the fixture or the statement itself, in
 - **The statement's clause.** `api/_lib/channelFeeds.test.ts` fails if `workspace_id` comes back into the feed-night upsert's conflict branch, which is a rule a database test cannot state as precisely.
 - **The shape of a generated query.** A guard over the SQL the handler builds catches a column or predicate that should never be there, before anyone writes a row to prove it.
 
-Those examples exist because the failure they prevent is silent: a rejected seed batch and a re-homed row each pass every other test in the suite.
+Those examples exist because the failure they prevent is silent: a rejected seed batch and a re-homed row each pass every other test in the suite. The seed case is written up end to end in `docs/database/worked-failures.md`, including why the symptom surfaced in the browser audit instead.
 
 ## Negative cases this repository already covers
 

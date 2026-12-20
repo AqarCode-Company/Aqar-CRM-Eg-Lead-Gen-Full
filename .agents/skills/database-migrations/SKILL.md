@@ -35,7 +35,7 @@ Deciding what the schema should be (`database-schema-design`), or a data repair 
 1. **Read the last two migrations.** Copy their shape: header comment explaining why, `create table if not exists`, explicit constraint names, `-- Rollback:` line.
 2. **Number it from the target database's ledger, not from the repository.** Read `select version from crm.schema_migrations order by 1` on the database the migration will run against, then take the next free number. A branch that numbered itself `0030`–`0032` while `main` already carried `0030_validate_workspace_qualified_fks` produced two different `0030`s, one of them already applied in production; the branch was renumbered to `0031`–`0033`, never the database. Never reuse or reorder an applied number.
 3. **Keep it additive.** New tables, new nullable columns, new indexes. A column that must be `not null` arrives nullable with a backfill, or with a safe default, and becomes `not null` in a later migration.
-4. **Stage a constraint instead of blocking a table.** The repository's own pattern for a new foreign key on live data is migrations `0025`–`0030`: add it `NOT VALID`, prove the historical rows satisfy it with the read-only audit, then `validate constraint` in a later migration. Follow it.
+4. **Stage a constraint instead of blocking a table.** The repository's own pattern for a new foreign key on live data is migrations `0025`–`0030`: add it `NOT VALID`, prove the historical rows satisfy it with the read-only audit, then `validate constraint` in a later migration. Follow it. The reason is the lock: `ADD CONSTRAINT` without `NOT VALID` scans the table and blocks concurrent updates until it commits, while `VALIDATE CONSTRAINT` takes only `SHARE UPDATE EXCLUSIVE` (and `ROW SHARE` on the referenced table) because new rows are already being checked. `NOT VALID` is allowed for foreign key and check constraints only, and a constraint left unvalidated is a permanent blind spot: new writes are checked and old rows are not. [PostgreSQL 16, ALTER TABLE](https://www.postgresql.org/docs/16/sql-altertable.html)
 5. **Name every constraint and index** using the patterns in `database-schema-design`.
 6. **Write the down file** and be honest in it. If the inverse is destructive, say so in the header the way `0000` does, and refuse to run when the table still holds rows.
 7. **No data repair in a schema migration.** A backfill is its own migration, batched, idempotent and observable (see the strategy document's rules).
@@ -115,6 +115,17 @@ The chain must rebuild from empty. `0000` is a `pg_dump` reconstruction that no-
 - Trusting a document that says the chain ends at `0024`.
 - Numbering from the highest file in the branch while `main` moved on, so two migrations share a version and one of them is already applied in production.
 - Renaming a migration and leaving its header comment, a README range or a code comment pointing at the old number.
+
+## Changing a shape, not just adding one
+
+A column that changes type, or a table that moves, is a different problem from an additive migration, and the policy document's expand-and-contract rule is the pattern: expand (both shapes writable), migrate (backfill and move writers), contract (remove the old shape in a separate approved migration). The three phases exist so that a code release can land in any of them without a coordinated deploy, which is the situation here: Vercel deploys the API and the client independently of the migration workflow. [Parallel change / expand and contract](https://martinfowler.com/bliki/ParallelChange.html)
+
+## External references
+
+- `NOT VALID`, `VALIDATE CONSTRAINT` and the locks each takes: [PostgreSQL 16, ALTER TABLE](https://www.postgresql.org/docs/16/sql-altertable.html)
+- A composite foreign key needs a unique constraint on the referenced columns: [PostgreSQL 16, constraints](https://www.postgresql.org/docs/16/ddl-constraints.html)
+- Expand and contract as three releaseable phases: [Parallel change](https://martinfowler.com/bliki/ParallelChange.html)
+- Branching and restore on the host: [Neon branching](https://neon.com/docs/introduction/branching) — a branch is a copy-on-write clone that starts with its parent's data, which is why a branch is not a restore proof (see `database-operations`).
 
 ## Related skills
 

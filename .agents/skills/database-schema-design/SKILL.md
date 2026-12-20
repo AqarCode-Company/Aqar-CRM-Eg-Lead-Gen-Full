@@ -69,15 +69,17 @@ A seed is a write path with the same constraints as any handler, and it fails lo
 - **A seeded row satisfies every hierarchy rule the database enforces.** `crm.regions` allows one level: a governorate has no parent, a city's parent is a governorate, an area's parent is a city, and the parent sits in the same country.
 - **A seed edit is a schema-shaped change.** When a constraint lands, re-read every seed that writes to that table. Commit `08d2dee` added the region chain rule and three seeded rows violated it, which broke first sign-in for every new workspace until `2f662b7` rewrote the list; the fix split the regions into their own module so the order could be stated once.
 - **The seed carries its own test.** `tests/seed-regions.test.ts` asserts the level, the parent's level, the shared country and the insert order without touching a database, so a bad row fails in CI instead of in a signup.
+- **The mechanism, when you need to convince someone:** `docs/database/worked-failures.md` records this failure end to end, including why one bad row rejected the whole batch and why the symptom appeared in the browser audit.
 
 ## Upsert conflict clauses
 
-`on conflict ... do update` decides which columns a second write is allowed to change. In this schema the tenant and ownership columns are never among them.
+`on conflict ... do update` decides which columns a second write is allowed to change. The tenant column is never changed by accident: when a conflict branch writes it, that is an ownership repair, and it has to be deliberate, constrained and tested.
 
-- **Refresh only mutable columns.** A conflict branch that assigns `workspace_id = excluded.workspace_id` can move a row into the writing workspace. `api/_lib/channelFeeds.ts` does exactly that for `crm.channel_feed_nights` today, and it passed review because a constraint makes it unreachable; a statement that is only safe because of a constraint somewhere else is still the wrong statement.
-- **Do not let a constraint excuse a wrong assignment.** `channel_feed_nights_workspace_feed_fk` (`(workspace_id, feed_id)` → `crm.channel_feeds`, added in `0027`, validated in `0030`) makes a mismatched row impossible today, and production held zero rows in that table. The statement still has to be correct if the constraint is dropped or a sibling table is added without it.
-- **The generic path already behaves this way.** `executeWriteOps` carries `where crm.<table>.workspace_id = excluded.workspace_id` and treats a zero-row result as a refusal, so a specialized upsert has to match it rather than invent its own rule.
-- **The rule needs a guard, not a comment.** When such an assignment is removed, add a test in the same module that fails if `workspace_id` comes back into the clause. A comment does not survive the next refactor.
+- **Only mutable columns, unless the ownership write is the point.** The generic executor's conflict branch refreshes the record's own columns and carries `where crm.<table>.workspace_id = excluded.workspace_id`. A specialized upsert that assigns `workspace_id = excluded.workspace_id` is rewriting ownership, not refreshing a row.
+- **When it is the point, say so and bound it.** `api/_lib/channelFeeds.ts` does exactly that for `crm.channel_feed_nights`: the feed owns its nights and its workspace is derived from the verified feed row, so the conflict rewrite repairs a corrupt legacy child rather than reassigning caller-supplied ownership (`8d0ee1d`). The composite foreign key `channel_feed_nights_workspace_feed_fk` (`(workspace_id, feed_id)` → `crm.channel_feeds`, added in `0027`, validated in `0030`) makes a move into any workspace other than the feed's impossible, and `tests/integration/dbTenantBoundary.postgres.test.ts` asserts the repair.
+- **A repair is not a licence for a caller-supplied owner.** The distinction is caller-supplied ownership, which is refused, versus ownership derived from a verified parent, which may be repaired. If the value comes from the request, it never enters a conflict clause.
+- **The constraint is part of the argument, not an accident.** Drop `channel_feed_nights_workspace_feed_fk` and the same clause moves rows between tenants. A migration that adds such a clause ships with the constraint that bounds it.
+- **The rule needs a guard.** A test that fails when the assignment appears, or when the repair stops happening, is what keeps the distinction alive; a comment does not survive the next refactor.
 
 ## Workflow
 
@@ -109,7 +111,7 @@ A seed is a write path with the same constraints as any handler, and it fails lo
 - [ ] No trigger, no stored function.
 - [ ] Every index has a named query.
 - [ ] The down migration exists and is honest about what it destroys.
-- [ ] Every `on conflict ... do update` names only mutable columns; the tenant and ownership columns are absent.
+- [ ] Every `on conflict ... do update` names only mutable columns, or the ownership write it makes is a repair bounded by a composite foreign key and covered by a test.
 - [ ] Every seed that writes to this table satisfies its hierarchy and is written parent-first, with a test that says so.
 
 ## Common failure modes
@@ -121,7 +123,14 @@ A seed is a write path with the same constraints as any handler, and it fails lo
 - A PostgreSQL enum type where every other enumeration in this schema is a check constraint.
 - Copying a table shape from another product instead of from the neighbouring migration.
 - Adding a hierarchy or level constraint and leaving the seed that writes that table untouched, so a new workspace fails on its first sign-in.
-- A conflict branch that writes `workspace_id` because the foreign key makes it harmless today.
+- A conflict branch that writes `workspace_id` without saying which verified parent the value comes from, so the next reader cannot tell a repair from an adoption.
+
+## External references
+
+Primary sources for the rules above, checked against PostgreSQL 16, which is what this repository runs on Neon through `pg`:
+
+- Cross-row rules cannot be a `check`: a `check` may only reference the row being written, so hierarchy and ownership rules belong in `unique`, `exclude` or `foreign key` constraints, or in the write validator. [PostgreSQL 16, constraints](https://www.postgresql.org/docs/16/ddl-constraints.html)
+- A composite foreign key needs a matching unique constraint on the referenced columns, which is why a referenced table carries `unique (workspace_id, id)`. [PostgreSQL 16, unique constraints](https://www.postgresql.org/docs/16/ddl-constraints.html#DDL-CONSTRAINTS-UNIQUE-CONSTRAINTS)
 
 ## Related skills
 

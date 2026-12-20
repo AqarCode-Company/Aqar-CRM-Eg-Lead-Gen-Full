@@ -1,6 +1,7 @@
 version: 2
 updates:
-  - package-ecosystem: bun
+  # pnpm is served by the npm ecosystem identifier, not a "pnpm" one.
+  - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly

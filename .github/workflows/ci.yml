@@ -112,15 +112,15 @@ jobs:
       # suites share that worker at security_test while it drops and re-adds constraints there; the
       # anti-skip gate reads both reports instead of needing one process.
       - name: Run PostgreSQL tenant-boundary security regressions
-        run: pnpm run test:postgres -- --reporter=json --outputFile=/tmp/vitest-postgres.json
+        run: pnpm run test:postgres --reporter=json --outputFile=/tmp/vitest-postgres.json
         env:
           TENANT_BOUNDARY_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/security_test?sslmode=disable
 
       - name: Run tooltip placement regression tests
-        run: pnpm run test -- src/components/ui/tooltipPlacement.test.ts
+        run: pnpm run test src/components/ui/tooltipPlacement.test.ts
 
       - name: Run unit, contract, and PostgreSQL integration tests
-        run: pnpm run test -- --reporter=default --reporter=json --outputFile=/tmp/vitest.json
+        run: pnpm run test --reporter=default --reporter=json --outputFile=/tmp/vitest.json
         env:
           # Module initialization validates these values; tests do not contact Firebase.
           VITE_FIREBASE_API_KEY: ci-placeholder-api-key

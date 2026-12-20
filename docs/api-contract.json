@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T20:25:50.900Z",
+  "generatedAt": "2026-12-20T08:11:01.961Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -30,6 +30,16 @@
     },
     {
       "method": "GET",
+      "path": "/api/ready",
+      "adapter": "server.ts (Express)"
+    },
+    {
+      "method": "GET",
+      "path": "/api/metrics",
+      "adapter": "server.ts (Express)"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/openapi.json",
       "adapter": "server.ts (Express)"
     },
@@ -44,7 +54,7 @@
       "adapter": "server.ts (Express)"
     },
     {
-      "method": "POST",
+      "method": "ALL",
       "path": "/api/db/:action",
       "adapter": "server.ts (Express)"
     },

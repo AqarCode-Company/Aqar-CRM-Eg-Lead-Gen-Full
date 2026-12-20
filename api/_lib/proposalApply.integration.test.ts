@@ -13,6 +13,7 @@ integration('applying an approved proposal', () => {
   const run = randomUUID().slice(0, 8);
   const ws = `applytest-${run}`;
   const company = `${ws}-co`;
+  const foreignWs = `${ws}-other`;
   const user = { uid: ws, email: `${ws}@example.invalid`, emailVerified: true };
   let mod: typeof import('./proposalApply');
   let pool: ReturnType<typeof import('./db').getDbPool>;
@@ -58,12 +59,12 @@ integration('applying an approved proposal', () => {
     },
   ];
 
-  async function newProposal(status: string): Promise<string> {
+  async function newProposal(status: string, companyId = company): Promise<string> {
     const id = randomUUID();
     await pool.query(
       `insert into crm.assistant_proposals (id, workspace_id, tool, summary, payload, status, decided_at)
        values ($1, $2, 'enrich_company', 'بيانات من موقع الشركة: email', $3::jsonb, $4, now())`,
-      [id, ws, JSON.stringify(payload), status],
+      [id, ws, JSON.stringify({ ...payload, companyId }), status],
     );
     return id;
   }
@@ -102,7 +103,7 @@ integration('applying an approved proposal', () => {
   });
 
   afterAll(async () => {
-    await pool.query('delete from crm.workspaces where id = $1', [ws]);
+    await pool.query('delete from crm.workspaces where id = any($1::text[])', [[ws, foreignWs]]);
     await pool.end();
   });
 
@@ -164,5 +165,39 @@ integration('applying an approved proposal', () => {
     const id = await newProposal('approved');
     const result = await mod.applyProposal(user, { id, ops: [{ ...ops[0], id: `${ws}-other` }] });
     expect(result.status).toBe(400);
+  });
+
+  it('refuses a proposal that targets a company in another workspace, and leaves it approved', async () => {
+    await pool.query('insert into crm.workspaces (id, owner_id, owner_email) values ($1,$1,$2)', [
+      foreignWs,
+      `${foreignWs}@example.invalid`,
+    ]);
+    await pool.query(
+      `insert into crm.sectors (id, workspace_id, code, name_ar, name_en) values ($1,$2,'test','اختبار','Test')`,
+      [`${foreignWs}-sector`, foreignWs],
+    );
+    await pool.query(
+      `insert into crm.countries (id, workspace_id, code, name_ar, name_en, currency) values ($1,$2,'TST','اختبار','Test','TST')`,
+      [`${foreignWs}-country`, foreignWs],
+    );
+    const foreignCompany = `${foreignWs}-co`;
+    await pool.query(
+      `insert into crm.companies (id, workspace_id, name_ar, sector_id, country_id)
+       values ($1,$2,'شركة أخرى',$3,$4)`,
+      [foreignCompany, foreignWs, `${foreignWs}-sector`, `${foreignWs}-country`],
+    );
+
+    const id = await newProposal('approved', foreignCompany);
+    const result = await mod.applyProposal(user, {
+      id,
+      ops: [{ op: 'update', collection: 'companies', id: foreignCompany, data: { email: 'info@example.invalid' } }],
+    });
+
+    expect(result.status).toBe(404);
+    const proposal = await pool.query('select status, result from crm.assistant_proposals where id = $1', [id]);
+    expect(proposal.rows[0].status).toBe('approved');
+    expect(proposal.rows[0].result.errorCode).toBe('company_missing');
+    // No provenance row was written for the foreign company.
+    expect(await count('company_field_sources')).toBe(1);
   });
 });

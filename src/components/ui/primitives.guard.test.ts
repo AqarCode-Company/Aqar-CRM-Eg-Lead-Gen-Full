@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -11,6 +11,14 @@ import { describe, expect, it } from 'vitest';
  * which is exactly how the native spinner arrows and the OS dropdown got in.
  */
 const SRC = join(process.cwd(), 'src');
+
+/**
+ * Offender paths are reported with forward slashes on every OS, so the allow-lists below
+ * (written as repository paths) mean the same thing on Windows as on Linux CI.
+ */
+function relPath(file: string): string {
+  return relative(SRC, file).split(sep).join('/');
+}
 /** The whole stylesheet: the entry and the three files it imports. */
 function readStyles(): string {
   return ['index.css', 'styles/tokens.css', 'styles/base.css', 'styles/primitives.css']
@@ -36,7 +44,7 @@ describe('form controls come from components/ui', () => {
 
     for (const file of walk(SRC)) {
       if (file.startsWith(UI_DIR)) continue;
-      const rel = relative(SRC, file);
+      const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(RAW_CONTROL)) {
         const line = source.slice(0, match.index).split('\n').length;
@@ -55,7 +63,7 @@ describe('form controls come from components/ui', () => {
     const NATIVE_PICKER = /type=(?:"|')(date|time|datetime-local|month|week|color)(?:"|')/g;
     const offenders: string[] = [];
     for (const file of walk(SRC)) {
-      const rel = relative(SRC, file);
+      const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(NATIVE_PICKER)) {
         const line = source.slice(0, match.index).split('\n').length;
@@ -72,7 +80,7 @@ describe('form controls come from components/ui', () => {
     const URL_AS_TEXT = />\s*\{[A-Za-z0-9_.]+\.(website|url|permalink|demoUrl|mediaUrl|link)\}\s*</g;
     const offenders: string[] = [];
     for (const file of walk(SRC)) {
-      const rel = relative(SRC, file);
+      const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(URL_AS_TEXT)) {
         const line = source.slice(0, match.index).split('\n').length;
@@ -97,7 +105,7 @@ describe('form controls come from components/ui', () => {
     const offenders: string[] = [];
     for (const file of walk(SRC)) {
       if (file.endsWith('index.css')) continue;
-      const rel = relative(SRC, file);
+      const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
       if (/::-webkit-scrollbar/.test(source)) offenders.push(`${rel} styles its own scrollbar`);
     }
@@ -118,7 +126,7 @@ describe('form controls come from components/ui', () => {
     const PHYSICAL = /\b(?:ml|mr|pl|pr)-(?=[0-9])|\btext-(?:left|right)\b|\b(?:left|right)-(?=[0-9])/g;
     const offenders: string[] = [];
     for (const file of walk(SRC)) {
-      const rel = relative(SRC, file);
+      const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(PHYSICAL)) {
         // `left`/`right` are legitimate as object keys and in transform strings; only a
@@ -168,7 +176,7 @@ describe('form controls come from components/ui', () => {
     // which column it belongs to; an image without alt is announced by its file name.
     const offenders: string[] = [];
     for (const file of walk(SRC)) {
-      const rel = relative(SRC, file);
+      const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(/<th\b[^>]*>/g)) {
         if (!/\bscope=/.test(match[0])) {
@@ -199,7 +207,7 @@ describe('form controls come from components/ui', () => {
     const offenders: string[] = [];
     for (const file of walk(SRC)) {
       if (file.startsWith(UI_DIR)) continue;
-      const rel = relative(SRC, file);
+      const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(/<form\b/g)) {
         const line = source.slice(0, match.index).split('\n').length;
@@ -215,7 +223,7 @@ describe('form controls come from components/ui', () => {
     const offenders: string[] = [];
 
     for (const file of walk(SRC)) {
-      const rel = relative(SRC, file);
+      const rel = relPath(file);
       if (allowed.has(rel)) continue;
       const source = readFileSync(file, 'utf8');
       // A raw <input> with one of these types is the platform control; the same type on
@@ -261,7 +269,7 @@ describe('form controls come from components/ui', () => {
     const allowed = new Set(['components/ui/Controls.tsx']);
     const offenders: string[] = [];
     for (const file of walk(SRC)) {
-      const rel = relative(SRC, file);
+      const rel = relPath(file);
       if (allowed.has(rel)) continue;
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(/<table\b/g)) {
@@ -305,8 +313,8 @@ describe('the shell pins the footer outside the scroll region', () => {
     const allowed = new Set(['ShellFrame.tsx', 'ProposalSheet.tsx', 'LoginScreen.tsx']);
     const offenders: string[] = [];
     for (const file of walk(SRC)) {
-      if (allowed.has(file.split('/').pop() ?? '')) continue;
-      const rel = relative(SRC, file);
+      const rel = relPath(file);
+      if (allowed.has(rel.split('/').pop() ?? '')) continue;
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(/<footer\b/g)) {
         offenders.push(`${rel}:${source.slice(0, match.index).split('\n').length}`);
@@ -332,7 +340,7 @@ describe('the shell pins the footer outside the scroll region', () => {
     for (const file of walk(SRC)) {
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(/\bmin-h-screen\b/g)) {
-        offenders.push(`${relative(SRC, file)}:${source.slice(0, match.index).split('\n').length}`);
+        offenders.push(`${relPath(file)}:${source.slice(0, match.index).split('\n').length}`);
       }
     }
     expect(offenders).toEqual([]);
@@ -378,7 +386,7 @@ describe('choice controls come from the set', () => {
     const offenders: string[] = [];
     for (const file of walk(SRC)) {
       if (file.startsWith(UI_DIR)) continue;
-      const rel = relative(SRC, file);
+      const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(/role="(checkbox|radio|switch)"/g)) {
         offenders.push(`${rel}:${source.slice(0, match.index).split('\n').length} role="${match[1]}"`);
@@ -399,7 +407,7 @@ describe('a failure reaches the screen in the owner language', () => {
     // Screens only: a service or a worker may carry a message upward, and the screen that shows it goes
     // through formatAppError. What must not happen is a screen putting an exception on the glass.
     for (const file of walk(join(SRC, 'features')).concat([join(SRC, 'App.tsx')])) {
-      const rel = relative(SRC, file);
+      const rel = relPath(file);
       if (allowed.has(rel)) continue;
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(/instanceof Error \? [A-Za-z]+\.message/g)) {

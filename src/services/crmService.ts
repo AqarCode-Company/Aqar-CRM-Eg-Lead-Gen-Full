@@ -34,7 +34,6 @@ import {
 import { normalizePhoneNumber } from '../lib/phone';
 import {
   activitySchema,
-  apiTokenCreateSchema,
   attachmentSchema,
   companySchema,
   contactSchema,
@@ -47,8 +46,6 @@ import {
 } from '../lib/validation';
 import type {
   Activity,
-  ApiScope,
-  ApiToken,
   Attachment,
   AuditLog,
   Company,
@@ -69,7 +66,7 @@ import type {
 } from '../types/crm';
 import { enqueueAuditLog } from './auditService';
 import { callApi } from './pgClient';
-import { makeId, sha256Hex, toDate } from './firestoreHelpers';
+import { makeId, toDate } from './firestoreHelpers';
 
 function col(ownerId: string, name: string) {
   return collection(db, 'workspaces', ownerId, name);
@@ -2553,107 +2550,6 @@ export async function createTag(
     });
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `workspaces/${ownerId}/tags/${id}`);
-  }
-}
-
-// =============================================================================
-// API Tokens (Cryptographically Random + SHA-256 Hash Only)
-// =============================================================================
-export async function listApiTokens(ownerId: string): Promise<ApiToken[]> {
-  try {
-    const snap = await getDocs(
-      query(col(ownerId, 'apiTokens'), orderBy('createdAt', 'desc'), limit(50)),
-    );
-    return snap.docs.map((d) => {
-      const data = d.data();
-      return {
-        id: d.id,
-        ownerId: String(data.ownerId),
-        label: String(data.label),
-        tokenPrefix: String(data.tokenPrefix),
-        tokenHash: String(data.tokenHash),
-        scopes: Array.isArray(data.scopes) ? (data.scopes as ApiScope[]) : ['read'],
-        lastUsedAt: toDate(data.lastUsedAt),
-        revokedAt: toDate(data.revokedAt),
-        createdAt: toDate(data.createdAt),
-      };
-    });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.LIST, `workspaces/${ownerId}/apiTokens`);
-  }
-}
-
-export async function createApiToken(
-  ownerId: string,
-  actorLabel: string,
-  label: string,
-  scopes: ApiScope[],
-): Promise<{ tokenId: string; plaintextToken: string }> {
-  const parsed = apiTokenCreateSchema.safeParse({ label, scopes });
-  if (!parsed.success) {
-    throw new ValidationAppError('بيانات رمز API غير صالحة', 'Invalid API token parameters');
-  }
-
-  const randomBytes = new Uint8Array(24);
-  crypto.getRandomValues(randomBytes);
-  const rawHex = Array.from(randomBytes)
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-  const plaintextToken = `aqc_${rawHex}`;
-  const tokenPrefix = plaintextToken.slice(0, 12);
-  const tokenHash = await sha256Hex(plaintextToken);
-  const tokenId = makeId();
-
-  try {
-    const batch = writeBatch(db);
-    batch.set(doc(col(ownerId, 'apiTokens'), tokenId), {
-      ownerId,
-      label: parsed.data.label,
-      tokenPrefix,
-      tokenHash,
-      scopes: parsed.data.scopes,
-      lastUsedAt: null,
-      revokedAt: null,
-      createdAt: serverTimestamp(),
-    });
-    enqueueAuditLog(batch, ownerId, {
-      actorLabel,
-      action: 'create',
-      entity: 'api_token',
-      entityId: tokenId,
-      previousValues: null,
-      newValues: { label: parsed.data.label, scopes: parsed.data.scopes, tokenPrefix },
-      changedFields: ['label', 'scopes'],
-    });
-    await batch.commit();
-    return { tokenId, plaintextToken };
-  } catch (err) {
-    handleFirestoreError(err, OperationType.CREATE, `workspaces/${ownerId}/apiTokens/${tokenId}`);
-  }
-}
-
-export async function revokeApiToken(
-  ownerId: string,
-  actorLabel: string,
-  tokenId: string,
-): Promise<void> {
-  try {
-    const batch = writeBatch(db);
-    batch.update(doc(col(ownerId, 'apiTokens'), tokenId), {
-      revokedAt: serverTimestamp(),
-    });
-    enqueueAuditLog(batch, ownerId, {
-      actorLabel,
-      action: 'revoke',
-      entity: 'api_token',
-      entityId: tokenId,
-      previousValues: { revokedAt: null },
-      newValues: { revoked: true },
-      changedFields: ['revokedAt'],
-    });
-    await batch.commit();
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, `workspaces/${ownerId}/apiTokens/${tokenId}`);
   }
 }
 

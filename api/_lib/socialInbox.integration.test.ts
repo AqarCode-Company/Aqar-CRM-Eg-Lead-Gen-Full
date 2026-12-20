@@ -13,6 +13,7 @@ integration('social inbox workspace boundaries (PostgreSQL)', () => {
   const ownReply = `inbox-reply-own-${run}`;
   const foreignReply = `inbox-reply-foreign-${run}`;
   const mismatchedReply = `inbox-reply-mismatch-${run}`;
+  const sendReplyId = `inbox-reply-send-${run}`;
   const user = { uid: workspaceA, email: `${workspaceA}@example.invalid`, emailVerified: true };
   let pool: ReturnType<typeof import('./db').getDbPool>;
   let inbox: typeof import('./socialInbox');
@@ -33,6 +34,15 @@ integration('social inbox workspace boundaries (PostgreSQL)', () => {
               ($4,$5,'facebook_page',$6,'Workspace B Page','page-b','connected')`,
       [accountA, workspaceA, `external-${accountA}`, accountB, workspaceB, `external-${accountB}`],
     );
+    // A connected account needs an openable token for the send path. The key is set here on
+    // purpose: a CI-provided placeholder may not decode to 32 bytes, and sealing and opening happen
+    // in this same process.
+    process.env.ASSISTANT_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
+    const { sealSecret } = await import('./secretBox');
+    await pool.query('update crm.social_accounts set token_ciphertext = $2 where id = $1', [
+      accountA,
+      sealSecret('test-page-token'),
+    ]);
     await pool.query(
       `insert into crm.social_replies (id, workspace_id, account_id, kind, external_id, author_name, body, status)
        values ($1,$2,$3,'comment',$4,'Guest A','Owned comment','new'),
@@ -44,6 +54,88 @@ integration('social inbox workspace boundaries (PostgreSQL)', () => {
         mismatchedReply, `external-${mismatchedReply}`,
       ],
     );
+    await pool.query(
+      `insert into crm.social_replies (id, workspace_id, account_id, kind, external_id, author_name, body, draft, status)
+       values ($1,$2,$3,'comment',$4,'Guest A','Can you help?','Thanks for asking','drafted')`,
+      [sendReplyId, workspaceA, accountA, `external-${sendReplyId}`],
+    );
+  });
+
+  const okFetcher = (counter: { calls: number }): typeof fetch => async () => {
+    counter.calls += 1;
+    return new Response(JSON.stringify({ id: 'provider-id' }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  };
+
+  it('claims the reply before the provider call, so a concurrent press cannot send it twice', async () => {
+    await pool.query(
+      `update crm.social_replies set status = 'drafted', draft = 'Thanks', sent_at = null, external_reply_id = null
+        where id = $1`,
+      [sendReplyId],
+    );
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let calls = 0;
+    const fetcher: typeof fetch = async () => {
+      calls += 1;
+      await gate;
+      return new Response(JSON.stringify({ id: 'provider-claim' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    };
+
+    const first = inbox.sendReply(user, { id: sendReplyId, draft: 'Thanks' }, fetcher);
+    // Wait until the claim is visible to another request.
+    for (let i = 0; i < 200; i += 1) {
+      const row = await pool.query('select status from crm.social_replies where id = $1', [sendReplyId]);
+      if (row.rows[0]?.status === 'approved') break;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    const second = await inbox.sendReply(user, { id: sendReplyId, draft: 'Thanks' }, fetcher);
+    release();
+    const firstResult = await first;
+
+    expect(second.status).toBe(409);
+    expect(firstResult.status).toBe(200);
+    expect(calls).toBe(1);
+  });
+
+  it('refuses a replay after the reply was sent', async () => {
+    await pool.query(
+      `update crm.social_replies set status = 'drafted', draft = 'Thanks', sent_at = null, external_reply_id = null
+        where id = $1`,
+      [sendReplyId],
+    );
+    const counter = { calls: 0 };
+    const fetcher = okFetcher(counter);
+    expect((await inbox.sendReply(user, { id: sendReplyId }, fetcher)).status).toBe(200);
+    expect((await inbox.sendReply(user, { id: sendReplyId }, fetcher)).status).toBe(409);
+    expect(counter.calls).toBe(1);
+  });
+
+  it('records an unconfirmed provider outcome instead of retrying it', async () => {
+    await pool.query(
+      `update crm.social_replies set status = 'drafted', draft = 'Thanks', sent_at = null, external_reply_id = null
+        where id = $1`,
+      [sendReplyId],
+    );
+    let calls = 0;
+    const fetcher: typeof fetch = async () => {
+      calls += 1;
+      throw new Error('socket hang up');
+    };
+    const result = await inbox.sendReply(user, { id: sendReplyId }, fetcher);
+    expect(result.status).toBe(502);
+    expect((result.body as { code: string }).code).toBe('send_unknown');
+    const row = await pool.query('select status, error from crm.social_replies where id = $1', [sendReplyId]);
+    expect(row.rows[0].status).toBe('failed');
+    expect(String(row.rows[0].error)).toContain('did not confirm');
+    expect(calls).toBe(1);
   });
 
   afterAll(async () => {

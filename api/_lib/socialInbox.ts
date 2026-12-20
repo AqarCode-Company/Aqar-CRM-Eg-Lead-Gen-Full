@@ -105,24 +105,48 @@ export async function escalateStaleHandoffs(workspaceId: string): Promise<Array<
       Date.now() - new Date(row.created_at).getTime() >= HANDOFF_ESCALATION_MINUTES * 60_000,
   );
   for (const row of stale) {
-    // The escalation is an outbox row, not a send: the app never mails anything itself. With no owner
-    // address there is nowhere to escalate to, so the handoff stays in the app and unescalated rather
-    // than claiming a notification that never went.
-    const queued = await pool.query(
-      `insert into crm.comms_outbox (id, workspace_id, channel, address, subject, body, status)
-       select $1, w.id, 'email', w.owner_email, $2, $3, 'queued'
-         from crm.workspaces w
-        where w.id = $4 and w.owner_email is not null and btrim(w.owner_email) <> ''`,
-      [
-        randomUUID(),
-        'محادثة محتاجة تدخل بشري',
-        `سبب التسليم: ${row.reason}\n${row.detail ?? ''}`,
-        workspaceId,
-      ],
-    );
-    if (!queued.rowCount) continue;
-    await pool.query('update crm.channel_handoffs set escalated_at = now() where id = $1', [row.id]);
-    row.escalated_at = new Date().toISOString();
+    const client = await pool.connect();
+    try {
+      await client.query('begin');
+      // Claim the handoff before queueing anything: two concurrent inbox reads must not send the
+      // same escalation email twice.
+      const claimed = await client.query(
+        `update crm.channel_handoffs set escalated_at = now()
+          where id = $1 and workspace_id = $2 and escalated_at is null
+          returning id`,
+        [row.id, workspaceId],
+      );
+      if (!claimed.rowCount) {
+        await client.query('rollback');
+        continue;
+      }
+      // The escalation is an outbox row, not a send: the app never mails anything itself. With no
+      // owner address there is nowhere to escalate to, so the whole claim is rolled back rather
+      // than pretending a notification went out.
+      const queued = await client.query(
+        `insert into crm.comms_outbox (id, workspace_id, channel, address, subject, body, status)
+         select $1, w.id, 'email', w.owner_email, $2, $3, 'queued'
+           from crm.workspaces w
+          where w.id = $4 and w.owner_email is not null and btrim(w.owner_email) <> ''`,
+        [
+          randomUUID(),
+          'محادثة محتاجة تدخل بشري',
+          `سبب التسليم: ${row.reason}\n${row.detail ?? ''}`,
+          workspaceId,
+        ],
+      );
+      if (!queued.rowCount) {
+        await client.query('rollback');
+        continue;
+      }
+      await client.query('commit');
+      row.escalated_at = new Date().toISOString();
+    } catch (error) {
+      await client.query('rollback').catch(() => undefined);
+      console.error('handoff escalation failed', row.id, error);
+    } finally {
+      client.release();
+    }
   }
   return open.rows;
 }
@@ -291,7 +315,7 @@ export async function saveReplyDraft(user: AuthUser, body: unknown): Promise<DbA
   const result = await getDbPool().query(
     `update crm.social_replies as r
         set draft = $3, draft_source = 'human', status = 'drafted', updated_at = now()
-      where r.id = $1 and r.workspace_id = $2 and r.status in ('new', 'drafted', 'approved')
+      where r.id = $1 and r.workspace_id = $2 and r.status in ('new', 'drafted')
         and exists (
           select 1 from crm.social_accounts a
            where a.id = r.account_id and a.workspace_id = r.workspace_id
@@ -303,71 +327,164 @@ export async function saveReplyDraft(user: AuthUser, body: unknown): Promise<DbA
   return { status: 200, body: { draft } };
 }
 
-/** Approve the exact words, then send. One action does both, because a half-approved reply is nothing. */
+/** How long a claim may be held before another press may reclaim it (the provider call is bounded far below it). */
+const SEND_CLAIM_LEASE_MINUTES = 10;
+/** The provider call is abandoned after this, so a hung request cannot outlive the claim lease. */
+const SEND_TIMEOUT_MS = 15_000;
+
+function boundedFetcher(fetcher: typeof fetch): typeof fetch {
+  return (input, init) => fetcher(input, { ...init, signal: AbortSignal.timeout(SEND_TIMEOUT_MS) });
+}
+
+/**
+ * Approve the exact words, then send. One action does both, because a half-approved reply is nothing.
+ *
+ * `approved` is also the persisted in-flight claim: it is written atomically before the provider is
+ * called, so a second press (or a retry after a crash) cannot send the same reply twice. A claim
+ * older than the lease is reclaimable, and the provider call is bounded well below the lease. The
+ * write-back is guarded by the claim; an outcome the provider did not confirm is recorded for the
+ * owner instead of being retried automatically.
+ */
 export async function sendReply(user: AuthUser, body: unknown, fetcher: typeof fetch = fetch): Promise<DbApiResult> {
   const payload = asRecord(body);
   const id = text(payload.id, 80);
   if (!id) return { status: 400, body: { code: 'no_id', error: 'Which reply?' } };
   const pool = getDbPool();
-  const row = (
-    await pool.query<{
-      id: string;
-      account_id: string;
-      kind: 'comment' | 'dm';
-      external_id: string;
-      parent_external_id: string | null;
-      draft: string | null;
-      status: string;
-      platform: string;
-      page_id: string | null;
-    }>(
-      `select r.id, r.account_id, r.kind, r.external_id, r.parent_external_id, r.draft, r.status,
-              a.platform, a.page_id
-         from crm.social_replies r join crm.social_accounts a on a.id = r.account_id and a.workspace_id = r.workspace_id
+  const requestedDraft = text(payload.draft, 1500);
+
+  const claimed = await pool.query<{
+    id: string;
+    account_id: string;
+    kind: 'comment' | 'dm';
+    external_id: string;
+    parent_external_id: string | null;
+    draft: string | null;
+    platform: string;
+    page_id: string | null;
+  }>(
+    `update crm.social_replies r
+        set status = 'approved',
+            draft = coalesce(nullif($3, ''), r.draft),
+            draft_source = case when nullif($3, '') is null then r.draft_source else 'human' end,
+            error = null,
+            updated_at = now()
+       from crm.social_accounts a
+      where r.id = $1 and r.workspace_id = $2
+        and a.id = r.account_id and a.workspace_id = r.workspace_id
+        and (r.status in ('new', 'drafted', 'failed')
+             or (r.status = 'approved' and r.updated_at < now() - make_interval(mins => $4)))
+    returning r.id, r.account_id, r.kind, r.external_id, r.parent_external_id, r.draft,
+              a.platform, a.page_id`,
+    [id, user.uid, requestedDraft, SEND_CLAIM_LEASE_MINUTES],
+  );
+  const row = claimed.rows[0];
+  if (!row) {
+    // Nothing was claimed: say precisely why, and never reveal a reply outside this workspace.
+    const current = await pool.query<{ status: string }>(
+      `select r.status
+         from crm.social_replies r
+         join crm.social_accounts a on a.id = r.account_id and a.workspace_id = r.workspace_id
         where r.id = $1 and r.workspace_id = $2`,
       [id, user.uid],
-    )
-  ).rows[0];
-  if (!row) return { status: 404, body: { code: 'not_found', error: 'No such reply.' } };
-  if (row.status === 'sent') return { status: 409, body: { code: 'already_sent', error: 'This reply is already out.' } };
-  const words = text(payload.draft, 1500) || row.draft || '';
-  if (!words) return { status: 409, body: { code: 'no_draft', error: 'Write the reply first.' } };
+    );
+    const status = current.rows[0]?.status;
+    if (!status) return { status: 404, body: { code: 'not_found', error: 'No such reply.' } };
+    if (status === 'sent') return { status: 409, body: { code: 'already_sent', error: 'This reply is already out.' } };
+    if (status === 'ignored') return { status: 409, body: { code: 'ignored', error: 'This reply was ignored.' } };
+    return { status: 409, body: { code: 'send_in_progress', error: 'A send for this reply is already in progress.' } };
+  }
 
-  const connected = await accountToken(user.uid, row.account_id);
-  if (!connected.ok) return connected.result;
+  const words = row.draft ?? '';
+  // Give the claim back when the send cannot start, so a refusal is not a ten-minute lock.
+  const release = () =>
+    pool.query(
+      `update crm.social_replies
+          set status = case when draft is null or draft = '' then 'new' else 'drafted' end,
+              updated_at = now()
+        where id = $1 and workspace_id = $2 and status = 'approved'`,
+      [id, user.uid],
+    );
+
+  if (!words) {
+    await release();
+    return { status: 409, body: { code: 'no_draft', error: 'Write the reply first.' } };
+  }
+
+  let connected: Awaited<ReturnType<typeof accountToken>>;
+  try {
+    connected = await accountToken(user.uid, row.account_id);
+  } catch (error) {
+    // A lookup that throws must not leave the freshly written claim behind for ten minutes.
+    await release().catch(() => undefined);
+    throw error;
+  }
+  if (!connected.ok) {
+    await release();
+    return connected.result;
+  }
   const token = connected.token;
 
-  let sent: { ok: boolean; id?: string; error?: string };
-  if (row.kind === 'comment') {
-    const result = await replyToComment(
-      row.external_id,
-      token,
-      words,
-      row.platform === 'instagram_business' ? 'instagram' : 'facebook',
-      fetcher,
-    );
-    sent = { ok: result.ok, id: result.data?.id, error: result.error };
-  } else {
-    if (!row.parent_external_id || !row.page_id) {
-      return { status: 409, body: { code: 'no_recipient', error: 'This message has no sender id to answer.' } };
-    }
-    const result = await sendInstagramMessage(row.page_id, token, row.parent_external_id, words, fetcher);
-    sent = { ok: result.ok, id: result.data?.message_id, error: result.error };
+  if (row.kind === 'dm' && (!row.parent_external_id || !row.page_id)) {
+    await release();
+    return { status: 409, body: { code: 'no_recipient', error: 'This message has no sender id to answer.' } };
   }
+
+  // The provider may or may not have received a request that produced no answer. Record the
+  // ambiguity; never retry this blindly.
+  const recordUnknown = async (): Promise<DbApiResult> => {
+    const warning = 'The provider did not confirm the send. Check the platform before sending again.';
+    await pool.query(
+      `update crm.social_replies set status = 'failed', error = $3, updated_at = now()
+        where id = $1 and workspace_id = $2 and status = 'approved'`,
+      [id, user.uid, warning],
+    );
+    return { status: 502, body: { code: 'send_unknown', error: warning } };
+  };
+
+  const send = boundedFetcher(fetcher);
+  let sent: { ok: boolean; id?: string; error?: string; status?: number };
+  try {
+    if (row.kind === 'comment') {
+      const result = await replyToComment(
+        row.external_id,
+        token,
+        words,
+        row.platform === 'instagram_business' ? 'instagram' : 'facebook',
+        send,
+      );
+      sent = { ok: result.ok, id: result.data?.id, error: result.error, status: result.ok ? undefined : result.status };
+    } else {
+      const result = await sendInstagramMessage(row.page_id!, token, row.parent_external_id!, words, send);
+      sent = { ok: result.ok, id: result.data?.message_id, error: result.error, status: result.ok ? undefined : result.status };
+    }
+  } catch {
+    return recordUnknown();
+  }
+
+  // Status 0 means the request never got an answer (network failure or timeout), which is not proof
+  // that the provider did nothing.
+  if (!sent.ok && sent.status === 0) return recordUnknown();
+
   if (!sent.ok) {
     await pool.query(
       `update crm.social_replies set status = 'failed', error = $3, updated_at = now()
-        where id = $1 and workspace_id = $2`,
+        where id = $1 and workspace_id = $2 and status = 'approved'`,
       [id, user.uid, (sent.error ?? 'Meta refused the reply.').slice(0, 500)],
     );
     return { status: 502, body: { code: 'send_failed', error: sent.error ?? 'Meta refused the reply.' } };
   }
-  await pool.query(
+
+  const written = await pool.query(
     `update crm.social_replies
-        set draft = $3, status = 'sent', sent_at = now(), external_reply_id = $4, error = null, updated_at = now()
-      where id = $1 and workspace_id = $2`,
-    [id, user.uid, words, sent.id ?? null],
+        set status = 'sent', sent_at = now(), external_reply_id = $3, error = null, updated_at = now()
+      where id = $1 and workspace_id = $2 and status = 'approved'`,
+    [id, user.uid, sent.id ?? null],
   );
+  if (!written.rowCount) {
+    // The claim was lost while the provider call ran; the message may be out. Report it as a
+    // conflict rather than a clean success.
+    return { status: 409, body: { code: 'send_conflict', error: 'The reply changed while it was being sent.' } };
+  }
   return { status: 200, body: { sent: true, externalId: sent.id ?? null } };
 }
 
@@ -459,6 +576,11 @@ export async function syncAds(user: AuthUser, body: unknown, fetcher: typeof fet
   const month = text(payload.month, 7);
   if (!accountId || !adAccountId || !/^\d{4}-\d{2}$/.test(month)) {
     return { status: 400, body: { code: 'bad_request', error: 'An account, an ad account and a month are needed.' } };
+  }
+  // The ad account becomes part of a Graph path; only Meta's numeric form (with or without act_) is
+  // accepted so the value cannot alter the requested endpoint.
+  if (!/^(act_)?\d{1,32}$/.test(adAccountId)) {
+    return { status: 400, body: { code: 'bad_ad_account', error: 'The ad account must be numeric, for example act_1234567890.' } };
   }
   // No ads scope is requested until the ads work is real, so there is nothing to read yet. Saying
   // that plainly beats a Meta permission error the owner cannot act on.

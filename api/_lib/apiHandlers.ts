@@ -2,13 +2,13 @@
  * The CRM's server-side API, written once and used by both hosts.
  *
  * The Express server (server.ts, used by `npm run dev` and any node host) and the
- * Vercel function (api/[...path].ts) both call these handlers, so there is a single
+ * Vercel functions under api/ both call these handlers, so there is a single
  * implementation of the Google Sheets proxy and the email relay. Each handler takes
  * the parsed request body and returns a status plus a JSON body; it never touches a
  * request or response object, which is what lets both hosts share it.
  */
 
-import { authenticateRequest, consumeApiRateLimit } from './db.js';
+import { authenticateRequest, consumeApiRateLimit, ensureWorkspaceFor } from './db.js';
 
 export interface ApiResult {
   status: number;
@@ -75,6 +75,8 @@ export async function handleSheetsFetch(
 
     let allowed: boolean;
     try {
+      // The rate-limit table references the tenant row, so it must exist before the first limit call.
+      await ensureWorkspaceFor(auth);
       allowed = await consumeApiRateLimit(auth.uid, 'sheets-fetch', 30, 600);
     } catch (err) {
       console.error('Google Sheets rate-limit store unavailable.', err instanceof Error ? err.name : 'unknown');
@@ -148,6 +150,8 @@ export async function handleEmailSend(
 
   let allowed: boolean;
   try {
+    // The rate-limit table references the tenant row, so it must exist before the first limit call.
+    await ensureWorkspaceFor(auth);
     allowed = await consumeApiRateLimit(auth.uid, 'email-send', 10, 600);
   } catch (err) {
     console.error('Email rate-limit store unavailable.', err instanceof Error ? err.name : 'unknown');

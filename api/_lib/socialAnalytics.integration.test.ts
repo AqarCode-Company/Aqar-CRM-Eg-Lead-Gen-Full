@@ -96,7 +96,8 @@ integration('social analytics upsert workspace boundaries (PostgreSQL)', () => {
   });
 
   it('does not overwrite foreign campaign reads during an ads sync', async () => {
-    const result = await social.syncAds(user, { accountId, adAccountId: 'act_fixture', month: '2026-12' });
+    // Meta ad account ids are numeric; the handler refuses anything that could alter the Graph path.
+    const result = await social.syncAds(user, { accountId, adAccountId: 'act_1234567890', month: '2026-12' });
     expect(result.status).toBe(200);
     expect(result.body).toMatchObject({ campaigns: 1 });
 

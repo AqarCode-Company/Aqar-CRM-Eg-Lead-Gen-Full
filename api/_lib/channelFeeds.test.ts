@@ -105,29 +105,75 @@ describe('fetchCalendar', () => {
       .fn()
       .mockRejectedValueOnce(new Error('ECONNRESET'))
       .mockResolvedValueOnce(new Response(CALENDAR, { status: 200 }));
-    const result = await fetchCalendar('https://ical.test/x.ics', fetchImpl as unknown as typeof fetch);
+    const result = await fetchCalendar('https://ical.test/x.ics', fetchImpl as unknown as typeof fetch, async () => true);
     expect(result.ok).toBe(true);
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
   it('does not retry a 404, and answers with a code the screen words', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(new Response('Not found', { status: 404 }));
-    const result = await fetchCalendar('https://ical.test/x.ics', fetchImpl as unknown as typeof fetch);
+    const result = await fetchCalendar('https://ical.test/x.ics', fetchImpl as unknown as typeof fetch, async () => true);
     expect(result).toEqual({ ok: false, code: 'HTTP_404' });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
   it('refuses a page that is not a calendar', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(new Response('<html>login</html>', { status: 200 }));
-    const result = await fetchCalendar('https://ical.test/x.ics', fetchImpl as unknown as typeof fetch);
+    const result = await fetchCalendar('https://ical.test/x.ics', fetchImpl as unknown as typeof fetch, async () => true);
     expect(result).toEqual({ ok: false, code: 'NOT_CALENDAR' });
   });
 
   it('gives up after the second failure', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(new Response('busy', { status: 503 }));
-    const result = await fetchCalendar('https://ical.test/x.ics', fetchImpl as unknown as typeof fetch);
+    const result = await fetchCalendar('https://ical.test/x.ics', fetchImpl as unknown as typeof fetch, async () => true);
     expect(result).toEqual({ ok: false, code: 'HTTP_5XX' });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses a non-public host without fetching it', async () => {
+    const fetchImpl = vi.fn();
+    const result = await fetchCalendar('https://internal.example/x.ics', fetchImpl as unknown as typeof fetch, async () => false);
+    expect(result.ok).toBe(false);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('refuses a non-http address or embedded credentials', async () => {
+    const fetchImpl = vi.fn();
+    const check = vi.fn(async () => true);
+    expect((await fetchCalendar('ftp://ical.test/x.ics', fetchImpl as unknown as typeof fetch, check)).ok).toBe(false);
+    expect((await fetchCalendar('https://user:pass@ical.test/x.ics', fetchImpl as unknown as typeof fetch, check)).ok).toBe(false);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('follows a redirect only after checking the new host too', async () => {
+    const check = vi.fn(async () => true);
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 302, headers: { location: 'https://cdn.test/y.ics' } }))
+      .mockResolvedValueOnce(new Response(CALENDAR, { status: 200 }));
+    const result = await fetchCalendar('https://ical.test/x.ics', fetchImpl as unknown as typeof fetch, check);
+    expect(result.ok).toBe(true);
+    expect(check).toHaveBeenNthCalledWith(1, 'ical.test');
+    expect(check).toHaveBeenNthCalledWith(2, 'cdn.test');
+  });
+
+  it('does not follow a redirect to a host the check refuses', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 302, headers: { location: 'http://private.test/secret' } }));
+    const check = vi.fn(async (host: string) => host !== 'private.test');
+    const result = await fetchCalendar('https://ical.test/x.ics', fetchImpl as unknown as typeof fetch, check);
+    expect(result.ok).toBe(false);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops after the redirect limit', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response(null, { status: 302, headers: { location: 'https://ical.test/again' } }),
+    );
+    const result = await fetchCalendar('https://ical.test/x.ics', fetchImpl as unknown as typeof fetch, async () => true);
+    expect(result.ok).toBe(false);
+    expect(fetchImpl).toHaveBeenCalledTimes(5);
   });
 });
 

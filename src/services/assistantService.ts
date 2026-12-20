@@ -6,6 +6,7 @@
  * the key is unsealed and the model is called.
  */
 import { auth } from '../firebase/config';
+import type { ApiTokenScope } from '../lib/apiTokenScopes';
 import { callApi } from './pgClient';
 
 export interface AssistantModel {
@@ -267,23 +268,13 @@ export interface ApiToken {
   createdAt: string;
 }
 
-export const API_TOKEN_SCOPES = [
-  'companies:read',
-  'contacts:read',
-  'opportunities:read',
-  'competitors:read',
-  'proposals:read',
-  'proposals:create',
-  'assistant:chat',
-] as const;
-
 export function listApiTokens(): Promise<{ tokens: ApiToken[] }> {
   return callApi('api-tokens', {});
 }
 
 export function mintApiToken(
   label: string,
-  scopes: string[],
+  scopes: ApiTokenScope[],
 ): Promise<{ id: string; label: string; token: string; scopes: string[] }> {
   return callApi('api-token-mint', { label, scopes });
 }

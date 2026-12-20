@@ -24,10 +24,17 @@ integration('shared PostgreSQL API rate limiter', () => {
         primary key (workspace_id, action)
       )
     `);
+    // The rate-limit rows reference a real workspace (migration 0031), so the test tenants must
+    // exist before any counter is written.
+    await setupPool.query(
+      `insert into crm.workspaces (id, owner_id) values ($1, $1), ($2, $2) on conflict (id) do nothing`,
+      [`${testPrefix}fixed-window`, `${testPrefix}concurrent`],
+    );
   });
 
   afterAll(async () => {
     await setupPool?.query('delete from crm.api_rate_limits where workspace_id like $1', [`${testPrefix}%`]);
+    await setupPool?.query('delete from crm.workspaces where id like $1', [`${testPrefix}%`]);
     await closeDbPool();
     await setupPool?.end();
   });

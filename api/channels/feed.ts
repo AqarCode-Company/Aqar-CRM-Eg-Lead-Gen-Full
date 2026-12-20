@@ -3,6 +3,7 @@ import { getDbPool } from '../_lib/db.js';
 import { toIcs } from '../_lib/channelSync.js';
 import { syncStaleFeeds } from '../_lib/channelFeeds.js';
 import { sendJson } from '../_lib/http.js';
+import { safeEqual } from '../_lib/secretBox.js';
 
 /**
  * The feed a property pastes into Booking.com or Airbnb.
@@ -83,7 +84,7 @@ async function runScheduledSync(req: IncomingMessage, res: ServerResponse) {
   }
   const secret = process.env.CRON_SECRET ?? '';
   const header = String(req.headers.authorization ?? '');
-  if (!secret || header !== `Bearer ${secret}`) {
+  if (!secret || !safeEqual(header, `Bearer ${secret}`)) {
     sendJson(res, 401, { error: 'Not authorized.' });
     return;
   }

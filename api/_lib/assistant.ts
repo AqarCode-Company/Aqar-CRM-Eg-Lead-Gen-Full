@@ -14,7 +14,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { getDbPool, runGlobalSearch, type DbApiResult } from './db.js';
-import { ASSISTANT_TOOLS, findTool, permissionSummary, toolSchemas, validateToolCall } from './assistantTools.js';
+import { findProposableTool, permissionSummary, toolSchemas, validateToolCall } from './assistantTools.js';
 import {
   autoFreeModel,
   chatWithProvider,
@@ -627,15 +627,20 @@ async function jobContext(user: AuthUser, job: RealJob | null, lastUserText: str
     [companyId, user.uid],
   );
   if (!company.rows[0]) return snapshot;
-  const contacts = await pool.query<{ full_name: string | null; job_title: string | null; email: string | null }>(
-    `select full_name, job_title, email from crm.contacts where company_id = $1 and workspace_id = $2 and is_deleted = false order by created_at asc limit 5`,
+  // Names only: contact details (email, phone, title) are not needed to draft a reply and must not
+  // reach a token that holds only assistant:chat without the corresponding read scopes.
+  const contacts = await pool.query<{ full_name: string | null }>(
+    `select full_name from crm.contacts where company_id = $1 and workspace_id = $2 and is_deleted = false order by created_at asc limit 5`,
     [companyId, user.uid],
   );
   const row = company.rows[0];
   return [
     snapshot,
     `الشركة: ${row.name_ar ?? row.name_en ?? ''}${row.region_label ? ` (${row.region_label})` : ''}`,
-    ...contacts.rows.map((c) => `جهة اتصال: ${[c.full_name, c.job_title, c.email].filter(Boolean).join(' · ')}`),
+    ...contacts.rows
+      .map((c) => c.full_name)
+      .filter((name): name is string => Boolean(name))
+      .map((name) => `جهة اتصال: ${name}`),
   ].join('\n');
 }
 
@@ -930,6 +935,16 @@ const COMPANY_BEFORE: Record<string, string> = { nameAr: 'name_ar', phone: 'phon
  * the values it would replace. A create says so. A record that does not exist in this workspace
  * comes back with no name rather than a guess.
  */
+export /** Whether a company id belongs to this workspace, checked before a proposal may name it. */
+async function companyInWorkspace(workspaceId: string, companyId: unknown): Promise<boolean> {
+  if (typeof companyId !== 'string' || !companyId) return false;
+  const found = await getDbPool().query(
+    'select 1 from crm.companies where id = $1 and workspace_id = $2',
+    [companyId, workspaceId],
+  );
+  return Boolean(found.rowCount);
+}
+
 export async function describeProposalTarget(
   workspaceId: string,
   tool: string,
@@ -981,12 +996,16 @@ async function storeProposals(
   const stored: Array<Record<string, unknown>> = [];
   for (const call of raw.slice(0, 10)) {
     const name = str(call?.name, 80);
-    if (!findTool(name)) continue;
+    const tool = findProposableTool(name);
+    if (!tool) continue;
     const validation = validateToolCall(name, call.arguments ?? {});
     const id = randomUUID();
-    const tool = ASSISTANT_TOOLS.find((candidate) => candidate.name === name);
     if (!validation.ok) {
       stored.push({ id, tool: name, error: validation.error, status: 'rejected' });
+      continue;
+    }
+    // A proposal may only target a company in this workspace; a foreign id is dropped silently.
+    if ('companyId' in validation.value && !(await companyInWorkspace(workspaceId, validation.value.companyId))) {
       continue;
     }
     await pool.query(
@@ -1068,9 +1087,14 @@ export async function proposeViaToken(
 ): Promise<DbApiResult> {
   const payload = asRecord(body);
   const name = str(payload.tool, 80);
-  if (!findTool(name)) return { status: 400, body: { error: 'Unknown tool.' } };
+  // Server-only tools are refused exactly like unknown ones: the caller learns nothing about them.
+  if (!findProposableTool(name)) return { status: 400, body: { error: 'Unknown tool.' } };
   const validation = validateToolCall(name, payload.arguments ?? {});
   if (!validation.ok) return { status: 400, body: { error: validation.error } };
+  if ('companyId' in validation.value && !(await companyInWorkspace(user.uid, validation.value.companyId))) {
+    // Same answer as an unknown tool: nothing is revealed about another workspace's records.
+    return { status: 400, body: { error: 'Unknown company.' } };
+  }
   const id = randomUUID();
   await getDbPool().query(
     `insert into crm.assistant_proposals
@@ -1127,14 +1151,60 @@ export async function mintApiToken(user: AuthUser, body: unknown): Promise<DbApi
 
   const token = `${TOKEN_PREFIX}${randomUUID().replace(/-/g, '')}${randomUUID().replace(/-/g, '').slice(0, 16)}`;
   const id = randomUUID();
-  await getDbPool().query(
-    `insert into crm.api_tokens
-       (id, workspace_id, label, token_prefix, token_hash, scopes, created_at)
-     values ($1, $2, $3, $4, $5, $6, now())`,
-    [id, user.uid, label, token.slice(0, 10), hashToken(token), scopes],
-  );
+  // The token row and its audit row commit together: neither may exist without the other.
+  const client = await getDbPool().connect();
+  try {
+    await client.query('begin');
+    await client.query(
+      `insert into crm.api_tokens
+         (id, workspace_id, label, token_prefix, token_hash, scopes, created_at)
+       values ($1, $2, $3, $4, $5, $6, now())`,
+      [id, user.uid, label, token.slice(0, 10), hashToken(token), scopes],
+    );
+    await auditTokenChange(client, user, 'create', id, {}, { label, scopes, prefix: token.slice(0, 10) }, ['label', 'scopes', 'token_hash']);
+    await client.query('commit');
+  } catch (error) {
+    await client.query('rollback');
+    throw error;
+  } finally {
+    client.release();
+  }
   // The plaintext token is returned exactly once, at mint time. It is stored nowhere.
   return { status: 200, body: { id, label, token, scopes, createdAt: new Date().toISOString() } };
+}
+
+/** The pool or one checked-out client, so the same code runs inside or outside a transaction. */
+type Queryable = { query: (text: string, values?: unknown[]) => Promise<unknown> };
+
+/**
+ * Token lifecycle goes straight to `crm.api_tokens`, so it has to write its own audit row: the
+ * generic write path that used to record it is no longer involved. The token value and its hash are
+ * never part of the row.
+ */
+async function auditTokenChange(
+  db: Queryable,
+  user: AuthUser,
+  action: 'create' | 'update',
+  id: string,
+  previousValues: Record<string, unknown>,
+  newValues: Record<string, unknown>,
+  changedFields: string[],
+): Promise<void> {
+  await db.query(
+    `insert into crm.audit_logs
+      (id, workspace_id, actor_type, actor_label, action, entity, entity_id, previous_values, new_values, changed_fields)
+     values ($1, $2, 'user', $3, $4, 'api_tokens', $5, $6::jsonb, $7::jsonb, $8)`,
+    [
+      randomUUID(),
+      user.uid,
+      user.email ?? user.uid,
+      action,
+      id,
+      JSON.stringify(previousValues),
+      JSON.stringify(newValues),
+      changedFields,
+    ],
+  );
 }
 
 export async function listApiTokens(user: AuthUser): Promise<DbApiResult> {
@@ -1162,16 +1232,29 @@ export async function listApiTokens(user: AuthUser): Promise<DbApiResult> {
 export async function revokeApiToken(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const id = str(asRecord(body).id, 120);
   if (!id) return { status: 400, body: { error: 'A token id is required.' } };
-  const result = await getDbPool().query(
-    `update crm.api_tokens set revoked_at = now()
-      where id = $1 and workspace_id = $2 and revoked_at is null
-      returning id`,
-    [id, user.uid],
-  );
-  if (result.rowCount === 0) {
-    return { status: 404, body: { error: 'No active token with that id.' } };
+  const revokedAt = new Date().toISOString();
+  const client = await getDbPool().connect();
+  try {
+    await client.query('begin');
+    const result = await client.query(
+      `update crm.api_tokens set revoked_at = now()
+        where id = $1 and workspace_id = $2 and revoked_at is null
+        returning id`,
+      [id, user.uid],
+    );
+    if (result.rowCount === 0) {
+      await client.query('rollback');
+      return { status: 404, body: { error: 'No active token with that id.' } };
+    }
+    await auditTokenChange(client, user, 'update', id, { revoked_at: null }, { revoked_at: revokedAt }, ['revoked_at']);
+    await client.query('commit');
+  } catch (error) {
+    await client.query('rollback');
+    throw error;
+  } finally {
+    client.release();
   }
-  return { status: 200, body: { id, revokedAt: new Date().toISOString() } };
+  return { status: 200, body: { id, revokedAt } };
 }
 
 // ---------------------------------------------------------------------------

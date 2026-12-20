@@ -23,8 +23,8 @@ import { SkillsPanel } from './SkillsPanel';
 const RECOMMENDED_MODEL_ID = 'gemini-3.5-flash-lite';
 import { Inset } from '../../components/ui/Layout';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { API_TOKEN_SCOPES, type ApiTokenScope } from '../../lib/apiTokenScopes';
 import {
-  API_TOKEN_SCOPES,
   fetchAssistantModels,
   fetchAssistantSettings,
   listApiTokens,
@@ -51,7 +51,7 @@ export function AssistantView() {
   const [error, setError] = useState<string | null>(null);
   const [tokens, setTokens] = useState<ApiToken[]>([]);
   const [tokenLabel, setTokenLabel] = useState('');
-  const [tokenScopes, setTokenScopes] = useState<string[]>(['companies:read']);
+  const [tokenScopes, setTokenScopes] = useState<ApiTokenScope[]>(['companies:read']);
   const [minted, setMinted] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 

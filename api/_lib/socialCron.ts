@@ -10,6 +10,7 @@
  * both Vercel's own cron and any outside scheduler that is given the URL and the secret.
  */
 import { publishDueAcrossWorkspaces } from './socialPublish.js';
+import { safeEqual } from './secretBox.js';
 
 export interface CronResult {
   status: number;
@@ -37,7 +38,7 @@ export async function handleSocialCron(input: {
       },
     };
   }
-  if (readSecret(input.headers) !== expected) {
+  if (!safeEqual(readSecret(input.headers), expected)) {
     return { status: 401, body: { code: 'unauthorized', error: 'Wrong or missing secret.' } };
   }
   const result = await publishDueAcrossWorkspaces(input.limit ?? 5);

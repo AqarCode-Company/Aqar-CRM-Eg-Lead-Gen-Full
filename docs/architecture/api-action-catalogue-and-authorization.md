@@ -1,8 +1,8 @@
 # API Action Catalogue and Authorization Boundaries
 
-**Source baseline:** `main` @ `0a119a513f652ecd46b640f83cf216ffa1f3b042`  
+**Source baseline:** Repository snapshot verified 2026-12-20. The snapshot has no `.git` metadata in this environment, so a commit hash cannot be cited; source files are the evidence.  
 **Primary sources:** `api/db/[action].ts`, `api/_lib/db.ts`, `api/_lib/dbActions.ts`, `api/_lib/tokenAuth.ts`.  
-**Status:** Action catalogue grouped by actual dispatcher cases. This is not yet a completed role/permission matrix; each domain-specific handler still needs its own authorization branch and negative tests recorded.
+**Status:** Action catalogue grouped by actual dispatcher cases, with the complete action-to-handler map in §2.1. This is not yet a completed role/permission matrix; each domain-specific handler still needs its own authorization branch and negative tests recorded.
 
 ## 1. Request dispatcher
 
@@ -58,6 +58,137 @@ The following groups reflect the action names present in `DB_ACTIONS` and the co
 | Social accounts and OAuth | `social-accounts`, `social-account-save`, `social-account-connect`, `social-account-disconnect`, `social-oauth-start`, `social-oauth-complete` | Social account and OAuth modules |
 | Social planning/publishing | `social-calendars`, `social-calendar-get`, `social-calendar-create`, `social-generate-step`, `social-post-update`, `social-post-approve`, `social-post-reject`, `social-post-schedule`, `social-publish`, `social-tick` | Social calendar and publisher modules |
 | Social engagement/analytics | `social-replies`, `social-replies-sync`, `social-reply-draft`, `social-reply-save`, `social-reply-send`, `social-reply-ignore`, `social-metrics-sync`, `social-ads-sync`, `social-report`, `social-market` | Social inbox, reply, metrics, ads and report modules |
+
+### 2.1 Complete action-to-handler map (124 actions)
+
+Extracted directly from the `switch (action)` in `api/_lib/db.ts` (2026-12-20) and cross-checked against `api/_lib/dbActions.ts`: both declare exactly 124 actions. `website-pricing-public` is an inline 405 for POST (the GET is served before the dispatcher). This table pins the exact action string to the handler function; per-handler authorization evidence is still tracked separately.
+
+| # | Action | Handler |
+|---|---|---|
+| 1 | `website-pricing-public` | `inline response (no handler)` |
+| 2 | `website-addons-admin` | `websiteAddonsAdmin` |
+| 3 | `website-addons-save` | `websiteAddonsAdmin` |
+| 4 | `website-addons-history` | `websiteAddonsAdmin` |
+| 5 | `website-pricing-access` | `websitePricingAdmin` |
+| 6 | `website-pricing-admin` | `websitePricingAdmin` |
+| 7 | `website-pricing-save` | `websitePricingAdmin` |
+| 8 | `website-pricing-history` | `websitePricingAdmin` |
+| 9 | `chatbot-list` | `handleChatbotAction` |
+| 10 | `chatbot-whatsapp-connect` | `handleChatbotAction` |
+| 11 | `chatbot-telegram-connect` | `handleChatbotAction` |
+| 12 | `chatbot-meta-link` | `handleChatbotAction` |
+| 13 | `chatbot-save` | `handleChatbotAction` |
+| 14 | `chatbot-details` | `handleChatbotAction` |
+| 15 | `chatbot-answer-save` | `handleChatbotAction` |
+| 16 | `chatbot-answer-delete` | `handleChatbotAction` |
+| 17 | `chatbot-test` | `handleChatbotAction` |
+| 18 | `chatbot-thread` | `handleChatbotAction` |
+| 19 | `chatbot-resume` | `handleChatbotAction` |
+| 20 | `chatbot-staff-send` | `handleChatbotAction` |
+| 21 | `assistant-propose` | `proposeViaToken` |
+| 22 | `query` | `runQuery` |
+| 23 | `contacts-page` | `runContactsPage` |
+| 24 | `companies-page` | `runCompaniesPage` |
+| 25 | `get` | `runGet` |
+| 26 | `count` | `runCount` |
+| 27 | `write` | `runWrite` |
+| 28 | `board` | `runBoard` |
+| 29 | `dashboard` | `runDashboard` |
+| 30 | `global-search` | `runGlobalSearch` |
+| 31 | `notifications` | `runNotifications` |
+| 32 | `competitor-overview` | `runCompetitorOverview` |
+| 33 | `competitors-page` | `runCompetitorsPage` |
+| 34 | `competitor-detail` | `runCompetitorDetail` |
+| 35 | `competitor-capability-coverage` | `runCompetitorCoverage` |
+| 36 | `competitor-compare` | `runCompetitorCompare` |
+| 37 | `market-insights` | `runMarketInsights` |
+| 38 | `assistant-models` | `getAssistantModels` |
+| 39 | `assistant-settings` | `getAssistantSettings` |
+| 40 | `assistant-provider-test` | `testAssistantProvider` |
+| 41 | `assistant-provider-save` | `saveAssistantProvider` |
+| 42 | `assistant-provider-options` | `setProviderOptions` |
+| 43 | `assistant-provider-delete` | `deleteAssistantProvider` |
+| 44 | `assistant-provider-models` | `refreshProviderModels` |
+| 45 | `assistant-provider-retest` | `retestAssistantProvider` |
+| 46 | `assistant-provider-probe` | `probeAssistantProvider` |
+| 47 | `assistant-settings-update` | `updateAssistantSettings` |
+| 48 | `assistant-chat` | `runAssistantChat` |
+| 49 | `assistant-proposals` | `listProposals` |
+| 50 | `assistant-proposal-decide` | `decideProposal` |
+| 51 | `assistant-proposal-apply` | `applyProposal` |
+| 52 | `comms-ingest` | `ingestComms` |
+| 53 | `comms-queue` | `pullCommsQueue` |
+| 54 | `comms-results` | `recordCommsResults` |
+| 55 | `comms-timeline` | `readCommsTimeline` |
+| 56 | `comms-log` | `logComms` |
+| 57 | `campaign-signals` | `campaignSignals` |
+| 58 | `icp-profiles` | `listIcpProfiles` |
+| 59 | `icp-profile-save` | `saveIcpProfile` |
+| 60 | `icp-profile-delete` | `deleteIcpProfile` |
+| 61 | `campaign-save` | `saveCampaign` |
+| 62 | `campaigns` | `listCampaigns` |
+| 63 | `campaign-get` | `getCampaign` |
+| 64 | `campaign-approve` | `approveCampaign` |
+| 65 | `offer-sources` | `offerSources` |
+| 66 | `templates-list` | `listTemplates` |
+| 67 | `templates-sync` | `syncTemplates` |
+| 68 | `prospects-overview` | `prospectsOverview` |
+| 69 | `prospects-list` | `prospectsList` |
+| 70 | `prospect-stage` | `prospectSetStage` |
+| 71 | `channel-feeds` | `channelFeedsOverview` |
+| 72 | `channel-feed-add` | `channelFeedAdd` |
+| 73 | `channel-feed-remove` | `channelFeedRemove` |
+| 74 | `channel-feed-rotate` | `channelFeedRotate` |
+| 75 | `channel-feed-sync` | `channelFeedSync` |
+| 76 | `work-matching` | `workMatchingOverview` |
+| 77 | `work-post-add` | `workPostAdd` |
+| 78 | `work-post-status` | `workPostStatus` |
+| 79 | `work-post-remove` | `workPostRemove` |
+| 80 | `work-profile-save` | `workProfileSave` |
+| 81 | `jobs` | `listJobs` |
+| 82 | `job-get` | `getJob` |
+| 83 | `job-create` | `createExtractionJob` |
+| 84 | `job-step` | `runJobStep` |
+| 85 | `job-stop` | `stopJob` |
+| 86 | `assistant-enrich-company` | `enrichCompanyFromWebsite` |
+| 87 | `assistant-skills` | `listSkills` |
+| 88 | `assistant-skill-get` | `getSkill` |
+| 89 | `assistant-skill-save` | `saveSkill` |
+| 90 | `assistant-skill-enable` | `setSkillEnabled` |
+| 91 | `assistant-skill-delete` | `deleteSkill` |
+| 92 | `assistant-skill-import` | `importSkill` |
+| 93 | `assistant-eval-start` | `evalStart` |
+| 94 | `assistant-eval-step` | `evalStep` |
+| 95 | `assistant-eval-history` | `evalHistory` |
+| 96 | `api-tokens` | `listApiTokens` |
+| 97 | `api-token-mint` | `mintApiToken` |
+| 98 | `api-token-revoke` | `revokeApiToken` |
+| 99 | `social-accounts` | `listSocialAccounts` |
+| 100 | `social-account-save` | `saveSocialAccount` |
+| 101 | `social-account-connect` | `connectSocialAccount` |
+| 102 | `social-account-disconnect` | `disconnectSocialAccount` |
+| 103 | `social-oauth-start` | `oauthStart` |
+| 104 | `social-oauth-complete` | `completeSocialOAuth` |
+| 105 | `social-calendars` | `listCalendars` |
+| 106 | `social-calendar-get` | `getCalendar` |
+| 107 | `social-calendar-create` | `createCalendar` |
+| 108 | `social-generate-step` | `generateStep` |
+| 109 | `social-post-update` | `updatePost` |
+| 110 | `social-post-approve` | `approvePosts` |
+| 111 | `social-post-reject` | `rejectPost` |
+| 112 | `social-post-schedule` | `schedulePost` |
+| 113 | `social-publish` | `publishPost` |
+| 114 | `social-tick` | `tick` |
+| 115 | `social-replies` | `listReplies` |
+| 116 | `social-replies-sync` | `syncReplies` |
+| 117 | `social-reply-draft` | `draftReply` |
+| 118 | `social-reply-save` | `saveReplyDraft` |
+| 119 | `social-reply-send` | `sendReply` |
+| 120 | `social-reply-ignore` | `ignoreReply` |
+| 121 | `social-metrics-sync` | `syncMetrics` |
+| 122 | `social-ads-sync` | `syncAds` |
+| 123 | `social-report` | `monthlyReport` |
+| 124 | `social-market` | `marketLibrary` |
 
 ## 3. API token security model
 

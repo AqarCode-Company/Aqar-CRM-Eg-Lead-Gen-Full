@@ -11,8 +11,12 @@ import { increment, observe, renderPrometheus, statusClass } from './api/_lib/me
 import { handleResendWebhook } from './api/_lib/webhooks';
 import { OPENAPI_SPEC } from './api/_lib/openapiSpec';
 import { closeDbPool, getDbPool, handleDbAction, handlePublicWebsitePricing } from './api/_lib/db';
+import { safeEqual } from './api/_lib/secretBox';
+import { rateLimit } from './api/_lib/rateLimit';
 import channelFeedHandler from './api/channels/feed';
-import type { NextFunction, Request, Response } from 'express';
+import socialCronHandler from './api/cron/social';
+import socialDataDeletionHandler from './api/social/data-deletion';
+import socialOauthHandler from './api/social/oauth';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -31,36 +35,6 @@ async function checkReadiness(): Promise<{ ready: boolean; checks: Record<string
     ready = false;
   }
   return { ready, checks };
-}
-
-/**
- * A fixed-window limiter for the routes in this process that touch the database or the filesystem.
- * The deployed adapter is serverless and every instance keeps its own window, so this is a
- * per-instance ceiling rather than a global one: enough to stop one caller hammering a route.
- */
-function rateLimit(name: string, max: number, windowMs: number) {
-  const hits = new Map<string, { count: number; resetAt: number }>();
-  return (req: Request, res: Response, next: NextFunction) => {
-    const now = Date.now();
-    if (hits.size > 10_000) {
-      for (const [key, entry] of hits) if (entry.resetAt <= now) hits.delete(key);
-    }
-    const key = req.socket.remoteAddress ?? 'unknown';
-    const entry = hits.get(key);
-    if (!entry || entry.resetAt <= now) {
-      hits.set(key, { count: 1, resetAt: now + windowMs });
-      next();
-      return;
-    }
-    entry.count += 1;
-    if (entry.count > max) {
-      increment('crm_rate_limited_total', { route: name });
-      res.setHeader('Retry-After', String(Math.max(1, Math.ceil((entry.resetAt - now) / 1000))));
-      res.status(429).json({ error: 'Too many requests. Please try again shortly.' });
-      return;
-    }
-    next();
-  };
 }
 
 async function startServer() {
@@ -84,6 +58,15 @@ async function startServer() {
     const result = await handleMetaWebhook({ method: req.method, query, rawBody: raw, headers: req.headers });
     if (req.method === 'GET' && result.status === 200 && typeof result.body === 'string') return res.status(200).type('text').send(result.body);
     return res.status(result.status).json(result.body);
+  });
+
+  // Meta's data-deletion callback posts a signed_request form body; it reads the raw body itself,
+  // so it is mounted before the JSON parser like the other signed webhooks.
+  app.post('/api/social/data-deletion', rateLimit('social-data-deletion', 30, 60_000), (req, res) => {
+    // The handler is detached so Express does not wait on it; its rejection must still be observed.
+    void Promise.resolve(socialDataDeletionHandler(req, res)).catch(() => {
+      if (!res.headersSent) res.status(500).json({ error: 'The request could not be completed.' });
+    });
   });
 
   app.use(express.json({ limit: '2mb' }));
@@ -128,7 +111,7 @@ async function startServer() {
     const token = process.env.METRICS_TOKEN ?? '';
     const authorization = req.get('authorization') ?? '';
     const loopback = /^(127\.0\.0\.1|::1|::ffff:127\.0\.0\.1)$/.test(req.socket.remoteAddress ?? '');
-    const allowed = token ? authorization === `Bearer ${token}` : loopback;
+    const allowed = token ? safeEqual(authorization, `Bearer ${token}`) : loopback;
     if (!allowed) {
       res.status(401).json({ error: 'Authentication required.' });
       return;
@@ -184,6 +167,19 @@ async function startServer() {
   // address works in local development; in production the file under api/ is the function.
   app.all('/api/channels/feed', rateLimit('channels-feed', 120, 60_000), (req, res) => {
     void channelFeedHandler(req, res);
+  });
+
+  // Parity with the Vercel functions: the same routes exist on both hosts. /api/ready and
+  // /api/metrics stay Express-only operational endpoints.
+  app.get('/api/social/oauth', rateLimit('social-oauth', 60, 60_000), (req, res) => {
+    void Promise.resolve(socialOauthHandler(req, res)).catch(() => {
+      if (!res.headersSent) res.status(500).json({ error: 'The request could not be completed.' });
+    });
+  });
+  app.all('/api/cron/social', rateLimit('social-cron', 30, 60_000), (req, res) => {
+    void Promise.resolve(socialCronHandler(req, res)).catch(() => {
+      if (!res.headersSent) res.status(500).json({ error: 'The request could not be completed.' });
+    });
   });
 
   app.post('/api/email/send', async (req, res) => {

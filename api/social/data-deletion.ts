@@ -17,17 +17,28 @@ import {
  * A good one is recorded with the code we hand back, so the person can quote it and we can answer
  * for the request later.
  */
+const MAX_BODY_BYTES = 2 * 1024 * 1024;
+
 async function readRawBody(req: IncomingMessage & { body?: unknown }): Promise<string> {
   const pre = (req as { body?: unknown }).body;
-  if (typeof pre === 'string') return pre;
-  if (Buffer.isBuffer(pre)) return pre.toString('utf8');
+  if (typeof pre === 'string') return pre.length <= MAX_BODY_BYTES ? pre : '';
+  if (Buffer.isBuffer(pre)) return pre.byteLength <= MAX_BODY_BYTES ? pre.toString('utf8') : '';
   if (pre && typeof pre === 'object') return JSON.stringify(pre);
   return new Promise((resolve) => {
-    let raw = '';
-    req.on('data', (chunk) => {
-      raw += chunk;
+    const chunks: Buffer[] = [];
+    let bytes = 0;
+    let overflow = false;
+    req.on('data', (chunk: Buffer) => {
+      if (overflow) return; // drain without storing
+      bytes += chunk.length;
+      if (bytes > MAX_BODY_BYTES) {
+        overflow = true;
+        chunks.length = 0;
+        return;
+      }
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
     });
-    req.on('end', () => resolve(raw));
+    req.on('end', () => resolve(overflow ? '' : Buffer.concat(chunks).toString('utf8')));
     req.on('error', () => resolve(''));
   });
 }

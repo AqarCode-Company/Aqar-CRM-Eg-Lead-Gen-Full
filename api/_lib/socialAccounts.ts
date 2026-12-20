@@ -399,7 +399,24 @@ export async function oauthStart(user: AuthUser, body: unknown): Promise<DbApiRe
   const payload = asRecord(body);
   const id = text(payload.id, 80);
   const appId = process.env.META_APP_ID;
-  const appUrl = text(payload.redirectBase, 300) || process.env.APP_URL || '';
+  const configuredUrl = process.env.APP_URL ?? '';
+  const requestedBase = text(payload.redirectBase, 300);
+  if (requestedBase) {
+    // Meta returns the authorization code to this origin, so only the application's own origin is
+    // accepted. A caller-chosen base would hand the code to someone else.
+    let requested: URL;
+    let configured: URL;
+    try {
+      requested = new URL(requestedBase);
+      configured = new URL(configuredUrl);
+    } catch {
+      return { status: 400, body: { code: 'bad_redirect_base', error: 'The return address must be this application.' } };
+    }
+    if (requested.origin !== configured.origin) {
+      return { status: 400, body: { code: 'bad_redirect_base', error: 'The return address must be this application.' } };
+    }
+  }
+  const appUrl = requestedBase || configuredUrl;
   if (!appId || !process.env.META_APP_SECRET) {
     return {
       status: 409,

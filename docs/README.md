@@ -12,19 +12,39 @@ historical rather than deleted.
 
 | Area | Document | What it answers |
 |---|---|---|
+
 | **Contributing** | [CONTRIBUTING.md](../CONTRIBUTING.md) | Setup, commands, migration rules, tenant invariants, what a pull request carries |
 | **Accessibility** | [ACCESSIBILITY.md](../ACCESSIBILITY.md) | What is checked, what a change has to keep, how to report a barrier |
 | **Security policy** | [SECURITY.md](../SECURITY.md) | Scope, how to report a vulnerability privately, what happens next |
 | **Agents** | [AGENTS.md](../AGENTS.md) | The invariants and the skill routing every change follows |
 | **Architecture** | [architecture/overview.md](architecture/overview.md) | The client, the Express and Vercel adapters, the shared handlers, PostgreSQL |
-| **Database** | [database/overview.md](database/overview.md) | PostgreSQL/Neon setup, the 31 migrations (`0000` to `0030`), isolation |
+| **Database** | [database/overview.md](database/overview.md) | PostgreSQL/Neon setup, the 34 migrations (`0000` to `0033`), isolation |
 | **Database map** | [database/documentation-register.md](database/documentation-register.md) | Which database document is canonical, and which is historical |
 | **Security** | [security/overview.md](security/overview.md) | Auth, workspace isolation, rate limiting, secret handling |
 | **Development** | [development/setup.md](development/setup.md) | Prerequisites, installation, the dev server, verification commands |
 | **Deployment** | [deployment/overview.md](deployment/overview.md) | Runtime adapters, CI workflows, health checks |
 | **API** | [api-contract-conventions.md](api-contract-conventions.md) | Envelope, errors, pagination, concurrency, rate limits, versioning |
 
+## Roadmap and phase evidence
+
+| Document | Purpose |
+|---|---|
+| [roadmap/universal-platform-evolution-plan.md](roadmap/universal-platform-evolution-plan.md) | The universal-platform target direction |
+| [roadmap/implementation-backlog.md](roadmap/implementation-backlog.md) | The ordered implementation backlog and Gate 0 items |
+| [reports/phase-0-acceptance-report.md](reports/phase-0-acceptance-report.md) | Dated Phase 0 evidence, fixes, findings and blockers |
+| [domain/canonical-entity-registry.md](domain/canonical-entity-registry.md) | One owner and tenant scope per persisted concept (80 tables) |
+| [domain/context-map.md](domain/context-map.md) | Bounded contexts, their relationships and ownership rules |
+| [domain/business-rules-catalogue.md](domain/business-rules-catalogue.md) | Enforced invariants, their enforcement layer, and open rules |
+| [domain/domain-event-catalogue.md](domain/domain-event-catalogue.md) | State machines, business facts and proposed event contracts |
+| [domain/requirements-traceability.md](domain/requirements-traceability.md) | Each target capability traced to implementation evidence and status |
+| [domain/sales-customer-lifecycle.md](domain/sales-customer-lifecycle.md) | Lead-to-customer lifecycle on existing entities, gaps and ownership |
+| [domain/idea-aggregate.md](domain/idea-aggregate.md) | Idea ownership, fields, lifecycle, API, migration plan and acceptance criteria |
+| [domain/workflow-engine.md](domain/workflow-engine.md) | Versioned workflow definitions, runtime invariants, API and migration sequence |
+| [decisions/decision-log.md](decisions/decision-log.md) | Approved and proposed decisions with evidence |
+
+
 ## API and contracts
+
 
 | Document | What it is |
 |---|---|

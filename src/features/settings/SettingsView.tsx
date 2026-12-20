@@ -9,21 +9,23 @@ import { formatAppError } from '../../lib/errors';
 import { createRequestSequenceGuard } from '../../lib/requestSequence';
 import { formatDateTime } from '../../lib/formatting';
 import {
-  createApiToken,
   createCountry,
   createPipelineStage,
   createRegion,
   createSector,
   createSource,
   createTag,
-  listApiTokens,
-  revokeApiToken,
   updateWorkspacePreferences,
 } from '../../services/crmService';
+import {
+  listApiTokens,
+  mintApiToken,
+  revokeApiToken,
+  type ApiToken,
+} from '../../services/assistantService';
 import { ensureWorkspaceAndSeed } from '../../services/seedService';
+import { API_TOKEN_SCOPES, type ApiTokenScope } from '../../lib/apiTokenScopes';
 import type {
-  ApiScope,
-  ApiToken,
   ReferenceDataBundle,
   RegionLevel,
   StageOutcomeType,
@@ -112,7 +114,7 @@ export function SettingsView({
   // API Tokens
   const [tokens, setTokens] = useState<ApiToken[]>([]);
   const [tokenLabel, setTokenLabel] = useState('');
-  const [tokenScopes, setTokenScopes] = useState<ApiScope[]>(['read', 'write']);
+  const [tokenScopes, setTokenScopes] = useState<ApiTokenScope[]>(['companies:read']);
   const [createdPlaintextToken, setCreatedPlaintextToken] = useState<string | null>(null);
   const [tokenRequestGuard] = useState(createRequestSequenceGuard);
 
@@ -122,9 +124,9 @@ export function SettingsView({
       return;
     }
     const requestId = tokenRequestGuard.begin();
-    void listApiTokens(user.uid)
-      .then((items) => {
-        if (tokenRequestGuard.isCurrent(requestId)) setTokens(items);
+    void listApiTokens()
+      .then((result) => {
+        if (tokenRequestGuard.isCurrent(requestId)) setTokens(result.tokens);
       })
       .catch((err) => {
         if (tokenRequestGuard.isCurrent(requestId)) {
@@ -185,15 +187,10 @@ export function SettingsView({
     if (!user || tokenScopes.length === 0) return;
     setBusy(true);
     try {
-      const res = await createApiToken(
-        user.uid,
-        user.email || user.uid,
-        tokenLabel,
-        tokenScopes,
-      );
-      setCreatedPlaintextToken(res.plaintextToken);
+      const res = await mintApiToken(tokenLabel, tokenScopes);
+      setCreatedPlaintextToken(res.token);
       setTokenLabel('');
-      setTokens(await listApiTokens(user.uid));
+      setTokens((await listApiTokens()).tokens);
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
@@ -201,7 +198,7 @@ export function SettingsView({
     }
   };
 
-  const toggleScope = (scope: ApiScope) => {
+  const toggleScope = (scope: ApiTokenScope) => {
     setTokenScopes((prev) =>
       prev.includes(scope) ? prev.filter((s) => s !== scope) : [...prev, scope],
     );
@@ -697,8 +694,8 @@ export function SettingsView({
                     <div className="space-y-0.5 min-w-0">
                       <div className="font-medium text-[var(--foreground)]">{tk.label}</div>
                       <div className="font-mono-tech text-[var(--muted-foreground)]">
-                        {tk.tokenPrefix}... · {tk.scopes.join(', ')} ·{' '}
-                        {formatDateTime(tk.createdAt, locale, workspace.timezone)}
+                        {tk.prefix}... · {tk.scopes.join(', ')} ·{' '}
+                        {formatDateTime(new Date(tk.createdAt), locale, workspace.timezone)}
                       </div>
                     </div>
                     <div className="crm-row shrink-0" data-wrap="false">
@@ -710,10 +707,31 @@ export function SettingsView({
                           variant="danger"
                           size="sm"
                           onClick={async () => {
-                            if (!user) return;
-                            await revokeApiToken(user.uid, user.email || user.uid, tk.id);
-                            setTokens(await listApiTokens(user.uid));
-                            showToast(locale === 'ar' ? 'تم إلغاء الرمز' : 'Token revoked');
+                            // Only say revoked once the server has said so. A network or server
+                            // failure leaves the token active, and the row must keep saying that.
+                            let revoked = false;
+                            try {
+                              await revokeApiToken(tk.id);
+                              revoked = true;
+                              showToast(locale === 'ar' ? 'تم إلغاء الرمز' : 'Token revoked');
+                            } catch (err) {
+                              if ((err as { status?: number }).status === 404) {
+                                // Another tab revoked it first: the end state is revoked either way.
+                                revoked = true;
+                                showToast(locale === 'ar' ? 'الرمز ملغى بالفعل' : 'That token was already revoked');
+                              } else {
+                                showToast(formatAppError(err, locale), 'error');
+                              }
+                            }
+                            if (!revoked) return;
+                            try {
+                              setTokens((await listApiTokens()).tokens);
+                            } catch (err) {
+                              showToast(
+                                `${locale === 'ar' ? 'تم الإلغاء، لكن القائمة لم تتحدث' : 'Revoked, but the list did not refresh'}: ${formatAppError(err, locale)}`,
+                                'error',
+                              );
+                            }
                           }}
                         >
                           <ShieldOff className="w-3.5 h-3.5" />
@@ -739,8 +757,8 @@ export function SettingsView({
                 />
               </FormField>
               <FormField label={t('settings.tokenScopes')}>
-                <div className="crm-row text-xs" data-wrap="false" data-space="relaxed">
-                  {(['read', 'write', 'admin'] as ApiScope[]).map((sc) => (
+                <div className="crm-row text-xs" data-space="relaxed">
+                  {API_TOKEN_SCOPES.map((sc) => (
                     <label key={sc} className="inline-flex items-center gap-2 cursor-pointer">
                       <Checkbox
                         checked={tokenScopes.includes(sc)}

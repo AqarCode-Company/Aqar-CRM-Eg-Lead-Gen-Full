@@ -111,6 +111,14 @@ function readCatalog() {
   return rows;
 }
 
+/**
+ * A markdown table cell. The backslash has to be escaped before the pipe: otherwise a value ending
+ * in a backslash escapes the pipe that closes its own cell.
+ */
+function escapeCell(value) {
+  return String(value).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+}
+
 function renderMarkdown(manifest) {
   const lines = [];
   lines.push('# Generated skills index');
@@ -137,9 +145,7 @@ function renderMarkdown(manifest) {
       ? `[${skill.arabic.lines} lines](${skill.arabic.path.replace('.agents/', '../../.agents/')})`
       : 'missing';
     lines.push(
-      `| ${skill.name} | ${skill.description.replace(/\|/g, '\\|')} | ${
-        (skill.catalog_use || '—').replace(/\|/g, '\\|')
-      } | ${english} | ${arabic} | ${skill.catalogued ? 'listed' : '**not listed**'} |`,
+      `| ${escapeCell(skill.name)} | ${escapeCell(skill.description)} | ${escapeCell(skill.catalog_use || '—')} | ${english} | ${arabic} | ${skill.catalogued ? 'listed' : '**not listed**'} |`,
     );
   }
   const drift = manifest.drift;

@@ -62,7 +62,7 @@ The CI job in `.github/workflows/ci.yml` runs exactly this sequence against a `p
 4. **Assert the refusal, not just the absence.** A cross-tenant write must fail with the expected error code (`WORKSPACE_CONFLICT`, `INVALID_RELATIONSHIP`, `DEMO_READ_ONLY`, `LIFECYCLE_DELETE_REQUIRES_HANDLER`), not silently do nothing.
 5. **Include the malformed historical row.** The tenant suite does this deliberately: a child row that predates the constraint must be neither returned, processed, counted nor reassigned.
 6. **Clean up by database, not by deleting rows.** Each suite gets its own database or its own workspace pair; do not leave state that changes another suite's result.
-7. **Keep it visible to `assert-db-suites.mjs`** by naming the file `*.integration.test.ts` and executing at least one test.
+7. **Keep it visible to `assert-db-suites.mjs`** by naming the file `*.integration.test.ts` or `*.postgres.test.ts` and executing at least one test. Both suffixes are database suites to the gate; a third convention would skip silently, which is why `tests/assert-db-suites.test.ts` pins the two that exist.
 
 ## Guard tests that need no database
 

@@ -1,15 +1,13 @@
 #!/usr/bin/env node
 /**
- * Apply the versioned migrations in db/migrations to the database in DATABASE_URL.
+ * Apply versioned migrations in db/migrations to DATABASE_URL.
  *
- * Each migration file is applied once and recorded in crm.schema_migrations, so this can run on
- * every deploy. Files ending in `.down.sql` are rollbacks and are never applied by this script.
+ * Each migration is applied once and recorded in crm.schema_migrations. Down migrations are never
+ * applied. Every migration and its ledger row commit together. Transaction-scoped advisory locks
+ * serialize each migration safely through Neon transaction poolers.
  *
  *   node scripts/apply-migrations.mjs            # apply everything pending
- *   node scripts/apply-migrations.mjs --dry-run  # list what would be applied
- *
- * The whole run happens in one transaction per migration: a failure leaves the database at the
- * last applied version rather than halfway through.
+ *   node scripts/apply-migrations.mjs --dry-run  # read and list pending migrations without writes
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,68 +34,99 @@ if (!files.length) {
   process.exit(1);
 }
 
-// The same rule the data layer uses: a connection string that says sslmode=disable is a local
-  // container without TLS, anything else gets TLS. CI runs against a throwaway container.
-  const client = new pg.Client({
-    connectionString: url,
-    ssl: url.includes('sslmode=disable') ? undefined : { rejectUnauthorized: false },
-  });
+const client = new pg.Client({
+  connectionString: url,
+  ssl: url.includes('sslmode=disable') ? undefined : { rejectUnauthorized: false },
+});
 await client.connect();
 
 try {
-  await client.query('create schema if not exists crm');
-  await client.query(`create table if not exists crm.schema_migrations (
-    version    text primary key,
-    applied_at timestamptz not null default now(),
-    note       text
-  )`);
-
-  const applied = new Set(
-    (await client.query('select version from crm.schema_migrations')).rows.map((row) => row.version),
+  const ledger = await client.query(
+    "select to_regclass('crm.schema_migrations') is not null as exists",
   );
+  const ledgerExists = ledger.rows[0].exists;
 
-  const pending = files.filter((file) => !applied.has(file.replace(/\.sql$/, '')));
-  if (!pending.length) {
-    console.log(JSON.stringify({ host: new URL(url).hostname, applied: [], alreadyApplied: [...applied] }));
-    await client.end();
-    process.exit(0);
-  }
+  if (dryRun && !ledgerExists) {
+    console.log(
+      JSON.stringify({
+        host: new URL(url).hostname,
+        applied: [],
+        wouldApply: files,
+        ledgerExists: false,
+      }),
+    );
+  } else {
+    if (!ledgerExists) {
+      await client.query('create schema if not exists crm');
+      await client.query(`create table if not exists crm.schema_migrations (
+        version    text primary key,
+        applied_at timestamptz not null default now(),
+        note       text
+      )`);
+    }
 
-  if (dryRun) {
-    console.log(JSON.stringify({ host: new URL(url).hostname, wouldApply: pending, alreadyApplied: [...applied] }));
-    await client.end();
-    process.exit(0);
-  }
+    const applied = new Set(
+      (await client.query('select version from crm.schema_migrations')).rows.map((row) => row.version),
+    );
+    const pending = files.filter((file) => !applied.has(file.replace(/\\.sql$/, '')));
 
-  const appliedNow = [];
-  for (const file of pending) {
-    const version = file.replace(/\.sql$/, '');
-    const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
-    await client.query('begin');
-    try {
-      await client.query(sql);
-      await client.query(
-        `insert into crm.schema_migrations (version, note) values ($1, $2) on conflict (version) do nothing`,
-        [version, 'applied by scripts/apply-migrations.mjs'],
+    if (dryRun) {
+      console.log(
+        JSON.stringify({
+          host: new URL(url).hostname,
+          applied: [],
+          wouldApply: pending,
+          alreadyApplied: [...applied].sort(),
+          ledgerExists: true,
+        }),
       );
-      await client.query('commit');
-      appliedNow.push(version);
-    } catch (error) {
-      await client.query('rollback').catch(() => undefined);
-      throw new Error(`${version} failed and was rolled back: ${error.message}`);
+    } else {
+      const appliedNow = [];
+      const skippedAfterLock = [];
+
+      for (const file of pending) {
+        const version = file.replace(/\\.sql$/, '');
+        const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
+        await client.query('begin');
+        try {
+          await client.query('select pg_advisory_xact_lock($1, $2)', [811194, 1]);
+          const current = await client.query(
+            'select 1 from crm.schema_migrations where version = $1',
+            [version],
+          );
+
+          if (current.rowCount > 0) {
+            await client.query('commit');
+            skippedAfterLock.push(version);
+            continue;
+          }
+
+          await client.query(sql);
+          await client.query(
+            'insert into crm.schema_migrations (version, note) values ($1, $2)',
+            [version, 'applied by scripts/apply-migrations.mjs'],
+          );
+          await client.query('commit');
+          appliedNow.push(version);
+        } catch (error) {
+          await client.query('rollback').catch(() => undefined);
+          throw new Error(`${version} failed and was rolled back: ${error.message}`);
+        }
+      }
+
+      const tables = await client.query(
+        "select count(*)::int as n from information_schema.tables where table_schema = 'crm'",
+      );
+      console.log(
+        JSON.stringify({
+          host: new URL(url).hostname,
+          applied: appliedNow,
+          skippedAfterLock,
+          crmTables: tables.rows[0].n,
+        }),
+      );
     }
   }
-
-  const tables = await client.query(
-    "select count(*)::int as n from information_schema.tables where table_schema = 'crm'",
-  );
-  console.log(
-    JSON.stringify({
-      host: new URL(url).hostname,
-      applied: appliedNow,
-      crmTables: tables.rows[0].n,
-    }),
-  );
 } finally {
   await client.end();
 }

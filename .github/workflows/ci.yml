@@ -61,6 +61,11 @@ jobs:
         run: bun run lint
 
       # The integration suites need the schema, not just a server: they read real tables.
+      - name: Verify migration dry-run performs no database writes
+        run: node scripts/verify-migrations-dry-run.mjs
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_test?sslmode=disable
+
       - name: Apply migrations to the disposable database
         run: bun run db:migrate
         env:

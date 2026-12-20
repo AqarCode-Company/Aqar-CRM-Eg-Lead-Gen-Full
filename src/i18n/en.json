@@ -898,7 +898,9 @@
       "competitors:read": "Read competitors",
       "proposals:read": "Read proposals",
       "proposals:create": "Submit proposals (applied only when you approve)",
-      "assistant:chat": "Assistant chat"
+      "assistant:chat": "Assistant chat",
+      "comms:write": "Record communications",
+      "comms:queue": "Pull and deliver the communications queue"
     },
     "skillsTitle": "Skills",
     "skillsBody": "Instruction files the assistant loads for a job. Only the skills relevant to a request enter the prompt, within a size budget. An imported skill stays off until you review and save it.",

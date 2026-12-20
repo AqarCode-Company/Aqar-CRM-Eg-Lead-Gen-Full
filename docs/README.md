@@ -9,13 +9,30 @@ Welcome to the **AqarCode CRM** documentation hub. This index maps every authori
 | **Architecture** | [architecture/overview.md](architecture/overview.md) | System architecture, frontend/backend boundaries, Express & Vercel adapters |
 | **Architecture** | [architecture/frontend-business-journey-baseline.md](architecture/frontend-business-journey-baseline.md) | Phase 0 frontend route, feature, and domain crosswalk for journey-based design |
 | **Development** | [development/setup.md](development/setup.md) | Prerequisites, installation, local dev server, and troubleshooting |
-| **Database** | [database/overview.md](database/overview.md) | PostgreSQL/Neon setup, 25 versioned migrations (`0000`–`0024`), and isolation |
+| **Database** | [database/overview.md](database/overview.md) | PostgreSQL/Neon setup, 30 versioned migrations (`0000`–`0029`), and isolation |
 | **Database** | [backup-restore.md](backup-restore.md) | Backup and restore procedures and drill verification |
 | **Security** | [security/overview.md](security/overview.md) | Auth flow, workspace isolation, rate limiting, and secret management |
 | **Security** | [security/action-level-authorization-matrix.md](security/action-level-authorization-matrix.md) | Per-action authorization requirements |
 | **Security** | [security/backend-referential-integrity-audit.md](security/backend-referential-integrity-audit.md) | Cross-workspace relationship integrity findings |
 | **Deployment** | [deployment/overview.md](deployment/overview.md) | Express vs Vercel deployment, CI/CD workflows, and health checks |
 | **Observability** | [observability.md](observability.md) | Structured logs, metrics, and alert checks |
+
+## Roadmap & Phase Evidence
+
+| Document | Purpose |
+|---|---|
+| [roadmap/universal-platform-evolution-plan.md](roadmap/universal-platform-evolution-plan.md) | Proposed universal-platform target direction |
+| [roadmap/implementation-backlog.md](roadmap/implementation-backlog.md) | Ordered implementation backlog and Gate 0 items |
+| [architecture/current-state-assessment.md](architecture/current-state-assessment.md) | Verified current-state baseline |
+| [architecture/architecture-gap-analysis.md](architecture/architecture-gap-analysis.md) | Prioritized gap register and Phase 0 exit criteria |
+| [architecture/domain-ownership-matrix.md](architecture/domain-ownership-matrix.md) | Canonical domain owners |
+| [architecture/conflict-duplication-register.md](architecture/conflict-duplication-register.md) | Duplication and conflict candidates |
+| [reports/phase-0-acceptance-report.md](reports/phase-0-acceptance-report.md) | Dated Phase 0 evidence, fixes, findings and blockers |
+| [domain/canonical-entity-registry.md](domain/canonical-entity-registry.md) | One owner and tenant scope per persisted concept (79 tables) |
+| [domain/context-map.md](domain/context-map.md) | Bounded contexts, their relationships and ownership rules |
+| [domain/business-rules-catalogue.md](domain/business-rules-catalogue.md) | Enforced invariants, their enforcement layer, and open rules |
+| [domain/domain-event-catalogue.md](domain/domain-event-catalogue.md) | State machines, business facts and proposed event contracts |
+| [decisions/decision-log.md](decisions/decision-log.md) | Approved and proposed decisions with evidence |
 
 ## API & Contracts
 

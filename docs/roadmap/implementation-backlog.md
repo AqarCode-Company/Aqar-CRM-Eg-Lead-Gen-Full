@@ -11,6 +11,7 @@
 - [ ] Build an endpoint/action authorization matrix including workspace and record-level checks.
 - [ ] Review all open/closed PRs relevant to current modules and inspect CI status.
 - [ ] Run CI-equivalent commands locally or in a disposable environment and record exact outputs.
+  - 2026-12-20 evidence: `typecheck`, `typecheck:server`, `lint`, `test` (765 passed / 100 skipped), `check:docs` and `build` pass on this snapshot. PostgreSQL-backed suites, E2E and the a11y audit are blocked: this environment has no PostgreSQL and no browser rig. See [Phase 0 Acceptance Report](../reports/phase-0-acceptance-report.md).
 - [ ] Complete conflict register with caller evidence and safe remediation plans.
 - [ ] Review and approve Phase 0 docs before schema/product work.
 

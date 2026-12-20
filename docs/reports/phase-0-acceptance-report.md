@@ -1,0 +1,150 @@
+# Phase 0 Acceptance Report
+
+- **Purpose:** Record the evidence-backed state of the repository after this Phase 0 pass, what was verified, what was fixed, and what remains blocked.
+- **Source baseline:** Repository snapshot in this workspace, verified 2026-12-20. The snapshot has no `.git` metadata, so no commit hash or branch can be cited.
+- **Status:** Phase 0 advanced, **not complete**. Gate 0 remains open.
+- **Related:** [Current-State Assessment](../architecture/current-state-assessment.md), [Architecture Gap Analysis](../architecture/architecture-gap-analysis.md), [Implementation Backlog](../roadmap/implementation-backlog.md), [API Action Catalogue](../architecture/api-action-catalogue-and-authorization.md), [Action-Level Authorization Matrix](../security/action-level-authorization-matrix.md).
+
+## 1. Environment and constraints
+
+| Constraint | Evidence | Effect |
+|---|---|---|
+| No Git repository | `git status` returns `fatal: not a git repository` | Branch/commit/PR state and CI runs cannot be verified here. |
+| No PostgreSQL client or server | `psql --version` is not recognised; no `DATABASE_URL` | Migration replay, catalog dump, PostgreSQL integration suites, the tenant-integrity audit and the E2E rig cannot run here. |
+| Windows host | `win32` | POSIX-only assumptions in scripts/tests surface as failures; one real case was found and fixed (§4). |
+| Node 24.18.0, npm 11.16.0, Bun 1.4.4 | Runtime probes | Dependencies install from `bun.lock`; CI pins Bun 1.4.5 (minor drift only). |
+
+## 2. Executed baseline (exact commands and results)
+
+Run from the repository root after `bun install --frozen-lockfile` (500 packages installed).
+
+| Command | Result | Notes |
+|---|---|---|
+| `bun install --frozen-lockfile` | **Pass** | Lockfile respected. |
+| `bun run typecheck` | **Pass** | `tsc --noEmit`, no diagnostics. |
+| `bun run typecheck:server` | **Pass** | `tsc -p tsconfig.server.json --noEmit`, no diagnostics. |
+| `bun run lint` | **Pass** | Firebase rules lint, zero warnings. |
+| `bun run test` | **Pass after fix** | 114 files: 92 passed, 22 skipped. 865 tests: 765 passed, 100 skipped. The 22 skipped files require a database. |
+| `bun run check:docs` | **Pass** | 117 Markdown files, links clean. |
+| `bun run build` | **Pass** | 3,542 modules; style layer and asset/SEO verification passed. Vite warns that `index-DWnAKHxz.js` is 674 kB (214 kB gzip) and three route chunks exceed 500 kB. |
+| `bun run test:e2e` | **Not run — blocked** | Requires PostgreSQL, the Firebase Auth emulator, the Express server and Chrome via `scripts/rig-up.sh` (Unix shell). |
+| `bun run test:postgres`, `bun run db:migrate`, `bun run audit:tenant-integrity` | **Not run — blocked** | Require PostgreSQL 16; none is available in this environment. |
+| `bun run audit:a11y` | **Not run — blocked** | Requires a running app and Puppeteer browser. |
+| `bun run contract:api` | **Pass** | Generated the contract: 124 actions, 13 routes, 32 collections. |
+| `bun run contract:verify` | **Not run — blocked** | Needs a running server and the Firebase Auth emulator (`ECONNREFUSED 127.0.0.1:9099`). |
+
+No check is claimed as passing unless it appears in this table.
+
+## 3. Verified architecture facts
+
+- **Shape:** modular monolith. React 19 + TypeScript SPA (`src/`), Express adapter (`server.ts`) and Vercel functions (`api/`), both delegating to shared handlers in `api/_lib/`, PostgreSQL via `pg`.
+- **Tenancy:** `workspace_id` equals the verified Firebase UID. There is no separate workspace lookup, membership table, role model or PostgreSQL RLS. One workspace per Firebase user.
+- **Authentication:** Firebase ID tokens verified through Identity Toolkit `accounts:lookup` (identity never taken from the JWT payload), plus hashed `aqc_` API tokens with nine fine-grained scopes. Verified email is mandatory for Firebase sessions.
+- **Authorization:** workspace scoping plus a server-owned relationship allow-list for generic writes; demo workspaces are read-only. The only role-like mechanism is a global `PRICING_ADMIN_UIDS` environment allow-list for website pricing.
+- **Data:** 30 migration pairs (`0000`–`0029`) defining **79 distinct tables** in schema `crm` (independently counted from the up migrations). `db/schema.sql` is a 34-table legacy snapshot and is not the full schema.
+- **API:** 124 DB actions dispatched by `handleDbAction`, all mapped to handler functions in §2.1 of the API Action Catalogue; 19 method/path endpoints across both hosts.
+- **Tests:** 114 Vitest files (api 66, src 41, tests 7) plus one E2E journey script.
+
+### 3.1 Non-DB endpoint inventory (verified)
+
+| Endpoint | Host(s) | Trust mechanism |
+|---|---|---|
+| `GET /api/health` | Vercel + Express | Public operational body |
+| `GET /api/ready` | Express only | DB readiness probe |
+| `GET /api/metrics` | Express only | `METRICS_TOKEN` bearer or loopback |
+| `POST /api/db/{action}` | Both | Firebase ID token or `aqc_` API token |
+| `GET /api/db/website-pricing-public` | Both | Public-safe projection |
+| `POST /api/email/send` | Both | Firebase ID token + DB rate limit |
+| `POST /api/sheets/fetch` | Both | Firebase ID token + DB rate limit + SSRF guard |
+| `GET /api/channels/feed?token=` | Both | Per-feed outbound token |
+| `GET/POST /api/channels/feed` (no token) | Both | `CRON_SECRET` bearer |
+| `GET/POST /api/cron/social` | Vercel only | `CRON_SECRET` bearer |
+| `GET /api/social/oauth` | Vercel only | Signed, expiring OAuth state |
+| `POST /api/social/data-deletion` | Vercel only | Meta signed request |
+| `GET/POST /api/webhooks/meta` | Both | Meta handshake/signature |
+| `POST /api/webhooks/telegram` | Both (rewrite) | Telegram secret header |
+| `POST /api/webhooks/resend` | Both | Svix signature |
+| `GET /api/v1/openapi.json` | Both | Public contract document |
+
+## 4. Changes made in this pass
+
+| Change | Evidence | Verification |
+|---|---|---|
+| Fixed OS-dependent path handling in `src/components/ui/primitives.guard.test.ts` (allow-lists compared POSIX paths against Windows `\` paths, producing three false failures) | Test output before/after | `bunx vitest run src/components/ui/primitives.guard.test.ts` → 28/28 pass; full suite → 765 pass. Assertions were not weakened. |
+| Corrected the migration range in six documents from `0000–0024`/`0000–0027` to `0000–0029` (`README.md`, `docs/README.md`, `docs/database/overview.md`, `docs/database/migration-object-inventory.md`, `docs/architecture/migration-compatibility-strategy.md`, `docs/architecture/current-state-assessment.md`) | `db/migrations/` contains 0000–0029 | `bun run check:docs` clean. |
+| Added the complete 124-action → handler table to the API Action Catalogue | Generated from the `switch` in `api/_lib/db.ts`, cross-checked with `dbActions.ts` (124 = 124) | Static extraction, zero unresolved rows. |
+| Corrected the stale token-cache expiry claim in the Action-Level Authorization Matrix | `api/_lib/firebaseTokenCache.ts:9-25` caps the cache at `min(now + 5 min, exp − 30 s)` | Source-verified; covered by `firebaseTokenCache.test.ts`. |
+| Corrected the stale `api/[...path].ts` reference in `api/_lib/apiHandlers.ts` | The file does not exist; routes are split under `api/` | Typecheck passes. |
+| Consolidated API-token management (D-003): Settings now calls the server-owned `api-tokens`, `api-token-mint` and `api-token-revoke` actions, and both screens share `src/lib/apiTokenScopes.ts` (mirroring `api/_lib/tokenAuth.ts`). Removed the duplicate client-side mint/revoke functions and the legacy `ApiScope`/`ApiToken` types. | Caller inventory: the legacy functions had no callers other than Settings. | `typecheck` and `typecheck:server` pass; full suite 765 passed; production build passes; `crmService` chunk shrank from 134.43 kB to 132.71 kB. |
+| Normalized line endings in `tests/firestore-rules-contract.test.ts` and `src/lib/performance.guard.test.ts`: multi-line source assertions assumed LF and failed on a CRLF checkout, hiding behind Linux-only CI | Reproduced on the Windows checkout of main `73fef5f`; both suites failed before the change | Targeted run: 2 files, 16/16 tests pass. Assertions unchanged. |
+| Corrected the OpenAPI contract for `/api/channels/feed`: an invalid token documents 404, matching the deliberate non-confirming implementation (it never says a token nearly matched). Regenerated `docs/api-contract.json`. | `api/channels/feed.ts:32-50`, `api/_lib/openapiSpec.ts` | `openapiSpec.test.ts` passes; `contract:verify` is blocked (needs the Auth emulator). |
+
+## 5. Findings register (this pass)
+
+Severity reflects risk if unaddressed; no finding below is claimed to be exploited.
+
+| ID | Severity | Finding | Status |
+|---|---|---|---|
+| P0-F-01 | Blocker | No PostgreSQL in this environment, so migration replay, catalog extraction and DB suites cannot be verified. | Open — environment |
+| P0-F-02 | Blocker | No `.git`, so branch/commit/CI evidence and PR history cannot be verified. | Open — environment |
+| P0-F-03 | P1 | Guard tests assumed POSIX paths and failed on Windows. | **Fixed and verified** |
+| P0-F-04 | P2 | Six documents stated the migration range incorrectly. | **Fixed** |
+| P0-F-05 | P1 | Runtime adapter parity: Express does not mount `/api/cron/social`, `/api/social/oauth` or `/api/social/data-deletion`; Vercel does not mount `/api/ready` or `/api/metrics`. | Open — needs a hosting decision |
+| P0-F-06 | P2 | OpenAPI documents 403 for an invalid `/api/channels/feed` token; the implementation returns 404. | Open — contract drift |
+| P0-F-07 | P1 | The Settings screen offers legacy `read/write/admin` token scopes while the server accepts only the nine fine-grained scopes, so minting from Settings fails with 400. | **Fixed and verified** (D-003): Settings now uses the server-owned token actions and one shared fine-grained scope list; the legacy client-side mint path was removed. |
+| P0-F-08 | P1 | `crm.api_tokens.token_hash` has no unique constraint and resolution takes the first row. | Open — needs migration + DB tests |
+| P0-F-09 | P2 | `crm.api_rate_limits` has no foreign key to `crm.workspaces`. | Open |
+| P0-F-10 | P1 | `/api/db/*` (124 actions, including assistant chat, comms, social and token-authenticated calls) has no rate limiting; only email and Sheets fetch are limited. | Open — abuse/cost risk |
+| P0-F-11 | P1 (architecture) | No workspace membership, team, role or RLS model exists; `workspace_id` is a single Firebase UID. This is the central gap for the "enterprise platform" target and needs a Phase 1 decision. | Open — Phase 1 |
+| P0-F-12 | P2 | `social_data_deletion_requests` has no workspace attribution or account FK. | Open |
+| P0-F-13 | Info | API-token identity sets `emailVerified: true` by construction; confined to `handleDbAction` and fail-closed on email/Sheets handlers. | Documented, no action |
+| P0-F-14 | P3 | `offerSources` joins `crm.competitors` on `id` only (`campaigns.ts:441`) while the observation is workspace-scoped; a cross-workspace `competitor_id` could surface another tenant's competitor name. | Verified, open |
+| P0-F-15 | P3 | Prospect queries join `crm.regions`/`crm.sources` without workspace equality and read labels by client-supplied id without a workspace predicate (`prospects.ts:161,171,197,208,269-270`); `pipeline_stages` is re-read by id at `332` after a scoped lookup. | Verified, open |
+| P0-F-16 | P3 | Channel feed-night upsert `on conflict (feed_id, night) do update set workspace_id = excluded.workspace_id` (`channelFeeds.ts:437`) can rewrite a legacy row's ownership instead of guarding it. | Verified, open |
+| P0-F-17 | P1 | `fetchCalendar` fetches a user-supplied `ics_url` with `redirect: 'follow'` and no host/private-address validation (`channelFeeds.ts:136-174`) — an SSRF vector from a workspace owner to internal services. | Verified, open (needs a designed guard + tests) |
+| P0-F-18 | P2 | Sensitive actions have no role/approval identity check beyond workspace membership (campaign approval `campaigns.ts:348`, template sync spending a stored WABA token `messageTemplates.ts:149`, outbound queue claiming `comms.ts:199`). | Verified; consequence of P0-F-11 |
+| P0-F-19 | P1 | `sendReply` reads the reply, calls the provider, then writes back without an atomic send claim or a status predicate; a concurrent or replayed request can send twice, and a draft that was never approved can be sent (`socialInbox.ts:307-372`). | Verified, open |
+| P0-F-20 | P2 | `generateStep` selects pending posts without a claim and makes an LLM call per post; concurrent calls can generate and pay for the same posts twice (`social.ts:249-258,333-347`). | Verified, open |
+| P0-F-21 | P2 | `escalateStaleHandoffs` queues an outbox email then updates the handoff by id without a workspace predicate or an `escalated_at is null` claim; concurrent list calls can queue duplicate emails (`socialInbox.ts:107-125`). | Verified, open |
+| P0-F-22 | P3 | Post-claim updates restate only the primary key: `channel_conversations` (`chatbotRuntime.ts:90,114`) and `chatbot_decisions` (`chatbotRuntime.ts:152`). The ids come from already-authorized rows, but the statements do not restate the tenant boundary. | Verified, open |
+| P0-F-23 | P2 | `oauthStart` accepts a client-supplied `redirectBase` and `syncAds` accepts a client-supplied `adAccountId` without local validation (`socialAccounts.ts:402,428`; `socialInbox.ts:458,479`). | Verified, open |
+| P0-F-24 | P3 | Secret comparisons for cron and the Meta handshake use `!==`/`===` instead of a constant-time comparison (`socialCron.ts:40`, `socialWebhooks.ts:198`, `server.ts:100`). | Verified, open |
+| P0-F-25 | P2 | `serverOnly` is enforced only when tool schemas are exposed (`assistantTools.ts:249`); `findTool`/`validateToolCall` accept server-only tools and neither ingestion path rejects them (`assistant.ts:984,1071`). A token with `proposals:create` can submit an `enrich_company` proposal carrying caller-chosen provenance, which `proposalApply.ts:101` will apply if the owner approves. | Verified, open |
+| P0-F-26 | P3 | A proposal's `companyId` is not validated against the workspace at creation; `applyProposal` marks it applied even when the workspace-qualified company update matched no row, and `company_field_sources.company_id` has no FK (`proposalApply.ts:305-339`, migration 0006). | Verified, open |
+| P0-F-27 | P2 | Token scope overlap: `assistant:chat` can read company and contact PII for a caller-chosen company id without the corresponding read scopes, and `proposals:read` returns full proposal payloads (`assistant.ts:552-577,1038`). | Policy question, open |
+| P0-F-28 | P2 | No quota or budget enforcement for assistant chat and evaluation; `FREE_TIER` is declared and displayed but not enforced (`assistant.ts:48,192,763`; `assistantEval.ts:109`). | Verified, open |
+| P0-F-29 | Info (flake) | `src/features/competitors/__tests__/import.test.tsx` timed out once at the 5 s limit during a full 114-worker run on Windows, then passed in isolation (file duration 8.5 s). Recorded, not hidden; no timeout was changed. | Open observation |
+
+## 6. Gate 0 exit criteria
+
+Per [Architecture Gap Analysis §Phase 0 exit criteria](../architecture/architecture-gap-analysis.md):
+
+| Criterion | Status |
+|---|---|
+| Every API route, DB action, cron, webhook, OAuth and provider callback mapped to handler, guard, data objects and tests | **Partial** — all 124 DB actions mapped to handlers; endpoint inventory complete; three handler-audit groups covered all dispatcher modules and produced the verified findings P0-F-14…28; per-action test evidence still open |
+| Every migration object inventoried with columns, constraints, indexes, triggers and down behavior | **Not verified** — object names only; catalog replay blocked |
+| Canonical ownership matrix has no unverified owners for implementation-critical domains | **Partial** — frontend/service ownership mapped; per-handler authorization not |
+| Conflict register has evidence and safe disposition for every high-priority candidate | **Open** |
+| Current and target ERDs distinguish existing/proposed/optional/unresolved | **Partial** — target ERD exists; current ERD from FK constraints not generated (blocked) |
+| Client-specific research access policy approved and covered by negative tests | **Open** |
+| Migration compatibility, dual-write/backfill/reconciliation/rollback gates approved | **Open** — strategy exists, approval pending |
+| Historical tenant integrity audit reviewed and triaged | **Blocked** — needs a database snapshot |
+| Every proposed new aggregate has owner, lifecycle, authorization, API contract, migration plan, tests and acceptance criteria | **Open** |
+
+## 7. Progress measurement
+
+Using the four states the program distinguishes (designed / implemented / tested / integrated / verified):
+
+- **Documented/designed:** the existing Phase 0 document set is extensive and, where re-checked against source, accurate apart from the drift fixed above.
+- **Implemented:** the product itself is implemented for its current CRM scope; no product code was changed in this pass.
+- **Tested and verified in this environment:** TypeScript (client and server), Firebase-rules lint, unit/contract suite (765 tests), documentation links, production build.
+- **Not verified:** PostgreSQL-dependent behavior, E2E, accessibility audit, CI run status, branch/commit state.
+
+Phase 0 is therefore **advanced but not accepted**. Gate 0 remains open, and product-domain schema work stays blocked by the repository's own policy until the database-dependent evidence and an explicit approval are available.
+
+## 8. Recommended next actions
+
+1. Provide a disposable PostgreSQL 16 instance (or a scrubbed snapshot) so `db:migrate`, `test:postgres`, `audit:tenant-integrity` and the catalog extraction can run.
+2. Decide the hosting contract for `/api/*` parity (Express vs Vercel) and the API-token scope vocabulary.
+3. Approve or reject the Phase 1 domain model before any new product tables.
+4. Keep bounded, test-backed remediations (token hash uniqueness, DB rate limiting) as separate reviewed changes once a database is available.

@@ -1,7 +1,7 @@
 # Domain Ownership Matrix
 
-**Baseline:** main @ `23d1d6a63ebe9d2968aeb875df3b84b81b19f357`.  
-**Status:** Evidence-backed initial mapping; frontend route and API owner columns must be completed through call-graph tracing.
+**Baseline:** main @ `23d1d6a63ebe9d2968aeb875df3b84b81b19f357`; re-verified against the repository snapshot on 2026-12-20.  
+**Status:** Evidence-backed mapping. The frontend route-to-service ownership is now verified (every feature under `src/features` is lazily imported and rendered from `src/App.tsx`, and every service has an importer). Per-action handler mapping is complete in the [API Action Catalogue](../architecture/api-action-catalogue-and-authorization.md); per-handler authorization evidence remains open. The table-level registry is the [Canonical Entity Registry](../domain/canonical-entity-registry.md).
 
 | Domain / concept | Verified canonical storage | Existing API/service evidence | Frontend surface | Direction |
 |---|---|---|---|---|

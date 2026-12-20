@@ -14,7 +14,6 @@ export type ActivityType =
 export type ImportSourceType = 'xlsx' | 'csv' | 'google_sheets';
 export type ImportBatchStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled' | 'undone';
 export type ImportRowStatus = 'created' | 'updated' | 'skipped' | 'error' | 'undone';
-export type ApiScope = 'read' | 'write' | 'admin';
 export type ActorType = 'user' | 'api' | 'assistant' | 'system';
 
 export interface Workspace {
@@ -271,18 +270,6 @@ export interface SavedView {
   filters: Record<string, unknown>;
   createdAt: Date | null;
   updatedAt: Date | null;
-}
-
-export interface ApiToken {
-  id: string;
-  ownerId: string;
-  label: string;
-  tokenPrefix: string;
-  tokenHash: string;
-  scopes: ApiScope[];
-  lastUsedAt: Date | null;
-  revokedAt: Date | null;
-  createdAt: Date | null;
 }
 
 export interface AuditLog {

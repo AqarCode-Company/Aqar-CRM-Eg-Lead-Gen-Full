@@ -1,0 +1,121 @@
+# Business Rules Catalogue
+
+- **Purpose:** One register of the invariants the product actually enforces, where each is enforced, and which ones are not enforced yet.
+- **Source baseline:** Repository snapshot verified 2026-12-20 (no `.git`). Every rule below was read from source; line numbers are given where the enforcing code was read directly.
+- **Status:** Current-state catalogue. It is not a specification of proposed workflow rules, and it does not authorize schema changes.
+- **Related:** [Canonical Entity Registry](canonical-entity-registry.md), [Context Map](context-map.md), [Action-Level Authorization Matrix](../security/action-level-authorization-matrix.md), [Phase 0 Acceptance Report](../reports/phase-0-acceptance-report.md).
+
+## 1. Enforcement legend
+
+| Code | Meaning |
+|---|---|
+| **DB** | PostgreSQL constraint (PK, unique, FK, CHECK, index) |
+| **API** | Server handler in `api/_lib/` |
+| **UI** | Client validation or affordance only — never sufficient alone |
+| **TEST** | An automated test pins the rule |
+| **OPEN** | Not enforced |
+
+A rule is only *verified* when its enforcement layer was read and, where marked TEST, the test exists.
+
+## 2. Identity and tenancy
+
+| ID | Rule | Enforced by | Evidence | Status |
+|---|---|---|---|---|
+| BR-01 | The workspace is the authenticated server identity (`AuthUser.uid`); a client-supplied workspace or owner value is never trusted. | API | `db.ts:349-379`, generic scope `db.ts:617-622,677-679,685-690` | Enforced |
+| BR-02 | `workspace_id`/`owner_id` are immutable through generic writes; a caller may only send its own value. | API | `db.ts:1079-1095` | Enforced |
+| BR-03 | An insert/upsert pins `workspace_id` to the caller and cannot update another tenant's row on id conflict. | API + DB | `db.ts:1123-1143` (`on conflict ... where ...workspace_id = excluded.workspace_id`) | Enforced |
+| BR-04 | Id-scoped collections (`users`, `workspaces`) are self-only and cannot be deleted through generic writes. | API | `db.ts:1016-1024` | Enforced |
+| BR-05 | A demo workspace is read-only for business data; the demo flag is server-controlled. | API | `db.ts:1005-1013,1084-1089` | Enforced |
+| BR-06 | A verified email address is required for every Firebase identity. | API | `db.ts:365-371` | Enforced |
+| BR-07 | API tokens may call only allow-listed actions and must hold the required scope; generic reads are limited to allow-listed collections. | API | `tokenAuth.ts:39-70,112-130` | Enforced (TEST: `tokenAuth.test.ts`) |
+| BR-08 | An API token's raw secret is returned once; only its hash and prefix are stored. | API | `assistant.ts:1128-1137` | Enforced |
+| BR-09 | API tokens cannot manage tokens, decide/apply proposals, or use chatbot administration. | API | `tokenAuth.ts:39-55`, `db.ts:2432,2593-2598` | Enforced |
+| BR-10 | There is no multi-user workspace, membership or role model; one Firebase user owns one workspace. | DB | Migrations `0000`–`0029`; no membership table | **OPEN by design** (D-002) |
+
+## 3. Generic data access and writes
+
+| ID | Rule | Enforced by | Evidence | Status |
+|---|---|---|---|---|
+| BR-11 | Table and column names resolve through server-owned allow-lists; values are parameterized. | API | `db.ts:119-154,397-415,466-529` | Enforced |
+| BR-12 | Related-record ids written through the generic path must exist in the same workspace (server-owned relationship allow-list). | API | `db.ts:741-772,774-999,1118` | Enforced (TEST: PostgreSQL regressions per backlog BE-05) |
+| BR-13 | Business records use soft delete when the table supports it; generic hard delete is limited to `saved_views`. | API | `db.ts:161,1026-1069` | Enforced (TEST: PostgreSQL regressions per backlog BE-08) |
+| B-14 | A update/delete through the generic path is scoped by `id` and `workspace_id` together. | API | `db.ts:1028-1057,1150-1162` | Enforced |
+| BR-15 | Batches are transactional and capped at 500 operations. | API | `db.ts:705-722` | Enforced |
+
+## 4. CRM and sales pipeline
+
+| ID | Rule | Enforced by | Evidence | Status |
+|---|---|---|---|---|
+| BR-16 | A company must reference an existing sector and country in the same workspace (checked on generic writes). | API | `db.ts:741-750` relationship rules | Enforced for the generic path |
+| BR-17 | Region rows obey country/parent/workspace/level invariants, and an active child blocks parent deactivation. | API | `db.ts:767-770` + `validateWriteRelationships` | Enforced for the generic path |
+| BR-18 | An opportunity's stage and sector must be consistent with its company's sector and the stage's sector. | API | `db.ts:752-756` + relationship validation | Enforced for the generic path |
+| BR-19 | A prospect stage change requires the stage to belong to the company's own sector, and company plus opportunity are written in one transaction. | API | `prospects.ts:307-346` | Enforced |
+| BR-20 | Opportunity status is one of `open`, `won`, `lost`, `deferred`; pipeline stages carry an outcome type. | DB/UI | `0000_base_schema.sql:247`, `src/types/crm.ts:4` | Partially — status is free text at DB level |
+
+## 5. Campaigns and communications
+
+| ID | Rule | Enforced by | Evidence | Status |
+|---|---|---|---|---|
+| BR-21 | A campaign can be approved only from `draft`, and approval is a conditional update. | API | `campaigns.ts:415-416` | Enforced |
+| BR-22 | Campaign targets must be active companies (and contacts) in the caller's workspace. | API | `campaigns.ts:184-203,381-412` | Enforced |
+| BR-23 | A campaign can be saved only while it is `draft` (the upsert is guarded). | API | `campaigns.ts:212` | Enforced |
+| BR-24 | Outbox rows are claimed atomically (`queued` → `claimed`) with `for update skip locked`, and terminal results require the claim. | API | `comms.ts:203-209,250-295` | Enforced (TEST: PR #155 regressions) |
+| BR-25 | A hard bounce or complaint pauses a running campaign. | API | `comms.ts:312-313,345-346` | Enforced |
+
+## 6. Social, channels and chatbot
+
+| ID | Rule | Enforced by | Evidence | Status |
+|---|---|---|---|---|
+| BR-26 | A social post can be scheduled only when approved, and published only when scheduled and due. | API | `social.ts:603-604`, `socialPublish.ts:184-191` | Enforced |
+| BR-27 | Publishing claims the row atomically (`scheduled` → `publishing`) with row-version concurrency; success/failure updates require the claim. | API | `socialPublish.ts:184-191,255-268` | Enforced (TEST: `socialPublish.test.ts`, `socialPostTransitions.test.ts`) |
+| BR-28 | A publish interrupted after the provider call is reported for reconciliation, never retried blindly. | API | `socialPublish.ts:269-271` | Enforced |
+| BR-29 | Calendar month generation is unique per month (409 on duplicate). | API | `social.ts:166-183` | Enforced |
+| BR-30 | Editing a post is blocked while it is publishing/published and uses `xmin` optimistic concurrency. | API | `social.ts:435-495` | Enforced |
+| BR-31 | Inbound webhooks are verified before their payload is read (Meta HMAC-SHA256, Resend Svix, Telegram secret hash). | API | `socialWebhooks.ts:203-209`; `webhooks.ts:92-116`; `telegramChatbot.ts:85-92` | Enforced (TEST: webhook tests exist) |
+| BR-32 | OAuth state is signed, expiring, workspace-bound, and consumed exactly once. | API + DB | `socialAccounts.ts:285-362`; `socialWebhooks.ts:44-75`; `social_oauth_states` (0026) | Enforced (TEST: replay/future-state tests per backlog) |
+| BR-33 | Channel-account onboarding moves `pending` → `connected` only when the stored onboarding state and webhook hash match. | API | `telegramChatbot.ts:98-100`; `metaChatbotChannel.ts:57-59`; `channels.ts:147-149` | Enforced |
+| BR-34 | Chatbot outbound delivery is claimed (`pending` → `uncertain`) before the provider call; a replay never re-sends an ambiguous request. | API | `chatbotRuntime.ts:117-153` | Enforced |
+| BR-35 | A social reply send has no atomic claim or approval gate. | — | `socialInbox.ts:307-372` | **OPEN** (P0-F-19) |
+| BR-36 | Content generation has no claim on pending posts. | — | `social.ts:249-258` | **OPEN** (P0-F-20) |
+
+## 7. Assistant and proposals
+
+| ID | Rule | Enforced by | Evidence | Status |
+|---|---|---|---|---|
+| BR-37 | The assistant can only propose changes; applying is a separate signed-in owner action. | API | `assistantTools.ts:4-6,249`; `proposalApply.ts` | Enforced |
+| BR-38 | A proposal must be `approved` and is locked `for update` before applying; an already-applied proposal is idempotent. | API | `proposalApply.ts:268-293` | Enforced (TEST: `proposalApply.test.ts`, integration) |
+| BR-39 | Applying writes exactly one company update plus at most one audit row, only with owner-approved values. | API | `proposalApply.ts:164-229` | Enforced |
+| BR-40 | `serverOnly` tools are hidden from the model but not rejected at proposal ingestion. | — | `assistantTools.ts:219-242`; `assistant.ts:984,1071` | **OPEN** (P0-F-25) |
+| BR-41 | A proposal's company id is not checked against the workspace at creation, and provenance can reference a foreign id. | — | `proposalApply.ts:305-339`; migration 0006 | **OPEN** (P0-F-26) |
+| BR-42 | Assistant chat/evaluation have no enforced quota. | — | `assistant.ts:48,192,763` | **OPEN** (P0-F-28) |
+
+## 8. Commercial configuration
+
+| ID | Rule | Enforced by | Evidence | Status |
+|---|---|---|---|---|
+| BR-43 | Website pricing/add-ons are global and writable only by allow-listed admin UIDs with verified email; API tokens are refused. | API | `websitePricing.ts:27-31,44-53` | Enforced |
+| BR-44 | Public pricing reads expose only public-safe fields. | API | `db.ts:2368-2376`; `websitePricing.ts` | Enforced |
+
+## 9. Operations and migration
+
+| ID | Rule | Enforced by | Evidence | Status |
+|---|---|---|---|---|
+| BR-45 | Cron endpoints require `Authorization: Bearer CRON_SECRET` and fail closed when it is unset. | API | `socialCron.ts:26-42`; `channels/feed.ts:78-89` | Enforced (query credentials rejected) |
+| BR-46 | `db:migrate` is the canonical migration path; `db/apply` is a legacy snapshot. | Ops | `docs/database/relational-ownership-and-integrity-map.md` §6 | **Proposed** (D-004), not enforced |
+| BR-47 | `/api/db/*` has no rate limiting. | — | Only email and Sheets are limited (`apiHandlers.ts:59,127`) | **OPEN** (P0-F-10) |
+
+## 10. Rules that must not be invented
+
+These were explicitly rejected as duplicates:
+
+- A second `Client` or `Organization` table (BR: Company is canonical).
+- Reusing `pipeline_stages` as the universal workflow state machine.
+- Treating `assistant_proposals` as the commercial proposal.
+- Treating `market_needs`/`market_pains`/`competitor_findings` as evidence sources.
+
+## 11. Change control
+
+1. Every new rule gets an ID, an enforcement layer and a test.
+2. A rule that exists only in the UI is recorded as UI-only, never as enforced.
+3. Removing or weakening a rule requires an approved decision in the [Decision Log](../decisions/decision-log.md) and a regression test update.
+4. Open rules are not fixed by documentation; they close only with code and evidence.

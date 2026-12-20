@@ -142,7 +142,3 @@ export const pipelineStageSchema = z.object({
   outcomeType: z.enum(['open', 'won', 'lost', 'deferred']),
 });
 
-export const apiTokenCreateSchema = z.object({
-  label: z.string().trim().min(1).max(120),
-  scopes: z.array(z.enum(['read', 'write', 'admin'])).min(1).max(3),
-});

@@ -1,7 +1,7 @@
 # Database Migration Inventory (DDL Object-Level)
 
-**Inspected baseline:** `main` after PR #143; migration range `0000`–`0027`  
-**Scope:** Migration files `0000`–`0027`, up migrations.  
+**Inspected baseline:** Repository snapshot verified 2026-12-20; migration range `0000`–`0029`  
+**Scope:** Migration files `0000`–`0029`, up migrations.  
 **Extraction:** `CREATE TABLE`, `ALTER TABLE`, and `CREATE INDEX` object names.  
 **Not a substitute for:** a live PostgreSQL catalog dump or production data-integrity checks. Detailed relationship and tenant-integrity findings are in [Relational Ownership and Integrity Map](relational-ownership-and-integrity-map.md).
 
@@ -37,6 +37,8 @@
 | 0025 workspace-qualified campaign/job FKs | — | companies, contacts, campaigns, campaign_steps, campaign_targets, campaign_sends, jobs, job_items |
 | 0026 social OAuth states | social_oauth_states | — |
 | 0027 workspace-qualified social/channel FKs | — | social_accounts, social_calendars, social_posts, channel_feeds, channel_feed_nights |
+| 0028 workspace-qualified channel conversations | — | channel_accounts, channel_conversations |
+| 0029 workspace-qualified channel handoffs | — | channel_handoffs |
 
 ## 2. Verified core foreign-key relationships
 
@@ -55,7 +57,7 @@ The base schema and competitor migration establish the following important links
 
 ## 3. High-value table groups
 
-The migration chain defines 79 tables across migrations 0000–0027. The checked-in db/schema.sql is a 34-table snapshot and is not a substitute for applying the full migration chain; see the relational ownership map.
+The migration chain defines 79 tables across migrations 0000–0029 (0028 and 0029 add constraints and indexes only, no tables). The checked-in db/schema.sql is a 34-table snapshot and is not a substitute for applying the full migration chain; see the relational ownership map.
 
 ### CRM and reference data
 `workspaces`, `users`, `companies`, `contacts`, `opportunities`, `pipeline_stages`, `activities`, `attachments`, `sectors`, `countries`, `regions`, `sources`, `tags`, `saved_views`, `audit_logs`, `api_tokens`.
@@ -104,6 +106,8 @@ Index names were extracted from the up migrations. This is not a validation of i
 - 0024: `channel_feeds_due_idx`.
 - 0026: `social_oauth_states_expiry_idx`, `social_oauth_states_workspace_idx`.
 - 0027: `social_accounts_workspace_id_uidx`, `social_calendars_workspace_id_uidx`, `channel_feeds_workspace_id_uidx`.
+- 0028: `channel_accounts_workspace_id_uidx`.
+- 0029: no new index; adds the `channel_handoffs_workspace_conversation_fk` constraint.
 
 ## 5. Destructive and compatibility risks
 

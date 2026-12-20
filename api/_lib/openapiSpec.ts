@@ -157,7 +157,7 @@ export const OPENAPI_SPEC = {
     '/api/channels/feed': {
       get: {
         summary: 'The calendar feed a channel publishes (token in the query string)',
-        responses: { '200': { description: 'An iCalendar document.' }, '403': { description: 'The feed token is not valid.' } },
+        responses: { '200': { description: 'An iCalendar document.' }, '404': { description: 'The feed token is unknown or revoked; the response never confirms a near match.' } },
         security: [],
       },
     },

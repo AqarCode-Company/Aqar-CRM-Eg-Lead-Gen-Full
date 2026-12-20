@@ -2,7 +2,7 @@
  * The CRM's server-side API, written once and used by both hosts.
  *
  * The Express server (server.ts, used by `npm run dev` and any node host) and the
- * Vercel function (api/[...path].ts) both call these handlers, so there is a single
+ * Vercel functions under api/ both call these handlers, so there is a single
  * implementation of the Google Sheets proxy and the email relay. Each handler takes
  * the parsed request body and returns a status plus a JSON body; it never touches a
  * request or response object, which is what lets both hosts share it.

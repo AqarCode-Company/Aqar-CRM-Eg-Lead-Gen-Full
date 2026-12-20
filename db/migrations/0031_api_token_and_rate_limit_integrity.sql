@@ -1,4 +1,4 @@
--- 0030_api_token_and_rate_limit_integrity.sql
+-- 0031_api_token_and_rate_limit_integrity.sql
 -- Two operational integrity gaps found by the Phase 0 audit:
 --   * api_tokens.token_hash had no unique constraint while token resolution takes the first row;
 --   * api_rate_limits.workspace_id had no foreign key to the tenant root.

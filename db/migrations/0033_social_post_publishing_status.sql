@@ -1,4 +1,4 @@
--- 0032_social_post_publishing_status.sql
+-- 0033_social_post_publishing_status.sql
 -- The publishing claim writes status = 'publishing' (api/_lib/socialPublish.ts), but the CHECK
 -- added in 0011 never allowed that value: on a migrated database the claim update would fail.
 -- Extend the vocabulary in place. The constraint is found by definition, not by an assumed name,

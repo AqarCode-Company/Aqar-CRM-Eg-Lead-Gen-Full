@@ -1,4 +1,4 @@
--- Reverses only the objects 0030 added; it never drops data.
+-- Reverses only the objects 0031 added; it never drops data.
 alter table crm.api_rate_limits
   drop constraint if exists api_rate_limits_workspace_fk;
 

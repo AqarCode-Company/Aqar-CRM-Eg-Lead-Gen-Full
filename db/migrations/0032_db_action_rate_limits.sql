@@ -1,4 +1,4 @@
--- 0031_db_action_rate_limits.sql
+-- 0032_db_action_rate_limits.sql
 -- The rate-limit store was created for the email relay and the Sheets proxy. Expensive DB actions
 -- (model calls, provider syncs, queue drains, publishing) share the same limiter, so its action
 -- vocabulary is extended here. The limits themselves are server-owned in api/_lib/db.ts.

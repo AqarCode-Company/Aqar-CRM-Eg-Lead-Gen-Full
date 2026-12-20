@@ -51,7 +51,8 @@ integration('workflow definitions (PostgreSQL)', () => {
   it('refuses an invalid graph before storing it', async () => {
     const result = await workflows.workflowTemplateSave(userA, {
       ...graph,
-      stages: [graph.stages[0], { key: 'second-start', name: 'Second', kind: 'start' }, graph.stages[2]],
+      // Two start stages: every transition still resolves, but the graph rule fails.
+      stages: [...graph.stages, { key: 'second-start', name: 'Second', kind: 'start' }],
     });
     expect(result.status).toBe(400);
     expect((result.body as { code: string }).code).toBe('invalid_template');

@@ -61,6 +61,22 @@ describe('assert-db-suites gate', () => {
     expect(result.stdout).toContain('2 database suites ran across 2 report(s), 3 tests passed');
   });
 
+  it('judges a suite by the best result it produced, when it appears in both reports', () => {
+    // The tenant-boundary file is collected by the main run too, where it skips because only the
+    // tenant run has its database variable. It executed in the other report, so the gate passes.
+    const result = run([
+      {
+        testResults: [
+          suite('tests/integration/dbTenantBoundary.postgres.test.ts', ['skipped']),
+          suite('api/_lib/comms.integration.test.ts', ['passed']),
+        ],
+      },
+      { testResults: [suite('tests/integration/dbTenantBoundary.postgres.test.ts', ['passed', 'passed'])] },
+    ]);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('2 database suites ran across 2 report(s), 3 tests passed');
+  });
+
   it('fails when the second report is missing rather than ignoring it', () => {
     const result = run([{ testResults: [suite('api/_lib/comms.integration.test.ts', ['passed'])] }], true);
     expect(result.status).toBe(1);

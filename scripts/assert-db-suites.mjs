@@ -36,24 +36,36 @@ for (const reportPath of reportPaths) {
   files.push(...(report.testResults ?? []));
 }
 
-const databaseSuites = files.filter((file) => DATABASE_SUITE.test(file.name ?? ''));
+// A suite can appear in more than one report: the tenant-boundary file is collected by the main run
+// too, where it skips because only the tenant run has its database variable. Group by file name and
+// judge the suite by the best result it produced anywhere, or a suite that ran in its own process
+// would still fail the gate on the report where it skipped.
+const byName = new Map();
+for (const file of files) {
+  const name = file.name ?? '';
+  if (!DATABASE_SUITE.test(name)) continue;
+  const entry = byName.get(name) ?? { name, runs: [] };
+  entry.runs.push(file);
+  byName.set(name, entry);
+}
+
+const databaseSuites = [...byName.values()];
 
 if (!databaseSuites.length) {
   console.error('No database test files were collected at all.');
   process.exit(1);
 }
 
-const skipped = databaseSuites.filter((file) =>
-  (file.assertionResults ?? []).every((test) => test.status === 'pending' || test.status === 'skipped'),
-);
-const executed = databaseSuites.reduce(
-  (sum, file) => sum + (file.assertionResults ?? []).filter((test) => test.status === 'passed').length,
-  0,
-);
+const allSkipped = (file) =>
+  (file.assertionResults ?? []).every((test) => test.status === 'pending' || test.status === 'skipped');
+const passedIn = (file) => (file.assertionResults ?? []).filter((test) => test.status === 'passed').length;
+
+const skipped = databaseSuites.filter((suite) => suite.runs.every(allSkipped));
+const executed = databaseSuites.reduce((sum, suite) => sum + Math.max(...suite.runs.map(passedIn)), 0);
 
 if (skipped.length) {
   console.error('These database suites did not run:');
-  for (const file of skipped) console.error(`  - ${file.name}`);
+  for (const suite of skipped) console.error(`  - ${suite.name}`);
   console.error('They skip themselves when the database variables are missing, which is not a pass.');
   process.exit(1);
 }

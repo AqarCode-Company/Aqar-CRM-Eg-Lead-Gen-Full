@@ -60,9 +60,19 @@ export function useFocusTrap<T extends HTMLElement>(
       }
     };
 
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node) || !panel || panel.contains(target)) return;
+      // Tab boundaries alone do not cover script-driven focus changes or focus moved by
+      // browser/assistive-technology behavior. A modal must reclaim focus from outside too.
+      (focusable()[0] ?? panel).focus();
+    };
+
     document.addEventListener('keydown', onTab);
+    document.addEventListener('focusin', onFocusIn);
     return () => {
       document.removeEventListener('keydown', onTab);
+      document.removeEventListener('focusin', onFocusIn);
       const target = restoreRef.current;
       const fallback = document.querySelector<HTMLElement>('[data-focus-return="true"]');
       // A stale node cannot take focus; the shell can name a stand-in with data-focus-return.

@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { LEGAL, LEGAL_LINKS } from '../../legal/legalConfig';
 import { ShellBrand, ShellFrame } from './ShellFrame';
+import { useFocusTrap } from '../ui/useFocusTrap';
 
 /**
  * The shell for the public pages: privacy policy, terms of use, data deletion.
@@ -16,6 +17,19 @@ import { ShellBrand, ShellFrame } from './ShellFrame';
  */
 export function PublicShell({ children }: { children: React.ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLElement | null>(null);
+  const mobileNavigationRef = useFocusTrap<HTMLElement>(menuOpen, menuButtonRef);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
 
   return (
     <div dir="rtl">
@@ -25,13 +39,17 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
           <>
             {menuOpen && <div className="crm-shell-scrim" onClick={() => setMenuOpen(false)} />}
             <aside
+              ref={mobileNavigationRef}
               id="crm-public-navigation"
-              aria-label="صفحات الموقع"
+              role={menuOpen ? 'dialog' : undefined}
+              aria-modal={menuOpen ? true : undefined}
+              aria-label={menuOpen ? 'قائمة صفحات الموقع' : 'صفحات الموقع'}
+              tabIndex={-1}
               data-open={menuOpen}
               className={`crm-shell-sidebar ${
                 menuOpen
                   ? 'w-64 translate-x-0'
-                  : '-translate-x-full rtl:translate-x-full lg:translate-x-0 rtl:lg:translate-x-0'
+                  : 'crm-shell-sidebar-closed -translate-x-full rtl:translate-x-full lg:translate-x-0 rtl:lg:translate-x-0'
               } lg:w-[var(--sidebar-width)]`}
             >
               <nav className="crm-shell-nav">
@@ -62,6 +80,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
                                 : undefined
                             }
                             className="crm-shell-nav-link"
+                            onClick={() => setMenuOpen(false)}
                           >
                             {link.label}
                           </a>
@@ -74,7 +93,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
                     <p className="crm-shell-nav-title">التطبيق</p>
                     <ul>
                       <li>
-                        <a href="/" className="crm-shell-nav-link">
+                        <a href="/" className="crm-shell-nav-link" onClick={() => setMenuOpen(false)}>
                           فتح لوحة العمل
                         </a>
                       </li>
@@ -89,8 +108,10 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
           <>
             <button
               type="button"
+              ref={(node) => { menuButtonRef.current = node; }}
               onClick={() => setMenuOpen(true)}
               aria-label="فتح القائمة"
+              aria-haspopup="dialog"
               aria-expanded={menuOpen}
               aria-controls="crm-public-navigation"
               className="grid size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] lg:hidden"
@@ -98,7 +119,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
               <Menu className="size-4" />
             </button>
             <span className="crm-shell-header-title">{LEGAL.product}</span>
-            <a href="/" className="crm-shell-header-action">
+            <a href="/" className="crm-shell-header-action" onClick={() => setMenuOpen(false)}>
               فتح التطبيق
             </a>
           </>

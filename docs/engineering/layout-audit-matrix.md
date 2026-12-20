@@ -133,3 +133,15 @@ A second pass inspected the merged audit's overflow implementation and the affec
 - Companies table samples point at the table itself, but the shared `Table` wrapper is already an overflow container. Its bounding box may extend inside that scroll region without the document being scrollable.
 
 **Classification:** the merged report supplies useful browser measurements, but LAY-010–LAY-014 are now explicitly triage candidates rather than confirmed content defects. Before implementing fixes, capture `window.scrollX`/document scroll range, inspect each candidate's clipping ancestor, and verify the page can actually be dragged sideways. Keep intentional table and Kanban scrolling intact.
+
+
+## Verification update — PR #158 (2026-12-20)
+
+- PR #158, `fix(a11y): harden public mobile navigation and audit coverage`, is open and **Ready for review**. The latest code-bearing commit with a verified CI result is `31e27c15b003a38c04443290187aa18b79c8a5fb`.
+- GitHub Actions run `50549963020` for that code-bearing commit completed successfully. Two later commits (`1bdfda0`, `624fd0a`) only update these engineering records; no new GitHub Actions run was created for those documentation-only pushes. Do not claim CI validation for those later commits. The `Verify application` job passed application/server typechecks, Firebase rules lint, disposable PostgreSQL migrations, tenant-boundary security regressions, tooltip regressions, unit/contract/PostgreSQL integration tests, style-layer checks, and the production client build.
+- CodeAnt review `7d94280f2b3b` completed against that same head and flagged stale/conflicting status statements in this documentation. The checkpoint has been reconciled to one current status per service and commit.
+- CodeRabbit's bot reported its free OSS review limit was reached. It did not produce a substantive code review; no findings or approval are implied.
+- Vercel's latest inspected status is **Failure — deployment rate limited** (`api-deployments-free-per-day`, over 100 deployments; retry after 24 hours). A Ready Preview existed for an earlier commit and does not validate this head.
+- The public/legal route and 11-width checks are implemented in the audit harness, but no runtime browser audit or keyboard walkthrough has been executed for this branch. Browser viewport and keyboard evidence remains **Pending**.
+- Source inspection confirms the existing focus-trap utility restores focus to the opener and the closed-sidebar CSS hides the mobile drawer while retaining its desktop grid-column behavior. This is source inspection, not runtime proof.
+- Merge gate: CI passed for the recorded head, but do not merge until browser accessibility evidence and human review are complete. Treat Vercel rate limiting as an infrastructure constraint, not as a successful deployment or an application build failure.

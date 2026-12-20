@@ -226,6 +226,7 @@ The AppShell/CommandPalette source pass now covers the mobile drawer, command pa
 Inspected `scripts/a11y/audit.mjs` and the affected route components on current `main`. The audit combines `window.scrollX` movement and document `scrollWidth`, but its first-five `widest` diagnostics do not test whether an element is clipped by an ancestor. Multiple reports name the transformed closed sidebar; Companies/Contacts tables and the Opportunities Kanban board also contain intentionally wide descendants inside `overflow-auto` wrappers. Therefore, the audit output is a triage signal, not enough evidence by itself to justify changing those components. Next verification must inspect actual page scroll range and each candidate's clipping ancestor before implementation.
 
 
+
 ## Repository status reconciliation — 2026-12-19
 
 - The original layout plan PR #93 is merged, but its continuation checklist remains **in progress**: 26 items checked and 83 unchecked. The checked route inventory entries mean route discovery only; they are not completed visual audits.
@@ -234,3 +235,40 @@ Inspected `scripts/a11y/audit.mjs` and the affected route components on current 
 - PR #158 is open. Its latest GitHub Actions CI run passed, but browser audit run `50551868957` failed: after auditing public routes, `scripts/a11y/audit.mjs` timed out waiting for `main#crm-main` in `openRoute`. The uploaded artifact is available for diagnosis; no authenticated-route browser evidence is complete.
 - Vercel reports an account deployment quota failure (`api-deployments-free-per-day`), which is separate from CI and browser-audit results.
 - Continue from the first unchecked checklist requirement after resolving the audit harness failure. Do not infer a percentage from checkbox counts; tasks have different scope and weighting.
+
+## Continuation checkpoint — 2026-12-20
+
+A focused follow-up branch, `fix/public-shell-mobile-navigation-a11y`, was created from the latest `main`. PR #158 is open against `main`; see the verification update below for the current CI and deployment state. It is intentionally scoped to public-shell keyboard accessibility and improving the existing browser-audit coverage; it does not claim to complete the repository-wide layout audit.
+
+### Changes committed on the follow-up branch
+
+- Updated `PublicShell` mobile navigation to use the existing `useFocusTrap` helper while open, expose dialog semantics, support Escape to close, and close after selecting a navigation link.
+- Added a closed-state class to the off-canvas public sidebar. The existing shared CSS rule removes the closed mobile drawer from layout/scroll measurement below the desktop breakpoint and restores the sidebar as a desktop grid column.
+- Expanded the accessibility audit viewport list to 320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1440 and 1920px.
+- Added public/legal route coverage for privacy policy, terms, data deletion and its confirmation page, plus a mobile public-navigation dialog pass.
+- Added static regression assertions for dialog semantics, focus-trap integration, Escape behavior, public routes and the viewport matrix.
+
+### Verification and limitations
+
+- PR #158 is open and marked **Ready for review**. The current head is `d9b6a9f` (main merged in, the seed-region fix and its guard test, and the audit workflow watching `src/**`); CI, CodeQL and the Browser accessibility audit are green on it.
+- GitHub Actions run `50549963020` for that exact code-bearing commit completed successfully. Two later commits only reconcile engineering documentation (`1bdfda0` and `624fd0a`); GitHub Actions did not create a run for those documentation-only pushes, so they are not described as CI-validated. The `Verify application` job passed the repository CI gates, including application/server typechecks, Firebase rules lint, disposable PostgreSQL migrations and tenant-boundary regressions, tooltip regressions, unit/contract/PostgreSQL integration tests, style-layer checks, and the production client build.
+- CodeAnt completed review `7d94280f2b3b` against the same head. It identified documentation-status contradictions; those are corrected in this checkpoint. Its nitpicks also repeat the same two status-consistency findings, not separate application-code defects.
+- CodeRabbit did not complete a code review: its bot comment reports the free OSS review limit was reached. No CodeRabbit findings should be inferred from that rate-limit response.
+- Vercel deployment for the latest inspected head is **rate-limited** with `api-deployments-free-per-day` (over 100 deployments; retry after 24 hours). A Ready Preview was reported for an earlier commit only; it is not evidence that this head deployed.
+- The browser accessibility audit now passes on `d9b6a9f`: run `50617103233` (workflow `Browser accessibility audit`) completed **success**, covering the login screen, the four public/legal routes in Arabic RTL, the authenticated screens, the viewport matrix from 320 to 1920, the keyboard walk, the dialog pass, the Kanban board and reduced motion. Earlier runs failed before reaching the authenticated phase; the cause was an application bug, not the harness (see below).
+- Keep the Vercel rate limit recorded separately from application build validation: it is an account-wide daily deployment cap, not a code result.
+
+### Browser audit failure diagnosis — run 50551868957
+
+The exact-head run on `292912bd4250434619d046f7b82e3d1d056a5741` completed all four public/legal routes, then Puppeteer timed out waiting for `main#crm-main` inside `openRoute` at `scripts/a11y/audit.mjs:169`. The stack trace points to authenticated route navigation after the public-route pass; it does not by itself prove that `signInThroughTheForm` timed out or identify whether auth, workspace bootstrap, or route rendering caused the missing shell.
+
+On the next run, the audit records the current URL, visible body, alert text, form control types, and root children at this timeout. The browser workflow also uploads local app and Auth emulator logs. These are diagnostics only; authenticated route, viewport, and keyboard evidence remain pending until the full audit succeeds.
+
+### Browser audit failure — root cause and fix
+
+The failure was an application bug in the first-login bootstrap, not the audit harness. Commit `08d2dee` added a strict region rule in `api/_lib/db.ts`: a governorate has no parent, a city's parent is a governorate, an area's parent is a city, and both rows must share a country. Three seeded rows broke it — El Gouna and Sahl Hasheesh pointed straight at the Red Sea governorate, and the North Coast at Matrouh — so the single reference-data batch written after sign-in was rejected with `400 Parent region must be one level above and in the same country`, `ensureWorkspaceAndSeed` threw, and the app rendered its error screen instead of the CRM shell. Puppeteer was waiting for a shell that could not appear.
+
+Fixed in `c972045` (re-parented the three areas under the city they sit in, and writes New Alamein before the North Coast so an ordered batch inserts parents first) and guarded by `tests/seed-regions.test.ts` in `66ffe77`. The audit workflow also only watched a short file list, which is why the commits after `292912bd` produced no run at all; it now watches `src/**` and `api/**`.
+
+Reproduced and verified on a local rig (Postgres, the Auth emulator, Chrome, the real login form): before the fix, sign-in ended on the error screen with the 400 above; after it, sign-in reaches `main#crm-main` and every authenticated route renders with no page errors. The same two commits were split out to PR #181 so `main` stops breaking new workspaces without waiting for this branch.
+

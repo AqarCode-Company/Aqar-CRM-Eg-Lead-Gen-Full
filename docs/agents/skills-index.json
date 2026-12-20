@@ -4,8 +4,8 @@
   "skill_count": 26,
   "catalogued_count": 26,
   "totals": {
-    "english_lines": 1276,
-    "arabic_lines": 1136,
+    "english_lines": 1284,
+    "arabic_lines": 1144,
     "without_arabic": 0
   },
   "skills": [
@@ -100,13 +100,13 @@
       "description": "Operate the Aqar CRM database — backup and restore proof, connection and pool failures, monitoring signals, retention, PII and incident steps.",
       "english": {
         "path": ".agents/skills/database-operations/SKILL.md",
-        "lines": 156,
-        "bytes": 11650
+        "lines": 157,
+        "bytes": 12351
       },
       "arabic": {
         "path": ".agents/skills/database-operations/SKILL.ar.md",
-        "lines": 147,
-        "bytes": 14346
+        "lines": 148,
+        "bytes": 15259
       },
       "catalogued": true,
       "catalog_use": "Backup and restore proof, connection and pool failures, monitoring, retention, PII"
@@ -134,13 +134,13 @@
       "description": "Design or change Aqar CRM tables, columns, constraints, ids, indexes and ownership in the crm schema.",
       "english": {
         "path": ".agents/skills/database-schema-design/SKILL.md",
-        "lines": 137,
-        "bytes": 12388
+        "lines": 144,
+        "bytes": 13294
       },
       "arabic": {
         "path": ".agents/skills/database-schema-design/SKILL.ar.md",
-        "lines": 125,
-        "bytes": 13963
+        "lines": 132,
+        "bytes": 15085
       },
       "catalogued": true,
       "catalog_use": "Table, column, constraint, id and index design in the `crm` schema"

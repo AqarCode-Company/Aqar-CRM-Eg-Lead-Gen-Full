@@ -41,6 +41,7 @@ historical rather than deleted.
 | [domain/idea-aggregate.md](domain/idea-aggregate.md) | Idea ownership, fields, lifecycle, API, migration plan and acceptance criteria |
 | [domain/workflow-engine.md](domain/workflow-engine.md) | Versioned workflow definitions, runtime invariants, API and migration sequence |
 | [decisions/decision-log.md](decisions/decision-log.md) | Approved and proposed decisions with evidence |
+| [migration/bun-to-pnpm-sweep.md](migration/bun-to-pnpm-sweep.md) | Every Bun reference classified, what each becomes under pnpm, and what would break if it were changed blindly (Phase 1 evidence, #202) |
 
 
 ## API and contracts

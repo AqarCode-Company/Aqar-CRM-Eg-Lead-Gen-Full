@@ -1,0 +1,143 @@
+# Bun to pnpm Reference Sweep
+
+- **Inspected ref:** `main` @ `2c77acb219a660aea22fa76d1b896aa0d2052818`
+- **Ticket:** #202 (Phase 1). This document is evidence only: it changes nothing.
+- **Method:** case-insensitive word-boundary search for `bun`, `bunx`, `bunfig`, `oven-sh` across every tracked file including hidden directories, excluding the lockfile body and binary assets. **139 matches in 46 files**, of which 96 are documentation and 18 are agent-skill instructions. Every match is classified below, with what it becomes under pnpm.
+- **Companion records:** `docs/migration/risk-register.md` (R-01) and `docs/migration/existing-behaviour-baseline.md` in the Phase 0 pull request (#205). They are referenced by path, not linked, so this document applies to `main` on its own.
+
+## 1. What Bun is used for here
+
+**Bun is a package manager and task runner. It is not a runtime in this repository.**
+
+| Question | Evidence | Answer |
+|---|---|---|
+| Does any code call a Bun API? | no `Bun.` reference outside a prose sentence in `CONTRIBUTING.md`; no `bun:test`; no `bunfig.toml` | no |
+| What runs the server? | `package.json`: `"dev": "tsx server.ts"`, `"start": "NODE_ENV=production tsx server.ts"` | Node (via `tsx`) |
+| What runs the scripts? | every script under `scripts/` and `e2e/journey.mjs` is plain Node ESM (`node ...` in its own usage comment) | Node |
+| What runs the tests? | `vitest run` | Node |
+| What builds? | `vite build` plus two Node post-steps | Node |
+| What installs? | `bun install --frozen-lockfile` (CI, contributor docs) | Bun |
+| What runs npm-script tasks in CI? | `bun run <script>` (24 lines across four workflows) | Bun |
+| What audits? | `bun audit --audit-level=high` (one `package.json` script, called by CI) | Bun |
+
+So the migration surface is **install, script invocation, audit, and the lockfile**. Nothing in application code depends on Bun, and no runtime swap is required.
+
+## 2. Every non-documentation reference, classified
+
+| File:line | Reference | Category | What it becomes under pnpm |
+|---|---|---|---|
+| `package.json:33` | `"audit:deps": "bun audit --audit-level=high"` | package manager (audit) | `pnpm audit --audit-level=high`; coverage must be verified, not assumed (see §4.2) |
+| `.gitignore:13-15` | comment "installs with bun (bun.lock)"; `package-lock.json` ignored | package manager (documentation inside config) | comment rewritten; `pnpm-lock.yaml` must be **committed**, and must not be added to the ignore list |
+| `.github/dependabot.yml:3` | `package-ecosystem: bun` | CI | `package-ecosystem: npm` — GitHub's supported-ecosystems table maps pnpm to the `npm` ecosystem identifier (v7–v12), and states that Bun's text `bun.lock` is supported from 1.1.39 (verified at docs.github.com, 2026-12-21) |
+| `.github/labeler.yml:57` | `"bun.lock"` in the `area: devops` path rule | CI | add `pnpm-lock.yaml` (and keep `bun.lock` until it is deleted) |
+| `.github/workflows/pr-labeler.yml:84` | size-exclusion regex already lists `pnpm-lock.yaml` | CI | no change needed; the lockfile is already excluded from size labels |
+| `.github/workflows/ci.yml:57-63` | `oven-sh/setup-bun@0c5077e… # v2`, `bun-version: 1.4.5`, `bun install --frozen-lockfile` | CI | `pnpm/action-setup` (pinned SHA, explicit version) + `actions/setup-node` with `cache: pnpm`; then `pnpm install --frozen-lockfile` |
+| `.github/workflows/ci.yml:68,73,77,80,89,95,109,114,117,143,146` | `bun run <script>` ×11 | CI | `pnpm run <script>` (or `pnpm <script>`); argument passing after `--` behaves the same |
+| `.github/workflows/db-migrations.yml:64-78` | setup-bun + `bun install` + `bun run db:migrate:dry` / `db:migrate` | CI | same substitution; this workflow touches production, so it moves **last** |
+| `.github/workflows/e2e.yml:31-42` | setup-bun + `bun install` (also uses `actions/setup-node@… # v7.2.0` at line 37) | CI | keep `setup-node` (it is already needed for Chrome-driving Node work), add `pnpm/action-setup` |
+| `.github/workflows/a11y-browser.yml:35-41,69` | setup-bun + `bun install` + `bun run audit:a11y` | CI | same substitution |
+| `scripts/a11y/audit.mjs:23` | usage comment: `# or: bun run audit:a11y` | documentation (inside code) | `pnpm run audit:a11y` |
+| `scripts/audit-tenant-integrity.mjs:6` | usage comment: `bun run audit:tenant-integrity` | documentation (inside code) | `pnpm run audit:tenant-integrity` |
+| `scripts/generate-api-contract.mjs:131` | **generates** the line `` `bun run contract:api` `` into the contract markdown | documentation, generated | change the generator, then regenerate `docs/api-contract.md`; otherwise the contract keeps telling readers to use Bun |
+| `e2e/journey.mjs:15` | usage comment: `# or: bun run test:e2e` | documentation (inside code) | `pnpm run test:e2e` |
+| `README.md:103,114` | prerequisite "Node.js 20+ (or Bun)"; `bun install --frozen-lockfile` | documentation (live instructions) | pnpm prerequisite, `corepack enable`, `pnpm install --frozen-lockfile` |
+| `CONTRIBUTING.md:13,20,21,42,69` | "Node.js 20 or newer, or Bun"; `bun install --frozen-lockfile`; "or, without Bun"; "`npm run` or `bun run`"; the `audit:deps` row | documentation (live instructions) | pnpm-only instructions; the "without Bun" alternative disappears |
+
+Four workflows carry the Bun setup: `ci`, `db-migrations`, `e2e`, `a11y-browser`. `codeql`, `labels`, `release` and `skills-index` contain no Bun reference and do not change.
+
+## 3. Documentation and skill references (no code impact, but they instruct people and agents)
+
+| Area | Files | Count | Category |
+|---|---|---|---|
+| Live developer documentation | `docs/development/setup.md` (2), `docs/deployment/overview.md` (1), `docs/e2e.md` (2), `docs/backup-restore.md` (2), `docs/api-contract-conventions.md` (3), `docs/agents/devops-automation-status.md` (2) | 12 | documentation, must change with the migration |
+| Agent skills | `.agents/skills/testing-quality/SKILL.md` + `SKILL.ar.md` (4+3), `.agents/skills/database-testing/SKILL.md` + `SKILL.ar.md` (4+4), `.agents/skills/devops-vercel/SKILL.md` + `SKILL.ar.md` (2+1) | 18 | agent instructions — ticket #204, not #202 |
+| Generated index | `docs/agents/skills-index.json`, `docs/agents/skills-index.md` | 2 | generated from the skills; regenerates with them |
+| Historical records | `docs/reports/phase-0-acceptance-report.md` (16), `docs/architecture/current-state-assessment.md` (8), `docs/pr/*` (9), `docs/database/{discovery,skills-coverage,skill-validation,progress-report,documentation-register}.md` (7), `docs/security/{historical-data-integrity-audit,backend-tenant-write-remediation}.md` (2), `docs/competitor-*.md` (4), `docs/website-pricing.md` (1) | 47 | historical — leave as written; these describe the repository as it was |
+| This migration set | `docs/migration/risk-register.md`, `docs/migration/existing-behaviour-baseline.md` | 3 | Phase 0 record; updated only when the migration actually happens |
+
+The three skills that tell agents to use Bun are the practical hazard: until #204 lands, an agent reading `testing-quality` will keep emitting `bun run …` commands in new work. That is a documentation-order dependency, not a build problem.
+
+## 4. What would break if this were changed blindly
+
+### 4.1 The SheetJS tarball
+
+`package.json` resolves `xlsx` from a URL, not the registry:
+
+```
+"xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+```
+
+`bun.lock` pins it with an integrity hash (`sha512-oLDq3jw7AcLqKWH2AhCpVTZl8mf6X2YReP+Neh0SJUzV/BdZYjth94tG5toiMB1PPrYtxOCfaoUCkvtuH+3AJA==`). Under pnpm the specifier stays the same, but the resolved package must be **the same bytes**: verify the integrity recorded in `pnpm-lock.yaml` matches this hash before accepting the new lockfile. A registry substitution or a different tarball build would change spreadsheet parsing behaviour in imports with no test failing until a real file is parsed.
+
+### 4.2 The audit step, and a documentation conflict about it
+
+- `ci.yml` runs `bun run audit:deps` as a gate today (line 68), and `CONTRIBUTING.md` describes it as one.
+- `docs/agents/devops-automation-status.md` and `docs/agents/skill-improvements.md` say the full-lockfile audit gate "is deferred until that dependency is fixed" and cite two high advisories in **`xlsx@0.18.5`** (Issue #164), while the manifest and lockfile both resolve **`xlsx@0.20.3`**.
+
+Two things follow. First, the two documents disagree with the workflow about whether the audit is a gate; the workflow is the fact. Second, the advisory note refers to a version the repository no longer uses. Both need reconciling in the same change that touches the audit script, and neither should be "fixed" by weakening the check.
+
+Coverage question for #202: `pnpm audit` queries the registry advisory feed and does not necessarily evaluate a URL/git dependency the way the current full-lockfile audit does. Treat "pnpm audit replaces bun audit" as a claim to verify with a deliberately vulnerable test dependency, not as a rename.
+
+### 4.3 The lockfile cannot be converted
+
+`bun.lock` is Bun's own JSON text format (`lockfileVersion: 2`, 1214 lines, **582 entries carrying integrity hashes**). `pnpm import` converts npm/yarn lockfiles; it does not read `bun.lock`. The pnpm lockfile therefore has to be **generated** from `package.json`, which can silently resolve different transitive versions.
+
+Required control: before accepting the new lockfile, diff the resolved set. Every `name@version` plus integrity in `bun.lock` should appear identically in `pnpm-lock.yaml`, and every difference should be explained or reverted. That is a mechanical check, not a review judgement, and it is the only thing standing between "package manager changed" and "dependency graph changed".
+
+### 4.4 Peer dependencies
+
+`docs/development/setup.md` records that `npm install` needs `--legacy-peer-deps` because of an optional peer range between `esbuild` and `vite`. pnpm is strict about peers by default and has no `--legacy-peer-deps`. If the install fails on peer resolution, the fix is an explicit, reviewed setting (`.npmrc` peer settings or a documented override) — **not** a dependency upgrade, which the mission forbids in this phase.
+
+### 4.5 CI ordering
+
+The documentation, migration-count and skills-index checks run **before** anything is installed (`ci.yml` lines 42–55). They must stay before the install step after the switch, or a lockfile problem will hide a documentation failure. The pnpm setup step belongs where the Bun setup step is, not at the top.
+
+### 4.6 Generated artefacts
+
+- `scripts/generate-api-contract.mjs` writes a Bun command into `docs/api-contract.md`. Changing the generator without regenerating leaves the docs stale; regenerating without changing the generator keeps the Bun line. Both moves belong in one commit.
+- `docs/agents/skills-index.json`/`.md` are generated from the skills. They only change when #204 changes the skills.
+
+### 4.7 Deployment
+
+`vercel.json` sets `"buildCommand": "npm run build"`, so deployment does not invoke Bun directly today. But Vercel auto-detects a committed `bun.lock` for the install step, and removing it changes the install path. The switch must be verified on a preview deployment, not only in CI, before `bun.lock` is deleted.
+
+### 4.8 Pinning
+
+`package.json` has no `packageManager` and no `engines` field. Without one, pnpm version drift between a laptop and CI is guaranteed. The switch should add `packageManager: "pnpm@<exact version>"` (and enable corepack in the contributor docs) rather than relying on whatever pnpm is installed.
+
+### 4.9 Repository metadata
+
+- `.gitignore` ignores `package-lock.json` and `node_modules` twice; `pnpm-lock.yaml` must not be added to it.
+- `.github/labeler.yml` names `bun.lock` only; a lockfile-only PR after the switch would lose the `area: devops` label.
+- `docs/agents/pr-labels.md` already lists `pnpm-lock.yaml` among excluded lockfiles, so the size labelling is already correct.
+
+## 5. Order of work for #202 (evidence-backed, not implemented here)
+
+1. Pin pnpm (`packageManager`, corepack in docs) and add `pnpm/action-setup` to `ci.yml` only.
+2. Generate `pnpm-lock.yaml` from the unchanged `package.json`; diff all 582 pinned entries against `bun.lock`; reject any unexplained difference.
+3. Prove `pnpm install --frozen-lockfile` on a clean runner, then run every existing gate unchanged.
+4. Switch the remaining workflows, most dangerous last: `a11y-browser` → `e2e` → `db-migrations` (production-touching).
+5. Update `package.json` `audit:deps`, then `CONTRIBUTING.md`, `README.md`, `docs/development/setup.md`, `docs/deployment/overview.md`, `docs/e2e.md`, `docs/backup-restore.md`, `docs/api-contract-conventions.md`, and the generator in `scripts/generate-api-contract.mjs`; regenerate `docs/api-contract.md`.
+6. Reconcile `docs/agents/devops-automation-status.md` and `docs/agents/skill-improvements.md` with what the audit actually does (§4.2).
+7. Switch `.github/dependabot.yml` to `package-ecosystem: npm` and add `pnpm-lock.yaml` to `.github/labeler.yml`.
+8. Verify a preview deployment installs with pnpm.
+9. Delete `bun.lock` and the `.gitignore` comment **only after** all of the above is green — the mission allows removing obsolete package-manager references only after a successful pnpm migration.
+10. Hand the skill and `AGENTS.md` updates to #204; do not edit them from #202.
+
+## 6. What #202 must not do
+
+- No dependency upgrades, no workspace conversion, no Next.js anything (that is #203).
+- No deletion of `bun.lock` before the pnpm path is proven.
+- No weakening of the audit gate to make it pass.
+- No change to the SheetJS specifier.
+- No touching of `src/`, `api/`, `db/` or any test.
+
+## 7. Unknowns
+
+| Unknown | Why it matters |
+|---|---|
+| Whether `pnpm audit` covers the URL-pinned `xlsx` the way `bun audit` does | the gate could silently lose coverage |
+| Whether the resolved transitive graph will match Bun's exactly | drift means untested dependency versions in production |
+| Whether Vercel's install step honours `packageManager` | a preview deploy is the only way to know |
+| Whether the peer-dependency conflict in §4.4 needs a config or a fix | determines whether #202 can stay dependency-neutral |
+| Whether Issue #164 is closed | if not, the audit gate is either failing or being ignored today, and nobody should "fix" that by removing the step |

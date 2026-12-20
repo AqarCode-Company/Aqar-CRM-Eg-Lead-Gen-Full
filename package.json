@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "packageManager": "pnpm@12.30.1",
   "scripts": {
     "dev": "tsx server.ts",
     "build": "node scripts/check-style-layer.mjs && vite build && node scripts/generate-public-seo.mjs && node scripts/verify-build-assets.mjs",
@@ -30,7 +31,7 @@
     "contract:verify": "node scripts/verify-api-contract.mjs",
     "alerts:check": "node scripts/check-alerts.mjs",
     "audit:tenant-integrity": "node scripts/audit-tenant-integrity.mjs",
-    "audit:deps": "bun audit --audit-level=high"
+    "audit:deps": "pnpm audit --audit-level=high"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

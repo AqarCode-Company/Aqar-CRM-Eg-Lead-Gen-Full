@@ -10,6 +10,7 @@ coverage/
 # Firebase CLI deploy cache
 .firebase/
 
-# npm lockfile is not used; this repo installs with bun (bun.lock)
+# The lockfile is pnpm-lock.yaml, which is committed. npm and yarn lockfiles are not used.
 package-lock.json
+yarn.lock
 node_modules

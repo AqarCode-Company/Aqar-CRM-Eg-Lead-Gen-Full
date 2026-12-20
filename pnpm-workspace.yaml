@@ -1,0 +1,22 @@
+# pnpm settings.
+#
+# This file carries settings only: there is no `packages:` key, so it is not a workspace
+# definition. The pnpm workspace conversion belongs to the Next.js foundation phase (#203).
+# pnpm 12 reads settings from here and no longer reads the "pnpm" field in package.json,
+# which is why the file exists one phase before the workspace does.
+#
+# Install scripts are blocked unless a package is listed below. These three run one, and each
+# approval is deliberate rather than blanket:
+allowBuilds:
+  # esbuild's postinstall (node install.js) links the platform binary that vite and tsx execute.
+  # Without it the build and the dev server cannot start.
+  esbuild: true
+  # protobufjs' postinstall (node scripts/postinstall) compares its version scheme with the
+  # dependent that pulled it in and warns on a mismatch; it writes nothing when none is set.
+  protobufjs: true
+  # @firebase/util's postinstall (node ./postinstall.js) writes a partial web-app config only
+  # when FIREBASE_WEBAPP_CONFIG is set. This app configures Firebase from VITE_* variables, so
+  # in this repository it writes nothing; it is approved so the install stays deterministic
+  # rather than failing on an unlisted script.
+  "@firebase/util": true
+

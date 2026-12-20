@@ -81,6 +81,13 @@ A seed is a write path with the same constraints as any handler, and it fails lo
 - **The constraint is part of the argument, not an accident.** Drop `channel_feed_nights_workspace_feed_fk` and the same clause moves rows between tenants. A migration that adds such a clause ships with the constraint that bounds it.
 - **The rule needs a guard.** A test that fails when the assignment appears, or when the repair stops happening, is what keeps the distinction alive; a comment does not survive the next refactor.
 
+## Rows that reference the tenant root
+
+A table whose `workspace_id` references `crm.workspaces` cannot be written before the tenant row exists, and the write that trips over this is rarely the handler: it is the pre-handler write, the limiter row, the audit row, the metric row.
+
+- **Provision first, then write.** `crm.api_rate_limits` gained `api_rate_limits_workspace_fk` in `0031`, and the `/api/db/*` limiter wrote its first row before the tenant existed; the `23503` surfaced as a 503, not as a schema error. The email and Sheets callers already called `ensureWorkspaceFor(auth)` first. See `database-operations` § *Rate limiting and static analysis*.
+- **A pre-handler write is part of the schema contract.** If it inserts into a table with a tenant foreign key, it inherits that table's ordering rule, and the guard belongs in a test that fails when a new call site skips the provisioning step.
+
 ## Workflow
 
 1. Read `docs/database/architecture-map.md` §4 and confirm no existing table already owns the concept.

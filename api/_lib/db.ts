@@ -2464,6 +2464,11 @@ export async function handleDbAction(
   if (rateLimit) {
     let allowed: boolean;
     try {
+      // The limiter row carries a foreign key to the tenant root (migration 0031), so the tenant
+      // row has to exist before the first limit call. The email and Sheets callers do the same;
+      // without it a caller whose workspace row is not there yet gets a 23503 that this catch
+      // would report as an outage instead of serving the request.
+      await ensureWorkspaceFor(auth);
       allowed = await consumeApiRateLimit(auth.uid, action as RateLimitAction, rateLimit.max, rateLimit.windowSeconds);
     } catch (err) {
       console.error('API rate-limit store unavailable.', err instanceof Error ? err.name : 'unknown');

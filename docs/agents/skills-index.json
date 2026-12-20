@@ -118,12 +118,12 @@
       "english": {
         "path": ".agents/skills/database-performance/SKILL.md",
         "lines": 112,
-        "bytes": 7828
+        "bytes": 7829
       },
       "arabic": {
         "path": ".agents/skills/database-performance/SKILL.ar.md",
         "lines": 105,
-        "bytes": 9136
+        "bytes": 9150
       },
       "catalogued": true,
       "catalog_use": "Query plans, indexes, pagination, pool limits, hot paths"
@@ -135,12 +135,12 @@
       "english": {
         "path": ".agents/skills/database-schema-design/SKILL.md",
         "lines": 144,
-        "bytes": 13574
+        "bytes": 13750
       },
       "arabic": {
         "path": ".agents/skills/database-schema-design/SKILL.ar.md",
         "lines": 132,
-        "bytes": 15444
+        "bytes": 15673
       },
       "catalogued": true,
       "catalog_use": "Table, column, constraint, id and index design in the `crm` schema"
@@ -288,12 +288,12 @@
       "english": {
         "path": ".agents/skills/neon-postgres/SKILL.md",
         "lines": 155,
-        "bytes": 12680
+        "bytes": 12971
       },
       "arabic": {
         "path": ".agents/skills/neon-postgres/SKILL.ar.md",
         "lines": 116,
-        "bytes": 14051
+        "bytes": 14434
       },
       "catalogued": true,
       "catalog_use": "**Entry point for every database task**: routing matrix, invariants, validation, review gate"

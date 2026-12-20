@@ -21,7 +21,7 @@ Choosing a table shape (`database-schema-design`), or a schema change that is no
 | --- | --- | --- |
 | Pool | `max: 4` per server instance, idle 30s, connect timeout 10s (`api/_lib/db.ts` `getPool`) | Four concurrent statements per instance. A handler that fans out subqueries over a page multiplies that. Parallel serverless instances do not share the pool |
 | Generic read cap | `MAX_LIMIT = 5000` (`db.ts`) | A single request can ask for a lot; the page handlers cap lower |
-| Indexes | 213 in total; 11 on `companies`; 10 partial indexes; **no GIN, no BRIN** | JSONB and array filters have no index that can serve them today |
+| Indexes | 213 at `0030`; 11 on `companies`; 10 partial indexes; **no GIN, no BRIN** | JSONB and array filters have no index that can serve them today |
 | Partitioning | None | Table size grows with tenant count, not per tenant |
 | Triggers / functions | None | No hidden per-row work; all cost is in the statement the handler sent |
 | Column cache | `tableColumns()` caches `information_schema` per process | A schema change needs a new process to be seen by a warm instance |

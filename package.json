@@ -21,6 +21,7 @@
     "check:style": "node scripts/check-style-layer.mjs",
     "check:docs": "node scripts/check-docs.mjs",
     "check:db-schema": "node scripts/check-schema.mjs",
+    "check:skills-index": "node scripts/generate-skills-index.mjs --check",
     "audit:a11y": "node scripts/a11y/audit.mjs",
     "test:e2e": "node e2e/journey.mjs",
     "db:drill": "node scripts/backup-restore-drill.mjs",

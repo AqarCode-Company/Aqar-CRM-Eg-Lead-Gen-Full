@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
@@ -82,6 +83,11 @@ integration('workspace workflow foundation (PostgreSQL)', () => {
 
     expect(await call('workflow-approval-request', {
       instanceId: instance.id, idempotencyKey: `approval-${run}-001`, inputs: {},
+    })).toMatchObject({ status: 400, body: { code: 'validation' } });
+    // A space is not evidence: the required note is judged after trimming, the same way the
+    // transition machine judges it.
+    expect(await call('workflow-approval-request', {
+      instanceId: instance.id, idempotencyKey: `approval-${run}-001`, inputs: { review_note: '   ' },
     })).toMatchObject({ status: 400, body: { code: 'validation' } });
     const request = await call('workflow-approval-request', {
       instanceId: instance.id, idempotencyKey: `approval-${run}-001`, inputs: { review_note: 'Evidence supports the problem statement.' },
@@ -174,5 +180,31 @@ integration('workspace workflow foundation (PostgreSQL)', () => {
     const snapshot = (winner.body as { instance: { runs: Array<{ status: string }>; events: Array<{ eventType: string }> } }).instance;
     expect(snapshot.runs.filter((stageRun) => stageRun.status === 'active')).toHaveLength(1);
     expect(snapshot.events.filter((event) => event.eventType === 'transitioned')).toHaveLength(1);
+  });
+});
+
+/**
+ * The published-version rule is enforced by the shape of the code, not by a trigger: nothing in
+ * `workflows.ts` updates or deletes a stage definition, a transition rule or a published version,
+ * and the only write to a version row is the draft-to-published flip that refuses anything whose
+ * status is not `draft`. That is the whole guarantee, so it is asserted here. A handler added later
+ * that edits a published version's stages fails this test instead of quietly changing the contract
+ * its running instances were started from. There is deliberately no database trigger behind it:
+ * the schema keeps zero triggers and zero stored functions.
+ */
+describe('workflow definition immutability by construction', () => {
+  const source = readFileSync(new URL('../../api/_lib/workflows.ts', import.meta.url), 'utf8');
+
+  it('touches the definition tables with update or delete only through the publish statement', () => {
+    const writes = [...source.matchAll(
+      /\b(?:update|delete\s+from)\s+crm\.(?:workflow_template_versions|workflow_stage_definitions|workflow_transition_rules)\b[^`]*/gi,
+    )].map((match) => match[0].replace(/\s+/g, ' ').trim());
+    expect(writes).toEqual([
+      "update crm.workflow_template_versions set status = 'published', published_at = now() where workspace_id = $1 and id = $2",
+    ]);
+  });
+
+  it('publishes only a version whose status is still draft', () => {
+    expect(source).toMatch(/if \(versionRow\.rows\[0\]\.status !== 'draft'\)/);
   });
 });

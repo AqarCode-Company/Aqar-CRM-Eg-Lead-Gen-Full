@@ -163,6 +163,15 @@ function validateInputSchema(schema: JsonRecord): void {
   }
 }
 
+/**
+ * A required field is missing when it is absent, null, or text that trims to nothing. The trim
+ * matters: `decideTransition` treats a blank string as absent, so without it a space would satisfy
+ * the required review note here and then fail the machine's own guard one layer down.
+ */
+function isMissing(value: unknown): boolean {
+  return value === undefined || value === null || (typeof value === 'string' && value.trim() === '');
+}
+
 function validateInputs(schema: JsonRecord, current: JsonRecord, incoming: JsonRecord, extraRequired: string[] = []): JsonRecord {
   validateInputSchema(schema);
   const allowed = new Set(Object.keys(schema));
@@ -172,7 +181,7 @@ function validateInputs(schema: JsonRecord, current: JsonRecord, incoming: JsonR
   for (const [field, raw] of Object.entries(schema)) {
     const definition = record(raw);
     const value = merged[field];
-    if (definition.required === true && (value === undefined || value === null || value === '')) {
+    if (definition.required === true && isMissing(value)) {
       throw new WorkflowError(400, 'validation', `Required workflow input is missing: ${field}.`);
     }
     if (value === undefined || value === null) continue;
@@ -190,7 +199,7 @@ function validateInputs(schema: JsonRecord, current: JsonRecord, incoming: JsonR
     }
   }
   for (const required of extraRequired) {
-    if (merged[required] === undefined || merged[required] === null || merged[required] === '') {
+    if (isMissing(merged[required])) {
       throw new WorkflowError(400, 'validation', `Required workflow input is missing: ${required}.`);
     }
   }
@@ -415,7 +424,18 @@ async function seedValidationTemplate(pool: Pool, workspaceId: string): Promise<
       where t.workspace_id = $1 and t.template_key = 'problem-validation'`,
     [workspaceId],
   );
-  if (existing.rowCount) return { status: 200, body: { templateId: existing.rows[0].id, versionId: existing.rows[0].version_id, versionNo: existing.rows[0].version_no, status: existing.rows[0].status, existing: true } };
+  if (existing.rowCount) {
+    const row = existing.rows[0];
+    // Creation and publication are separate transactions, so a failure in between leaves the
+    // template with a draft version and every later call would hand back a version that
+    // `startWorkflow` refuses. Finish the publish instead of returning a dead end.
+    if (row.version_id && row.status === 'draft') {
+      const published = await publishTemplate(pool, workspaceId, { versionId: row.version_id });
+      if (published.status !== 200) return published;
+      return { status: 200, body: { templateId: row.id, versionId: row.version_id, versionNo: row.version_no, status: 'published', existing: true } };
+    }
+    return { status: 200, body: { templateId: row.id, versionId: row.version_id, versionNo: row.version_no, status: row.status, existing: true } };
+  }
   const { PROBLEM_VALIDATION_TEMPLATE } = await import('./workflowValidationTemplate.js');
   const created = await createTemplate(pool, workspaceId, PROBLEM_VALIDATION_TEMPLATE);
   if (created.status !== 201) return created;
@@ -670,14 +690,12 @@ async function requestApproval(pool: Pool, workspaceId: string, payload: JsonRec
       [workspaceId, instanceId],
     );
     if (!instance.rowCount) throw new WorkflowError(404, 'not_found', 'Workflow instance not found.');
-    if (instance.rows[0].status !== 'active') throw new WorkflowError(409, 'conflict', 'Approval can be requested only for an active workflow.');
     const run = await client.query<{ id: string; approval_required: boolean; input_schema: JsonRecord; input_data: JsonRecord }>(
       `select r.id, r.input_data, s.approval_required, s.input_schema from crm.workflow_stage_runs r join crm.workflow_stage_definitions s
          on s.workspace_id = r.workspace_id and s.template_version_id = r.template_version_id and s.id = r.stage_definition_id
         where r.workspace_id = $1 and r.workflow_instance_id = $2 and r.stage_definition_id = $3 and r.status = 'active'`,
       [workspaceId, instanceId, instance.rows[0].current_stage_id],
     );
-    if (!run.rowCount || !run.rows[0].approval_required) throw new WorkflowError(400, 'approval_not_required', 'The current stage does not require approval.');
     const existingEvent = await client.query<{ id: string; event_type: string }>(
       `select id, event_type from crm.workflow_events where workspace_id = $1 and workflow_instance_id = $2 and idempotency_key = $3`,
       [workspaceId, instanceId, requestKey],
@@ -691,6 +709,10 @@ async function requestApproval(pool: Pool, workspaceId: string, payload: JsonRec
       if (stableJson(savedEvent.rows[0]?.payload.inputs ?? {}) !== stableJson(input)) throw new WorkflowError(409, 'idempotency_conflict', 'This idempotency key was already used for different approval inputs.');
       return { status: 200, body: { idempotent: true, instance: await instanceSnapshot(client, workspaceId, instanceId) } };
     }
+    // Only a fresh request depends on the instance still being active and on this stage still
+    // requiring approval; a replay of one that was accepted must not turn into a conflict.
+    if (instance.rows[0].status !== 'active') throw new WorkflowError(409, 'conflict', 'Approval can be requested only for an active workflow.');
+    if (!run.rowCount || !run.rows[0].approval_required) throw new WorkflowError(400, 'approval_not_required', 'The current stage does not require approval.');
     const mergedInput = validateInputs(run.rows[0].input_schema, record(run.rows[0].input_data), input);
     await client.query(`update crm.workflow_stage_runs set input_data = $3::jsonb where workspace_id = $1 and id = $2 and status = 'active'`, [workspaceId, run.rows[0].id, JSON.stringify(mergedInput)]);
     const latest = await client.query<{ request_no: number; status: string }>(
@@ -744,6 +766,16 @@ async function decideApproval(pool: Pool, workspaceId: string, payload: JsonReco
     );
     if (!approval.rowCount) throw new WorkflowError(404, 'not_found', 'Workflow approval not found.');
     if (approval.rows[0].status !== 'pending') throw new WorkflowError(409, 'conflict', 'This approval has already been decided.');
+    // A cancelled and reopened instance starts a new stage run; a pending approval from the run it
+    // replaced is stale, and deciding it would write a decision for a stage nobody is on.
+    const activeRun = await client.query<{ id: string }>(
+      `select id from crm.workflow_stage_runs
+        where workspace_id = $1 and workflow_instance_id = $2 and status = 'active'`,
+      [workspaceId, instanceId],
+    );
+    if (!activeRun.rowCount || activeRun.rows[0].id !== approval.rows[0].stage_run_id) {
+      throw new WorkflowError(409, 'stale_approval', 'This approval belongs to a stage run that is no longer active.');
+    }
     await client.query(
       `update crm.workflow_approvals set status = $4, decided_by_uid = $2, decision_note = $5, decided_at = now()
         where workspace_id = $1 and id = $3 and status = 'pending'`,

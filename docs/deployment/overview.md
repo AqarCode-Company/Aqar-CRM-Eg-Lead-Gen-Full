@@ -6,10 +6,10 @@
 ## Runtime Adapters
 
 1. **Express (`server.ts`):** Serves the built Vite client and mounts the shared API handlers. Start it
-   with `npm run start` (`NODE_ENV=production tsx server.ts`); it listens on port 3000. In production it
+   with `pnpm run start` (`NODE_ENV=production tsx server.ts`); it listens on port 3000. In production it
    also applies the per-instance fixed-window limits to `/api/channels/feed` and the SPA fallback, and it
    serves `/api/ready` and `/api/metrics`.
-2. **Vercel (`vercel.json`):** Builds the static Vite client (`npm run build`, output `dist/`) and routes
+2. **Vercel (`vercel.json`):** Builds the static Vite client (`pnpm run build`, output `dist/`) and routes
    `/api/*` to the serverless functions in `api/`. Only `main` deploys: `git.deploymentEnabled` turns
    every other branch off.
 
@@ -32,11 +32,15 @@
 `/api/channels/feed` daily at 03:15 as the floor, and the `channel-sync-retry` schedule that calls the
 same feed route every fifteen minutes. The feed's retry arithmetic is in [channel-sync.md](../channel-sync.md).
 
+## Containers
+
+No `Dockerfile` or Compose file is provided, deliberately. The deployed shape is Vercel-native: a static Vite client, serverless functions under `api/`, and Express as an optional Node host for local development or self-hosting. Nothing in the runtime needs a container: there is no long-running worker, no persistent local disk, and `vercel.json` already owns the build, routing, crons and schedules. Revisit this only when a self-hosted Express deployment or an OCI artifact becomes an actual requirement, and then follow the pinned-runtime, non-root, read-only, health-checked image rules.
+
 ## Health Checks & Monitoring
 
 - `GET /api/health`: a static body from `api/health.ts`, served by both adapters.
 - `GET /api/ready`: a bounded dependency check that says which dependency answered, served by the
   Express adapter.
-- `GET /api/metrics`: Prometheus text from the Express adapter. `npm run alerts:check` evaluates
+- `GET /api/metrics`: Prometheus text from the Express adapter. `pnpm run alerts:check` evaluates
   `ops/alerts.json` against it.
 - [Observability](../observability.md) covers the metrics, readiness and alerting rules.

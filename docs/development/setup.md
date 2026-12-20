@@ -5,22 +5,22 @@
 
 ## Prerequisites
 
-- **Node.js** 20+ (or **Bun** — `bun.lock` is committed for CI)
+- **Node.js** 24.12+ and **pnpm** 12 — `pnpm-lock.yaml` is committed for CI
 - **PostgreSQL** instance (local or Neon)
 - **Firebase** project with Authentication enabled
 
 ## Installation
 
 ```bash
-# Recommended (matches CI):
-bun install --frozen-lockfile
-
-# Alternative with npm:
-npm install --legacy-peer-deps
+# Matches CI: corepack provides the pnpm version pinned in package.json
+corepack enable
+pnpm install --frozen-lockfile
 ```
 
 > [!NOTE]
-> If using `npm`, `--legacy-peer-deps` is currently required due to an optional peer dependency range between `esbuild` and `vite`.
+> pnpm blocks dependency install scripts by default. The three this repository needs are approved
+> with their reasons in `pnpm-workspace.yaml`; an install that fails on an unlisted build script is a
+> prompt to review that package, not to approve everything.
 
 ## Environment Configuration
 

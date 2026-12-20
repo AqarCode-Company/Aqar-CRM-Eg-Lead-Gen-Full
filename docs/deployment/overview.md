@@ -17,7 +17,7 @@
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `ci.yml` | Every pull request, and pushes to `main` and `security/**` | Installs from `bun.lock`, type-checks the client and the server, lints `firestore.rules`, proves the migration dry-run writes nothing, applies the chain to a `postgres:16-alpine` service, runs the tenant integrity audit and the tenant-boundary suite, runs a tooltip regression and the full Vitest suite, fails when a database suite skipped, checks the style layer, builds |
+| `ci.yml` | Every pull request, and pushes to `main` and `security/**` | Installs from `pnpm-lock.yaml` with pnpm, type-checks the client and the server, lints `firestore.rules`, proves the migration dry-run writes nothing, applies the chain to a `postgres:16-alpine` service, runs the tenant integrity audit and the tenant-boundary suite, runs a tooltip regression and the full Vitest suite, fails when a database suite skipped, checks the style layer, builds |
 | `e2e.yml` | Nightly at 02:00 and on demand, not on pull requests | Boots Postgres, the auth emulator and the app, then drives Chrome through `e2e/journey.mjs` |
 | `codeql.yml` | Push and pull request to `main`, and weekly | CodeQL analysis of the JavaScript and TypeScript |
 | `db-migrations.yml` | Manual dispatch | Dry-run by default; applies pending migrations only when the mode is `apply` and `APPLY` is typed, against the `DATABASE_URL` secret |

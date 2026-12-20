@@ -1,9 +1,9 @@
 # API contract: the conventions
 
 The generated half is [`api-contract.md`](./api-contract.md): every action, its inputs and its
-statuses, read out of `api/_lib/db.ts` by `bun run contract:api`. This file is the other half — the
+statuses, read out of `api/_lib/db.ts` by `pnpm run contract:api`. This file is the other half — the
 rules that are conventions rather than types, and that a client has to know and a generator cannot
-see. Written by hand, kept honest by `bun run contract:verify`, which calls the running app and
+see. Written by hand, kept honest by `pnpm run contract:verify`, which calls the running app and
 asserts the behaviour described here.
 
 ## One endpoint, many actions
@@ -121,7 +121,7 @@ cannot drift the way its predecessor did.
 ```bash
 scripts/rig-up.sh
 . /tmp/rig.env
-bun run contract:verify
+pnpm run contract:verify
 ```
 
 `scripts/verify-api-contract.mjs` calls the running app and asserts what this file says: the 401s, the

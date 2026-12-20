@@ -100,7 +100,7 @@ For deeper details, see [docs/architecture/overview.md](docs/architecture/overvi
 
 ## Prerequisites
 
-- **Node.js** 20+ (or **Bun** — `bun.lock` is committed for reproducible CI installs)
+- **Node.js** 24.12+ and **pnpm** 12 — `pnpm-lock.yaml` is committed for reproducible CI installs
 - **PostgreSQL** database (e.g., Neon)
 - **Firebase** project with Authentication enabled
 
@@ -111,9 +111,8 @@ For deeper details, see [docs/architecture/overview.md](docs/architecture/overvi
 1. **Clone and install dependencies:**
 
    ```bash
-   bun install --frozen-lockfile
-   # or with npm:
-   npm install --legacy-peer-deps
+   corepack enable                 # provides the pnpm version pinned in package.json
+   pnpm install --frozen-lockfile
    ```
 
 2. **Configure environment variables:**

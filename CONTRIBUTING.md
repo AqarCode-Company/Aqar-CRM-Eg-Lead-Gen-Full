@@ -10,20 +10,19 @@ adapters and the shared handlers fit together.
 
 ## Requirements
 
-- Node.js 20 or newer, or Bun. CI pins Bun 1.4.5 and installs from the committed `bun.lock`.
+- Node.js 24.12 or newer, the floor the dependency graph declares in `engines`. CI pins pnpm 12.30.1 through `packageManager` and installs from the committed `pnpm-lock.yaml`.
 - A PostgreSQL database you can write to. Production runs Neon; any PostgreSQL 16 server works locally.
 - A Firebase project with Authentication enabled, for sign-in.
 
 ## Local setup
 
 ```bash
-bun install --frozen-lockfile      # what CI does
-# or, without Bun:
-npm install --legacy-peer-deps     # required by a peer range between esbuild and vite
+corepack enable                    # provides the pnpm version pinned in package.json
+pnpm install --frozen-lockfile     # what CI does
 
 cp .env.example .env               # Firebase web config, DATABASE_URL, FIREBASE_API_KEY
-npm run db:migrate                 # apply db/migrations to DATABASE_URL
-npm run dev                        # Express + Vite on http://127.0.0.1:3000
+pnpm run db:migrate                # apply db/migrations to DATABASE_URL
+pnpm run dev                       # Express + Vite on http://127.0.0.1:3000
 ```
 
 `.env.example` documents every variable and says which are optional. Two rules: server-only values
@@ -39,7 +38,7 @@ for.
 
 ## Commands
 
-These are the scripts in `package.json`, run as `npm run <name>` or `bun run <name>`.
+These are the scripts in `package.json`, run as `pnpm run <name>`.
 
 | Script | What it does |
 |---|---|
@@ -66,7 +65,7 @@ These are the scripts in `package.json`, run as `npm run <name>` or `bun run <na
 | `contract:verify` | Assert the running app matches the contract (needs the rig) |
 | `alerts:check` | Evaluate `ops/alerts.json` against the app's metrics; a non-zero exit is the page |
 | `audit:tenant-integrity` | Read-only audit of declared foreign keys and tenant boundaries (needs `DATABASE_URL`) |
-| `audit:deps` | `bun audit --audit-level=high` over the resolved lockfile; a high or critical advisory fails the run |
+| `audit:deps` | `pnpm audit --audit-level=high` over the resolved lockfile; a high or critical advisory fails the run. It reads the registry advisory feed, so the URL-pinned `xlsx` tarball is not resolved through it |
 
 ## Migrations
 

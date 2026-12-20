@@ -16,9 +16,9 @@ a database on a server that holds none of the source's data. For the run below t
 and `template1`, and it was deleted afterwards.
 
 ```bash
-bun run db:drill --source "$DATABASE_URL" --target "$SCRATCH_SERVER_URL"
+pnpm run db:drill --source "$DATABASE_URL" --target "$SCRATCH_SERVER_URL"
 # keep the scratch database and the dump for inspection:
-bun run db:drill --source ... --target ... --keep --keep-dump
+pnpm run db:drill --source ... --target ... --keep --keep-dump
 ```
 
 Nothing in it writes to the source. The dump holds real customer data, so it is deleted at the end

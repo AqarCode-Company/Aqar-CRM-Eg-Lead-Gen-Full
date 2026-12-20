@@ -24,7 +24,7 @@ integration('shared PostgreSQL API rate limiter', () => {
         primary key (workspace_id, action)
       )
     `);
-    // The rate-limit rows reference a real workspace (migration 0030), so the test tenants must
+    // The rate-limit rows reference a real workspace (migration 0031), so the test tenants must
     // exist before any counter is written.
     await setupPool.query(
       `insert into crm.workspaces (id, owner_id) values ($1, $1), ($2, $2) on conflict (id) do nothing`,

@@ -26,6 +26,13 @@
 - [خطة المنصة الشاملة](../../../docs/roadmap/universal-platform-evolution-plan.md)
 - [قائمة التنفيذ](../../../docs/roadmap/implementation-backlog.md)
 - [خط أساس رحلات الواجهة](../../../docs/architecture/frontend-business-journey-baseline.md)
+- [خريطة رحلات العمل](../../../docs/architecture/frontend-business-journey-map.md)
+- [مصفوفة مسؤولية شاشات الواجهة](../../../docs/architecture/frontend-screen-responsibility-matrix.md)
+- [هندسة تنقل الواجهة](../../../docs/architecture/frontend-navigation-architecture.md)
+- [مصفوفة قرارات تقديم الواجهة](../../../docs/architecture/ui-presentation-decision-matrix.md)
+- [سجل قرارات دمج الشاشات](../../../docs/architecture/frontend-screen-consolidation-register.md)
+- [جرد إعادة استخدام مكونات الواجهة](../../../docs/architecture/frontend-component-reuse-inventory.md)
+- [مصفوفة التفاعل والحالات](../../../docs/architecture/frontend-interaction-state-matrix.md)
 
 ## الأدلة وحالة الإمكانات
 

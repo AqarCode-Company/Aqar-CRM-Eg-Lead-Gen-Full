@@ -1,3 +1,5 @@
+> **Scope note (Phase 4).** This analysis was performed against migrations `0000`-`0024` and its findings are preserved as written, because they explain why the write path and the foreign keys look the way they do. The counts have moved: the chain now ends at `0030`, the schema has 79 tables plus one view (not 78 tables), and migrations `0025`-`0030` added 21 composite workspace-qualified foreign keys and validated them, closing several gaps listed below. For current numbers use [`schema-inventory.md`](schema-inventory.md) and [`discovery.md`](discovery.md); for current enforcement use `api/_lib/db.ts` `WRITE_RELATIONSHIPS` and `scripts/audit-tenant-integrity.mjs`.
+
 # Relational Ownership and Integrity Map
 
 **Audit ref:** cd3f4cb8fb33521c53630d8907e4ea467afff995  

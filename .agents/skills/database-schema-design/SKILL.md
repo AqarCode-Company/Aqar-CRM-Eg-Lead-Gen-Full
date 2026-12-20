@@ -1,0 +1,106 @@
+---
+name: database-schema-design
+description: Design or change Aqar CRM tables, columns, constraints, ids, indexes and ownership in the crm schema.
+---
+
+# Database schema design
+
+How a table is written in this repository. `domain-modeling` decides whether an entity should exist; this skill decides what it looks like and what makes it safe.
+
+## When to use
+
+A new table, a new column, a new constraint or index, a change to an id strategy, a lookup/reference table, a JSONB or array column, or a review of any of those.
+
+## When not to use
+
+Deciding whether a concept deserves to be an entity (that is `domain-modeling`), writing the migration file (that is `database-migrations`), or choosing an index for a query that already exists (that is `database-performance`).
+
+## Verified conventions
+
+Read from the live catalog of the replayed migration chain, not from memory.
+
+| Convention | What it means here | Evidence |
+| --- | --- | --- |
+| Schema | Everything lives in `crm`. The abandoned `public.*` tables are untouched. | `db/schema.sql` header; `scripts/apply-schema.mjs` reports `publicTables` |
+| Names | Plural snake_case tables, snake_case columns, one `id` per table | `db/migrations/**` |
+| Identity | `id text primary key`. Values are UUIDs generated server-side (`randomUUID()`), except identity tables where the id **is** the Firebase uid | `api/_lib/db.ts`; `crm.users`, `crm.workspaces` |
+| Client-supplied ids | The generic write path takes an `id` from the caller, which is why the upsert carries an ownership predicate | `executeWriteOps` |
+| Tenant column | `workspace_id text not null references crm.workspaces(id) on delete cascade`, plus an index beginning with `workspace_id` | live catalog; 66 tenant foreign keys |
+| Referenced tables | Add `unique (workspace_id, id)` so a composite foreign key can point at it | `companies_workspace_id_id_uidx`; migrations `0025`–`0030` |
+| Relationships | Either a composite `(workspace_id, <col>)` foreign key, or an entry in `WRITE_RELATIONSHIPS` — never neither | `db.ts`; `docs/security/generic-write-relationship-integrity.md` |
+| Timestamps | `created_at timestamptz not null default now()`; `updated_at` where the record changes (46 tables have it) | live catalog |
+| Soft delete | Only `companies`, `competitors`, `contacts`, `opportunities` carry `is_deleted` / `deleted_at`. The generic executor soft-deletes when the column exists and refuses hard delete elsewhere | `db.ts` `executeWriteOps`; `docs/security/generic-delete-lifecycle-policy.md` |
+| Reference data | Bilingual by design: `code`, `name_ar`, `name_en`, `is_active`, `sort_order` | `crm.sectors`, `crm.countries`, `crm.regions`, `crm.pipeline_stages` |
+| Enumerations | `check (col = any (array['a','b']))`, not PostgreSQL enum types | 79 check constraints |
+| JSONB | Used for snapshots and payloads (`audit_logs.previous_values`, `assistant_proposals.payload`, `campaigns.settings`, `saved_views.filters`). Validated in TypeScript at write time; **no GIN index exists anywhere in the schema** | live catalog |
+| Arrays | `text[]` for tag ids, scopes, flags. A foreign key cannot express them, so they are validated in `validateWriteRelationships` | `companies.tag_ids`; `WRITE_RELATIONSHIPS` |
+| Indexes | 213 total; partial indexes for conditional hot paths (`channel_feeds_due_idx … where direction = 'in'`, `channel_handoffs_open_idx … where resolved_at is null`) | live catalog |
+| Triggers and functions | None. All behaviour is in TypeScript. Do not add a trigger. | live catalog: 0 triggers, 0 `crm` functions |
+| Global tables | `crm.website_pricing_*` are intentionally not workspace-scoped and only dedicated admin handlers write them | migration `0017`, `0022`; `websitePricing.ts` |
+
+## Naming the objects
+
+| Object | Pattern | Example |
+| --- | --- | --- |
+| Primary key | `<table>_pkey` (default) | `companies_pkey` |
+| Unique | `<table>_<cols>_key`, or `_uidx` for a unique index | `assistant_skills_workspace_id_slug_key`, `companies_workspace_id_id_uidx` |
+| Foreign key | `<table>_<col>_fkey`, or `<table>_workspace_<parent>_fk` for a composite | `activities_workspace_id_fkey`, `campaign_targets_workspace_company_fk` |
+| Check | `<table>_<col>_check` | `campaign_sends_channel_check` |
+| Index | `<table>_ws_<purpose>_idx` | `companies_ws_updated_idx` |
+
+## The new-table gate
+
+`AGENTS.md` forbids adding product entities before domain ownership, lifecycle, authorization and migration review. In practice, a new table needs all six of these written down before the migration is drafted:
+
+1. **Owner.** Which domain owns it, from `docs/architecture/domain-ownership-matrix.md`.
+2. **Tenant.** `workspace_id`, or a written justification for a global table and the admin-only writer that will guard it.
+3. **Lifecycle.** Create, update, archive, delete. Soft delete or hard, and who may do it.
+4. **Relationships.** Each one composite-FK or `WRITE_RELATIONSHIPS`, and why.
+5. **Access.** Which actions read and write it, and whether they go through the generic path or a handler.
+6. **Migration and rollback.** The migration, its down file, and what happens to existing rows.
+
+If any of the six is missing, the answer is a design question for the user, not a migration.
+
+## Workflow
+
+1. Read `docs/database/architecture-map.md` §4 and confirm no existing table already owns the concept.
+2. Read the two nearest existing tables in `db/migrations` and copy their shape, not a generic template.
+3. Write the six answers above.
+4. Draft the DDL: table, tenant column, composite unique, indexes, checks, foreign keys.
+5. Hand the DDL to `database-migrations` for the file and the replay.
+6. Add the negative test in `database-testing` if the table has relationships or a tenant boundary.
+
+## Validation
+
+| Claim | Evidence |
+| --- | --- |
+| The table matches the convention | The replayed catalog: columns, constraints and indexes for that table |
+| Relationships are safe | Composite FK present, or `WRITE_RELATIONSHIPS` entry plus a passing negative test |
+| The index serves something | The query it serves, named |
+| Nothing else broke | Migration replay on a fresh database |
+
+## Review checklist
+
+- [ ] The concept has no existing owner in the ownership matrix.
+- [ ] `workspace_id` present, or the global exception justified with its admin-only writer.
+- [ ] `unique (workspace_id, id)` where the table is referenced.
+- [ ] Every relationship is enforced by the database or by the write validator, and the validator list was updated in both places it lives.
+- [ ] Timestamps follow the convention; `is_deleted` only where the lifecycle needs it.
+- [ ] Enumerations are check constraints, not enum types.
+- [ ] JSONB and array columns state what validates them.
+- [ ] No trigger, no stored function.
+- [ ] Every index has a named query.
+- [ ] The down migration exists and is honest about what it destroys.
+
+## Common failure modes
+
+- A table without `workspace_id`, with isolation left to the screen.
+- A composite FK pointing at a table that has no `unique (workspace_id, id)`.
+- Adding a relationship to the database but not to `WRITE_RELATIONSHIPS` (or the reverse). Both are consulted; `scripts/audit-tenant-integrity.mjs` keeps a third copy.
+- A JSONB column used as the only filter for a hot path, with no index that can serve it.
+- A PostgreSQL enum type where every other enumeration in this schema is a check constraint.
+- Copying a table shape from another product instead of from the neighbouring migration.
+
+## Related skills
+
+`neon-postgres`, `domain-modeling`, `database-migrations`, `database-testing`, `tenant-boundaries`.

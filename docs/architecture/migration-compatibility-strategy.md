@@ -2,7 +2,7 @@
 
 ## Current baseline
 
-- Migration files `0000` through `0032` are present under `db/migrations/` (verified 2026-12-20).
+- Migration files `0000` through `0033` are present under `db/migrations/` (34 up files, each with a paired down file; verified 2026-12-20). The verified object counts are in `docs/database/discovery.md`; `docs/database/documentation-register.md` records which database document to trust for what.
 - Every listed up migration has a paired `.down.sql` file.
 - `package.json` exposes `db:migrate:dry`, `db:migrate`, and `db:apply`.
 - CI starts PostgreSQL 16, applies migrations, then runs database integration suites.

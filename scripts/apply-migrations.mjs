@@ -68,7 +68,7 @@ try {
     const applied = new Set(
       (await client.query('select version from crm.schema_migrations')).rows.map((row) => row.version),
     );
-    const pending = files.filter((file) => !applied.has(file.replace(/\\.sql$/, '')));
+    const pending = files.filter((file) => !applied.has(file.replace(/\.sql$/, '')));
 
     if (dryRun) {
       console.log(
@@ -85,7 +85,7 @@ try {
       const skippedAfterLock = [];
 
       for (const file of pending) {
-        const version = file.replace(/\\.sql$/, '');
+        const version = file.replace(/\.sql$/, '');
         const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
         await client.query('begin');
         try {
@@ -102,8 +102,11 @@ try {
           }
 
           await client.query(sql);
+          // 0001 creates this ledger and records itself, so the runner's own row can already
+          // exist by the time the migration body commits. Keep whichever note got there first.
           await client.query(
-            'insert into crm.schema_migrations (version, note) values ($1, $2)',
+            `insert into crm.schema_migrations (version, note) values ($1, $2)
+             on conflict (version) do nothing`,
             [version, 'applied by scripts/apply-migrations.mjs'],
           );
           await client.query('commit');

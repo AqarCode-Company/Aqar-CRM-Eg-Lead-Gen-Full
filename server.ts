@@ -13,6 +13,7 @@ import { OPENAPI_SPEC } from './api/_lib/openapiSpec';
 import { closeDbPool, getDbPool, handleDbAction, handlePublicWebsitePricing } from './api/_lib/db';
 import { safeEqual } from './api/_lib/secretBox';
 import channelFeedHandler from './api/channels/feed';
+import type { NextFunction, Request, Response } from 'express';
 import socialCronHandler from './api/cron/social';
 import socialDataDeletionHandler from './api/social/data-deletion';
 import socialOauthHandler from './api/social/oauth';
@@ -34,6 +35,36 @@ async function checkReadiness(): Promise<{ ready: boolean; checks: Record<string
     ready = false;
   }
   return { ready, checks };
+}
+
+/**
+ * A fixed-window limiter for the routes in this process that touch the database or the filesystem.
+ * The deployed adapter is serverless and every instance keeps its own window, so this is a
+ * per-instance ceiling rather than a global one: enough to stop one caller hammering a route.
+ */
+function rateLimit(name: string, max: number, windowMs: number) {
+  const hits = new Map<string, { count: number; resetAt: number }>();
+  return (req: Request, res: Response, next: NextFunction) => {
+    const now = Date.now();
+    if (hits.size > 10_000) {
+      for (const [key, entry] of hits) if (entry.resetAt <= now) hits.delete(key);
+    }
+    const key = req.socket.remoteAddress ?? 'unknown';
+    const entry = hits.get(key);
+    if (!entry || entry.resetAt <= now) {
+      hits.set(key, { count: 1, resetAt: now + windowMs });
+      next();
+      return;
+    }
+    entry.count += 1;
+    if (entry.count > max) {
+      increment('crm_rate_limited_total', { route: name });
+      res.setHeader('Retry-After', String(Math.max(1, Math.ceil((entry.resetAt - now) / 1000))));
+      res.status(429).json({ error: 'Too many requests. Please try again shortly.' });
+      return;
+    }
+    next();
+  };
 }
 
 async function startServer() {
@@ -164,10 +195,8 @@ async function startServer() {
 
   // The feed a property pastes into a channel, and the scheduled pull. Served here so the same
   // address works in local development; in production the file under api/ is the function.
-  app.all('/api/channels/feed', (req, res) => {
-    void Promise.resolve(channelFeedHandler(req, res)).catch(() => {
-      if (!res.headersSent) res.status(500).json({ error: 'The request could not be completed.' });
-    });
+  app.all('/api/channels/feed', rateLimit('channels-feed', 120, 60_000), (req, res) => {
+    void channelFeedHandler(req, res);
   });
 
   // Parity with the Vercel functions: the same routes exist on both hosts. /api/ready and
@@ -197,7 +226,7 @@ async function startServer() {
   } else {
     const distPath = path.resolve(__dirname, 'dist');
     app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
+    app.get('*', rateLimit('spa', 600, 60_000), (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }

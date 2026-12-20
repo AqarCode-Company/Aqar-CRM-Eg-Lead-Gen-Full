@@ -9,7 +9,14 @@
 
 The repository is a React 19 + TypeScript SPA with a server-side Express/Vercel API layer and PostgreSQL accessed through `pg`. Firebase is used for authentication. The codebase is a modular monolith, not a set of independently deployed services. Frontend features call service modules; server handlers share logic under `api/_lib/`.
 
-The checked-in database migration chain contains `0000` through `0032` (verified 2026-12-20 against `db/migrations/`; this assessment originally inspected `0000`–`0024`), each with a corresponding down migration. Migration `0000` establishes the core CRM schema; `0001` adds competitor intelligence, evidence, market needs/pains, and findings. Later migrations add assistant, campaigns, communications, jobs, social, channels, website add-ons/pricing, matching, rate limits, and retry support.
+At the inspected commit the checked-in migration chain ran `0000` through `0024`, each with a
+corresponding down migration. It now runs `0000` to `0033` (verified 2026-12-20 against
+`db/migrations/`); the replay-verified inventory covers `0000` to `0030` in
+[docs/database/schema-inventory.md](../database/schema-inventory.md). Migration `0000` establishes the
+core CRM schema; `0001` adds competitor intelligence, evidence, market needs/pains, and findings. Later
+migrations add assistant, campaigns, communications, jobs, social, channels, website add-ons/pricing,
+matching, rate limits, retry support, workspace-qualified foreign keys, API-token integrity and the
+social publishing status.
 
 No product schema or runtime code was changed as part of this assessment.
 
@@ -39,7 +46,12 @@ Verified tables:
 
 ### Later migrations
 
-The database overview documents the feature progression through migration `0024`. A complete entity-by-entity table and constraint inventory still requires parsing every migration and validating the resulting schema in a disposable PostgreSQL database.
+The database overview documents the feature progression through migration `0024` as it stood at this
+commit. The entity-by-entity inventory this section asked for now exists:
+[docs/database/schema-inventory.md](../database/schema-inventory.md) is generated from a replay of the
+full chain and records 79 tables, 950 columns, 138 foreign keys (21 of them composite) and 213 indexes,
+and [docs/database/relational-ownership-and-integrity-map.md](../database/relational-ownership-and-integrity-map.md)
+records the ownership and integrity rules behind them.
 
 ## Existing application feature surface
 

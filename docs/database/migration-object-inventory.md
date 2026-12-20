@@ -1,7 +1,9 @@
+> **Historical document.** This inventory stops at migration `0027` and was produced by reading the migration files, not a database. The canonical, replay-verified inventory is [`schema-inventory.md`](schema-inventory.md), which covers `0000`-`0030` and is generated from `information_schema` and `pg_catalog`. Keep this file for the DDL-level object reading it records; do not use its table set as the current schema.
+
 # Database Migration Inventory (DDL Object-Level)
 
-**Inspected baseline:** Repository snapshot verified 2026-12-20; migration range `0000`–`0032`  
-**Scope:** Migration files `0000`–`0032`, up migrations.  
+**Inspected baseline:** Repository snapshot verified 2026-12-20; migration range `0000`–`0033`  
+**Scope:** Migration files `0000`–`0033`, up migrations.  
 **Extraction:** `CREATE TABLE`, `ALTER TABLE`, and `CREATE INDEX` object names.  
 **Not a substitute for:** a live PostgreSQL catalog dump or production data-integrity checks. Detailed relationship and tenant-integrity findings are in [Relational Ownership and Integrity Map](relational-ownership-and-integrity-map.md).
 
@@ -39,9 +41,9 @@
 | 0027 workspace-qualified social/channel FKs | — | social_accounts, social_calendars, social_posts, channel_feeds, channel_feed_nights |
 | 0028 workspace-qualified channel conversations | — | channel_accounts, channel_conversations |
 | 0029 workspace-qualified channel handoffs | — | channel_handoffs |
-| 0030 API token and rate-limit integrity | — | api_tokens (unique token hash), api_rate_limits (workspace FK) |
-| 0031 DB-action rate limits | — | api_rate_limits (action CHECK extended) |
-| 0032 social post publishing status | — | social_posts (status CHECK extended) |
+| 0031 API token and rate-limit integrity | — | api_tokens (unique token hash), api_rate_limits (workspace FK) |
+| 0032 DB-action rate limits | — | api_rate_limits (action CHECK extended) |
+| 0033 social post publishing status | — | social_posts (status CHECK extended) |
 
 ## 2. Verified core foreign-key relationships
 
@@ -60,7 +62,7 @@ The base schema and competitor migration establish the following important links
 
 ## 3. High-value table groups
 
-The migration chain defines 79 tables across migrations 0000–0032 (0028–0032 add constraints and indexes only, no tables). The checked-in db/schema.sql is a 34-table snapshot and is not a substitute for applying the full migration chain; see the relational ownership map.
+The migration chain defines 79 tables across migrations 0000–0033 (0028–0033 add constraints and indexes only, no tables). The checked-in db/schema.sql is a 34-table snapshot and is not a substitute for applying the full migration chain; see the relational ownership map.
 
 ### CRM and reference data
 `workspaces`, `users`, `companies`, `contacts`, `opportunities`, `pipeline_stages`, `activities`, `attachments`, `sectors`, `countries`, `regions`, `sources`, `tags`, `saved_views`, `audit_logs`, `api_tokens`.
@@ -111,7 +113,7 @@ Index names were extracted from the up migrations. This is not a validation of i
 - 0027: `social_accounts_workspace_id_uidx`, `social_calendars_workspace_id_uidx`, `channel_feeds_workspace_id_uidx`.
 - 0028: `channel_accounts_workspace_id_uidx`.
 - 0029: no new index; adds the `channel_handoffs_workspace_conversation_fk` constraint.
-- 0030: `api_tokens_token_hash_uidx` (unique); adds the `api_rate_limits_workspace_fk` constraint (`NOT VALID`).
+- 0031: `api_tokens_token_hash_uidx` (unique); adds the `api_rate_limits_workspace_fk` constraint (`NOT VALID`).
 
 ## 5. Destructive and compatibility risks
 

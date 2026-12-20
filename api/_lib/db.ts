@@ -253,7 +253,7 @@ export function getDbPool(): Pool {
  * The caller supplies an authenticated Firebase UID and a small, server-owned action key.
  * Missing migration/schema is intentionally an error (fail closed at the API boundary).
  */
-/** Actions the shared limiter stores. Mirrors the CHECK maintained by migrations 0023 and 0031. */
+/** Actions the shared limiter stores. Mirrors the CHECK maintained by migrations 0023 and 0032. */
 export type RateLimitAction =
   | 'email-send'
   | 'sheets-fetch'
@@ -1533,6 +1533,23 @@ export function companySearchExpression(): string {
   const marks = '[َ-ّْٰۖ-ۭـ]';
   return "lower(regexp_replace(translate(concat_ws(' ', c.name_ar, c.name_en, c.normalized_name, c.search_text, c.address, c.region_label, c.phone, c.phone_e164, c.email, c.website, c.demo_url, c.property_type, array_to_string(array(select tag.name_ar || ' ' || tag.name_en from crm.tags tag where tag.workspace_id = c.workspace_id and tag.id = any(c.tag_ids)), ' '), sector.name_ar, sector.name_en, country.name_ar, country.name_en, governorate.name_ar, governorate.name_en, city.name_ar, city.name_en, area.name_ar, area.name_en), '" + source + "', '" + target + "'), '" + marks + "', '', 'g'))";
 }
+/**
+ * A sort key from the request body names one of a fixed set of columns; it never selects a function
+ * to call. This switch is the whole allowlist, and an unknown key falls back to updatedAt.
+ */
+function companySortColumn(sortBy: unknown, locale: string): string {
+  switch (String(sortBy ?? 'updatedAt')) {
+    case 'name': return COMPANY_SORT_COLUMNS.name(locale);
+    case 'sector': return COMPANY_SORT_COLUMNS.sector(locale);
+    case 'location': return COMPANY_SORT_COLUMNS.location(locale);
+    case 'roomCount': return COMPANY_SORT_COLUMNS.roomCount(locale);
+    case 'websiteStatus': return COMPANY_SORT_COLUMNS.websiteStatus(locale);
+    case 'stage': return COMPANY_SORT_COLUMNS.stage(locale);
+    case 'lastContactAt': return COMPANY_SORT_COLUMNS.lastContactAt(locale);
+    default: return COMPANY_SORT_COLUMNS.updatedAt(locale);
+  }
+}
+
 async function runCompaniesPage(user: AuthUser, body: CompaniesPageBody): Promise<DbApiResult> {
   const client = getPool();
   await ensureWorkspace(client, user);
@@ -1542,7 +1559,7 @@ async function runCompaniesPage(user: AuthUser, body: CompaniesPageBody): Promis
   const offset = (page - 1) * pageSize;
   const locale = body.locale === 'ar' ? 'ar' : 'en';
   const sortDirection = body.sortDir === 'asc' ? 'asc' : 'desc';
-  const sortColumn = (COMPANY_SORT_COLUMNS[String(body.sortBy ?? 'updatedAt')] ?? COMPANY_SORT_COLUMNS.updatedAt)(locale);
+  const sortColumn = companySortColumn(body.sortBy, locale);
   const params: unknown[] = [user.uid];
   const clauses = ['c.workspace_id = $1'];
   if (filters.includeDeleted !== true) clauses.push('c.is_deleted = false');

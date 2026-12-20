@@ -29,6 +29,13 @@ Read the current route/service map, domain ownership matrix, workflow catalogue,
 - [Universal Platform Plan](../../../docs/roadmap/universal-platform-evolution-plan.md)
 - [Implementation Backlog](../../../docs/roadmap/implementation-backlog.md)
 - [Frontend Business-Journey Baseline](../../../docs/architecture/frontend-business-journey-baseline.md)
+- [Frontend Business Journey Map](../../../docs/architecture/frontend-business-journey-map.md)
+- [Frontend Screen Responsibility Matrix](../../../docs/architecture/frontend-screen-responsibility-matrix.md)
+- [Frontend Navigation Architecture](../../../docs/architecture/frontend-navigation-architecture.md)
+- [UI Presentation Decision Matrix](../../../docs/architecture/ui-presentation-decision-matrix.md)
+- [Screen Consolidation Register](../../../docs/architecture/frontend-screen-consolidation-register.md)
+- [Frontend Component Reuse Inventory](../../../docs/architecture/frontend-component-reuse-inventory.md)
+- [Frontend Interaction and State Matrix](../../../docs/architecture/frontend-interaction-state-matrix.md)
 
 ## Evidence and capability labels
 

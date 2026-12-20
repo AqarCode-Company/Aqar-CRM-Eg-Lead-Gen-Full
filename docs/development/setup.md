@@ -45,5 +45,11 @@ npm run dev
 - `npm run lint` — ESLint for `firestore.rules`
 - `npm run check:style` — Style-layer baseline check
 - `npm run check:docs` — Internal Markdown link & structure check
+- `npm run check:db-schema` — Compare `src/types/crm.ts` with the live columns (needs `DATABASE_URL`)
 - `npm run test` — Vitest unit and contract tests
+- `npm run test:postgres` — Tenant-boundary suite (needs `TENANT_BOUNDARY_TEST_DATABASE_URL`)
+- `npm run contract:verify` — Assert the running app matches the API contract (needs the rig)
 - `npm run build` — Full production build + asset verification
+
+The complete list, including the database, migration, accessibility and alerting scripts, is in
+[CONTRIBUTING.md](../../CONTRIBUTING.md#commands).

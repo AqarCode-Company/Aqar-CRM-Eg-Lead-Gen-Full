@@ -6,9 +6,10 @@ client's automation stays off and the site label stays **Coming soon**.
 
 ## 0. What must be true before staging starts
 
-- `main` applies the full migration chain on an empty database and the suite is green. Verified on a
-  fresh PostgreSQL 16 instance: `0000`–`0023` applied, 79 tables, 701/701 tests, 15 integration
-  suites, 48 of those tests against a real database.
+- `main` applies the full migration chain on an empty database and the suite is green. Verified when
+  the module merged, on a fresh PostgreSQL 16 instance: `0000`–`0023` applied (the chain ended at
+  `0023` then and runs to `0030` now), 79 tables, 701/701 tests, 15 integration suites, 48 of those
+  tests against a real database.
 - The Telegram dispatch fix is merged (branch `fix/telegram-webhook-dispatch`). Before it, every
   Telegram callback threw `ReferenceError: Cannot access 'method' before initialization` because
   `api/webhooks/meta.ts` read `method` above its declaration. `tsconfig.json` excludes `api`, so
@@ -35,7 +36,7 @@ project's default branch and creates no compute until one is asked for
 4. Verify the two migrations landed and nothing later replaced them:
 
 ```sql
-select version from crm.schema_migrations order by version;              -- through 0023
+select version from crm.schema_migrations order by version;              -- head is 0030, with 0016 and 0018 in it
 select table_name from information_schema.tables
  where table_schema = 'crm'
    and table_name in ('chatbots','chatbot_answers','chatbot_decisions','chatbot_staff_sends'); -- 4 rows

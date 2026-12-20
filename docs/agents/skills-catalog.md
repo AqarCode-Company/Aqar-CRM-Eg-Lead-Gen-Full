@@ -15,7 +15,12 @@ Review date: 2026-12-20. Project-specific instructions are under .agents/skills.
 | web-design-guidelines | Accessibility, responsive UI, forms and interaction review  | [SKILL.md](../../.agents/skills/web-design-guidelines/SKILL.md) | [SKILL.ar.md](../../.agents/skills/web-design-guidelines/SKILL.ar.md) |
 | backend-api | Shared handlers, auth, validation, provider callbacks, adapter parity  | [SKILL.md](../../.agents/skills/backend-api/SKILL.md) | [SKILL.ar.md](../../.agents/skills/backend-api/SKILL.ar.md) |
 | ai-assistant-engineering | LLM providers, prompts, model selection, assistant tools and evaluations | [SKILL.md](../../.agents/skills/ai-assistant-engineering/SKILL.md) | [SKILL.ar.md](../../.agents/skills/ai-assistant-engineering/SKILL.ar.md) |
-| neon-postgres | Neon/PostgreSQL SQL, migrations, integrity, recovery  | [SKILL.md](../../.agents/skills/neon-postgres/SKILL.md) | [SKILL.ar.md](../../.agents/skills/neon-postgres/SKILL.ar.md) |
+| neon-postgres | **Entry point for every database task**: routing matrix, invariants, validation, review gate | [SKILL.md](../../.agents/skills/neon-postgres/SKILL.md) | [SKILL.ar.md](../../.agents/skills/neon-postgres/SKILL.ar.md) |
+| database-schema-design | Table, column, constraint, id and index design in the `crm` schema | [SKILL.md](../../.agents/skills/database-schema-design/SKILL.md) | [SKILL.ar.md](../../.agents/skills/database-schema-design/SKILL.ar.md) |
+| database-migrations | Authoring, replaying and applying `db/migrations` safely | [SKILL.md](../../.agents/skills/database-migrations/SKILL.md) | [SKILL.ar.md](../../.agents/skills/database-migrations/SKILL.ar.md) |
+| database-performance | Query plans, indexes, pagination, pool limits, hot paths | [SKILL.md](../../.agents/skills/database-performance/SKILL.md) | [SKILL.ar.md](../../.agents/skills/database-performance/SKILL.ar.md) |
+| database-testing | Disposable PostgreSQL, migration replay, negative tenant cases | [SKILL.md](../../.agents/skills/database-testing/SKILL.md) | [SKILL.ar.md](../../.agents/skills/database-testing/SKILL.ar.md) |
+| database-operations | Backup and restore proof, connection and pool failures, monitoring, retention, PII | [SKILL.md](../../.agents/skills/database-operations/SKILL.md) | [SKILL.ar.md](../../.agents/skills/database-operations/SKILL.ar.md) |
 | security-review | Defensive security review  | [SKILL.md](../../.agents/skills/security-review/SKILL.md) | [SKILL.ar.md](../../.agents/skills/security-review/SKILL.ar.md) |
 | tenant-boundaries | Workspace isolation, record-level access, relationship integrity  | [SKILL.md](../../.agents/skills/tenant-boundaries/SKILL.md) | [SKILL.ar.md](../../.agents/skills/tenant-boundaries/SKILL.ar.md) |
 | code-review | Focused diff review  | [SKILL.md](../../.agents/skills/code-review/SKILL.md) | [SKILL.ar.md](../../.agents/skills/code-review/SKILL.ar.md) |
@@ -32,7 +37,8 @@ Review date: 2026-12-20. Project-specific instructions are under .agents/skills.
 3. Prefer project-specific rules over generic upstream advice.
 4. Research facts; ask the user only for decisions the code/docs cannot resolve.
 5. Skills do not authorize production changes, destructive repairs, live security tests, or external publishing.
-6. State what ran and what remains unverified.
+6. Every database task starts at `neon-postgres`, which routes to the specialist it needs. Do not work on schema, SQL, a migration, a query, a database test or a restore from memory.
+7. State what ran and what remains unverified.
 
 ## Skill adaptation loop
 

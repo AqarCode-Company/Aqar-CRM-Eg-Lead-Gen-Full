@@ -2,7 +2,7 @@ name: Pull request labels
 
 on:
   pull_request:
-    types: [opened, reopened, synchronize, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review, edited]
 
 permissions:
   contents: read
@@ -16,7 +16,10 @@ concurrency:
 jobs:
   label:
     # Fork workflows receive read-only tokens; skip them to avoid a guaranteed write failure.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # An edit only matters when it changes the title, which is where the type label comes from.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action != 'edited' || github.event.changes.title != null)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -25,3 +28,106 @@ jobs:
         with:
           configuration-path: .github/labeler.yml
           sync-labels: false
+
+      # The title carries the intent; the changed files carry the area. A conventional-commit
+      # prefix is the one reliable type signal in this repository, so map it and stop there.
+      # Labels are only ever added, so a reviewer's own type label wins.
+      - name: Apply the type label from the conventional-commit prefix
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+
+          prefix=$(printf '%s' "$TITLE" |
+            sed -nE 's/^([A-Za-z]+)(\([^)]*\))?!?:.*/\1/p' | tr '[:upper:]' '[:lower:]')
+
+          case "${prefix:-}" in
+            feat) label="type: feature" ;;
+            fix | hotfix | security) label="type: bug" ;;
+            docs) label="type: docs" ;;
+            build | chore | ci | db | deps | perf | refactor | revert | style | test) label="type: chore" ;;
+            *)
+              echo "No conventional-commit prefix in \"$TITLE\"; leaving type labels to a reviewer."
+              exit 0
+              ;;
+          esac
+
+          encoded=$(jq -rn --arg value "$label" '$value | @uri')
+          if ! gh api "repos/$REPO/labels/$encoded" >/dev/null 2>&1; then
+            echo "Label \"$label\" does not exist yet; run the Repository labels workflow first."
+            exit 0
+          fi
+
+          echo "Title prefix \"$prefix\" adds \"$label\"."
+          gh api -X POST "repos/$REPO/issues/$PR/labels" -f "labels[]=$label" >/dev/null
+
+      # Size is a fact about the diff, so the label is recomputed on every push instead of
+      # being trusted to stay true. It replaces only a size label this workflow applied
+      # itself: a size label a person or another app applied is left alone, the same way the
+      # other axes treat a reviewer's label.
+      - name: Apply the size label from the diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+
+          # Generated and vendored files say nothing about how much review a change needs.
+          # Thresholds match the descriptions in .github/labels.json.
+          lines=$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" |
+            jq -r '[.[]
+              | select(.filename
+                  | test("(^|/)(bun\\.lock|package-lock\\.json|yarn\\.lock|pnpm-lock\\.yaml)$")
+                    or test("(^|/)(dist|build|coverage)/")
+                    or test("\\.min\\.(js|css)$")
+                  | not)
+              | .additions + .deletions]
+              | add // 0')
+
+          if   [ "$lines" -le 9 ];   then label="size:XS"
+          elif [ "$lines" -le 29 ];  then label="size:S"
+          elif [ "$lines" -le 99 ];  then label="size:M"
+          elif [ "$lines" -le 499 ]; then label="size:L"
+          elif [ "$lines" -le 999 ]; then label="size:XL"
+          else                            label="size:XXL"
+          fi
+          echo "$lines changed lines outside generated files: $label."
+
+          encoded() { jq -rn --arg value "$1" '$value | @uri'; }
+
+          if ! gh api "repos/$REPO/labels/$(encoded "$label")" >/dev/null 2>&1; then
+            echo "Label \"$label\" does not exist yet; run the Repository labels workflow first."
+            exit 0
+          fi
+
+          current=$(gh api "repos/$REPO/issues/$PR/labels?per_page=100" |
+            jq -r '.[] | select(.name | startswith("size:")) | .name')
+
+          if [ "$current" = "$label" ]; then
+            echo "Already labelled $label."
+            exit 0
+          fi
+
+          if [ -n "$current" ]; then
+            # Who put the size labels there? Only this workflow's own labels are refreshed.
+            actors=$(gh api --paginate "repos/$REPO/issues/$PR/timeline?per_page=100" |
+              jq -r '[.[]
+                | select(.event == "labeled" and (.label.name | startswith("size:")))
+                | .actor.login] | unique | join(", ")')
+            if [ "$actors" != "github-actions[bot]" ]; then
+              echo "Leaving $current in place: applied by ${actors:-someone else}."
+              exit 0
+            fi
+            while read -r stale; do
+              [ -n "$stale" ] || continue
+              gh api -X DELETE "repos/$REPO/issues/$PR/labels/$(encoded "$stale")" >/dev/null
+              echo "Removed stale $stale."
+            done <<<"$current"
+          fi
+
+          gh api -X POST "repos/$REPO/issues/$PR/labels" -f "labels[]=$label" >/dev/null
+          echo "Added $label."

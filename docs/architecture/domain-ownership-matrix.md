@@ -25,7 +25,7 @@
 | Research projects | No canonical table verified | Not verified | Market intelligence exists but not a project lifecycle | New domain candidate after Phase 0 |
 | Solutions | No canonical table verified | Not verified | Not verified | New domain candidate after Phase 0 |
 | Commercial proposals | No dedicated canonical entity verified | Assistant proposal exists but is not equivalent | Not verified | New domain candidate after semantic/API audit |
-| Workflow engine | Pipeline stages exist; no versioned workflow runtime verified | Existing stage transition APIs | CRM pipeline | New capability candidate; do not reuse pipeline as workflow without evidence |
+| Workflow engine | PR #190 adds `workflow_*` tables in migration 0036 and a versioned runtime API | Explicit authenticated workflow actions in `api/_lib/workflows.ts` | No workflow designer UI yet | Keep separate from sales pipeline; workflow-to-domain subject bindings remain deferred |
 | Client success / support case | No dedicated canonical entity verified | Activities/comms may cover part of lifecycle | Activities, channels | Investigate gap; do not create duplicate client or support tables prematurely |
 
 ## Ownership rules

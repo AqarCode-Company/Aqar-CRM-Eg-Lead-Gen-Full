@@ -4,9 +4,10 @@
 
 - Tracking issue: [#185](https://github.com/Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full/issues/185).
 - Implementation contract: [Workflow Engine Phase 2](../architecture/workflow-engine-phase-2-implementation.md).
-- Dependency: Phase 0–1 PR #170; keep this as a stacked change until its base is merged and current CI evidence is available.
+- Dependency: Phase 0–1 PR #170 is merged. Workflow implementation is in draft PR #190, targeting `main`.
 - First deliverable: tenant-qualified workflow schema and an explicit server API with version immutability, transactional/idempotent transitions, approvals, assignments and append-only events.
-- Deferred: workflow designer UI, team/role assignment, arbitrary transition expressions and external side effects.
+- Deferred: workflow designer UI, team/role assignment, arbitrary transition expressions, subject bindings and external side effects.
+- **Current verification:** CI run [50626404679](https://github.com/Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full/actions/runs/50626404679) passed migration replay, PostgreSQL tenant-boundary tests, integration tests, typechecks and build. Vercel preview is separately blocked by the account's daily deployment quota. PR review identified the migration-number collision and schema index/cascade corrections being addressed.
 
 **Status:** Phase 0 baseline evidence and initial security remediations are on `main`; Gate 0 remains open for the full endpoint/action authorization trace, workflow verification, and explicit architecture approval before product-domain schema work.  
 **Architecture direction:** See PR #113 and `docs/roadmap/universal-platform-evolution-plan.md` on branch `docs/universal-platform-workflow-foundation`.
@@ -31,48 +32,41 @@
 
 ## Phase 1 — Idea foundation
 
-- [ ] Define Idea aggregate, lifecycle, history, ownership, sector association, and scoring.
-- [ ] Define origin and target audience fields with controlled vocabularies.
-- [ ] Specify Idea-to-ResearchProject and Idea-to-WorkflowInstance relationships.
-- [ ] Add additive migration, server API, validation, workspace authorization, audit events.
-- [ ] Add UI route, list/detail/create/edit flows, Arabic RTL and English LTR.
-- [ ] Add unit/integration/E2E tests and migration rollback/forward recovery.
+- [x] Define Idea aggregate, lifecycle, history, ownership, sector association, scoring, origin, and audience (PR #187).
+- [x] Add additive migration, server API, validation, workspace authorization, audit events, and UI (PR #187).
+- [ ] Specify Idea-to-ResearchProject and Idea-to-WorkflowInstance relationships after Phase 3 ownership decisions.
+- [ ] Add E2E and representative-existing-database evidence for the delivered flow.
 
-## Phase 2 — Workflow definitions
+## Phase 2 — Workflow foundation
 
-- [ ] Define template, immutable version, stage, transition, guard, and assignment models.
-- [ ] Define template publication, version pinning, and explicit instance customization.
-- [ ] Add authoring/validation APIs and permission model.
-- [ ] Add version immutability and tenant isolation tests.
+- [x] Define template, immutable version, stage, transition, and assignment models.
+- [x] Add create/revise/publish APIs, version pinning, server validation, and workspace isolation.
+- [x] Add runtime instances, approvals, idempotent transitions, controls, and audit events.
+- [x] Add PostgreSQL tests for tenant boundaries, stale/replayed requests, approvals, pinning, and concurrent transitions.
+- [ ] Complete PR review and merge after all repository gates pass.
 
-## Phase 3 — Workflow runtime
+## Phase 3 — Research intelligence
 
-- [ ] Add workflow instances, stage runs, approvals, assignments, and event history.
-- [ ] Implement transactional/idempotent transitions and optimistic concurrency.
-- [ ] Implement due dates, pause/resume, cancellation, reopen policy, and audit.
-- [ ] Deliver one cross-sector example workflow without hard-coded sector logic.
+- [ ] Close Gate 0 architecture, ownership, route-to-handler authorization, and migration inventory review before product-domain schema changes.
+- [ ] Decide ResearchProject's internal/client scopes and record-level access model.
+- [ ] Prove how existing `evidence_sources`, `market_needs`, `market_pains`, and `competitor_findings` fit before proposing new tables.
+- [ ] Define metric provenance: geography, period, unit, currency, method, source, observed date, confidence, and reviewer.
+- [ ] Design research conclusions and evidence coverage views, then open a bounded implementation issue after ownership approval.
 
-## Phase 4 — Research intelligence
-
-- [ ] Add ResearchProject with internal/client scope and record-level ACL.
-- [ ] Reuse evidence sources, market needs/pains, and competitor findings.
-- [ ] Add metric provenance: geography, period, unit, currency, method, source, observed date, confidence, reviewer.
-- [ ] Add research conclusions and evidence coverage views.
-
-## Phase 5 — Solutions and commercialization
+## Phase 4 — Solutions and commercialization
 
 - [ ] Define Solution aggregate and evaluation criteria.
 - [ ] Link validated problems to candidate solutions.
 - [ ] Integrate with existing Opportunities.
 - [ ] Add versioned CommercialProposal, pricing, currency, installments, validity, approvals, revisions, acceptance/rejection.
 
-## Phase 6 — Client success and automation
+## Phase 5 — Client success and automation
 
 - [ ] Map Company, Contact, Activity, Comms, templates, channels and support lifecycle first.
 - [ ] Add engagement/support case entities only if the audit proves a gap.
 - [ ] Enforce consent, timezone, opt-out, deduplication, retries, idempotency, and audit.
 
-## Phase 7 — Analytics and hardening
+## Phase 6 — Analytics and hardening
 
 - [ ] Lifecycle conversion and stage-duration analytics.
 - [ ] Research quality and evidence freshness metrics.

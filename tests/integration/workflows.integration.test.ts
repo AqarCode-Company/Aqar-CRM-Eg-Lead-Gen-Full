@@ -117,14 +117,11 @@ integration('workspace workflow foundation (PostgreSQL)', () => {
     expect(revised.status).toBe(201);
     const nextVersionId = (revised.body as { versionId: string }).versionId;
     expect((await call('workflow-template-publish', { versionId: nextVersionId })).status).toBe(200);
+    expect(await call('workflow-template-publish', { versionId: seed.versionId })).toMatchObject({
+      status: 409, body: { code: 'conflict' },
+    });
     const pinned = await call('workflow-instance-get', { instanceId: instance.id });
     expect((pinned.body as { instance: { templateVersionId: string } }).instance.templateVersionId).toBe(seed.versionId);
-
-    await expect(pool.query(
-      `update crm.workflow_stage_definitions set name = 'Changed after publish'
-        where workspace_id = $1 and template_version_id = $2`,
-      [workspace, seed.versionId],
-    )).rejects.toThrow(/immutable/i);
   });
 
   it('controls an active instance and permits an explicit audited reopen', async () => {
@@ -150,5 +147,26 @@ integration('workspace workflow foundation (PostgreSQL)', () => {
       instanceId: instance.id, targetStageKey: 'define-problem', expectedVersion: cancelledInstance.version, idempotencyKey: `reopen-${run}-001`,
     });
     expect((reopened.body as { instance: { status: string; currentStageKey: string } }).instance).toMatchObject({ status: 'active', currentStageKey: 'define-problem' });
+  });
+
+  it('allows only one concurrent transition from the same instance version', async () => {
+    const seeded = await call('workflow-validation-template', {});
+    const versionId = (seeded.body as { versionId: string }).versionId;
+    const started = await call('workflow-start', { templateVersionId: versionId, title: 'Concurrency pilot', idempotencyKey: `start-${run}-003` });
+    const instance = (started.body as { instance: { id: string } }).instance;
+    const transition = (suffix: string) => call('workflow-transition', {
+      instanceId: instance.id,
+      transitionKey: 'problem-defined',
+      expectedVersion: 1,
+      idempotencyKey: `race-${run}-${suffix}`,
+      inputs: { problem_statement: 'Two workers attempted to advance the same workflow.' },
+    });
+    const outcomes = await Promise.all([transition('a'), transition('b')]);
+    expect(outcomes.filter((outcome) => outcome.status === 200)).toHaveLength(1);
+    expect(outcomes.filter((outcome) => outcome.status === 409)).toHaveLength(1);
+    const winner = outcomes.find((outcome) => outcome.status === 200)!;
+    const snapshot = (winner.body as { instance: { runs: Array<{ status: string }>; events: Array<{ eventType: string }> } }).instance;
+    expect(snapshot.runs.filter((stageRun) => stageRun.status === 'active')).toHaveLength(1);
+    expect(snapshot.events.filter((event) => event.eventType === 'transitioned')).toHaveLength(1);
   });
 });

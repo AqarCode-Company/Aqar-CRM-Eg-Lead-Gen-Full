@@ -1,4 +1,4 @@
--- 0034_workflow_foundation.sql
+-- 0036_workflow_foundation.sql
 -- Versioned, workspace-owned workflow definitions and runtime records. The engine is separate from
 -- CRM pipeline stages, campaigns, social publishing and extraction jobs.
 
@@ -13,7 +13,7 @@ create table crm.workflow_templates (
   updated_at timestamptz not null default now(),
   unique (workspace_id, id),
   unique (workspace_id, template_key),
-  check (created_by_uid = workspace_id)
+  constraint workflow_templates_owner_check check (created_by_uid = workspace_id)
 );
 
 create table crm.workflow_template_versions (
@@ -29,8 +29,9 @@ create table crm.workflow_template_versions (
   unique (workspace_id, template_id, version_no),
   foreign key (workspace_id, template_id)
     references crm.workflow_templates (workspace_id, id) on delete cascade,
-  check ((status = 'draft' and published_at is null) or (status <> 'draft' and published_at is not null)),
-  check (created_by_uid = workspace_id)
+  constraint workflow_template_versions_publication_check
+    check ((status = 'draft' and published_at is null) or (status <> 'draft' and published_at is not null)),
+  constraint workflow_template_versions_owner_check check (created_by_uid = workspace_id)
 );
 
 create table crm.workflow_stage_definitions (
@@ -68,8 +69,13 @@ create table crm.workflow_transition_rules (
     references crm.workflow_stage_definitions (workspace_id, template_version_id, id) on delete cascade,
   foreign key (workspace_id, template_version_id, to_stage_id)
     references crm.workflow_stage_definitions (workspace_id, template_version_id, id) on delete cascade,
-  check (from_stage_id <> to_stage_id)
+  constraint workflow_transition_rules_distinct_stages_check check (from_stage_id <> to_stage_id)
 );
+
+create index workflow_transition_rules_from_stage_fk_idx
+  on crm.workflow_transition_rules (workspace_id, template_version_id, from_stage_id);
+create index workflow_transition_rules_to_stage_fk_idx
+  on crm.workflow_transition_rules (workspace_id, template_version_id, to_stage_id);
 
 create table crm.workflow_instances (
   id text primary key default gen_random_uuid()::text,
@@ -89,14 +95,19 @@ create table crm.workflow_instances (
   unique (workspace_id, id, template_version_id),
   unique (workspace_id, start_idempotency_key),
   foreign key (workspace_id, template_version_id)
-    references crm.workflow_template_versions (workspace_id, id),
+    references crm.workflow_template_versions (workspace_id, id) on delete cascade,
   foreign key (workspace_id, template_version_id, current_stage_id)
     references crm.workflow_stage_definitions (workspace_id, template_version_id, id),
-  check (created_by_uid = workspace_id),
-  check ((status = 'completed') = (completed_at is not null)),
-  check ((status = 'paused') = (paused_at is not null)),
-  check ((status = 'cancelled') = (cancelled_at is not null))
+  constraint workflow_instances_owner_check check (created_by_uid = workspace_id),
+  constraint workflow_instances_completed_at_check check ((status = 'completed') = (completed_at is not null)),
+  constraint workflow_instances_paused_at_check check ((status = 'paused') = (paused_at is not null)),
+  constraint workflow_instances_cancelled_at_check check ((status = 'cancelled') = (cancelled_at is not null))
 );
+
+create index workflow_instances_version_fk_idx
+  on crm.workflow_instances (workspace_id, template_version_id);
+create index workflow_instances_current_stage_fk_idx
+  on crm.workflow_instances (workspace_id, template_version_id, current_stage_id);
 
 create table crm.workflow_stage_runs (
   id text primary key default gen_random_uuid()::text,
@@ -117,10 +128,15 @@ create table crm.workflow_stage_runs (
   foreign key (workspace_id, workflow_instance_id, template_version_id)
     references crm.workflow_instances (workspace_id, id, template_version_id) on delete cascade,
   foreign key (workspace_id, template_version_id, stage_definition_id)
-    references crm.workflow_stage_definitions (workspace_id, template_version_id, id),
-  check (entered_by_uid = workspace_id),
-  check ((status = 'active') = (exited_at is null))
+    references crm.workflow_stage_definitions (workspace_id, template_version_id, id) on delete cascade,
+  constraint workflow_stage_runs_owner_check check (entered_by_uid = workspace_id),
+  constraint workflow_stage_runs_exit_check check ((status = 'active') = (exited_at is null))
 );
+
+create index workflow_stage_runs_instance_fk_idx
+  on crm.workflow_stage_runs (workspace_id, workflow_instance_id, template_version_id);
+create index workflow_stage_runs_definition_fk_idx
+  on crm.workflow_stage_runs (workspace_id, template_version_id, stage_definition_id);
 
 create unique index workflow_stage_runs_one_active_per_instance_idx
   on crm.workflow_stage_runs (workspace_id, workflow_instance_id)
@@ -139,9 +155,12 @@ create table crm.workflow_assignments (
   unique (workspace_id, id),
   foreign key (workspace_id, workflow_instance_id, stage_run_id)
     references crm.workflow_stage_runs (workspace_id, workflow_instance_id, id) on delete cascade,
-  check (assignee_uid = workspace_id and assigned_by_uid = workspace_id),
-  check ((status = 'ended') = (ended_at is not null))
+  constraint workflow_assignments_owner_check check (assignee_uid = workspace_id and assigned_by_uid = workspace_id),
+  constraint workflow_assignments_end_check check ((status = 'ended') = (ended_at is not null))
 );
+
+create index workflow_assignments_stage_run_fk_idx
+  on crm.workflow_assignments (workspace_id, workflow_instance_id, stage_run_id);
 
 create unique index workflow_assignments_one_active_per_stage_idx
   on crm.workflow_assignments (workspace_id, stage_run_id)
@@ -163,11 +182,14 @@ create table crm.workflow_approvals (
   unique (workspace_id, stage_run_id, request_no),
   foreign key (workspace_id, workflow_instance_id, stage_run_id)
     references crm.workflow_stage_runs (workspace_id, workflow_instance_id, id) on delete cascade,
-  check (requested_by_uid = workspace_id),
-  check (decided_by_uid is null or decided_by_uid = workspace_id),
-  check ((status = 'pending' and decided_by_uid is null and decided_at is null)
+  constraint workflow_approvals_requester_check check (requested_by_uid = workspace_id),
+  constraint workflow_approvals_decider_check check (decided_by_uid is null or decided_by_uid = workspace_id),
+  constraint workflow_approvals_decision_state_check check ((status = 'pending' and decided_by_uid is null and decided_at is null)
       or (status <> 'pending' and decided_by_uid is not null and decided_at is not null))
 );
+
+create index workflow_approvals_stage_run_fk_idx
+  on crm.workflow_approvals (workspace_id, workflow_instance_id, stage_run_id);
 
 create table crm.workflow_events (
   id text primary key default gen_random_uuid()::text,
@@ -185,10 +207,13 @@ create table crm.workflow_events (
   unique (workspace_id, id),
   foreign key (workspace_id, workflow_instance_id) references crm.workflow_instances (workspace_id, id) on delete cascade,
   foreign key (workspace_id, workflow_instance_id, stage_run_id)
-    references crm.workflow_stage_runs (workspace_id, workflow_instance_id, id),
-  check (actor_uid = workspace_id),
-  check (idempotency_key is null or length(idempotency_key) between 8 and 160)
+    references crm.workflow_stage_runs (workspace_id, workflow_instance_id, id) on delete cascade,
+  constraint workflow_events_actor_check check (actor_uid = workspace_id),
+  constraint workflow_events_idempotency_key_check check (idempotency_key is null or length(idempotency_key) between 8 and 160)
 );
+
+create index workflow_events_stage_run_fk_idx
+  on crm.workflow_events (workspace_id, workflow_instance_id, stage_run_id);
 
 create unique index workflow_events_idempotency_idx
   on crm.workflow_events (workspace_id, workflow_instance_id, idempotency_key)
@@ -199,68 +224,8 @@ create index workflow_instances_workspace_status_updated_idx
 create index workflow_events_instance_created_idx
   on crm.workflow_events (workspace_id, workflow_instance_id, created_at, id);
 
--- A published (or retired) definition is the exact contract used by existing instances. Its version
--- row and children may never be edited or deleted. Build a new draft version instead.
-create function crm.prevent_published_workflow_version_mutation() returns trigger
-language plpgsql as $$
-begin
-  -- Workspace and template cascades must be able to remove their dependent rows. Direct deletes
-  -- still pass through at trigger depth 1 and remain blocked for published versions.
-  if tg_op = 'DELETE' and pg_trigger_depth() > 1 then return old; end if;
-  if old.status <> 'draft' then
-    raise exception 'Published workflow template versions are immutable';
-  end if;
-  if tg_op = 'DELETE' then return old; end if;
-  return new;
-end;
-$$;
-
-create trigger workflow_template_versions_immutable
-  before update or delete on crm.workflow_template_versions
-  for each row execute function crm.prevent_published_workflow_version_mutation();
-
-create function crm.require_draft_workflow_definition() returns trigger
-language plpgsql as $$
-declare
-  version_status text;
-  old_version_status text;
-  version_id text;
-  version_workspace text;
-begin
-  -- Preserve direct immutability while allowing the foreign-key cascade of an explicit owner delete.
-  if tg_op = 'DELETE' and pg_trigger_depth() > 1 then return old; end if;
-  if tg_op = 'DELETE' then
-    version_id := old.template_version_id;
-    version_workspace := old.workspace_id;
-  else
-    if tg_op = 'UPDATE' then
-      select status into old_version_status
-        from crm.workflow_template_versions
-       where workspace_id = old.workspace_id and id = old.template_version_id;
-      if old_version_status is distinct from 'draft' then
-        raise exception 'Published workflow stage and transition definitions are immutable';
-      end if;
-    end if;
-    version_id := new.template_version_id;
-    version_workspace := new.workspace_id;
-  end if;
-
-  select status into version_status
-    from crm.workflow_template_versions
-   where workspace_id = version_workspace and id = version_id;
-  if version_status is null and tg_op = 'DELETE' then return old; end if;
-  if version_status is distinct from 'draft' then
-    raise exception 'Workflow stage and transition definitions require a draft version';
-  end if;
-
-  if tg_op = 'DELETE' then return old; end if;
-  return new;
-end;
-$$;
-
-create trigger workflow_stage_definitions_draft_only
-  before insert or update or delete on crm.workflow_stage_definitions
-  for each row execute function crm.require_draft_workflow_definition();
-create trigger workflow_transition_rules_draft_only
-  before insert or update or delete on crm.workflow_transition_rules
-  for each row execute function crm.require_draft_workflow_definition();
+-- Immutability is enforced by the authenticated workflow API: published versions have no update
+-- action, and revision always creates a new draft version. These tables are intentionally absent
+-- from the generic write allowlist, which keeps application writes behind that version check.
+-- Actor columns currently equal workspace_id because a workspace has one owner; multi-member
+-- authorization must replace this compatibility rule before member assignments are introduced.

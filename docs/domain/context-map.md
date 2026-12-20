@@ -19,7 +19,7 @@
 | C9 | Work Matching | Supporting | Current | `skill_profiles`, `work_posts`; `api/_lib/workMatching.ts` | Skill profiles and scored work posts |
 | C10 | Innovation & Discovery | Supporting | **Proposed** | None. Would organize `evidence_sources`, `market_*`, `competitor_findings` | Idea lifecycle, research projects, problem validation |
 | C11 | Solutions & Commercial | Supporting | **Proposed** | None. Would reference `opportunities` and companies | Solution evaluation and versioned client-facing commercial proposals |
-| C12 | Workflow & Automation | Generic | **Proposed** | None (pipeline stages are not a workflow engine) | Versioned workflow definitions, runtime instances, transitions, approvals, events, automation rules |
+| C12 | Workflow & Automation | Generic | **Partial** | Workflow foundation is implemented in draft PR #190; automation rules, timers and external side effects remain future work | Versioned workflow definitions, runtime instances, transitions, approvals, events, automation rules |
 | C13 | Client Success | Supporting | **Candidate only** | None proven | Onboarding, support, renewal. Must not be created until C2/C3/C6 are proven insufficient |
 
 ## 2. Relationships

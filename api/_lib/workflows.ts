@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { DbApiResult } from './db.js';
+import { decideTransition, validateTemplate } from './workflowMachine.js';
 
 export type JsonRecord = Record<string, unknown>;
 type StageInput = {
@@ -105,19 +106,29 @@ function asTransitions(value: unknown, stages: StageInput[]): TransitionInput[] 
     || new Set(transitions.map((item) => `${item.from}:${item.to}`)).size !== transitions.length) {
     throw new WorkflowError(400, 'validation', 'Workflow transition keys and edges must be unique within a version.');
   }
-  const outgoing = new Map<string, number>();
   const incoming = new Map<string, number>();
   for (const transition of transitions) {
-    outgoing.set(transition.from, (outgoing.get(transition.from) ?? 0) + 1);
     incoming.set(transition.to, (incoming.get(transition.to) ?? 0) + 1);
   }
   const roots = stages.filter((stage) => !incoming.has(stage.key));
-  if (roots.length !== 1 || stages.some((stage) => !stage.terminal && !outgoing.has(stage.key))) {
-    throw new WorkflowError(400, 'validation', 'The workflow graph needs one start stage and an outgoing transition for every non-terminal stage.');
-  }
-  if (stages.some((stage) => stage.terminal && outgoing.has(stage.key))) {
-    throw new WorkflowError(400, 'validation', 'Terminal stages cannot have outgoing transitions.');
-  }
+  const definition = {
+    stages: stages.map((stage) => ({
+      id: stage.key,
+      key: stage.key,
+      kind: stage.terminal ? 'terminal' as const : roots.some((root) => root.key === stage.key)
+        ? 'start' as const : stage.approvalRequired ? 'approval' as const : 'active' as const,
+    })),
+    transitions: transitions.map((transition) => ({
+      name: transition.key,
+      from: transition.from,
+      to: transition.to,
+      guard: { requiredFields: transition.requiredInputKeys },
+      requiresApproval: stageByKey.get(transition.from)?.approvalRequired,
+    })),
+  };
+  const problems = validateTemplate(definition);
+  if (problems.length) throw new WorkflowError(400, 'validation', problems[0].detail);
+
   const children = new Map<string, string[]>();
   for (const transition of transitions) children.set(transition.from, [...(children.get(transition.from) ?? []), transition.to]);
   const visiting = new Set<string>();
@@ -533,14 +544,31 @@ async function transitionWorkflow(pool: Pool, workspaceId: string, payload: Json
     );
     if (!edge.rowCount) throw new WorkflowError(400, 'invalid_transition', 'That transition is not allowed from the current workflow stage.');
     const mergedInput = validateInputs(run.input_schema, record(run.input_data), input, edge.rows[0].required_input_keys);
+    let approvalState: 'approved' | 'rejected' | undefined;
     if (run.approval_required) {
       const approval = await client.query<{ status: string }>(
         `select status from crm.workflow_approvals where workspace_id = $1 and stage_run_id = $2 order by request_no desc limit 1`,
         [workspaceId, run.id],
       );
-      if (!approval.rowCount || approval.rows[0].status !== 'approved') {
-        throw new WorkflowError(409, 'approval_required', 'An approved review is required before this stage can advance.');
+      if (approval.rowCount && (approval.rows[0].status === 'approved' || approval.rows[0].status === 'rejected')) {
+        approvalState = approval.rows[0].status;
       }
+    }
+    const decision = decideTransition({
+      stages: [],
+      transitions: [{
+        name: transitionKey,
+        from: instance.current_stage_id,
+        to: edge.rows[0].to_stage_id,
+        guard: { requiredFields: edge.rows[0].required_input_keys },
+        requiresApproval: run.approval_required,
+      }],
+    }, instance.current_stage_id, transitionKey, { fields: mergedInput, approval: approvalState });
+    if (!decision.ok) {
+      const status = decision.code === 'approval_required' || decision.code === 'approval_rejected' ? 409 : 400;
+      const code = decision.code === 'approval_required' || decision.code === 'approval_rejected'
+        ? decision.code : 'validation';
+      throw new WorkflowError(status, code, decision.error);
     }
     await client.query(
       `update crm.workflow_stage_runs set status = 'completed', input_data = $3::jsonb, exited_at = now()
@@ -549,7 +577,7 @@ async function transitionWorkflow(pool: Pool, workspaceId: string, payload: Json
     );
     await client.query(`update crm.workflow_assignments set status = 'ended', ended_at = now() where workspace_id = $1 and stage_run_id = $2 and status = 'active'`, [workspaceId, run.id]);
     const nextRunId = randomUUID();
-    const nextStage = edge.rows[0].to_stage_id;
+    const nextStage = decision.to;
     await client.query(
       `insert into crm.workflow_stage_runs (id, workspace_id, workflow_instance_id, template_version_id, stage_definition_id, run_no, entered_by_uid)
        values ($1, $2, $3, $4, $5, $6, $2)`,

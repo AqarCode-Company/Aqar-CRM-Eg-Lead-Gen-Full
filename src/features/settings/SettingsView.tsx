@@ -707,15 +707,31 @@ export function SettingsView({
                           variant="danger"
                           size="sm"
                           onClick={async () => {
+                            // Only say revoked once the server has said so. A network or server
+                            // failure leaves the token active, and the row must keep saying that.
+                            let revoked = false;
                             try {
                               await revokeApiToken(tk.id);
+                              revoked = true;
                               showToast(locale === 'ar' ? 'تم إلغاء الرمز' : 'Token revoked');
-                            } catch {
-                              // Another tab may have revoked it first: the row is already gone, so
-                              // refreshing the list is the whole recovery.
-                              showToast(locale === 'ar' ? 'الرمز ملغى بالفعل' : 'That token was already revoked');
+                            } catch (err) {
+                              if ((err as { status?: number }).status === 404) {
+                                // Another tab revoked it first: the end state is revoked either way.
+                                revoked = true;
+                                showToast(locale === 'ar' ? 'الرمز ملغى بالفعل' : 'That token was already revoked');
+                              } else {
+                                showToast(formatAppError(err, locale), 'error');
+                              }
                             }
-                            setTokens((await listApiTokens()).tokens);
+                            if (!revoked) return;
+                            try {
+                              setTokens((await listApiTokens()).tokens);
+                            } catch (err) {
+                              showToast(
+                                `${locale === 'ar' ? 'تم الإلغاء، لكن القائمة لم تتحدث' : 'Revoked, but the list did not refresh'}: ${formatAppError(err, locale)}`,
+                                'error',
+                              );
+                            }
                           }}
                         >
                           <ShieldOff className="w-3.5 h-3.5" />

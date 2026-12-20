@@ -94,7 +94,7 @@ Severity reflects risk if unaddressed; no finding below is claimed to be exploit
 | P0-F-03 | P1 | Guard tests assumed POSIX paths and failed on Windows. | **Fixed and verified** |
 | P0-F-04 | P2 | Six documents stated the migration range incorrectly. | **Fixed** |
 | P0-F-05 | P1 | Runtime adapter parity: Express does not mount `/api/cron/social`, `/api/social/oauth` or `/api/social/data-deletion`; Vercel does not mount `/api/ready` or `/api/metrics`. | Open — needs a hosting decision |
-| P0-F-06 | P2 | OpenAPI documents 403 for an invalid `/api/channels/feed` token; the implementation returns 404. | Open — contract drift |
+| P0-F-06 | P2 | OpenAPI documented 403 for an invalid `/api/channels/feed` token while the implementation returns 404. | **Fixed:** the spec documents 404, matching the deliberate non-confirming response (`openapiSpec.test.ts` passes; `contract:verify` needs the Auth emulator). |
 | P0-F-07 | P1 | The Settings screen offers legacy `read/write/admin` token scopes while the server accepts only the nine fine-grained scopes, so minting from Settings fails with 400. | **Fixed and verified** (D-003): Settings now uses the server-owned token actions and one shared fine-grained scope list; the legacy client-side mint path was removed. |
 | P0-F-08 | P1 | `crm.api_tokens.token_hash` has no unique constraint and resolution takes the first row. | Open — needs migration + DB tests |
 | P0-F-09 | P2 | `crm.api_rate_limits` has no foreign key to `crm.workspaces`. | Open |

@@ -2,8 +2,8 @@
 
 ## Current baseline
 
-- `main` currently contains 36 up migrations through `0035`; draft PR #190 adds `0036_workflow_foundation.sql` with a paired down file. Recount both the target branch and open PRs when selecting a new number. The verified object counts are in `docs/database/discovery.md`; `docs/database/documentation-register.md` records which database document to trust for what.
-- Every listed up migration has a paired `.down.sql` file, including migration `0036` in draft PR #190.
+- `main` currently contains 37 up migrations through `0036`, each with a paired down file. Recount both the target branch and open pull requests when selecting a new number. The verified object counts are in `docs/database/discovery.md`; `docs/database/documentation-register.md` records which database document to trust for what.
+- Every listed up migration has a paired `.down.sql` file.
 - `package.json` exposes `db:migrate:dry`, `db:migrate`, and `db:apply`.
 - CI starts PostgreSQL 16, applies migrations, then runs database integration suites.
 - Migration 0000 documents a reconstructed production schema baseline and warns that its down migration drops the `crm` schema and all rows. Treat down migrations as potentially destructive.

@@ -11,7 +11,7 @@
 - [ ] Build an endpoint/action authorization matrix including workspace and record-level checks.
 - [ ] Review all open/closed PRs relevant to current modules and inspect CI status.
 - [ ] Run CI-equivalent commands locally or in a disposable environment and record exact outputs.
-  - 2026-12-20 evidence: `typecheck`, `typecheck:server`, `lint`, `test` (765 passed / 100 skipped), `check:docs` and `build` pass on this snapshot. PostgreSQL-backed suites, E2E and the a11y audit are blocked: this environment has no PostgreSQL and no browser rig. See [Phase 0 Acceptance Report](../reports/phase-0-acceptance-report.md).
+  - 2026-12-20 evidence: `typecheck`, `typecheck:server`, `lint`, `check:docs` and `build` pass locally. Repository CI on branch `platform/phase-0-1-evidence` (run 50615827875) passed with PostgreSQL 16: migrations `0000`–`0032`, tenant audit, tenant-boundary regressions and the full suite. Local PostgreSQL, E2E and the a11y audit remain blocked in this environment. See [Phase 0 Acceptance Report](../reports/phase-0-acceptance-report.md).
 - [ ] Complete conflict register with caller evidence and safe remediation plans.
 - [ ] Complete the route-to-screen responsibility, navigation, and UI-state audit linked from the [Screen Responsibility Matrix](../architecture/frontend-screen-responsibility-matrix.md); close its handler/permission/recovery gaps before route or product-domain changes.
 - [ ] Review the [Frontend Navigation Architecture](../architecture/frontend-navigation-architecture.md) against direct-link, mobile, keyboard, RTL/LTR, route-parent, and server-authorization evidence before changing runtime navigation.

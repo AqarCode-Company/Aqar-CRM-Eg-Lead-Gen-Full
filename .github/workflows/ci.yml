@@ -148,5 +148,9 @@ jobs:
       - name: Check the style layer
         run: pnpm run check:style
 
+      # Workspace boundary guard: no app-to-app imports, no undeclared packages, no internals.
+      - name: Check workspace package boundaries
+        run: pnpm run check:boundaries
+
       - name: Build production client
         run: pnpm run build

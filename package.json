@@ -23,6 +23,7 @@
     "db:migrate": "node scripts/apply-migrations.mjs",
     "db:migrate:dry": "node scripts/apply-migrations.mjs --dry-run",
     "check:style": "node scripts/check-style-layer.mjs",
+    "check:boundaries": "node scripts/check-package-boundaries.mjs",
     "check:docs": "node scripts/check-docs.mjs",
     "check:db-counts": "node scripts/check-db-counts.mjs",
     "check:db-schema": "node scripts/check-schema.mjs",
@@ -37,6 +38,7 @@
     "audit:deps": "pnpm audit --audit-level=high"
   },
   "dependencies": {
+    "@aqar/design-tokens": "workspace:*",
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@google/genai": "^3.11.0",
     "@tailwindcss/vite": "^4.3.3",

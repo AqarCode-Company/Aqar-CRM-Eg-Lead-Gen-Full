@@ -21,7 +21,7 @@ function relPath(file: string): string {
 }
 /** The whole stylesheet: the entry and the three files it imports. */
 function readStyles(): string {
-  return ['index.css', 'styles/tokens.css', 'styles/base.css', 'styles/primitives.css']
+  return ['index.css', '../../packages/design-tokens/tokens.css', 'styles/base.css', 'styles/primitives.css']
     .map((file) => readFileSync(join(SRC, file), 'utf8'))
     .join('\n');
 }

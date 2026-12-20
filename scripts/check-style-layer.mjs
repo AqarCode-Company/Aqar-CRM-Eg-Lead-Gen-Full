@@ -2,7 +2,7 @@
 /**
  * The style layer guard.
  *
- * The app has one style layer: `src/styles/tokens.css` holds every literal value, and
+ * The app has one style layer: `packages/design-tokens/tokens.css` holds every literal value, and
  * `src/styles/primitives.css` builds every layout from those names. A screen composes
  * the primitives from `components/ui` and writes no styling of its own.
  *
@@ -37,7 +37,7 @@ export const REPO_ROOT = resolve(HERE, '..');
 export const BASELINE_PATH = join(HERE, 'style-layer-baseline.json');
 
 /** The one file allowed to hold a literal colour, length, radius or duration. */
-export const TOKEN_FILE = 'src/styles/tokens.css';
+export const TOKEN_FILE = 'packages/design-tokens/tokens.css';
 /** Element defaults and print: allowed to read tokens, not to invent values. */
 const BASE_CSS = 'src/styles/base.css';
 /** The primitives: built from tokens only, and the only place a layout class lives. */

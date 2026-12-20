@@ -952,7 +952,14 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       'SUMMARY:Reserved', 'END:VEVENT', 'END:VCALENDAR',
     ].join('\r\n');
     const fetcher = async () => new Response(calendar, { status: 200, headers: { 'content-type': 'text/calendar' } });
-    const result = await channelFeedSync(feedWorkspaceA, { id: 'channel-feed-a' }, fetcher, new Date('2026-12-19T12:00:00.000Z'));
+    // The fetcher is injected; the host check is bypassed explicitly for the test address.
+    const result = await channelFeedSync(
+      feedWorkspaceA,
+      { id: 'channel-feed-a' },
+      fetcher,
+      new Date('2026-12-19T12:00:00.000Z'),
+      async () => true,
+    );
     expect(result.status).toBe(200);
     expect((result.body as { added: string[] }).added).toContain('2027-01-04');
 

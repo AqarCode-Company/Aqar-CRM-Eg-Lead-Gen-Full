@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('./db', () => ({
   authenticateRequest: vi.fn(),
   consumeApiRateLimit: vi.fn(),
+  ensureWorkspaceFor: vi.fn(),
 }));
 
 import { authenticateRequest, consumeApiRateLimit } from './db.js';

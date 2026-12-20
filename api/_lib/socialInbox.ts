@@ -105,38 +105,48 @@ export async function escalateStaleHandoffs(workspaceId: string): Promise<Array<
       Date.now() - new Date(row.created_at).getTime() >= HANDOFF_ESCALATION_MINUTES * 60_000,
   );
   for (const row of stale) {
-    // Claim the handoff before queueing anything: two concurrent inbox reads must not send the same
-    // escalation email twice. The claim is conditional on it not being claimed yet.
-    const claimed = await pool.query(
-      `update crm.channel_handoffs set escalated_at = now()
-        where id = $1 and workspace_id = $2 and escalated_at is null
-        returning id`,
-      [row.id, workspaceId],
-    );
-    if (!claimed.rowCount) continue;
-    // The escalation is an outbox row, not a send: the app never mails anything itself. With no owner
-    // address there is nowhere to escalate to, so the claim is given back rather than pretending a
-    // notification went out.
-    const queued = await pool.query(
-      `insert into crm.comms_outbox (id, workspace_id, channel, address, subject, body, status)
-       select $1, w.id, 'email', w.owner_email, $2, $3, 'queued'
-         from crm.workspaces w
-        where w.id = $4 and w.owner_email is not null and btrim(w.owner_email) <> ''`,
-      [
-        randomUUID(),
-        'محادثة محتاجة تدخل بشري',
-        `سبب التسليم: ${row.reason}\n${row.detail ?? ''}`,
-        workspaceId,
-      ],
-    );
-    if (!queued.rowCount) {
-      await pool.query(
-        'update crm.channel_handoffs set escalated_at = null where id = $1 and workspace_id = $2',
+    const client = await pool.connect();
+    try {
+      await client.query('begin');
+      // Claim the handoff before queueing anything: two concurrent inbox reads must not send the
+      // same escalation email twice.
+      const claimed = await client.query(
+        `update crm.channel_handoffs set escalated_at = now()
+          where id = $1 and workspace_id = $2 and escalated_at is null
+          returning id`,
         [row.id, workspaceId],
       );
-      continue;
+      if (!claimed.rowCount) {
+        await client.query('rollback');
+        continue;
+      }
+      // The escalation is an outbox row, not a send: the app never mails anything itself. With no
+      // owner address there is nowhere to escalate to, so the whole claim is rolled back rather
+      // than pretending a notification went out.
+      const queued = await client.query(
+        `insert into crm.comms_outbox (id, workspace_id, channel, address, subject, body, status)
+         select $1, w.id, 'email', w.owner_email, $2, $3, 'queued'
+           from crm.workspaces w
+          where w.id = $4 and w.owner_email is not null and btrim(w.owner_email) <> ''`,
+        [
+          randomUUID(),
+          'محادثة محتاجة تدخل بشري',
+          `سبب التسليم: ${row.reason}\n${row.detail ?? ''}`,
+          workspaceId,
+        ],
+      );
+      if (!queued.rowCount) {
+        await client.query('rollback');
+        continue;
+      }
+      await client.query('commit');
+      row.escalated_at = new Date().toISOString();
+    } catch (error) {
+      await client.query('rollback').catch(() => undefined);
+      console.error('handoff escalation failed', row.id, error);
+    } finally {
+      client.release();
     }
-    row.escalated_at = new Date().toISOString();
   }
   return open.rows;
 }
@@ -305,7 +315,7 @@ export async function saveReplyDraft(user: AuthUser, body: unknown): Promise<DbA
   const result = await getDbPool().query(
     `update crm.social_replies as r
         set draft = $3, draft_source = 'human', status = 'drafted', updated_at = now()
-      where r.id = $1 and r.workspace_id = $2 and r.status in ('new', 'drafted', 'approved')
+      where r.id = $1 and r.workspace_id = $2 and r.status in ('new', 'drafted')
         and exists (
           select 1 from crm.social_accounts a
            where a.id = r.account_id and a.workspace_id = r.workspace_id
@@ -400,7 +410,14 @@ export async function sendReply(user: AuthUser, body: unknown, fetcher: typeof f
     return { status: 409, body: { code: 'no_draft', error: 'Write the reply first.' } };
   }
 
-  const connected = await accountToken(user.uid, row.account_id);
+  let connected: Awaited<ReturnType<typeof accountToken>>;
+  try {
+    connected = await accountToken(user.uid, row.account_id);
+  } catch (error) {
+    // A lookup that throws must not leave the freshly written claim behind for ten minutes.
+    await release().catch(() => undefined);
+    throw error;
+  }
   if (!connected.ok) {
     await release();
     return connected.result;
@@ -412,8 +429,20 @@ export async function sendReply(user: AuthUser, body: unknown, fetcher: typeof f
     return { status: 409, body: { code: 'no_recipient', error: 'This message has no sender id to answer.' } };
   }
 
+  // The provider may or may not have received a request that produced no answer. Record the
+  // ambiguity; never retry this blindly.
+  const recordUnknown = async (): Promise<DbApiResult> => {
+    const warning = 'The provider did not confirm the send. Check the platform before sending again.';
+    await pool.query(
+      `update crm.social_replies set status = 'failed', error = $3, updated_at = now()
+        where id = $1 and workspace_id = $2 and status = 'approved'`,
+      [id, user.uid, warning],
+    );
+    return { status: 502, body: { code: 'send_unknown', error: warning } };
+  };
+
   const send = boundedFetcher(fetcher);
-  let sent: { ok: boolean; id?: string; error?: string };
+  let sent: { ok: boolean; id?: string; error?: string; status?: number };
   try {
     if (row.kind === 'comment') {
       const result = await replyToComment(
@@ -423,21 +452,18 @@ export async function sendReply(user: AuthUser, body: unknown, fetcher: typeof f
         row.platform === 'instagram_business' ? 'instagram' : 'facebook',
         send,
       );
-      sent = { ok: result.ok, id: result.data?.id, error: result.error };
+      sent = { ok: result.ok, id: result.data?.id, error: result.error, status: result.ok ? undefined : result.status };
     } else {
       const result = await sendInstagramMessage(row.page_id!, token, row.parent_external_id!, words, send);
-      sent = { ok: result.ok, id: result.data?.message_id, error: result.error };
+      sent = { ok: result.ok, id: result.data?.message_id, error: result.error, status: result.ok ? undefined : result.status };
     }
   } catch {
-    // The provider may or may not have received it. Record the ambiguity; never retry this blindly.
-    const warning = 'The provider did not confirm the send. Check the platform before sending again.';
-    await pool.query(
-      `update crm.social_replies set status = 'failed', error = $3, updated_at = now()
-        where id = $1 and workspace_id = $2 and status = 'approved'`,
-      [id, user.uid, warning],
-    );
-    return { status: 502, body: { code: 'send_unknown', error: warning } };
+    return recordUnknown();
   }
+
+  // Status 0 means the request never got an answer (network failure or timeout), which is not proof
+  // that the provider did nothing.
+  if (!sent.ok && sent.status === 0) return recordUnknown();
 
   if (!sent.ok) {
     await pool.query(

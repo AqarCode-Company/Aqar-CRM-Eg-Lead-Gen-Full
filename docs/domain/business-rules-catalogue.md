@@ -37,7 +37,7 @@ A rule is only *verified* when its enforcement layer was read and, where marked 
 | ID | Rule | Enforced by | Evidence | Status |
 |---|---|---|---|---|
 | BR-11 | Table and column names resolve through server-owned allow-lists; values are parameterized. | API | `db.ts:119-154,397-415,466-529` | Enforced |
-| BR-12 | Related-record ids written through the generic path must exist in the same workspace (server-owned relationship allow-list). | API | `db.ts:741-772,774-999,1118` | Enforced (TEST: PostgreSQL regressions per backlog BE-05) |
+| BR-12 | Related-record ids written through the generic path must exist in the same workspace **for the relationships the allow-list covers** (`WRITE_RELATIONSHIPS`); competitor child tables are not in it. | API | `db.ts:741-772,774-999,1118` | Enforced for listed relationships (TEST: PostgreSQL regressions per backlog BE-05) |
 | BR-13 | Business records use soft delete when the table supports it; generic hard delete is limited to `saved_views`. | API | `db.ts:161,1026-1069` | Enforced (TEST: PostgreSQL regressions per backlog BE-08) |
 | B-14 | A update/delete through the generic path is scoped by `id` and `workspace_id` together. | API | `db.ts:1028-1057,1150-1162` | Enforced |
 | BR-15 | Batches are transactional and capped at 500 operations. | API | `db.ts:705-722` | Enforced |
@@ -48,7 +48,7 @@ A rule is only *verified* when its enforcement layer was read and, where marked 
 |---|---|---|---|---|
 | BR-16 | A company must reference an existing sector and country in the same workspace (checked on generic writes). | API | `db.ts:741-750` relationship rules | Enforced for the generic path |
 | BR-17 | Region rows obey country/parent/workspace/level invariants, and an active child blocks parent deactivation. | API | `db.ts:767-770` + `validateWriteRelationships` | Enforced for the generic path |
-| BR-18 | An opportunity's stage and sector must be consistent with its company's sector and the stage's sector. | API | `db.ts:752-756` + relationship validation | Enforced for the generic path |
+| BR-18 | An opportunity's stage must belong to the opportunity's own sector and match its stage code, and the company must be an active same-workspace record. **Not checked:** that the opportunity's sector equals the company's sector. | API | `db.ts:752-756,981-998` | Partially enforced (sector-vs-company remains open) |
 | BR-19 | A prospect stage change requires the stage to belong to the company's own sector, and company plus opportunity are written in one transaction. | API | `prospects.ts:307-346` | Enforced |
 | BR-20 | Opportunity status is one of `open`, `won`, `lost`, `deferred`; pipeline stages carry an outcome type. | DB/UI | `0000_base_schema.sql:247`, `src/types/crm.ts:4` | Partially — status is free text at DB level |
 
@@ -60,14 +60,14 @@ A rule is only *verified* when its enforcement layer was read and, where marked 
 | BR-22 | Campaign targets must be active companies (and contacts) in the caller's workspace. | API | `campaigns.ts:184-203,381-412` | Enforced |
 | BR-23 | A campaign can be saved only while it is `draft` (the upsert is guarded). | API | `campaigns.ts:212` | Enforced |
 | BR-24 | Outbox rows are claimed atomically (`queued` → `claimed`) with `for update skip locked`, and terminal results require the claim. | API | `comms.ts:203-209,250-295` | Enforced (TEST: PR #155 regressions) |
-| BR-25 | A hard bounce or complaint pauses a running campaign. | API | `comms.ts:312-313,345-346` | Enforced |
+| BR-25 | A bounce or complaint **recorded through `comms-results`** pauses a running campaign; the Resend webhook only logs the event and does not call that path. | API | `comms.ts:312-313,345-346`; `webhooks.ts:127-141` | Enforced on the results path only |
 
 ## 6. Social, channels and chatbot
 
 | ID | Rule | Enforced by | Evidence | Status |
 |---|---|---|---|---|
-| BR-26 | A social post can be scheduled only when approved, and published only when scheduled and due. | API | `social.ts:603-604`, `socialPublish.ts:184-191` | Enforced |
-| BR-27 | Publishing claims the row atomically (`scheduled` → `publishing`) with row-version concurrency; success/failure updates require the claim. | API | `socialPublish.ts:184-191,255-268` | Enforced (TEST: `socialPublish.test.ts`, `socialPostTransitions.test.ts`) |
+| BR-26 | A social post can be scheduled only when approved. The scheduled/cron path publishes only due posts; the manual `social-publish` action may publish an approved post before its due time (`dueOnly = false`). | API | `social.ts:603-604`, `socialPublish.ts:184-191,276-301` | Enforced with distinct manual/scheduled semantics |
+| BR-27 | Publishing claims the row atomically (`scheduled` → `publishing`) with row-version concurrency; success/failure updates require the claim. The claim state is only schema-valid after migration 0032. An interrupted publish is reported for reconciliation when the provider outcome is distinguishable; a fetch that fails after provider acceptance may look like an ordinary failure. | API | `socialPublish.ts:184-191,255-268`; `0032_social_post_publishing_status.sql` | Enforced (TEST: `socialPublish.test.ts`, `socialPostTransitions.test.ts`; schema covered by `socialPostStatus.postgres.test.ts`) |
 | BR-28 | A publish interrupted after the provider call is reported for reconciliation, never retried blindly. | API | `socialPublish.ts:269-271` | Enforced |
 | BR-29 | Calendar month generation is unique per month (409 on duplicate). | API | `social.ts:166-183` | Enforced |
 | BR-30 | Editing a post is blocked while it is publishing/published and uses `xmin` optimistic concurrency. | API | `social.ts:435-495` | Enforced |

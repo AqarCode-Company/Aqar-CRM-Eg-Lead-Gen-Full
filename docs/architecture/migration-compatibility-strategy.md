@@ -2,7 +2,7 @@
 
 ## Current baseline
 
-- Migration files `0000` through `0031` are present under `db/migrations/` (verified 2026-12-20).
+- Migration files `0000` through `0032` are present under `db/migrations/` (verified 2026-12-20).
 - Every listed up migration has a paired `.down.sql` file.
 - `package.json` exposes `db:migrate:dry`, `db:migrate`, and `db:apply`.
 - CI starts PostgreSQL 16, applies migrations, then runs database integration suites.

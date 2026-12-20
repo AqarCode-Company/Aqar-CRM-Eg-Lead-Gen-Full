@@ -48,7 +48,7 @@ A bilingual (**Arabic RTL** default / **English LTR**) multi-sector B2B CRM for 
 |---|---|
 | **Frontend** | React 19, TypeScript, Vite 8, Tailwind CSS v4, Motion, Recharts, Lucide Icons |
 | **Backend / Adapters** | Express (`server.ts`), Vercel Serverless Functions (`api/`), `tsx` |
-| **Database** | PostgreSQL (Neon) via `pg`, versioned SQL migrations (`db/migrations/0000`–`0031`) |
+| **Database** | PostgreSQL (Neon) via `pg`, versioned SQL migrations (`db/migrations/0000`–`0032`) |
 | **Authentication** | Firebase Authentication (client) + Firebase Identity Toolkit / ID-token verification (server) |
 | **Integrations** | Google Gemini (`@google/genai`), Resend (email & webhooks), Meta (social), Google Sheets proxy |
 | **Testing & Quality** | Vitest, Testing Library, `axe-core` + Puppeteer (a11y & E2E), ESLint (Firestore rules), `tsc` |

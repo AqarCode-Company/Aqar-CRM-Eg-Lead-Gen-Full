@@ -945,7 +945,7 @@ async function companyInWorkspace(workspaceId: string, companyId: unknown): Prom
   return Boolean(found.rowCount);
 }
 
-async function describeProposalTarget(
+export async function describeProposalTarget(
   workspaceId: string,
   tool: string,
   payload: Record<string, unknown>,

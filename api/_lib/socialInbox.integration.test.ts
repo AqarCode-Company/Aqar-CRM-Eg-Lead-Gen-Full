@@ -34,8 +34,10 @@ integration('social inbox workspace boundaries (PostgreSQL)', () => {
               ($4,$5,'facebook_page',$6,'Workspace B Page','page-b','connected')`,
       [accountA, workspaceA, `external-${accountA}`, accountB, workspaceB, `external-${accountB}`],
     );
-    // A connected account needs an openable token for the send path.
-    process.env.ASSISTANT_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
+    // A connected account needs an openable token for the send path. The key is set here on
+    // purpose: a CI-provided placeholder may not decode to 32 bytes, and sealing and opening happen
+    // in this same process.
+    process.env.ASSISTANT_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
     const { sealSecret } = await import('./secretBox');
     await pool.query('update crm.social_accounts set token_ciphertext = $2 where id = $1', [
       accountA,

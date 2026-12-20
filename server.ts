@@ -62,7 +62,10 @@ async function startServer() {
   // Meta's data-deletion callback posts a signed_request form body; it reads the raw body itself,
   // so it is mounted before the JSON parser like the other signed webhooks.
   app.post('/api/social/data-deletion', (req, res) => {
-    void socialDataDeletionHandler(req, res);
+    // The handler is detached so Express does not wait on it; its rejection must still be observed.
+    void Promise.resolve(socialDataDeletionHandler(req, res)).catch(() => {
+      if (!res.headersSent) res.status(500).json({ error: 'The request could not be completed.' });
+    });
   });
 
   app.use(express.json({ limit: '2mb' }));
@@ -162,16 +165,22 @@ async function startServer() {
   // The feed a property pastes into a channel, and the scheduled pull. Served here so the same
   // address works in local development; in production the file under api/ is the function.
   app.all('/api/channels/feed', (req, res) => {
-    void channelFeedHandler(req, res);
+    void Promise.resolve(channelFeedHandler(req, res)).catch(() => {
+      if (!res.headersSent) res.status(500).json({ error: 'The request could not be completed.' });
+    });
   });
 
   // Parity with the Vercel functions: the same routes exist on both hosts. /api/ready and
   // /api/metrics stay Express-only operational endpoints.
   app.get('/api/social/oauth', (req, res) => {
-    void socialOauthHandler(req, res);
+    void Promise.resolve(socialOauthHandler(req, res)).catch(() => {
+      if (!res.headersSent) res.status(500).json({ error: 'The request could not be completed.' });
+    });
   });
   app.all('/api/cron/social', (req, res) => {
-    void socialCronHandler(req, res);
+    void Promise.resolve(socialCronHandler(req, res)).catch(() => {
+      if (!res.headersSent) res.status(500).json({ error: 'The request could not be completed.' });
+    });
   });
 
   app.post('/api/email/send', async (req, res) => {

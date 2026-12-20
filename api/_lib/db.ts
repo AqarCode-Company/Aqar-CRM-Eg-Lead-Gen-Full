@@ -595,6 +595,14 @@ async function ensureWorkspace(client: Pool | PoolClient, user: AuthUser): Promi
   );
 }
 
+/**
+ * Provision the caller's tenant row before workspace-scoped infrastructure is touched (the
+ * rate-limit table references it). Only for authenticated entry points that do not bootstrap.
+ */
+export async function ensureWorkspaceFor(user: AuthUser): Promise<void> {
+  await ensureWorkspace(getPool(), user);
+}
+
 // ---------------------------------------------------------------------------
 // Operations
 // ---------------------------------------------------------------------------

@@ -9,7 +9,7 @@
 
 The repository is a React 19 + TypeScript SPA with a server-side Express/Vercel API layer and PostgreSQL accessed through `pg`. Firebase is used for authentication. The codebase is a modular monolith, not a set of independently deployed services. Frontend features call service modules; server handlers share logic under `api/_lib/`.
 
-The checked-in database migration chain contains `0000` through `0031` (verified 2026-12-20 against `db/migrations/`; this assessment originally inspected `0000`–`0024`), each with a corresponding down migration. Migration `0000` establishes the core CRM schema; `0001` adds competitor intelligence, evidence, market needs/pains, and findings. Later migrations add assistant, campaigns, communications, jobs, social, channels, website add-ons/pricing, matching, rate limits, and retry support.
+The checked-in database migration chain contains `0000` through `0032` (verified 2026-12-20 against `db/migrations/`; this assessment originally inspected `0000`–`0024`), each with a corresponding down migration. Migration `0000` establishes the core CRM schema; `0001` adds competitor intelligence, evidence, market needs/pains, and findings. Later migrations add assistant, campaigns, communications, jobs, social, channels, website add-ons/pricing, matching, rate limits, and retry support.
 
 No product schema or runtime code was changed as part of this assessment.
 

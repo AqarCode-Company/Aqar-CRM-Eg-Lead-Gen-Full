@@ -33,6 +33,7 @@ Read the current route/service map, domain ownership matrix, workflow catalogue,
 - [Frontend Screen Responsibility Matrix](../../../docs/architecture/frontend-screen-responsibility-matrix.md)
 - [Frontend Navigation Architecture](../../../docs/architecture/frontend-navigation-architecture.md)
 - [UI Presentation Decision Matrix](../../../docs/architecture/ui-presentation-decision-matrix.md)
+- [Screen Consolidation Register](../../../docs/architecture/frontend-screen-consolidation-register.md)
 
 ## Evidence and capability labels
 

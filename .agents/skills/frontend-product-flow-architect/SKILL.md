@@ -103,3 +103,15 @@ For Phase 0, the exit gate is a verified current route, feature, component, and 
 - Preserve React/Vite conventions, the current design system, accessibility, responsive behavior, Arabic RTL and English LTR.
 - Keep business/domain types in their owning feature and component props colocated, following the domain-modeling and react-best-practices skills.
 - UI work does not authorize schema, permission, production-data, or external-system changes.
+
+## Application split and route ownership
+
+The seven-app split (#200) is an ownership boundary, not a page count. Apply these rules when a journey is assigned to an app or a screen moves between them.
+
+- **One app per route.** Every route and nested state belongs to exactly one app. The route-to-app map is #201's artifact; this skill governs that no route is claimed twice and no route is left unclaimed. Use `workspace-architecture` for the placement decision itself.
+- **A journey that crosses apps is a handoff, not a merge.** Idea → Research → Solution → Proposal → Opportunity → Delivery crosses several apps. Each crossing names its destination, carries only the identifier and intent, and returns the user where they left. Do not merge two apps to avoid a handoff, and do not duplicate a screen in both to keep the user "inside" one app.
+- **Public URLs survive the split.** `/privacy-policy`, `/terms` and `/data-deletion` are rewritten in `vercel.json` today; a move either keeps the path on the app that owns it or ships a redirect from the old host and path. A deep link a user already published is a contract.
+- **Cross-app links are validated.** A return URL is checked against an allow-list of app hosts. Never carry a token, a session or a workspace identifier in the query string to make the handoff work.
+- **One navigation model per app, plus a switcher.** Each app owns the navigation of its own journey and exposes the same way back to the others. Duplicating the full global navigation inside every app makes six sources of truth for one menu.
+- **Parity precedes removal.** A screen is removed from the legacy app only after its parity record exists: route and nested states, API actions called, authorization, error and empty states, accessibility, localization and E2E coverage. Until then both exist, and the old route keeps working.
+- **A per-app journey is not a redesign.** Moving a screen is not permission to change its information architecture. If a journey genuinely needs reshaping, that is a separate, approved change with its own evidence.

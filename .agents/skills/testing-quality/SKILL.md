@@ -1,9 +1,9 @@
 ---
 name: testing-quality
-description: Choose verification using Aqar CRM Bun, Vitest, PostgreSQL integration, Puppeteer, axe, and TypeScript tooling.
+description: Choose verification using the repository's current Bun scripts and, after #202 and #203, pnpm workspace commands, with Vitest, PostgreSQL integration, Puppeteer, axe and TypeScript tooling.
 ---
 # Testing and Quality
-Match checks to the changed layer. Use the repository's Bun lockfile and `bun run` scripts, Vitest, isolated PostgreSQL integration, Puppeteer E2E, axe accessibility and TypeScript checks. Do not add Playwright without an approved migration. Keep tests and test fixtures under `tests/`, `src/`, `api/_lib/`, `e2e/`, or an appropriate fixture directory; keep scratch and one-off captures out of the repository root.
+Match checks to the changed layer. Use the runner the tree carries: `bun.lock` and `bun run` today, pnpm scripts after #202, with the script names unchanged. Then use Vitest, isolated PostgreSQL integration, Puppeteer E2E, axe accessibility and TypeScript checks. Do not add Playwright without an approved migration. Keep tests and test fixtures under `tests/`, `src/`, `api/_lib/`, `e2e/`, or an appropriate fixture directory; keep scratch and one-off captures out of the repository root.
 
 Prefer the narrowest meaningful existing check. Use synthetic data and isolated databases. Tenant/security changes need applicable negative PostgreSQL cases; UI changes should cover loading, empty/error states, keyboard, RTL/LTR and responsive behavior. Common commands: `bun run test`, `bun run test:postgres`, `bun run test:e2e`, `bun run audit:a11y`, `bun run typecheck`, `bun run typecheck:server`, `bun run check:docs`, `bun run build`. Report exact checks run and blockers; never use production credentials or data.
 
@@ -20,3 +20,16 @@ Use isolated PostgreSQL tests for (1) an owned evaluation/job parent with a lega
 ## Database work
 
 For anything touching schema, SQL, migrations or a data-access path, load `database-testing` and follow its loop: a disposable PostgreSQL, a migration replay from empty, negative tenant cases, and `node scripts/assert-db-suites.mjs <vitest-report>` so a green run whose database suites skipped is treated as a failure. `bun run test:postgres` runs the tenant-boundary suite against its own database.
+
+## Workspace and per-app verification (target, after #202 and #203)
+
+Once the workspace exists, verification becomes selective and per-app, and the parity requirement is the point of the migration.
+
+- **Install is the first gate.** `pnpm install --frozen-lockfile` on a clean checkout. A lockfile that had to be rewritten to install is a failed gate, not a fix.
+- **Run the app that changed.** `pnpm --filter <app> test`, `pnpm --filter <app> build`, and the shared package's own tests. A shared-package change runs every dependent app's checks; an app-local change does not rebuild the other six.
+- **Every app proves its own production build.** A route that only works in dev, or a build that needs an unstated environment variable, is not migrated.
+- **The parity suite is per route, not per app.** For each moved route: the same API calls with the same payloads, the same authorization outcome, the same error, empty and loading states, the same accessibility result, the same locale and direction, and the same SEO metadata. A route counts as migrated when its parity record passes, not when the file exists.
+- **Server and client are tested where they run.** Client components in unit tests; server components, route handlers and server actions through contract or E2E tests, because shallow-rendering them proves nothing about production.
+- **Package boundaries are checked, not assumed.** A check that fails on a cross-app import, a deep import into another package's internals, or a dependency cycle belongs in CI next to typecheck.
+- **Accessibility and SEO per app.** axe on each app's key routes, and a metadata check that every public route ships a title, description and canonical URL in both languages.
+- **One isolated database per run, still.** Seven apps do not mean seven test databases; the database suites stay central and keep the anti-skip gate.

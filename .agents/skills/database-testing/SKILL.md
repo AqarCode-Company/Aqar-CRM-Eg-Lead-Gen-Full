@@ -52,6 +52,8 @@ node scripts/verify-migrations-dry-run.mjs    # the dry run writes nothing
 bun run db:migrate                            # apply the chain to the disposable database
 ```
 
+The runner is whatever the tree carries: `bun run` while `bun.lock` is present, `pnpm` after #202. The script names above do not change, and `workspace-architecture` holds the stack contract.
+
 The CI job in `.github/workflows/ci.yml` runs exactly this sequence against a `postgres:16-alpine` service and a second `security_test` database. Read it before adding a suite: it is the definition of a passing database change.
 
 ## Writing a database test

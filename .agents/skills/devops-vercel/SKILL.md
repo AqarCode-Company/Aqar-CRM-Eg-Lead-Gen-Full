@@ -10,7 +10,7 @@ Treat this repository as a production CRM platform, not a collection of isolated
 ## Mandatory repository discovery
 Before changing anything, inspect:
 - `.github/workflows/**`, `.github/labeler.yml`, issue/PR templates, CODEOWNERS, Dependabot, repository rulesets/branch protection and existing labels.
-- `package.json`, `bun.lock`, runtime versions, build/test scripts, server entry points, Vercel configuration, cron handlers and scheduled-job authentication.
+- `package.json`, the lockfile the tree carries (`bun.lock` today, `pnpm-lock.yaml` after #202), `pnpm-workspace.yaml` and `apps/*` once they exist, runtime versions, build/test scripts, server entry points, Vercel configuration, cron handlers and scheduled-job authentication.
 - Dockerfiles, Compose files, `.dockerignore`, deployment manifests, `ops/**`, backup/restore scripts, health/readiness endpoints and runbooks.
 - Existing skills, `AGENTS.md`, release/version policy, changelog, tags and GitHub Releases.
 - Current CI run history and failed/skipped jobs when accessible.
@@ -59,7 +59,7 @@ Docker is conditional, not a checkbox:
 - Pin third-party GitHub Actions to verified full commit SHAs; document the corresponding release tag in comments.
 - Set workflow-level and job-level least-privilege permissions. Use `persist-credentials: false` unless a later step demonstrably needs write access.
 - Treat PR code, artifacts, issue text and external action output as untrusted. Never expose secrets to fork PRs; avoid `pull_request_target` for executing untrusted code.
-- Use Dependabot for Bun and GitHub Actions; configure sensible grouping/limits and review updates rather than auto-merging untested runtime changes.
+- Use Dependabot for the package manager's lockfile and GitHub Actions; configure sensible grouping/limits and review updates rather than auto-merging untested runtime changes.
 - Add CodeQL or equivalent static analysis, dependency/advisory scanning, secret scanning, and lockfile integrity checks when supported by the stack and repository settings.
 - For privileged deployments use protected GitHub Environments and short-lived OIDC credentials when the provider supports it. Do not create long-lived cloud keys when OIDC is available.
 - Keep logs/artifacts free of secrets, tokens, customer data and production dumps. Masking is not a substitute for not printing secrets.
@@ -94,3 +94,16 @@ Docker is conditional, not a checkbox:
 
 ## Safety boundaries
 Never deploy, promote, roll back, modify production settings, rotate secrets, change DNS, alter repository protection, publish an image/release, or run destructive backup/restore drills without explicit authorization. Do not merge PRs just because automation is green. Do not invent secrets, owners, release versions, registry targets or hosting requirements.
+
+## Independent deployments for the seven apps (target, after #200 P8)
+
+One app per journey, each deployed on its own, over one central API and one database. Apply this section when an app is created or a deployment is added; until then `vercel.json` still describes a single project.
+
+- **Per-app build and environment.** Each app declares its own build command, output, Node version, API base URL and auth callback per environment. A shared environment variable is documented once with its owner; a secret is never copied into seven dashboards by hand.
+- **Selective invalidation.** A change under `apps/<one>/` runs that app's checks and deploy only. A change to a shared package or to the lockfile runs every app that depends on it, and the dependency graph is the source of that decision, not a guess. Deploying all seven on every commit is the failure mode this rule exists to prevent.
+- **Preview and production stay separate.** Preview deployments get their own credentials and their own callbacks, are never indexed, and never become the registered callback of a production app.
+- **Health and smoke per app.** A health endpoint plus a smoke check that the app loads, authenticates and reads one real record from the central API. A green build is not a working deployment.
+- **Rollback is per app.** Each app can return to its previous deployment without touching the others, and a database migration that already ran is not rolled back by redeploying an app.
+- **Cross-app navigation is part of deployment.** The host allow-list for return URLs, the CORS origins and the cookie domain are deployment configuration, and a new app is not live until all three are registered on the API.
+- **A change to the shared contract is a coordinated release.** Publish the contract before the apps that consume it, keep the old shape until every consumer has moved, and never ship a breaking contract and its consumers in one unreviewable step.
+- **Docker stays conditional per app.** The rule in this skill does not change because there are seven apps: containerise only where a verified requirement exists, and never as a substitute for a per-app build.

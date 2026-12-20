@@ -22,3 +22,14 @@ The generic write path keeps its own inventory in `api/_lib/db.ts` (`WRITE_RELAT
 ## Read-only first
 
 `scripts/audit-tenant-integrity.mjs` opens a `repeatable read, read only` transaction and reports aggregate counts only: orphans, cross-workspace rows, soft-deleted or inactive parents, cross-company rows, and the domain rules. It refuses a remote host without `sslmode=verify-full`. Run it before proposing any constraint, repair or cleanup, and record its counts as the baseline.
+
+## Tenant identity in a multi-app frontend
+
+Seven deployments share one database, so the isolation question moves to the edge of each app as well as into the API.
+
+- **One source of tenant context.** The shared tenant-context package derives workspace identity from the verified token on the server and hands it to handlers explicitly. It is not a value the browser supplies, stores or overrides.
+- **No client-provided scope, ever.** `workspace_id`, `owner_id` and any equivalent field from the request body, a header, a cookie or a route segment are inputs to be checked against the verified principal, not values to trust.
+- **No tenant state held across requests.** Serverless instances are reused: module-level mutable state that caches a workspace, a client or a pool must be keyed by workspace or not exist. A cache that survives a request is how one tenant's data reaches another.
+- **An app cannot widen a scope it does not own.** A journey app reads its own domain and calls the owning domain's contract for anything else; it does not gain read access to another domain's tables because the user navigated there.
+- **Isolation is tested per app.** Each extracted app keeps negative cases for its own entry points — a foreign identifier in a path, a body field, a query filter and an uploaded file — in addition to the database suite that proves the schema refuses the write.
+- **A shared component is not a trust boundary.** Hiding a control in a shared UI package hides nothing; the handler behind it re-derives the workspace on every call.

@@ -16,3 +16,15 @@ For retryable handlers, scope result lookups by workspace as well as run/action 
 ## Where SQL lives
 
 SQL belongs in `api/_lib` modules, not in route adapters and not in the browser. The generic path (`api/_lib/db.ts`) is the constrained one: allow-listed tables and columns, server-owned ownership fields, tenant-qualified upserts, relationship validation, lifecycle-aware delete, audit. A specialized handler that re-implements generic behaviour with fewer checks is a defect. For any schema, migration or query-design question, load `neon-postgres` and the specialist it routes to.
+
+## The central API when several apps call it
+
+The frontend becomes seven deployments; the API does not become seven backends. The central Express/Vercel API keeps identity, authorization, validation, SQL and provider calls, and every app reaches it through the same contract.
+
+- **A Next.js route handler is an adapter.** When an app needs a server hop, the handler verifies identity, validates input, and calls the shared handler in `api/_lib`. Business logic and SQL do not move into the app, and a handler that re-implements a shared behaviour with fewer checks is a defect.
+- **Identity is verified per request, per app.** Firebase ID token verification happens server-side in every entry point; a decoded token handed over by the browser is not evidence. Workspace identity is derived from the verified principal, never from a body field, a header or a route segment.
+- **Contracts are published, not copied.** Wire types live in `packages/contracts` and match what `api/_lib` actually returns. An app that keeps a private copy of a response shape drifts silently.
+- **Cross-origin access is explicit.** Each app origin is allow-listed for CORS, credentialed requests are configured deliberately (no wildcard origin with credentials), cookies are `Secure`, `HttpOnly` and `SameSite` with a reviewed domain, and each app's auth callback is registered per environment.
+- **Webhooks and provider callbacks stay central.** A provider must never need to know which app a record is displayed in. Signature verification, OAuth state, retries and idempotency stay where they are today.
+- **Jobs stay central.** Scheduled and background work belongs to the API and the database claim patterns it already uses; an app does not grow its own cron.
+- **Preserved per handler:** rate limits, audit rows, idempotency, stable error codes and tenant-qualified writes. Moving a caller is not permission to drop a guard.

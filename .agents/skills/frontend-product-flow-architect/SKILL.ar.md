@@ -28,6 +28,7 @@
 - [خط أساس رحلات الواجهة](../../../docs/architecture/frontend-business-journey-baseline.md)
 - [خريطة رحلات العمل](../../../docs/architecture/frontend-business-journey-map.md)
 - [مصفوفة مسؤولية شاشات الواجهة](../../../docs/architecture/frontend-screen-responsibility-matrix.md)
+- [هندسة تنقل الواجهة](../../../docs/architecture/frontend-navigation-architecture.md)
 
 ## الأدلة وحالة الإمكانات
 

@@ -31,7 +31,7 @@ To avoid duplicate route and ownership catalogs, these existing documents are th
 | Phase | Work owned by a future approved implementation task | Exit gate / evidence | Dependency |
 |---|---|---|---|
 | 0. Inventory and architecture | Route, feature, owner, domain dependency, current API/provider, and acceptance inventory (Issue #201) | Every implemented business route/feature has one destination; platform-only surfaces are named; open gaps are separate; no source code moves | Current task |
-| 1. Resolve target decisions | Decide one deployment vs separate frontends, app route-group boundaries, public route placement, auth/session model for SSR, API contract/version policy, and runtime parity for Telegram/ops endpoints | Approved ADR/design record and route compatibility registry; no unresolved decision is silently implemented | Phase 0 |
+| 1. Resolve target decisions | Decide one deployment vs separate frontends, app route-group boundaries, public route placement, auth/session model for SSR, API contract/version policy, and deployed callback plus Express/Vercel adapter behavior for Telegram/ops endpoints | Approved ADR/design record and route compatibility registry; no unresolved decision is silently implemented | Phase 0 |
 | 2. Platform foundation | Establish the Next App Router shell, authenticated/public layout split, verified session handoff, locale and RTL/LTR, design-system bridge, API client, error/loading boundaries, and route parity harness | Login/bootstrap, API identity, public routes, browser history, locale, and tenant-boundary tests pass with existing backend untouched | Phase 1 |
 | 3. First vertical slice | Move one CRM & Sales route group and shared records/actions end-to-end while the current Vite route remains available for comparison | Route-specific acceptance row passes; deep links, auth, loading/error states, RTL/LTR, E2E data write/read and rollback path are recorded | Phase 2 |
 | 4. Migrate owned business surfaces | Move the existing CRM & Sales, Venture Studio, Market Research, Commercial Hub, and Growth & Operations route groups in bounded vertical slices. Preserve exact domain APIs and integrations. | Each route group passes parity and has an evidence-linked completion record before the next group or route changes | Phase 3, app-specific dependencies |
@@ -43,7 +43,7 @@ To avoid duplicate route and ownership catalogs, these existing documents are th
 1. **CRM & Sales:** dashboard, prospects, companies/details, contacts, opportunities, activities/follow-ups. This establishes the most reused record contexts.
 2. **Venture Studio and Market Research:** Ideas and competitor intelligence. Keep their existing Company, Sector, EvidenceSource, Need/Pain, Finding, and Opportunity relationships explicit.
 3. **Commercial Hub:** website kit, quote calculation, public pricing, admin pricing/add-ons and history. Do not create proposal persistence unless separately approved.
-4. **Growth & Operations:** imports, campaigns, assistant, jobs, social/chatbot/templates, channels, matching, reports, settings, and public legal/data deletion surfaces. Sequence provider-dependent flows after auth, callbacks and webhook parity are ready.
+4. **Growth & Operations:** imports, campaigns, assistant, jobs, social/chatbot/templates, channels, matching, reports, settings, and public legal/data deletion surfaces. Preserve the existing Arabic-only legal content; separately approve any legal translation. Sequence provider-dependent flows after auth, deployed callbacks and webhook adapter behavior are verified.
 5. **Global surfaces:** shell search/notifications, Quick Add, assistant widget and shared navigation are migrated as Platform integrations while retaining their single ownership contract.
 
 This ordering is a dependency recommendation, not permission to move several domains in one change. Route groups should be migrated one independently verifiable vertical slice at a time.
@@ -68,7 +68,7 @@ This ordering is a dependency recommendation, not permission to move several dom
 
 - Confirm whether the seven apps are code/route groups in one Next deployment or separate deployables.
 - Approve the SSR/session approach while preserving Firebase verification and server-derived workspace identity.
-- Decide Vercel versus Express parity for Telegram callbacks and operational endpoints.
+- Verify the existing Telegram callback path in both runtimes (`vercel.json` rewrite to `api/webhooks/meta.ts`, and the Express route), plus deployed callback registration and operational endpoint exposure.
 - Define the access boundary for any future client-specific research.
 - Define Solution Studio and Delivery & Success before those destinations can receive implementation work.
 

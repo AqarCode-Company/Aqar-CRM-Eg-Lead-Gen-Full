@@ -32,7 +32,7 @@ The exact current route-to-feature and service/action list is maintained in [Fro
 | Identity and tenant context | Firebase ID token or scoped API token reaches the server; server derives workspace identity and validates record relationships. Browser route visibility is not authorization. | `src/firebase/AuthProvider.tsx`, `src/services/pgClient.ts`, `api/_lib/db.ts`, `api/_lib/tokenAuth.ts` |
 | API client and domain contracts | Preserve `/api/db/:action`, request/response/error semantics, cancellation, and the generic Firestore-shaped adapter until callers have been individually migrated and tested. Do not let a Server Component query Postgres directly. | `src/services/pgClient.ts`, `api/db/[action].ts`, `api/_lib/dbActions.ts`, `api/_lib/db.ts` |
 | UI, shell, and navigation | Shared controls, focus/keyboard patterns, authenticated shell, command palette, Quick Add entry, reminders, and global assistant widget keep one implementation owner. Business components stay with their app. | `src/components/ui/`, `src/components/layout/AppShell.tsx`, `src/App.tsx` |
-| Locale and direction | Both Arabic and English remain available; switching locale updates document `lang`/`dir`, text direction, and localized UI. Keep RTL/LTR behavior in every route group and shared primitive. | `src/i18n/I18nContext.tsx`, `src/i18n/ar.json`, `src/i18n/en.json` |
+| Locale and direction | App routes have Arabic/English message catalogs and locale-driven document `lang`/`dir`. The public legal components are currently Arabic-only and `PublicShell` hardcodes RTL; do not infer English legal copy from app locale support. Preserve the existing legal content and record any translated/legal-content change as separately approved scope. | `src/i18n/I18nContext.tsx`, `src/i18n/ar.json`, `src/i18n/en.json`, `src/legal/*.tsx`, `src/components/layout/PublicShell.tsx` |
 | Provider adapters | Provider credentials and side effects stay server-side behind existing handlers, with their existing authorization, retries, webhook verification, and idempotency. | `api/_lib/providers.ts`, `api/_lib/social*`, `api/_lib/comms.ts`, `api/_lib/webhooks.ts`, `api/_lib/assistant.ts` |
 | Workflow runtime | Keep the workflow engine as a shared backend capability until a domain-owned feature calls it; there is no current workflow route/designer. | `api/_lib/workflows.ts`, `api/_lib/workflowMachine.ts`, workflow action definitions |
 
@@ -61,14 +61,14 @@ These names are sourced from the current server modules and repository integrati
 | Firebase Authentication | User login and ID-token verification; emulator support for local development | Shared Platform identity |
 | Neon PostgreSQL | CRM, research, Ideas, pricing, operations and audit persistence through `pg` | Existing backend/domain handlers |
 | Meta Graph APIs | Social account OAuth, publishing, analytics/ads, replies/inbox, and Meta chatbot/data-deletion callbacks | Growth & Operations feature handlers; callbacks remain server-side |
-| Telegram Bot API | Chatbot connect/delivery and Express webhook ingress | Growth & Operations chatbot journey; server handler owns bot token and webhook verification |
+| Telegram Bot API | Chatbot connect/delivery and webhook ingress. Vercel rewrites `/api/webhooks/telegram` to `/api/webhooks/meta`; that handler dispatches requests carrying `x-telegram-bot-api-secret-token` to `handleTelegramWebhook`. Express also mounts `/api/webhooks/telegram`. | Growth & Operations chatbot journey; server handler owns bot token and webhook verification |
 | Resend | Transactional email dispatch and provider webhook results | CRM communications behavior via shared server integration |
 | Google Sheets | Sheet data fetch for import workflows | Growth & Operations import UX via `/api/sheets/fetch` |
 | Gemini and OpenAI-compatible AI providers (including OpenRouter and configured endpoints) | Assistant chat, content generation, proposals, skills/evaluations and related operations | Growth & Operations user journey; Shared Platform provider adapters and secret storage |
 
 `docs/ai-assistant.md`, `api/_lib/providers.ts`, `socialGraph.ts`, `telegramChatbot.ts`, `apiHandlers.ts`, `webhooks.ts`, and the route files are the implementation evidence. Provider availability, account entitlements, and external callback registration are deployment/runtime questions and are not proved by static source.
 
-`/api/webhooks/telegram` is mounted by the Express server; no matching `api/webhooks/telegram.ts` Vercel function was found. This runtime parity gap must be resolved or explicitly accepted before selecting Vercel-only route migration for Telegram callbacks.
+Telegram routing is implemented in both runtimes: `server.ts` mounts `/api/webhooks/telegram`, while `vercel.json` rewrites that public path to `api/webhooks/meta.ts`, which dispatches Telegram requests by the secret header. Static source confirms the adapters, not that a deployed Telegram callback is registered or that a live provider request succeeds; keep those as runtime verification items before cutover.
 
 ## Open dependency decisions
 
@@ -76,7 +76,7 @@ These names are sourced from the current server modules and repository integrati
 2. What record-level access model will govern confidential client research? Current workspace authorization is not proof of client/team-level authorization.
 3. Is the website quote a transient calculation only, or must it become a persisted, versioned CommercialProposal linked to a Company/Opportunity? Source does not prove the latter.
 4. Which domain will own actual solution design and delivery/support work? The current source has no dedicated app/domain; do not invent one during migration.
-5. Which API routes must be deployed on Vercel versus Express, especially Telegram webhook, readiness, and metrics?
+5. Which API routes must be deployed on Vercel versus Express, and what deployed callback and exposure behavior must be verified for Telegram, readiness, and metrics?
 6. Which existing files/components are genuinely orphaned? Static references and one E2E journey do not prove that no external link or operator workflow uses them.
 
 ## Evidence and limits

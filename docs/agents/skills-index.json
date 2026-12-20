@@ -4,8 +4,8 @@
   "skill_count": 26,
   "catalogued_count": 26,
   "totals": {
-    "english_lines": 1293,
-    "arabic_lines": 1153,
+    "english_lines": 1307,
+    "arabic_lines": 1158,
     "without_arabic": 0
   },
   "skills": [
@@ -134,13 +134,13 @@
       "description": "Design or change Aqar CRM tables, columns, constraints, ids, indexes and ownership in the crm schema.",
       "english": {
         "path": ".agents/skills/database-schema-design/SKILL.md",
-        "lines": 144,
-        "bytes": 13804
+        "lines": 158,
+        "bytes": 15341
       },
       "arabic": {
         "path": ".agents/skills/database-schema-design/SKILL.ar.md",
-        "lines": 132,
-        "bytes": 15673
+        "lines": 137,
+        "bytes": 17529
       },
       "catalogued": true,
       "catalog_use": "Table, column, constraint, id and index design in the `crm` schema"

@@ -138,7 +138,7 @@ Run on a disposable PostgreSQL server started from the `embedded-postgres` npm p
 
 | Command | Result |
 | --- | --- |
-| `node scripts/apply-migrations.mjs` on an empty database | All 31 migrations applied; `crmTables: 80` (79 tables + the view) at `0030`. The chain now runs to `0034`, which adds `crm.ideas`, so a fresh replay reports 81. |
+| `node scripts/apply-migrations.mjs` on an empty database | All 31 migrations applied; `crmTables: 80` (79 tables + the view) at `0030`. The chain now runs to `0035`: `0034` adds `crm.ideas` and `0035` validates the `api_rate_limits` workspace foreign key, so a fresh replay reports 81. |
 | Same command a second time | `applied: []` — the ledger makes it a no-op |
 | `node scripts/apply-migrations.mjs --dry-run` on the migrated database | `wouldApply: []`, all 31 versions listed as already applied, no writes |
 | `node scripts/apply-schema.mjs` on a fresh database | `crmTables: 34`, `crmIndexes: 90`, `publicTables: []` |

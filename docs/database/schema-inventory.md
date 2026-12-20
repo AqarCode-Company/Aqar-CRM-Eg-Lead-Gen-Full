@@ -3,7 +3,7 @@
 - **Status:** Phase 4 deliverable. This is the canonical table inventory.
 - **Source:** the full migration chain (`0000`-`0030`) applied to a fresh, disposable PostgreSQL server, then read from `information_schema` and `pg_catalog`. Not hand-written, and not derived from `db/schema.sql` (a 34-table snapshot).
 - **Totals:** 79 tables, 950 columns across those tables, one view (`crm.inbox_items`, 24 columns), 138 foreign keys (21 composite workspace-qualified), 24 unique constraints, 79 check constraints, 213 indexes, 0 triggers, 0 stored functions in `crm`.
-- **Scope note:** the replay above stops at `0030`. Migrations `0031`-`0034` came after it and add one more table, `crm.ideas` (with `ideas_workspace_sector_fk` and `ideas_workspace_company_fk`), so the current chain produces 80 tables plus the view. Regenerate this file from a fresh replay to fold them in; until then, treat the numbers above as the `0030` baseline.
+- **Scope note:** the replay above stops at `0030`. Migrations `0031`-`0035` came after it: `0031`-`0033` add constraints and indexes, `0034` adds one table, `crm.ideas` (with `ideas_workspace_sector_fk` and `ideas_workspace_company_fk`), and `0035` validates the `api_rate_limits` workspace foreign key. The current chain produces 80 tables plus the view. Regenerate this file from a fresh replay to fold them in; until then, treat the numbers above as the `0030` baseline.
 - **Supersedes:** `docs/database/migration-object-inventory.md`, which stopped at migration `0027` and is now historical.
 
 ## How to regenerate

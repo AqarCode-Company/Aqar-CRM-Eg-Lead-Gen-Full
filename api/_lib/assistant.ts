@@ -1157,8 +1157,39 @@ export async function mintApiToken(user: AuthUser, body: unknown): Promise<DbApi
      values ($1, $2, $3, $4, $5, $6, now())`,
     [id, user.uid, label, token.slice(0, 10), hashToken(token), scopes],
   );
+  await auditTokenChange(user, 'create', id, {}, { label, scopes, prefix: token.slice(0, 10) }, ['label', 'scopes', 'token_hash']);
   // The plaintext token is returned exactly once, at mint time. It is stored nowhere.
   return { status: 200, body: { id, label, token, scopes, createdAt: new Date().toISOString() } };
+}
+
+/**
+ * Token lifecycle goes straight to `crm.api_tokens`, so it has to write its own audit row: the
+ * generic write path that used to record it is no longer involved. The token value and its hash are
+ * never part of the row.
+ */
+async function auditTokenChange(
+  user: AuthUser,
+  action: 'create' | 'update',
+  id: string,
+  previousValues: Record<string, unknown>,
+  newValues: Record<string, unknown>,
+  changedFields: string[],
+): Promise<void> {
+  await getDbPool().query(
+    `insert into crm.audit_logs
+      (id, workspace_id, actor_type, actor_label, action, entity, entity_id, previous_values, new_values, changed_fields)
+     values ($1, $2, 'user', $3, $4, 'api_tokens', $5, $6::jsonb, $7::jsonb, $8)`,
+    [
+      randomUUID(),
+      user.uid,
+      user.email ?? user.uid,
+      action,
+      id,
+      JSON.stringify(previousValues),
+      JSON.stringify(newValues),
+      changedFields,
+    ],
+  );
 }
 
 export async function listApiTokens(user: AuthUser): Promise<DbApiResult> {
@@ -1195,7 +1226,9 @@ export async function revokeApiToken(user: AuthUser, body: unknown): Promise<DbA
   if (result.rowCount === 0) {
     return { status: 404, body: { error: 'No active token with that id.' } };
   }
-  return { status: 200, body: { id, revokedAt: new Date().toISOString() } };
+  const revokedAt = new Date().toISOString();
+  await auditTokenChange(user, 'update', id, { revoked_at: null }, { revoked_at: revokedAt }, ['revoked_at']);
+  return { status: 200, body: { id, revokedAt } };
 }
 
 // ---------------------------------------------------------------------------

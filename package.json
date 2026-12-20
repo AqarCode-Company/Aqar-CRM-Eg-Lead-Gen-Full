@@ -2,6 +2,10 @@
   "name": "aqar-crm-eg-lead-gen-full",
   "private": true,
   "version": "0.0.0",
+  "packageManager": "pnpm@12.14.0",
+  "engines": {
+    "node": ">=20"
+  },
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -30,7 +34,7 @@
     "contract:verify": "node scripts/verify-api-contract.mjs",
     "alerts:check": "node scripts/check-alerts.mjs",
     "audit:tenant-integrity": "node scripts/audit-tenant-integrity.mjs",
-    "audit:deps": "bun audit --audit-level=high"
+    "audit:deps": "pnpm audit --audit-level=high"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

@@ -1,6 +1,6 @@
 # One journey, end to end
 
-`bun run test:e2e` (`e2e/journey.mjs`) drives one real user journey through the running product and
+`pnpm run test:e2e` (`e2e/journey.mjs`) drives one real user journey through the running product and
 then asks the database whether it happened:
 
 1. sign in through the login form the product shows;
@@ -41,7 +41,7 @@ Run it before a release, or locally against the rig:
 ```bash
 scripts/rig-up.sh
 . /tmp/rig.env
-bun run test:e2e
+pnpm run test:e2e
 ```
 
 It creates one company per run, named with a timestamp, so a run never collides with an earlier one

@@ -9,7 +9,7 @@ Establish a repeatable, non-destructive baseline for historical relational integ
 Provide a database connection explicitly; the script does not load secrets or select a database implicitly.
 
 ```bash
-DATABASE_URL="$DATABASE_URL" bun run audit:tenant-integrity
+DATABASE_URL="$DATABASE_URL" pnpm run audit:tenant-integrity
 ```
 
 The command runs inside a PostgreSQL `REPEATABLE READ, READ ONLY` transaction. For remote databases, it requires `sslmode=verify-full` and leaves certificate verification enabled; local disposable hosts may use `sslmode=disable`. It does not insert, update, delete, repair, or export row contents. Output is limited to table/constraint names and aggregate counts.

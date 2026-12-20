@@ -60,19 +60,25 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - name: Set up pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
-          bun-version: 1.4.5
+          version: 12.14.0
+          run_install: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: 'pnpm'
 
       - name: Install locked dependencies
-        run: bun install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: List pending migrations without writes
         if: inputs.mode == 'dry-run'
-        run: bun run db:migrate:dry
+        run: pnpm run db:migrate:dry
 
       - name: Apply pending migrations
         if: inputs.mode == 'apply'
-        run: bun run db:migrate
+        run: pnpm run db:migrate

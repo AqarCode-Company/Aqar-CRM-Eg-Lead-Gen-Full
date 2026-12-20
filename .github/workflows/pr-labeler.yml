@@ -81,7 +81,7 @@ jobs:
           lines=$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" |
             jq -r '[.[]
               | select(.filename
-                  | test("(^|/)(bun\\.lock|package-lock\\.json|yarn\\.lock|pnpm-lock\\.yaml)$")
+                  | test("(^|/)(package-lock\\.json|yarn\\.lock|pnpm-lock\\.yaml)$")
                     or test("(^|/)(dist|build|coverage)/")
                     or test("\\.min\\.(js|css)$")
                   | not)

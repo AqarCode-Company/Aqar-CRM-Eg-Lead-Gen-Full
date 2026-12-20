@@ -5,7 +5,7 @@
 
 ## Prerequisites
 
-- **Node.js** 20+ (or **Bun** — `bun.lock` is committed for CI)
+- **Node.js** 20+ and **pnpm** (`pnpm-lock.yaml` is committed for CI)
 - **PostgreSQL** instance (local or Neon)
 - **Firebase** project with Authentication enabled
 
@@ -13,7 +13,7 @@
 
 ```bash
 # Recommended (matches CI):
-bun install --frozen-lockfile
+pnpm install --frozen-lockfile
 
 # Alternative with npm:
 npm install --legacy-peer-deps

@@ -10,7 +10,7 @@ The delivery kit is a reference snapshot rather than the live price list. SAR an
 
 ## Initial rollout
 
-1. Apply `0017_website_pricing.sql` to the intended CRM database with `bun run db:migrate`. The initial prices and delivery days are the figures already displayed on the public site. There is no production data write in the feature branch.
+1. Apply `0017_website_pricing.sql` to the intended CRM database with `pnpm run db:migrate`. The initial prices and delivery days are the figures already displayed on the public site. There is no production data write in the feature branch.
 2. Set `PRICING_ADMIN_UIDS` on the CRM server to the confirmed Firebase UID(s), comma-separated. An unset or empty value grants nobody access. Never put this variable on the public website or prefix it with `VITE_`.
 3. Deploy the CRM and verify `GET /api/db/website-pricing-public` returns HTTP 200 and all four tiers, with `Cache-Control: no-store`. Confirm the designated account sees the editor and a non-admin cannot access it.
 4. Deploy the matching website branch. Run its `test:pricing-live` read-only gate against that endpoint and the website. Change a price only on a staging catalogue when demonstrating the save and audit flow; leave production prices as seeded unless the owner actually changes them.

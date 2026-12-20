@@ -204,6 +204,9 @@ create index workflow_events_instance_created_idx
 create function crm.prevent_published_workflow_version_mutation() returns trigger
 language plpgsql as $$
 begin
+  -- Workspace and template cascades must be able to remove their dependent rows. Direct deletes
+  -- still pass through at trigger depth 1 and remain blocked for published versions.
+  if tg_op = 'DELETE' and pg_trigger_depth() > 1 then return old; end if;
   if old.status <> 'draft' then
     raise exception 'Published workflow template versions are immutable';
   end if;
@@ -224,6 +227,8 @@ declare
   version_id text;
   version_workspace text;
 begin
+  -- Preserve direct immutability while allowing the foreign-key cascade of an explicit owner delete.
+  if tg_op = 'DELETE' and pg_trigger_depth() > 1 then return old; end if;
   if tg_op = 'DELETE' then
     version_id := old.template_version_id;
     version_workspace := old.workspace_id;

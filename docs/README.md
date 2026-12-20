@@ -32,6 +32,7 @@ historical rather than deleted.
 | [roadmap/universal-platform-evolution-plan.md](roadmap/universal-platform-evolution-plan.md) | The universal-platform target direction |
 | [roadmap/implementation-backlog.md](roadmap/implementation-backlog.md) | The ordered implementation backlog and Gate 0 items |
 | [reports/phase-0-acceptance-report.md](reports/phase-0-acceptance-report.md) | Dated Phase 0 evidence, fixes, findings and blockers |
+| [migration/bun-to-pnpm-sweep.md](migration/bun-to-pnpm-sweep.md) | Every Bun reference classified, and what it becomes under pnpm |
 | [domain/canonical-entity-registry.md](domain/canonical-entity-registry.md) | One owner and tenant scope per persisted concept (80 tables) |
 | [domain/context-map.md](domain/context-map.md) | Bounded contexts, their relationships and ownership rules |
 | [domain/business-rules-catalogue.md](domain/business-rules-catalogue.md) | Enforced invariants, their enforcement layer, and open rules |

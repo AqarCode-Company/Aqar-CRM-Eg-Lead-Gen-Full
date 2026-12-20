@@ -707,9 +707,15 @@ export function SettingsView({
                           variant="danger"
                           size="sm"
                           onClick={async () => {
-                            await revokeApiToken(tk.id);
+                            try {
+                              await revokeApiToken(tk.id);
+                              showToast(locale === 'ar' ? 'تم إلغاء الرمز' : 'Token revoked');
+                            } catch {
+                              // Another tab may have revoked it first: the row is already gone, so
+                              // refreshing the list is the whole recovery.
+                              showToast(locale === 'ar' ? 'الرمز ملغى بالفعل' : 'That token was already revoked');
+                            }
                             setTokens((await listApiTokens()).tokens);
-                            showToast(locale === 'ar' ? 'تم إلغاء الرمز' : 'Token revoked');
                           }}
                         >
                           <ShieldOff className="w-3.5 h-3.5" />
@@ -735,7 +741,7 @@ export function SettingsView({
                 />
               </FormField>
               <FormField label={t('settings.tokenScopes')}>
-                <div className="crm-row text-xs" data-wrap="false" data-space="relaxed">
+                <div className="crm-row text-xs" data-space="relaxed">
                   {API_TOKEN_SCOPES.map((sc) => (
                     <label key={sc} className="inline-flex items-center gap-2 cursor-pointer">
                       <Checkbox

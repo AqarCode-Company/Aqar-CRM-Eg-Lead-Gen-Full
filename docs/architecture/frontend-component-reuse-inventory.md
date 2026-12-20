@@ -56,7 +56,7 @@ Before extracting, duplicating, or moving a component:
 
 ## Next phase
 
-Build the interaction and state matrix across route, drawer/modal, form, data-fetch, and global-action states. For each flow, map state owner, transition/event, user feedback, failure/recovery, and relevant verification. Do not create a second design-system inventory.
+Build the [interaction and state matrix](frontend-interaction-state-matrix.md) across route, drawer/modal, form, data-fetch, and global-action states. For each flow, map state owner, transition/event, user feedback, failure/recovery, and relevant verification. Do not create a second design-system inventory.
 
 ## Evidence
 

@@ -1,6 +1,6 @@
 # Frontend Business-Journey Baseline
 
-- **Inspected ref:** main @ 03fa4e342607650b77db1d005291c521e2f31958
+- **Inspected ref:** main @ 73fef5fb1b3bf2a87f80d7b315edacf70657c2e0
 - **Assessment date:** 2026-12-20
 - **Status:** Phase 0 route/feature/domain baseline refresh. This is an evidence inventory, not a redesign or a claim that every journey is complete.
 - **Scope:** Current SPA route ownership and its relationship to existing/proposed business lifecycle stages.
@@ -75,3 +75,55 @@ No product code, route, domain schema, or runtime behavior was changed as part o
 This refresh does not complete all repository Phase 0 gates in the implementation backlog. The exact action/handler/authorization/test trace, complete migration/schema inventory, workflow runtime verification, and architecture review remain open. Do not start Idea/Research/Solution screens or consolidate routes until those evidence gates and the product/architecture review are complete.
 
 Subsequent frontend-product-flow records (journey map, domain-to-screen matrix, screen responsibility matrix, navigation architecture, presentation matrix, consolidation register, component reuse inventory, interaction/state matrix, implementation roadmap, UX/accessibility audit, and final verification report) should reuse existing authoritative documents and be created/updated only as their phase is performed.
+
+
+## Phase 0 verification addendum
+
+- **Current inspected ref:** main @ 73fef5fb1b3bf2a87f80d7b315edacf70657c2e0
+- **Code evidence:** The merge since the prior baseline changed skills and documentation only. Route and component observations below were rechecked against current main source.
+
+### Route-to-component and shared UI inventory
+
+| Route / surface | Current component composition observed in source | Evidence and limit |
+|---|---|---|
+| / and dashboard | DashboardView | Lazy-loaded by src/App.tsx; imports DashboardMetrics and fetchDashboardMetrics from crmService |
+| /prospects | ProspectsView | Lazy-loaded; imports prospectService; current E2E journey also opens this route and changes a prospect stage |
+| /companies and /companies/:id | CompaniesView, CompanyDetailView, CompanyFormDialog, CompanyTimeline, EmailComposerDialog | Separate list/detail URL state; primary route uses CRM service, detail composition includes related CRM/comms as documented in the dependency map |
+| /contacts | ContactsView | Imports listContactsPage from crmService; list selects company context |
+| /opportunities | OpportunitiesView, KanbanBoard, OpportunitiesTable, boardGrouping | Imports fetchBoardData and transitionOpportunityStage from crmService |
+| /activities and /follow-ups | Same ActivitiesView with a mode prop | One feature component handles both route keys; imports listActivities and follow-up completion/scheduling from crmService |
+| /imports | ImportsView and FilePicker | Imports importService; shared import/mapping behavior is also used by competitor import |
+| /competitors and /competitors/:id | CompetitorsView, CompetitorsOverviewView, CompetitorDetailView, CompetitorImportView, CompetitorCompareView, CompetitorInsightsView, MarketIntelligenceView, CompetitorSettingsView, ConvertFindingDialog | One route owns seven segmented list workspaces and a detail URL state; competitor domain and evidence ownership remain distinct from CRM Company |
+| /assistant | AssistantView, ProviderCard, SkillsPanel; AssistantWidget is shell-mounted | Assistant UI calls assistantService and proposalApplyService; AssistantWidget is cross-route, not a route |
+| /campaigns | CampaignsView | Imports campaignService; campaign signals and outreach are not a generic workflow engine |
+| /jobs | JobsView | Imports jobsService; job execution status is an operational state |
+| /social | SocialView composes AccountsPanel, ApprovalPanel, CalendarPanel, ChatbotsPanel, InboxPanel, PostEditor, ReportPanel, TemplatesPanel and notices | Multiple product capabilities share one route; composition does not prove duplicate domain ownership |
+| /websites and /websites/pricing | WebsitesLanding, WebsitesView, QuoteBuilder, ProposalSheet, WebsitePricing, WebsiteAddonsEditor and supporting presets/pricing modules | Pricing has a nested URL state; public quote and authenticated pricing administration have different access paths |
+| /channels | ChannelSyncView | Imports channelService |
+| /matching | WorkMatchView | Imports workMatchingService |
+| /reports | ReportsView | Imports audit log reads from crmService and links to the API contract |
+| /settings | SettingsView | Imports crmService and seedService; includes workspace/reference configuration |
+| /style | StyleGuideView | UI/design-system reference; no route-level domain service observed |
+| Cross-route quick add | QuickAddDialog | Shell-mounts when open and writes through CRM service; no standalone route |
+| Auth boundary | LoginScreen and AuthNotConfigured | Shell states for unauthenticated or unconfigured authentication, not entries in ROUTE_PATHS |
+| Public legal/data routes | PrivacyPolicy, Terms, DataDeletion, DataDeletionConfirmed under PublicShell | Four public paths outside the authenticated 19-route map |
+
+Shared source component groups include src/components/layout (AppShell, CommandPalette, PublicShell, ShellFrame), src/components/feedback (error/view/section boundaries and toast provider), and src/components/ui (forms, data workspace, page header, controls, primitives, tabs, tooltips, and focus management). Many route screens import PageHeader, PageHeaderActions, Form, DataWorkspace and Primitives. This is a directory and primary-entry inventory, not a complete transitive consumer graph; exact use counts and unused-component claims remain unverified.
+
+### Service and API boundary confirmation
+
+Direct imports in current primary route components confirm the principal service families recorded in the [Frontend-to-Backend Dependency Map](frontend-to-backend-dependency-map.md): CRM for dashboard/companies/contacts/opportunities/activities/reports/settings, prospectService, importService, competitorService, assistantService, campaignService, jobsService, channelService, workMatchingService, and composed social services. Website pricing includes direct pgClient API calls. The dependency map contains the initial named-action list and known tracing gaps; this addendum does not claim to re-trace every callback, generic CRUD operation, API handler, authorization check, SQL statement, or server-only action.
+
+### Test and journey coverage evidence
+
+A current recursive Git tree inspection found 115 test/E2E source paths matching the repository's test naming and e2e directory conventions. This is a file inventory, not an execution result or route coverage score.
+
+The checked-in e2e/journey.mjs directly navigates through /, /companies, and /prospects. It therefore provides evidence for one core CRM journey, not for every route, nested detail state, competitor subview, shell surface, browser-history edge, role/forbidden state, or responsive/RTL/LTR combination. tests/a11y-static.test.ts checks source patterns; it should not be described as complete runtime accessibility coverage. Route-specific competitor tests exist under src/features/competitors/__tests__, and website behavior tests exist under src/features/websites. No application tests were run during this documentation-only continuation.
+
+### Phase 0 status after this pass
+
+**Verified now:** the current route registry, the named route-to-primary-view composition, the feature directory names, major nested surface composition, principal service imports in primary route modules, current/proposed lifecycle boundary, and the limited direct E2E route journey described above.
+
+**Still open:** a repository-wide component import/consumer graph; every control-to-service callback; all route-specific data dependencies and UI states; exact API action-to-handler-to-SQL-to-authorization-to-test links; action-level roles and record permissions; complete deep-link/navigation and back/forward verification; route-specific keyboard/responsive/RTL/LTR behavior; actual usage telemetry; and architecture review of the complete Gate 0 package.
+
+No route is classified for consolidation or removal in this audit. The workflow remains at Phase 0 until the remaining evidence gates in docs/roadmap/implementation-backlog.md are reviewed.

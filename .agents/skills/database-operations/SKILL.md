@@ -61,16 +61,16 @@ A pool `error` event is counted and logged and the client is replaced on the nex
 
 ## Rate limiting and static analysis
 
-Two limiters exist and neither is visible to a generic static-analysis rule:
+Two limiters exist, and the code says why each one is shaped the way it is:
 
 | Limiter | Where | Shape |
 | --- | --- | --- |
-| Per-workspace, database-backed | `consumeApiRateLimit` in `api/_lib/db.ts`, table `crm.api_rate_limits` (migration `0023`) | Fixed window per `(workspace_id, action)` |
-| Per-instance, in-process | `rateLimit(name, max, windowMs)` in `server.ts` | Fixed window per caller address, one map per process, applied to `/api/channels/feed`, the SPA fallback and the callback routes |
+| Per-workspace, database-backed | `consumeApiRateLimit` in `api/_lib/db.ts`, table `crm.api_rate_limits` (migration `0023`, vocabulary extended by `0032`) | Fixed window per `(workspace_id, action)`; the row carries a foreign key to `crm.workspaces` (migration `0031`) |
+| Per-instance, in-process | `rateLimit(name, max, windowMs)` in `api/_lib/rateLimit.ts`, applied by `server.ts` | `express-rate-limit`, keyed on the socket address, one store per process, refusals counted in `crm_rate_limited_total{route}` |
 
-CodeQL's missing-rate-limiting query does not recognise a hand-written limiter, so it keeps flagging routes that are limited. That is a known trade-off, and it has one correct handling: record the route, the limiter that covers it and its window next to the finding. Do not dismiss the finding silently, and do not add a second limiter that exists only to quiet the scanner.
-
-A limiter that fails closed is correct. A missing `crm.api_rate_limits` table is an error to fix, not a reason to serve the request.
+- **Provision the tenant before the first limit call.** The limiter row references `crm.workspaces`, so a call made before the workspace row exists fails with `23503`, and every caller turns a limiter failure into a 503. `ensureWorkspaceFor(auth)` runs first in the email, Sheets and `/api/db/*` paths; `tests/db-rate-limit-tenant-order.test.ts` fails if a new call site skips it.
+- **Use a library rather than a hand-rolled store.** The in-process limiter is `express-rate-limit` on purpose: a home-made `Map` is invisible to CodeQL's missing-rate-limiting query, so routes that really are limited keep getting flagged, and the store, the window arithmetic and IPv6 handling are the parts people get wrong. If a limiter is ever hand-rolled again, record the route, the limiter and its window beside the finding instead of dismissing it.
+- **A limiter that fails closed is correct.** A missing `crm.api_rate_limits` table is an error to fix, not a reason to serve the request.
 
 ## Monitoring signals
 
@@ -131,6 +131,7 @@ There is **no written retention policy** in this repository. Do not invent one, 
 - [ ] No new metric label carrying a user, workspace or path parameter.
 - [ ] No cleanup without the audit and a backup reference.
 - [ ] No change that writes an audit row can commit without it: same transaction, rollback on every error path.
+- [ ] No write made before the handler (limiter, audit, metric) runs before the tenant row exists.
 - [ ] No retention policy invented.
 - [ ] No credentials in output, and `DATABASE_URL` never printed.
 

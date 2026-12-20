@@ -4,8 +4,8 @@
   "skill_count": 26,
   "catalogued_count": 26,
   "totals": {
-    "english_lines": 1148,
-    "arabic_lines": 1007,
+    "english_lines": 1149,
+    "arabic_lines": 1008,
     "without_arabic": 0
   },
   "skills": [
@@ -219,13 +219,13 @@
       "description": "Audit or shape Aqar CRM frontend screens around verified business journeys, information ownership, navigation, and UI presentation choices.",
       "english": {
         "path": ".agents/skills/frontend-product-flow-architect/SKILL.md",
-        "lines": 103,
-        "bytes": 9876
+        "lines": 104,
+        "bytes": 9981
       },
       "arabic": {
         "path": ".agents/skills/frontend-product-flow-architect/SKILL.ar.md",
-        "lines": 100,
-        "bytes": 13162
+        "lines": 101,
+        "bytes": 13293
       },
       "catalogued": true,
       "catalog_use": "Audit and shape journeys, route responsibilities, navigation, and screen presentation"

@@ -77,3 +77,14 @@ Two questions place anything ambiguous: if you cannot name the second app that n
 - The phase named in the PR and in every stack statement the change adds.
 - `node scripts/generate-skills-index.mjs` run when a skill changed, `check:skills-index` and `check:docs` pass.
 - What remains unverified is listed explicitly, not implied by silence.
+
+## The contracts package (target, after #203)
+
+The repository already generates its API contract from the code that serves it: `scripts/generate-api-contract.mjs` reads `api/_lib/db.ts` and writes `docs/api-contract.json` and `docs/api-contract.md`, and `contract:verify` fails CI when either drifts from the source. The gap is not a generator; it is that the generated contract is documentation, not a typed package the seven apps compile against.
+
+- **Generate, never hand-write.** `packages/contracts` is produced from the same source as `docs/api-contract.json`, so there is one description of the API and two consumers of it. A hand-maintained interface in the package reintroduces exactly the drift `generate-api-contract.mjs` was written to end.
+- **Types only, no runtime.** The package exports action names, input types and status unions. It imports no React, no Express, no database client and no app code, so any consumer can import it without pulling in a runtime.
+- **The drift check covers the package.** `contract:verify` must fail when `packages/contracts` is stale, not only when the Markdown is. A generated file nobody checks is a generated file that is wrong.
+- **Publish before consuming.** A contract change ships in the package first, and an app moves to it in its own change. A breaking shape keeps the old one alongside until every consumer has moved, and a contract change and seven app rewrites are never one unreviewable step.
+- **An app never keeps a private copy.** A local interface that "roughly matches" the response is the drift this package exists to prevent; if a field is missing, the contract is incomplete and gets fixed at the source.
+- **What makes it real:** `packages/contracts` exists, a script regenerates it, `contract:verify` fails on a stale package, and at least one app imports a type from it.

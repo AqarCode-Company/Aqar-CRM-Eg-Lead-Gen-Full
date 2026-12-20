@@ -4,8 +4,8 @@
   "skill_count": 27,
   "catalogued_count": 27,
   "totals": {
-    "english_lines": 1582,
-    "arabic_lines": 1429,
+    "english_lines": 1629,
+    "arabic_lines": 1476,
     "without_arabic": 0
   },
   "skills": [
@@ -168,13 +168,13 @@
       "description": "Audit, design, implement, and verify repository-wide DevOps automation for GitHub Actions, Vercel, Express, releases, labels, version tags, Docker/OCI, supply chain, secrets, observability, backups, and recovery.",
       "english": {
         "path": ".agents/skills/devops-vercel/SKILL.md",
-        "lines": 109,
-        "bytes": 13363
+        "lines": 126,
+        "bytes": 15426
       },
       "arabic": {
         "path": ".agents/skills/devops-vercel/SKILL.ar.md",
-        "lines": 105,
-        "bytes": 15034
+        "lines": 122,
+        "bytes": 17678
       },
       "catalogued": true,
       "catalog_use": "CI/CD, PR automation/labels, releases/tags, Docker decision, supply chain, Vercel, observability and recovery"
@@ -406,13 +406,13 @@
       "description": "Choose verification using the repository's current Bun scripts and, after #202 and #203, pnpm workspace commands, with Vitest, PostgreSQL integration, Puppeteer, axe and TypeScript tooling.",
       "english": {
         "path": ".agents/skills/testing-quality/SKILL.md",
-        "lines": 35,
-        "bytes": 4821
+        "lines": 54,
+        "bytes": 6878
       },
       "arabic": {
         "path": ".agents/skills/testing-quality/SKILL.ar.md",
-        "lines": 35,
-        "bytes": 6083
+        "lines": 54,
+        "bytes": 8821
       },
       "catalogued": true,
       "catalog_use": "Vitest, PostgreSQL integration, Puppeteer, axe, TypeScript checks; `bun run` today, pnpm scripts and per-app parity after #202/#203"
@@ -457,13 +457,13 @@
       "description": "Place code correctly in the pnpm workspace, keep app and shared-package boundaries honest, and apply the migration stack contract that says whether this tree is the current Vite app or the target Next.js apps.",
       "english": {
         "path": ".agents/skills/workspace-architecture/SKILL.md",
-        "lines": 79,
-        "bytes": 7309
+        "lines": 90,
+        "bytes": 9154
       },
       "arabic": {
         "path": ".agents/skills/workspace-architecture/SKILL.ar.md",
-        "lines": 75,
-        "bytes": 9352
+        "lines": 86,
+        "bytes": 11706
       },
       "catalogued": true,
       "catalog_use": "Where code lives: app vs shared package vs backend, dependency direction, per-app deployment, and the current/target stack contract"

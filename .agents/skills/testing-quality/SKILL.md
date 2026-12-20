@@ -33,3 +33,22 @@ Once the workspace exists, verification becomes selective and per-app, and the p
 - **Package boundaries are checked, not assumed.** A check that fails on a cross-app import, a deep import into another package's internals, or a dependency cycle belongs in CI next to typecheck.
 - **Accessibility and SEO per app.** axe on each app's key routes, and a metadata check that every public route ships a title, description and canonical URL in both languages.
 - **One isolated database per run, still.** Seven apps do not mean seven test databases; the database suites stay central and keep the anti-skip gate.
+
+## App Router test layout (target, after #203)
+
+Where a test lives follows what it tests, and the layout below keeps the central suites central. It becomes real when the first `apps/<app>/` exists with its own test project; until then the current layout in `tests/`, `api/_lib/` and `e2e/` is the whole truth.
+
+| What | Where | Runs as |
+|---|---|---|
+| Client component or hook | Colocated beside it, `*.test.tsx` | The app's unit project |
+| Route-level rendering, loading and error states | `apps/<app>/tests/routes/` | The app's unit project, with the central API stubbed at the contract boundary |
+| A journey through the app | `apps/<app>/e2e/` | That app's E2E job only |
+| Shared package behaviour | `packages/<name>/src/**/*.test.ts` | The package's own project |
+| Cross-cutting repository guards (counts, style layer, static a11y, suite anti-skip) | `tests/` today, unchanged | The root project |
+| Handlers, SQL and tenant isolation | `api/_lib/*.test.ts`, `*.integration.test.ts`, `tests/integration/` | Central, unchanged |
+
+- **One Vitest project per app and per package.** `pnpm --filter <app> test` must run that project and nothing else, so a broken app cannot hide behind a green global run, and a green app cannot be blamed for another's failure.
+- **Server components are not shallow-rendered.** They are covered through the route with a contract test against the real handler shape, or with E2E. A snapshot of a server component tests a render that never happens in production.
+- **Stub the contract, not the database.** An app test stubs the API client at the published contract boundary. Only the central integration suites touch a database.
+- **The database suites do not multiply.** Seven apps do not mean seven PostgreSQL services; `assert-db-suites.mjs` and the tenant-boundary suite stay exactly where they are.
+- **A moved route keeps its test.** The parity test for a route is written against the new app before the old route is removed, and it asserts the same API calls, authorization outcome, states, locale and metadata.

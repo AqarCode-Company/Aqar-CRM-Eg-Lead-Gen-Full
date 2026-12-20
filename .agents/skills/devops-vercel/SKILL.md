@@ -107,3 +107,20 @@ One app per journey, each deployed on its own, over one central API and one data
 - **Cross-app navigation is part of deployment.** The host allow-list for return URLs, the CORS origins and the cookie domain are deployment configuration, and a new app is not live until all three are registered on the API.
 - **A change to the shared contract is a coordinated release.** Publish the contract before the apps that consume it, keep the old shape until every consumer has moved, and never ship a breaking contract and its consumers in one unreviewable step.
 - **Docker stays conditional per app.** The rule in this skill does not change because there are seven apps: containerise only where a verified requirement exists, and never as a substitute for a per-app build.
+
+## Per-app environment matrix (target, after #203)
+
+Seven deployments mean seven environments, and the way this goes wrong is a server secret copied into an app so the app "just works". `.env.example` is the current inventory; the matrix below is how it splits.
+
+| Variable kind | Examples today | Owner after the split |
+|---|---|---|
+| Public client configuration | `VITE_FIREBASE_*` (`NEXT_PUBLIC_*` after #203) | Every app, one value each, safe to ship to the browser |
+| Per-app address and callback | `APP_URL`, auth callback, API base URL | Each app, different per environment |
+| Server-only credentials | `DATABASE_URL`, `FIREBASE_API_KEY`, `ASSISTANT_ENCRYPTION_KEY`, `META_APP_SECRET`, `META_VERIFY_TOKEN`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `CRON_SECRET`, `GEMINI_API_KEY` | The central API only |
+
+- **A secret never enters an app environment** unless that app itself calls the provider, and then only that one secret. An app that holds `DATABASE_URL` is a second database client nobody reviewed.
+- **Public means public.** A value prefixed for the browser is compiled into the bundle; treat every one as published. The rename from `VITE_` to `NEXT_PUBLIC_` is a rename, not a change of exposure.
+- **Per-app values are per environment.** Preview and production differ in `APP_URL`, callback and API base URL. A preview deployment that points at the production API is a preview that writes production data.
+- **`ASSISTANT_ENCRYPTION_KEY` stays stable across deploys** and is not rotated casually: it seals provider keys at rest, so rotating it makes stored keys unreadable by design.
+- **One documented matrix, one owner per row.** The matrix says for each variable who sets it, where, and whether an app may read it. A variable that exists in a dashboard but not in the matrix is undocumented configuration, and it will be the one that breaks a rollout.
+- **What makes it real:** the first `apps/<app>` with its own environment file, a row in the matrix, and a preview deployment proving its callback and API base URL are the preview ones.

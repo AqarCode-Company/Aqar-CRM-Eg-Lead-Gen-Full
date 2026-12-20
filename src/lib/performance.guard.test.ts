@@ -3,13 +3,16 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = process.cwd();
-const dbSource = readFileSync(join(ROOT, 'api', '_lib', 'db.ts'), 'utf8');
-const seedSource = readFileSync(join(ROOT, 'src', 'services', 'seedService.ts'), 'utf8');
-const appSource = readFileSync(join(ROOT, 'src', 'App.tsx'), 'utf8');
-const htmlSource = readFileSync(join(ROOT, 'index.html'), 'utf8');
-const shellSource = readFileSync(join(ROOT, 'src', 'components', 'layout', 'AppShell.tsx'), 'utf8');
-const vercelDbHandler = readFileSync(join(ROOT, 'api', 'db', '[action].ts'), 'utf8');
-const localServer = readFileSync(join(ROOT, 'server.ts'), 'utf8');
+// Normalise line endings so multi-line source markers match on a CRLF checkout too.
+const readSource = (relativePath: string) =>
+  readFileSync(join(ROOT, relativePath), 'utf8').replace(/\r\n/g, '\n');
+const dbSource = readSource(join('api', '_lib', 'db.ts'));
+const seedSource = readSource(join('src', 'services', 'seedService.ts'));
+const appSource = readSource(join('src', 'App.tsx'));
+const htmlSource = readSource('index.html');
+const shellSource = readSource(join('src', 'components', 'layout', 'AppShell.tsx'));
+const vercelDbHandler = readSource(join('api', 'db', '[action].ts'));
+const localServer = readSource('server.ts');
 
 function functionBody(source: string, start: string, end: string): string {
   const startIndex = source.indexOf(start);

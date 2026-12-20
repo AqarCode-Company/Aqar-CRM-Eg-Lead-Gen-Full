@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 const rulesPath = path.resolve(process.cwd(), 'firestore.rules');
 const blueprintPath = path.resolve(process.cwd(), 'tests/fixtures/firebase-blueprint.json');
 
-const rulesText = fs.readFileSync(rulesPath, 'utf-8');
+// Normalise line endings: a CRLF checkout (Windows) must satisfy the same contract as LF.
+const rulesText = fs.readFileSync(rulesPath, 'utf-8').replace(/\r\n/g, '\n');
 const blueprint = JSON.parse(fs.readFileSync(blueprintPath, 'utf-8')) as {
   entities: Record<string, { schema: { required?: string[]; properties?: Record<string, unknown> } }>;
   firestore: Record<string, unknown>;

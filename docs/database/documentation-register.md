@@ -33,6 +33,7 @@
 | `docs/development/setup.md` | Developer setup | Prerequisites, install, local server, `DATABASE_URL`, troubleshooting | Matches `package.json` and `.env.example` | CANONICAL | Keep | Medium |
 | `docs/observability.md` | Metrics and alerting | `crm_api_requests_total`, `crm_api_duration_seconds`, bounded labels, readiness, `ops/alerts.json` | Matches `api/_lib/metrics.ts` and `scripts/check-alerts.mjs`; includes `crm_db_errors_total` | CANONICAL | Keep; cite from the operations skill | Medium |
 | `docs/deployment/overview.md` | Deployment | Express vs Vercel, CI workflows, health checks | Not re-verified line by line in Phase 0 | REFERENCE | Verify in Phase 4 | Low |
+| `docs/database/worked-failures.md` | Failure archive, mechanism level | Each entry: the rule, the rows or statements that broke it, why one bad row took down the whole unit, why the symptom surfaced elsewhere, the evidence, the fix and the guard | First entry verified against `08d2dee`, `2f662b7`, `b22fbe0`, `api/_lib/db.ts`, `src/services/seedService.ts` and the rig reproduction recorded in `docs/engineering/layout-grid-responsive-consistency.md` | CANONICAL (history) | Append a case only after its fix and guard exist | Low — cited from `database-schema-design` and `database-testing` |
 
 ## 2. Security and tenant isolation
 

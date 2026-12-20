@@ -40,7 +40,7 @@ const CHROME_PATH = process.env.CHROME_PATH ?? '/usr/bin/google-chrome';
 const OUT_JSON = process.env.A11Y_OUT ?? 'docs/a11y-audit.json';
 const SHOTS_DIR = process.env.A11Y_SHOTS ?? 'docs/a11y/screens';
 
-const WIDTHS = [320, 375, 768, 1024, 1280, 1440];
+const WIDTHS = [320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1440, 1920];
 
 /**
  * The translation catalogue, so the text pass can tell a real sentence from a key that was never
@@ -91,15 +91,49 @@ const ROUTES = [
   { name: 'Style guide', path: '/style' },
 ];
 
+const PUBLIC_ROUTES = [
+  { name: 'Privacy policy', path: '/privacy-policy' },
+  { name: 'Terms of use', path: '/terms' },
+  { name: 'Data deletion', path: '/data-deletion' },
+  { name: 'Data deletion confirmation', path: '/data-deletion/confirmed' },
+];
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function signInThroughTheForm(page) {
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(String(error).slice(0, 240)));
   await page.goto(APP_URL + '/', { waitUntil: 'networkidle2' });
   await page.waitForSelector('input[type=email]', { timeout: 30000 });
   await page.type('input[type=email]', EMAIL);
   await page.type('input[type=password]', PASSWORD);
   await page.click('form button[type=submit]');
-  await page.waitForSelector('main#crm-main', { timeout: 30000 });
+
+  // Authentication and workspace bootstrap are separate async phases. Wait for either the
+  // authenticated shell or an explicit auth error, then fail with the visible reason instead
+  // of a generic selector timeout that hides why the rig could not sign in.
+  await page.waitForFunction(
+    () => Boolean(document.querySelector('main#crm-main') || document.querySelector('[role="alert"]')),
+    { timeout: 60000 },
+  ).catch(async () => {
+    const state = await page.evaluate(() => ({
+      url: location.href,
+      title: document.title,
+      body: (document.body?.innerText ?? '').replace(/\\s+/g, ' ').slice(0, 1200),
+      inputs: Array.from(document.querySelectorAll('input')).map((input) => ({
+        type: input.type,
+        valueLength: input.value.length,
+        invalid: input.getAttribute('aria-invalid'),
+      })),
+    }));
+    throw new Error(`Login did not reach the CRM shell or show an auth error within 60s: ${JSON.stringify({ state, pageErrors })}`);
+  });
+
+  const alert = await page.$eval('[role="alert"]', (element) => element.textContent?.trim() ?? '').catch(() => '');
+  if (alert) {
+    throw new Error(`Login rejected by the app: ${alert}; browser errors: ${JSON.stringify(pageErrors)}`);
+  }
+  await page.waitForSelector('main#crm-main', { timeout: 60000 });
   await sleep(1500);
 }
 
@@ -132,7 +166,24 @@ async function firstCompanyId(token) {
 /** Load a route and wait for its screen to settle. */
 async function openRoute(page, url) {
   await page.goto(APP_URL + url, { waitUntil: 'networkidle2' });
-  await page.waitForSelector('main#crm-main', { timeout: 30000 });
+  try {
+    await page.waitForSelector('main#crm-main', { timeout: 30000 });
+  } catch (cause) {
+    // Preserve the rendered state when auth/workspace bootstrap fails. A generic selector timeout
+    // does not distinguish a signed-out page, a workspace error, or a route-rendering regression.
+    const state = await page.evaluate(() => ({
+      url: location.href,
+      title: document.title,
+      body: (document.body?.innerText ?? '').replace(/\\s+/g, ' ').slice(0, 1200),
+      hasCrmMain: Boolean(document.querySelector('main#crm-main')),
+      alerts: Array.from(document.querySelectorAll('[role="alert"]'))
+        .map((element) => (element.textContent ?? '').trim().slice(0, 240)),
+      inputTypes: Array.from(document.querySelectorAll('input')).map((input) => input.type),
+      rootChildren: Array.from(document.querySelector('#root')?.children ?? [])
+        .map((element) => ({ tag: element.tagName.toLowerCase(), id: element.id, className: String(element.className).slice(0, 100) })),
+    }));
+    throw new Error(`Route ${url} did not render main#crm-main after navigation: ${JSON.stringify(state)}; cause: ${String(cause)}`);
+  }
   // Screens are lazy chunks: give the chunk and its first query time to land.
   await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), { timeout: 15000 }).catch(() => {});
   await sleep(900);
@@ -421,7 +472,7 @@ async function dialogPass(page, openerName) {
   const result = { opener: openerName, opened: false, focusMovedIn: false, trapHolds: true, escapeReturns: false, notes: [] };
   const opener = await page.evaluateHandle((name) => {
     const candidates = Array.from(document.querySelectorAll('button'));
-    return candidates.find((el) => (el.textContent ?? '').includes(name)) ?? null;
+    return candidates.find((el) => (el.getAttribute('aria-label') ?? '').includes(name) || (el.textContent ?? '').includes(name)) ?? null;
   }, openerName);
   const element = opener.asElement();
   if (!element) {
@@ -666,7 +717,7 @@ async function main() {
   page.on('pageerror', (error) => consoleErrors.push(String(error).slice(0, 200)));
 
   // The login screen is audited signed out, so it gets its own page.
-  const record = { generatedAt: new Date().toISOString(), appUrl: APP_URL, routes: [], login: null, dialogs: [], kanban: null, reducedMotion: null };
+  const record = { generatedAt: new Date().toISOString(), appUrl: APP_URL, publicRoutes: [], routes: [], login: null, dialogs: [], kanban: null, reducedMotion: null };
 
   const loginPage = await browser.newPage();
   await loginPage.setViewport({ width: 1440, height: 900 });
@@ -691,6 +742,42 @@ async function main() {
     leaks: await translationLeaks(loginPage, NAMESPACES),
   };
   await loginPage.close();
+
+  // Public/legal pages run outside AuthProvider and are Arabic/RTL today. Audit every public
+  // route at the full viewport matrix and exercise the public mobile navigation as a dialog.
+  const publicPage = await browser.newPage();
+  await publicPage.setViewport({ width: 1440, height: 900 });
+  await publicPage.goto(APP_URL + PUBLIC_ROUTES[0].path, { waitUntil: 'networkidle2' });
+  await setLocale(publicPage, 'ar');
+  await publicPage.reload({ waitUntil: 'networkidle2' });
+  for (const route of PUBLIC_ROUTES) {
+    await publicPage.setViewport({ width: 1440, height: 900 });
+    await openRoute(publicPage, route.path);
+    const axe = await runAxe(publicPage);
+    const overflow = [];
+    for (const width of WIDTHS) overflow.push(await overflowAt(publicPage, width));
+    await publicPage.setViewport({ width: 1440, height: 900 });
+    const keyboard = await keyboardWalk(publicPage);
+    const unnamed = await accessibilityTree(publicPage);
+    const targets = await smallTargets(publicPage);
+    const leaks = await translationLeaks(publicPage, NAMESPACES);
+    await shoot(publicPage, slug(route.name), 'rtl');
+    record.publicRoutes.push({
+      name: `${route.name} (ar/RTL)`,
+      path: route.path,
+      axe,
+      overflow,
+      keyboard,
+      unnamed,
+      smallTargets: targets,
+      leaks,
+    });
+    process.stdout.write(`audited public ${route.name} (ar/RTL)\n`);
+  }
+  await publicPage.setViewport({ width: 375, height: 900 });
+  await openRoute(publicPage, '/privacy-policy');
+  record.dialogs.push(await dialogPass(publicPage, 'فتح القائمة'));
+  await publicPage.close();
 
   const token = await emulatorToken();
   const companyId = await firstCompanyId(token);
@@ -785,7 +872,7 @@ async function main() {
 
 function summarize(record) {
   const serious = (route) => route.axe.violations.filter((item) => item.impact === 'serious' || item.impact === 'critical');
-  const all = [...record.routes, ...(record.login ? [{ name: 'Login', ...record.login }] : [])];
+  const all = [...record.publicRoutes, ...record.routes, ...(record.login ? [{ name: 'Login', ...record.login }] : [])];
   return {
     routesAudited: all.length,
     seriousViolations: all.reduce((total, route) => total + serious(route).length, 0),
@@ -820,7 +907,7 @@ function renderMarkdown(record, summary) {
   lines.push('', '## Per screen', '');
   lines.push('| Screen | axe serious/critical | axe total | overflow | no focus ring | unnamed | small targets |');
   lines.push('| --- | --- | --- | --- | --- | --- | --- |');
-  for (const route of [...record.routes, { name: 'Login', ...record.login }]) {
+  for (const route of [...record.publicRoutes, ...record.routes, { name: 'Login', ...record.login }]) {
     const serious = route.axe.violations.filter((item) => item.impact === 'serious' || item.impact === 'critical').length;
     const overflow = (route.overflow ?? []).filter((item) => item.overflow > 1).map((item) => `${item.width}px`);
     lines.push(
@@ -829,7 +916,7 @@ function renderMarkdown(record, summary) {
   }
   lines.push('', '## Violations', '');
   const seen = new Set();
-  for (const route of [...record.routes, { name: 'Login', ...record.login }]) {
+  for (const route of [...record.publicRoutes, ...record.routes, { name: 'Login', ...record.login }]) {
     for (const item of route.axe.violations) {
       const key = `${route.name}|${item.id}`;
       if (seen.has(key)) continue;

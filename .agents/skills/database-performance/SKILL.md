@@ -44,7 +44,7 @@ Two filters in the companies page deserve their own warning. The region filters 
 
 1. Get the statement the handler actually sends. Read the handler, do not reconstruct the SQL from the screen.
 2. Run it on a disposable database with a realistic row count. An empty schema gives a plan that means nothing.
-3. `EXPLAIN (ANALYZE, BUFFERS)` it. Read: rows estimated versus actual, which index was chosen, whether the sort spilled, whether the filter ran as a filter (after the scan) rather than an index condition.
+3. `EXPLAIN (ANALYZE, BUFFERS)` it. Read: rows estimated versus actual, which index was chosen, whether the sort spilled, whether the filter ran as a filter (after the scan) rather than an index condition. The planner's `rows` is the number a node emits, not the number it reads, so a filter applied above a scan hides in the estimate. [PostgreSQL 16, using EXPLAIN](https://www.postgresql.org/docs/16/using-explain.html)
 4. Compare against the index list for that table from the catalog.
 5. Only then propose an index, and name the query it serves.
 
@@ -101,6 +101,11 @@ Never report a performance improvement from reading the SQL. Report the plan.
 - Parallelising subqueries per row of a page, then hitting the four-connection pool.
 - Sorting on a column with no index whose leading column is the tenant.
 - Treating a rising `crm_db_errors_total` as noise.
+
+## External references
+
+- Reading a plan, and why the estimated `rows` is not the rows read: [PostgreSQL 16, using EXPLAIN](https://www.postgresql.org/docs/16/using-explain.html)
+- What a pooler does to a session, which is why per-request statement counts matter here: [Neon connection pooling](https://neon.com/docs/connect/connection-pooling)
 
 ## Related skills
 

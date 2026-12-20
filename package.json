@@ -28,7 +28,8 @@
     "contract:api": "node scripts/generate-api-contract.mjs",
     "contract:verify": "node scripts/verify-api-contract.mjs",
     "alerts:check": "node scripts/check-alerts.mjs",
-    "audit:tenant-integrity": "node scripts/audit-tenant-integrity.mjs"
+    "audit:tenant-integrity": "node scripts/audit-tenant-integrity.mjs",
+    "audit:deps": "bun audit --audit-level=high"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
@@ -50,7 +51,7 @@
     "recharts": "^3.11.3",
     "vite": "^8.3.0",
     "vitest": "^5.1.2",
-    "xlsx": "^0.18.5",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "^4.6.7"
   },
   "devDependencies": {

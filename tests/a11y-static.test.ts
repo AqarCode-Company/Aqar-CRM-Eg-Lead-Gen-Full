@@ -111,6 +111,25 @@ describe('accessibility, in the source', () => {
     expect(bad, 'pass a label: Progress requires one').toEqual([]);
   });
 
+  it('public mobile navigation is removed from the closed tab order and traps focus when open', () => {
+    const source = readFileSync(join(ROOT, 'components/layout/PublicShell.tsx'), 'utf8');
+    expect(source).toContain('useFocusTrap<HTMLElement>(menuOpen, menuButtonRef)');
+    expect(source).toContain('crm-shell-sidebar-closed');
+    expect(source).toContain("role={menuOpen ? 'dialog' : undefined}");
+    expect(source).toContain('aria-modal={menuOpen ? true : undefined}');
+    expect(source).toContain("event.key !== 'Escape'");
+    expect(source).toContain('aria-haspopup="dialog"');
+  });
+
+  it('browser audit covers public legal routes and the full responsive viewport matrix', () => {
+    const audit = readFileSync(join(process.cwd(), 'scripts/a11y/audit.mjs'), 'utf8');
+    for (const route of ['/privacy-policy', '/terms', '/data-deletion', '/data-deletion/confirmed']) {
+      expect(audit).toContain(route);
+    }
+    expect(audit).toContain('[320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1440, 1920]');
+    expect(audit).toContain("dialogPass(publicPage, 'فتح القائمة')");
+  });
+
   it('the audit harness is wired into the package scripts', () => {
     const pkg = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8'));
     expect(pkg.scripts['audit:a11y']).toBe('node scripts/a11y/audit.mjs');

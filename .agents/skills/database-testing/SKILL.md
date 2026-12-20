@@ -64,6 +64,16 @@ The CI job in `.github/workflows/ci.yml` runs exactly this sequence against a `p
 6. **Clean up by database, not by deleting rows.** Each suite gets its own database or its own workspace pair; do not leave state that changes another suite's result.
 7. **Keep it visible to `assert-db-suites.mjs`** by naming the file `*.integration.test.ts` and executing at least one test.
 
+## Guard tests that need no database
+
+Some rules are cheapest to prove against the fixture or the statement itself, in a unit test that runs everywhere and never skips:
+
+- **The seed list.** `tests/seed-regions.test.ts` checks unique ids, the three allowed levels, each parent's level and country, and that every parent appears before its children. The seed runs inside first sign-in, so a broken list is a signup outage, not a data question.
+- **The statement's clause.** `api/_lib/channelFeeds.test.ts` fails if `workspace_id` comes back into the feed-night upsert's conflict branch, which is a rule a database test cannot state as precisely.
+- **The shape of a generated query.** A guard over the SQL the handler builds catches a column or predicate that should never be there, before anyone writes a row to prove it.
+
+Those examples exist because the failure they prevent is silent: a rejected seed batch and a re-homed row each pass every other test in the suite. The seed case is written up end to end in `docs/database/worked-failures.md`, including why the symptom surfaced in the browser audit instead.
+
 ## Negative cases this repository already covers
 
 Use them as the pattern rather than inventing a new shape: cross-workspace read, update, upsert and delete; ownership reassignment through `on conflict`; ID-scoped collections; demo workspace write refusal; inactive or soft-deleted parents as relationship targets; region hierarchy violations; opportunity stage/sector mismatch; campaign targets from another workspace; legacy cross-workspace child rows in social calendars, channel nights and campaign targets.
@@ -91,6 +101,7 @@ Use them as the pattern rather than inventing a new shape: cross-workspace read,
 - [ ] The refusal is asserted with its error code.
 - [ ] A malformed historical row is covered where a constraint was added later.
 - [ ] The file is named so `assert-db-suites.mjs` sees it, and it executes.
+- [ ] A rule that lives in a fixture or a generated statement has a guard test that fails when the rule is broken, not only a test that the happy path works.
 - [ ] No production data, no real personal data.
 - [ ] The command and its result are in the report.
 
@@ -102,6 +113,7 @@ Use them as the pattern rather than inventing a new shape: cross-workspace read,
 - One workspace only, so "isolation" was never exercised.
 - A test that depends on another suite's leftover rows.
 - Leaving a `.only` in a suite, which silently reduces the run to one test.
+- Testing that a good seed or a good statement works, while nothing fails when the rule it depends on is broken.
 
 ## Related skills
 

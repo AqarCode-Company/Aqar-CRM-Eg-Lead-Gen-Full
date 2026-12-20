@@ -32,6 +32,7 @@ Run from the repository root after `bun install --frozen-lockfile` (500 packages
 | `bun run audit:a11y` | **Not run — blocked** | Requires a running app and Puppeteer browser. |
 | `bun run contract:api` | **Pass** | Generated the contract: 124 actions, 13 routes, 32 collections. |
 | `bun run contract:verify` | **Not run — blocked** | Needs a running server and the Firebase Auth emulator (`ECONNREFUSED 127.0.0.1:9099`). |
+| Repository CI on the branch (`platform/phase-0-1-evidence`) | **Pass** | GitHub Actions run 50615827875: migrations `0000`–`0032` applied to PostgreSQL 16, tenant-integrity audit, PostgreSQL tenant-boundary regressions, full Vitest suite (including the new PostgreSQL regressions), style check and production build. |
 
 No check is claimed as passing unless it appears in this table.
 
@@ -134,7 +135,7 @@ Per [Architecture Gap Analysis §Phase 0 exit criteria](../architecture/architec
 | Criterion | Status |
 |---|---|
 | Every API route, DB action, cron, webhook, OAuth and provider callback mapped to handler, guard, data objects and tests | **Partial** — all 124 DB actions mapped to handlers; endpoint inventory complete; three handler-audit groups covered all dispatcher modules and produced the verified findings P0-F-14…28; per-action test evidence still open |
-| Every migration object inventoried with columns, constraints, indexes, triggers and down behavior | **Not verified** — object names only; catalog replay blocked |
+| Every migration object inventoried with columns, constraints, indexes, triggers and down behavior | **Partial** — a clean replay of `0000`–`0032` is now verified by CI (run 50615827875); object names are inventoried. A column/constraint catalog dump and a comparison with a scrubbed production snapshot remain open. |
 | Canonical ownership matrix has no unverified owners for implementation-critical domains | **Partial** — frontend/service ownership mapped; per-handler authorization not |
 | Conflict register has evidence and safe disposition for every high-priority candidate | **Open** |
 | Current and target ERDs distinguish existing/proposed/optional/unresolved | **Partial** — target ERD exists; current ERD from FK constraints not generated (blocked) |

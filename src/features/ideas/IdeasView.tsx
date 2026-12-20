@@ -76,7 +76,11 @@ export function IdeasView() {
 
   const [converting, setConverting] = useState<Idea | null>(null);
   const [opportunities, setOpportunities] = useState<Array<{ id: string; title: string }>>([]);
+  const [opportunitiesState, setOpportunitiesState] = useState<'idle' | 'loading' | 'error' | 'ready'>('idle');
   const [convertTarget, setConvertTarget] = useState('');
+  const [cursor, setCursor] = useState<{ updatedAt: string; id: string } | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -84,6 +88,8 @@ export function IdeasView() {
     try {
       const page = await listIdeas({ status: filter === 'all' ? undefined : filter, limit: 50 });
       setIdeas(page.ideas);
+      setCursor(page.nextCursor);
+      setHasMore(page.hasMore);
     } catch (err) {
       setError(formatAppError(err, locale));
     } finally {
@@ -94,6 +100,22 @@ export function IdeasView() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  /** The list is paged: without this, a workspace with more than 50 matching ideas hides the rest. */
+  const loadMore = async () => {
+    if (!cursor) return;
+    setLoadingMore(true);
+    try {
+      const page = await listIdeas({ status: filter === 'all' ? undefined : filter, limit: 50, cursor });
+      setIdeas((current) => [...current, ...page.ideas]);
+      setCursor(page.nextCursor);
+      setHasMore(page.hasMore);
+    } catch (err) {
+      showToast(formatAppError(err, locale), 'error');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const openCreate = () => {
     setEditing(null);
@@ -168,16 +190,23 @@ export function IdeasView() {
     }
   };
 
+  const loadOpportunities = async (userId: string) => {
+    setOpportunitiesState('loading');
+    try {
+      const rows = await listOpportunities(userId, 150);
+      setOpportunities(rows.map((row) => ({ id: row.id, title: row.title })));
+      setOpportunitiesState('ready');
+    } catch {
+      setOpportunities([]);
+      setOpportunitiesState('error');
+    }
+  };
+
   const openConvert = async (idea: Idea) => {
     setConverting(idea);
     setConvertTarget('');
     if (!user) return;
-    try {
-      const rows = await listOpportunities(user.uid, 150);
-      setOpportunities(rows.map((row) => ({ id: row.id, title: row.title })));
-    } catch {
-      setOpportunities([]);
-    }
+    await loadOpportunities(user.uid);
   };
 
   const convert = async () => {
@@ -277,6 +306,13 @@ export function IdeasView() {
               </CardContent>
             </Card>
           ))}
+          {hasMore && (
+            <div className="crm-row" data-wrap="true">
+              <Button variant="secondary" size="sm" loading={loadingMore} onClick={() => void loadMore()}>
+                {t('ideas.loadMore')}
+              </Button>
+            </div>
+          )}
         </div>
       )}
 
@@ -359,7 +395,16 @@ export function IdeasView() {
 
       <Dialog open={Boolean(converting)} onClose={() => setConverting(null)} title={t('ideas.convert')} maxWidthClass="max-w-md">
         <div className="crm-stack">
-          {opportunities.length === 0 ? (
+          {opportunitiesState === 'loading' ? (
+            <p className="text-xs text-[var(--muted-foreground)]">{t('common.loading')}</p>
+          ) : opportunitiesState === 'error' ? (
+            <div className="crm-row" data-wrap="true">
+              <p className="text-xs text-[var(--danger)]">{t('ideas.opportunitiesFailed')}</p>
+              <Button variant="ghost" size="sm" onClick={() => user && void loadOpportunities(user.uid)}>
+                {t('common.retry')}
+              </Button>
+            </div>
+          ) : opportunities.length === 0 ? (
             <p className="text-xs text-[var(--muted-foreground)]">{t('ideas.noOpportunities')}</p>
           ) : (
             <FormField label={t('ideas.convertTarget')} required>

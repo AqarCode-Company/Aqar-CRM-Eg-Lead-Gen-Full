@@ -102,7 +102,9 @@
       "hypothesis": "Hypothesis",
       "audience": "Target audience",
       "value": "Expected value"
-    }
+    },
+    "loadMore": "Load more",
+    "opportunitiesFailed": "Could not load the opportunities."
   },
   "nav": {
     "dashboard": "Dashboard",

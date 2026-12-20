@@ -20,7 +20,7 @@ Deciding what the schema should be (`database-schema-design`), or a data repair 
 | Fact | Value |
 | --- | --- |
 | Files | `db/migrations/NNNN_description.sql` plus a paired `NNNN_description.down.sql` |
-| Current range | `0000`–`0035`, 35 up files, every one paired; `0034` is reserved by an open pull request, which is why a gap can be legitimate and must be checked, not assumed |
+| Current range | `0000`–`0036`, 37 up files, every one paired. Recount `main` and every open branch before choosing a number: a number held by an unmerged branch leaves a gap that closes on merge, and a gap on `main` itself is a mistake |
 | Ordering | Lexical by file name. The runner sorts; there is no manifest |
 | Runner | `scripts/apply-migrations.mjs` |
 | Ledger | `crm.schema_migrations(version, applied_at, note)`; the ledger row commits in the same transaction as the migration |

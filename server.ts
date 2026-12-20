@@ -92,7 +92,7 @@ async function startServer() {
 
   // Meta's data-deletion callback posts a signed_request form body; it reads the raw body itself,
   // so it is mounted before the JSON parser like the other signed webhooks.
-  app.post('/api/social/data-deletion', (req, res) => {
+  app.post('/api/social/data-deletion', rateLimit('social-data-deletion', 30, 60_000), (req, res) => {
     // The handler is detached so Express does not wait on it; its rejection must still be observed.
     void Promise.resolve(socialDataDeletionHandler(req, res)).catch(() => {
       if (!res.headersSent) res.status(500).json({ error: 'The request could not be completed.' });
@@ -201,12 +201,12 @@ async function startServer() {
 
   // Parity with the Vercel functions: the same routes exist on both hosts. /api/ready and
   // /api/metrics stay Express-only operational endpoints.
-  app.get('/api/social/oauth', (req, res) => {
+  app.get('/api/social/oauth', rateLimit('social-oauth', 60, 60_000), (req, res) => {
     void Promise.resolve(socialOauthHandler(req, res)).catch(() => {
       if (!res.headersSent) res.status(500).json({ error: 'The request could not be completed.' });
     });
   });
-  app.all('/api/cron/social', (req, res) => {
+  app.all('/api/cron/social', rateLimit('social-cron', 30, 60_000), (req, res) => {
     void Promise.resolve(socialCronHandler(req, res)).catch(() => {
       if (!res.headersSent) res.status(500).json({ error: 'The request could not be completed.' });
     });

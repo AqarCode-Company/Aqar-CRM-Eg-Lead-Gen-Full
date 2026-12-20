@@ -1,5 +1,13 @@
 # Universal Platform Implementation Backlog
 
+## Phase 2 — Workflow foundation
+
+- Tracking issue: [#185](https://github.com/Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full/issues/185).
+- Implementation contract: [Workflow Engine Phase 2](../architecture/workflow-engine-phase-2-implementation.md).
+- Dependency: Phase 0–1 PR #170; keep this as a stacked change until its base is merged and current CI evidence is available.
+- First deliverable: tenant-qualified workflow schema and an explicit server API with version immutability, transactional/idempotent transitions, approvals, assignments and append-only events.
+- Deferred: workflow designer UI, team/role assignment, arbitrary transition expressions and external side effects.
+
 **Status:** Phase 0 baseline evidence and initial security remediations are on `main`; Gate 0 remains open for the full endpoint/action authorization trace, workflow verification, and explicit architecture approval before product-domain schema work.  
 **Architecture direction:** See PR #113 and `docs/roadmap/universal-platform-evolution-plan.md` on branch `docs/universal-platform-workflow-foundation`.
 

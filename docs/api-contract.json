@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T08:11:01.961Z",
+  "generatedAt": "2026-12-20T11:46:24.056Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -16,6 +16,11 @@
     {
       "method": "ALL",
       "path": "/api/webhooks/meta",
+      "adapter": "server.ts (Express)"
+    },
+    {
+      "method": "POST",
+      "path": "/api/social/data-deletion",
       "adapter": "server.ts (Express)"
     },
     {
@@ -64,6 +69,16 @@
       "adapter": "server.ts (Express)"
     },
     {
+      "method": "GET",
+      "path": "/api/social/oauth",
+      "adapter": "server.ts (Express)"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/cron/social",
+      "adapter": "server.ts (Express)"
+    },
+    {
       "method": "POST",
       "path": "/api/email/send",
       "adapter": "server.ts (Express)"
@@ -84,6 +99,120 @@
         405
       ],
       "literalStatus": 405
+    },
+    {
+      "action": "workflow-template-list",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "workflow-validation-template",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "workflow-template-create",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "workflow-template-revise",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "workflow-template-publish",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "workflow-start",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "workflow-instance-get",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "workflow-transition",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "workflow-complete",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "workflow-approval-request",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "workflow-approval-decide",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "workflow-control",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "workflow-assignment-set",
+      "handler": null,
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "workflow-reopen",
+      "handler": "handleWorkflowAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
     },
     {
       "action": "website-addons-admin",

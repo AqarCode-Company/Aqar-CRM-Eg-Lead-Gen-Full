@@ -156,6 +156,8 @@ historical rather than deleted.
 
 - [Universal Platform Implementation Backlog](roadmap/implementation-backlog.md)
 - [Universal Business Platform Evolution Plan](roadmap/universal-platform-evolution-plan.md): a proposed target state, not current behaviour
+- [Workflow Engine Phase 2 Implementation Contract](architecture/workflow-engine-phase-2-implementation.md): ownership, persistence, runtime rules, API boundaries and acceptance evidence
+- [Phase 2 tracking issue #185](https://github.com/Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full/issues/185)
 
 ## Historical notes
 

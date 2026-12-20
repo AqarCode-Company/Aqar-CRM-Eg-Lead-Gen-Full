@@ -38,7 +38,7 @@ Review date: 2026-12-20. Project-specific instructions are under .agents/skills.
 4. Research facts; ask the user only for decisions the code/docs cannot resolve.
 5. Skills do not authorize production changes, destructive repairs, live security tests, or external publishing.
 6. Every database task starts at `neon-postgres`, which routes to the specialist it needs. Do not work on schema, SQL, a migration, a query, a database test or a restore from memory.
-6. State what ran and what remains unverified.
+7. State what ran and what remains unverified.
 
 ## Skill adaptation loop
 

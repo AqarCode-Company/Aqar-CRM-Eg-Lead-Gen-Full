@@ -8,7 +8,7 @@
 
 ## القاعدة التي تحكم كل شيء هنا
 
-المجموعة التي تتخطى نفسها لغياب `DATABASE_URL` أو `TEST_DATABASE_URL` تبدو تمامًا كتشغيل ناجح. المستودع يرفض ذلك أصلًا: `scripts/assert-db-suites.mjs` يقرأ تقرير Vitest JSON ويفشل CI عندما لا يكون ملف تكامل قد نفّذ اختبارات. أي ادعاء نجاح لقاعدة بيانات يجب أن يجتاز هذا الفحص.
+المجموعة التي تتخطى نفسها لغياب `DATABASE_URL` أو `TEST_DATABASE_URL` تبدو تمامًا كتشغيل ناجح. المستودع يرفض ذلك أصلًا: `scripts/assert-db-suites.mjs` يقرأ تقارير Vitest JSON ويفشل CI عندما لا تكون مجموعة قاعدة بيانات قد نفّذت اختبارات. ويقرأ أكثر من تقرير، لأن مجموعة الحدود تعمل في عمليتها الخاصة: تضبط `DATABASE_URL` على قاعدتها عند الاستيراد، فمشاركة عامل مع مجموعات القاعدة الرئيسية ستوجّهها إلى قاعدة تعيد تشكيلها في الوقت نفسه. أي ادعاء نجاح لقاعدة بيانات يجب أن يجتاز هذا الفحص.
 
 ## قاعدة مؤقتة
 
@@ -36,7 +36,7 @@
 bun run test
 bun run test:postgres
 bun run audit:tenant-integrity
-node scripts/assert-db-suites.mjs /tmp/vitest.json
+node scripts/assert-db-suites.mjs /tmp/vitest.json /tmp/vitest-postgres.json
 node scripts/verify-migrations-dry-run.mjs
 bun run db:migrate
 ```

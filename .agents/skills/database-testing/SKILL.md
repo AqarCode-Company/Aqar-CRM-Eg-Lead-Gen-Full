@@ -17,7 +17,7 @@ For UI, accessibility or end-to-end browser work, which `testing-quality` and `w
 
 ## The rule that shapes everything here
 
-A suite that skips itself because `DATABASE_URL` or `TEST_DATABASE_URL` is missing looks exactly like a green run. The repository already refuses that: `scripts/assert-db-suites.mjs` reads the Vitest JSON report and fails CI when an integration file collected no executed tests. Any database work that claims a pass has to survive that check.
+A suite that skips itself because `DATABASE_URL` or `TEST_DATABASE_URL` is missing looks exactly like a green run. The repository already refuses that: `scripts/assert-db-suites.mjs` reads the Vitest JSON reports and fails CI when a database suite collected no executed tests. It reads more than one report, because the tenant-boundary suite runs in its own process: it sets `DATABASE_URL` to its own database at import time, so sharing a worker with the suites on the main database would point them at a database it is concurrently reshaping. Any database work that claims a pass has to survive that check.
 
 ## A disposable database
 
@@ -34,7 +34,7 @@ The rig refuses a hosted connection string unless forced. Keep that property: a 
 
 | Suite | Path | What it needs |
 | --- | --- | --- |
-| Tenant boundary | `tests/integration/dbTenantBoundary.postgres.test.ts` (33 cases) | Its own database via `TENANT_BOUNDARY_TEST_DATABASE_URL`; CI creates `security_test` for it |
+| Tenant boundary | `tests/integration/dbTenantBoundary.postgres.test.ts` (33 cases) | Its own database via `TENANT_BOUNDARY_TEST_DATABASE_URL`, and its own vitest process and report: it rewrites `process.env.DATABASE_URL` at import time and drops and re-adds constraints, so it cannot share a worker. CI creates `security_test` for it |
 | Domain integration | 21 `api/_lib/*.integration.test.ts` files | `DATABASE_URL`, gated on `TEST_DATABASE_URL` |
 | Unit and contract | 66 `api/_lib/*.test.ts`, `tests/*.test.ts` | Nothing; they must not touch a database |
 | Migration dry-run | `scripts/verify-migrations-dry-run.mjs` | A fresh disposable database with no ledger |
@@ -47,7 +47,7 @@ The rig refuses a hosted connection string unless forced. Keep that property: a 
 bun run test                                  # unit, contract and integration
 bun run test:postgres                         # tenant-boundary suite only
 bun run audit:tenant-integrity                # read-only integrity audit
-node scripts/assert-db-suites.mjs /tmp/vitest.json   # fail when the database suites skipped
+node scripts/assert-db-suites.mjs /tmp/vitest.json /tmp/vitest-postgres.json   # fail when a database suite skipped
 node scripts/verify-migrations-dry-run.mjs    # the dry run writes nothing
 bun run db:migrate                            # apply the chain to the disposable database
 ```

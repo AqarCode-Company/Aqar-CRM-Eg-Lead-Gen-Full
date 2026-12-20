@@ -152,12 +152,12 @@
       "english": {
         "path": ".agents/skills/database-testing/SKILL.md",
         "lines": 120,
-        "bytes": 8225
+        "bytes": 8670
       },
       "arabic": {
         "path": ".agents/skills/database-testing/SKILL.ar.md",
         "lines": 107,
-        "bytes": 9807
+        "bytes": 10205
       },
       "catalogued": true,
       "catalog_use": "Disposable PostgreSQL, migration replay, negative tenant cases"

@@ -4,8 +4,8 @@
   "skill_count": 26,
   "catalogued_count": 26,
   "totals": {
-    "english_lines": 1284,
-    "arabic_lines": 1144,
+    "english_lines": 1292,
+    "arabic_lines": 1152,
     "without_arabic": 0
   },
   "skills": [
@@ -83,13 +83,13 @@
       "description": "Author, review, replay or apply an Aqar CRM SQL migration in db/migrations, including backfills and production safety.",
       "english": {
         "path": ".agents/skills/database-migrations/SKILL.md",
-        "lines": 132,
-        "bytes": 10750
+        "lines": 140,
+        "bytes": 11941
       },
       "arabic": {
         "path": ".agents/skills/database-migrations/SKILL.ar.md",
-        "lines": 120,
-        "bytes": 13332
+        "lines": 128,
+        "bytes": 14815
       },
       "catalogued": true,
       "catalog_use": "Authoring, replaying and applying `db/migrations` safely"
@@ -135,12 +135,12 @@
       "english": {
         "path": ".agents/skills/database-schema-design/SKILL.md",
         "lines": 144,
-        "bytes": 13294
+        "bytes": 13574
       },
       "arabic": {
         "path": ".agents/skills/database-schema-design/SKILL.ar.md",
         "lines": 132,
-        "bytes": 15085
+        "bytes": 15444
       },
       "catalogued": true,
       "catalog_use": "Table, column, constraint, id and index design in the `crm` schema"
@@ -152,12 +152,12 @@
       "english": {
         "path": ".agents/skills/database-testing/SKILL.md",
         "lines": 120,
-        "bytes": 8225
+        "bytes": 8670
       },
       "arabic": {
         "path": ".agents/skills/database-testing/SKILL.ar.md",
         "lines": 107,
-        "bytes": 9807
+        "bytes": 10205
       },
       "catalogued": true,
       "catalog_use": "Disposable PostgreSQL, migration replay, negative tenant cases"

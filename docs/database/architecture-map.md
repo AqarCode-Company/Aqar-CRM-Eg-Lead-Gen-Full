@@ -60,6 +60,7 @@ Measured by scanning every non-test file in `api/_lib/` for `crm.<table>` refere
 
 | Module | Tables it names |
 | --- | --- |
+| `ideas.ts` (4) | `ideas`, `audit_logs`, `companies`, `sectors`, `opportunities` |
 | `db.ts` (27) | `activities`, `api_rate_limits`, `audit_logs`, `companies`, `competitor_*` (8), `contacts`, `countries`, `evidence_sources`, `import_*`, `mapping_templates`, `opportunities`, `pipeline_stages`, `regions`, `saved_views`, `sectors`, `sources`, `tags`, `users`, `workspaces` |
 | `socialInbox.ts` (12) | `assistant_providers`, `assistant_settings`, `channel_handoffs`, `comms_outbox`, `companies`, `inbox_items` (view), `social_accounts`, `social_ad_reads`, `social_metrics`, `social_posts`, `social_replies` |
 | `chatbotAdmin.ts` (9) | `channel_accounts`, `channel_conversations`, `channel_handoffs`, `channel_messages`, `chatbot_answers`, `chatbot_decisions`, `chatbot_staff_sends`, `chatbots`, `social_accounts` |

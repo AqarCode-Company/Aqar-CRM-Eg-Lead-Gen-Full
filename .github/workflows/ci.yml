@@ -43,6 +43,11 @@ jobs:
       - name: Check the generated skills index is current
         run: node scripts/generate-skills-index.mjs --check
 
+      # Documentation is a gate like the code: an empty page, or a relative link that no longer
+      # resolves, fails here in about a second, before anything is installed or built.
+      - name: Check documentation links and empty pages
+        run: node scripts/check-docs.mjs
+
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
@@ -90,8 +95,12 @@ jobs:
         env:
           PGPASSWORD: postgres
 
+      # This suite gets its own process and its own report. It sets process.env.DATABASE_URL to its
+      # database at import time, so running it inside the main suite would point whichever other
+      # suites share that worker at security_test while it drops and re-adds constraints there; the
+      # anti-skip gate reads both reports instead of needing one process.
       - name: Run PostgreSQL tenant-boundary security regressions
-        run: bun run test:postgres
+        run: bun run test:postgres -- --reporter=json --outputFile=/tmp/vitest-postgres.json
         env:
           TENANT_BOUNDARY_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/security_test?sslmode=disable
 
@@ -110,10 +119,6 @@ jobs:
           # database is created and destroyed with the job.
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_test?sslmode=disable
           TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_test?sslmode=disable
-          # The tenant-boundary suite also runs in its own step above. It runs here as well so the
-          # anti-skip gate below sees it: without this variable it would skip in this step, and a
-          # gate that covers *.postgres.test.ts would then fail on a suite that did run elsewhere.
-          TENANT_BOUNDARY_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/security_test?sslmode=disable
           # Well-formed placeholders, not secrets: the tests that need Meta values set them in the
           # test itself. Nothing here contacts Meta or Firebase.
           META_APP_SECRET: ci-placeholder-app-secret
@@ -122,9 +127,10 @@ jobs:
           ASSISTANT_ENCRYPTION_KEY: Y2ktcGxhY2Vob2xkZXIta2V5LTMyLWJ5dGVzLWxvbmctISE=
 
       # A skipped database suite looks like a green run. This makes it red, for both naming
-      # conventions: *.integration.test.ts and *.postgres.test.ts.
+      # conventions: *.integration.test.ts and *.postgres.test.ts. The tenant-boundary suite runs in
+      # its own process, so the gate reads its report too.
       - name: Fail when the database suites did not run
-        run: node scripts/assert-db-suites.mjs /tmp/vitest.json
+        run: node scripts/assert-db-suites.mjs /tmp/vitest.json /tmp/vitest-postgres.json
 
       # One style layer: a screen that hand-rolls a value fails here, before the build.
       - name: Check the style layer

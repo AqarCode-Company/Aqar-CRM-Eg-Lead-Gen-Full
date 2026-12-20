@@ -305,8 +305,11 @@ export async function applyProposal(user: AuthUser, body: unknown): Promise<DbAp
     // The target company must belong to this workspace. Without this check executeWriteOps writes
     // nothing for a foreign id, yet the proposal would be marked applied and its provenance row
     // would point at the foreign company.
+    // Existence only: locking the company here would invert the order every generic write uses
+    // (workspace row first, company second) and let a concurrent write deadlock with this one.
+    // executeWriteOps takes the company lock after the workspace lock.
     const target = await client.query(
-      'select id from crm.companies where id = $1 and workspace_id = $2 for update',
+      'select id from crm.companies where id = $1 and workspace_id = $2',
       [check.companyId, user.uid],
     );
     if (!target.rowCount) {

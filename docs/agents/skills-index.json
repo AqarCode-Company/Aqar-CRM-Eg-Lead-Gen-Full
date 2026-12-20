@@ -84,12 +84,12 @@
       "english": {
         "path": ".agents/skills/database-migrations/SKILL.md",
         "lines": 132,
-        "bytes": 10635
+        "bytes": 10750
       },
       "arabic": {
         "path": ".agents/skills/database-migrations/SKILL.ar.md",
         "lines": 120,
-        "bytes": 13188
+        "bytes": 13332
       },
       "catalogued": true,
       "catalog_use": "Authoring, replaying and applying `db/migrations` safely"

@@ -33,6 +33,7 @@ Welcome to the **AqarCode CRM** documentation hub. This index maps every authori
 | [domain/business-rules-catalogue.md](domain/business-rules-catalogue.md) | Enforced invariants, their enforcement layer, and open rules |
 | [domain/domain-event-catalogue.md](domain/domain-event-catalogue.md) | State machines, business facts and proposed event contracts |
 | [domain/requirements-traceability.md](domain/requirements-traceability.md) | Each target capability traced to real implementation evidence and status |
+| [domain/sales-customer-lifecycle.md](domain/sales-customer-lifecycle.md) | Lead-to-customer lifecycle on existing entities, gaps and ownership |
 | [decisions/decision-log.md](decisions/decision-log.md) | Approved and proposed decisions with evidence |
 
 ## API & Contracts

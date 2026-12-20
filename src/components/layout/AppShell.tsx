@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Lightbulb,
   Radar,
   Activity as ActivityIcon,
   BarChart3,
@@ -48,6 +49,7 @@ import type { Workspace } from '../../types/crm';
 export type NavRoute =
   | 'dashboard'
   | 'prospects'
+  | 'ideas'
   | 'companies'
   | 'contacts'
   | 'opportunities'
@@ -103,6 +105,7 @@ const NAV_GROUPS: Array<{ titleKey: string; items: NavEntry[] }> = [
     titleKey: 'nav.groupIntelligence',
     items: [
       { route: 'competitors', labelKey: 'nav.competitors', icon: Radar },
+      { route: 'ideas', labelKey: 'nav.ideas', icon: Lightbulb },
       { route: 'assistant', labelKey: 'nav.assistant', icon: Sparkles },
       { route: 'campaigns', labelKey: 'nav.campaigns', icon: Send },
       { route: 'jobs', labelKey: 'nav.jobs', icon: ListChecks },

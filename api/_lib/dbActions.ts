@@ -130,6 +130,11 @@ export const DB_ACTIONS = [
   "social-ads-sync",
   "social-report",
   "social-market",
+  "ideas-page",
+  "idea-get",
+  "idea-save",
+  "idea-transition",
+  "idea-convert",
 ] as const;
 
 export type DbAction = (typeof DB_ACTIONS)[number];

@@ -47,6 +47,63 @@
     "password": "Password",
     "signInWithEmail": "Sign in"
   },
+  "ideas": {
+    "title": "Ideas",
+    "subtitle": "Hypotheses with their own lifecycle, before they become research, solutions or opportunities.",
+    "new": "New idea",
+    "edit": "Edit idea",
+    "saved": "Idea saved",
+    "moved": "Idea moved",
+    "converted": "Idea converted",
+    "empty": "No ideas yet",
+    "emptyBody": "Capture a hypothesis and move it through review, validation and conversion.",
+    "status": "Status",
+    "allStatuses": "All statuses",
+    "origin": "Origin",
+    "priority": "Priority",
+    "reason": "Reason",
+    "validationNotes": "Validation notes",
+    "convert": "Convert",
+    "convertedTo": "Converted to",
+    "convertTarget": "Opportunity",
+    "chooseOpportunity": "Choose an opportunity",
+    "noOpportunities": "No opportunities yet. Create one in the CRM first.",
+    "statuses": {
+      "draft": "Draft",
+      "submitted": "Submitted",
+      "under_review": "Under review",
+      "validated": "Validated",
+      "rejected": "Rejected",
+      "parked": "Parked",
+      "converted": "Converted",
+      "archived": "Archived"
+    },
+    "origins": {
+      "user": "Created by the team",
+      "customer_feedback": "Customer feedback",
+      "competitor_gap": "Competitor gap",
+      "research_finding": "Research finding",
+      "support_issue": "Support issue",
+      "other": "Other"
+    },
+    "transitions": {
+      "submit": "Submit",
+      "review": "Start review",
+      "validate": "Validate",
+      "reject": "Reject",
+      "park": "Park",
+      "reopen": "Reopen",
+      "archive": "Archive"
+    },
+    "fields": {
+      "title": "Title",
+      "summary": "Summary",
+      "problem": "Problem statement",
+      "hypothesis": "Hypothesis",
+      "audience": "Target audience",
+      "value": "Expected value"
+    }
+  },
   "nav": {
     "dashboard": "Dashboard",
     "companies": "Companies",
@@ -71,6 +128,7 @@
     "jobs": "Jobs",
     "social": "Social media",
     "prospects": "Prospects",
+    "ideas": "Ideas",
     "websites": "Websites",
     "channels": "Channel sync",
     "style": "Style guide",

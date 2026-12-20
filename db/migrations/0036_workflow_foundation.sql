@@ -1,4 +1,4 @@
--- 0034_workflow_foundation.sql
+-- 0036_workflow_foundation.sql
 -- Versioned, workspace-owned workflow definitions and runtime records. The engine is separate from
 -- CRM pipeline stages, campaigns, social publishing and extraction jobs.
 
@@ -12,8 +12,7 @@ create table crm.workflow_templates (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (workspace_id, id),
-  unique (workspace_id, template_key),
-  check (created_by_uid = workspace_id)
+  unique (workspace_id, template_key)
 );
 
 create table crm.workflow_template_versions (
@@ -29,8 +28,8 @@ create table crm.workflow_template_versions (
   unique (workspace_id, template_id, version_no),
   foreign key (workspace_id, template_id)
     references crm.workflow_templates (workspace_id, id) on delete cascade,
-  check ((status = 'draft' and published_at is null) or (status <> 'draft' and published_at is not null)),
-  check (created_by_uid = workspace_id)
+  constraint workflow_template_versions_published_at_ck
+    check ((status = 'draft' and published_at is null) or (status <> 'draft' and published_at is not null))
 );
 
 create table crm.workflow_stage_definitions (
@@ -68,7 +67,7 @@ create table crm.workflow_transition_rules (
     references crm.workflow_stage_definitions (workspace_id, template_version_id, id) on delete cascade,
   foreign key (workspace_id, template_version_id, to_stage_id)
     references crm.workflow_stage_definitions (workspace_id, template_version_id, id) on delete cascade,
-  check (from_stage_id <> to_stage_id)
+  constraint workflow_transition_rules_distinct_stages_ck check (from_stage_id <> to_stage_id)
 );
 
 create table crm.workflow_instances (
@@ -88,14 +87,16 @@ create table crm.workflow_instances (
   unique (workspace_id, id),
   unique (workspace_id, id, template_version_id),
   unique (workspace_id, start_idempotency_key),
+  -- No action on purpose: an instance must outlive the version it was started from, so deleting a
+  -- template version is refused while any instance pins it. The workspace cascade still removes the
+  -- instances and their versions in the same statement.
   foreign key (workspace_id, template_version_id)
-    references crm.workflow_template_versions (workspace_id, id),
+    references crm.workflow_template_versions (workspace_id, id) on delete no action,
   foreign key (workspace_id, template_version_id, current_stage_id)
     references crm.workflow_stage_definitions (workspace_id, template_version_id, id),
-  check (created_by_uid = workspace_id),
-  check ((status = 'completed') = (completed_at is not null)),
-  check ((status = 'paused') = (paused_at is not null)),
-  check ((status = 'cancelled') = (cancelled_at is not null))
+  constraint workflow_instances_completed_at_ck check ((status = 'completed') = (completed_at is not null)),
+  constraint workflow_instances_paused_at_ck check ((status = 'paused') = (paused_at is not null)),
+  constraint workflow_instances_cancelled_at_ck check ((status = 'cancelled') = (cancelled_at is not null))
 );
 
 create table crm.workflow_stage_runs (
@@ -118,8 +119,7 @@ create table crm.workflow_stage_runs (
     references crm.workflow_instances (workspace_id, id, template_version_id) on delete cascade,
   foreign key (workspace_id, template_version_id, stage_definition_id)
     references crm.workflow_stage_definitions (workspace_id, template_version_id, id),
-  check (entered_by_uid = workspace_id),
-  check ((status = 'active') = (exited_at is null))
+  constraint workflow_stage_runs_exited_at_ck check ((status = 'active') = (exited_at is null))
 );
 
 create unique index workflow_stage_runs_one_active_per_instance_idx
@@ -139,8 +139,7 @@ create table crm.workflow_assignments (
   unique (workspace_id, id),
   foreign key (workspace_id, workflow_instance_id, stage_run_id)
     references crm.workflow_stage_runs (workspace_id, workflow_instance_id, id) on delete cascade,
-  check (assignee_uid = workspace_id and assigned_by_uid = workspace_id),
-  check ((status = 'ended') = (ended_at is not null))
+  constraint workflow_assignments_ended_at_ck check ((status = 'ended') = (ended_at is not null))
 );
 
 create unique index workflow_assignments_one_active_per_stage_idx
@@ -163,10 +162,9 @@ create table crm.workflow_approvals (
   unique (workspace_id, stage_run_id, request_no),
   foreign key (workspace_id, workflow_instance_id, stage_run_id)
     references crm.workflow_stage_runs (workspace_id, workflow_instance_id, id) on delete cascade,
-  check (requested_by_uid = workspace_id),
-  check (decided_by_uid is null or decided_by_uid = workspace_id),
-  check ((status = 'pending' and decided_by_uid is null and decided_at is null)
-      or (status <> 'pending' and decided_by_uid is not null and decided_at is not null))
+  constraint workflow_approvals_decision_ck
+    check ((status = 'pending' and decided_by_uid is null and decided_at is null)
+        or (status <> 'pending' and decided_by_uid is not null and decided_at is not null))
 );
 
 create table crm.workflow_events (
@@ -185,9 +183,9 @@ create table crm.workflow_events (
   unique (workspace_id, id),
   foreign key (workspace_id, workflow_instance_id) references crm.workflow_instances (workspace_id, id) on delete cascade,
   foreign key (workspace_id, workflow_instance_id, stage_run_id)
-    references crm.workflow_stage_runs (workspace_id, workflow_instance_id, id),
-  check (actor_uid = workspace_id),
-  check (idempotency_key is null or length(idempotency_key) between 8 and 160)
+    references crm.workflow_stage_runs (workspace_id, workflow_instance_id, id) on delete cascade,
+  constraint workflow_events_idempotency_key_length_ck
+    check (idempotency_key is null or length(idempotency_key) between 8 and 160)
 );
 
 create unique index workflow_events_idempotency_idx
@@ -196,6 +194,21 @@ create unique index workflow_events_idempotency_idx
 
 create index workflow_instances_workspace_status_updated_idx
   on crm.workflow_instances (workspace_id, status, started_at desc);
+-- Child-side indexes: each one serves a foreign key whose parent delete cascades.
+create index workflow_template_versions_template_idx
+  on crm.workflow_template_versions (workspace_id, template_id);
+create index workflow_stage_definitions_version_idx
+  on crm.workflow_stage_definitions (workspace_id, template_version_id);
+create index workflow_transition_rules_version_idx
+  on crm.workflow_transition_rules (workspace_id, template_version_id);
+create index workflow_transition_rules_from_stage_idx
+  on crm.workflow_transition_rules (workspace_id, template_version_id, from_stage_id);
+create index workflow_transition_rules_to_stage_idx
+  on crm.workflow_transition_rules (workspace_id, template_version_id, to_stage_id);
+create index workflow_assignments_stage_run_idx
+  on crm.workflow_assignments (workspace_id, workflow_instance_id, stage_run_id);
+create index workflow_approvals_stage_run_idx
+  on crm.workflow_approvals (workspace_id, workflow_instance_id, stage_run_id);
 create index workflow_events_instance_created_idx
   on crm.workflow_events (workspace_id, workflow_instance_id, created_at, id);
 

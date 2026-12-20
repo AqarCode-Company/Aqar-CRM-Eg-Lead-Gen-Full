@@ -1,4 +1,4 @@
--- Rollback for 0034_workflow_foundation.sql. Remove workflow runtime and definitions only.
+-- Rollback for 0036_workflow_foundation.sql. Remove workflow runtime and definitions only.
 drop trigger if exists workflow_transition_rules_draft_only on crm.workflow_transition_rules;
 drop trigger if exists workflow_stage_definitions_draft_only on crm.workflow_stage_definitions;
 drop trigger if exists workflow_template_versions_immutable on crm.workflow_template_versions;

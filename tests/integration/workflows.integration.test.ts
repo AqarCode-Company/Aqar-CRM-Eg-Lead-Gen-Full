@@ -125,6 +125,13 @@ integration('workspace workflow foundation (PostgreSQL)', () => {
         where workspace_id = $1 and template_version_id = $2`,
       [workspace, seed.versionId],
     )).rejects.toThrow(/immutable/i);
+
+    // The instance pins the version it started from: deleting the template underneath it is
+    // refused by the foreign key rather than cascading the running instance away.
+    await expect(pool.query(
+      `delete from crm.workflow_templates where workspace_id = $1 and id = $2`,
+      [workspace, seed.templateId],
+    )).rejects.toThrow(/workflow_instances/i);
   });
 
   it('controls an active instance and permits an explicit audited reopen', async () => {

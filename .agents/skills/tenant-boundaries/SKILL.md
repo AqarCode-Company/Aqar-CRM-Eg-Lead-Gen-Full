@@ -25,9 +25,11 @@ The generic write path keeps its own inventory in `api/_lib/db.ts` (`WRITE_RELAT
 
 ## Tenant identity in a multi-app frontend
 
-Seven deployments share one database, so the isolation question moves to the edge of each app as well as into the API.
+**Current baseline:** one Vercel project and the central Express/Vercel API adapters serve the frontend; the tree has no `apps/`, `packages/`, or shared tenant-context package. Tenant identity is currently derived in the central server handlers from the verified token.
 
-- **One source of tenant context.** The shared tenant-context package derives workspace identity from the verified token on the server and hands it to handlers explicitly. It is not a value the browser supplies, stores or overrides.
+**Target after #203 and the seven-app deployment phase land:** the proposed seven independently deployed apps share the central backend and database, so the isolation question moves to each app's edge as well as remaining in the API. This target is not implemented until the app/package topology and shared tenant-context package exist in the tree.
+
+- **One source of tenant context.** In the target workspace, the shared tenant-context package derives workspace identity from the verified token on the server and hands it to handlers explicitly. It is not a value the browser supplies, stores or overrides.
 - **No client-provided scope, ever.** `workspace_id`, `owner_id` and any equivalent field from the request body, a header, a cookie or a route segment are inputs to be checked against the verified principal, not values to trust.
 - **No tenant state held across requests.** Serverless instances are reused: module-level mutable state that caches a workspace, a client or a pool must be keyed by workspace or not exist. A cache that survives a request is how one tenant's data reaches another.
 - **An app cannot widen a scope it does not own.** A journey app reads its own domain and calls the owning domain's contract for anything else; it does not gain read access to another domain's tables because the user navigated there.

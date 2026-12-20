@@ -4,8 +4,8 @@
   "skill_count": 27,
   "catalogued_count": 27,
   "totals": {
-    "english_lines": 1629,
-    "arabic_lines": 1476,
+    "english_lines": 1631,
+    "arabic_lines": 1478,
     "without_arabic": 0
   },
   "skills": [
@@ -220,12 +220,12 @@
       "english": {
         "path": ".agents/skills/frontend-product-flow-architect/SKILL.md",
         "lines": 117,
-        "bytes": 12175
+        "bytes": 12229
       },
       "arabic": {
         "path": ".agents/skills/frontend-product-flow-architect/SKILL.ar.md",
         "lines": 114,
-        "bytes": 16197
+        "bytes": 16259
       },
       "catalogued": true,
       "catalog_use": "Audit and shape journeys, route responsibilities, navigation, and screen presentation"
@@ -389,13 +389,13 @@
       "description": "Review or change Aqar CRM workspace isolation, record authorization, or cross-entity relationships.",
       "english": {
         "path": ".agents/skills/tenant-boundaries/SKILL.md",
-        "lines": 35,
-        "bytes": 4713
+        "lines": 37,
+        "bytes": 5239
       },
       "arabic": {
         "path": ".agents/skills/tenant-boundaries/SKILL.ar.md",
-        "lines": 36,
-        "bytes": 6225
+        "lines": 38,
+        "bytes": 7005
       },
       "catalogued": true,
       "catalog_use": "Workspace isolation, record-level access, relationship integrity"
@@ -458,12 +458,12 @@
       "english": {
         "path": ".agents/skills/workspace-architecture/SKILL.md",
         "lines": 90,
-        "bytes": 9154
+        "bytes": 9597
       },
       "arabic": {
         "path": ".agents/skills/workspace-architecture/SKILL.ar.md",
         "lines": 86,
-        "bytes": 11706
+        "bytes": 12268
       },
       "catalogued": true,
       "catalog_use": "Where code lives: app vs shared package vs backend, dependency direction, per-app deployment, and the current/target stack contract"

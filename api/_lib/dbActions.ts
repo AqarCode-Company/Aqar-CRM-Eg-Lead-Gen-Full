@@ -134,6 +134,11 @@ export const DB_ACTIONS = [
   "workflow-template-get",
   "workflow-template-save",
   "workflow-template-publish",
+  "workflow-instances-page",
+  "workflow-instance-get",
+  "workflow-instance-start",
+  "workflow-transition",
+  "workflow-instance-cancel",
 ] as const;
 
 export type DbAction = (typeof DB_ACTIONS)[number];

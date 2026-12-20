@@ -70,6 +70,13 @@ import {
   workflowTemplateSave,
   workflowTemplates,
 } from './workflows.js';
+import {
+  workflowInstanceCancel,
+  workflowInstanceGet,
+  workflowInstanceStart,
+  workflowInstancesPage,
+  workflowTransition,
+} from './workflowRuntime.js';
 import { listTemplates, syncTemplates } from './messageTemplates.js';
 import {
   approveCampaign,
@@ -2751,6 +2758,16 @@ export async function handleDbAction(
         return await workflowTemplateSave(auth, payload);
       case 'workflow-template-publish':
         return await workflowTemplatePublish(auth, payload);
+      case 'workflow-instances-page':
+        return await workflowInstancesPage(auth, payload);
+      case 'workflow-instance-get':
+        return await workflowInstanceGet(auth, payload);
+      case 'workflow-instance-start':
+        return await workflowInstanceStart(auth, payload);
+      case 'workflow-transition':
+        return await workflowTransition(auth, payload);
+      case 'workflow-instance-cancel':
+        return await workflowInstanceCancel(auth, payload);
       default:
         return { status: 404, body: { error: `Unknown action: ${action}` } };
     }

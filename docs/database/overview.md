@@ -11,7 +11,7 @@
 
 ## Migrations (`db/migrations/`)
 
-The repository uses versioned SQL migrations (`0000` through `0034`), each paired with a `.down.sql` rollback script:
+The repository uses versioned SQL migrations (`0000` through `0035`), each paired with a `.down.sql` rollback script:
 
 - `0000_base_schema.sql` — Core CRM tables
 - `0001_competitor_intelligence.sql` — Competitor intelligence module
@@ -25,6 +25,7 @@ The repository uses versioned SQL migrations (`0000` through `0034`), each paire
 - `0032` — Extends the rate-limit action vocabulary to the limited DB actions (limits are server-owned in `api/_lib/db.ts`)
 - `0033` — Adds the `publishing` state the publisher already writes to the `social_posts` status CHECK
 - `0034` — Creates the workflow definition tables (templates, versions, stages, transition rules)
+- `0035` — Creates the workflow runtime tables (instances, stage runs, append-only events)
 
 ### Migration Commands
 

@@ -42,7 +42,7 @@ Produced by applying the full chain to a fresh database, then reading `informati
 | Views in `crm` | 1 (`crm.inbox_items`) |
 | Columns | 974 |
 | Primary keys | 79 |
-| Foreign keys | 138, of which 87 are workspace-qualified composites (`FOREIGN KEY (workspace_id, …)`) |
+| Foreign keys | 138: 21 workspace-qualified composites (`FOREIGN KEY (workspace_id, …) REFERENCES …(workspace_id, id)`), 66 tenant-only (`workspace_id` → `crm.workspaces(id)`), 51 plain `id` references |
 | Unique constraints | 24 |
 | Check constraints | 79 |
 | Indexes | 213 |

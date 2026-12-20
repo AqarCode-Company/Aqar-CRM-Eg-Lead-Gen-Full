@@ -768,7 +768,7 @@ async function controlWorkflow(pool: Pool, workspaceId: string, payload: JsonRec
     );
     await client.query(
       `insert into crm.workflow_events (id, workspace_id, workflow_instance_id, event_type, actor_uid, idempotency_key, payload)
-       values ($1, $2, $3, $4, $2, $5, jsonb_build_object('expectedVersion', $6))`,
+       values ($1, $2, $3, $4, $2, $5, jsonb_build_object('expectedVersion', $6::integer))`,
       [randomUUID(), workspaceId, instanceId, eventType, requestKey, expectedVersion],
     );
     return { status: 200, body: { instance: await instanceSnapshot(client, workspaceId, instanceId) } };

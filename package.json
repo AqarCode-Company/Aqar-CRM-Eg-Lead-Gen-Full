@@ -20,6 +20,7 @@
     "db:migrate:dry": "node scripts/apply-migrations.mjs --dry-run",
     "check:style": "node scripts/check-style-layer.mjs",
     "check:docs": "node scripts/check-docs.mjs",
+    "check:db-counts": "node scripts/check-db-counts.mjs",
     "check:db-schema": "node scripts/check-schema.mjs",
     "check:skills-index": "node scripts/generate-skills-index.mjs --check",
     "audit:a11y": "node scripts/a11y/audit.mjs",

@@ -1151,16 +1151,30 @@ export async function mintApiToken(user: AuthUser, body: unknown): Promise<DbApi
 
   const token = `${TOKEN_PREFIX}${randomUUID().replace(/-/g, '')}${randomUUID().replace(/-/g, '').slice(0, 16)}`;
   const id = randomUUID();
-  await getDbPool().query(
-    `insert into crm.api_tokens
-       (id, workspace_id, label, token_prefix, token_hash, scopes, created_at)
-     values ($1, $2, $3, $4, $5, $6, now())`,
-    [id, user.uid, label, token.slice(0, 10), hashToken(token), scopes],
-  );
-  await auditTokenChange(user, 'create', id, {}, { label, scopes, prefix: token.slice(0, 10) }, ['label', 'scopes', 'token_hash']);
+  // The token row and its audit row commit together: neither may exist without the other.
+  const client = await getDbPool().connect();
+  try {
+    await client.query('begin');
+    await client.query(
+      `insert into crm.api_tokens
+         (id, workspace_id, label, token_prefix, token_hash, scopes, created_at)
+       values ($1, $2, $3, $4, $5, $6, now())`,
+      [id, user.uid, label, token.slice(0, 10), hashToken(token), scopes],
+    );
+    await auditTokenChange(client, user, 'create', id, {}, { label, scopes, prefix: token.slice(0, 10) }, ['label', 'scopes', 'token_hash']);
+    await client.query('commit');
+  } catch (error) {
+    await client.query('rollback');
+    throw error;
+  } finally {
+    client.release();
+  }
   // The plaintext token is returned exactly once, at mint time. It is stored nowhere.
   return { status: 200, body: { id, label, token, scopes, createdAt: new Date().toISOString() } };
 }
+
+/** The pool or one checked-out client, so the same code runs inside or outside a transaction. */
+type Queryable = { query: (text: string, values?: unknown[]) => Promise<unknown> };
 
 /**
  * Token lifecycle goes straight to `crm.api_tokens`, so it has to write its own audit row: the
@@ -1168,6 +1182,7 @@ export async function mintApiToken(user: AuthUser, body: unknown): Promise<DbApi
  * never part of the row.
  */
 async function auditTokenChange(
+  db: Queryable,
   user: AuthUser,
   action: 'create' | 'update',
   id: string,
@@ -1175,7 +1190,7 @@ async function auditTokenChange(
   newValues: Record<string, unknown>,
   changedFields: string[],
 ): Promise<void> {
-  await getDbPool().query(
+  await db.query(
     `insert into crm.audit_logs
       (id, workspace_id, actor_type, actor_label, action, entity, entity_id, previous_values, new_values, changed_fields)
      values ($1, $2, 'user', $3, $4, 'api_tokens', $5, $6::jsonb, $7::jsonb, $8)`,
@@ -1217,17 +1232,28 @@ export async function listApiTokens(user: AuthUser): Promise<DbApiResult> {
 export async function revokeApiToken(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const id = str(asRecord(body).id, 120);
   if (!id) return { status: 400, body: { error: 'A token id is required.' } };
-  const result = await getDbPool().query(
-    `update crm.api_tokens set revoked_at = now()
-      where id = $1 and workspace_id = $2 and revoked_at is null
-      returning id`,
-    [id, user.uid],
-  );
-  if (result.rowCount === 0) {
-    return { status: 404, body: { error: 'No active token with that id.' } };
-  }
   const revokedAt = new Date().toISOString();
-  await auditTokenChange(user, 'update', id, { revoked_at: null }, { revoked_at: revokedAt }, ['revoked_at']);
+  const client = await getDbPool().connect();
+  try {
+    await client.query('begin');
+    const result = await client.query(
+      `update crm.api_tokens set revoked_at = now()
+        where id = $1 and workspace_id = $2 and revoked_at is null
+        returning id`,
+      [id, user.uid],
+    );
+    if (result.rowCount === 0) {
+      await client.query('rollback');
+      return { status: 404, body: { error: 'No active token with that id.' } };
+    }
+    await auditTokenChange(client, user, 'update', id, { revoked_at: null }, { revoked_at: revokedAt }, ['revoked_at']);
+    await client.query('commit');
+  } catch (error) {
+    await client.query('rollback');
+    throw error;
+  } finally {
+    client.release();
+  }
   return { status: 200, body: { id, revokedAt } };
 }
 

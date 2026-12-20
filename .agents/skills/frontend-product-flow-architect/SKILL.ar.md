@@ -31,6 +31,7 @@
 - [هندسة تنقل الواجهة](../../../docs/architecture/frontend-navigation-architecture.md)
 - [مصفوفة قرارات تقديم الواجهة](../../../docs/architecture/ui-presentation-decision-matrix.md)
 - [سجل قرارات دمج الشاشات](../../../docs/architecture/frontend-screen-consolidation-register.md)
+- [جرد إعادة استخدام مكونات الواجهة](../../../docs/architecture/frontend-component-reuse-inventory.md)
 
 ## الأدلة وحالة الإمكانات
 

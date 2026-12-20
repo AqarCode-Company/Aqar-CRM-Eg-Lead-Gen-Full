@@ -34,6 +34,7 @@ Read the current route/service map, domain ownership matrix, workflow catalogue,
 - [Frontend Navigation Architecture](../../../docs/architecture/frontend-navigation-architecture.md)
 - [UI Presentation Decision Matrix](../../../docs/architecture/ui-presentation-decision-matrix.md)
 - [Screen Consolidation Register](../../../docs/architecture/frontend-screen-consolidation-register.md)
+- [Frontend Component Reuse Inventory](../../../docs/architecture/frontend-component-reuse-inventory.md)
 
 ## Evidence and capability labels
 

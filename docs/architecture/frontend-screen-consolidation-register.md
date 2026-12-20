@@ -59,6 +59,7 @@ The strongest verified reuse is component reuse between Activities and Follow-up
 - [Frontend Screen Responsibility Matrix](frontend-screen-responsibility-matrix.md)
 - [Frontend Navigation Architecture](frontend-navigation-architecture.md)
 - [UI Presentation Decision Matrix](ui-presentation-decision-matrix.md)
+- [Frontend Component Reuse Inventory](frontend-component-reuse-inventory.md)
 - [Frontend Business Journey Map](frontend-business-journey-map.md)
 - [Frontend-to-Backend Dependency Map](frontend-to-backend-dependency-map.md)
 - [Domain Ownership Matrix](domain-ownership-matrix.md)

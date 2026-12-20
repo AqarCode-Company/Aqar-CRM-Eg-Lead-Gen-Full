@@ -9,7 +9,7 @@
 
 The product direction is business-journey-based: users should work with related information and find the next logical action in context. Phase 0 records the current implementation so later design can be evidence-based. It does not recommend removing or merging routes.
 
-The detailed route-to-service and route behavior inventory remains in [Frontend-to-Backend Dependency Map](frontend-to-backend-dependency-map.md). This document adds the current journey/domain reading and explicit limits; it does not duplicate API action tracing.
+The detailed route-to-service and route behavior inventory remains in [Frontend-to-Backend Dependency Map](frontend-to-backend-dependency-map.md). The current/proposed stage crosswalk is in [Frontend Business Journey Map](frontend-business-journey-map.md). This document adds the current journey/domain reading and explicit limits; it does not duplicate API action tracing.
 
 ## Verified route architecture
 

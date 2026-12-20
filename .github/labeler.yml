@@ -1,0 +1,85 @@
+# Labels follow paths in this repository. The action preserves manual labels.
+# Missing area:* labels are created by actions/labeler using the scoped issues:write permission.
+frontend:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/**"
+          - "index.html"
+
+backend:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "api/**"
+          - "server.ts"
+
+database:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "db/**"
+          - "scripts/apply-schema.mjs"
+          - "scripts/apply-migrations.mjs"
+
+security:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "docs/security/**"
+          - "api/_lib/*auth*"
+          - "api/_lib/*tenant*"
+          - "api/_lib/*webhook*"
+          - "src/firebase/**"
+          - ".github/workflows/*security*"
+
+tests:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/*.test.*"
+          - "**/*.spec.*"
+          - "tests/**"
+          - "e2e/**"
+
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "docs/**"
+          - ".agents/**"
+          - "**/*.md"
+
+devops:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/**"
+          - "ops/**"
+          - "scripts/**"
+          - "vercel.json"
+          - "package.json"
+          - "bun.lock"
+
+accessibility:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "scripts/a11y/**"
+          - "docs/a11y/**"
+          - "src/components/layout/**"
+          - "src/components/ui/**"
+
+performance:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "scripts/perf/**"
+          - "docs/performance/**"
+
+integrations:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/firebase/**"
+          - "src/services/**"
+          - "api/_lib/webhooks*"
+          - "api/_lib/social*"
+
+release:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "CHANGELOG.md"
+          - "release-please-config.json"
+          - ".release-please-manifest.json"
+          - ".github/workflows/release*"

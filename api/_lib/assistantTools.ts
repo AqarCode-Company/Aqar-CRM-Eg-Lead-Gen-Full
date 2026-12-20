@@ -221,6 +221,18 @@ export function findTool(name: unknown): AssistantTool | null {
   return ASSISTANT_TOOLS.find((tool) => tool.name === name) ?? null;
 }
 
+/**
+ * A tool the model or an API token may turn into a proposal.
+ *
+ * Server-only tools are executed by the server itself (website enrichment) and must never enter
+ * through proposal ingestion: a proposal carrying caller-chosen provenance would otherwise be
+ * approvable as if the server had gathered it.
+ */
+export function findProposableTool(name: unknown): AssistantTool | null {
+  const tool = findTool(name);
+  return tool && !tool.serverOnly ? tool : null;
+}
+
 export type ToolValidation =
   | { ok: true; value: Record<string, unknown>; summary: string }
   | { ok: false; error: string };

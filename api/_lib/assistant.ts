@@ -14,7 +14,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { getDbPool, runGlobalSearch, type DbApiResult } from './db.js';
-import { ASSISTANT_TOOLS, findTool, permissionSummary, toolSchemas, validateToolCall } from './assistantTools.js';
+import { findProposableTool, permissionSummary, toolSchemas, validateToolCall } from './assistantTools.js';
 import {
   autoFreeModel,
   chatWithProvider,
@@ -981,10 +981,10 @@ async function storeProposals(
   const stored: Array<Record<string, unknown>> = [];
   for (const call of raw.slice(0, 10)) {
     const name = str(call?.name, 80);
-    if (!findTool(name)) continue;
+    const tool = findProposableTool(name);
+    if (!tool) continue;
     const validation = validateToolCall(name, call.arguments ?? {});
     const id = randomUUID();
-    const tool = ASSISTANT_TOOLS.find((candidate) => candidate.name === name);
     if (!validation.ok) {
       stored.push({ id, tool: name, error: validation.error, status: 'rejected' });
       continue;
@@ -1068,7 +1068,8 @@ export async function proposeViaToken(
 ): Promise<DbApiResult> {
   const payload = asRecord(body);
   const name = str(payload.tool, 80);
-  if (!findTool(name)) return { status: 400, body: { error: 'Unknown tool.' } };
+  // Server-only tools are refused exactly like unknown ones: the caller learns nothing about them.
+  if (!findProposableTool(name)) return { status: 400, body: { error: 'Unknown tool.' } };
   const validation = validateToolCall(name, payload.arguments ?? {});
   if (!validation.ok) return { status: 400, body: { error: validation.error } };
   const id = randomUUID();

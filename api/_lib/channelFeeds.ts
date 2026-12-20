@@ -15,6 +15,7 @@
 import { randomBytes } from 'node:crypto';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { nightsOf, parseIcs, reconcile } from './channelSync.js';
+import { publicHostCheck, type HostCheck } from './skills.js';
 
 export const CHANNELS = ['booking', 'airbnb', 'expedia', 'other'] as const;
 export type Channel = (typeof CHANNELS)[number];
@@ -133,36 +134,90 @@ export type CalendarErrorCode =
   | 'NOT_CALENDAR'
   | 'TOO_LARGE';
 
+/** Redirects are followed by hand so every hop is checked like the first address. */
+const MAX_REDIRECTS = 4;
+
+/**
+ * Read a listing calendar over the network.
+ *
+ * `ics_url` is supplied by a workspace user, so it is untrusted: only http(s) addresses without
+ * embedded credentials are fetched, and every hop (including redirects) must pass `hostCheck`,
+ * which refuses private, loopback and link-local hosts. Redirects are therefore manual; the
+ * default check is `publicHostCheck`.
+ */
 export async function fetchCalendar(
   url: string,
   fetchImpl: typeof fetch = fetch,
+  hostCheck: HostCheck = publicHostCheck,
 ): Promise<{ ok: true; body: string } | { ok: false; code: CalendarErrorCode }> {
+  let current = url.trim();
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    let parsed: URL;
+    try {
+      parsed = new URL(current);
+    } catch {
+      return { ok: false, code: 'UNREACHABLE' };
+    }
+    if (
+      (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') ||
+      parsed.username ||
+      parsed.password ||
+      !(await hostCheck(parsed.hostname))
+    ) {
+      return { ok: false, code: 'UNREACHABLE' };
+    }
+
+    const outcome = await fetchOnce(parsed, fetchImpl);
+    if (outcome.kind === 'calendar') return { ok: true, body: outcome.body };
+    if (outcome.kind === 'failure') return { ok: false, code: outcome.code };
+    current = outcome.location;
+  }
+  // Too many redirects: treat the address as unreachable rather than chasing it further.
+  return { ok: false, code: 'UNREACHABLE' };
+}
+
+type FetchOutcome =
+  | { kind: 'calendar'; body: string }
+  | { kind: 'failure'; code: CalendarErrorCode }
+  | { kind: 'redirect'; location: string };
+
+/** One checked hop: two attempts for a 5xx or a network error, none for a 4xx or a redirect. */
+async function fetchOnce(parsed: URL, fetchImpl: typeof fetch): Promise<FetchOutcome> {
   let lastError: CalendarErrorCode = 'UNREACHABLE';
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
     try {
-      const response = await fetchImpl(url, {
+      const response = await fetchImpl(parsed.toString(), {
         signal: controller.signal,
-        redirect: 'follow',
+        redirect: 'manual',
         headers: { Accept: 'text/calendar, text/plain;q=0.8, */*;q=0.5' },
       });
+      if (response.status >= 300 && response.status < 400) {
+        const location = response.headers.get('location');
+        if (!location) return { kind: 'failure', code: 'UNREACHABLE' };
+        try {
+          return { kind: 'redirect', location: new URL(location, parsed).toString() };
+        } catch {
+          return { kind: 'failure', code: 'UNREACHABLE' };
+        }
+      }
       if (!response.ok) {
         // A 404 or a 403 will not become a 200 on a second try: stop here and say so. The stored
         // value is a code, not a sentence, so the screen words it in the reader's language.
-        if (response.status === 404) return { ok: false, code: 'HTTP_404' };
-        if (response.status >= 400 && response.status < 500) return { ok: false, code: 'HTTP_4XX' };
+        if (response.status === 404) return { kind: 'failure', code: 'HTTP_404' };
+        if (response.status >= 400 && response.status < 500) return { kind: 'failure', code: 'HTTP_4XX' };
         lastError = 'HTTP_5XX';
         continue;
       }
       const body = await response.text();
       if (body.length > MAX_CALENDAR_BYTES) {
-        return { ok: false, code: 'TOO_LARGE' };
+        return { kind: 'failure', code: 'TOO_LARGE' };
       }
       if (!/BEGIN:VCALENDAR/i.test(body)) {
-        return { ok: false, code: 'NOT_CALENDAR' };
+        return { kind: 'failure', code: 'NOT_CALENDAR' };
       }
-      return { ok: true, body };
+      return { kind: 'calendar', body };
     } catch (error) {
       const aborted = error instanceof Error && error.name === 'AbortError';
       lastError = aborted ? 'TIMEOUT' : 'UNREACHABLE';
@@ -170,7 +225,7 @@ export async function fetchCalendar(
       clearTimeout(timer);
     }
   }
-  return { ok: false, code: lastError };
+  return { kind: 'failure', code: lastError };
 }
 
 async function assertWritableWorkspace(workspaceId: string): Promise<DbApiResult | null> {
@@ -363,6 +418,7 @@ export async function channelFeedSync(
   raw: unknown,
   fetchImpl: typeof fetch = fetch,
   now: Date = new Date(),
+  hostCheck: HostCheck = publicHostCheck,
 ): Promise<DbApiResult> {
   const refused = await assertWritableWorkspace(user.uid);
   if (refused) return refused;
@@ -390,7 +446,7 @@ export async function channelFeedSync(
   );
   const before = known.rows.map((row) => row.night);
 
-  const fetched = await fetchCalendar(feed.ics_url, fetchImpl);
+  const fetched = await fetchCalendar(feed.ics_url, fetchImpl, hostCheck);
   if (!fetched.ok) {
     // A failure is recorded as an attempt, not as a sync. last_synced_at keeps the time of the last
     // pull that actually read the calendar, so the staleness check is not fooled into thinking this
@@ -478,6 +534,7 @@ export async function channelFeedSync(
 export async function syncStaleFeeds(
   fetchImpl: typeof fetch = fetch,
   now: Date = new Date(),
+  hostCheck: HostCheck = publicHostCheck,
 ): Promise<{
   checked: number;
   ok: number;
@@ -504,6 +561,7 @@ export async function syncStaleFeeds(
         { id: row.id },
         fetchImpl,
         now,
+        hostCheck,
       );
       const body = result.body as { ok?: boolean; error?: string; retryAt?: string | null };
       if (result.status === 200 && body.ok) {

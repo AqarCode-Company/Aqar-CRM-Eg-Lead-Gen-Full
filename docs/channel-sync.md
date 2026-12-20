@@ -6,6 +6,16 @@ of its own for the channels to read. The screen is `/channels`; the code is `api
 (database and network), `api/_lib/channelSync.ts` (parsing and night arithmetic) and
 `api/channels/feed.ts` (the route that serves our own feed and runs the scheduled pull).
 
+## Fetch safety
+
+The calendar address is entered by a workspace user, so it is untrusted. `fetchCalendar` refuses
+anything that is not `http(s)` or that embeds credentials, and every hop - including each redirect,
+up to four - must pass `publicHostCheck` (no IP literals, no `localhost`/`.local`/`.internal`, and no
+hostname resolving to a private, loopback or link-local address). Redirects are followed manually
+so a public address cannot bounce the server into an internal one. A refused address is recorded
+as an ordinary failed attempt (`UNREACHABLE`), not as a successful read. The same guard is used by
+skill import; there is one implementation in `api/_lib/skills.ts`.
+
 ## What a pull writes
 
 | Column | Meaning | Written on |

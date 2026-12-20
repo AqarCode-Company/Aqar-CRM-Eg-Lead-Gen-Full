@@ -96,7 +96,8 @@ integration('channel feed retry', () => {
   const minutes = (count: number) => new Date(firstRun.getTime() + count * 60_000);
 
   it('records a failure as an attempt, reads the working feed in the same run, and leaves the sync time alone', async () => {
-    const run = await syncStaleFeeds(fetch, firstRun);
+    // The test server listens on loopback; the SSRF guard is exercised by channelFeeds.test.ts.
+    const run = await syncStaleFeeds(fetch, firstRun, async () => true);
 
     expect(run.checked).toBe(2);
     expect(run.ok).toBe(1);
@@ -121,10 +122,10 @@ integration('channel feed retry', () => {
   });
 
   it('is not asked again before the delay, and is asked again when it has passed', async () => {
-    const tooSoon = await syncStaleFeeds(fetch, minutes(1));
+    const tooSoon = await syncStaleFeeds(fetch, minutes(1), async () => true);
     expect(tooSoon.checked).toBe(0);
 
-    const retry = await syncStaleFeeds(fetch, minutes(retryDelayMinutes(1) + 1));
+    const retry = await syncStaleFeeds(fetch, minutes(retryDelayMinutes(1) + 1), async () => true);
     expect(retry.checked).toBe(1);
     expect(retry.failed).toBe(1);
     expect(retry.failures[0]?.id).toBe(BROKEN_FEED);

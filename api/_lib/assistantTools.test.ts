@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ASSISTANT_TOOLS,
+  findProposableTool,
   findTool,
   permissionSummary,
   toolSchemas,
@@ -24,6 +25,18 @@ describe('the assistant permission engine', () => {
     const result = validateToolCall('delete_everything', {});
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error).toContain('Unknown tool');
+  });
+
+  it('never lets a server-only tool be proposed', () => {
+    const serverOnly = ASSISTANT_TOOLS.filter((tool) => tool.serverOnly);
+    expect(serverOnly.length).toBeGreaterThan(0);
+    for (const tool of serverOnly) {
+      // The registry still knows it (the server executes it), but ingestion must not.
+      expect(findTool(tool.name)).not.toBeNull();
+      expect(findProposableTool(tool.name)).toBeNull();
+    }
+    expect(findProposableTool('create_company')).not.toBeNull();
+    expect(findProposableTool('delete_everything')).toBeNull();
   });
 
   it('refuses a payload that does not match the tool schema', () => {

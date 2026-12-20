@@ -82,7 +82,7 @@ For deeper details, see [docs/architecture/overview.md](docs/architecture/overvi
 ```text
 .
 ├── api/                 # Vercel serverless functions & shared handlers (api/_lib)
-├── db/migrations/       # Versioned up/down SQL migrations (0000–0034)
+├── db/migrations/       # Versioned up/down SQL migrations (0000–0036)
 ├── docs/                # Project documentation (see docs/README.md)
 ├── e2e/                 # End-to-end journey tests
 ├── ops/                 # Operational configs & runbooks

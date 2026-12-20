@@ -3,7 +3,7 @@
 # Database Migration Inventory (DDL Object-Level)
 
 **Inspected baseline:** Repository snapshot verified 2026-12-20; migration range `0000`–`0036`
-**Scope:** Migration files `0000`–`0036`, up migrations.
+**Scope:** Migration files `0000`–`0036`, up migrations. The range and the table count on this page are checked against the tree by `npm run check:db-counts`.
 **Extraction:** `CREATE TABLE`, `ALTER TABLE`, and `CREATE INDEX` object names.  
 **Not a substitute for:** a live PostgreSQL catalog dump or production data-integrity checks. Detailed relationship and tenant-integrity findings are in [Relational Ownership and Integrity Map](relational-ownership-and-integrity-map.md).
 

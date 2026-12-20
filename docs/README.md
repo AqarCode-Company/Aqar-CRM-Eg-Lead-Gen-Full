@@ -34,6 +34,7 @@ Welcome to the **AqarCode CRM** documentation hub. This index maps every authori
 | [domain/domain-event-catalogue.md](domain/domain-event-catalogue.md) | State machines, business facts and proposed event contracts |
 | [domain/requirements-traceability.md](domain/requirements-traceability.md) | Each target capability traced to real implementation evidence and status |
 | [domain/sales-customer-lifecycle.md](domain/sales-customer-lifecycle.md) | Lead-to-customer lifecycle on existing entities, gaps and ownership |
+| [domain/idea-aggregate.md](domain/idea-aggregate.md) | Idea ownership, fields, lifecycle, API, migration plan and acceptance criteria |
 | [decisions/decision-log.md](decisions/decision-log.md) | Approved and proposed decisions with evidence |
 
 ## API & Contracts

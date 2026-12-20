@@ -16,3 +16,7 @@ For parent/child features, add isolated PostgreSQL regressions that seed a malfo
 
 ## Retry/upsert regression cases
 Use isolated PostgreSQL tests for (1) an owned evaluation/job parent with a legacy child result from another workspace, and (2) a uniqueness conflict against a foreign-owned row. Assert the retry neither reveals nor reuses foreign data, performs no provider/model call when blocked, and does not count or overwrite the foreign row. Also cover a same-workspace child that points to a foreign parent record.
+
+## Database work
+
+For anything touching schema, SQL, migrations or a data-access path, load `database-testing` and follow its loop: a disposable PostgreSQL, a migration replay from empty, negative tenant cases, and `node scripts/assert-db-suites.mjs <vitest-report>` so a green run whose database suites skipped is treated as a failure. `bun run test:postgres` runs the tenant-boundary suite against its own database.

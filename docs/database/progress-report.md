@@ -9,9 +9,9 @@
 | Phase | Deliverable | Status | Acceptance criterion |
 | --- | --- | --- | --- |
 | 0 | Discovery: technology profile, file inventory, skills inventory, documentation register, initial capability matrix | **VERIFIED** | Profile proved from source and by replaying the migration chain; every database document classified; no destructive change |
-| 1 | Verified architecture map, skill coverage matrix, missing-skill register, conflicting-guidance register, prioritised plan | IN PROGRESS | Every capability area has a verdict backed by a file, and every proposed skill has a named gap |
-| 2 | Primary skill and specialist skills, repository-specific references, routing matrix, skill validation report | NOT STARTED | Each skill has purpose, use/don't-use, discovery steps, workflow, safety, validation, review checklist, failure modes, deliverables, references |
-| 3 | Mandatory database routing in the agent instruction system, discovery verification, routing scenarios, missing-skill fallback | NOT STARTED | `AGENTS.md` routes database work to the primary skill; the route is testable by the repository's own mechanism |
+| 1 | Verified architecture map, skill coverage matrix, missing-skill register, conflicting-guidance register, prioritised plan | **VERIFIED** | Every capability area has a verdict backed by a file, and every proposed skill has a named gap |
+| 2 | Primary skill and specialist skills, repository-specific references, routing matrix, skill validation report | **IMPLEMENTED** | Each skill has purpose, use/don't-use, discovery steps, workflow, safety, validation, review checklist, failure modes, deliverables, references |
+| 3 | Mandatory database routing in the agent instruction system, discovery verification, routing scenarios, missing-skill fallback | IN PROGRESS | `AGENTS.md` routes database work to the primary skill; the route is testable by the repository's own mechanism |
 | 4 | Canonical database documentation set, before/after mapping, updated cross-references, cleanup report | NOT STARTED | One canonical source per question; every stale count corrected; `check-docs` still clean |
 | 5 | Validation against real schema, migrations, tenant boundaries, SQL and PostgreSQL testing workflows | NOT STARTED | Replay, audit and the tenant suite run on a disposable database, with output recorded |
 | 6 | Final acceptance and independent review | NOT STARTED | The review checklist in the mission is answered item by item with evidence |
@@ -65,3 +65,40 @@ On a disposable PostgreSQL server started from the `embedded-postgres` npm packa
 ### Next
 
 Phase 1: turn the coverage matrix into a verified architecture map and a final skill decision — which existing skill becomes the primary router, which specialists are genuinely missing, and which proposed skills are rejected as duplicates of `tenant-boundaries`, `security-review` or `testing-quality`.
+
+## Phase 1 — VERIFIED
+
+Delivered `architecture-map.md` (layers, action surface, table ownership measured from the code, migration and test topology, operational surfaces, where each answer lives, and an explicit list of what the architecture does not have) and `skill-plan.md` (the decision: one primary, five specialists, five extended skills, six suggested capabilities rejected with reasons, the routing matrix, and a prioritised plan).
+
+The measured table-ownership map changed one judgement: `companies`, `workspaces`, `social_accounts`, `channel_accounts` and `assistant_settings` are named by many modules, so a change to one of them is a cross-module change and the plan says so.
+
+### Correction issued in Phase 1
+
+The Phase 0 documents said 138 foreign keys "of which 87 are workspace-qualified composites". That was wrong: 87 counts every foreign key whose first column is `workspace_id`, including the plain tenant key. The real breakdown is 21 composite workspace-qualified keys, 66 tenant-only keys and 51 plain `id` references. `discovery.md`, `skills-coverage.md`, `documentation-register.md` and this report were corrected in four commits.
+
+## Phase 2 — IMPLEMENTED
+
+| Skill | State | Evidence |
+| --- | --- | --- |
+| `neon-postgres` (primary) | Rewritten in both languages: routing matrix, nine invariants, migration safety, validation table, ten-item review checklist, failure modes, canonical reference table | `.agents/skills/neon-postgres/SKILL.md` |
+| `database-schema-design` | Created: verified conventions table, object-naming table, the six-question new-table gate, validation, checklist | `.agents/skills/database-schema-design/SKILL.md` |
+| `database-migrations` | Created: the runner's guarantees, authoring rules, the replay loop, backfills, production apply, checklist | `.agents/skills/database-migrations/SKILL.md` |
+| `database-performance` | Created: pool and index constraints, the seven hot paths, how to measure, index rules, pagination, checklist | `.agents/skills/database-performance/SKILL.md` |
+| `database-testing` | Created: disposable database routes, the suites that exist, the anti-skip gate, writing a test, checklist | `.agents/skills/database-testing/SKILL.md` |
+| `database-operations` | Created: the restore proof, backup honesty table, pool and connection behaviour, monitoring, classification, incident steps | `.agents/skills/database-operations/SKILL.md` |
+| Five existing skills | `tenant-boundaries`, `security-review`, `code-review`, `testing-quality`, `backend-api` each gained one section that points at the specialists | each `SKILL.md` and `SKILL.ar.md` |
+
+Every skill was written in English and Arabic in the same change, and every committed file was verified by re-fetching it from GitHub and matching its character count to the local copy.
+
+**Not yet done in Phase 2:** the skill validation report (each skill read end to end as a fresh agent would, checking that its citations resolve and its commands exist). That is the first task of the next run, before Phase 4.
+
+## Phase 3 — IN PROGRESS
+
+- `AGENTS.md` now carries a mandatory routing section: the definition of a database task, the specialist to load for each, the canonical references that must be read first, the evidence required, the missing-skill fallback, how conflicts are resolved, and the destructive operations that need approval.
+- `docs/agents/skills-catalog.md` lists all 26 skills and states that every database task starts at `neon-postgres`.
+- `docs/agents/skill-improvements.md` records the change with its evidence.
+- **Not yet done:** proving discoverability through the repository's own mechanism, and writing the routing scenarios (a task in, the expected skill set out). The repository has no automated skill-discovery check, so this has to be a written scenario set with a manual walk-through, and the report must not claim automatic loading.
+
+## Repository fix delivered alongside Phase 2
+
+`scripts/check-schema.mjs` hard-coded `/home/sandbox/aqar/src/types/crm.ts` and `/home/sandbox/.neon/dburl`, so it could not run anywhere else. It now resolves the types file relative to itself, reads `DATABASE_URL` like every other database script, applies the same SSL rule, and exits non-zero when an interface has a field with no column. It also had a real bug: it mapped `ownerId` to `owner_id`, while the data layer maps `ownerId` to `workspace_id` on every table except `workspaces`. With that fixed it runs clean against a replayed database and reports "Every field the app models has a column" for all 18 mapped interfaces. It is exposed as `npm run check:db-schema` / `bun run check:db-schema`. It is not wired into CI: that changes what a pull request must pass, which is a decision for the user.

@@ -126,6 +126,7 @@ Not run anywhere: `scripts/backup-restore-drill.mjs`, which needs a second Postg
 
 1. R7 in `independent-review.md`: the relationship inventory lives in three places. Consolidating it is a code change with its own tests.
 2. R4: nothing enforces skill loading. A marker in a PR template would be theatre; a real mechanism does not exist in this repository.
-3. `CONTRIBUTING.md` is empty and fails `check-docs`. It is not a database file and was left alone.
+3. `CONTRIBUTING.md` was empty and failed `check-docs` when this report was written. It is written
+   now, and `check-docs` passes.
 4. The backup/restore drill has not been executed here.
 5. The push path: the parent said the shell can push with the vault token, but the sandbox has no credential and the vault never returns a secret value, so commits still go through the GitHub web UI.

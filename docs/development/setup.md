@@ -52,4 +52,4 @@ npm run dev
 - `npm run build` — Full production build + asset verification
 
 The complete list, including the database, migration, accessibility and alerting scripts, is in
-[CONTRIBUTING.md](../CONTRIBUTING.md#commands).
+[CONTRIBUTING.md](../../CONTRIBUTING.md#commands).

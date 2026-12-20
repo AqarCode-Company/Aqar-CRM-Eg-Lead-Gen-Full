@@ -12,8 +12,7 @@ create table crm.workflow_templates (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (workspace_id, id),
-  unique (workspace_id, template_key),
-  constraint workflow_templates_owner_check check (created_by_uid = workspace_id)
+  unique (workspace_id, template_key)
 );
 
 create table crm.workflow_template_versions (
@@ -30,8 +29,7 @@ create table crm.workflow_template_versions (
   foreign key (workspace_id, template_id)
     references crm.workflow_templates (workspace_id, id) on delete cascade,
   constraint workflow_template_versions_publication_check
-    check ((status = 'draft' and published_at is null) or (status <> 'draft' and published_at is not null)),
-  constraint workflow_template_versions_owner_check check (created_by_uid = workspace_id)
+    check ((status = 'draft' and published_at is null) or (status <> 'draft' and published_at is not null))
 );
 
 create table crm.workflow_stage_definitions (
@@ -94,11 +92,11 @@ create table crm.workflow_instances (
   unique (workspace_id, id),
   unique (workspace_id, id, template_version_id),
   unique (workspace_id, start_idempotency_key),
+  -- Keep the published version while instances pin it. A workspace deletion still removes both.
   foreign key (workspace_id, template_version_id)
-    references crm.workflow_template_versions (workspace_id, id) on delete cascade,
+    references crm.workflow_template_versions (workspace_id, id) on delete no action,
   foreign key (workspace_id, template_version_id, current_stage_id)
     references crm.workflow_stage_definitions (workspace_id, template_version_id, id),
-  constraint workflow_instances_owner_check check (created_by_uid = workspace_id),
   constraint workflow_instances_completed_at_check check ((status = 'completed') = (completed_at is not null)),
   constraint workflow_instances_paused_at_check check ((status = 'paused') = (paused_at is not null)),
   constraint workflow_instances_cancelled_at_check check ((status = 'cancelled') = (cancelled_at is not null))
@@ -129,7 +127,6 @@ create table crm.workflow_stage_runs (
     references crm.workflow_instances (workspace_id, id, template_version_id) on delete cascade,
   foreign key (workspace_id, template_version_id, stage_definition_id)
     references crm.workflow_stage_definitions (workspace_id, template_version_id, id) on delete cascade,
-  constraint workflow_stage_runs_owner_check check (entered_by_uid = workspace_id),
   constraint workflow_stage_runs_exit_check check ((status = 'active') = (exited_at is null))
 );
 
@@ -155,7 +152,6 @@ create table crm.workflow_assignments (
   unique (workspace_id, id),
   foreign key (workspace_id, workflow_instance_id, stage_run_id)
     references crm.workflow_stage_runs (workspace_id, workflow_instance_id, id) on delete cascade,
-  constraint workflow_assignments_owner_check check (assignee_uid = workspace_id and assigned_by_uid = workspace_id),
   constraint workflow_assignments_end_check check ((status = 'ended') = (ended_at is not null))
 );
 
@@ -182,8 +178,6 @@ create table crm.workflow_approvals (
   unique (workspace_id, stage_run_id, request_no),
   foreign key (workspace_id, workflow_instance_id, stage_run_id)
     references crm.workflow_stage_runs (workspace_id, workflow_instance_id, id) on delete cascade,
-  constraint workflow_approvals_requester_check check (requested_by_uid = workspace_id),
-  constraint workflow_approvals_decider_check check (decided_by_uid is null or decided_by_uid = workspace_id),
   constraint workflow_approvals_decision_state_check check ((status = 'pending' and decided_by_uid is null and decided_at is null)
       or (status <> 'pending' and decided_by_uid is not null and decided_at is not null))
 );
@@ -208,7 +202,6 @@ create table crm.workflow_events (
   foreign key (workspace_id, workflow_instance_id) references crm.workflow_instances (workspace_id, id) on delete cascade,
   foreign key (workspace_id, workflow_instance_id, stage_run_id)
     references crm.workflow_stage_runs (workspace_id, workflow_instance_id, id) on delete cascade,
-  constraint workflow_events_actor_check check (actor_uid = workspace_id),
   constraint workflow_events_idempotency_key_check check (idempotency_key is null or length(idempotency_key) between 8 and 160)
 );
 
@@ -227,5 +220,5 @@ create index workflow_events_instance_created_idx
 -- Immutability is enforced by the authenticated workflow API: published versions have no update
 -- action, and revision always creates a new draft version. These tables are intentionally absent
 -- from the generic write allowlist, which keeps application writes behind that version check.
--- Actor columns currently equal workspace_id because a workspace has one owner; multi-member
--- authorization must replace this compatibility rule before member assignments are introduced.
+-- Actor identity and membership authorization are enforced by the authenticated API; the schema
+-- deliberately does not equate a user id with workspace_id before a membership model exists.

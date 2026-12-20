@@ -40,7 +40,7 @@ All tenant-owned tables carry `workspace_id`. Foreign keys include it wherever a
 7. Workflow events are written with the state change. Phase 2 emits no external side effects; notifications and automation need a later outbox design.
 8. Workflow execution status stays separate from domain status. The engine does not change an opportunity's pipeline stage or an existing job/campaign/social status.
 9. Definition immutability is enforced at the authenticated application boundary. Workflow tables are excluded from generic writes; the migration adds no triggers or stored functions. Direct privileged SQL is an operator responsibility, not an application write path.
-10. `created_by_uid` and assignment actor checks currently equal `workspace_id` because each workspace has one owner. Replace those checks alongside a reviewed member/role model before supporting multi-user workspaces.
+10. Actor identities are recorded separately from workspace ownership. The authenticated API enforces workspace access; assignment to other workspace members remains deferred until membership and roles are modeled.
 
 ## Validation template
 

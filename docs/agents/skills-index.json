@@ -16,12 +16,12 @@
       "english": {
         "path": ".agents/skills/ai-assistant-engineering/SKILL.md",
         "lines": 13,
-        "bytes": 1557
+        "bytes": 1570
       },
       "arabic": {
         "path": ".agents/skills/ai-assistant-engineering/SKILL.ar.md",
         "lines": 9,
-        "bytes": 2204
+        "bytes": 2213
       },
       "catalogued": true,
       "catalog_use": "LLM providers, prompts, model selection, assistant tools and evaluations"
@@ -33,12 +33,12 @@
       "english": {
         "path": ".agents/skills/arabic-ux-content/SKILL.md",
         "lines": 6,
-        "bytes": 769
+        "bytes": 775
       },
       "arabic": {
         "path": ".agents/skills/arabic-ux-content/SKILL.ar.md",
         "lines": 9,
-        "bytes": 1090
+        "bytes": 1099
       },
       "catalogued": true,
       "catalog_use": "Arabic/English copy, RTL/LTR, localization and real-estate social content"
@@ -50,12 +50,12 @@
       "english": {
         "path": ".agents/skills/backend-api/SKILL.md",
         "lines": 18,
-        "bytes": 2390
+        "bytes": 2408
       },
       "arabic": {
         "path": ".agents/skills/backend-api/SKILL.ar.md",
         "lines": 21,
-        "bytes": 3087
+        "bytes": 3108
       },
       "catalogued": true,
       "catalog_use": "Shared handlers, auth, validation, provider callbacks, adapter parity"
@@ -67,12 +67,12 @@
       "english": {
         "path": ".agents/skills/code-review/SKILL.md",
         "lines": 17,
-        "bytes": 1523
+        "bytes": 1540
       },
       "arabic": {
         "path": ".agents/skills/code-review/SKILL.ar.md",
         "lines": 20,
-        "bytes": 1986
+        "bytes": 2006
       },
       "catalogued": true,
       "catalog_use": "Focused diff review"
@@ -84,12 +84,12 @@
       "english": {
         "path": ".agents/skills/database-migrations/SKILL.md",
         "lines": 140,
-        "bytes": 11941
+        "bytes": 12081
       },
       "arabic": {
         "path": ".agents/skills/database-migrations/SKILL.ar.md",
         "lines": 128,
-        "bytes": 14815
+        "bytes": 14943
       },
       "catalogued": true,
       "catalog_use": "Authoring, replaying and applying `db/migrations` safely"
@@ -101,12 +101,12 @@
       "english": {
         "path": ".agents/skills/database-operations/SKILL.md",
         "lines": 157,
-        "bytes": 12351
+        "bytes": 12508
       },
       "arabic": {
         "path": ".agents/skills/database-operations/SKILL.ar.md",
         "lines": 148,
-        "bytes": 15259
+        "bytes": 15407
       },
       "catalogued": true,
       "catalog_use": "Backup and restore proof, connection and pool failures, monitoring, retention, PII"
@@ -118,12 +118,12 @@
       "english": {
         "path": ".agents/skills/database-performance/SKILL.md",
         "lines": 112,
-        "bytes": 7828
+        "bytes": 7984
       },
       "arabic": {
         "path": ".agents/skills/database-performance/SKILL.ar.md",
         "lines": 105,
-        "bytes": 9136
+        "bytes": 9299
       },
       "catalogued": true,
       "catalog_use": "Query plans, indexes, pagination, pool limits, hot paths"
@@ -135,12 +135,12 @@
       "english": {
         "path": ".agents/skills/database-schema-design/SKILL.md",
         "lines": 144,
-        "bytes": 13574
+        "bytes": 13680
       },
       "arabic": {
         "path": ".agents/skills/database-schema-design/SKILL.ar.md",
         "lines": 132,
-        "bytes": 15444
+        "bytes": 15435
       },
       "catalogued": true,
       "catalog_use": "Table, column, constraint, id and index design in the `crm` schema"
@@ -152,12 +152,12 @@
       "english": {
         "path": ".agents/skills/database-testing/SKILL.md",
         "lines": 120,
-        "bytes": 8225
+        "bytes": 8790
       },
       "arabic": {
         "path": ".agents/skills/database-testing/SKILL.ar.md",
         "lines": 107,
-        "bytes": 9807
+        "bytes": 10312
       },
       "catalogued": true,
       "catalog_use": "Disposable PostgreSQL, migration replay, negative tenant cases"
@@ -169,12 +169,12 @@
       "english": {
         "path": ".agents/skills/devops-vercel/SKILL.md",
         "lines": 96,
-        "bytes": 11064
+        "bytes": 11160
       },
       "arabic": {
         "path": ".agents/skills/devops-vercel/SKILL.ar.md",
         "lines": 92,
-        "bytes": 12275
+        "bytes": 12367
       },
       "catalogued": true,
       "catalog_use": "CI/CD, PR automation/labels, releases/tags, Docker decision, supply chain, Vercel, observability and recovery"
@@ -186,12 +186,12 @@
       "english": {
         "path": ".agents/skills/domain-modeling/SKILL.md",
         "lines": 15,
-        "bytes": 2712
+        "bytes": 2727
       },
       "arabic": {
         "path": ".agents/skills/domain-modeling/SKILL.ar.md",
         "lines": 14,
-        "bytes": 3585
+        "bytes": 3599
       },
       "catalogued": true,
       "catalog_use": "Terms, ownership, lifecycle, invariants, relationships"
@@ -203,12 +203,12 @@
       "english": {
         "path": ".agents/skills/frontend-design/SKILL.md",
         "lines": 6,
-        "bytes": 734
+        "bytes": 740
       },
       "arabic": {
         "path": ".agents/skills/frontend-design/SKILL.ar.md",
         "lines": 7,
-        "bytes": 883
+        "bytes": 890
       },
       "catalogued": true,
       "catalog_use": "Plan and implement substantial user-facing design"
@@ -220,12 +220,12 @@
       "english": {
         "path": ".agents/skills/frontend-product-flow-architect/SKILL.md",
         "lines": 105,
-        "bytes": 10088
+        "bytes": 10193
       },
       "arabic": {
         "path": ".agents/skills/frontend-product-flow-architect/SKILL.ar.md",
         "lines": 102,
-        "bytes": 13407
+        "bytes": 13509
       },
       "catalogued": true,
       "catalog_use": "Audit and shape journeys, route responsibilities, navigation, and screen presentation"
@@ -237,12 +237,12 @@
       "english": {
         "path": ".agents/skills/git-workflow/SKILL.md",
         "lines": 33,
-        "bytes": 2004
+        "bytes": 2037
       },
       "arabic": {
         "path": ".agents/skills/git-workflow/SKILL.ar.md",
         "lines": 9,
-        "bytes": 976
+        "bytes": 985
       },
       "catalogued": true,
       "catalog_use": "Safe repository state, branches, staging, commits and pushes"
@@ -254,12 +254,12 @@
       "english": {
         "path": ".agents/skills/grilling/SKILL.md",
         "lines": 6,
-        "bytes": 535
+        "bytes": 541
       },
       "arabic": {
         "path": ".agents/skills/grilling/SKILL.ar.md",
         "lines": 5,
-        "bytes": 619
+        "bytes": 624
       },
       "catalogued": true,
       "catalog_use": "Resolve decisions the repository cannot answer"
@@ -271,12 +271,12 @@
       "english": {
         "path": ".agents/skills/issue-delivery/SKILL.md",
         "lines": 19,
-        "bytes": 3023
+        "bytes": 3042
       },
       "arabic": {
         "path": ".agents/skills/issue-delivery/SKILL.ar.md",
         "lines": 15,
-        "bytes": 4079
+        "bytes": 4094
       },
       "catalogued": true,
       "catalog_use": "Issue-linked work from ticket selection through review, comments, verification and merge"
@@ -288,12 +288,12 @@
       "english": {
         "path": ".agents/skills/neon-postgres/SKILL.md",
         "lines": 155,
-        "bytes": 12680
+        "bytes": 12835
       },
       "arabic": {
         "path": ".agents/skills/neon-postgres/SKILL.ar.md",
         "lines": 116,
-        "bytes": 14051
+        "bytes": 14167
       },
       "catalogued": true,
       "catalog_use": "**Entry point for every database task**: routing matrix, invariants, validation, review gate"
@@ -305,12 +305,12 @@
       "english": {
         "path": ".agents/skills/prototype/SKILL.md",
         "lines": 6,
-        "bytes": 632
+        "bytes": 638
       },
       "arabic": {
         "path": ".agents/skills/prototype/SKILL.ar.md",
         "lines": 5,
-        "bytes": 680
+        "bytes": 685
       },
       "catalogued": true,
       "catalog_use": "Isolated throwaway UI or state experiments"
@@ -322,12 +322,12 @@
       "english": {
         "path": ".agents/skills/react-best-practices/SKILL.md",
         "lines": 14,
-        "bytes": 1684
+        "bytes": 1698
       },
       "arabic": {
         "path": ".agents/skills/react-best-practices/SKILL.ar.md",
         "lines": 12,
-        "bytes": 2313
+        "bytes": 2325
       },
       "catalogued": true,
       "catalog_use": "React components, client state, rendering, bundle performance"
@@ -339,12 +339,12 @@
       "english": {
         "path": ".agents/skills/research/SKILL.md",
         "lines": 6,
-        "bytes": 687
+        "bytes": 693
       },
       "arabic": {
         "path": ".agents/skills/research/SKILL.ar.md",
         "lines": 5,
-        "bytes": 760
+        "bytes": 765
       },
       "catalogued": true,
       "catalog_use": "Verify facts using code and high-trust primary sources"
@@ -356,12 +356,12 @@
       "english": {
         "path": ".agents/skills/security-review/SKILL.md",
         "lines": 22,
-        "bytes": 2980
+        "bytes": 3002
       },
       "arabic": {
         "path": ".agents/skills/security-review/SKILL.ar.md",
         "lines": 22,
-        "bytes": 3674
+        "bytes": 3696
       },
       "catalogued": true,
       "catalog_use": "Defensive security review"
@@ -373,12 +373,12 @@
       "english": {
         "path": ".agents/skills/skill-maintenance/SKILL.md",
         "lines": 24,
-        "bytes": 1998
+        "bytes": 2022
       },
       "arabic": {
         "path": ".agents/skills/skill-maintenance/SKILL.ar.md",
         "lines": 10,
-        "bytes": 1429
+        "bytes": 1439
       },
       "catalogued": true,
       "catalog_use": "Improve skills from explicit corrections and verified project changes"
@@ -390,12 +390,12 @@
       "english": {
         "path": ".agents/skills/tenant-boundaries/SKILL.md",
         "lines": 24,
-        "bytes": 3156
+        "bytes": 3180
       },
       "arabic": {
         "path": ".agents/skills/tenant-boundaries/SKILL.ar.md",
         "lines": 25,
-        "bytes": 4077
+        "bytes": 4102
       },
       "catalogued": true,
       "catalog_use": "Workspace isolation, record-level access, relationship integrity"
@@ -407,12 +407,12 @@
       "english": {
         "path": ".agents/skills/testing-quality/SKILL.md",
         "lines": 22,
-        "bytes": 2798
+        "bytes": 2820
       },
       "arabic": {
         "path": ".agents/skills/testing-quality/SKILL.ar.md",
         "lines": 22,
-        "bytes": 3540
+        "bytes": 3562
       },
       "catalogued": true,
       "catalog_use": "Vitest, PostgreSQL integration, Puppeteer, axe, TypeScript checks"
@@ -424,12 +424,12 @@
       "english": {
         "path": ".agents/skills/wayfinder/SKILL.md",
         "lines": 6,
-        "bytes": 630
+        "bytes": 636
       },
       "arabic": {
         "path": ".agents/skills/wayfinder/SKILL.ar.md",
         "lines": 5,
-        "bytes": 716
+        "bytes": 721
       },
       "catalogued": true,
       "catalog_use": "Large initiatives with unclear destination or decision path"
@@ -441,12 +441,12 @@
       "english": {
         "path": ".agents/skills/web-design-guidelines/SKILL.md",
         "lines": 6,
-        "bytes": 684
+        "bytes": 690
       },
       "arabic": {
         "path": ".agents/skills/web-design-guidelines/SKILL.ar.md",
         "lines": 7,
-        "bytes": 815
+        "bytes": 822
       },
       "catalogued": true,
       "catalog_use": "Accessibility, responsive UI, forms and interaction review"

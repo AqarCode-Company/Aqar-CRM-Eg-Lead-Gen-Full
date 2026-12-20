@@ -122,6 +122,12 @@ integration('workspace workflow foundation (PostgreSQL)', () => {
     });
     const pinned = await call('workflow-instance-get', { instanceId: instance.id });
     expect((pinned.body as { instance: { templateVersionId: string } }).instance.templateVersionId).toBe(seed.versionId);
+
+    // The instance pins its version: deleting a template that owns a live instance is refused.
+    await expect(pool.query(
+      `delete from crm.workflow_templates where workspace_id = $1 and id = $2`,
+      [workspace, seed.templateId],
+    )).rejects.toThrow(/workflow_instances/i);
   });
 
   it('controls an active instance and permits an explicit audited reopen', async () => {

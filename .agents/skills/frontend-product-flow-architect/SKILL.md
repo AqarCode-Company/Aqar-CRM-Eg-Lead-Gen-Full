@@ -1,0 +1,98 @@
+---
+name: frontend-product-flow-architect
+description: Audit or shape Aqar CRM frontend screens around verified business journeys, information ownership, navigation, and UI presentation choices.
+---
+
+# Frontend Product Flow Architect
+
+Use this skill when planning or changing frontend navigation, page responsibilities, cross-feature journeys, screen consolidation, or major user flows. For a small isolated component edit with no journey or information-architecture impact, use the narrower frontend skills.
+
+## Product boundary
+
+Model the user's business task across the existing product instead of turning every feature or lifecycle stage into a new page. A screen needs a clear user goal, canonical data owner, useful context, and a logical next action. Fewer routes alone is not a success measure.
+
+Treat these as established repository boundaries:
+- Company is the canonical organization/prospect/client record; Contact belongs to the CRM relationship model.
+- Opportunity is a commercial pipeline record, not an Idea.
+- Competitor remains distinct from Company.
+- MarketNeed, MarketPain, CompetitorFinding, and EvidenceSource retain their current meanings and provenance.
+- AssistantProposal is not a client-facing CommercialProposal.
+- PipelineStage is not a reusable WorkflowStage.
+- A proposed workflow engine coordinates domain records; it does not replace or duplicate them.
+- The Universal Business Lifecycle in the roadmap is proposed, not proof of implemented product capability.
+
+Read the current route/service map, domain ownership matrix, workflow catalogue, current-state assessment, roadmap, implementation backlog, and relevant feature code before proposing a new screen. Start with:
+- [Frontend-to-Backend Dependency Map](../../../docs/architecture/frontend-to-backend-dependency-map.md)
+- [Domain Ownership Matrix](../../../docs/architecture/domain-ownership-matrix.md)
+- [Workflow Catalogue](../../../docs/architecture/workflows-catalog-and-diagrams.md)
+- [Current-State Assessment](../../../docs/architecture/current-state-assessment.md)
+- [Universal Platform Plan](../../../docs/roadmap/universal-platform-evolution-plan.md)
+- [Implementation Backlog](../../../docs/roadmap/implementation-backlog.md)
+- [Frontend Business-Journey Baseline](../../../docs/architecture/frontend-business-journey-baseline.md)
+
+## Evidence and capability labels
+
+For every route, feature, entity, and journey claim, cite source paths and distinguish:
+- **Existing and verified** — directly observed in current code or an authoritative current document.
+- **Existing, incomplete / not fully traced** — a screen or domain exists but important behavior, ownership, authorization, or coverage is unverified.
+- **Proposed** — present in a target plan only.
+- **Missing** — searched for in relevant code/docs and not found; state search scope.
+- **Blocked** — depends on an unresolved domain, access, infrastructure, or product decision.
+- **Needs product decision** — repository evidence cannot settle behavior.
+
+A route declaration, feature folder, mock, or roadmap statement alone does not prove a complete user journey. Do not invent usage, telemetry, research findings, or product behavior.
+
+## Execution phases
+
+Follow the phases that fit the request. Do not begin by creating routes or components.
+
+1. **Discover (Phase 0):** Inspect AGENTS.md, project skills, route state, navigation, feature and shared components, services, API actions, domain ownership, current workflows, tests, localization, and design tokens. Refresh the existing route/service inventory instead of creating a duplicate. Record inspected branch/commit and precise code/document evidence. This phase is inventory and evidence only: no redesign, route removal, schema change, or product-code change.
+2. **Map journeys:** For each current or proposed journey, record entry point, user goal, preconditions, canonical entities, related information, actions, decisions, permissions, outcomes, recovery, and next logical stage. Label every capability using the evidence labels above. Keep the target path Idea → Research → Problem Validation → Solution → Commercial Proposal / Opportunity → Client Engagement → Client Success clearly separate from current coverage.
+3. **Audit screen responsibility:** For each relevant screen record route, domain, goal, primary entity, related entities, essential/contextual/advanced/historical information, main and contextual actions, next step, navigation parent, dependencies, permissions, states, current friction evidence, candidate presentation, and implementation status. A small component can still own a valid independent task; never mark a route redundant by size or name.
+4. **Architect navigation and presentation:** Organize navigation by user responsibility and relationship. Give each route a parent or an explicit direct-link strategy. Prevent orphan destinations and duplicate navigation. For each interaction choose a full page, section, tab, drawer, modal, dialog, card, hover summary, popover, or stepper from the criteria below.
+5. **Plan consolidation:** Classify a screen as keep, merge, tab, section, drawer, modal, popover, workflow step, or deprecate only after verifying route/deep links, callers, navigation, APIs, permissions, external links where applicable, tests, state preservation, and browser history. Record a compatibility and migration sequence. A shared visual pattern does not prove duplicate domain behavior.
+6. **Design and implement:** Implement one coherent journey at a time after architecture is reviewed. Reuse canonical entities, APIs, design-system components, forms, state and localization patterns. Do not create a frontend-only source of business truth or expose a proposed domain as implemented.
+7. **Verify and review:** For changed journeys, update relevant tests and verify loading, empty, success, validation, API error, forbidden, partial data, unsaved change, concurrent update, keyboard, mobile/tablet, RTL and LTR behavior. Use an independent review focused on preserved business behavior, ownership and discoverability. Report only checks that actually ran.
+
+## Presentation choices
+
+- **Full page:** independent objective, substantial information/workspace, deep link, or long-lived task.
+- **Section:** related information that improves understanding or action in the current entity context.
+- **Tab:** related views of the same entity with comparable importance; do not hide unrelated processes in tabs.
+- **Side drawer:** focused details/review/edit while retaining list, board, or comparison context.
+- **Modal:** short, bounded input that returns to the same context. Move complex multi-section journeys to a workspace.
+- **Dialog:** destructive, security-sensitive, irreversible, high-impact, or explicit approval decisions; do not ask for confirmation for every ordinary save.
+- **Card:** concise summary or clear actionable entry point with an obvious destination.
+- **Hover summary:** optional preview only; essential information and actions need keyboard and touch access outside hover.
+- **Popover:** small contextual controls/information, not a concealed page.
+- **Stepper:** ordered stages with dependencies and completion checks; support saving, resuming, and showing why a step is blocked.
+
+Apply progressive disclosure: show essential information first, related context next, advanced fields when needed, and history when it supports decisions. Never hide cost, risk, validation, permission, or approval requirements.
+
+## Required records and deliverables
+
+Maintain evidence-backed records using existing docs where they already cover the subject; do not create duplicate catalogs. The full initiative should account for:
+1. Route/feature/component inventory.
+2. Business journey map.
+3. Domain-to-screen relationship matrix.
+4. Screen responsibility matrix.
+5. Navigation architecture.
+6. UI presentation decision matrix.
+7. Screen consolidation register.
+8. Component reuse inventory.
+9. Interaction/state matrix.
+10. Frontend implementation roadmap.
+11. Responsive, accessibility, and RTL/LTR audit.
+12. Final verification report.
+
+For Phase 0, the exit gate is a verified current route, feature, component, and domain inventory with evidence and explicit unknowns. Later deliverables remain planned until their phase is authorized and completed. Record high-impact gaps in the existing roadmap/backlog instead of presenting a partial audit as complete.
+
+## Safety and design-system rules
+
+- Before adding a component, search current primitives and consumers; extend an existing component when that preserves its responsibility.
+- Before changing a route, inspect direct links, deep links, history behavior, navigation, feature callers and tests. Preserve compatibility when needed.
+- Do not remove functionality or merge unrelated business concepts to reduce page count.
+- Keep server state, page state, drawer/modal state, and global state from becoming competing sources of truth.
+- Preserve React/Vite conventions, the current design system, accessibility, responsive behavior, Arabic RTL and English LTR.
+- Keep business/domain types in their owning feature and component props colocated, following the domain-modeling and react-best-practices skills.
+- UI work does not authorize schema, permission, production-data, or external-system changes.

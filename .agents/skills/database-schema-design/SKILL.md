@@ -17,7 +17,7 @@ Deciding whether a concept deserves to be an entity (that is `domain-modeling`),
 
 ## Verified conventions
 
-Read from the live catalog of the replayed migration chain, not from memory.
+Read from the live catalog of the replayed migration chain, not from memory. A count here is a snapshot with the version it was measured at; the chain moves and the number does not, so re-measure before quoting one as current.
 
 | Convention | What it means here | Evidence |
 | --- | --- | --- |
@@ -25,17 +25,17 @@ Read from the live catalog of the replayed migration chain, not from memory.
 | Names | Plural snake_case tables, snake_case columns, one `id` per table | `db/migrations/**` |
 | Identity | `id text primary key`. Values are UUIDs generated server-side (`randomUUID()`), except identity tables where the id **is** the Firebase uid | `api/_lib/db.ts`; `crm.users`, `crm.workspaces` |
 | Client-supplied ids | The generic write path takes an `id` from the caller, which is why the upsert carries an ownership predicate | `executeWriteOps` |
-| Tenant column | `workspace_id text not null references crm.workspaces(id) on delete cascade`, plus an index beginning with `workspace_id` | live catalog; 66 tenant foreign keys |
+| Tenant column | `workspace_id text not null references crm.workspaces(id) on delete cascade`, plus an index beginning with `workspace_id` | live catalog; 66 tenant foreign keys at `0030` |
 | Referenced tables | Add `unique (workspace_id, id)` so a composite foreign key can point at it | `companies_workspace_id_id_uidx`; migrations `0025`–`0030` |
 | Relationships | Either a composite `(workspace_id, <col>)` foreign key, or an entry in `WRITE_RELATIONSHIPS` — never neither | `db.ts`; `docs/security/generic-write-relationship-integrity.md` |
-| Timestamps | `created_at timestamptz not null default now()`; `updated_at` where the record changes (46 tables have it) | live catalog |
+| Timestamps | `created_at timestamptz not null default now()`; `updated_at` where the record changes (46 tables at `0030`) | live catalog |
 | Soft delete | Only `companies`, `competitors`, `contacts`, `opportunities` carry `is_deleted` / `deleted_at`. The generic executor soft-deletes when the column exists and refuses hard delete elsewhere | `db.ts` `executeWriteOps`; `docs/security/generic-delete-lifecycle-policy.md` |
 | Reference data | Bilingual by design: `code`, `name_ar`, `name_en`, `is_active`, `sort_order` | `crm.sectors`, `crm.countries`, `crm.regions`, `crm.pipeline_stages` |
-| Enumerations | `check (col = any (array['a','b']))`, not PostgreSQL enum types | 79 check constraints |
+| Enumerations | `check (col = any (array['a','b']))`, not PostgreSQL enum types | 79 check constraints at `0030` |
 | JSONB | Used for snapshots and payloads (`audit_logs.previous_values`, `assistant_proposals.payload`, `campaigns.settings`, `saved_views.filters`). Validated in TypeScript at write time; **no GIN index exists anywhere in the schema** | live catalog |
 | Arrays | `text[]` for tag ids, scopes, flags. A foreign key cannot express them, so they are validated in `validateWriteRelationships` | `companies.tag_ids`; `WRITE_RELATIONSHIPS` |
-| Indexes | 213 total; partial indexes for conditional hot paths (`channel_feeds_due_idx … where direction = 'in'`, `channel_handoffs_open_idx … where resolved_at is null`) | live catalog |
-| Triggers and functions | None. All behaviour is in TypeScript. Do not add a trigger. A requirement that seems to need one is a decision that changes this row: update it, the counts in `docs/database/discovery.md`, and the note in `database-performance` in the same commit. | source review through `0036`: 0 triggers, 0 `crm` functions; current chain replay remains pending |
+| Indexes | 213 at `0030`; partial indexes for conditional hot paths (`channel_feeds_due_idx … where direction = 'in'`, `channel_handoffs_open_idx … where resolved_at is null`) | live catalog |
+| Triggers and functions | None. All behaviour is in TypeScript. Do not add a trigger. A requirement that seems to need one is a decision that changes this row: update it, the counts in `docs/database/discovery.md`, and the note in `database-performance` in the same commit, because every skill and document that says zero becomes wrong the moment the trigger lands. | source review through `0036`: 0 triggers, 0 `crm` functions; current chain replay remains pending |
 | Global tables | `crm.website_pricing_*` are intentionally not workspace-scoped and only dedicated admin handlers write them | migration `0017`, `0022`; `websitePricing.ts` |
 
 ## Naming the objects

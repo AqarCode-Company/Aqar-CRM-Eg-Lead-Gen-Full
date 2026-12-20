@@ -20,7 +20,7 @@ Pure UI work with no persistence change, a provider integration that stores noth
 ## Step 0 — discovery before planning (mandatory)
 
 1. Read `docs/database/architecture-map.md`: the layers, the action surface, the table-ownership map, and where each kind of answer lives.
-2. Read `docs/database/discovery.md` for the verified profile: 79 tables plus one view, text ids, `workspace_id` on every owned table, one pool of four connections, a custom migration runner.
+2. Read `docs/database/discovery.md` for the verified profile: text ids, `workspace_id` on every owned table, one pool of four connections, a custom migration runner. Its counts (79 tables plus one view at `0030`, 80 plus the view after `0034`) are a replay snapshot, and the file says where the replay stops: treat every number in it, in this skill and in `database-schema-design` as a snapshot with a version attached, and re-measure with a replay before you quote one as current.
 3. Establish the schema from `db/migrations/**`. Never from `db/schema.sql` — it is a 34-table snapshot, not the schema.
 4. Find the module that owns the table in `architecture-map.md` §4. A table named by several modules is a cross-module change.
 5. Check whether the generic write path already enforces what the task needs: `api/_lib/db.ts` `WRITE_RELATIONSHIPS` and `validateWriteRelationships`.

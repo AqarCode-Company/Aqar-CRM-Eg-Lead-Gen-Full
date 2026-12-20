@@ -13,6 +13,8 @@ historical rather than deleted.
 | Area | Document | What it answers |
 |---|---|---|
 | **Contributing** | [CONTRIBUTING.md](../CONTRIBUTING.md) | Setup, commands, migration rules, tenant invariants, what a pull request carries |
+| **Accessibility** | [ACCESSIBILITY.md](../ACCESSIBILITY.md) | What is checked, what a change has to keep, how to report a barrier |
+| **Security policy** | [SECURITY.md](../SECURITY.md) | Scope, how to report a vulnerability privately, what happens next |
 | **Agents** | [AGENTS.md](../AGENTS.md) | The invariants and the skill routing every change follows |
 | **Architecture** | [architecture/overview.md](architecture/overview.md) | The client, the Express and Vercel adapters, the shared handlers, PostgreSQL |
 | **Database** | [database/overview.md](database/overview.md) | PostgreSQL/Neon setup, the 31 migrations (`0000` to `0030`), isolation |

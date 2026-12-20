@@ -66,6 +66,7 @@ These are the scripts in `package.json`, run as `npm run <name>` or `bun run <na
 | `contract:verify` | Assert the running app matches the contract (needs the rig) |
 | `alerts:check` | Evaluate `ops/alerts.json` against the app's metrics; a non-zero exit is the page |
 | `audit:tenant-integrity` | Read-only audit of declared foreign keys and tenant boundaries (needs `DATABASE_URL`) |
+| `audit:deps` | `bun audit --audit-level=high` over the resolved lockfile; a high or critical advisory fails the run |
 
 ## Migrations
 

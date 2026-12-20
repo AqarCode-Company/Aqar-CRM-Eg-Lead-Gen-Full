@@ -51,6 +51,11 @@ jobs:
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
 
+      # The resolved lockfile graph is audited, not just the direct dependencies: a high or
+      # critical advisory fails the job instead of waiting for someone to read a report.
+      - name: Audit dependencies for high-severity advisories
+        run: bun run audit:deps
+
 
       # TypeScript type-checking and Firebase rules linting are separate gates.
       - name: Type-check application

@@ -59,7 +59,7 @@ Use existing design-system primitives and translation keys. Keep business/domain
 
 ## Next phase
 
-Build the screen consolidation register using the above presentation criteria, current evidence, route callers, permissions, tests, and accessibility/responsive/RTL/LTR impact. Classify each item as keep, merge, tab, section, drawer, modal, popover, workflow step, or deprecate only when evidence supports it. No route or feature removal is approved by this matrix.
+Build the [screen consolidation register](frontend-screen-consolidation-register.md) using the above presentation criteria, current evidence, route callers, permissions, tests, and accessibility/responsive/RTL/LTR impact. Classify each item as keep, merge, tab, section, drawer, modal, popover, workflow step, or deprecate only when evidence supports it. No route or feature removal is approved by this matrix.
 
 ## Evidence
 

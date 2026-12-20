@@ -33,13 +33,24 @@ Deciding what the schema should be (`database-schema-design`), or a data repair 
 ## Writing a migration
 
 1. **Read the last two migrations.** Copy their shape: header comment explaining why, `create table if not exists`, explicit constraint names, `-- Rollback:` line.
-2. **Number it** as the next four-digit value. Never reuse or reorder an applied number.
+2. **Number it from the target database's ledger, not from the repository.** Read `select version from crm.schema_migrations order by 1` on the database the migration will run against, then take the next free number. A branch that numbered itself `0030`–`0032` while `main` already carried `0030_validate_workspace_qualified_fks` produced two different `0030`s, one of them already applied in production; the branch was renumbered to `0031`–`0033`, never the database. Never reuse or reorder an applied number.
 3. **Keep it additive.** New tables, new nullable columns, new indexes. A column that must be `not null` arrives nullable with a backfill, or with a safe default, and becomes `not null` in a later migration.
 4. **Stage a constraint instead of blocking a table.** The repository's own pattern for a new foreign key on live data is migrations `0025`–`0030`: add it `NOT VALID`, prove the historical rows satisfy it with the read-only audit, then `validate constraint` in a later migration. Follow it.
 5. **Name every constraint and index** using the patterns in `database-schema-design`.
 6. **Write the down file** and be honest in it. If the inverse is destructive, say so in the header the way `0000` does, and refuse to run when the table still holds rows.
 7. **No data repair in a schema migration.** A backfill is its own migration, batched, idempotent and observable (see the strategy document's rules).
-8. **Never rewrite an applied migration.** A mistake gets a new migration that corrects it.
+8. **State the conflict target and its mutable columns** for any table whose writer upserts. A migration that adds a natural key is also deciding which columns a later write may change, and the tenant column is never one of them.
+9. **Never rewrite an applied migration.** A mistake gets a new migration that corrects it.
+
+## Renumbering a branch
+
+Renumbering is a rename plus a sweep, not a rewrite. When a number is already applied anywhere that matters, the branch moves:
+
+1. Rename both files of each affected migration, keeping the pairing and the description.
+2. Point each header comment at its own number; the header is the first thing the next reader trusts (`645a5ff`).
+3. Update every statement that names a range or a specific version: `README.md`, `docs/README.md`, `docs/database/overview.md`, `docs/architecture/migration-compatibility-strategy.md`, `docs/database/current-state-assessment.md`, `docs/database/migration-object-inventory.md`, and code comments that cite a number.
+4. Grep the repository for both the old numbers and the old range before pushing. A stale range in a document is how the next branch picks the wrong number again.
+5. Re-run the replay and the dry run after the rename, because the runner orders by file name.
 
 ## Replay before you claim anything
 
@@ -82,6 +93,8 @@ The chain must rebuild from empty. `0000` is a `pg_dump` reconstruction that no-
 ## Review checklist
 
 - [ ] The next number, no gaps, no reuse.
+- [ ] The number was chosen from the target database's `crm.schema_migrations` ledger, not from the highest file in the branch.
+- [ ] A renumbered branch updated its headers, its documentation ranges and its code comments together.
 - [ ] Additive or explicitly staged; no `drop` of a column or table that code still uses.
 - [ ] Every new constraint and index named.
 - [ ] New foreign keys on live data added `NOT VALID`, with a validation migration planned.
@@ -100,6 +113,8 @@ The chain must rebuild from empty. `0000` is a `pg_dump` reconstruction that no-
 - A backfill inside the same migration as the DDL, so a failure leaves both half-applied.
 - Applying by hand to a database instead of through the workflow, so the ledger no longer describes the schema.
 - Trusting a document that says the chain ends at `0024`.
+- Numbering from the highest file in the branch while `main` moved on, so two migrations share a version and one of them is already applied in production.
+- Renaming a migration and leaving its header comment, a README range or a code comment pointing at the old number.
 
 ## Related skills
 

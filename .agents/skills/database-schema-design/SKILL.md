@@ -61,6 +61,24 @@ Read from the live catalog of the replayed migration chain, not from memory.
 
 If any of the six is missing, the answer is a design question for the user, not a migration.
 
+## Seeds and reference data
+
+A seed is a write path with the same constraints as any handler, and it fails louder: it runs inside first sign-in for a brand-new workspace, so one rejected row leaves the user on the error screen with no workspace at all.
+
+- **A seeded parent is written before its children.** `src/services/seedRegions.ts` writes the region list as one ordered batch, so the order of that array is part of the contract, not a formatting choice.
+- **A seeded row satisfies every hierarchy rule the database enforces.** `crm.regions` allows one level: a governorate has no parent, a city's parent is a governorate, an area's parent is a city, and the parent sits in the same country.
+- **A seed edit is a schema-shaped change.** When a constraint lands, re-read every seed that writes to that table. Commit `08d2dee` added the region chain rule and three seeded rows violated it, which broke first sign-in for every new workspace until `2f662b7` rewrote the list; the fix split the regions into their own module so the order could be stated once.
+- **The seed carries its own test.** `tests/seed-regions.test.ts` asserts the level, the parent's level, the shared country and the insert order without touching a database, so a bad row fails in CI instead of in a signup.
+
+## Upsert conflict clauses
+
+`on conflict ... do update` decides which columns a second write is allowed to change. In this schema the tenant and ownership columns are never among them.
+
+- **Refresh only mutable columns.** A conflict branch that assigns `workspace_id = excluded.workspace_id` can move a row into the writing workspace. `api/_lib/channelFeeds.ts` does exactly that for `crm.channel_feed_nights` today, and it passed review because a constraint makes it unreachable; a statement that is only safe because of a constraint somewhere else is still the wrong statement.
+- **Do not let a constraint excuse a wrong assignment.** `channel_feed_nights_workspace_feed_fk` (`(workspace_id, feed_id)` → `crm.channel_feeds`, added in `0027`, validated in `0030`) makes a mismatched row impossible today, and production held zero rows in that table. The statement still has to be correct if the constraint is dropped or a sibling table is added without it.
+- **The generic path already behaves this way.** `executeWriteOps` carries `where crm.<table>.workspace_id = excluded.workspace_id` and treats a zero-row result as a refusal, so a specialized upsert has to match it rather than invent its own rule.
+- **The rule needs a guard, not a comment.** When such an assignment is removed, add a test in the same module that fails if `workspace_id` comes back into the clause. A comment does not survive the next refactor.
+
 ## Workflow
 
 1. Read `docs/database/architecture-map.md` §4 and confirm no existing table already owns the concept.
@@ -91,6 +109,8 @@ If any of the six is missing, the answer is a design question for the user, not 
 - [ ] No trigger, no stored function.
 - [ ] Every index has a named query.
 - [ ] The down migration exists and is honest about what it destroys.
+- [ ] Every `on conflict ... do update` names only mutable columns; the tenant and ownership columns are absent.
+- [ ] Every seed that writes to this table satisfies its hierarchy and is written parent-first, with a test that says so.
 
 ## Common failure modes
 
@@ -100,6 +120,8 @@ If any of the six is missing, the answer is a design question for the user, not 
 - A JSONB column used as the only filter for a hot path, with no index that can serve it.
 - A PostgreSQL enum type where every other enumeration in this schema is a check constraint.
 - Copying a table shape from another product instead of from the neighbouring migration.
+- Adding a hierarchy or level constraint and leaving the seed that writes that table untouched, so a new workspace fails on its first sign-in.
+- A conflict branch that writes `workspace_id` because the foreign key makes it harmless today.
 
 ## Related skills
 

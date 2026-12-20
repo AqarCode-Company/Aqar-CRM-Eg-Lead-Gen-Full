@@ -46,6 +46,28 @@ When asked whether the database is backed up, answer with what the drill proved 
 
 A pool `error` event is counted and logged and the client is replaced on the next request. That is degradation, not recovery: the request that hit the dead client still failed.
 
+## Audit rows
+
+`crm.audit_logs` answers who changed what. A row that can go missing is worse than no trail at all, because its absence reads as "nothing happened".
+
+- **The change and its audit row commit together.** One checked-out client, `begin`/`commit`, `rollback` on every error including the early-return path. `api/_lib/assistant.ts` minted and revoked `crm.api_tokens` as separate statements until `d2519b2` (PR #170) wrapped each pair in one transaction; a failure between them left a token with no entry, and a request that failed after the insert had already stored the token.
+- **A handler that bypasses the generic write path writes its own audit row.** The generic executor records one; a direct `insert` or `update` does not. `e5fe475` added the token lifecycle's rows for that reason, because token mint and revoke had stopped going through the executor.
+- **Never put the secret in the row.** The token value and its hash are excluded by name in `changed_fields`.
+- **Prove the pairing, not the happy path.** A test that mints a token and then reads the audit row is what makes the transaction rule real; a rollback path that leaves neither row is the other half.
+
+## Rate limiting and static analysis
+
+Two limiters exist and neither is visible to a generic static-analysis rule:
+
+| Limiter | Where | Shape |
+| --- | --- | --- |
+| Per-workspace, database-backed | `consumeApiRateLimit` in `api/_lib/db.ts`, table `crm.api_rate_limits` (migration `0023`) | Fixed window per `(workspace_id, action)` |
+| Per-instance, in-process | `rateLimit(name, max, windowMs)` in `server.ts` | Fixed window per caller address, one map per process, applied to `/api/channels/feed`, the SPA fallback and the callback routes |
+
+CodeQL's missing-rate-limiting query does not recognise a hand-written limiter, so it keeps flagging routes that are limited. That is a known trade-off, and it has one correct handling: record the route, the limiter that covers it and its window next to the finding. Do not dismiss the finding silently, and do not add a second limiter that exists only to quiet the scanner.
+
+A limiter that fails closed is correct. A missing `crm.api_rate_limits` table is an error to fix, not a reason to serve the request.
+
 ## Monitoring signals
 
 | Signal | Where |
@@ -104,6 +126,7 @@ There is **no written retention policy** in this repository. Do not invent one, 
 - [ ] No production data in a test, a log line, a report or a commit.
 - [ ] No new metric label carrying a user, workspace or path parameter.
 - [ ] No cleanup without the audit and a backup reference.
+- [ ] No change that writes an audit row can commit without it: same transaction, rollback on every error path.
 - [ ] No retention policy invented.
 - [ ] No credentials in output, and `DATABASE_URL` never printed.
 
@@ -115,6 +138,8 @@ There is **no written retention policy** in this repository. Do not invent one, 
 - Repairing historical rows to make an audit clean, without approval.
 - Adding a workspace id to a metric label and multiplying cardinality.
 - Deleting rows to satisfy a "tidy up" request that was never a retention decision.
+- A token or credential change committed before its audit row, so the trail has a hole exactly where it matters most.
+- Dismissing a rate-limiting finding as a false positive without recording which limiter covers the route.
 
 ## Related skills
 

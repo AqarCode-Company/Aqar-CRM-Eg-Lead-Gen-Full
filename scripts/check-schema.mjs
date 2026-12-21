@@ -72,7 +72,7 @@ const snake = (f, table) =>
 const parsed = new URL(url);
 const sslMode = parsed.searchParams.get('sslmode');
 const isLoopback = ['localhost', '127.0.0.1', '::1'].includes(parsed.hostname);
-const ssl = sslMode === 'disable' || (!sslMode && isLoopback) ? false : { rejectUnauthorized: true };
+const ssl = isLoopback && (sslMode === 'disable' || !sslMode) ? false : { rejectUnauthorized: true };
 
 const client = new pg.Client({ connectionString: url, ssl });
 await client.connect();

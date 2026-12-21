@@ -77,6 +77,8 @@ Four fixture tests pin the guard.
 
 The previous local verification list was recorded before this branch gained the Venture Studio shell and before #208's final lockfile/runtime changes. The PR currently targets the older #208 merge base, so those results are not evidence for the current combined tree. The exact-head GitHub Actions CI and CodeQL gates have not run for the current head because the PR targets a non-main branch. Re-run the frozen install, full CI, CodeQL, and both app builds after #208 is approved and this branch is updated to its final base.
 
+Supporting package-level coverage added since: `@aqar/tenant-context` (the workspace is delivered inside the provider, `useTenant` throws outside it, the optional hook returns null) and `@aqar/i18n` (Arabic RTL by default; switching to English updates the document direction and language). These are React-context tests only: they do **not** prove server-derived workspace identity or rendered App Router locale-cookie behavior, so the gates in §7 remain open. `@aqar/telemetry` has 8 unit tests.
+
 ## 7. Required completion gates for Issue #203
 
 - Firebase auth extraction has server-side token verification tests.

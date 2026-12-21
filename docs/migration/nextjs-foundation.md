@@ -90,6 +90,8 @@ A prior local report records passing sequential production builds for all seven 
 
 `apps/crm-sales` has its own Vitest runner (`vitest.config.ts`, React plugin, jsdom, thread pool). `app/layout.test.tsx` proves the layout renders Arabic RTL with no cookie and English LTR when the locale cookie is `en` (the `next/headers` cookie source is mocked), and renders the foundation page. This covers the locale-cookie decision at the layout-function level, not a full HTTP App Router render, and only for one app. The root runner excludes `apps/**` so each application owns its environment.
 
+The public legal surface (Privacy, Terms, Data Deletion, Data Deletion Confirmed) now lives in `@aqar/ui/legal` with the public shell, and `apps/crm-sales` serves the same four URLs with their own metadata. The legacy app keeps them through transitional re-exports, and the SEO scripts read the canonical config from the package. Four app tests render each page in the public shell.
+
 Supporting package-level coverage added since: `@aqar/tenant-context` (the workspace is delivered inside the provider, `useTenant` throws outside it, the optional hook returns null) and `@aqar/i18n` (Arabic RTL by default; switching to English updates the document direction and language). These are React-context tests only: they do **not** prove server-derived workspace identity or rendered App Router locale-cookie behavior, so the gates in §7 remain open. `@aqar/telemetry` has 8 unit tests.
 
 ## 7. Required completion gates for Issue #203

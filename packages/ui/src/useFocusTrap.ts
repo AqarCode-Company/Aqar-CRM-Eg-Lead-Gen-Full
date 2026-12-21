@@ -51,6 +51,8 @@ export function useFocusTrap<T extends HTMLElement>(
       }
       const first = items[0];
       const last = items[items.length - 1];
+      // The array is non-empty here, but the index access is checked under strict settings.
+      if (!first || !last) return;
       if (event.shiftKey && document.activeElement === first) {
         event.preventDefault();
         last.focus();

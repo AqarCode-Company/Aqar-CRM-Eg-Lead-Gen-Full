@@ -253,7 +253,7 @@ describe('form controls come from components/ui', () => {
     // The sidebar is a focusable nav; if it comes first in the document, the first Tab never
     // reaches the skip link and keyboard users have to walk the whole menu to get to content.
     // Both live in the shell frame now, so the order is checked there, once, for every page.
-    const source = readFileSync(join(process.cwd(), 'src', 'components', 'layout', 'ShellFrame.tsx'), 'utf8');
+    const source = readFileSync(join(process.cwd(), 'packages', 'ui', 'src', 'legal', 'ShellFrame.tsx'), 'utf8');
     const skip = source.indexOf('crm-skip-link');
     const sidebar = source.indexOf('{sidebar}');
     expect(skip).toBeGreaterThan(-1);
@@ -305,7 +305,7 @@ describe('form controls come from components/ui', () => {
  * and the easiest thing to undo by accident.
  */
 describe('the shell pins the footer outside the scroll region', () => {
-  const frame = readFileSync(join(SRC, 'components', 'layout', 'ShellFrame.tsx'), 'utf8');
+  const frame = readFileSync(join(SHARED_UI_DIR, 'legal', 'ShellFrame.tsx'), 'utf8');
   const styles = readStyles();
 
   it('renders the footer after the scrolling region, never inside it', () => {
@@ -362,8 +362,8 @@ describe('the shell pins the footer outside the scroll region', () => {
 
 describe('the public pages sit in the same shell, without a session', () => {
   it('builds the legal pages on the public layout, not on auth', () => {
-    const legal = readFileSync(join(SRC, 'legal', 'LegalShell.tsx'), 'utf8');
-    const publicShell = readFileSync(join(SRC, 'components', 'layout', 'PublicShell.tsx'), 'utf8');
+    const legal = readFileSync(join(SHARED_UI_DIR, 'legal', 'LegalShell.tsx'), 'utf8');
+    const publicShell = readFileSync(join(SHARED_UI_DIR, 'legal', 'PublicShell.tsx'), 'utf8');
     expect(legal).toContain('PublicShell');
     const code = (source: string) =>
       source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');

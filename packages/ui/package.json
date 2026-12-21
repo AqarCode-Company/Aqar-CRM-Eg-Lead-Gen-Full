@@ -16,7 +16,15 @@
     "./primitives": "./src/Primitives.tsx",
     "./time-field": "./src/TimeField.tsx",
     "./styles/base.css": "./src/styles/base.css",
-    "./styles/primitives.css": "./src/styles/primitives.css"
+    "./styles/primitives.css": "./src/styles/primitives.css",
+    "./legal/privacy-policy": "./src/legal/PrivacyPolicy.tsx",
+    "./legal/terms": "./src/legal/Terms.tsx",
+    "./legal/data-deletion": "./src/legal/DataDeletion.tsx",
+    "./legal/data-deletion-confirmed": "./src/legal/DataDeletionConfirmed.tsx",
+    "./legal/legal-shell": "./src/legal/LegalShell.tsx",
+    "./legal/legal-config": "./src/legal/legalConfig.ts",
+    "./legal/public-shell": "./src/legal/PublicShell.tsx",
+    "./legal/shell-frame": "./src/legal/ShellFrame.tsx"
   },
   "dependencies": {
     "@aqar/i18n": "workspace:*",

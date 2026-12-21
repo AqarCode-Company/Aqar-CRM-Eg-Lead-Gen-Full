@@ -3,7 +3,7 @@ import path from 'node:path';
 
 const root = process.cwd();
 const dist = path.join(root, 'dist');
-const legalConfig = await readFile(path.join(root, 'src/legal/legalConfig.ts'), 'utf8');
+const legalConfig = await readFile(path.join(root, 'packages/ui/src/legal/legalConfig.ts'), 'utf8');
 const appUrlMatch = legalConfig.match(/appUrl:\s*'([^']+)'/);
 const emailMatch = legalConfig.match(/supportEmail:\s*'([^']+)'/);
 if (!appUrlMatch) throw new Error('LEGAL.appUrl must be configured before generating public SEO pages.');

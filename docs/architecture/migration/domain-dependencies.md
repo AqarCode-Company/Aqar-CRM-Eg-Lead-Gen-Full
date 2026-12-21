@@ -64,9 +64,39 @@ These names are sourced from the current server modules and repository integrati
 | Telegram Bot API | Chatbot connect/delivery and webhook ingress. Vercel rewrites `/api/webhooks/telegram` to `/api/webhooks/meta`; that handler dispatches requests carrying `x-telegram-bot-api-secret-token` to `handleTelegramWebhook`. Express also mounts `/api/webhooks/telegram`. | Growth & Operations chatbot journey; server handler owns bot token and webhook verification |
 | Resend | Transactional email dispatch and provider webhook results | CRM communications behavior via shared server integration |
 | Google Sheets | Sheet data fetch for import workflows | Growth & Operations import UX via `/api/sheets/fetch` |
-| Gemini and OpenAI-compatible AI providers (including OpenRouter and configured endpoints) | Assistant chat, content generation, proposals, skills/evaluations and related operations | Growth & Operations user journey; Shared Platform provider adapters and secret storage |
+| OpenAI-compatible AI providers (including OpenRouter and configured endpoints) | Assistant chat, content generation, proposals, skills/evaluations and related operations | Growth & Operations user journey; Shared Platform provider adapters and secret storage |
 
 `docs/ai-assistant.md`, `api/_lib/providers.ts`, `socialGraph.ts`, `telegramChatbot.ts`, `apiHandlers.ts`, `webhooks.ts`, and the route files are the implementation evidence. Provider availability, account entitlements, and external callback registration are deployment/runtime questions and are not proved by static source.
+
+The declared `@google/genai` dependency and `GEMINI_API_KEY` setting have no verified import/use in `src/`, `api/`, or `scripts/` at this baseline. Record them as an unused declaration, not as a live Gemini adapter; do not delete them during a UI migration without a separate dependency decision.
+
+### Credential and failure boundaries
+
+Credential names below identify ownership only; secret values are never part of this inventory.
+
+| Integration | Configuration / credential owner | Current failure or security behavior to preserve |
+|---|---|---|
+| Firebase Authentication | `VITE_FIREBASE_*`; server verification uses `FIREBASE_API_KEY` | Unauthenticated requests return 401; misconfiguration reaches the auth-not-configured state. Server identity is verified per request. |
+| Neon PostgreSQL | Server-only `DATABASE_URL` | Readiness reports a failed dependency without leaking host or driver details. |
+| OpenRouter / configured OpenAI-compatible provider | Per-workspace provider key sealed with `ASSISTANT_ENCRYPTION_KEY` | Provider failures are typed and surfaced to the UI; credentials stay server-side. |
+| Meta Graph APIs | `META_APP_ID`, `META_APP_SECRET`, `META_LOGIN_CONFIG_ID`, `META_VERIFY_TOKEN`, `META_GRAPH_VERSION` | Preserve signed OAuth state, webhook verification, token-expiry/rate-limit handling, and workspace binding. |
+| Telegram Bot API | Per-workspace bot token, sealed | Verify `x-telegram-bot-api-secret-token` before accepting webhook work. |
+| Resend | `RESEND_API_KEY`, `EMAIL_FROM`, `RESEND_WEBHOOK_SECRET` | Preserve webhook signature validation; when sending is unconfigured, retain the `mailto` fallback and audit outcome. |
+| Google Sheets | Public documents only; no provider credential | Keep outbound-fetch validation and typed fetch failures. |
+| S3-compatible object storage | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | All five settings are required together. If unavailable, media persistence is skipped while the message record is still stored. |
+
+### Scheduled and test-only integrations
+
+| Schedule / runtime | Work | Migration contract |
+|---|---|---|
+| Vercel, daily 16:00 | `/api/cron/social` | Preserve server-side scheduled publishing and its concurrency/retry behavior. |
+| Vercel, daily 03:15 | `/api/channels/feed` | Keep the declared feed maintenance schedule and token behavior. |
+| Vercel, every 15 minutes | `/api/channels/feed` channel-sync retry | Preserve retry idempotency and observability. |
+| GitHub Actions, nightly 02:00 | Full E2E journey | Keep as repository automation; it is not a customer workflow. |
+| GitHub Actions, weekly Monday 04:43 | CodeQL | Keep security scanning distinct from runtime providers. |
+| Test rig | Firebase Auth emulator, disposable PostgreSQL 16, Chrome/Puppeteer and axe | Test-only dependencies; never route production traffic to them. |
+
+Vercel hosts the current single app and serverless endpoints; GitHub Actions owns CI, E2E, accessibility, CodeQL, release, labels, skills-index, and the manually confirmed database migration workflow. Neither is a business-app provider. A preview deployment is not proven by source configuration alone.
 
 Telegram routing is implemented in both runtimes: `server.ts` mounts `/api/webhooks/telegram`, while `vercel.json` rewrites that public path to `api/webhooks/meta.ts`, which dispatches Telegram requests by the secret header. Static source confirms the adapters, not that a deployed Telegram callback is registered or that a live provider request succeeds; keep those as runtime verification items before cutover.
 

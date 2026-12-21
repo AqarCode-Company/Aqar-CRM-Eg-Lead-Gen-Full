@@ -13,6 +13,11 @@
  * their behaviour identical.
  */
 
+import type { DbAction } from '@aqar/contracts';
+
+/** The server action surface, generated from the server list in @aqar/contracts. */
+export type { DbAction } from '@aqar/contracts';
+
 /**
  * What the host application provides: how to get the current ID token, and how a data-layer
  * rejection is marked so an unhandled one can be told apart from browser noise. Keeping both out of
@@ -254,7 +259,7 @@ function apiBase(): string {
   return runtime?.baseUrl ?? '/api/db';
 }
 
-export async function callApi<T>(action: string, body: unknown, signal?: AbortSignal): Promise<T> {
+export async function callApi<T>(action: DbAction, body: unknown, signal?: AbortSignal): Promise<T> {
   return post<T>(action, body, signal);
 }
 
@@ -275,7 +280,7 @@ function isAbortError(error: unknown): boolean {
  * An abort is the exception. A caller that cancelled its own request is not a failure, and a cancelled
  * request nobody handled must not blank a route.
  */
-async function post<T>(action: string, body: unknown, signal?: AbortSignal): Promise<T> {
+async function post<T>(action: DbAction, body: unknown, signal?: AbortSignal): Promise<T> {
   try {
     const response = await fetch(`${apiBase()}/${action}`, {
       method: 'POST',

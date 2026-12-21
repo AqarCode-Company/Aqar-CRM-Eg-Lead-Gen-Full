@@ -113,7 +113,7 @@ describe('authenticated CRM read-path performance guards', () => {
 
   it('preloads the Arabic semibold face used by the shared page title', () => {
     const titleStyles = readFileSync(
-      join(ROOT, 'src', 'styles', 'primitives.css'),
+      join(ROOT, 'packages', 'ui', 'src', 'styles', 'primitives.css'),
       'utf8',
     );
     expect(titleStyles).toMatch(/\.crm-page-title\s*\{[^}]*font-weight:\s*var\(--font-weight-semibold\)/);

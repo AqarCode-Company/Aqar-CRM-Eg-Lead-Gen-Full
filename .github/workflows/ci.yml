@@ -164,5 +164,8 @@ jobs:
       - name: Build the Next.js applications
         run: pnpm --filter "./apps/*" --workspace-concurrency=1 run build
 
+      - name: Smoke test rendered Next.js locale shells
+        run: pnpm run test:next-locale
+
       - name: Build production client
         run: pnpm run build

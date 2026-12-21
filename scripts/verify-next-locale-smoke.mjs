@@ -34,7 +34,7 @@ async function availablePort() {
 }
 
 function assertHtmlLanguage(html, language, direction, appName) {
-  const tag = html.match(/<html\\b[^>]*>/i)?.[0] ?? '';
+  const tag = html.match(/<html\b[^>]*>/i)?.[0] ?? '';
   if (!tag.includes(`lang="${language}"`) || !tag.includes(`dir="${direction}"`)) {
     throw new Error(
       `${appName}: expected <html> to use ${language}/${direction}; received: ${tag}`,
@@ -73,7 +73,7 @@ async function checkApplication(appName) {
   async function waitForPage() {
     for (let attempt = 0; attempt < 60; attempt += 1) {
       if (server.exitCode !== null || server.signalCode !== null) {
-        throw new Error(`${appName}: Next.js exited before becoming ready.\\n${serverLog}`);
+        throw new Error(`${appName}: Next.js exited before becoming ready.\n${serverLog}`);
       }
       try {
         const response = await fetch(origin);
@@ -83,7 +83,7 @@ async function checkApplication(appName) {
       }
       await delay(500);
     }
-    throw new Error(`${appName}: Next.js did not become ready within 30 seconds.\\n${serverLog}`);
+    throw new Error(`${appName}: Next.js did not become ready within 30 seconds.\n${serverLog}`);
   }
 
   try {
@@ -94,13 +94,13 @@ async function checkApplication(appName) {
     const englishResponse = await fetch(origin, { headers: { cookie: 'locale=en' } });
     if (!englishResponse.ok) {
       throw new Error(
-        `${appName}: English locale request returned HTTP ${englishResponse.status}.\\n${serverLog}`,
+        `${appName}: English locale request returned HTTP ${englishResponse.status}.\n${serverLog}`,
       );
     }
     const englishHtml = await englishResponse.text();
     assertHtmlLanguage(englishHtml, 'en', 'ltr', appName);
 
-    process.stdout.write(`${appName}: Arabic RTL by default; English LTR for locale=en.\\n`);
+    process.stdout.write(`${appName}: Arabic RTL by default; English LTR for locale=en.\n`);
   } finally {
     await stopServer();
   }

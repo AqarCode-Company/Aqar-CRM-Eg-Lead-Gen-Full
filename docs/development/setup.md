@@ -5,22 +5,16 @@
 
 ## Prerequisites
 
-- **Node.js** 20+ and **pnpm** (`pnpm-lock.yaml` is committed for CI)
+- **Node.js** 24.15.x or 26.x and **pnpm** (`pnpm-lock.yaml` is committed for CI)
 - **PostgreSQL** instance (local or Neon)
 - **Firebase** project with Authentication enabled
 
 ## Installation
 
 ```bash
-# Recommended (matches CI):
 pnpm install --frozen-lockfile
-
-# Alternative with npm:
-npm install --legacy-peer-deps
 ```
 
-> [!NOTE]
-> If using `npm`, `--legacy-peer-deps` is currently required due to an optional peer dependency range between `esbuild` and `vite`.
 
 ## Environment Configuration
 
@@ -32,24 +26,24 @@ npm install --legacy-peer-deps
 
 ```bash
 # Apply database migrations
-npm run db:migrate
+pnpm run db:migrate
 
 # Start Express + Vite dev server on port 3000
-npm run dev
+pnpm run dev
 ```
 
 ## Verification Commands
 
-- `npm run typecheck` — TypeScript check for client
-- `npm run typecheck:server` — TypeScript check for server
-- `npm run lint` — ESLint for `firestore.rules`
-- `npm run check:style` — Style-layer baseline check
-- `npm run check:docs` — Internal Markdown link & structure check
-- `npm run check:db-schema` — Compare `src/types/crm.ts` with the live columns (needs `DATABASE_URL`)
-- `npm run test` — Vitest unit and contract tests
-- `npm run test:postgres` — Tenant-boundary suite (needs `TENANT_BOUNDARY_TEST_DATABASE_URL`)
-- `npm run contract:verify` — Assert the running app matches the API contract (needs the rig)
-- `npm run build` — Full production build + asset verification
+- `pnpm run typecheck` — TypeScript check for client
+- `pnpm run typecheck:server` — TypeScript check for server
+- `pnpm run lint` — ESLint for `firestore.rules`
+- `pnpm run check:style` — Style-layer baseline check
+- `pnpm run check:docs` — Internal Markdown link & structure check
+- `pnpm run check:db-schema` — Compare `src/types/crm.ts` with the live columns (needs `DATABASE_URL`)
+- `pnpm run test` — Vitest unit and contract tests
+- `pnpm run test:postgres` — Tenant-boundary suite (needs `TENANT_BOUNDARY_TEST_DATABASE_URL`)
+- `pnpm run contract:verify` — Assert the running app matches the API contract (needs the rig)
+- `pnpm run build` — Full production build + asset verification
 
 The complete list, including the database, migration, accessibility and alerting scripts, is in
 [CONTRIBUTING.md](../../CONTRIBUTING.md#commands).

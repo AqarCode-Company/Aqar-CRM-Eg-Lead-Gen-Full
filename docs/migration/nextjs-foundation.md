@@ -1,7 +1,7 @@
 # Next.js Foundation (Issue #203)
 
 - **Purpose:** Record the version decision and the first implemented slice of the Next.js App Router foundation and shared packages.
-- **Source baseline:** `main` @ `2c77acb`; the pnpm dependency is PR #208, latest head `9b4e1819326716927305c84e0bb1209b03609f25`. This branch's merge base is still `29308dd`; it must be updated and verified against #208 before merge.
+- **Source baseline:** `main` @ `2c77acb`. This branch is synchronized with PR #208 head `9b4e1819326716927305c84e0bb1209b03609f25`; #208 remains a required dependency before merge.
 - **Status:** Foundation slice only. This is not completion of Issue #203 or the seven-application migration.
 
 ## 1. Version decision
@@ -75,7 +75,9 @@ Four fixture tests pin the guard.
 
 ## 6. Current verification status
 
-The previous local verification list was recorded before this branch gained the Venture Studio shell and before #208's final lockfile/runtime changes. The PR currently targets the older #208 merge base, so those results are not evidence for the current combined tree. The exact-head GitHub Actions CI and CodeQL gates have not run for the current head because the PR targets a non-main branch. Re-run the frozen install, full CI, CodeQL, and both app builds after #208 is approved and this branch is updated to its final base.
+This branch now includes #208's current head. The root package manager is pinned to pnpm 12.23.0, the Node range is `^24.15.0 || ^26.0.0`, and CI uses Node 26. The lockfile combines #208's resolved package graph with this workspace's project importers. A static comparison found no dependency specifier mismatches across all 12 package manifests and lockfile importers.
+
+A frozen install with pnpm 12.23.0 has not been verified. The local environment has pnpm 12.14.0 and cannot resolve the 12.23.0 binary from the npm registry. This PR targets the non-main #208 branch, so exact-head CI and CodeQL are not available yet. After #208 is approved and merged, retarget this PR to `main` and require the frozen install, full CI, CodeQL, both App Router builds, and the legacy production build to pass.
 
 Supporting package-level coverage added since: `@aqar/tenant-context` (the workspace is delivered inside the provider, `useTenant` throws outside it, the optional hook returns null) and `@aqar/i18n` (Arabic RTL by default; switching to English updates the document direction and language). These are React-context tests only: they do **not** prove server-derived workspace identity or rendered App Router locale-cookie behavior, so the gates in §7 remain open. `@aqar/telemetry` has 8 unit tests.
 

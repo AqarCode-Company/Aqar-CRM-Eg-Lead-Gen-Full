@@ -62,6 +62,7 @@ Solution Studio and Delivery & Success have no implemented route in this baselin
 - `e2e/journey.mjs` currently proves one browser/database journey: sign-in, create a Company, change its Prospect stage by keyboard, then read the persisted Company from PostgreSQL. It is not a complete route-by-route migration suite.
 - Unit and API integration tests exist under feature/service/API modules, but their presence is not route parity proof. Use the current test suite as baseline and add route evidence per migration slice.
 - Browser route coverage and deployed provider callback behavior remain unverified by this inventory. Source does show Telegram's Vercel rewrite and Express route; verify each deployed adapter and the registered external callback before acceptance. Do not mark runtime rows accepted from documentation alone.
+- At the same inspected baseline, the repository had 127 test files by path count across 12 areas; this is an inventory count, not a test result. The only E2E journey in `e2e/journey.mjs` exercises sign-in, `/`, `/companies`, and `/prospects`, changes a Prospect stage, and reads the persisted Company from PostgreSQL. That is not route-by-route migration evidence; the matrix rows above still require exact-flow evidence for every route.
 
 ## Completion rule
 

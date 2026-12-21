@@ -4,7 +4,17 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./choice": "./src/Choice.tsx",
+    "./controls": "./src/Controls.tsx",
+    "./data-workspace": "./src/DataWorkspace.tsx",
+    "./file-picker": "./src/FilePicker.tsx",
+    "./formatting": "./src/formatting.ts",
+    "./layout": "./src/Layout.tsx",
+    "./month-field": "./src/MonthField.tsx",
+    "./page-header-badge": "./src/PageHeaderBadge.tsx",
+    "./primitives": "./src/Primitives.tsx",
+    "./time-field": "./src/TimeField.tsx"
   },
   "dependencies": {
     "@aqar/i18n": "workspace:*",

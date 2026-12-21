@@ -157,7 +157,7 @@ describe('form controls come from components/ui', () => {
     expect(trap).toMatch(/captureRestoreTarget/);
     expect(trap).toMatch(/isConnected/);
     expect(trap).toMatch(/data-focus-return/);
-    const primitives = readFileSync(join(UI_DIR, 'Primitives.tsx'), 'utf8');
+    const primitives = readFileSync(join(SHARED_UI_DIR, 'Primitives.tsx'), 'utf8');
     expect(primitives).toMatch(/aria-modal="true"/);
     // The opener is captured during render; capturing in the effect sees the panel's first field
     // and the close restore then lands on a detached node.
@@ -169,7 +169,7 @@ describe('form controls come from components/ui', () => {
   });
 
   it('animates shared dropdown and select menus without changing their semantics', () => {
-    const primitives = readFileSync(join(UI_DIR, 'Primitives.tsx'), 'utf8');
+    const primitives = readFileSync(join(SHARED_UI_DIR, 'Primitives.tsx'), 'utf8');
     // Both portals retain their native ARIA roles and keyboard handlers while AnimatePresence
     // handles exit; animation is gated until the user's reduced-motion preference is known.
     expect(primitives).toMatch(/role="menu"[\s\S]*?onExitComplete/);
@@ -202,7 +202,7 @@ describe('form controls come from components/ui', () => {
   it('keeps the textarea resize under our control', () => {
     // The platform draws its own diagonal grip and lets a textarea be dragged wider than
     // its column. The primitive allows vertical resize only, and caps it.
-    const source = readFileSync(join(UI_DIR, 'Primitives.tsx'), 'utf8');
+    const source = readFileSync(join(SHARED_UI_DIR, 'Primitives.tsx'), 'utf8');
     expect(source).toMatch(/resize-y/);
     expect(source).toMatch(/max-h-\[var\(--textarea-max-block\)\]/);
   });
@@ -273,11 +273,12 @@ describe('form controls come from components/ui', () => {
   it('renders every table through the table primitive', () => {
     // A hand-written table wrapper scrolls with the page, so the header and the horizontal
     // scrollbar leave the screen. The primitive owns the scroll box and the sticky header.
-    const allowed = new Set(['components/ui/Controls.tsx']);
+    const allowed = new Set(['packages/ui/src/Controls.tsx']);
     const offenders: string[] = [];
     for (const file of sourceFiles()) {
       const rel = relPath(file);
-      if (allowed.has(rel)) continue;
+      // Package files are reported relative to SRC; the allowlist is written as repository paths.
+      if (allowed.has(rel.replace(/^\.\.\//, ''))) continue;
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(/<table\b/g)) {
         const line = source.slice(0, match.index).split('\n').length;
@@ -379,7 +380,7 @@ describe('the public pages sit in the same shell, without a session', () => {
 
 describe('choice controls come from the set', () => {
   it('keeps the checkbox, radio, switch and date field in one primitive file', () => {
-    const source = readFileSync(join(UI_DIR, 'Choice.tsx'), 'utf8');
+    const source = readFileSync(join(SHARED_UI_DIR, 'Choice.tsx'), 'utf8');
     for (const name of ['Checkbox', 'Radio', 'RadioGroup', 'Switch', 'DateField']) {
       expect(source).toMatch(new RegExp(`export (const|function) ${name}\\b`));
     }
@@ -444,7 +445,7 @@ describe('motion preference safety', () => {
     expect(app).toMatch(/const canAnimateRoutes = useReducedMotion\(\) === false;/);
     expect(app).toMatch(/transition=\{\{ duration: canAnimateRoutes \? DURATION\.route : 0/);
 
-    const primitives = readFileSync(join(UI_DIR, 'Primitives.tsx'), 'utf8');
+    const primitives = readFileSync(join(SHARED_UI_DIR, 'Primitives.tsx'), 'utf8');
     expect(primitives).toMatch(/const canAnimate = reduce === false;/);
     expect(primitives).toMatch(/duration: canAnimate \? DURATION\.ui : 0/);
 

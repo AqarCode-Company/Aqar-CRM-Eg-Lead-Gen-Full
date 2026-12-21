@@ -32,7 +32,9 @@ packages/i18n/            @aqar/i18n - the ar/en dictionaries and the locale pro
 packages/tenant-context/  @aqar/tenant-context - Workspace type, TenantProvider, useTenant
 packages/api-client/      @aqar/api-client - the Firestore-shaped client over /api/db, host-configured
 packages/shared-utils/    @aqar/shared-utils - cross-app helpers (cn)
-packages/ui/              @aqar/ui - shared presentational components and focus management
+packages/ui/              @aqar/ui - the design system: Primitives, Controls, DataWorkspace,
+                          Layout, Choice, fields, PageHeader, Form, TabNav, Tooltip, motion,
+                          Toast, WebsiteLink, formatting and focus management
 scripts/check-package-boundaries.mjs
 tests/package-boundaries.test.ts
 ```
@@ -54,7 +56,8 @@ Four fixture tests pin the guard.
 ## 4. What this slice does not do
 
 - It does not migrate any CRM route or component; the legacy Vite app remains the product. CRM & Sales and Venture Studio currently have foundation shells only.
-- It does not create `contracts`, `permissions`, `telemetry`, `testing` or `eslint-config`. Packages are created when their owning slice needs them, not to fill the tree. `packages/ui` currently holds the page header and focus management only; the rest of the design system follows the reuse inventory.
+- It does not create `contracts`, `permissions`, `telemetry`, `testing` or `eslint-config`. Packages are created when their owning slice needs them, not to fill the tree.
+- The entire `src/components/ui` design system has moved into `packages/ui`, and every old path is a transitional re-export. Consumers are unchanged; deleting those shims is a later, separate change.
 - The style-layer guard now scans `packages/ui/src` as well as `src`, so class strings moved into the package stay under the same rules. The Vitest primitives guard now walks both `src` and `packages/ui/src`, with the same allowances for primitive files.
 - It scaffolds only CRM & Sales and Venture Studio; the remaining five application shells are not part of this slice.
 - `src/firebase/AuthProvider.tsx` is now a thin adapter: the session provider and `useAuth` live in `@aqar/auth` and take the host's runtime handles. The 30 existing consumers keep their import path. The shared auth and tenant packages are not yet proven by new App Router auth/tenant tests; `@aqar/tenant-context` is presentation context only, not an authorization boundary.

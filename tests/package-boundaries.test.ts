@@ -60,9 +60,9 @@ describe('package boundary guard', () => {
   it('refuses a dynamic import of a non-exported package subpath', () => {
     const root = fixture({
       'packages/ui/package.json': manifest('@aqar/ui', { exports: { './index.ts': './index.ts' } }),
-      'packages/ui/index.ts': 'export const x = 1;\\n',
+      'packages/ui/index.ts': 'export const x = 1;',
       'apps/web/package.json': manifest('@aqar/web', { dependencies: { '@aqar/ui': 'workspace:*' } }),
-      'apps/web/page.ts': "void import('@aqar/ui/private.ts');\\n",
+      'apps/web/page.ts': "void import('@aqar/ui/private.ts');",
     });
     const result = run(root);
     expect(result.status).toBe(1);

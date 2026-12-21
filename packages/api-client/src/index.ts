@@ -101,8 +101,8 @@ export class CollectionReference {
 
   constructor(parts: string[]) {
     this.path = parts.join('/');
-    this.collectionName = parts[parts.length - 1];
-    this.workspaceId = parts.length === 3 && parts[0] === 'workspaces' ? parts[1] : null;
+    this.collectionName = parts[parts.length - 1] ?? '';
+    this.workspaceId = parts.length === 3 && parts[0] === 'workspaces' ? (parts[1] ?? null) : null;
   }
 }
 
@@ -155,7 +155,7 @@ export function doc(
   if (dbOrCollection instanceof CollectionReference) {
     return new DocumentReference(dbOrCollection, String(path[0]));
   }
-  const id = path[path.length - 1];
+  const id = path[path.length - 1] ?? '';
   return new DocumentReference(new CollectionReference(path.slice(0, -1)), id);
 }
 

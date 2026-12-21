@@ -39,9 +39,9 @@ export const BASELINE_PATH = join(HERE, 'style-layer-baseline.json');
 /** The one file allowed to hold a literal colour, length, radius or duration. */
 export const TOKEN_FILE = 'packages/design-tokens/tokens.css';
 /** Element defaults and print: allowed to read tokens, not to invent values. */
-const BASE_CSS = 'src/styles/base.css';
+const BASE_CSS = 'packages/ui/src/styles/base.css';
 /** The primitives: built from tokens only, and the only place a layout class lives. */
-const PRIMITIVES_CSS = 'src/styles/primitives.css';
+const PRIMITIVES_CSS = 'packages/ui/src/styles/primitives.css';
 /** Where the shared controls and the page kit live; they own the class strings. */
 const UI_DIR = 'src/components/ui/';
 /** Shared UI code that follows the same rules as components/ui. */

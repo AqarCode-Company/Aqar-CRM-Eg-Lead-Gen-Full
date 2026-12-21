@@ -14,7 +14,9 @@
     "./month-field": "./src/MonthField.tsx",
     "./page-header-badge": "./src/PageHeaderBadge.tsx",
     "./primitives": "./src/Primitives.tsx",
-    "./time-field": "./src/TimeField.tsx"
+    "./time-field": "./src/TimeField.tsx",
+    "./styles/base.css": "./src/styles/base.css",
+    "./styles/primitives.css": "./src/styles/primitives.css"
   },
   "dependencies": {
     "@aqar/i18n": "workspace:*",

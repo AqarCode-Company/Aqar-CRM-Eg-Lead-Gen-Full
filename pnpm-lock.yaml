@@ -166,6 +166,9 @@ importers:
 
   .:
     dependencies:
+      '@aqar/api-client':
+        specifier: workspace:*
+        version: link:packages/api-client
       '@aqar/auth':
         specifier: workspace:*
         version: link:packages/auth
@@ -324,6 +327,8 @@ importers:
       typescript:
         specifier: ^7.0.2
         version: 7.1.2
+
+  packages/api-client: {}
 
   packages/auth:
     devDependencies:

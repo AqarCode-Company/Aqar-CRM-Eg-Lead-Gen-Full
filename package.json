@@ -38,6 +38,7 @@
     "audit:deps": "pnpm audit --audit-level=high"
   },
   "dependencies": {
+    "@aqar/api-client": "workspace:*",
     "@aqar/auth": "workspace:*",
     "@aqar/design-tokens": "workspace:*",
     "@aqar/i18n": "workspace:*",

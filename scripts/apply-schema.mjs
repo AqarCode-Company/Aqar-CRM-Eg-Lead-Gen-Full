@@ -15,7 +15,8 @@ const sql = fs.readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8'
 const parsedUrl = new URL(url);
 const sslMode = parsedUrl.searchParams.get('sslmode');
 const isLoopback = ['localhost', '127.0.0.1', '::1'].includes(parsedUrl.hostname);
-const ssl = sslMode === 'disable' || (!sslMode && isLoopback) ? false : { rejectUnauthorized: false };
+// Remote PostgreSQL connections must validate the server certificate.
+const ssl = sslMode === 'disable' || (!sslMode && isLoopback) ? false : { rejectUnauthorized: true };
 const client = new pg.Client({ connectionString: url, ssl });
 await client.connect();
 const host = new URL(url).hostname;

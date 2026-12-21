@@ -58,7 +58,7 @@ Solution Studio and Delivery & Success have no implemented route in this baselin
 
 ## Current evidence baseline
 
-- `src/App.tsx` declares the current navigation route keys/paths and conditionally composes feature screens. `src/components/layout/AppShell.tsx` supplies navigation, command palette, reminders, and the Quick Add entry.
+- At inspected source commit `2c77acb`, `src/App.tsx` declares 20 authenticated route keys/paths, including `/ideas`, and conditionally composes their feature screens. `src/components/layout/AppShell.tsx` includes all 20 in its current navigation groups and supplies the command palette, reminders, and Quick Add entry.
 - `e2e/journey.mjs` currently proves one browser/database journey: sign-in, create a Company, change its Prospect stage by keyboard, then read the persisted Company from PostgreSQL. It is not a complete route-by-route migration suite.
 - Unit and API integration tests exist under feature/service/API modules, but their presence is not route parity proof. Use the current test suite as baseline and add route evidence per migration slice.
 - Browser route coverage and deployed provider callback behavior remain unverified by this inventory. Source does show Telegram's Vercel rewrite and Express route; verify each deployed adapter and the registered external callback before acceptance. Do not mark runtime rows accepted from documentation alone.

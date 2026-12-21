@@ -100,7 +100,7 @@ For deeper details, see [docs/architecture/overview.md](docs/architecture/overvi
 
 ## Prerequisites
 
-- **Node.js** 20.19+ or 22.12+ and **pnpm** (`pnpm-lock.yaml` is committed for reproducible CI installs)
+- **Node.js** 24.15.x or 26.x and **pnpm** (`pnpm-lock.yaml` is committed for reproducible CI installs)
 - **PostgreSQL** database (e.g., Neon)
 - **Firebase** project with Authentication enabled
 

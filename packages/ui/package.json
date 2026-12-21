@@ -13,6 +13,8 @@
     "./formatting": "./src/formatting.ts",
     "./layout": "./src/Layout.tsx",
     "./month-field": "./src/MonthField.tsx",
+    "./page-header": "./src/PageHeader.tsx",
+    "./page-header-actions": "./src/PageHeaderActions.tsx",
     "./page-header-badge": "./src/PageHeaderBadge.tsx",
     "./primitives": "./src/Primitives.tsx",
     "./time-field": "./src/TimeField.tsx",

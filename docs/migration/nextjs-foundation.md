@@ -37,7 +37,7 @@ packages/auth/            @aqar/auth - Firebase Auth runtime, emulator policy, t
 packages/i18n/            @aqar/i18n - the ar/en dictionaries and the locale provider
 packages/tenant-context/  @aqar/tenant-context - Workspace type, TenantProvider, useTenant
 packages/api-client/      @aqar/api-client - the Firestore-shaped client over /api/db, host-configured
-packages/shared-utils/    @aqar/shared-utils - cross-app helpers (cn)
+packages/shared-utils/    @aqar/shared-utils - cross-app helpers (cn, error formatting)
 packages/telemetry/       @aqar/telemetry - redacting, sink-agnostic client telemetry
 packages/testing/         @aqar/testing - renderWithProviders and the test workspace
 packages/contracts/       @aqar/contracts - generated DbAction list and union (from the server)
@@ -98,6 +98,10 @@ The public legal surface (Privacy, Terms, Data Deletion, Data Deletion Confirmed
 `apps/crm-sales` serves `/login` using the shared `LoginScreen` from `@aqar/auth`, inside host providers configured from the documented `NEXT_PUBLIC_FIREBASE_*` environment variables. Venture Studio mounts the same login screen at its root, configures the token-backed API client, loads the authenticated owner's workspace through the API, and keeps locale changes in the cookie for the next server render. Its bootstrap uses the user's UID only as a record lookup key; the API derives authorization from the verified Firebase token. These runtime shells do not claim that Ideas or CRM data routes have moved; those routes still need their own parity gates.
 
 Supporting package coverage includes `@aqar/tenant-context` (presentation context only), `@aqar/i18n` (Arabic RTL default and English LTR switch), and the Venture Studio app tests for session/API/workspace bootstrap. `api/_lib/dbIdentity.test.ts` proves server-derived workspace scoping for reads and writes; the rendered locale smoke (`test:next-locale`, in CI) proves cookie behavior over HTTP for all seven shells. Business-route parity remains open. `@aqar/telemetry` has 8 unit tests.
+
+`apps/venture-studio` serves `/ideas` and `/login` on the stacked P3 branch (Issue #222, PR stacked on this foundation PR until it merges): the root layout mounts the host providers — Firebase session from the same `NEXT_PUBLIC_FIREBASE_*` env vars, the token-backed API client configured with the shared `markDataLayerRejection`, locale, toasts — and an `IdeasGate` mirrors the legacy shell contract (loading until `authReady`, the shared `LoginScreen` when signed out). The Ideas feature (`features/ideas`) is the legacy view rewired to shared packages: `ideaService` over `@aqar/api-client`'s typed `callApi` (the same five contract actions), and the conversion dialog's opportunity read through the same `query` action the Firestore-shaped client emits. `formatAppError` moved to `@aqar/shared-utils` and `markDataLayerRejection`/`isDataLayerRejection` to `@aqar/api-client`, both with transitional re-exports at their legacy paths. Three app tests cover the list, empty, and error states against a mocked API. The legacy `/ideas` route remains the serving owner until cutover; the Next.js route is parity evidence, not traffic.
+
+Supporting package-level coverage added since: `@aqar/tenant-context` (the workspace is delivered inside the provider, `useTenant` throws outside it, the optional hook returns null) and `@aqar/i18n` (Arabic RTL by default; switching to English updates the document direction and language). These are React-context tests only. Since then, `api/_lib/dbIdentity.test.ts` proves server-derived workspace scoping for a read, and the rendered locale smoke (`test:next-locale`, in CI) proves App Router cookie behavior over HTTP for all seven applications; the §7 identity gates are evidenced for the read and write paths; business-route parity remains open. `@aqar/telemetry` has 8 unit tests.
 
 ## 7. Required completion gates for Issue #203
 

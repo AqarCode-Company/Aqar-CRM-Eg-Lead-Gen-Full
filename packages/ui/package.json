@@ -18,6 +18,7 @@
     "./page-header-badge": "./src/PageHeaderBadge.tsx",
     "./primitives": "./src/Primitives.tsx",
     "./time-field": "./src/TimeField.tsx",
+    "./tab-nav": "./src/TabNav.tsx",
     "./toast": "./src/ToastContext.tsx",
     "./styles/base.css": "./src/styles/base.css",
     "./styles/primitives.css": "./src/styles/primitives.css",

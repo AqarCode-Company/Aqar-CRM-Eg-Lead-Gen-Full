@@ -21,5 +21,6 @@ export {
   createRequestSequenceGuard,
 } from './requestSequence';
 export type { AbortableRequestController, RequestSequenceGuard } from './requestSequence';
+export { capabilityLabel, competitorLabel, humanizeKey } from './competitorLabels';
 export { filterSelectOptions, selectOptionMatches } from './selectFilter';
 export type { SelectFilterable } from './selectFilter';

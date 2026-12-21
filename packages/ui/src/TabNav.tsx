@@ -35,7 +35,9 @@ export function TabNav({
   const move = (direction: 1 | -1) => {
     const index = tabs.findIndex((tab) => tab.id === activeTab);
     const next = (index + direction + tabs.length) % tabs.length;
-    onChange(tabs[next].id);
+    const nextTab = tabs[next];
+    if (!nextTab) return;
+    onChange(nextTab.id);
   };
 
   return (

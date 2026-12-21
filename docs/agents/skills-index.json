@@ -4,8 +4,8 @@
   "skill_count": 33,
   "catalogued_count": 33,
   "totals": {
-    "english_lines": 3140,
-    "arabic_lines": 2987,
+    "english_lines": 3543,
+    "arabic_lines": 3418,
     "without_arabic": 0
   },
   "skills": [
@@ -267,33 +267,33 @@
     {
       "name": "frontend-product-flow-architect",
       "dir": "frontend-product-flow-architect",
-      "description": "Audit or shape Aqar CRM frontend screens around verified business journeys, information ownership, navigation, and UI presentation choices.",
+      "description": "Audit or shape Aqar CRM frontend screens around verified business journeys, information ownership, navigation and UI presentation choices, and record every claim with an evidence label.",
       "english": {
         "path": ".agents/skills/frontend-product-flow-architect/SKILL.md",
-        "lines": 117,
-        "bytes": 12229
+        "lines": 175,
+        "bytes": 16533
       },
       "arabic": {
         "path": ".agents/skills/frontend-product-flow-architect/SKILL.ar.md",
-        "lines": 114,
-        "bytes": 16259
+        "lines": 176,
+        "bytes": 22340
       },
       "catalogued": true,
-      "catalog_use": "Audit and shape journeys, route responsibilities, navigation, and screen presentation"
+      "catalog_use": "Audit and shape journeys, route responsibilities, navigation and screen presentation, with an evidence label on every claim"
     },
     {
       "name": "git-workflow",
       "dir": "git-workflow",
-      "description": "Check repository state and guide safe branches, staging, commits, and pushes for Aqar CRM.",
+      "description": "Check repository state and guide safe branches, staging, commits and pushes for Aqar CRM, including the branch and commit discipline a phased migration needs.",
       "english": {
         "path": ".agents/skills/git-workflow/SKILL.md",
-        "lines": 45,
-        "bytes": 3539
+        "lines": 117,
+        "bytes": 8130
       },
       "arabic": {
         "path": ".agents/skills/git-workflow/SKILL.ar.md",
-        "lines": 21,
-        "bytes": 2918
+        "lines": 112,
+        "bytes": 10207
       },
       "catalogued": true,
       "catalog_use": "Safe repository state, branches, staging, commits and pushes"
@@ -301,16 +301,16 @@
     {
       "name": "grilling",
       "dir": "grilling",
-      "description": "Surface unresolved product or architecture decisions with focused questions and a recommended default.",
+      "description": "Surface unresolved product or architecture decisions with focused questions, a recommended default and the consequence of each option.",
       "english": {
         "path": ".agents/skills/grilling/SKILL.md",
-        "lines": 18,
-        "bytes": 1605
+        "lines": 86,
+        "bytes": 6133
       },
       "arabic": {
         "path": ".agents/skills/grilling/SKILL.ar.md",
-        "lines": 17,
-        "bytes": 1970
+        "lines": 84,
+        "bytes": 7717
       },
       "catalogued": true,
       "catalog_use": "Resolve decisions the repository cannot answer"
@@ -454,16 +454,16 @@
     {
       "name": "skill-maintenance",
       "dir": "skill-maintenance",
-      "description": "Improve Aqar CRM skills when explicit user corrections or verified project changes reveal a durable instruction gap.",
+      "description": "Improve Aqar CRM skills when explicit user corrections or verified project changes reveal a durable instruction gap, and keep every skill honest as the tree moves.",
       "english": {
         "path": ".agents/skills/skill-maintenance/SKILL.md",
-        "lines": 41,
-        "bytes": 4551
+        "lines": 107,
+        "bytes": 9211
       },
       "arabic": {
         "path": ".agents/skills/skill-maintenance/SKILL.ar.md",
-        "lines": 27,
-        "bytes": 4712
+        "lines": 105,
+        "bytes": 12207
       },
       "catalogued": true,
       "catalog_use": "Improve skills from explicit corrections and verified project changes"
@@ -471,16 +471,16 @@
     {
       "name": "tenant-boundaries",
       "dir": "tenant-boundaries",
-      "description": "Review or change Aqar CRM workspace isolation, record authorization, or cross-entity relationships.",
+      "description": "Review or change Aqar CRM workspace isolation, record authorization, or cross-entity relationships, and prove the boundary with the schema, the write path and negative tests.",
       "english": {
         "path": ".agents/skills/tenant-boundaries/SKILL.md",
-        "lines": 37,
-        "bytes": 5360
+        "lines": 108,
+        "bytes": 10777
       },
       "arabic": {
         "path": ".agents/skills/tenant-boundaries/SKILL.ar.md",
-        "lines": 38,
-        "bytes": 7149
+        "lines": 106,
+        "bytes": 13805
       },
       "catalogued": true,
       "catalog_use": "Workspace isolation, record-level access, relationship integrity"
@@ -539,19 +539,19 @@
     {
       "name": "web-design-guidelines",
       "dir": "web-design-guidelines",
-      "description": "Review user interface code for accessibility, usability, forms, responsive behavior, and bilingual locale issues.",
+      "description": "Review user interface code and the served page for accessibility, usability, forms, responsive behavior, bilingual locale issues, and the metadata and navigation a server-rendered page must ship.",
       "english": {
         "path": ".agents/skills/web-design-guidelines/SKILL.md",
-        "lines": 19,
-        "bytes": 1999
+        "lines": 87,
+        "bytes": 6917
       },
       "arabic": {
         "path": ".agents/skills/web-design-guidelines/SKILL.ar.md",
-        "lines": 20,
-        "bytes": 2586
+        "lines": 85,
+        "bytes": 8679
       },
       "catalogued": true,
-      "catalog_use": "Accessibility, responsive UI, forms and interaction review"
+      "catalog_use": "Accessibility, responsive UI, forms, served HTML, metadata and interaction review"
     },
     {
       "name": "workspace-architecture",

@@ -16,5 +16,10 @@ export {
   formatAppError,
 } from './errors';
 export type { AppErrorCode } from './errors';
+export {
+  createAbortableRequestController,
+  createRequestSequenceGuard,
+} from './requestSequence';
+export type { AbortableRequestController, RequestSequenceGuard } from './requestSequence';
 export { filterSelectOptions, selectOptionMatches } from './selectFilter';
 export type { SelectFilterable } from './selectFilter';

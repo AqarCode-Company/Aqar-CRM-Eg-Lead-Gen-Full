@@ -16,7 +16,7 @@ const parsedUrl = new URL(url);
 const sslMode = parsedUrl.searchParams.get('sslmode');
 const isLoopback = ['localhost', '127.0.0.1', '::1'].includes(parsedUrl.hostname);
 // Remote PostgreSQL connections must validate the server certificate.
-const ssl = sslMode === 'disable' || (!sslMode && isLoopback) ? false : { rejectUnauthorized: true };
+const ssl = isLoopback && (sslMode === 'disable' || !sslMode) ? false : { rejectUnauthorized: true };
 const client = new pg.Client({ connectionString: url, ssl });
 await client.connect();
 const host = new URL(url).hostname;

@@ -10,7 +10,7 @@ Treat this repository as a production CRM platform, not a collection of isolated
 ## Mandatory repository discovery
 Before changing anything, inspect:
 - `.github/workflows/**`, `.github/labeler.yml`, issue/PR templates, CODEOWNERS, Dependabot, repository rulesets/branch protection and existing labels.
-- `package.json`, the lockfile the tree carries (`bun.lock` today, `pnpm-lock.yaml` after #202), `pnpm-workspace.yaml` and `apps/*` once they exist, runtime versions, build/test scripts, server entry points, Vercel configuration, cron handlers and scheduled-job authentication.
+- `package.json`, `pnpm-lock.yaml` and `pnpm-workspace.yaml` (the only lockfile and workspace file since #202), `apps/*` once they exist, runtime versions (Node 26 in the four workflows, `engines` `^24.15.0 || ^26.0.0`), build/test scripts, server entry points, Vercel configuration, cron handlers and scheduled-job authentication.
 - Dockerfiles, Compose files, `.dockerignore`, deployment manifests, `ops/**`, backup/restore scripts, health/readiness endpoints and runbooks.
 - Existing skills, `AGENTS.md`, release/version policy, changelog, tags and GitHub Releases.
 - Current CI run history and failed/skipped jobs when accessible.
@@ -59,7 +59,7 @@ Docker is conditional, not a checkbox:
 - Pin third-party GitHub Actions to verified full commit SHAs; document the corresponding release tag in comments.
 - Set workflow-level and job-level least-privilege permissions. Use `persist-credentials: false` unless a later step demonstrably needs write access.
 - Treat PR code, artifacts, issue text and external action output as untrusted. Never expose secrets to fork PRs; avoid `pull_request_target` for executing untrusted code.
-- Use Dependabot for the package manager's lockfile and GitHub Actions; configure sensible grouping/limits and review updates rather than auto-merging untested runtime changes.
+- Use Dependabot for the npm ecosystem (which covers the pnpm lockfile) and GitHub Actions; configure sensible grouping/limits and review updates rather than auto-merging untested runtime changes.
 - Add CodeQL or equivalent static analysis, dependency/advisory scanning, secret scanning, and lockfile integrity checks when supported by the stack and repository settings.
 - For privileged deployments use protected GitHub Environments and short-lived OIDC credentials when the provider supports it. Do not create long-lived cloud keys when OIDC is available.
 - Keep logs/artifacts free of secrets, tokens, customer data and production dumps. Masking is not a substitute for not printing secrets.

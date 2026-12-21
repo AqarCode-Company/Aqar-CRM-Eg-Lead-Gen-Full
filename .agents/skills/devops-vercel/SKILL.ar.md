@@ -8,7 +8,7 @@
 ## الاستكشاف الإلزامي قبل التعديل
 راجع:
 - كل ملفات `.github/workflows/**`، وملفات labeler، وقوالب Issues/PR، وCODEOWNERS، والـlabels، وBranch protection/rulesets.
-- `package.json` و`bun.lock` وإصدارات Runtime وأوامر البناء والاختبارات ومداخل الخادم وإعدادات Vercel والـcron.
+- `package.json` و`pnpm-lock.yaml` و`pnpm-workspace.yaml` (ملف الـlock وملف مساحة العمل الوحيدان منذ #202) وإصدارات Runtime (Node 26 في المهام الأربع، و`engines` بقيمة `^24.15.0 || ^26.0.0`) وأوامر البناء والاختبارات ومداخل الخادم وإعدادات Vercel والـcron.
 - Dockerfiles وCompose و`.dockerignore` وملفات النشر و`ops/**` وسكربتات النسخ الاحتياطي والاستعادة وفحوص الصحة.
 - المهارات و`AGENTS.md` وسياسة الإصدارات وسجل التغييرات والـtags وGitHub Releases.
 - نتائج تشغيل CI الحالية والوظائف الفاشلة أو المتخطاة إن أمكن.
@@ -56,7 +56,7 @@ Docker قرار مشروط وليس بندًا شكليًا:
 - ثبّت GitHub Actions إلى Full Commit SHA موثوق مع تعليق يوضح Release Tag.
 - استخدم أقل صلاحيات ممكنة على مستوى Workflow وJob، واجعل `persist-credentials: false` ما لم توجد حاجة موثقة للكتابة.
 - تعامل مع كود PR والـArtifacts والنصوص الخارجية كمدخلات غير موثوقة. لا تكشف الأسرار لفروع Fork ولا تشغّل كودًا غير موثوق عبر `pull_request_target`.
-- استخدم Dependabot لـBun وGitHub Actions مع Limits/Groups معقولة، وراجع التحديثات بدل Auto-merge غير المختبر.
+- استخدم Dependabot لنظام npm (وهو يغطي lock الخاص بـpnpm) وGitHub Actions مع Limits/Groups معقولة، وراجع التحديثات بدل Auto-merge غير المختبر.
 - أضف CodeQL أو فحصًا مكافئًا، وفحص الاعتماديات والأسرار وسلامة Lockfile حسب دعم الريبو.
 - استخدم GitHub Environments المحمية وOIDC قصير العمر عند دعم المزود بدل مفاتيح سحابية طويلة العمر.
 - لا تحفظ في Logs أو Artifacts أسرارًا أو Tokens أو بيانات عملاء أو نسخًا من الإنتاج.

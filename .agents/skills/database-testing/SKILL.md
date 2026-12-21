@@ -44,15 +44,15 @@ The rig refuses a hosted connection string unless forced. Keep that property: a 
 ## Commands
 
 ```bash
-bun run test                                  # unit, contract and integration
-bun run test:postgres                         # tenant-boundary suite only
-bun run audit:tenant-integrity                # read-only integrity audit
+pnpm test                                     # unit, contract and integration
+pnpm test:postgres                            # tenant-boundary suite only
+pnpm audit:tenant-integrity                   # read-only integrity audit
 node scripts/assert-db-suites.mjs /tmp/vitest.json /tmp/vitest-postgres.json   # fail when a database suite skipped
 node scripts/verify-migrations-dry-run.mjs    # the dry run writes nothing
-bun run db:migrate                            # apply the chain to the disposable database
+pnpm db:migrate                               # apply the chain to the disposable database
 ```
 
-The runner is whatever the tree carries: `bun run` while `bun.lock` is present, `pnpm` after #202. The script names above do not change, and `workspace-architecture` holds the stack contract.
+The runner is pnpm: `packageManager` pins `pnpm@12.23.0` in `package.json`, and `pnpm-lock.yaml` has been the only lockfile since #202 (`87a963a`) removed `bun.lock`. The script names above are the ones in `package.json`, and `workspace-architecture` holds the stack contract.
 
 The CI job in `.github/workflows/ci.yml` runs exactly this sequence against a `postgres:16-alpine` service and a second `security_test` database. Read it before adding a suite: it is the definition of a passing database change.
 

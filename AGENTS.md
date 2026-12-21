@@ -11,8 +11,8 @@
 
 The migration tracked by #200 replaces the stack in place, phase by phase. Two states exist at once and nothing here, in a skill or in a task brief may present one as the other:
 
-- **Current, governs today:** React 19 + Vite SPA (`src/App.tsx` route registry, `index.html`, `vite.config.ts`), Bun (`bun.lock`, `bun run <script>`), one Vercel project, Express `server.ts` plus `api/` adapters over shared `api/_lib` handlers.
-- **Target, governs after its phase lands:** Next.js App Router, pnpm workspaces (`pnpm-workspace.yaml`, `pnpm-lock.yaml`), seven independently deployed apps under `apps/` over shared `packages/`, with the same central backend and database.
+- **Current, governs today:** React 19 + Vite SPA (`src/App.tsx` route registry, `index.html`, `vite.config.ts`), pnpm (`packageManager` `pnpm@12.23.0`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `pnpm <script>`; flipped from Bun in #202 at `87a963a`), one Vercel project, Express `server.ts` plus `api/` adapters over shared `api/_lib` handlers.
+- **Target, governs after its phase lands:** Next.js App Router, seven independently deployed apps under `apps/` over shared `packages/`, with the same central backend and database.
 
 Read the tree before saying which state you are in: `package.json`, the lockfile, `pnpm-workspace.yaml`, `apps/`, `packages/`, `src/`, `vercel.json`. The tree wins over any skill or document; when they disagree, correct the skill through `skill-maintenance` and say so in the task summary. Date every stack claim with the phase it belongs to, and never describe a proposed app, package or command as implemented. `workspace-architecture` owns the detail.
 

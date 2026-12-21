@@ -33,3 +33,9 @@ A skill that describes a migration has two ways to be wrong: it states the targe
 - **Keep the catalog and the directories in step.** A new skill needs both language files, a catalog row and a routing line in `AGENTS.md`, or the index reports drift.
 - **A count is a fact about the tree.** Do not write a number of skills, routes, tables or migrations from memory; count it, and let the check that already exists (`check:db-counts`, the index generator) hold it.
 - **Consolidate before adding.** A new skill needs a capability no existing skill owns. If two skills could own it, extend the closer one and cross-reference the other, as the database skills do through `neon-postgres`.
+
+## The gap that let a package-manager flip go unnoticed
+
+No check compares a command stated in a skill against the tree. `check:skills-index` proves the generated index matches the files, and `check:docs` proves relative links resolve; neither reads `bun run test` out of a skill and asks whether that script still exists. When #202 moved the repository from Bun to pnpm (`87a963a`), every `bun run` in the skills became a command nobody could execute, and no build failed.
+
+Until such a check exists, treat a change to the package manager, the framework, a script name, a Node version or a config path as a skill change in its own right: the PR that makes it edits the affected skills in the same commit, and review looks for the stale command by reading the skills rather than by trusting a green CI. This is recorded as an open gap, not as covered work.

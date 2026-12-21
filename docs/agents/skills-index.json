@@ -4,8 +4,8 @@
   "skill_count": 27,
   "catalogued_count": 27,
   "totals": {
-    "english_lines": 1633,
-    "arabic_lines": 1480,
+    "english_lines": 1641,
+    "arabic_lines": 1488,
     "without_arabic": 0
   },
   "skills": [
@@ -152,12 +152,12 @@
       "english": {
         "path": ".agents/skills/database-testing/SKILL.md",
         "lines": 122,
-        "bytes": 8863
+        "bytes": 8948
       },
       "arabic": {
         "path": ".agents/skills/database-testing/SKILL.ar.md",
         "lines": 109,
-        "bytes": 10453
+        "bytes": 10539
       },
       "catalogued": true,
       "catalog_use": "Disposable PostgreSQL, migration replay, negative tenant cases"
@@ -169,12 +169,12 @@
       "english": {
         "path": ".agents/skills/devops-vercel/SKILL.md",
         "lines": 126,
-        "bytes": 15426
+        "bytes": 15500
       },
       "arabic": {
         "path": ".agents/skills/devops-vercel/SKILL.ar.md",
         "lines": 122,
-        "bytes": 17678
+        "bytes": 17926
       },
       "catalogued": true,
       "catalog_use": "CI/CD, PR automation/labels, releases/tags, Docker decision, supply chain, Vercel, observability and recovery"
@@ -372,13 +372,13 @@
       "description": "Improve Aqar CRM skills when explicit user corrections or verified project changes reveal a durable instruction gap.",
       "english": {
         "path": ".agents/skills/skill-maintenance/SKILL.md",
-        "lines": 35,
-        "bytes": 3693
+        "lines": 41,
+        "bytes": 4551
       },
       "arabic": {
         "path": ".agents/skills/skill-maintenance/SKILL.ar.md",
-        "lines": 21,
-        "bytes": 3570
+        "lines": 27,
+        "bytes": 4712
       },
       "catalogued": true,
       "catalog_use": "Improve skills from explicit corrections and verified project changes"
@@ -403,19 +403,19 @@
     {
       "name": "testing-quality",
       "dir": "testing-quality",
-      "description": "Choose verification using the repository's current Bun scripts and, after #202 and #203, pnpm workspace commands, with Vitest, PostgreSQL integration, Puppeteer, axe and TypeScript tooling.",
+      "description": "Choose verification using the repository's pnpm workspace scripts and, after #203, per-app parity suites, with Vitest, PostgreSQL integration, Puppeteer, axe and TypeScript tooling.",
       "english": {
         "path": ".agents/skills/testing-quality/SKILL.md",
         "lines": 54,
-        "bytes": 6878
+        "bytes": 6988
       },
       "arabic": {
         "path": ".agents/skills/testing-quality/SKILL.ar.md",
         "lines": 54,
-        "bytes": 8821
+        "bytes": 8910
       },
       "catalogued": true,
-      "catalog_use": "Vitest, PostgreSQL integration, Puppeteer, axe, TypeScript checks; `bun run` today, pnpm scripts and per-app parity after #202/#203"
+      "catalog_use": "Vitest, PostgreSQL integration, Puppeteer, axe, TypeScript checks; pnpm scripts, per-app parity after #203"
     },
     {
       "name": "wayfinder",
@@ -457,13 +457,13 @@
       "description": "Place code correctly in the pnpm workspace, keep app and shared-package boundaries honest, and apply the migration stack contract that says whether this tree is the current Vite app or the target Next.js apps.",
       "english": {
         "path": ".agents/skills/workspace-architecture/SKILL.md",
-        "lines": 92,
-        "bytes": 10235
+        "lines": 94,
+        "bytes": 10893
       },
       "arabic": {
         "path": ".agents/skills/workspace-architecture/SKILL.ar.md",
-        "lines": 88,
-        "bytes": 13091
+        "lines": 90,
+        "bytes": 13963
       },
       "catalogued": true,
       "catalog_use": "Where code lives: app vs shared package vs backend, dependency direction, per-app deployment, and the current/target stack contract"

@@ -25,7 +25,7 @@ Review date: 2026-12-21. Project-specific instructions are under .agents/skills.
 | security-review | Defensive security review  | [SKILL.md](../../.agents/skills/security-review/SKILL.md) | [SKILL.ar.md](../../.agents/skills/security-review/SKILL.ar.md) |
 | tenant-boundaries | Workspace isolation, record-level access, relationship integrity  | [SKILL.md](../../.agents/skills/tenant-boundaries/SKILL.md) | [SKILL.ar.md](../../.agents/skills/tenant-boundaries/SKILL.ar.md) |
 | code-review | Focused diff review  | [SKILL.md](../../.agents/skills/code-review/SKILL.md) | [SKILL.ar.md](../../.agents/skills/code-review/SKILL.ar.md) |
-| testing-quality | Vitest, PostgreSQL integration, Puppeteer, axe, TypeScript checks; `bun run` today, pnpm scripts and per-app parity after #202/#203  | [SKILL.md](../../.agents/skills/testing-quality/SKILL.md) | [SKILL.ar.md](../../.agents/skills/testing-quality/SKILL.ar.md) |
+| testing-quality | Vitest, PostgreSQL integration, Puppeteer, axe, TypeScript checks; pnpm scripts, per-app parity after #203  | [SKILL.md](../../.agents/skills/testing-quality/SKILL.md) | [SKILL.ar.md](../../.agents/skills/testing-quality/SKILL.ar.md) |
 | devops-vercel | CI/CD, PR automation/labels, releases/tags, Docker decision, supply chain, Vercel, observability and recovery  | [SKILL.md](../../.agents/skills/devops-vercel/SKILL.md) | [SKILL.ar.md](../../.agents/skills/devops-vercel/SKILL.ar.md) |
 | arabic-ux-content | Arabic/English copy, RTL/LTR, localization and real-estate social content  | [SKILL.md](../../.agents/skills/arabic-ux-content/SKILL.md) | [SKILL.ar.md](../../.agents/skills/arabic-ux-content/SKILL.ar.md) |
 | issue-delivery | Issue-linked work from ticket selection through review, comments, verification and merge  | [SKILL.md](../../.agents/skills/issue-delivery/SKILL.md) | [SKILL.ar.md](../../.agents/skills/issue-delivery/SKILL.ar.md) |
@@ -40,7 +40,7 @@ Review date: 2026-12-21. Project-specific instructions are under .agents/skills.
 5. Skills do not authorize production changes, destructive repairs, live security tests, or external publishing.
 6. Every database task starts at `neon-postgres`, which routes to the specialist it needs. Do not work on schema, SQL, a migration, a query, a database test or a restore from memory.
 7. State what ran and what remains unverified.
-8. Read the stack from the tree, not from memory or from a skill: the current Vite/Bun application and the target Next.js/pnpm workspace both appear in these skills, each labelled and dated. `workspace-architecture` holds the contract and the tiebreaker.
+8. Read the stack from the tree, not from memory or from a skill: the current Vite application on pnpm and the target Next.js apps both appear in these skills, each labelled and dated. `workspace-architecture` holds the contract and the tiebreaker.
 
 ## Skill adaptation loop
 

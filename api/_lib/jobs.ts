@@ -221,12 +221,26 @@ export async function runJobStep(user: AuthUser, body: unknown): Promise<DbApiRe
   let worked = 0;
   let found = 0;
   let failed = 0;
-  for (const item of items) {
+  for (let index = 0; index < items.length; index += 1) {
+    const item = items[index];
     const stop = (await pool.query(
       'select stop_requested from crm.jobs where id = $1 and workspace_id = $2',
       [id, user.uid],
     )).rows[0];
-    if (stop?.stop_requested) break;
+    if (stop?.stop_requested) {
+      // This worker claimed the whole batch up front. Return the unstarted tail
+      // to pending so a stop request cannot strand work in the running state.
+      const unstartedIds = items.slice(index).map((claimed) => claimed.id);
+      if (unstartedIds.length) {
+        await pool.query(
+          `update crm.job_items
+              set status = 'pending', started_at = null
+            where id = any($1::text[]) and job_id = $2 and workspace_id = $3 and status = 'running'`,
+          [unstartedIds, id, user.uid],
+        );
+      }
+      break;
+    }
     try {
       const result = await enrichCompanyFromWebsite(user, { companyId: item.company_id }, session);
       const proposal = (result.body as { proposal?: { id?: string } } | null)?.proposal;

@@ -5,6 +5,9 @@ const dbQuery = vi.hoisted(() => vi.fn());
 vi.mock('pg', () => ({
   Pool: class MockPool {
     query = dbQuery;
+    on() {
+      return this;
+    }
     async end() {}
   },
 }));

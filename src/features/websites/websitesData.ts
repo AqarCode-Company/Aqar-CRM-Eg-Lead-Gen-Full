@@ -1,9 +1,9 @@
-import kit from './data/kit.export.json';
+import kit from '@aqar/commercial-catalog/kit';
 
 /**
  * The delivery kit, read from the export and nothing else.
  *
- * data/kit.export.json is the file the delivery-kit work publishes: stable typed ids, a checksum that
+ * packages/commercial-catalog/kit.export.json is the file the delivery-kit work publishes: stable typed ids, a checksum that
  * changes when the data does, and every sentence in it already written for the reader. Nothing in this
  * module restates its content, so updating the kit is replacing one file.
  *

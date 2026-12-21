@@ -1,0 +1,10 @@
+{
+  "name": "@aqar/commercial-catalog",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./kit": "./kit.export.json",
+    "./types": "./websitePricing.ts"
+  }
+}

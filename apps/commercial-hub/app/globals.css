@@ -4,6 +4,8 @@
  */
 @import 'tailwindcss';
 @import '@aqar/design-tokens/tokens.css';
+@import '@aqar/ui/styles/base.css';
+@import '@aqar/ui/styles/primitives.css';
 
 html[lang='ar'] {
   font-family: var(--font-arabic);

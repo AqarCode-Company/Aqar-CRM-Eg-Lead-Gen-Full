@@ -3,7 +3,7 @@
 The kit is what AqarCode hands a builder when a client buys a website: the tiers and what each one
 buys, the structure a stack starts from, one skill per discipline, the errors that discipline is
 known to hit, and a prompt generator that puts the chosen combination into one prompt. It lives in
-`src/features/websites/` and reads `src/features/websites/data/kit.export.json` and nothing else.
+`packages/commercial-catalog/`. Its `kit.export.json` is the shared source of truth consumed by the legacy app and Commercial Hub.
 
 The export is the source of truth. Every sentence the screens show, every price, every error and
 every count is read from that file, so updating the kit is replacing one file. Nothing in the

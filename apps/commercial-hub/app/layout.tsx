@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
+import { Providers } from './providers';
 import './globals.css';
 
 export const metadata: Metadata = {
   title: 'AqarCode Commercial Hub',
-  description: 'Products, pricing and client-facing commercial proposals.',
+  description: 'Website delivery kit, quotes and published pricing.',
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -12,7 +13,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const locale = store.get('locale')?.value === 'en' ? 'en' : 'ar';
   return (
     <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
-      <body>{children}</body>
+      <body><Providers>{children}</Providers></body>
     </html>
   );
 }

@@ -1,0 +1,52 @@
+'use client';
+import { useMemo, type ReactNode } from 'react';
+import { configureApiClient, markDataLayerRejection } from '@aqar/api-client';
+import { AuthProvider, createAuthRuntime } from '@aqar/auth';
+import { I18nProvider } from '@aqar/i18n';
+import { ToastProvider } from '@aqar/ui/toast';
+
+/**
+ * The host bindings every authenticated route in this app shares: the Firebase session
+ * (from NEXT_PUBLIC_FIREBASE_* env vars, as documented in .env.example), the token-backed
+ * API client, locale, and toasts. The API verifies the ID token and scopes every statement
+ * to the caller's workspace; nothing here derives tenant scope on the client.
+ */
+export function Providers({ children }: { children: ReactNode }) {
+  const runtime = useMemo(() => {
+    const created = createAuthRuntime({
+      config: {
+        apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+        authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+        projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+        storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+        messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+        appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+      },
+      emulatorHost: process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST,
+      mode: process.env.NODE_ENV === 'production' ? 'production' : 'development',
+      envNames: {
+        apiKey: 'NEXT_PUBLIC_FIREBASE_API_KEY',
+        projectId: 'NEXT_PUBLIC_FIREBASE_PROJECT_ID',
+        appId: 'NEXT_PUBLIC_FIREBASE_APP_ID',
+        emulatorHost: 'NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST',
+      },
+    });
+    configureApiClient({
+      getToken: async () => {
+        const user = created.auth.currentUser;
+        if (!user) throw new Error('Not signed in');
+        return user.getIdToken();
+      },
+      markRejection: markDataLayerRejection,
+    });
+    return created;
+  }, []);
+
+  return (
+    <I18nProvider>
+      <AuthProvider auth={runtime.auth} googleProvider={runtime.googleProvider} configured={runtime.isConfigured}>
+        <ToastProvider>{children}</ToastProvider>
+      </AuthProvider>
+    </I18nProvider>
+  );
+}

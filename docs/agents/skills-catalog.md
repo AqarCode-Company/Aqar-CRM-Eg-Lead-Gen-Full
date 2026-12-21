@@ -1,17 +1,18 @@
 # Aqar CRM Agent Skills
 
-Review date: 2026-12-20. Project-specific instructions are under .agents/skills. Each skill has an English SKILL.md (canonical agent entry point) and a SKILL.ar.md Arabic companion. For Arabic tasks, read both. For every task, agents MUST read and apply each skill that materially matches the work, even if automatic discovery does not surface it; root AGENTS.md provides the fallback router.
+Review date: 2026-12-21. Project-specific instructions are under .agents/skills. Each skill has an English SKILL.md (canonical agent entry point) and a SKILL.ar.md Arabic companion. For Arabic tasks, read both. For every task, agents MUST read and apply each skill that materially matches the work, even if automatic discovery does not surface it; root AGENTS.md provides the fallback router.
 
 | Skill | Use | English | العربية |
 |---|---|---|---|
 | wayfinder | Large initiatives with unclear destination or decision path  | [SKILL.md](../../.agents/skills/wayfinder/SKILL.md) | [SKILL.ar.md](../../.agents/skills/wayfinder/SKILL.ar.md) |
 | research | Verify facts using code and high-trust primary sources  | [SKILL.md](../../.agents/skills/research/SKILL.md) | [SKILL.ar.md](../../.agents/skills/research/SKILL.ar.md) |
 | grilling | Resolve decisions the repository cannot answer  | [SKILL.md](../../.agents/skills/grilling/SKILL.md) | [SKILL.ar.md](../../.agents/skills/grilling/SKILL.ar.md) |
-| domain-modeling | Terms, ownership, lifecycle, invariants, relationships  | [SKILL.md](../../.agents/skills/domain-modeling/SKILL.md) | [SKILL.ar.md](../../.agents/skills/domain-modeling/SKILL.ar.md) |
+| domain-modeling | Terms, ownership, lifecycle, invariants, relationships, and which application owns each aggregate  | [SKILL.md](../../.agents/skills/domain-modeling/SKILL.md) | [SKILL.ar.md](../../.agents/skills/domain-modeling/SKILL.ar.md) |
+| workspace-architecture | Where code lives: app vs shared package vs backend, dependency direction, per-app deployment, and the current/target stack contract  | [SKILL.md](../../.agents/skills/workspace-architecture/SKILL.md) | [SKILL.ar.md](../../.agents/skills/workspace-architecture/SKILL.ar.md) |
 | prototype | Isolated throwaway UI or state experiments  | [SKILL.md](../../.agents/skills/prototype/SKILL.md) | [SKILL.ar.md](../../.agents/skills/prototype/SKILL.ar.md) |
 | frontend-design | Plan and implement substantial user-facing design  | [SKILL.md](../../.agents/skills/frontend-design/SKILL.md) | [SKILL.ar.md](../../.agents/skills/frontend-design/SKILL.ar.md) |
 | frontend-product-flow-architect | Audit and shape journeys, route responsibilities, navigation, and screen presentation  | [SKILL.md](../../.agents/skills/frontend-product-flow-architect/SKILL.md) | [SKILL.ar.md](../../.agents/skills/frontend-product-flow-architect/SKILL.ar.md) |
-| react-best-practices | React components, client state, rendering, bundle performance  | [SKILL.md](../../.agents/skills/react-best-practices/SKILL.md) | [SKILL.ar.md](../../.agents/skills/react-best-practices/SKILL.ar.md) |
+| react-best-practices | React components, client state, rendering, bundle performance; Vite today, App Router server/client boundaries after #203  | [SKILL.md](../../.agents/skills/react-best-practices/SKILL.md) | [SKILL.ar.md](../../.agents/skills/react-best-practices/SKILL.ar.md) |
 | web-design-guidelines | Accessibility, responsive UI, forms and interaction review  | [SKILL.md](../../.agents/skills/web-design-guidelines/SKILL.md) | [SKILL.ar.md](../../.agents/skills/web-design-guidelines/SKILL.ar.md) |
 | backend-api | Shared handlers, auth, validation, provider callbacks, adapter parity  | [SKILL.md](../../.agents/skills/backend-api/SKILL.md) | [SKILL.ar.md](../../.agents/skills/backend-api/SKILL.ar.md) |
 | ai-assistant-engineering | LLM providers, prompts, model selection, assistant tools and evaluations | [SKILL.md](../../.agents/skills/ai-assistant-engineering/SKILL.md) | [SKILL.ar.md](../../.agents/skills/ai-assistant-engineering/SKILL.ar.md) |
@@ -24,7 +25,7 @@ Review date: 2026-12-20. Project-specific instructions are under .agents/skills.
 | security-review | Defensive security review  | [SKILL.md](../../.agents/skills/security-review/SKILL.md) | [SKILL.ar.md](../../.agents/skills/security-review/SKILL.ar.md) |
 | tenant-boundaries | Workspace isolation, record-level access, relationship integrity  | [SKILL.md](../../.agents/skills/tenant-boundaries/SKILL.md) | [SKILL.ar.md](../../.agents/skills/tenant-boundaries/SKILL.ar.md) |
 | code-review | Focused diff review  | [SKILL.md](../../.agents/skills/code-review/SKILL.md) | [SKILL.ar.md](../../.agents/skills/code-review/SKILL.ar.md) |
-| testing-quality | Vitest, PostgreSQL integration, Puppeteer, axe, TypeScript checks  | [SKILL.md](../../.agents/skills/testing-quality/SKILL.md) | [SKILL.ar.md](../../.agents/skills/testing-quality/SKILL.ar.md) |
+| testing-quality | Vitest, PostgreSQL integration, Puppeteer, axe, TypeScript checks; `bun run` today, pnpm scripts and per-app parity after #202/#203  | [SKILL.md](../../.agents/skills/testing-quality/SKILL.md) | [SKILL.ar.md](../../.agents/skills/testing-quality/SKILL.ar.md) |
 | devops-vercel | CI/CD, PR automation/labels, releases/tags, Docker decision, supply chain, Vercel, observability and recovery  | [SKILL.md](../../.agents/skills/devops-vercel/SKILL.md) | [SKILL.ar.md](../../.agents/skills/devops-vercel/SKILL.ar.md) |
 | arabic-ux-content | Arabic/English copy, RTL/LTR, localization and real-estate social content  | [SKILL.md](../../.agents/skills/arabic-ux-content/SKILL.md) | [SKILL.ar.md](../../.agents/skills/arabic-ux-content/SKILL.ar.md) |
 | issue-delivery | Issue-linked work from ticket selection through review, comments, verification and merge  | [SKILL.md](../../.agents/skills/issue-delivery/SKILL.md) | [SKILL.ar.md](../../.agents/skills/issue-delivery/SKILL.ar.md) |
@@ -39,6 +40,7 @@ Review date: 2026-12-20. Project-specific instructions are under .agents/skills.
 5. Skills do not authorize production changes, destructive repairs, live security tests, or external publishing.
 6. Every database task starts at `neon-postgres`, which routes to the specialist it needs. Do not work on schema, SQL, a migration, a query, a database test or a restore from memory.
 7. State what ran and what remains unverified.
+8. Read the stack from the tree, not from memory or from a skill: the current Vite/Bun application and the target Next.js/pnpm workspace both appear in these skills, each labelled and dated. `workspace-architecture` holds the contract and the tiebreaker.
 
 ## Skill adaptation loop
 

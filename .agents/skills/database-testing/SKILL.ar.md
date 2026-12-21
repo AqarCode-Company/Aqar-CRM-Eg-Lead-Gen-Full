@@ -41,6 +41,8 @@ node scripts/verify-migrations-dry-run.mjs
 bun run db:migrate
 ```
 
+المشغّل هو ما تحمله الشجرة: `bun run` ما دام `bun.lock` موجودًا، و`pnpm` بعد #202. وأسماء الأوامر أعلاه لا تتغير، وعقد الحزمة التقنية في `workspace-architecture`.
+
 مهمة CI في `.github/workflows/ci.yml` تشغّل هذا التسلسل نفسه على خدمة `postgres:16-alpine` وقاعدة `security_test` ثانية. اقرأها قبل إضافة مجموعة: هي تعريف تغيير قاعدة بيانات ناجح.
 
 ## كتابة اختبار

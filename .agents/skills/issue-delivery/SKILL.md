@@ -17,3 +17,14 @@ Use this skill when implementing an existing GitHub issue, continuing an issue-l
 7. **Close the loop.** After merge, verify the merge commit and base branch. Close/update the issue only when its acceptance criteria are met. Reconcile linked checklists, defect tables, audit reports, and skill guidance; keep partial work open and link evidence.
 
 Do not create duplicate issues or PRs, claim percentage completion without a source-of-truth checklist, or expand an issue into unrelated roadmap work. If no issue exists, handle the user's clear task without creating tracker artifacts unless they ask.
+
+## Migration-phase PRs
+
+The migration (#200) adds two rules to the workflow above: a phase PR carries parity evidence, and it does not merge.
+
+- **Link the phase issue and the epic.** Every PR names its phase issue and #200, and states which phase it is. A PR whose phase is unclear cannot be judged against a gate.
+- **Parity evidence is a section, not a claim.** For a moved route or screen: the route and nested states, the API actions called, the authorization outcome, the states covered, the accessibility and locale checks, and the test that proves it. "Ported" without that list is not evidence.
+- **Draft means draft.** The PR opens as a draft, stays a draft until the owner says otherwise, and is never merged automatically. Do not mark it ready, do not enable auto-merge, and do not merge because the checks are green.
+- **Report completion from the checklist.** A percentage comes from the acceptance criteria actually met, and outstanding tests or deployment validation keep the phase open.
+- **A follow-up goes on the same branch as a new commit.** Never force-push a branch under review, and never open a second PR for a correction to the first.
+- **Report the base commit.** Say which `main` commit the branch was built on, because `main` moves several times a day and a stale base is the usual cause of a patch that no longer applies.

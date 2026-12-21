@@ -32,6 +32,7 @@ packages/i18n/            @aqar/i18n - the ar/en dictionaries and the locale pro
 packages/tenant-context/  @aqar/tenant-context - Workspace type, TenantProvider, useTenant
 packages/api-client/      @aqar/api-client - the Firestore-shaped client over /api/db, host-configured
 packages/shared-utils/    @aqar/shared-utils - cross-app helpers (cn)
+packages/telemetry/       @aqar/telemetry - redacting, sink-agnostic client telemetry
 packages/ui/              @aqar/ui - the design system: Primitives, Controls, DataWorkspace,
                           Layout, Choice, fields, PageHeader, Form, TabNav, Tooltip, motion,
                           Toast, WebsiteLink, formatting and focus management
@@ -56,7 +57,9 @@ Four fixture tests pin the guard.
 ## 4. What this slice does not do
 
 - It does not migrate any CRM route or component; the legacy Vite app remains the product. CRM & Sales and Venture Studio currently have foundation shells only.
-- It does not create `contracts`, `permissions`, `telemetry`, `testing` or `eslint-config`. Packages are created when their owning slice needs them, not to fill the tree.
+- It does not create `contracts`, `permissions`, `testing` or `eslint-config`. Packages are created when their owning slice needs them, not to fill the tree.
+- `eslint-config` is blocked: `typescript-eslint` 8.76 declares `typescript >=4.8.4 <6.1.0` and this repository runs TypeScript 7, so TS-aware linting cannot be enabled without changing the compiler (not justified here). The Next apps keep the type-check and style-layer gates until upstream supports TS 7.
+- `@aqar/telemetry` has no consumer yet: it is the contract plus a console sink, and a host wires its own sink.
 - The entire `src/components/ui` design system has moved into `packages/ui`, and every old path is a transitional re-export. Consumers are unchanged; deleting those shims is a later, separate change.
 - The style-layer guard now scans `packages/ui/src` as well as `src`, so class strings moved into the package stay under the same rules. The Vitest primitives guard now walks both `src` and `packages/ui/src`, with the same allowances for primitive files.
 - It scaffolds only CRM & Sales and Venture Studio; the remaining five application shells are not part of this slice.

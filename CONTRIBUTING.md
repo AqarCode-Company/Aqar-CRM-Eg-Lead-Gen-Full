@@ -10,7 +10,7 @@ adapters and the shared handlers fit together.
 
 ## Requirements
 
-- Node.js 20 or newer with pnpm. CI pins pnpm 12.23.0 and installs from the committed `pnpm-lock.yaml`.
+- Node.js 20.19+ or 22.12+ with pnpm. CI pins pnpm 12.23.0 and installs from the committed `pnpm-lock.yaml`.
 - A PostgreSQL database you can write to. Production runs Neon; any PostgreSQL 16 server works locally.
 - A Firebase project with Authentication enabled, for sign-in.
 

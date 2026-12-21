@@ -152,5 +152,10 @@ jobs:
       - name: Check workspace package boundaries
         run: pnpm run check:boundaries
 
+      # Every Next.js application must produce a production build. Sequential on purpose:
+      # concurrent Next builds exhaust a standard runner.
+      - name: Build the Next.js applications
+        run: pnpm --filter "./apps/*" --workspace-concurrency=1 run build
+
       - name: Build production client
         run: pnpm run build

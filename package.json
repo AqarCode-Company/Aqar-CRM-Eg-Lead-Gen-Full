@@ -30,6 +30,7 @@
     "check:db-schema": "node scripts/check-schema.mjs",
     "check:skills-index": "node scripts/generate-skills-index.mjs --check",
     "audit:a11y": "node scripts/a11y/audit.mjs",
+    "test:next-locale": "node scripts/verify-next-locale-smoke.mjs",
     "test:e2e": "node e2e/journey.mjs",
     "db:drill": "node scripts/backup-restore-drill.mjs",
     "contract:api": "node scripts/generate-api-contract.mjs",

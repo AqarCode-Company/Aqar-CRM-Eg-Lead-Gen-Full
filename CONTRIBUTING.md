@@ -17,13 +17,11 @@ adapters and the shared handlers fit together.
 ## Local setup
 
 ```bash
-pnpm install --frozen-lockfile     # what CI does
-# or, with npm:
-npm install --legacy-peer-deps     # required by a peer range between esbuild and vite
+pnpm install --frozen-lockfile     # only supported clean install
 
 cp .env.example .env               # Firebase web config, DATABASE_URL, FIREBASE_API_KEY
-pnpm run db:migrate                # apply db/migrations to DATABASE_URL
-pnpm run dev                      # Express + Vite on http://127.0.0.1:3000
+ppnpm run db:migrate                # apply db/migrations to DATABASE_URL
+ppnpm run dev                      # Express + Vite on http://127.0.0.1:3000
 ```
 
 `.env.example` documents every variable and says which are optional. Two rules: server-only values
@@ -39,7 +37,7 @@ for.
 
 ## Commands
 
-These are the scripts in `package.json`, run as `npm run <name>` or `pnpm run <name>`.
+These are the scripts in `package.json`; run them with `ppnpm run <name>`.
 
 | Script | What it does |
 |---|---|
@@ -79,11 +77,11 @@ migrations.
   you need to know what a table is.
 - To change the schema, add the next number with both files. Do not edit a migration that has been
   applied anywhere; add a new one.
-- Rehearse before you apply: `npm run db:migrate:dry` to list, then `npm run db:migrate` against a
+- Rehearse before you apply: `pnpm run db:migrate:dry` to list, then `pnpm run db:migrate` against a
   disposable database, then replay the whole chain from empty. CI does exactly this on a
   `postgres:16-alpine` service.
 - A constraint added to a table that already holds rows follows the pattern of `0025` to `0030`: add it
-  `NOT VALID`, prove the historical rows satisfy it with `npm run audit:tenant-integrity` (read only),
+  `NOT VALID`, prove the historical rows satisfy it with `pnpm run audit:tenant-integrity` (read only),
   then validate it in a later migration.
 - Destructive work needs explicit approval before it runs: dropping or rewriting a column or table, a
   down migration outside a disposable database, a data repair, a bulk delete, or a restore over live
@@ -112,21 +110,21 @@ These are the invariants from [AGENTS.md](AGENTS.md), and they are the ones revi
 
 Run the narrowest check that proves your change, then the set CI will run.
 
-- Unit and contract tests: `npm run test`. Database suites skip themselves when no test database is
+- Unit and contract tests: `pnpm run test`. Database suites skip themselves when no test database is
   configured, which is why CI runs `scripts/assert-db-suites.mjs` afterwards: a skipped suite must not
   read as a pass.
-- Tenant boundary: `npm run test:postgres` against a separate database named by
+- Tenant boundary: `pnpm run test:postgres` against a separate database named by
   `TENANT_BOUNDARY_TEST_DATABASE_URL`.
-- Types and rules: `npm run typecheck` and `npm run typecheck:server` (the client check excludes
-  `api/`, so the server needs its own) and `npm run lint`.
-- Style and docs: `npm run check:style` and `npm run check:docs`. Both run in CI, and the style check
-  also runs inside `npm run build`.
-- Database: `npm run check:db-schema` and `npm run audit:tenant-integrity` with `DATABASE_URL` set.
-- Browser: `npm run test:e2e` and `npm run audit:a11y` need `scripts/rig-up.sh` running, and the audit
+- Types and rules: `pnpm run typecheck` and `pnpm run typecheck:server` (the client check excludes
+  `api/`, so the server needs its own) and `pnpm run lint`.
+- Style and docs: `pnpm run check:style` and `pnpm run check:docs`. Both run in CI, and the style check
+  also runs inside `pnpm run build`.
+- Database: `pnpm run check:db-schema` and `pnpm run audit:tenant-integrity` with `DATABASE_URL` set.
+- Browser: `pnpm run test:e2e` and `pnpm run audit:a11y` need `scripts/rig-up.sh` running, and the audit
   needs Chrome. The audit rewrites `docs/a11y-audit.md`, `docs/a11y-audit.json` and the screenshots
   under `docs/a11y/screens`; commit those only when you mean to.
-- The API contract: after changing a handler's inputs or statuses, run `npm run contract:api` and
-  commit the regenerated documents, then `npm run contract:verify` against the rig.
+- The API contract: after changing a handler's inputs or statuses, run `pnpm run contract:api` and
+  commit the regenerated documents, then `pnpm run contract:verify` against the rig.
 
 `.github/workflows/ci.yml` is the list of record for a pull request: install, both type checks, rules
 lint, a migration dry-run that must write nothing, the full chain applied to a throwaway
@@ -157,7 +155,7 @@ for secrets and generated files, and never force-push or bypass hooks.
 
 ## Documentation and skills
 
-- `npm run check:docs` must pass. It fails on an empty Markdown file and on a relative link that does
+- `pnpm run check:docs` must pass. It fails on an empty Markdown file and on a relative link that does
   not resolve, which is most of what goes wrong in `docs/`.
 - The documentation hub is [docs/README.md](docs/README.md). If you add a document, index it there.
 - Project skills live in `.agents/skills`, each with an English `SKILL.md` (the entry point) and an

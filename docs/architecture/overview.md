@@ -44,6 +44,9 @@ The evolution plan is a proposed target-state roadmap. Existing architecture rem
 - [Domain ownership matrix](./domain-ownership-matrix.md)
 - [Frontend-to-backend dependency map](./frontend-to-backend-dependency-map.md)
 - [Next.js and seven-app migration roadmap](./migration/migration-roadmap.md) — Issue #201 inventory and migration gates; current Vite behavior remains authoritative until approved route slices pass acceptance.
+- [Feature-to-app ownership inventory](./migration/feature-inventory.md) — maps each current feature module and public surface to one business app or shared Platform capability.
+- [Domain dependencies](./migration/domain-dependencies.md) — records domain ownership, integrations, shared contracts, and cross-app boundaries.
+- [Route acceptance matrix](./migration/acceptance-matrix.md) — lists route-by-route parity evidence required before migration.
 - [API boundaries](./api-boundaries.md)
 - [API action catalogue and authorization](./api-action-catalogue-and-authorization.md)
 - [Target-state logical ERD](./target-state-logical-erd.md)

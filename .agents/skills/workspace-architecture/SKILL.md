@@ -62,7 +62,7 @@ Two questions place anything ambiguous: if you cannot name the second app that n
 - Every route, screen, service, API action, integration and test has exactly one destination: an app, a package, the central backend, or the documented public/legal surface. #201 owns the inventory; this skill owns the rule that nothing ends up without a destination.
 - One owner per aggregate. `Company` stays canonical and no app grows a second client or customer organization table.
 - Cross-app reads go through contracts; cross-app writes go through the owning domain's command. No app writes another domain's tables.
-- Workspace identity is derived on the server in every app from the verified token, never from a client field, a header or a URL segment.
+- Workspace identity is derived on the server by the single verifier from the verified token, never from a client field, a header or a URL segment, and never by `packages/tenant-context`.
 
 ## Anti-patterns
 

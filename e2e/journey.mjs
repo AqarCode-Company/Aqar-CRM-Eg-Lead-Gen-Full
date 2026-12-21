@@ -12,7 +12,7 @@
  *
  * Usage:
  *   scripts/rig-up.sh                 # app on :3000, auth emulator, seeded workspace
- *   node e2e/journey.mjs              # or: bun run test:e2e
+ *   node e2e/journey.mjs              # or: pnpm run test:e2e
  *
  * Environment: APP_URL, RIG_EMAIL, RIG_PASSWORD, DATABASE_URL (defaults match scripts/rig-up.sh),
  * CHROME_PATH.

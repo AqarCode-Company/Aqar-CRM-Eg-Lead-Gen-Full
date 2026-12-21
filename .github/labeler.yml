@@ -54,7 +54,7 @@
           - "ops/**"
           - "vercel.json"
           - "package.json"
-          - "bun.lock"
+          - "pnpm-lock.yaml"
           - "scripts/check-alerts.mjs"
           - "scripts/rig-up.sh"
           - "scripts/capture/**"

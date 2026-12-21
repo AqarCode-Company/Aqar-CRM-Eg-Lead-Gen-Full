@@ -100,7 +100,7 @@ For deeper details, see [docs/architecture/overview.md](docs/architecture/overvi
 
 ## Prerequisites
 
-- **Node.js** 20+ (or **Bun** — `bun.lock` is committed for reproducible CI installs)
+- **Node.js** 24.15.x or 26.x and **pnpm** (`pnpm-lock.yaml` is committed for reproducible CI installs)
 - **PostgreSQL** database (e.g., Neon)
 - **Firebase** project with Authentication enabled
 
@@ -111,9 +111,7 @@ For deeper details, see [docs/architecture/overview.md](docs/architecture/overvi
 1. **Clone and install dependencies:**
 
    ```bash
-   bun install --frozen-lockfile
-   # or with npm:
-   npm install --legacy-peer-deps
+   pnpm install --frozen-lockfile
    ```
 
 2. **Configure environment variables:**
@@ -127,13 +125,13 @@ For deeper details, see [docs/architecture/overview.md](docs/architecture/overvi
 3. **Apply database migrations:**
 
    ```bash
-   npm run db:migrate
+   pnpm run db:migrate
    ```
 
 4. **Start the development server (port 3000):**
 
    ```bash
-   npm run dev
+   pnpm run dev
    ```
 
 ---
@@ -157,16 +155,16 @@ See `.env.example` for the complete list and inline notes.
 
 | Command | Description |
 |---|---|
-| `npm run dev` | Start Express + Vite development server on port 3000 |
-| `npm run build` | Check style layer, build Vite production bundle, and verify assets |
-| `npm run start` | Start Express server in production mode |
-| `npm run typecheck` | Run TypeScript type-check (`tsc --noEmit`) |
-| `npm run typecheck:server` | Run TypeScript type-check for server (`tsconfig.server.json`) |
-| `npm run lint` | Lint `firestore.rules` with ESLint (`--max-warnings=0`) |
-| `npm run check:style` | Verify style-layer baseline (`scripts/check-style-layer.mjs`) |
-| `npm run check:docs` | Validate internal Markdown links and documentation structure |
-| `npm run db:migrate` | Apply pending PostgreSQL migrations (`--dry-run` via `db:migrate:dry`) |
-| `npm run db:drill` | Run backup/restore verification drill |
+| `pnpm run dev` | Start Express + Vite development server on port 3000 |
+| `pnpm run build` | Check style layer, build Vite production bundle, and verify assets |
+| `pnpm run start` | Start Express server in production mode |
+| `pnpm run typecheck` | Run TypeScript type-check (`tsc --noEmit`) |
+| `pnpm run typecheck:server` | Run TypeScript type-check for server (`tsconfig.server.json`) |
+| `pnpm run lint` | Lint `firestore.rules` with ESLint (`--max-warnings=0`) |
+| `pnpm run check:style` | Verify style-layer baseline (`scripts/check-style-layer.mjs`) |
+| `pnpm run check:docs` | Validate internal Markdown links and documentation structure |
+| `pnpm run db:migrate` | Apply pending PostgreSQL migrations (`--dry-run` via `db:migrate:dry`) |
+| `pnpm run db:drill` | Run backup/restore verification drill |
 
 The full list, including the database, contract, accessibility and alerting scripts, is in
 [CONTRIBUTING.md](CONTRIBUTING.md#commands).
@@ -177,11 +175,11 @@ The full list, including the database, contract, accessibility and alerting scri
 
 | Command | Scope |
 |---|---|
-| `npm run test` | Vitest unit and contract tests |
-| `npm run test:e2e` | End-to-end journey tests (`e2e/journey.mjs`) |
-| `npm run audit:a11y` | Accessibility audit across routes (`axe-core` + Puppeteer) |
-| `npm run contract:verify` | Verify generated OpenAPI / API contract |
-| `npm run alerts:check` | Run operational alert checks |
+| `pnpm run test` | Vitest unit and contract tests |
+| `pnpm run test:e2e` | End-to-end journey tests (`e2e/journey.mjs`) |
+| `pnpm run audit:a11y` | Accessibility audit across routes (`axe-core` + Puppeteer) |
+| `pnpm run contract:verify` | Verify generated OpenAPI / API contract |
+| `pnpm run alerts:check` | Run operational alert checks |
 
 ---
 

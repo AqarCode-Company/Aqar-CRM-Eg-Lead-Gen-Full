@@ -3,7 +3,7 @@
  * Read-only audit of declared CRM foreign keys and tenant boundaries.
  *
  * Usage:
- *   DATABASE_URL="..." bun run audit:tenant-integrity
+ *   DATABASE_URL="..." pnpm run audit:tenant-integrity
  *
  * The script opens a REPEATABLE READ, READ ONLY transaction. It reports counts only:
  * no customer values, identifiers, or row samples are emitted and no data is modified.

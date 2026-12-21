@@ -20,7 +20,7 @@
  *
  * Usage:
  *   scripts/rig-up.sh                     # once, in another shell
- *   node scripts/a11y/audit.mjs           # or: bun run audit:a11y
+ *   node scripts/a11y/audit.mjs           # or: pnpm run audit:a11y
  *
  * Environment: APP_URL, RIG_EMAIL, RIG_PASSWORD, CHROME_PATH, A11Y_OUT, A11Y_SHOTS.
  */

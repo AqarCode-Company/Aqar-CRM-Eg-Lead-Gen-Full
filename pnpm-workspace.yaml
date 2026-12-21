@@ -1,0 +1,11 @@
+# Applications and shared packages are added by their owning migration under
+# apps/ and packages/. Until then the repository root is the only package.
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# Lifecycle scripts allowed to run at install time. Everything else stays blocked.
+allowBuilds:
+  '@firebase/util': true
+  esbuild: true
+  protobufjs: true

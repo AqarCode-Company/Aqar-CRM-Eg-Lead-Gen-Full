@@ -53,31 +53,37 @@ jobs:
       # documents are held to them, here, before anything is installed.
       - name: Check the stated migration counts against the chain
         run: node scripts/check-db-counts.mjs
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - name: Set up pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
-          bun-version: 1.4.5
+          version: 12.23.0
+          run_install: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: 'pnpm'
 
       - name: Install locked dependencies
-        run: bun install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
-      # The resolved lockfile graph is audited, not just the direct dependencies: a high or
-      # critical advisory fails the job instead of waiting for someone to read a report.
+      # Audit the resolved graph and verify that a URL-pinned tarball with known high advisories
+      # is still detected by the pinned pnpm version.
       - name: Audit dependencies for high-severity advisories
-        run: bun run audit:deps
+        run: pnpm run audit:deps
 
 
       # TypeScript type-checking and Firebase rules linting are separate gates.
       - name: Type-check application
-        run: bun run typecheck
+        run: pnpm run typecheck
 
       # The application check excludes api/, so server code had no type gate at all until now.
       - name: Type-check server and API
-        run: bun run typecheck:server
+        run: pnpm run typecheck:server
 
       - name: Lint Firebase security rules
-        run: bun run lint
+        run: pnpm run lint
 
       # The integration suites need the schema, not just a server: they read real tables.
       - name: Verify migration dry-run performs no database writes
@@ -86,13 +92,13 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_test?sslmode=disable
 
       - name: Apply migrations to the disposable database
-        run: bun run db:migrate
+        run: pnpm run db:migrate
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_test?sslmode=disable
 
       # Exercise the metadata-driven integrity audit against the fully migrated throwaway schema.
       - name: Run read-only tenant integrity audit
-        run: bun run audit:tenant-integrity
+        run: pnpm run audit:tenant-integrity
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_test?sslmode=disable
 
@@ -106,15 +112,15 @@ jobs:
       # suites share that worker at security_test while it drops and re-adds constraints there; the
       # anti-skip gate reads both reports instead of needing one process.
       - name: Run PostgreSQL tenant-boundary security regressions
-        run: bun run test:postgres -- --reporter=json --outputFile=/tmp/vitest-postgres.json
+        run: pnpm run test:postgres --reporter=json --outputFile=/tmp/vitest-postgres.json
         env:
           TENANT_BOUNDARY_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/security_test?sslmode=disable
 
       - name: Run tooltip placement regression tests
-        run: bun run test -- src/components/ui/tooltipPlacement.test.ts
+        run: pnpm run test src/components/ui/tooltipPlacement.test.ts
 
       - name: Run unit, contract, and PostgreSQL integration tests
-        run: bun run test -- --reporter=default --reporter=json --outputFile=/tmp/vitest.json
+        run: pnpm run test --reporter=default --reporter=json --outputFile=/tmp/vitest.json
         env:
           # Module initialization validates these values; tests do not contact Firebase.
           VITE_FIREBASE_API_KEY: ci-placeholder-api-key
@@ -140,7 +146,7 @@ jobs:
 
       # One style layer: a screen that hand-rolls a value fails here, before the build.
       - name: Check the style layer
-        run: bun run check:style
+        run: pnpm run check:style
 
       - name: Build production client
-        run: bun run build
+        run: pnpm run build

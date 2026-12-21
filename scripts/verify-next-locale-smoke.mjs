@@ -6,10 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const hostname = '127.0.0.1';
-// Every application shell decides lang/dir from the same locale cookie in its root layout.
-// The production builds must already exist (CI builds all applications before this step).
-const APPS = [
+const applications = [
   'venture-studio',
   'market-research',
   'solution-studio',
@@ -18,6 +15,7 @@ const APPS = [
   'delivery-success',
   'growth-operations',
 ];
+const hostname = '127.0.0.1';
 
 async function availablePort() {
   const probe = createServer();
@@ -35,14 +33,16 @@ async function availablePort() {
   return address.port;
 }
 
-function assertHtmlLanguage(html, language, direction) {
-  const tag = html.match(/<html\b[^>]*>/i)?.[0] ?? '';
+function assertHtmlLanguage(html, language, direction, appName) {
+  const tag = html.match(/<html\\b[^>]*>/i)?.[0] ?? '';
   if (!tag.includes(`lang="${language}"`) || !tag.includes(`dir="${direction}"`)) {
-    throw new Error(`Expected <html> to use ${language}/${direction}; received: ${tag}`);
+    throw new Error(
+      `${appName}: expected <html> to use ${language}/${direction}; received: ${tag}`,
+    );
   }
 }
 
-async function smokeApp(appName) {
+async function checkApplication(appName) {
   const appDirectory = join(repositoryRoot, 'apps', appName);
   const nextCli = join(appDirectory, 'node_modules', 'next', 'dist', 'bin', 'next');
   const port = await availablePort();
@@ -73,7 +73,7 @@ async function smokeApp(appName) {
   async function waitForPage() {
     for (let attempt = 0; attempt < 60; attempt += 1) {
       if (server.exitCode !== null || server.signalCode !== null) {
-        throw new Error(`Next.js exited before becoming ready.\n${serverLog}`);
+        throw new Error(`${appName}: Next.js exited before becoming ready.\\n${serverLog}`);
       }
       try {
         const response = await fetch(origin);
@@ -83,29 +83,29 @@ async function smokeApp(appName) {
       }
       await delay(500);
     }
-    throw new Error(`Next.js did not become ready within 30 seconds.\n${serverLog}`);
+    throw new Error(`${appName}: Next.js did not become ready within 30 seconds.\\n${serverLog}`);
   }
 
   try {
-    const ready = await waitForPage();
-    const arabicHtml = await ready.text();
-    assertHtmlLanguage(arabicHtml, 'ar', 'rtl');
+    const arabicResponse = await waitForPage();
+    const arabicHtml = await arabicResponse.text();
+    assertHtmlLanguage(arabicHtml, 'ar', 'rtl', appName);
 
     const englishResponse = await fetch(origin, { headers: { cookie: 'locale=en' } });
     if (!englishResponse.ok) {
-      throw new Error(`English locale request returned HTTP ${englishResponse.status}.\n${serverLog}`);
+      throw new Error(
+        `${appName}: English locale request returned HTTP ${englishResponse.status}.\\n${serverLog}`,
+      );
     }
     const englishHtml = await englishResponse.text();
-    assertHtmlLanguage(englishHtml, 'en', 'ltr');
-  } catch (error) {
-    throw new Error(`${appName}: ${error instanceof Error ? error.message : String(error)}`);
+    assertHtmlLanguage(englishHtml, 'en', 'ltr', appName);
+
+    process.stdout.write(`${appName}: Arabic RTL by default; English LTR for locale=en.\\n`);
   } finally {
     await stopServer();
   }
-  process.stdout.write(`${appName}: rendered Arabic RTL by default and English LTR for locale=en.\n`);
 }
 
-for (const appName of APPS) {
-  await smokeApp(appName);
+for (const appName of applications) {
+  await checkApplication(appName);
 }
-process.stdout.write(`All ${APPS.length} Next.js apps rendered Arabic RTL by default and English LTR for locale=en.\n`);

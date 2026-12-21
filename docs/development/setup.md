@@ -5,7 +5,7 @@
 
 ## Prerequisites
 
-- **Node.js** 20+ and **pnpm** (`pnpm-lock.yaml` is committed for CI)
+- **Node.js** 20.19+ or 22.12+ and **pnpm** (`pnpm-lock.yaml` is committed for CI)
 - **PostgreSQL** instance (local or Neon)
 - **Firebase** project with Authentication enabled
 

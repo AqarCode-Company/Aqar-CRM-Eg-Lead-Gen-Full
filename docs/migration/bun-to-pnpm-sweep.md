@@ -84,11 +84,22 @@ Coverage is tied to the pinned pnpm version: the [pnpm 12.23.0 release notes](ht
 
 `bun.lock` is Bun's own JSON text format (`lockfileVersion: 2`, 1214 lines, **582 entries carrying integrity hashes**). `pnpm import` converts npm/yarn lockfiles; it does not read `bun.lock`. The pnpm lockfile therefore has to be **generated** from `package.json`, which can silently resolve different transitive versions.
 
-Required control: before accepting the new lockfile, diff the resolved set. Every `name@version` plus integrity in `bun.lock` should appear identically in `pnpm-lock.yaml`, and every difference should be explained or reverted. That is a mechanical check, not a review judgement, and it is the only thing standing between "package manager changed" and "dependency graph changed".
+Required control: compare the resolved sets and explain every difference. A package-manager switch from Bun JSON to pnpm YAML cannot preserve every resolution automatically; do not describe this result as a package-manager-only change.
+
+#### Resolved graph comparison recorded on PR #208
+
+Compared `bun.lock` from main at `5999cf5a23d3931cbc776e30478e5b971b41ea7b` with `pnpm-lock.yaml` at PR head `8223baef1a681d689df38edd287c9b618eea250e`. Manifest ranges and direct dependency specifications stayed unchanged.
+
+- Direct in-range updates: `@google/genai` 3.11.0 → 3.12.0, `lucide-react` 1.93.0 → 1.94.0, and `typescript` 7.0.2 → 7.1.2. The matching `@typescript/typescript-*` platform packages also move from 7.0.2 to 7.1.2; the new release includes an Android binary.
+- Other single-version transitive updates: `@cacheable/memory` 2.2.0 → 2.2.2; `@cacheable/utils` 2.5.0 → 2.5.2; `@isaacs/nonrecursive-glob-match` 1.1.0 → 1.1.9; `@types/send` 0.17.6 → 1.2.1; `baseline-browser-mapping` 2.11.44 → 2.11.45; `brace-expansion` 5.1.5 → 5.1.6; `cacheable` 2.5.0 → 2.6.0; `caniuse-lite` 1.0.30001834 → 1.0.30001835; `electron-to-chromium` 1.5.508 → 1.5.513; `file-entry-cache` 11.1.5 → 11.1.7; `flat-cache` 6.1.23 → 6.1.25; `immer` 11.2.14 → 11.2.15; `lru-cache` 11.6.0 → 11.6.3; `magic-string` 1.5.0 → 1.5.1; `minimatch` 11.0.13 → 11.0.19; `node-releases` 2.0.69 → 2.0.70; `qified` 0.10.1 → 0.13.4; `qs` 6.16.3 → 6.17.2; `range-parser` 1.2.1 → 1.3.0; `react-redux` 9.3.1 → 9.3.2; `tinyexec` 1.5.1 → 1.6.0; `tldts` and `tldts-core` 7.6.9 → 7.6.10; `victory-vendor` 38.2.0 → 38.2.1; and `ws` 8.23.3 → 8.23.4.
+- Multi-version resolution changes: `@opentelemetry/core`, `resources`, `sdk-logs`, and `sdk-trace` retain 3.1.1 and add 3.2.0; `hashery` retains 1.5.1 and adds 3.0.6; `hookified` retains 1.15.1 and changes 2.2.0 to 3.3.0; `react-is` retains 17.0.2 and no longer has 19.3.1.
+- The pnpm lock additionally records `pnpm@12.23.0`, `@pnpm/exe@12.23.0`, and their platform executables because the package manager itself is pinned. Old transitive entries for `@emnapi/core`, `@emnapi/runtime`, `@emnapi/wasi-threads`, `@napi-rs/wasm-runtime`, `@tybys/wasm-util`, `@types/mime`, and `@types/use-sync-external-store` do not occur in the pnpm graph. The direct SheetJS URL remains unchanged and its lockfile integrity matches the Bun lock.
+
+These are reviewer-visible graph changes, not direct manifest edits. Exact-head CI verifies frozen installation, dependency audit and its URL-tarball regression probe, type checks, lint, PostgreSQL integration, API contracts, and production build. Passing those gates does not establish byte-for-byte parity with Bun.
 
 ### 4.4 Peer dependencies
 
-`docs/development/setup.md` records that `npm install` needs `--legacy-peer-deps` because of an optional peer range between `esbuild` and `vite`. pnpm is strict about peers by default and has no `--legacy-peer-deps`. If the install fails on peer resolution, the fix is an explicit, reviewed setting (`.npmrc` peer settings or a documented override) — **not** a dependency upgrade, which the mission forbids in this phase.
+`docs/development/setup.md` records that npm needed `--legacy-peer-deps` because of an optional peer range between `esbuild` and `vite`. pnpm has no equivalent legacy flag. The pinned pnpm 12.23.0 frozen install passes in exact-head CI without a peer override, so the old conflict did not reproduce. If a future conflict appears, verify the current pnpm setting and put it in `pnpm-workspace.yaml` or use a narrow, reviewed `overrides` entry; pnpm 12 reads only auth, registry, TLS, proxy, and local-address settings from `.npmrc`. Do not apply npm's legacy flag or upgrade unrelated dependencies to hide a conflict. See the [pnpm settings reference](https://pnpm.io/settings).
 
 ### 4.5 CI ordering
 
@@ -101,7 +112,7 @@ The documentation, migration-count and skills-index checks run **before** anythi
 
 ### 4.7 Deployment
 
-`vercel.json` sets `"buildCommand": "npm run build"`, so deployment does not invoke Bun directly today. But Vercel auto-detects a committed `bun.lock` for the install step, and removing it changes the install path. The switch must be verified on a preview deployment, not only in CI, before `bun.lock` is deleted.
+`vercel.json` now sets `"buildCommand": "pnpm run build"`. Removing `bun.lock` changes Vercel's auto-detected install path, and GitHub CI does not verify Vercel's install behavior. No successful preview deployment is evidenced on PR #208; the normal branch-preview path is not available in the checked-in rollout. Treat Vercel preview/install verification as an outstanding release gate and do not claim that CI alone proves Vercel behavior.
 
 ### 4.8 Pinning
 

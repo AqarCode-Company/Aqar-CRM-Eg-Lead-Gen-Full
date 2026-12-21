@@ -22,3 +22,14 @@ Skills should adapt to the real repository, not accumulate guesses. Use this wor
 8. After a finding is fixed, search all related plans, audit documents and checklists; mark only fully resolved items complete, keep partial work open, and link the code/test evidence.
 
 When the correction is clear, update the relevant skill during the task. Ask before encoding a new product, privacy, security, retention or authorization policy. Review upstream changes before adapting them; never overwrite project rules blindly.
+
+## Keeping phase-gated skills honest
+
+A skill that describes a migration has two ways to be wrong: it states the target as though it were the tree, or it keeps stating the old stack after the tree moved. Both are fixed the same way.
+
+- **Label and date.** Any stack statement names its phase (`current`, `after #202`, `after #203`) and the evidence commit it was checked against. `workspace-architecture` owns the contract; other skills point at it rather than restating it.
+- **When a phase lands, sweep the skills in the same PR as the phase.** Remove the superseded block, flip the remaining one to `current`, correct the command lists, regenerate the index and record it in `docs/agents/skill-improvements.md`. A skill left describing a stack that no longer exists is the same defect as one describing a stack that does not exist yet.
+- **Never hand-edit the generated index.** `docs/agents/skills-index.json` and `.md` come from `scripts/generate-skills-index.mjs`; run it and let `check:skills-index` pass. A skill counts as updated when its content changed, not when the index changed.
+- **Keep the catalog and the directories in step.** A new skill needs both language files, a catalog row and a routing line in `AGENTS.md`, or the index reports drift.
+- **A count is a fact about the tree.** Do not write a number of skills, routes, tables or migrations from memory; count it, and let the check that already exists (`check:db-counts`, the index generator) hold it.
+- **Consolidate before adding.** A new skill needs a capability no existing skill owns. If two skills could own it, extend the closer one and cross-reference the other, as the database skills do through `neon-postgres`.

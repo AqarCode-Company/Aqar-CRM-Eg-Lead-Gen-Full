@@ -10,7 +10,7 @@ adapters and the shared handlers fit together.
 
 ## Requirements
 
-- Node.js 20 or newer with pnpm. CI pins pnpm 12.14.0 and installs from the committed `pnpm-lock.yaml`.
+- Node.js 20 or newer with pnpm. CI pins pnpm 12.23.0 and installs from the committed `pnpm-lock.yaml`.
 - A PostgreSQL database you can write to. Production runs Neon; any PostgreSQL 16 server works locally.
 - A Firebase project with Authentication enabled, for sign-in.
 
@@ -66,7 +66,7 @@ These are the scripts in `package.json`, run as `npm run <name>` or `pnpm run <n
 | `contract:verify` | Assert the running app matches the contract (needs the rig) |
 | `alerts:check` | Evaluate `ops/alerts.json` against the app's metrics; a non-zero exit is the page |
 | `audit:tenant-integrity` | Read-only audit of declared foreign keys and tenant boundaries (needs `DATABASE_URL`) |
-| `audit:deps` | `pnpm audit --audit-level=high` over the resolved lockfile; a high or critical advisory fails the run |
+| `audit:deps` | `pnpm audit --audit-level=high` over the resolved lockfile plus an isolated URL-tarball regression probe; high or critical advisories fail the run |
 
 ## Migrations
 

@@ -56,7 +56,7 @@ jobs:
       - name: Set up pnpm
         uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
-          version: 12.14.0
+          version: 12.23.0
           run_install: false
 
       - name: Set up Node
@@ -68,8 +68,8 @@ jobs:
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
 
-      # The resolved lockfile graph is audited, not just the direct dependencies: a high or
-      # critical advisory fails the job instead of waiting for someone to read a report.
+      # Audit the resolved graph and verify that a URL-pinned tarball with known high advisories
+      # is still detected by the pinned pnpm version.
       - name: Audit dependencies for high-severity advisories
         run: pnpm run audit:deps
 

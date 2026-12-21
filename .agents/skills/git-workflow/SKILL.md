@@ -31,3 +31,15 @@ This project skill adapts the last available upstream version. The upstream repo
 
 ## After commit
 Report the commit, branch, and checks actually run. Never claim validation that did not run.
+
+## Migration branches and multi-phase work
+
+The migration (#200) runs as a sequence of phases on one repository, so branch and commit discipline is what keeps a phase reviewable.
+
+- **One phase, one branch, one PR.** Inventory (#201), pnpm (#202), Next foundation (#203) and each app extraction are separate branches. A branch that mixes a package-manager change with a route move cannot be reviewed for feature parity, and cannot be reverted alone.
+- **Name the issue in the branch.** Use `Feat/<issue>-<slug>` for repository conventions or `instinct/<issue>-<slug>` when the work comes from an automated lane, and put the issue number in the commit subject scope.
+- **Never push directly to `main` and never force-push a branch under review.** A correction goes on as a new commit; a rewritten history loses the review comments that justified it.
+- **Generated files travel with their source.** A regenerated skills index, API contract or SEO asset belongs in the same commit as the change that made it stale. Regenerating on `main` afterwards is a second, unexplained diff.
+- **Do not stage a lockfile you did not mean to change.** A lockfile diff from a local install of an unrelated tool is the most common accidental dependency change in this repository.
+- **Never bypass hooks.** `--no-verify` turns a caught problem into a shipped one.
+- **Check the base before you branch and before you push.** `main` moves several times a day here; rebase or merge deliberately, and say which base a PR was built against when reporting it.

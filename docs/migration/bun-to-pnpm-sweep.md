@@ -78,7 +78,7 @@ The three skills that tell agents to use Bun are the practical hazard: until #20
 
 Two things follow. First, the two documents disagree with the workflow about whether the audit is a gate; the workflow is the fact. Second, the advisory note refers to a version the repository no longer uses. Both need reconciling in the same change that touches the audit script, and neither should be "fixed" by weakening the check.
 
-Coverage question for #202: `pnpm audit` queries the registry advisory feed and does not necessarily evaluate a URL/git dependency the way the current full-lockfile audit does. Treat "pnpm audit replaces bun audit" as a claim to verify with a deliberately vulnerable test dependency, not as a rename.
+Coverage is tied to the pinned pnpm version: the [pnpm 12.23.0 release notes](https://pnpm.io/blog/releases/12.23.0) state that `pnpm audit` checks tarball, Git, and named-registry dependencies. #202 pins 12.23.0 and `audit:deps` includes an isolated URL-tarball probe using vulnerable `xlsx@0.18.5`; it requires both advisories from Issue #164 to appear. The probe runs outside the workspace and never enters the production lockfile.
 
 ### 4.3 The lockfile cannot be converted
 
@@ -138,7 +138,7 @@ The documentation, migration-count and skills-index checks run **before** anythi
 
 | Unknown | Why it matters |
 |---|---|
-| Whether `pnpm audit` covers the URL-pinned `xlsx` the way `bun audit` does | the gate could silently lose coverage |
+| Whether the audit regression probe passes on the exact #202 CI head | a passing fixture is required to confirm the pinned pnpm gate catches the known vulnerable URL tarball |
 | Whether the resolved transitive graph will match Bun's exactly | drift means untested dependency versions in production |
 | Whether Vercel's install step honours `packageManager` | a preview deploy is the only way to know |
 | Whether the peer-dependency conflict in §4.4 needs a config or a fix | determines whether #202 can stay dependency-neutral |

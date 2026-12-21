@@ -15,7 +15,7 @@
 | Tailwind CSS | `^4.3.3` | The design tokens contain a Tailwind v4 `@theme` block |
 | Node | Next.js minimum is `>=20.9.0`; the effective repository support after #208 is `^24.15.0 || ^26.0.0` | The workspace CI uses Node 26 after the #208 base is integrated |
 
-`next.config.ts` is typed with `NextConfig`. The App Router uses Server Components by default; `cookies()` is the only dynamic read in the shell, so a locale cookie decides `lang`/`dir`.
+`next.config.ts` is typed with `NextConfig`. The App Router uses Server Components by default; a locale cookie sets the initial `lang`/`dir`, and Venture Studio persists client locale changes back to that cookie.
 
 ## 2. Implemented structure
 
@@ -28,7 +28,7 @@ apps/crm-sales/            @aqar/crm-sales - Next.js App Router shell (applicati
 apps/delivery-success/     @aqar/delivery-success - shell (application 06)
 apps/growth-operations/    @aqar/growth-operations - shell (application 07)
   app/layout.tsx           RTL/LTR from the locale cookie, metadata, design tokens
-  app/page.tsx             Server Component foundation page
+  app/page.tsx             Server Component foundation page; Venture Studio mounts auth/API/tenant/i18n providers
   app/globals.css          Tailwind v4 + @aqar/design-tokens
   postcss.config.mjs
 packages/design-tokens/    @aqar/design-tokens - the canonical tokens (moved from src/styles)
@@ -89,20 +89,20 @@ The pre-sync branch head `4d6959279f805ad2d36f8b9355314947b338c2cc` had only the
 
 A prior local report records passing sequential production builds for all seven app shells (`pnpm --filter @aqar/<app> build`). No commit SHA was recorded for that run, so it is historical local evidence and does not establish a pass on the current head. Parallel Next builds were reported to exhaust the machine and crash Turbopack.
 
-`apps/crm-sales` has its own Vitest runner (`vitest.config.ts`, React plugin, jsdom, thread pool). `app/layout.test.tsx` proves the layout renders Arabic RTL with no cookie and English LTR when the locale cookie is `en` (the `next/headers` cookie source is mocked), and renders the foundation page. This covers the locale-cookie decision at the layout-function level, not a full HTTP App Router render, and only for one app. The root runner excludes `apps/**` so each application owns its environment.
+`apps/crm-sales` and `apps/venture-studio` each have an app-owned Vitest runner (React plugin, jsdom, thread pool). CRM Sales tests the cookie-based layout decision. Venture Studio tests Firebase session state, token-backed API configuration, authenticated workspace loading and bootstrap of a missing own workspace. The root runner excludes `apps/**`; CI runs each app's test script before its production build.
 
-`@aqar/contracts` is generated, not hand-maintained: `pnpm run contracts:generate` copies the 143-entry server action list from `api/_lib/dbActions.ts` into `packages/contracts/src/db-actions.ts` (the `DbAction` union included). `tests/contracts.test.ts` fails on any drift from the server list, CI regenerates and fails on a dirty diff, and `api/_lib/dbActions.test.ts` still pins the server list to the `db.ts` switch — so the contract chains back to the code that answers. `@aqar/api-client` types `callApi` by `DbAction` (the root typecheck proves every action literal called from `src/services` is in the union, and a `@ts-expect-error` case in the package test pins the compile-time rejection); the Next.js applications do not consume it directly yet.
+`@aqar/contracts` is generated, not hand-maintained: `pnpm run contracts:generate` copies the 143-entry server action list from `api/_lib/dbActions.ts` into `packages/contracts/src/db-actions.ts` (the `DbAction` union included). `tests/contracts.test.ts` fails on any drift from the server list, CI regenerates and fails on a dirty diff, and `api/_lib/dbActions.test.ts` still pins the server list to the `db.ts` switch — so the contract chains back to the code that answers. `@aqar/api-client` types `callApi` by `DbAction` (the root typecheck proves every action literal called from `src/services` is in the union, and a `@ts-expect-error` case in the package test pins the compile-time rejection); Venture Studio now consumes it through an auth-token-backed host runtime; route-level API migrations remain open.
 
 The public legal surface (Privacy, Terms, Data Deletion, Data Deletion Confirmed) now lives in `@aqar/ui/legal` with the public shell, and `apps/crm-sales` serves the same four URLs with their own metadata. The legacy app keeps them through transitional re-exports, and the SEO scripts read the canonical config from the package. Four app tests render each page in the public shell.
 
-`apps/crm-sales` also serves `/login`: the shared `LoginScreen` from `@aqar/auth` — the same component the legacy app renders through a transitional re-export at its old path — inside host providers that build the Firebase runtime from `NEXT_PUBLIC_FIREBASE_*` environment variables (documented in `.env.example` beside the legacy `VITE_FIREBASE_*` names). Unconfigured, the runtime refuses sign-in and the screen says what is missing. Three package tests render the screen in Arabic against a mocked session. Authentication is a platform surface, so this is the first business-adjacent route extracted; the CRM data routes still need per-widget parity tracing (see the screen responsibility matrix) before they move.
+`apps/crm-sales` serves `/login` using the shared `LoginScreen` from `@aqar/auth`, inside host providers configured from the documented `NEXT_PUBLIC_FIREBASE_*` environment variables. Venture Studio mounts the same login screen at its root, configures the token-backed API client, loads the authenticated owner's workspace through the API, and keeps locale changes in the cookie for the next server render. Its bootstrap uses the user's UID only as a record lookup key; the API derives authorization from the verified Firebase token. These runtime shells do not claim that Ideas or CRM data routes have moved; those routes still need their own parity gates.
 
-Supporting package-level coverage added since: `@aqar/tenant-context` (the workspace is delivered inside the provider, `useTenant` throws outside it, the optional hook returns null) and `@aqar/i18n` (Arabic RTL by default; switching to English updates the document direction and language). These are React-context tests only. Since then, `api/_lib/dbIdentity.test.ts` proves server-derived workspace scoping for a read, and the rendered locale smoke (`test:next-locale`, in CI) proves App Router cookie behavior over HTTP for all seven applications; the §7 identity gates are evidenced for the read and write paths; business-route parity remains open. `@aqar/telemetry` has 8 unit tests.
+Supporting package coverage includes `@aqar/tenant-context` (presentation context only), `@aqar/i18n` (Arabic RTL default and English LTR switch), and the Venture Studio app tests for session/API/workspace bootstrap. `api/_lib/dbIdentity.test.ts` proves server-derived workspace scoping for reads and writes; the rendered locale smoke (`test:next-locale`, in CI) proves cookie behavior over HTTP for all seven shells. Business-route parity remains open. `@aqar/telemetry` has 8 unit tests.
 
 ## 7. Required completion gates for Issue #203
 
 - Firebase auth extraction has server-side token verification tests.
-- Tenant-context tests prove workspace identity is derived from verified server identity, not from a client-supplied workspace ID.
-- Rendered App Router RTL and LTR smoke tests cover locale-cookie behavior.
-- Each app/package has a passing production build and boundary check on the exact head before it is called complete.
+- Tenant context carries presentation data only; the API derives authorization from the verified token and ignores client-supplied workspace ownership.
+- Rendered App Router RTL/LTR smoke tests cover locale cookies; Venture Studio also tests locale persistence and client API/session handoff.
+- Each app's tests and production build, plus package-boundary checks, pass on the exact head before it is called complete.
 - All route and business-flow rows in the #201 acceptance matrix pass before cutover; the seven current shells do not claim business-feature parity.

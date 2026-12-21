@@ -159,6 +159,11 @@ jobs:
           pnpm run contracts:generate
           git diff --exit-code packages/contracts/src/db-actions.ts
 
+      # App-owned suites are outside the root Vitest config; run them before each app build.
+      # Keep workspace execution sequential on the constrained runner.
+      - name: Test the Next.js applications
+        run: pnpm --filter "./apps/*" --workspace-concurrency=1 --if-present run test
+
       # Every Next.js application must produce a production build. Sequential on purpose:
       # concurrent Next builds exhaust a standard runner.
       - name: Build the Next.js applications

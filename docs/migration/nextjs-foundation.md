@@ -27,6 +27,7 @@ apps/crm-sales/            @aqar/crm-sales - Next.js App Router shell (applicati
 packages/design-tokens/    @aqar/design-tokens - the canonical tokens (moved from src/styles)
 packages/typescript-config/ @aqar/typescript-config - base / nextjs / library configs
 packages/auth/            @aqar/auth - Firebase Auth runtime and emulator policy, host-supplied env
+packages/i18n/            @aqar/i18n - the ar/en dictionaries and the locale provider
 scripts/check-package-boundaries.mjs
 tests/package-boundaries.test.ts
 ```
@@ -55,14 +56,16 @@ Four fixture tests pin the guard.
 ## 5. Next slices
 
 1. `packages/ui`: move shared primitives after an import-graph inventory.
-2. `packages/i18n`, then move the session provider into `packages/auth` and add `packages/tenant-context`.
+2. ~~`packages/i18n`~~ (done), then move the session provider into `packages/auth` and add `packages/tenant-context`.
 3. `packages/api-client` + `packages/contracts`: the authenticated client and the API contract.
 4. Extract the remaining applications one route group at a time with parity.
 
 ## 6. Verification
 
 - `pnpm --filter @aqar/crm-sales build`: production build passes.
-- `pnpm run check:boundaries`: clean (4 workspace packages).
+- `pnpm run check:boundaries`: clean (5 workspace packages).
 - `pnpm exec vitest run tests/package-boundaries.test.ts`: 4 passed.
 - `pnpm exec vitest run src/firebase/config.test.ts src/firebase/emulator.test.ts`: 5 passed.
+- `pnpm exec vitest run src/components/ui/primitives.guard.test.ts`: 28 passed.
+- `pnpm exec vitest run src/features/competitors/__tests__/i18n.test.ts src/features/social/socialErrors.test.ts`: 9 passed.
 - `pnpm run check:style`, `pnpm run check:docs`, `pnpm run typecheck`, and the legacy production build: pass.

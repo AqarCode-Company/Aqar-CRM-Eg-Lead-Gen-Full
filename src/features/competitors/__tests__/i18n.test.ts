@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import ar from '../../../i18n/ar.json';
-import en from '../../../i18n/en.json';
+import ar from '@aqar/i18n/ar.json';
+import en from '@aqar/i18n/en.json';
 
 const DIR = join(process.cwd(), 'src', 'features', 'competitors');
 

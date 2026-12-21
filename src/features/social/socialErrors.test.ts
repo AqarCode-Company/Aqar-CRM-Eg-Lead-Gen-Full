@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import ar from '../../i18n/ar.json';
-import en from '../../i18n/en.json';
+import ar from '@aqar/i18n/ar.json';
+import en from '@aqar/i18n/en.json';
 import { SOCIAL_ERROR_CODES, socialErrorCode, socialErrorText } from './socialErrors';
 
 /** The same lookup the app's `t` does: the path itself when nothing is there. */

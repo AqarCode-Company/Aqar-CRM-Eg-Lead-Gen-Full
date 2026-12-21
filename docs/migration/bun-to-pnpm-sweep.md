@@ -118,6 +118,10 @@ The documentation, migration-count and skills-index checks run **before** anythi
 
 `package.json` has no `packageManager` and no `engines` field. Without one, pnpm version drift between a laptop and CI is guaranteed. The switch should add `packageManager: "pnpm@<exact version>"` (and enable corepack in the contributor docs) rather than relying on whatever pnpm is installed.
 
+#### Current Node engine contract on PR #208
+
+The pnpm lockfile resolves packages with stricter engines than the original repository baseline. `@firebase/*` requires Node 24.12+, `jsdom@31.3.0` requires `^22.22.2 || ^24.15.0 || >=26.0.0`, the resolved OpenTelemetry, `hashery`, and `hookified` packages require Node 22.15–22.18+, and Vite 8 requires Node 20.19+ or 22.12+. The supported intersection recorded for this migration is Node 24.15.x or 26.x. The root `engines.node`, contributor setup guides, and all four Node-installing workflows now agree; CI uses Node 26. The [Node.js release schedule](https://nodejs.org/en/about/previous-releases) lists Node 24 and 26 as supported LTS release lines as of the migration review.
+
 ### 4.9 Repository metadata
 
 - `.gitignore` ignores `package-lock.json` and `node_modules` twice; `pnpm-lock.yaml` must not be added to it.

@@ -12,6 +12,11 @@ on:
       - "scripts/a11y/**"
       - "scripts/rig-up.sh"
       - "tests/a11y-static.test.ts"
+      # The extracted apps live outside src/ and api/. Without these two filters a change to an
+      # app never runs the audit that is meant to check it, which is how a green audit can be
+      # green about an app nobody audited.
+      - "apps/**"
+      - "packages/**"
       - ".github/workflows/a11y-browser.yml"
 
 permissions:

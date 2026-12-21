@@ -374,6 +374,9 @@ importers:
 
   packages/ui:
     dependencies:
+      '@aqar/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@aqar/shared-utils':
         specifier: workspace:*
         version: link:../shared-utils

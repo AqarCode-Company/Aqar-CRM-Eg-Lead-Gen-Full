@@ -448,7 +448,7 @@ describe('motion preference safety', () => {
     expect(primitives).toMatch(/const canAnimate = reduce === false;/);
     expect(primitives).toMatch(/duration: canAnimate \? DURATION\.ui : 0/);
 
-    const toasts = readFileSync(join(SRC, 'components', 'feedback', 'ToastContext.tsx'), 'utf8');
+    const toasts = readFileSync(join(SHARED_UI_DIR, 'ToastContext.tsx'), 'utf8');
     expect(toasts).toMatch(/const canAnimate = reduceMotion === false;/);
     expect(toasts).toMatch(/duration: canAnimate \? 0\.18 : 0/);
 

@@ -1,0 +1,10 @@
+{
+  "name": "@aqar/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./db-actions": "./src/db-actions.ts"
+  }
+}

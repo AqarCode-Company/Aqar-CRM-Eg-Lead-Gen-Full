@@ -152,6 +152,13 @@ jobs:
       - name: Check workspace package boundaries
         run: pnpm run check:boundaries
 
+      # The shared contracts package is generated from the server action list; a stale
+      # copy is a drifted contract, so regeneration must leave the tree unchanged.
+      - name: Check generated contracts are fresh
+        run: |
+          pnpm run contracts:generate
+          git diff --exit-code packages/contracts/src/db-actions.ts
+
       # Every Next.js application must produce a production build. Sequential on purpose:
       # concurrent Next builds exhaust a standard runner.
       - name: Build the Next.js applications

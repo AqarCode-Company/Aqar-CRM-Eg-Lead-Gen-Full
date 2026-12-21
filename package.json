@@ -24,6 +24,7 @@
     "db:migrate:dry": "node scripts/apply-migrations.mjs --dry-run",
     "check:style": "node scripts/check-style-layer.mjs",
     "check:boundaries": "node scripts/check-package-boundaries.mjs",
+    "contracts:generate": "node scripts/generate-contracts.mjs",
     "check:docs": "node scripts/check-docs.mjs",
     "check:db-counts": "node scripts/check-db-counts.mjs",
     "check:db-schema": "node scripts/check-schema.mjs",
@@ -40,6 +41,7 @@
   "dependencies": {
     "@aqar/api-client": "workspace:*",
     "@aqar/auth": "workspace:*",
+    "@aqar/contracts": "workspace:*",
     "@aqar/design-tokens": "workspace:*",
     "@aqar/i18n": "workspace:*",
     "@aqar/shared-utils": "workspace:*",

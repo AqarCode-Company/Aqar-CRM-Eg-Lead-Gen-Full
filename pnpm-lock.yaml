@@ -191,6 +191,9 @@ importers:
       '@aqar/auth':
         specifier: workspace:*
         version: link:packages/auth
+      '@aqar/contracts':
+        specifier: workspace:*
+        version: link:packages/contracts
       '@aqar/design-tokens':
         specifier: workspace:*
         version: link:packages/design-tokens
@@ -606,6 +609,8 @@ importers:
       react:
         specifier: ^19.0.1
         version: 19.3.1
+
+  packages/contracts: {}
 
   packages/design-tokens: {}
 

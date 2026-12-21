@@ -1,13 +1,13 @@
 # Architecture Gap Analysis
 
-- **Inspected ref:** `main` @ `0a119a513f652ecd46b640f83cf216ffa1f3b042`
-- **Assessment date:** 2026-12-19
+- **Inspected ref:** `main` @ `2c77acb219a660aea22fa76d1b896aa0d2052818`
+- **Assessment date:** 2026-12-20
 - **Status:** Evidence-backed Phase 0 gap register; no product schema or runtime changes are authorized by this document.
 - **Confidence rule:** “Confirmed” means the current repository evidence demonstrates the gap. “Candidate / unknown” means the evidence is insufficient to justify a new entity or behavior.
 
 ## Executive decision
 
-Aqar CRM is an established modular monolith with CRM, competitor intelligence, evidence, market needs/pains, assistant, campaigns, communications, social, channels, websites, jobs, and matching capabilities. The main architectural risk is not a lack of modules; it is the absence of a fully verified canonical ownership map and reusable cross-domain workflow runtime.
+Aqar CRM is an established modular monolith with CRM, competitor intelligence, evidence, market needs/pains, assistant, campaigns, communications, social, channels, websites, jobs, and matching capabilities. The main architectural risk is incomplete canonical ownership mapping and the gap between the workflow foundation (migration `0036` and authenticated `api/_lib/workflows.ts`) and a proven reusable cross-domain runtime: subject bindings and authoring UI are absent, and end-to-end cross-domain use is not established.
 
 Do not create parallel Company, Contact, Opportunity, Evidence, MarketNeed, MarketPain, CompetitorFinding, or sales-pipeline models. The first implementation work should close authorization, ownership, migration, and workflow-definition gates.
 

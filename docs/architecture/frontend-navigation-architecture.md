@@ -20,7 +20,7 @@ src/components/layout/AppShell.tsx defines three groups; src/App.tsx owns route 
 | Current group | Current routes | Evidence note |
 |---|---|---|
 | Workspace | Dashboard, Prospects, Companies, Contacts, Opportunities, Follow-ups, Activities | Core CRM work. Activities and Follow-ups use one feature component in separate route modes. |
-| Intelligence | Competitors, Assistant, Campaigns, Jobs, Social, Websites, Channels, Matching | Mixes market intelligence, AI, outreach, jobs, website work, channel feeds, and work-post matching. Group membership does not prove a shared journey. |
+| Intelligence | Competitors, Ideas, Assistant, Campaigns, Jobs, Social, Websites, Channels, Matching | Mixes market intelligence, idea discovery, AI, outreach, jobs, website work, channel feeds, and work-post matching. Group membership does not prove a shared journey. |
 | Data | Imports, Reports, Settings, Style | Mixes data operations, reporting, configuration, and the style guide. |
 
 Search/command palette, notifications, Quick Add, locale/theme controls, and Assistant widget are shell-level surfaces. Public privacy, terms, and deletion pages render outside authenticated navigation.
@@ -30,6 +30,7 @@ Search/command palette, notifications, Quick Add, locale/theme controls, and Ass
 | Proposed group | Routes | User task | Boundary |
 |---|---|---|---|
 | CRM & Sales | Dashboard, Prospects, Companies, Contacts, Opportunities, Follow-ups, Activities | Qualify organizations, manage relationships, advance sales work, and record follow-up. | Companies and Opportunities remain separate destinations with contextual links; retain both Activities and Follow-ups URLs. |
+| Venture Studio | Ideas | Capture and advance business ideas through the existing lifecycle. | Preserve `/ideas`, its separate Idea aggregate, and explicit Opportunity conversion; research-project handoff is not implemented. |
 | Market Intelligence | Competitors | Review competitor and market evidence. | Competitor remains distinct from Company. Keep its internal workspaces within the route until deep-link evidence supports a change. |
 | Growth & Channels | Campaigns, Social, Channels, Websites | Manage outreach, social work, feeds, and website/quote work. | Adjacent growth capabilities, not one shared lifecycle. Keep service and domain ownership distinct. |
 | Operations & Insight | Imports, Jobs, Matching, Reports | Run data operations and inspect operational or matching results. | Supporting tools; execution status is not business lifecycle status. |

@@ -12,6 +12,10 @@ export type { PageHeaderActionsProps } from './PageHeaderActions';
 export { useFocusTrap } from './useFocusTrap';
 export { captureRestoreTarget } from './focusRestore';
 export { Tooltip, placeTooltip } from './Tooltip';
+export { Form } from './Form';
+export type { FormProps } from './Form';
+export { TabNav } from './TabNav';
+export type { TabNavItem } from './TabNav';
 export {
   DURATION,
   EASE_IN_OUT,

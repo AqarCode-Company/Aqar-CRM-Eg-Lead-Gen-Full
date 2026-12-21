@@ -73,6 +73,37 @@ integration('extraction jobs', () => {
   });
 
 
+  it('atomically claims items when two workers step the same job concurrently', async () => {
+    const created = await mod.createExtractionJob(user, { perDomainCap: 5 });
+    const id = (created.body as { id: string }).id;
+
+    const [first, second] = await Promise.all([
+      mod.runJobStep(user, { id, batch: 5 }),
+      mod.runJobStep(user, { id, batch: 5 }),
+    ]);
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    const worked = (first.body as { worked: number }).worked
+      + (second.body as { worked: number }).worked;
+    expect(worked).toBe(3);
+
+    const rows = await pool.query(
+      `select status, count(*)::int n
+         from crm.job_items
+        where job_id = $1 and workspace_id = $2
+        group by status`,
+      [id, ws],
+    );
+    expect(rows.rows.some((row) => row.status === 'pending' || row.status === 'running')).toBe(false);
+    expect(rows.rows.reduce((sum, row) => sum + row.n, 0)).toBe(3);
+    const job = await pool.query(
+      'select status, done from crm.jobs where id = $1 and workspace_id = $2',
+      [id, ws],
+    );
+    expect(job.rows[0].status).toBe('done');
+    expect(job.rows[0].done).toBe(3);
+  });
+
   it('never returns, processes, or counts a legacy cross-workspace job item', async () => {
     const created = await mod.createExtractionJob(user, { perDomainCap: 5 });
     const id = (created.body as { id: string }).id;

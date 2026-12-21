@@ -50,12 +50,12 @@
       "english": {
         "path": ".agents/skills/backend-api/SKILL.md",
         "lines": 30,
-        "bytes": 4555
+        "bytes": 4604
       },
       "arabic": {
         "path": ".agents/skills/backend-api/SKILL.ar.md",
         "lines": 33,
-        "bytes": 5947
+        "bytes": 6033
       },
       "catalogued": true,
       "catalog_use": "Shared handlers, auth, validation, provider callbacks, adapter parity"

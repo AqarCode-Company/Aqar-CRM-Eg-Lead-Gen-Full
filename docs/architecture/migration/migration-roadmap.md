@@ -21,7 +21,7 @@ To avoid duplicate route and ownership catalogs, these existing documents are th
 ## Target architecture boundary
 
 - Keep one server-side modular-monolith backend in `api/_lib/*` behind existing Express and Vercel adapters until a separate architecture decision authorizes a change.
-- Organize the seven business applications as explicit feature/route ownership groups. The initial deployment count is unresolved; the recommended low-blast-radius first shape is one Next.js App Router application with route groups, not seven frontend deployments.
+- Use the seven independently deployable Next.js business applications required by Epic #200. Each app owns its routes and business features, builds and deploys independently, and consumes shared Platform workspace packages through explicit public exports. An app must not import another app's private source.
 - Shared Platform owns identity, API client/contracts, design system, locale/direction, shell, provider adapters, and operational plumbing as packages/capabilities. It is not an eighth business app.
 - Move existing route behavior; do not use this migration to fill empty Solution Studio or Delivery & Success with invented features or to create new tables.
 - Keep all existing URLs as the first-cutover paths. Next route groups in parentheses can group code without adding URL segments. Alternate app-prefixed URLs require an explicit alias/redirect table and compatibility tests before adoption.
@@ -30,23 +30,27 @@ To avoid duplicate route and ownership catalogs, these existing documents are th
 
 | Phase | Work owned by a future approved implementation task | Exit gate / evidence | Dependency |
 |---|---|---|---|
-| 0. Inventory and architecture | Route, feature, owner, domain dependency, current API/provider, and acceptance inventory (Issue #201) | Every implemented business route/feature has one destination; platform-only surfaces are named; open gaps are separate; no source code moves | Current task |
-| 1. Resolve target decisions | Decide one deployment vs separate frontends, app route-group boundaries, public route placement, auth/session model for SSR, API contract/version policy, and deployed callback plus Express/Vercel adapter behavior for Telegram/ops endpoints | Approved ADR/design record and route compatibility registry; no unresolved decision is silently implemented | Phase 0 |
-| 2. Platform foundation | Establish the Next App Router shell, authenticated/public layout split, verified session handoff, locale and RTL/LTR, design-system bridge, API client, error/loading boundaries, and route parity harness | Login/bootstrap, API identity, public routes, browser history, locale, and tenant-boundary tests pass with existing backend untouched | Phase 1 |
-| 3. First vertical slice | Move one CRM & Sales route group and shared records/actions end-to-end while the current Vite route remains available for comparison | Route-specific acceptance row passes; deep links, auth, loading/error states, RTL/LTR, E2E data write/read and rollback path are recorded | Phase 2 |
-| 4. Migrate owned business surfaces | Move the existing CRM & Sales, Venture Studio, Market Research, Commercial Hub, and Growth & Operations route groups in bounded vertical slices. Preserve exact domain APIs and integrations. | Each route group passes parity and has an evidence-linked completion record before the next group or route changes | Phase 3, app-specific dependencies |
-| 5. Unimplemented destination handling | Keep Solution Studio and Delivery & Success as explicit empty boundaries until separately approved feature work establishes ownership, lifecycle, API/data and acceptance needs | No old feature is reassigned to these apps as a placeholder; any new capability gets its own approved issue | Domain decision; independent of route migration |
-| 6. Cutover and retirement | Switch entry/deployment only after every route, public endpoint, background flow, external callback and operational runbook has parity. Retire Vite only in a separately reviewed change. | Full acceptance matrix passes on the exact release candidate; links/redirects, rollback and data/API compatibility are proven; owner approves cutover | All migrated groups; release approval |
+| 0. Inventory and architecture | Route, feature, owner, domain dependency, current API/provider, and acceptance inventory (Issue #201) | Every implemented business route/feature has one destination; platform-only surfaces are named; open gaps are separate; no source code moves. Inventory PR #209 is merged. | Complete |
+| 1. Package manager and repository tooling | Pin pnpm and migrate package scripts, CI, automation, docs, audit and deployment configuration (Issue #202; PR #208) | Frozen-lockfile install and applicable CI pass on the exact head; Vercel preview install is separately verified and recorded before deployment cutover. The implementation is merged; the Vercel preview evidence remains open in #202. | Phase 0 |
+| 2. Next.js foundation and shared packages | Establish the seven Next.js apps and shared packages, verified auth/tenant context, API contracts, locale/direction, design-system bridge and parity harness (Issue #203; PR #210) | Independent app production builds, auth and tenant tests, HTTP-rendered Arabic RTL/English LTR checks, package-boundary checks, and legacy Vite build pass on the exact reviewed head. | Phase 1 |
+| 3. Venture Studio and Market Research | Migrate Ideas and competitor journeys in two bounded route-group PRs (Issue #222) | Every route and nested state in the acceptance matrix passes with existing API/data ownership, direct links, permissions, responsive accessibility, RTL/LTR and Vite rollback evidence. | Phase 2 |
+| 4. Solution Studio and Commercial Hub | Migrate the existing Commercial Hub surfaces. Keep Solution Studio empty unless a separate approved task establishes an actual feature and domain contract. Run a domain ownership gate before proposing any new schema. | Commercial Hub route parity passes; any Solution Studio capability and schema has its own approved owner, lifecycle, authorization, migration and acceptance decision. | Phase 3 |
+| 5. CRM & Sales | Migrate dashboard, prospects, companies/details, contacts, opportunities, activities and follow-ups in bounded slices. | Each route and workflow has parity evidence and preserves shared record contracts without cross-domain direct writes. | Phase 4 |
+| 6. Delivery & Success | Establish whether a current or approved business capability belongs here before implementation. | No existing feature is reassigned and no placeholder product is invented; any approved capability has an explicit domain/access contract and its own acceptance evidence. | Domain decision |
+| 7. Growth & Operations | Migrate imports, campaigns, assistant, jobs, social/chatbot/templates, channels, matching, reports, settings and public legal/data-deletion surfaces. | Route, background, provider, permission, locale and operational parity pass, including callback and webhook behavior. | Phase 5 and verified provider dependencies |
+| 8. Independent deployments and cutover | Prove app deployment/environment configuration, release automation, monitoring, rollback and production readiness. Retire Vite only in a separately reviewed change. | Every route, public endpoint, background flow and external callback passes the exact release-candidate matrix; rollback and owner approval are recorded. | Phases 1–7 |
+| 9. Repository guidance | Update materially affected English/Arabic project-local skills, AGENTS.md, skills catalog, generated index and skill-improvements log. | Guidance matches the shipped architecture and documented recurring failures; generated files and indexes are consistent. | Relevant phase changes |
 
-## Migration order inside Phase 4
+## P3–P8 route order and ownership guardrails
 
-1. **CRM & Sales:** dashboard, prospects, companies/details, contacts, opportunities, activities/follow-ups. This establishes the most reused record contexts.
-2. **Venture Studio and Market Research:** Ideas and competitor intelligence. Keep their existing Company, Sector, EvidenceSource, Need/Pain, Finding, and Opportunity relationships explicit.
-3. **Commercial Hub:** website kit, quote calculation, public pricing, admin pricing/add-ons and history. Do not create proposal persistence unless separately approved.
-4. **Growth & Operations:** imports, campaigns, assistant, jobs, social/chatbot/templates, channels, matching, reports, settings, and public legal/data deletion surfaces. Preserve the existing Arabic-only legal content; separately approve any legal translation. Sequence provider-dependent flows after auth, deployed callbacks and webhook adapter behavior are verified.
-5. **Global surfaces:** shell search/notifications, Quick Add, assistant widget and shared navigation are migrated as Platform integrations while retaining their single ownership contract.
+1. **P3 — Venture Studio and Market Research:** Ideas and competitor intelligence. Keep existing Company, Sector, EvidenceSource, Need/Pain, Finding and Opportunity relationships explicit.
+2. **P4 — Solution Studio and Commercial Hub:** migrate existing Commercial Hub routes. Solution Studio stays an empty boundary until separately approved capability work establishes ownership, lifecycle, API/data and acceptance needs. Do not create proposal persistence unless separately approved.
+3. **P5 — CRM & Sales:** dashboard, prospects, companies/details, contacts, opportunities, activities and follow-ups. Preserve shared record ownership and contracts.
+4. **P6 — Delivery & Success:** proceed only after proving the domain gap and approving ownership/access. No current route is moved there as a placeholder.
+5. **P7 — Growth & Operations:** imports, campaigns, assistant, jobs, social/chatbot/templates, channels, matching, reports, settings and public legal/data-deletion surfaces. Preserve the existing Arabic-only legal content; separately approve any legal translation. Sequence provider-dependent flows after auth, deployed callbacks and webhook adapter behavior are verified.
+6. **P8 — Cutover:** prove independently deployable app environments and rollback before changing route ownership or retiring the Vite application.
 
-This ordering is a dependency recommendation, not permission to move several domains in one change. Route groups should be migrated one independently verifiable vertical slice at a time.
+This sequence follows Epic #200. Each route group remains an independently verifiable slice with its own issue-linked PR and exact-head evidence. Global search, notifications, Quick Add, assistant widget and shared navigation keep one explicit Platform integration contract.
 
 ## Compatibility and rollback rules
 
@@ -66,11 +70,13 @@ This ordering is a dependency recommendation, not permission to move several dom
 
 ## Current blockers and next decisions
 
-- Confirm whether the seven apps are code/route groups in one Next deployment or separate deployables.
-- Approve the SSR/session approach while preserving Firebase verification and server-derived workspace identity.
+- The seven independently deployable Next.js apps are the target required by Epic #200 and established by the P2 foundation; preserve that topology in all route work.
+- Complete review and merge of P2 PR #210 before moving business routes. Its foundation checks pass on the current head; reviewer approval is still pending, and the Vercel preview is currently rate limited.
+- P1 implementation PR #208 is merged. Keep #202 open until a Vercel project owner verifies and records preview install behavior, as required by the PR's remaining deployment evidence.
+- Verify the SSR/session approach while preserving Firebase verification and server-derived workspace identity before moving authenticated routes.
 - Verify the existing Telegram callback path in both runtimes (`vercel.json` rewrite to `api/webhooks/meta.ts`, and the Express route), plus deployed callback registration and operational endpoint exposure.
 - Define the access boundary for any future client-specific research.
-- Define Solution Studio and Delivery & Success before those destinations can receive implementation work.
+- Keep Solution Studio and Delivery & Success empty until separate approved work establishes their domain and acceptance contracts.
 
 ## Documentation drift found outside this migration-owned set
 

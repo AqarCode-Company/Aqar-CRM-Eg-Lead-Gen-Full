@@ -1,19 +1,40 @@
 ---
 name: database-migrations
-description: Author, review, replay or apply an Aqar CRM SQL migration in db/migrations, including backfills and production safety.
+description: Author, review, replay or apply an Aqar CRM SQL migration in db/migrations, including backfills and production safety, from the rules the runner and the ledger actually enforce.
 ---
 
 # Database migrations
 
-The procedure for changing the schema. The policy behind it is `docs/architecture/migration-compatibility-strategy.md`; this skill is the steps.
+## Purpose and scope
 
-## When to use
+The procedure for changing the schema. The policy behind it is `docs/architecture/migration-compatibility-strategy.md`; this skill is the steps, the checks and the evidence each claim needs. It owns the file, its number, its replay and its application. It does not own what the schema should be (`database-schema-design`), a data repair on live rows (a separate approved operation), or the lock and query behaviour of the objects it creates (`database-performance`).
+
+## When to activate
 
 Adding or changing anything in `db/migrations`, writing a backfill, replaying the chain, preparing a production schema change, or reviewing a migration someone else wrote.
 
-## When not to use
+Not for: deciding what the schema should be (`database-schema-design`), or a data repair on live rows. A repair is a separate approved operation, not a migration.
 
-Deciding what the schema should be (`database-schema-design`), or a data repair on live rows. A repair is a separate approved operation, not a migration.
+## Required investigation
+
+1. Read the last two migrations and copy their shape: header comment, `create table if not exists`, explicit constraint names, `-- Rollback:` line.
+2. Read `select version from crm.schema_migrations order by 1` on the database the migration will run against. The ledger on the target settles the number, not the highest file in the branch.
+3. Read every open branch for both a version number and a table name: `git ls-tree` on each, not only on `main`. Two branches can hold the same number and can create the same table with different columns.
+4. Run `node scripts/check-db-counts.mjs` before and after your change. It holds every stated range and count in the documents and skills to the tree.
+5. Read the policy document (`docs/architecture/migration-compatibility-strategy.md`) for the compatibility window your change falls into.
+6. Read `.github/workflows/db-migrations.yml` before preparing a production apply, because the workflow is the only supported path and it constrains what the file may assume.
+7. Confirm what the runner does with the file: `scripts/apply-migrations.mjs` sorts lexically, applies `NNNN_description.sql`, never applies a down file, and commits the ledger row in the same transaction.
+
+## Engineering principles
+
+- **The ledger is the authority for the number, and the tree is the authority for the shape.** A number is chosen from the target database, a table name from every open branch.
+- **Additive or staged, never a rewrite.** An applied migration is history; a mistake gets a new migration that corrects it.
+- **Stage the constraint, then validate it.** `NOT VALID` plus a later `validate constraint` is the repository's pattern for live data, because of the lock the alternative takes.
+- **A constraint left unvalidated is a permanent blind spot**, not a deferred task: new writes are checked and old rows are not.
+- **No data repair inside a schema migration.** A backfill is its own migration, batched, idempotent and observable.
+- **Every constraint and index is named**, using the patterns in `database-schema-design`.
+- **The down file is part of the change** and is honest about what it destroys.
+- **A count is checked by a script, not by memory.** When `check:db-counts` is red, run the script; do not edit the number alone.
 
 ## How migrations work here
 
@@ -31,7 +52,9 @@ Deciding what the schema should be (`database-schema-design`), or a data repair 
 | Counts are checked | `node scripts/check-db-counts.mjs` (`npm run check:db-counts`) reads `db/migrations/` and holds every stated range, up-file count and table count in the docs and these skills to the tree. It also fails on an unpaired file and on a gap in the run from `0000`. Do not fix a red count by editing the number alone: run the script, and if a document stopped matching its pattern, update the pattern in the script in the same commit |
 | Production | `.github/workflows/db-migrations.yml`: manual dispatch, `main` only, host pinned, `APPLY` confirmation, one concurrency group, `DATABASE_URL` from an Actions secret |
 
-## Writing a migration
+## Implementation guidelines
+
+### Writing a migration
 
 1. **Read the last two migrations.** Copy their shape: header comment explaining why, `create table if not exists`, explicit constraint names, `-- Rollback:` line.
 2. **Number it from the target database's ledger, not from the repository.** Read `select version from crm.schema_migrations order by 1` on the database the migration will run against, then take the next free number. A branch that numbered itself `0030`–`0032` while `main` already carried `0030_validate_workspace_qualified_fks` produced two different `0030`s, one of them already applied in production; the branch was renumbered to `0031`–`0033`, never the database. Never reuse or reorder an applied number.
@@ -43,7 +66,7 @@ Deciding what the schema should be (`database-schema-design`), or a data repair 
 8. **State the conflict target and its mutable columns** for any table whose writer upserts. A migration that adds a natural key is also deciding which columns a later write may change, and the tenant column is never one of them.
 9. **Never rewrite an applied migration.** A mistake gets a new migration that corrects it.
 
-## Before you pick a number and a table name
+### Before you pick a number and a table name
 
 The ledger on the target database settles the number, and the open branches settle the table. Both checks cost a minute and both failures are quiet.
 
@@ -51,7 +74,7 @@ The ledger on the target database settles the number, and the open branches sett
 - **Two branches can create the same table with different columns.** The workflow foundation and the workflow definitions both created `crm.workflow_templates` and three siblings, with `template_key` vs `key` and `version_no` vs `version_number`. `create table if not exists` makes the second create a silent no-op, and the failure surfaces one statement later as a missing column on that branch's own index. A table name is a shared resource across branches the same way a version number is.
 - **A renumbering that misses the header is not finished.** A file named `0034_workflow_definitions.sql` whose first line says `0035` tells the next reader two different things.
 
-## Renumbering a branch
+### Renumbering a branch
 
 Renumbering is a rename plus a sweep, not a rewrite. When a number is already applied anywhere that matters, the branch moves:
 
@@ -61,7 +84,47 @@ Renumbering is a rename plus a sweep, not a rewrite. When a number is already ap
 4. Grep the repository for both the old numbers and the old range before pushing. A stale range in a document is how the next branch picks the wrong number again.
 5. Re-run the replay and the dry run after the rename, because the runner orders by file name.
 
-## Replay before you claim anything
+### Backfills
+
+- Bounded batches with a checkpoint; safe to rerun; never overwrite a newer write.
+- Reconcile after each batch: counts, null rates, key hashes, foreign-key integrity.
+- Keep both shapes writable for the whole compatibility window; a backfill is not synchronisation.
+- Remove the old shape in a separate approved migration after proving no writer remains.
+
+### Changing a shape, not just adding one
+
+A column that changes type, or a table that moves, is a different problem from an additive migration, and the policy document's expand-and-contract rule is the pattern: expand (both shapes writable), migrate (backfill and move writers), contract (remove the old shape in a separate approved migration). The three phases exist so that a code release can land in any of them without a coordinated deploy, which is the situation here: Vercel deploys the API and the client independently of the migration workflow. [Parallel change / expand and contract](https://martinfowler.com/bliki/ParallelChange.html)
+
+### Applying to production
+
+1. Review the exact pending list from the dry run — not "the migrations", the named versions.
+2. Confirm a usable backup or a written forward-recovery plan. `docs/backup-restore.md` says the policy is not the proof; the restore is.
+3. Run the manual workflow on `main`, mode `apply`, with the `APPLY` confirmation.
+4. Verify the ledger and the object counts afterwards; the runner prints `crmTables`.
+5. Record what ran and when in the change's report.
+
+## Anti-patterns
+
+- Editing `db/schema.sql` and expecting the schema to change.
+- A `not null` column added to a table with rows, in one step.
+- A foreign key added `NOT VALID` and never validated, so new rows are checked and old ones are not — and everyone forgets which.
+- A down file that drops a table with data and says nothing.
+- A backfill inside the same migration as the DDL, so a failure leaves both half-applied.
+- Applying by hand to a database instead of through the workflow, so the ledger no longer describes the schema.
+- Trusting a document that says the chain ends at `0024`.
+- Numbering from the highest file in the branch while `main` moved on, so two migrations share a version and one of them is already applied in production.
+- Renaming a migration and leaving its header comment, a README range or a code comment pointing at the old number.
+
+## Security considerations
+
+- `DATABASE_URL` reaches the workflow from an Actions secret. A connection string, a password or a token never appears in a migration file, a comment, a log line or a PR body.
+- A migration can widen access without touching a single policy: a new `GRANT`, a dropped constraint, a relaxed check, a column that becomes readable by a role that could not read it before. A change like that is a security change and is reviewed as one.
+- A backfill reads customer rows. Do not print them: the reconcile step reports counts, null rates, key hashes and foreign-key integrity, not sample records.
+- The production apply is manual, `main` only, host pinned, and gated by the `APPLY` confirmation for a reason. Running it by hand against a database bypasses the ledger and leaves the schema undescribed.
+- The dry run is the proof that a review step writes nothing. `scripts/verify-migrations-dry-run.mjs` runs in CI; a change that makes the dry run write is a defect, not a convenience.
+- A down file that drops a table with rows is destructive by design. It refuses where silence would be worse (`0000` refuses while `crm.companies` has rows), and that refusal is a safety property to keep, not an obstacle to remove.
+
+## Testing and validation
 
 ```bash
 # a disposable server, never a database that matters
@@ -73,23 +136,6 @@ node scripts/audit-tenant-integrity.mjs       # read-only integrity, aggregate c
 
 The chain must rebuild from empty. `0000` is a `pg_dump` reconstruction that no-ops when `crm.companies` already exists, so a replay on an empty database is the only proof that a fresh environment can be created from the repository at all.
 
-## Backfills
-
-- Bounded batches with a checkpoint; safe to rerun; never overwrite a newer write.
-- Reconcile after each batch: counts, null rates, key hashes, foreign-key integrity.
-- Keep both shapes writable for the whole compatibility window; a backfill is not synchronisation.
-- Remove the old shape in a separate approved migration after proving no writer remains.
-
-## Applying to production
-
-1. Review the exact pending list from the dry run — not "the migrations", the named versions.
-2. Confirm a usable backup or a written forward-recovery plan. `docs/backup-restore.md` says the policy is not the proof; the restore is.
-3. Run the manual workflow on `main`, mode `apply`, with the `APPLY` confirmation.
-4. Verify the ledger and the object counts afterwards; the runner prints `crmTables`.
-5. Record what ran and when in the change's report.
-
-## Validation
-
 | Claim | Evidence |
 | --- | --- |
 | The chain is valid SQL | A full replay on a fresh disposable database |
@@ -99,7 +145,9 @@ The chain must rebuild from empty. `0000` is a `pg_dump` reconstruction that no-
 | Data still satisfies the constraint | `scripts/audit-tenant-integrity.mjs` before validating it |
 | Rollback works | The down file run on a disposable database, and what it destroyed recorded |
 
-## Review checklist
+## Definition of done
+
+The migration is done when the chain replays from empty on a disposable database, the second run applies nothing, the dry run writes nothing, the integrity audit is clean or its findings are recorded, and every box below is true.
 
 - [ ] The next number, no gaps, no reuse.
 - [ ] The number was chosen from the target database's `crm.schema_migrations` ledger, not from the highest file in the branch.
@@ -112,22 +160,6 @@ The chain must rebuild from empty. `0000` is a `pg_dump` reconstruction that no-
 - [ ] The integrity audit run and clean, or its findings recorded.
 - [ ] `db/schema.sql` untouched.
 - [ ] No credential, connection string or customer data in the file.
-
-## Common failure modes
-
-- Editing `db/schema.sql` and expecting the schema to change.
-- A `not null` column added to a table with rows, in one step.
-- A foreign key added `NOT VALID` and never validated, so new rows are checked and old ones are not — and everyone forgets which.
-- A down file that drops a table with data and says nothing.
-- A backfill inside the same migration as the DDL, so a failure leaves both half-applied.
-- Applying by hand to a database instead of through the workflow, so the ledger no longer describes the schema.
-- Trusting a document that says the chain ends at `0024`.
-- Numbering from the highest file in the branch while `main` moved on, so two migrations share a version and one of them is already applied in production.
-- Renaming a migration and leaving its header comment, a README range or a code comment pointing at the old number.
-
-## Changing a shape, not just adding one
-
-A column that changes type, or a table that moves, is a different problem from an additive migration, and the policy document's expand-and-contract rule is the pattern: expand (both shapes writable), migrate (backfill and move writers), contract (remove the old shape in a separate approved migration). The three phases exist so that a code release can land in any of them without a coordinated deploy, which is the situation here: Vercel deploys the API and the client independently of the migration workflow. [Parallel change / expand and contract](https://martinfowler.com/bliki/ParallelChange.html)
 
 ## External references
 

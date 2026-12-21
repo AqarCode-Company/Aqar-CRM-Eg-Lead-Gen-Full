@@ -15,9 +15,15 @@ const connectionString = process.env.DATABASE_URL;
 
 assert.ok(connectionString, 'DATABASE_URL is required for this disposable-database check');
 
+const parsedUrl = new URL(connectionString);
+const isLoopback = ['localhost', '127.0.0.1', '::1'].includes(parsedUrl.hostname);
+const sslMode = parsedUrl.searchParams.get('sslmode');
 const client = new pg.Client({
   connectionString,
-  ssl: connectionString.includes('sslmode=disable') ? undefined : { rejectUnauthorized: false },
+  // Keep local disposable databases usable; verify every remote server certificate.
+  ssl: sslMode === 'disable' || (!sslMode && isLoopback)
+    ? false
+    : { rejectUnauthorized: true },
 });
 
 await client.connect();

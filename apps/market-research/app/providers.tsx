@@ -32,6 +32,7 @@ export function Providers({ children }: { children: ReactNode }) {
       },
     });
     configureApiClient({
+      baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL || '/api/db',
       getToken: async () => {
         const user = created.auth.currentUser;
         if (!user) throw new Error('Not signed in');

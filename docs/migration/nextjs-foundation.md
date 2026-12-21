@@ -86,6 +86,8 @@ A frozen install with pnpm 12.23.0 has not been verified. The local environment 
 
 All seven application shells have a passing local production build (`pnpm --filter @aqar/<app> build`), run sequentially: parallel Next builds exhaust this machine and crash Turbopack. This is a local build result, not the exact-head CI gate.
 
+`apps/crm-sales` has its own Vitest runner (`vitest.config.ts`, React plugin, jsdom, thread pool). `app/layout.test.tsx` proves the layout renders Arabic RTL with no cookie and English LTR when the locale cookie is `en` (the `next/headers` cookie source is mocked), and renders the foundation page. This covers the locale-cookie decision at the layout-function level, not a full HTTP App Router render, and only for one app. The root runner excludes `apps/**` so each application owns its environment.
+
 Supporting package-level coverage added since: `@aqar/tenant-context` (the workspace is delivered inside the provider, `useTenant` throws outside it, the optional hook returns null) and `@aqar/i18n` (Arabic RTL by default; switching to English updates the document direction and language). These are React-context tests only: they do **not** prove server-derived workspace identity or rendered App Router locale-cookie behavior, so the gates in §7 remain open. `@aqar/telemetry` has 8 unit tests.
 
 ## 7. Required completion gates for Issue #203

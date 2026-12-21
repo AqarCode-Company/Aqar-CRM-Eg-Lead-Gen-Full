@@ -62,7 +62,7 @@ Tables with no `workspace_id`, and why:
 
 ### `db/schema.sql` is a partial snapshot, not the schema
 
-`pnpm run db:apply` applies `db/schema.sql`; `pnpm run db:migrate` applies the chain. Replaying `db/schema.sql` into an empty database yields **34 tables and 90 indexes**, a strict subset of the 79 tables the chain produces, with no table that the chain lacks. CI runs `db:migrate` only. Treat the snapshot as a convenience for the base CRM tables and the migration chain as the source of truth.
+`pnpm run db:apply` applies `db/schema.sql`; `pnpm run db:migrate` applies the chain. Replaying `db/schema.sql` into an empty database yields **34 tables and 90 indexes**, a strict subset of the 79 tables the chain produced at the replayed version, with no table that the chain lacks. CI runs `db:migrate` only. Treat the snapshot as a convenience for the base CRM tables and the migration chain as the source of truth.
 
 ## 3. Data-access architecture
 

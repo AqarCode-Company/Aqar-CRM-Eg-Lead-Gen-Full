@@ -34,9 +34,15 @@ if (!files.length) {
   process.exit(1);
 }
 
+const parsedUrl = new URL(url);
+const isLoopback = ['localhost', '127.0.0.1', '::1'].includes(parsedUrl.hostname);
+const sslMode = parsedUrl.searchParams.get('sslmode');
 const client = new pg.Client({
   connectionString: url,
-  ssl: url.includes('sslmode=disable') ? undefined : { rejectUnauthorized: false },
+  // Keep local disposable databases usable; verify every remote server certificate.
+  ssl: sslMode === 'disable' || (!sslMode && isLoopback)
+    ? false
+    : { rejectUnauthorized: true },
 });
 await client.connect();
 

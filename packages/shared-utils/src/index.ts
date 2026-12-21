@@ -8,5 +8,13 @@ export {
   normalizeArabicText,
   normalizeDigits,
 } from './normalization';
+export {
+  AppError,
+  ConflictAppError,
+  NotFoundAppError,
+  ValidationAppError,
+  formatAppError,
+} from './errors';
+export type { AppErrorCode } from './errors';
 export { filterSelectOptions, selectOptionMatches } from './selectFilter';
 export type { SelectFilterable } from './selectFilter';

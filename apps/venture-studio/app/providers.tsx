@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { createAuthRuntime, AuthProvider, useAuth, type AuthRuntime } from '@aqar/auth';
-import { configureApiClient, doc, getDoc, serverTimestamp, setDoc, type DbHandle } from '@aqar/api-client';
+import { configureApiClient, doc, getDoc, markDataLayerRejection, serverTimestamp, setDoc, type DbHandle } from '@aqar/api-client';
 import { I18nProvider, useI18n, type Locale } from '@aqar/i18n';
 import { TenantProvider, type Workspace } from '@aqar/tenant-context';
 import { ToastProvider } from '@aqar/ui';
@@ -51,7 +51,7 @@ function initializeAuthRuntime(): AuthRuntime {
       if (!user) throw new Error('auth/session-required');
       return user.getIdToken();
     },
-    markRejection: (error) => error,
+    markRejection: markDataLayerRejection,
   });
   authRuntime = nextRuntime;
   return nextRuntime;

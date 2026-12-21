@@ -1,6 +1,6 @@
 # Frontend Business-Journey Baseline
 
-- **Inspected ref:** main @ 5706f500725d5676ac4a59b6501ac350ff0fb22b
+- **Inspected ref:** `main` at `2c77acb` (reconciled for Issue #201 on 2026-12-20)
 - **Assessment date:** 2026-12-20
 - **Status:** Phase 0 route/feature/domain baseline refresh. This is an evidence inventory, not a redesign or a claim that every journey is complete.
 - **Scope:** Current SPA route ownership and its relationship to existing/proposed business lifecycle stages.
@@ -13,12 +13,13 @@ The detailed route-to-service and route behavior inventory remains in [Frontend-
 
 ## Verified route architecture
 
-src/App.tsx owns a small custom URL/state router through ROUTE_PATHS, readLocation(), and locationPath(); this is not a React Router route tree. It declares 19 authenticated navigation keys. src/components/layout/AppShell.tsx groups navigation under Workspace, Intelligence, and Data.
+`src/App.tsx` owns a small custom URL/state router through `ROUTE_PATHS`, `readLocation()`, and `locationPath()`; this is not a React Router route tree. It declares 20 authenticated navigation keys, including `/ideas`. `src/components/layout/AppShell.tsx` groups navigation under Workspace, Intelligence, and Data.
 
 | Route | URL | Current screen / verified behavior | Journey and domain relationship | Status |
 |---|---|---|---|---|
 | dashboard | / | DashboardView | Workspace overview and entry point into CRM work | Existing route; detailed widget/action tracing remains open |
 | prospects | /prospects | ProspectsView | Prospect discovery/CRM surface; do not equate prospect records with proposed Ideas | Existing route; exact lifecycle boundary needs tracing |
+| ideas | /ideas | IdeasView | Canonical `crm.ideas` aggregate with priority/status, lifecycle and explicit conversion actions | Existing route/API; not a Prospect or Opportunity alias |
 | companies | /companies, /companies/:id | CompaniesView and CompanyDetailView | Canonical Company organization context; linked contacts, opportunities, activity/comms may be surfaced | Existing route and detail state |
 | contacts | /contacts | ContactsView | Contact records in the existing Company relationship model | Existing route |
 | opportunities | /opportunities | OpportunitiesView | Existing sales pipeline; not an Idea, solution, or generic workflow instance | Existing route |
@@ -37,11 +38,11 @@ src/App.tsx owns a small custom URL/state router through ROUTE_PATHS, readLocati
 | settings | /settings | SettingsView | Workspace and reference configuration | Existing route |
 | style | /style | StyleGuideView | Internal design-system reference, not a customer lifecycle stage | Existing route |
 
-Authenticated users who are not signed in see LoginScreen/AuthNotConfigured through the app shell; these are auth states, not entries in the 19-route map. Public pages are outside the authenticated route map: /privacy-policy, /terms, /data-deletion, and /data-deletion/confirmed. QuickAddDialog and AssistantWidget are shell-level cross-route surfaces, not routes.
+Authenticated users who are not signed in see LoginScreen/AuthNotConfigured through the app shell; these are auth states, not entries in the 20-route map. Public pages are outside the authenticated route map: /privacy-policy, /terms, /data-deletion, and /data-deletion/confirmed. QuickAddDialog and AssistantWidget are shell-level cross-route surfaces, not routes.
 
 ### Component and feature surface
 
-The current feature directories are: activities, assistant, auth, campaigns, channels, companies, competitors, contacts, dashboard, imports, jobs, matching, opportunities, prospects, quick-add, reports, settings, social, style, and websites. Shared UI directories include charts, feedback, layout, and ui. Feature-directory presence is an organization signal; it does not alone prove every sub-capability is complete or independently owned.
+The current feature directories are: activities, assistant, auth, campaigns, channels, companies, competitors, contacts, dashboard, ideas, imports, jobs, matching, opportunities, prospects, quick-add, reports, settings, social, style, and websites. Shared UI directories include charts, feedback, layout, and ui. Feature-directory presence is an organization signal; it does not alone prove every sub-capability is complete or independently owned.
 
 Verified cross-route reuse includes ActivitiesView for activities/follow-ups and shared route-level shell surfaces. The competitor route intentionally nests multiple workspaces and detail state. The exact component consumer graph, direct-link usage, and behavior of each panel are not fully traced here.
 
@@ -49,13 +50,13 @@ Verified cross-route reuse includes ActivitiesView for activities/follow-ups and
 
 | Target lifecycle stage | Current repository evidence | Classification / guardrail |
 |---|---|---|
-| Idea & discovery | Prospects and CRM Company records exist; no canonical Idea lifecycle is verified in ownership evidence | Proposed Idea must remain distinct from Company/Prospect and Opportunity |
+| Idea & discovery | `crm.ideas`, `IdeasView`, `ideaService`, and server lifecycle/conversion actions now exist; Prospects remain Company-backed | Existing Idea aggregate remains distinct from Company/Prospect and Opportunity; research-project handoff is not implemented |
 | Market research | Competitors, competitor services/pricing/presence/reviews, evidence sources, findings, market needs and pains exist | Existing research primitives; no ResearchProject lifecycle verified |
 | Problem validation | MarketNeeds, MarketPains, evidence links and findings are documented | Existing intelligence concepts; do not create duplicate generic finding/problem data without a semantic gap |
 | Solution design | No canonical Solution aggregate verified | Proposed |
 | Commercialization | Opportunity is the sales pipeline entity; AssistantProposal is a separate assistant mutation suggestion | CommercialProposal is proposed and must not alias either existing concept |
 | Client engagement & success | Company, Contact, Activity, communication, campaign/channel/social capabilities exist | Reuse and trace current ownership first; a dedicated client-success lifecycle is not verified |
-| Workflow coordination | Sales pipeline stages and operations/job state exist; API foundation is implemented in PR #190 | Workflow runtime is server-side only; there is no workflow designer or runtime UI |
+| Workflow coordination | Sales pipeline stages and operations/job state plus the `0036` versioned workflow API exist on main | Workflow runtime is server-side only; no designer UI or domain subject binding is implemented |
 
 The lifecycle above is a target map from the roadmap, not an implemented sequential workflow. Current routes do not prove a single end-to-end lifecycle or automatic next-stage navigation.
 
@@ -72,7 +73,7 @@ No product code, route, domain schema, or runtime behavior was changed as part o
 
 ## Phase boundary and next gate
 
-This refresh does not complete all repository Phase 0 gates in the implementation backlog. The exact action/handler/authorization/test trace, complete migration/schema inventory, workflow runtime verification, and architecture review remain open. Do not start Idea/Research/Solution screens or consolidate routes until those evidence gates and the product/architecture review are complete.
+This refresh does not complete all repository Phase 0 gates in the implementation backlog. Exact action/handler authorization and test traces, full schema parity, research-project and client-scope decisions, and architecture review remain open. Ideas is already implemented; do not expand it into research or solution screens, or consolidate routes, until the remaining ownership and access gates are reviewed.
 
 Subsequent frontend-product-flow records (journey map, domain-to-screen matrix, screen responsibility matrix, navigation architecture, presentation matrix, consolidation register, component reuse inventory, interaction/state matrix, implementation roadmap, UX/accessibility audit, and final verification report) should reuse existing authoritative documents and be created/updated only as their phase is performed.
 
@@ -106,7 +107,7 @@ Subsequent frontend-product-flow records (journey map, domain-to-screen matrix, 
 | /style | StyleGuideView | UI/design-system reference; no route-level domain service observed |
 | Cross-route quick add | QuickAddDialog | Shell-mounts when open and writes through CRM service; no standalone route |
 | Auth boundary | LoginScreen and AuthNotConfigured | Shell states for unauthenticated or unconfigured authentication, not entries in ROUTE_PATHS |
-| Public legal/data routes | PrivacyPolicy, Terms, DataDeletion, DataDeletionConfirmed under PublicShell | Four public paths outside the authenticated 19-route map |
+| Public legal/data routes | PrivacyPolicy, Terms, DataDeletion, DataDeletionConfirmed under PublicShell | Four public paths outside the authenticated 20-route map |
 
 Shared source component groups include src/components/layout (AppShell, CommandPalette, PublicShell, ShellFrame), src/components/feedback (error/view/section boundaries and toast provider), and src/components/ui (forms, data workspace, page header, controls, primitives, tabs, tooltips, and focus management). Many route screens import PageHeader, PageHeaderActions, Form, DataWorkspace and Primitives. This is a directory and primary-entry inventory, not a complete transitive consumer graph; exact use counts and unused-component claims remain unverified.
 

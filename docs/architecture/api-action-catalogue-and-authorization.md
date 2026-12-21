@@ -59,9 +59,11 @@ The following groups reflect the action names present in `DB_ACTIONS` and the co
 | Social planning/publishing | `social-calendars`, `social-calendar-get`, `social-calendar-create`, `social-generate-step`, `social-post-update`, `social-post-approve`, `social-post-reject`, `social-post-schedule`, `social-publish`, `social-tick` | Social calendar and publisher modules |
 | Social engagement/analytics | `social-replies`, `social-replies-sync`, `social-reply-draft`, `social-reply-save`, `social-reply-send`, `social-reply-ignore`, `social-metrics-sync`, `social-ads-sync`, `social-report`, `social-market` | Social inbox, reply, metrics, ads and report modules |
 
-### 2.1 Complete action-to-handler map (124 actions)
+| Workflow definitions and execution | `workflow-template-list`, `workflow-validation-template`, `workflow-template-create`, `workflow-template-revise`, `workflow-template-publish`, `workflow-start`, `workflow-instance-get`, `workflow-transition`, `workflow-complete`, `workflow-approval-request`, `workflow-approval-decide`, `workflow-control`, `workflow-assignment-set`, `workflow-reopen` | `handleWorkflowAction` in `api/_lib/workflows.ts` |
+| Ideas | `ideas-page`, `idea-get`, `idea-save`, `idea-transition`, `idea-convert` | `ideasPage` / `ideaGet` / `ideaSave` / `ideaTransition` / `ideaConvert` |
+### 2.1 Complete action-to-handler map (143 actions)
 
-Extracted directly from the `switch (action)` in `api/_lib/db.ts` (2026-12-20) and cross-checked against `api/_lib/dbActions.ts`: both declare exactly 124 actions. `website-pricing-public` is an inline 405 for POST (the GET is served before the dispatcher). This table pins the exact action string to the handler function; per-handler authorization evidence is still tracked separately.
+Extracted from the `switch (action)` in `api/_lib/db.ts` and cross-checked against the `DB_ACTIONS` registry in `api/_lib/dbActions.ts` at baseline `main` @ `2c77acb219a660aea22fa76d1b896aa0d2052818` (2026-12-20): both declare 143 actions. The earlier 124-action inventory omitted the 14 workflow actions and five Idea actions listed at the end of this table. `website-pricing-public` is an inline 405 for POST (the GET is served before the dispatcher). This table pins the exact action string to its dispatcher handler; per-handler authorization evidence is still tracked separately.
 
 | # | Action | Handler |
 |---|---|---|
@@ -189,6 +191,25 @@ Extracted directly from the `switch (action)` in `api/_lib/db.ts` (2026-12-20) a
 | 122 | `social-ads-sync` | `syncAds` |
 | 123 | `social-report` | `monthlyReport` |
 | 124 | `social-market` | `marketLibrary` |
+| 125 | `workflow-template-list` | `handleWorkflowAction` |
+| 126 | `workflow-validation-template` | `handleWorkflowAction` |
+| 127 | `workflow-template-create` | `handleWorkflowAction` |
+| 128 | `workflow-template-revise` | `handleWorkflowAction` |
+| 129 | `workflow-template-publish` | `handleWorkflowAction` |
+| 130 | `workflow-start` | `handleWorkflowAction` |
+| 131 | `workflow-instance-get` | `handleWorkflowAction` |
+| 132 | `workflow-transition` | `handleWorkflowAction` |
+| 133 | `workflow-complete` | `handleWorkflowAction` |
+| 134 | `workflow-approval-request` | `handleWorkflowAction` |
+| 135 | `workflow-approval-decide` | `handleWorkflowAction` |
+| 136 | `workflow-control` | `handleWorkflowAction` |
+| 137 | `workflow-assignment-set` | `handleWorkflowAction` |
+| 138 | `workflow-reopen` | `handleWorkflowAction` |
+| 139 | `ideas-page` | `ideasPage` |
+| 140 | `idea-get` | `ideaGet` |
+| 141 | `idea-save` | `ideaSave` |
+| 142 | `idea-transition` | `ideaTransition` |
+| 143 | `idea-convert` | `ideaConvert` |
 
 ## 3. API token security model
 

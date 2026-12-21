@@ -40,6 +40,10 @@ historical rather than deleted.
 | [domain/sales-customer-lifecycle.md](domain/sales-customer-lifecycle.md) | Lead-to-customer lifecycle on existing entities, gaps and ownership |
 | [domain/idea-aggregate.md](domain/idea-aggregate.md) | Idea ownership, fields, lifecycle, API, migration plan and acceptance criteria |
 | [domain/workflow-engine.md](domain/workflow-engine.md) | Versioned workflow definitions, runtime invariants, API and migration sequence |
+| [architecture/migration/feature-inventory.md](architecture/migration/feature-inventory.md) | Current features mapped to one of seven business apps or shared Platform |
+| [architecture/migration/domain-dependencies.md](architecture/migration/domain-dependencies.md) | Domain ownership, integrations, and cross-app contracts |
+| [architecture/migration/migration-roadmap.md](architecture/migration/migration-roadmap.md) | Migration phases, gates, and rollback requirements |
+| [architecture/migration/acceptance-matrix.md](architecture/migration/acceptance-matrix.md) | Route-by-route parity evidence required before cutover |
 | [decisions/decision-log.md](decisions/decision-log.md) | Approved and proposed decisions with evidence |
 
 

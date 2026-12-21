@@ -68,7 +68,7 @@ async function waitForPage() {
 }
 
 function assertHtmlLanguage(html, language, direction) {
-  const tag = html.match(/<html\\b[^>]*>/i)?.[0] ?? '';
+  const tag = html.match(/<html\b[^>]*>/i)?.[0] ?? '';
   if (!tag.includes(`lang="${language}"`) || !tag.includes(`dir="${direction}"`)) {
     throw new Error(`Expected <html> to use ${language}/${direction}; received: ${tag}`);
   }

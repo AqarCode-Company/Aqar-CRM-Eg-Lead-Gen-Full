@@ -5,6 +5,7 @@ const dbQuery = vi.hoisted(() => vi.fn());
 vi.mock('pg', () => ({
   Pool: class MockPool {
     query = dbQuery;
+    // db.ts registers a pool error handler at startup; the mock must accept it.
     on() {
       return this;
     }
@@ -24,6 +25,8 @@ afterEach(async () => {
 describe('database API workspace identity', () => {
   it('scopes a read to the verified Firebase principal, ignoring client workspace fields', async () => {
     vi.stubEnv('FIREBASE_API_KEY', 'test-api-key');
+    // The pool is mocked, so the connection string only has to be present, never dialed.
+    vi.stubEnv('DATABASE_URL', 'postgresql://mock:mock@127.0.0.1:5432/mock');
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({

@@ -1,8 +1,8 @@
 # Next.js Foundation (Issue #203)
 
 - **Purpose:** Record the version decision and the first implemented slice of the Next.js App Router foundation and shared packages.
-- **Source baseline:** `main` @ `2c77acb` plus the pnpm migration branch (`opencode/202-pnpm-workspaces`, PR #208). Branch: `opencode/203-nextjs-foundation`.
-- **Status:** Foundation slice implemented. The full seven-application migration is not.
+- **Source baseline:** `main` @ `2c77acb`; the pnpm dependency is PR #208, latest head `9b4e1819326716927305c84e0bb1209b03609f25`. This branch's merge base is still `29308dd`; it must be updated and verified against #208 before merge.
+- **Status:** Foundation slice only. This is not completion of Issue #203 or the seven-application migration.
 
 ## 1. Version decision
 
@@ -12,7 +12,7 @@
 | React / React DOM | `19.3.1` | Already the repository's installed React 19 |
 | TypeScript | `^7.0.2` (resolved 7.1.2) | Already the repository's compiler |
 | Tailwind CSS | `^4.3.3` | The design tokens contain a Tailwind v4 `@theme` block |
-| Node | `>=20` at the root; Next needs `>=20.9.0` | CI runs Node 22 |
+| Node | Next.js minimum is `>=20.9.0`; the effective repository support after #208 is `^24.15.0 || ^26.0.0` | The workspace CI uses Node 26 after the #208 base is integrated |
 
 `next.config.ts` is typed with `NextConfig`. The App Router uses Server Components by default; `cookies()` is the only dynamic read in the shell, so a locale cookie decides `lang`/`dir`.
 
@@ -53,25 +53,28 @@ Four fixture tests pin the guard.
 
 ## 4. What this slice does not do
 
-- It does not migrate any CRM route or component; the legacy app remains the product.
+- It does not migrate any CRM route or component; the legacy Vite app remains the product. CRM & Sales and Venture Studio currently have foundation shells only.
 - It does not create `contracts`, `permissions`, `telemetry`, `testing` or `eslint-config`. Packages are created when their owning slice needs them, not to fill the tree. `packages/ui` currently holds the page header and focus management only; the rest of the design system follows the reuse inventory.
 - The style-layer guard now scans `packages/ui/src` as well as `src`, so class strings moved into the package stay under the same rules. The Vitest primitives guard now walks both `src` and `packages/ui/src`, with the same allowances for primitive files.
-- It does not scaffold the other six applications.
-- `src/firebase/AuthProvider.tsx` is now a thin adapter: the session provider and `useAuth` live in `@aqar/auth` and take the host's runtime handles. The 30 existing consumers keep their import path.
+- It scaffolds only CRM & Sales and Venture Studio; the remaining five application shells are not part of this slice.
+- `src/firebase/AuthProvider.tsx` is now a thin adapter: the session provider and `useAuth` live in `@aqar/auth` and take the host's runtime handles. The 30 existing consumers keep their import path. The shared auth and tenant packages are not yet proven by new App Router auth/tenant tests; `@aqar/tenant-context` is presentation context only, not an authorization boundary.
 
 ## 5. Next slices
 
-1. `packages/ui`: move shared primitives after an import-graph inventory.
-2. ~~`packages/i18n`~~, ~~session provider~~, ~~`packages/tenant-context`~~, ~~`packages/api-client`~~ (done). `packages/contracts` is deferred: a hand-maintained action union would drift from the server, so it needs generation from `api/_lib/dbActions.ts` first.
-3. `packages/api-client` + `packages/contracts`: the authenticated client and the API contract.
-4. Extract the remaining applications one route group at a time with parity.
+1. Rebase this stack on #208's approved head; re-resolve and freeze the workspace lockfile on the final tree.
+2. Add server-side auth and tenant tests proving the workspace identity comes from verified server identity, never client-supplied scope.
+3. Add rendered App Router RTL/LTR smoke tests, including locale-cookie behavior.
+4. Generate `packages/contracts` from `api/_lib/dbActions.ts`; do not hand-maintain an action union.
+5. Add per-app and shared-package production build and boundary gates as each slice is added; extract routes only with parity evidence.
 
-## 6. Verification
+## 6. Current verification status
 
-- `pnpm --filter @aqar/crm-sales build`: production build passes.
-- `pnpm run check:boundaries`: clean (5 workspace packages).
-- `pnpm exec vitest run tests/package-boundaries.test.ts`: 4 passed.
-- `pnpm exec vitest run src/firebase/config.test.ts src/firebase/emulator.test.ts`: 5 passed.
-- `pnpm exec vitest run src/components/ui/primitives.guard.test.ts`: 28 passed.
-- `pnpm exec vitest run src/features/competitors/__tests__/i18n.test.ts src/features/social/socialErrors.test.ts`: 9 passed.
-- `pnpm run check:style`, `pnpm run check:docs`, `pnpm run typecheck`, and the legacy production build: pass.
+The previous local verification list was recorded before this branch gained the Venture Studio shell and before #208's final lockfile/runtime changes. The PR currently targets the older #208 merge base, so those results are not evidence for the current combined tree. The exact-head GitHub Actions CI and CodeQL gates have not run for the current head because the PR targets a non-main branch. Re-run the frozen install, full CI, CodeQL, and both app builds after #208 is approved and this branch is updated to its final base.
+
+## 7. Required completion gates for Issue #203
+
+- Firebase auth extraction has server-side token verification tests.
+- Tenant-context tests prove workspace identity is derived from verified server identity, not from a client-supplied workspace ID.
+- Rendered App Router RTL and LTR smoke tests cover locale-cookie behavior.
+- Each app/package has a passing production build and boundary check on the exact head before it is called complete.
+- All route and business-flow rows in the #201 acceptance matrix pass before cutover; the two current shells do not claim business-feature parity.

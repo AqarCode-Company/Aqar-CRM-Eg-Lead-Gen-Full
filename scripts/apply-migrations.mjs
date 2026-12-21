@@ -40,7 +40,7 @@ const sslMode = parsedUrl.searchParams.get('sslmode');
 const client = new pg.Client({
   connectionString: url,
   // Keep local disposable databases usable; verify every remote server certificate.
-  ssl: sslMode === 'disable' || (!sslMode && isLoopback)
+  ssl: isLoopback && (sslMode === 'disable' || !sslMode)
     ? false
     : { rejectUnauthorized: true },
 });

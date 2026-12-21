@@ -3,7 +3,7 @@
  * The style layer guard.
  *
  * The app has one style layer: `packages/design-tokens/tokens.css` holds every literal value, and
- * `src/styles/primitives.css` builds every layout from those names. A screen composes
+ * `packages/ui/src/styles/primitives.css` builds every layout from those names. A screen composes
  * the primitives from `components/ui` and writes no styling of its own.
  *
  * This script is what keeps that true. It runs before the production build, so a page
@@ -489,7 +489,7 @@ export function formatReport({ problems, ratchet }) {
   }
   if (lines.length > 0) {
     lines.push('');
-    lines.push('Every screen is built from src/styles/tokens.css, src/styles/primitives.css and');
+    lines.push('Every screen is built from packages/design-tokens/tokens.css, packages/ui/src/styles/primitives.css and');
     lines.push('the page kit in src/components/ui. If something is missing there, add it there —');
     lines.push('not in the screen. That is the point of the layer: one place to change, and a new');
     lines.push('screen that looks like the rest without anyone styling it.');

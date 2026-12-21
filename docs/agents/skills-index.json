@@ -4,8 +4,8 @@
   "skill_count": 33,
   "catalogued_count": 33,
   "totals": {
-    "english_lines": 2415,
-    "arabic_lines": 2249,
+    "english_lines": 2991,
+    "arabic_lines": 2811,
     "without_arabic": 0
   },
   "skills": [
@@ -32,16 +32,16 @@
       "description": "Implement or review Aqar CRM LLM providers, assistant prompts, model selection, tools, or evaluations.",
       "english": {
         "path": ".agents/skills/ai-assistant-engineering/SKILL.md",
-        "lines": 13,
-        "bytes": 1557
+        "lines": 99,
+        "bytes": 7539
       },
       "arabic": {
         "path": ".agents/skills/ai-assistant-engineering/SKILL.ar.md",
-        "lines": 9,
-        "bytes": 2204
+        "lines": 97,
+        "bytes": 10006
       },
       "catalogued": true,
-      "catalog_use": "LLM providers, prompts, model selection, assistant tools and evaluations"
+      "catalog_use": "LLM providers, prompts, model selection, assistant tools and evaluations, behind the adapter and the proposal boundary"
     },
     {
       "name": "application-architecture",
@@ -63,19 +63,19 @@
     {
       "name": "arabic-ux-content",
       "dir": "arabic-ux-content",
-      "description": "Write or review Aqar CRM UI copy, Arabic RTL/English LTR localization, or real-estate social content.",
+      "description": "Write or review Aqar CRM UI copy, Arabic RTL/English LTR localization, or real-estate social content, against how direction, fonts and strings are actually implemented here.",
       "english": {
         "path": ".agents/skills/arabic-ux-content/SKILL.md",
-        "lines": 14,
-        "bytes": 1844
+        "lines": 105,
+        "bytes": 8655
       },
       "arabic": {
         "path": ".agents/skills/arabic-ux-content/SKILL.ar.md",
-        "lines": 17,
-        "bytes": 2612
+        "lines": 103,
+        "bytes": 11456
       },
       "catalogued": true,
-      "catalog_use": "Arabic/English copy, RTL/LTR, localization and real-estate social content"
+      "catalog_use": "Arabic and English copy, RTL/LTR, i18n keys, self-hosted fonts and real-estate content"
     },
     {
       "name": "backend-api",
@@ -97,19 +97,19 @@
     {
       "name": "code-review",
       "dir": "code-review",
-      "description": "Review a focused diff for correctness, regressions, security, accessibility, data integrity, and verification gaps.",
+      "description": "Review a focused diff for correctness, regressions, security, accessibility, data integrity, and verification gaps, using this repository's labels, PR template and its own record of what reviews have caught.",
       "english": {
         "path": ".agents/skills/code-review/SKILL.md",
-        "lines": 17,
-        "bytes": 1523
+        "lines": 93,
+        "bytes": 6973
       },
       "arabic": {
         "path": ".agents/skills/code-review/SKILL.ar.md",
-        "lines": 20,
-        "bytes": 1986
+        "lines": 91,
+        "bytes": 9028
       },
       "catalogued": true,
-      "catalog_use": "Focused diff review"
+      "catalog_use": "Diff review against the declared file list, the PR template and the labels, with findings ordered by severity and evidence"
     },
     {
       "name": "database-migrations",
@@ -250,19 +250,19 @@
     {
       "name": "frontend-design",
       "dir": "frontend-design",
-      "description": "Plan or substantially reshape a user-facing workflow, page, or component with an explicit product and visual direction.",
+      "description": "Plan or substantially reshape a user-facing workflow, page, or component with an explicit product and visual direction, inside this repository's token and primitive system.",
       "english": {
         "path": ".agents/skills/frontend-design/SKILL.md",
-        "lines": 14,
-        "bytes": 1923
+        "lines": 101,
+        "bytes": 7593
       },
       "arabic": {
         "path": ".agents/skills/frontend-design/SKILL.ar.md",
-        "lines": 15,
-        "bytes": 2513
+        "lines": 99,
+        "bytes": 9734
       },
       "catalogued": true,
-      "catalog_use": "Plan and implement substantial user-facing design"
+      "catalog_use": "Plan and implement substantial user-facing design inside the token, primitive and style-guard system"
     },
     {
       "name": "frontend-product-flow-architect",
@@ -389,16 +389,16 @@
       "description": "Build an isolated throwaway experiment to answer a specific UI or state question before production implementation.",
       "english": {
         "path": ".agents/skills/prototype/SKILL.md",
-        "lines": 6,
-        "bytes": 632
+        "lines": 81,
+        "bytes": 6112
       },
       "arabic": {
         "path": ".agents/skills/prototype/SKILL.ar.md",
-        "lines": 5,
-        "bytes": 680
+        "lines": 79,
+        "bytes": 7700
       },
       "catalogued": true,
-      "catalog_use": "Isolated throwaway UI or state experiments"
+      "catalog_use": "Throwaway UI or state experiments on the rig, with real tokens and synthetic data, deleted or promoted when answered"
     },
     {
       "name": "react-best-practices",
@@ -420,19 +420,19 @@
     {
       "name": "research",
       "dir": "research",
-      "description": "Verify repository or current external facts using high-trust primary sources with dated citations and explicit unknowns.",
+      "description": "Verify repository or current external facts using high-trust primary sources with dated citations and explicit unknowns, starting from the registers this repository already keeps.",
       "english": {
         "path": ".agents/skills/research/SKILL.md",
-        "lines": 17,
-        "bytes": 2229
+        "lines": 98,
+        "bytes": 7321
       },
       "arabic": {
         "path": ".agents/skills/research/SKILL.ar.md",
-        "lines": 16,
-        "bytes": 2712
+        "lines": 96,
+        "bytes": 9088
       },
       "catalogued": true,
-      "catalog_use": "Verify facts using code and high-trust primary sources"
+      "catalog_use": "Prove a fact: repository evidence first, primary sources for versions and providers, dated citations, and what stayed unproven"
     },
     {
       "name": "security-review",
@@ -522,19 +522,19 @@
     {
       "name": "wayfinder",
       "dir": "wayfinder",
-      "description": "Plan a large initiative with an unclear destination or decision path before implementation.",
+      "description": "Plan a large initiative with an unclear destination or decision path before implementation, using the evidence and tracker conventions this repository already has.",
       "english": {
         "path": ".agents/skills/wayfinder/SKILL.md",
-        "lines": 16,
-        "bytes": 1965
+        "lines": 96,
+        "bytes": 7638
       },
       "arabic": {
         "path": ".agents/skills/wayfinder/SKILL.ar.md",
-        "lines": 15,
-        "bytes": 2528
+        "lines": 94,
+        "bytes": 9323
       },
       "catalogued": true,
-      "catalog_use": "Large initiatives with unclear destination or decision path"
+      "catalog_use": "Plan a large initiative or a multi-phase mission: outcome, current state with evidence paths, phase gates, stop conditions and open decisions"
     },
     {
       "name": "web-design-guidelines",

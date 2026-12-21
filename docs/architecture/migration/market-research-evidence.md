@@ -19,6 +19,13 @@ The new subview URLs support direct navigation and browser history. The app uses
 
 ## Verification
 
-Local TypeScript checks and the Market Research Vitest suite passed with 10 tests. A Next.js production build with Webpack completed and listed all routes above. The local Turbopack build could not connect to its loopback worker. The standard CI build remains to be checked on the published revision.
+On `be99919` (route gates, app tests and doc update for the four subviews; the views and import landed in `68bb800` and `9050f21`):
+
+- Local TypeScript check: root `tsc --noEmit` exits 0.
+- Market Research Vitest suite: 17 tests across 9 files pass, covering directory, detail, overview, compare, intelligence, insights, settings and import.
+- Next.js production build (Turbopack) compiles and lists `/competitors`, `/competitors/[id]`, `/competitors/overview`, `/competitors/import`, `/competitors/compare`, `/competitors/intelligence`, `/competitors/insights`, `/competitors/settings` and `/login`.
+- GitHub Actions CI (`workflow_dispatch`, run 50922480760): "Verify application" passed.
+- Legacy Vite suite: 850 tests passed across 110 files - the legacy app remains deployable for rollback.
+- Repository gates: package boundaries, style layer and docs checks are clean.
 
 Browser parity with a real workspace, including Google Sheets, finding conversion, keyboard operation, locale switching and rollback, remains to be verified. Keep the PR in draft until the parent stack and acceptance evidence are ready.

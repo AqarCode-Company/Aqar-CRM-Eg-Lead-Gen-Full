@@ -54,7 +54,7 @@ Four fixture tests pin the guard.
 
 - It does not migrate any CRM route or component; the legacy app remains the product.
 - It does not create `contracts`, `permissions`, `telemetry`, `testing` or `eslint-config`. Packages are created when their owning slice needs them, not to fill the tree. `packages/ui` currently holds the page header and focus management only; the rest of the design system follows the reuse inventory.
-- The style-layer guard now scans `packages/ui/src` as well as `src`, so class strings moved into the package stay under the same rules. The Vitest primitives guard still walks `src` only; extending it to `packages/ui/src` is the next UI task (the package files are primitives, so the same allowances apply).
+- The style-layer guard now scans `packages/ui/src` as well as `src`, so class strings moved into the package stay under the same rules. The Vitest primitives guard now walks both `src` and `packages/ui/src`, with the same allowances for primitive files.
 - It does not scaffold the other six applications.
 - `src/firebase/AuthProvider.tsx` is now a thin adapter: the session provider and `useAuth` live in `@aqar/auth` and take the host's runtime handles. The 30 existing consumers keep their import path.
 

@@ -28,6 +28,11 @@ function readStyles(): string {
 const UI_DIR = join(SRC, 'components', 'ui');
 /** The shared UI package: the implementation behind the transitional re-exports. */
 const SHARED_UI_DIR = join(process.cwd(), 'packages', 'ui', 'src');
+/** Every source root the guard reads: the app plus the shared UI package. */
+const SOURCE_ROOTS = [SRC, SHARED_UI_DIR];
+const sourceFiles = () => SOURCE_ROOTS.flatMap((root) => walk(root));
+/** A primitive file, wherever the design system lives. */
+const isUi = (file: string) => file.startsWith(UI_DIR) || file.startsWith(SHARED_UI_DIR);
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -44,8 +49,8 @@ describe('form controls come from components/ui', () => {
   it('has no raw input, select or textarea outside the primitives', () => {
     const offenders: string[] = [];
 
-    for (const file of walk(SRC)) {
-      if (file.startsWith(UI_DIR)) continue;
+    for (const file of sourceFiles()) {
+      if (isUi(file)) continue;
       const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(RAW_CONTROL)) {
@@ -64,7 +69,7 @@ describe('form controls come from components/ui', () => {
     // because that is where a raw control would be hidden.
     const NATIVE_PICKER = /type=(?:"|')(date|time|datetime-local|month|week|color)(?:"|')/g;
     const offenders: string[] = [];
-    for (const file of walk(SRC)) {
+    for (const file of sourceFiles()) {
       const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(NATIVE_PICKER)) {
@@ -81,7 +86,7 @@ describe('form controls come from components/ui', () => {
     // (components/ui/WebsiteLink); a raw URL is only ever inside the field that edits it.
     const URL_AS_TEXT = />\s*\{[A-Za-z0-9_.]+\.(website|url|permalink|demoUrl|mediaUrl|link)\}\s*</g;
     const offenders: string[] = [];
-    for (const file of walk(SRC)) {
+    for (const file of sourceFiles()) {
       const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(URL_AS_TEXT)) {
@@ -105,7 +110,7 @@ describe('form controls come from components/ui', () => {
     expect(css).toMatch(/scrollbar-width:\s*thin/);
     expect(css).toMatch(/scrollbar-color:/);
     const offenders: string[] = [];
-    for (const file of walk(SRC)) {
+    for (const file of sourceFiles()) {
       if (file.endsWith('index.css')) continue;
       const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
@@ -127,7 +132,7 @@ describe('form controls come from components/ui', () => {
     // placed `left`/`right` stays put when the document flips and the layout mirrors wrong.
     const PHYSICAL = /\b(?:ml|mr|pl|pr)-(?=[0-9])|\btext-(?:left|right)\b|\b(?:left|right)-(?=[0-9])/g;
     const offenders: string[] = [];
-    for (const file of walk(SRC)) {
+    for (const file of sourceFiles()) {
       const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(PHYSICAL)) {
@@ -177,7 +182,7 @@ describe('form controls come from components/ui', () => {
     // A column header without scope makes a screen reader read the cell without saying
     // which column it belongs to; an image without alt is announced by its file name.
     const offenders: string[] = [];
-    for (const file of walk(SRC)) {
+    for (const file of sourceFiles()) {
       const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(/<th\b[^>]*>/g)) {
@@ -207,8 +212,8 @@ describe('form controls come from components/ui', () => {
     // browser's language, ignores our RTL layout and our tokens. Every form goes
     // through components/ui/Form, which sets noValidate and reports what is missing.
     const offenders: string[] = [];
-    for (const file of walk(SRC)) {
-      if (file.startsWith(UI_DIR)) continue;
+    for (const file of sourceFiles()) {
+      if (isUi(file)) continue;
       const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(/<form\b/g)) {
@@ -224,7 +229,7 @@ describe('form controls come from components/ui', () => {
     const allowed = new Set(['components/ui/Primitives.tsx']);
     const offenders: string[] = [];
 
-    for (const file of walk(SRC)) {
+    for (const file of sourceFiles()) {
       const rel = relPath(file);
       if (allowed.has(rel)) continue;
       const source = readFileSync(file, 'utf8');
@@ -270,7 +275,7 @@ describe('form controls come from components/ui', () => {
     // scrollbar leave the screen. The primitive owns the scroll box and the sticky header.
     const allowed = new Set(['components/ui/Controls.tsx']);
     const offenders: string[] = [];
-    for (const file of walk(SRC)) {
+    for (const file of sourceFiles()) {
       const rel = relPath(file);
       if (allowed.has(rel)) continue;
       const source = readFileSync(file, 'utf8');
@@ -314,7 +319,7 @@ describe('the shell pins the footer outside the scroll region', () => {
     // onto the paper, and the login screen renders before a shell exists at all.
     const allowed = new Set(['ShellFrame.tsx', 'ProposalSheet.tsx', 'LoginScreen.tsx']);
     const offenders: string[] = [];
-    for (const file of walk(SRC)) {
+    for (const file of sourceFiles()) {
       const rel = relPath(file);
       if (allowed.has(rel.split('/').pop() ?? '')) continue;
       const source = readFileSync(file, 'utf8');
@@ -339,7 +344,7 @@ describe('the shell pins the footer outside the scroll region', () => {
 
   it('has no viewport unit other than dvh for a page-height column', () => {
     const offenders: string[] = [];
-    for (const file of walk(SRC)) {
+    for (const file of sourceFiles()) {
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(/\bmin-h-screen\b/g)) {
         offenders.push(`${relPath(file)}:${source.slice(0, match.index).split('\n').length}`);
@@ -386,8 +391,8 @@ describe('choice controls come from the set', () => {
     // A div with role=checkbox, a styled span with role=switch: they look like ours and behave like
     // nothing. The keyboard, the screen reader and the RTL toggle all live in the primitive.
     const offenders: string[] = [];
-    for (const file of walk(SRC)) {
-      if (file.startsWith(UI_DIR)) continue;
+    for (const file of sourceFiles()) {
+      if (isUi(file)) continue;
       const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(/role="(checkbox|radio|switch)"/g)) {

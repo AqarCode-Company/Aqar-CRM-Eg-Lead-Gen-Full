@@ -20,7 +20,12 @@
 
 ```
 apps/venture-studio/       @aqar/venture-studio - Next.js App Router shell (application 01)
+apps/market-research/      @aqar/market-research - shell (application 02)
+apps/solution-studio/      @aqar/solution-studio - shell (application 03)
+apps/commercial-hub/       @aqar/commercial-hub - shell (application 04)
 apps/crm-sales/            @aqar/crm-sales - Next.js App Router shell (application 05)
+apps/delivery-success/     @aqar/delivery-success - shell (application 06)
+apps/growth-operations/    @aqar/growth-operations - shell (application 07)
   app/layout.tsx           RTL/LTR from the locale cookie, metadata, design tokens
   app/page.tsx             Server Component foundation page
   app/globals.css          Tailwind v4 + @aqar/design-tokens
@@ -78,6 +83,8 @@ Four fixture tests pin the guard.
 This branch now includes #208's current head. The root package manager is pinned to pnpm 12.23.0, the Node range is `^24.15.0 || ^26.0.0`, and CI uses Node 26. The lockfile combines #208's resolved package graph with this workspace's project importers. A static comparison found no dependency specifier mismatches across all 12 package manifests and lockfile importers.
 
 A frozen install with pnpm 12.23.0 has not been verified. The local environment has pnpm 12.14.0 and cannot resolve the 12.23.0 binary from the npm registry. This PR targets the non-main #208 branch, so exact-head CI and CodeQL are not available yet. After #208 is approved and merged, retarget this PR to `main` and require the frozen install, full CI, CodeQL, both App Router builds, and the legacy production build to pass.
+
+All seven application shells have a passing local production build (`pnpm --filter @aqar/<app> build`), run sequentially: parallel Next builds exhaust this machine and crash Turbopack. This is a local build result, not the exact-head CI gate.
 
 Supporting package-level coverage added since: `@aqar/tenant-context` (the workspace is delivered inside the provider, `useTenant` throws outside it, the optional hook returns null) and `@aqar/i18n` (Arabic RTL by default; switching to English updates the document direction and language). These are React-context tests only: they do **not** prove server-derived workspace identity or rendered App Router locale-cookie behavior, so the gates in §7 remain open. `@aqar/telemetry` has 8 unit tests.
 

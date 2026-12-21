@@ -18,6 +18,9 @@ import type { DbAction } from '@aqar/contracts';
 /** The server action surface, generated from the server list in @aqar/contracts. */
 export type { DbAction } from '@aqar/contracts';
 
+/** Marks this data layer's own rejections so a host boundary can tell them from browser noise. */
+export { isDataLayerRejection, markDataLayerRejection } from './dataLayerRejection';
+
 /**
  * What the host application provides: how to get the current ID token, and how a data-layer
  * rejection is marked so an unhandled one can be told apart from browser noise. Keeping both out of
@@ -101,8 +104,8 @@ export class CollectionReference {
 
   constructor(parts: string[]) {
     this.path = parts.join('/');
-    this.collectionName = parts[parts.length - 1];
-    this.workspaceId = parts.length === 3 && parts[0] === 'workspaces' ? parts[1] : null;
+    this.collectionName = parts[parts.length - 1] ?? '';
+    this.workspaceId = parts.length === 3 && parts[0] === 'workspaces' ? (parts[1] ?? null) : null;
   }
 }
 
@@ -155,7 +158,7 @@ export function doc(
   if (dbOrCollection instanceof CollectionReference) {
     return new DocumentReference(dbOrCollection, String(path[0]));
   }
-  const id = path[path.length - 1];
+  const id = path[path.length - 1] ?? '';
   return new DocumentReference(new CollectionReference(path.slice(0, -1)), id);
 }
 

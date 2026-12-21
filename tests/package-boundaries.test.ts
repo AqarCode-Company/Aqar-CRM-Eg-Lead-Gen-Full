@@ -57,6 +57,18 @@ describe('package boundary guard', () => {
     expect(result.stderr).toContain('is not a declared export');
   });
 
+  it('refuses a dynamic import of a non-exported package subpath', () => {
+    const root = fixture({
+      'packages/ui/package.json': manifest('@aqar/ui', { exports: { './index.ts': './index.ts' } }),
+      'packages/ui/index.ts': 'export const x = 1;\\n',
+      'apps/web/package.json': manifest('@aqar/web', { dependencies: { '@aqar/ui': 'workspace:*' } }),
+      'apps/web/page.ts': "void import('@aqar/ui/private.ts');\\n",
+    });
+    const result = run(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('is not a declared export');
+  });
+
   it('refuses a relative import that escapes into another package', () => {
     const root = fixture({
       'packages/ui/package.json': manifest('@aqar/ui'),

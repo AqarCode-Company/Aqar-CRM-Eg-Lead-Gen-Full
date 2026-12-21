@@ -159,6 +159,11 @@ jobs:
           pnpm run contracts:generate
           git diff --exit-code packages/contracts/src/db-actions.ts
 
+      # Per-application tests: the root runner excludes apps/**, and each app owns its harness.
+      # Apps without a test script are skipped (--if-present); sequential like the builds below.
+      - name: Test the Next.js applications
+        run: pnpm --filter "./apps/*" --workspace-concurrency=1 --if-present run test
+
       # Every Next.js application must produce a production build. Sequential on purpose:
       # concurrent Next builds exhaust a standard runner.
       - name: Build the Next.js applications

@@ -160,7 +160,7 @@ export function WorkspaceBootstrap({ children }: { children: ReactNode }) {
 
   if (!user) return children;
 
-  if (!state || state.uid !== user.uid || state.status === 'error') {
+  if (!state || state.uid !== user.uid || state.status !== 'ready') {
     return (
       <section role="alert" className="crm-foundation">
         <p>{t('common.error')}</p>

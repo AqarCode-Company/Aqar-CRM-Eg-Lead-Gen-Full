@@ -26,7 +26,7 @@ apps/crm-sales/            @aqar/crm-sales - Next.js App Router shell (applicati
   postcss.config.mjs
 packages/design-tokens/    @aqar/design-tokens - the canonical tokens (moved from src/styles)
 packages/typescript-config/ @aqar/typescript-config - base / nextjs / library configs
-packages/auth/            @aqar/auth - Firebase Auth runtime and emulator policy, host-supplied env
+packages/auth/            @aqar/auth - Firebase Auth runtime, emulator policy and the session provider
 packages/i18n/            @aqar/i18n - the ar/en dictionaries and the locale provider
 scripts/check-package-boundaries.mjs
 tests/package-boundaries.test.ts
@@ -51,12 +51,12 @@ Four fixture tests pin the guard.
 - It does not migrate any CRM route or component; the legacy app remains the product.
 - It does not create `packages/ui`, `tenant-context`, `api-client`, `contracts`, `permissions`, `i18n`, `telemetry`, `testing` or `eslint-config`. Packages are created when their owning slice needs them, not to fill the tree.
 - It does not scaffold the other six applications.
-- `packages/auth` holds the runtime and the emulator policy only; the React session provider stays in the legacy app until `packages/i18n` exists to host its messages.
+- `src/firebase/AuthProvider.tsx` is now a thin adapter: the session provider and `useAuth` live in `@aqar/auth` and take the host's runtime handles. The 30 existing consumers keep their import path.
 
 ## 5. Next slices
 
 1. `packages/ui`: move shared primitives after an import-graph inventory.
-2. ~~`packages/i18n`~~ (done), then move the session provider into `packages/auth` and add `packages/tenant-context`.
+2. ~~`packages/i18n`~~ and ~~session provider~~ (done), then `packages/tenant-context` (workspace context) and `packages/api-client`/`contracts`.
 3. `packages/api-client` + `packages/contracts`: the authenticated client and the API contract.
 4. Extract the remaining applications one route group at a time with parity.
 

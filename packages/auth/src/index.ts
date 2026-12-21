@@ -9,6 +9,8 @@
 import { getApp, getApps, initializeApp, type FirebaseApp, type FirebaseOptions } from 'firebase/app';
 import { connectAuthEmulator, getAuth, GoogleAuthProvider, type Auth } from 'firebase/auth';
 
+export { AuthProvider, useAuth, type AuthContextValue } from './session.js';
+
 export interface AuthEnvNames {
   apiKey?: string;
   projectId?: string;

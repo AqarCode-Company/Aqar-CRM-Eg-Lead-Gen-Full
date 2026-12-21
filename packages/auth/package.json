@@ -7,9 +7,12 @@
     ".": "./src/index.ts"
   },
   "peerDependencies": {
-    "firebase": "^13.5.1"
+    "firebase": "^13.5.1",
+    "react": "^19.0.1"
   },
   "devDependencies": {
-    "firebase": "^13.5.1"
+    "@types/react": "^19.3.0",
+    "firebase": "^13.5.1",
+    "react": "^19.0.1"
   }
 }

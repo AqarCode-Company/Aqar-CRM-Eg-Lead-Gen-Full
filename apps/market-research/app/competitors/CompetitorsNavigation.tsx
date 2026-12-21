@@ -6,7 +6,9 @@ import { useI18n } from '@aqar/i18n';
 const views = [
   { href: '/competitors', label: 'competitors.viewDirectory' },
   { href: '/competitors/overview', label: 'competitors.viewOverview' },
+  { href: '/competitors/import', label: 'competitors.viewImport' },
   { href: '/competitors/compare', label: 'competitors.viewCompare' },
+  { href: '/competitors/intelligence', label: 'competitors.viewIntel' },
   { href: '/competitors/insights', label: 'competitors.viewInsights' },
   { href: '/competitors/settings', label: 'competitors.viewSettings' },
 ] as const;

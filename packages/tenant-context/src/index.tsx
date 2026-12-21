@@ -1,10 +1,10 @@
 /**
  * The active workspace (tenant).
  *
- * The workspace id is the authenticated server identity; a client-supplied workspace is never
- * authoritative. This package only carries the value the server bootstrap returned, so any screen
- * can read the tenant without prop-drilling it, and a future membership model can extend the shape
- * in one place.
+ * Presentation context only: this package carries a Workspace value supplied by its host. It
+ * does not authenticate or authorize that value. The host must populate it from server-verified
+ * identity; the API remains authoritative and must reject client-supplied workspace IDs. Until the
+ * App Router auth/tenant flow and its tests exist, do not treat this context as a security boundary.
  */
 import { createContext, useContext, type ReactNode } from 'react';
 

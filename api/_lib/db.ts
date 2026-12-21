@@ -226,7 +226,7 @@ function getPool(): Pool {
   const isLoopback = ['localhost', '127.0.0.1', '::1'].includes(parsedUrl.hostname);
   // Remote PostgreSQL connections must validate the server certificate.
   // Explicit sslmode=disable is reserved for local disposable databases.
-  const ssl = sslMode === 'disable' || (!sslMode && isLoopback)
+  const ssl = isLoopback && (sslMode === 'disable' || !sslMode)
     ? false
     : { rejectUnauthorized: true };
   pool = new Pool({

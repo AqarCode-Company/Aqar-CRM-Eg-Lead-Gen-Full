@@ -19,6 +19,7 @@
 ## 2. Implemented structure
 
 ```
+apps/venture-studio/       @aqar/venture-studio - Next.js App Router shell (application 01)
 apps/crm-sales/            @aqar/crm-sales - Next.js App Router shell (application 05)
   app/layout.tsx           RTL/LTR from the locale cookie, metadata, design tokens
   app/page.tsx             Server Component foundation page

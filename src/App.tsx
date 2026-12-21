@@ -11,6 +11,7 @@ import type { NavRoute } from './components/layout/AppShell';
 import { LoadingState, SegmentedControl } from './components/ui/Primitives';
 import { AuthProvider, useAuth } from './firebase/AuthProvider';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
+import { TenantProvider } from '@aqar/tenant-context';
 import { formatAppError } from './lib/errors';
 import type { CompanyFilterParams, ReferenceDataBundle, Workspace } from './types/crm';
 
@@ -434,13 +435,12 @@ function AuthenticatedWorkspace() {
   const bumpRefresh = () => setRefreshTick((x) => x + 1);
 
   return (
-    <>
+    <TenantProvider workspace={workspace}>
       <AppShell
         activeRoute={route}
         onNavigate={handleNavigate}
         onOpenQuickAdd={() => setQuickAddOpen(true)}
         onSelectCompany={handleSelectCompany}
-        workspace={workspace}
         refreshTick={refreshTick}
       >
         <Suspense fallback={<RouteLoadingFallback />}>
@@ -635,7 +635,7 @@ function AuthenticatedWorkspace() {
           />
         </Suspense>
       )}
-    </>
+    </TenantProvider>
   );
 }
 

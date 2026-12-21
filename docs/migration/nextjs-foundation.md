@@ -28,6 +28,7 @@ packages/design-tokens/    @aqar/design-tokens - the canonical tokens (moved fro
 packages/typescript-config/ @aqar/typescript-config - base / nextjs / library configs
 packages/auth/            @aqar/auth - Firebase Auth runtime, emulator policy and the session provider
 packages/i18n/            @aqar/i18n - the ar/en dictionaries and the locale provider
+packages/tenant-context/  @aqar/tenant-context - Workspace type, TenantProvider, useTenant
 scripts/check-package-boundaries.mjs
 tests/package-boundaries.test.ts
 ```
@@ -56,7 +57,7 @@ Four fixture tests pin the guard.
 ## 5. Next slices
 
 1. `packages/ui`: move shared primitives after an import-graph inventory.
-2. ~~`packages/i18n`~~ and ~~session provider~~ (done), then `packages/tenant-context` (workspace context) and `packages/api-client`/`contracts`.
+2. ~~`packages/i18n`~~, ~~session provider~~, ~~`packages/tenant-context`~~ (done), then `packages/api-client`/`contracts`.
 3. `packages/api-client` + `packages/contracts`: the authenticated client and the API contract.
 4. Extract the remaining applications one route group at a time with parity.
 

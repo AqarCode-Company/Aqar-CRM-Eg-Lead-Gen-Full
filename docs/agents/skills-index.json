@@ -4,8 +4,8 @@
   "skill_count": 27,
   "catalogued_count": 27,
   "totals": {
-    "english_lines": 1631,
-    "arabic_lines": 1478,
+    "english_lines": 1633,
+    "arabic_lines": 1480,
     "without_arabic": 0
   },
   "skills": [
@@ -50,12 +50,12 @@
       "english": {
         "path": ".agents/skills/backend-api/SKILL.md",
         "lines": 30,
-        "bytes": 4298
+        "bytes": 4555
       },
       "arabic": {
         "path": ".agents/skills/backend-api/SKILL.ar.md",
         "lines": 33,
-        "bytes": 5606
+        "bytes": 5947
       },
       "catalogued": true,
       "catalog_use": "Shared handlers, auth, validation, provider callbacks, adapter parity"
@@ -457,13 +457,13 @@
       "description": "Place code correctly in the pnpm workspace, keep app and shared-package boundaries honest, and apply the migration stack contract that says whether this tree is the current Vite app or the target Next.js apps.",
       "english": {
         "path": ".agents/skills/workspace-architecture/SKILL.md",
-        "lines": 90,
-        "bytes": 9597
+        "lines": 92,
+        "bytes": 10235
       },
       "arabic": {
         "path": ".agents/skills/workspace-architecture/SKILL.ar.md",
-        "lines": 86,
-        "bytes": 12268
+        "lines": 88,
+        "bytes": 13091
       },
       "catalogued": true,
       "catalog_use": "Where code lives: app vs shared package vs backend, dependency direction, per-app deployment, and the current/target stack contract"

@@ -1,0 +1,34 @@
+// @vitest-environment jsdom
+import { act, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { I18nProvider, useI18n } from './index';
+
+function Probe() {
+  const { locale, dir, setLocale } = useI18n();
+  return (
+    <div>
+      <p>{`${locale}:${dir}`}</p>
+      <button type="button" onClick={() => setLocale('en')}>
+        switch
+      </button>
+    </div>
+  );
+}
+
+describe('locale direction', () => {
+  it('starts Arabic RTL and switches to English LTR, on the document too', () => {
+    render(
+      <I18nProvider>
+        <Probe />
+      </I18nProvider>,
+    );
+    expect(screen.getByText('ar:rtl')).toBeTruthy();
+    expect(document.documentElement.dir).toBe('rtl');
+
+    act(() => screen.getByRole('button', { name: 'switch' }).click());
+
+    expect(screen.getByText('en:ltr')).toBeTruthy();
+    expect(document.documentElement.dir).toBe('ltr');
+    expect(document.documentElement.lang).toBe('en');
+  });
+});

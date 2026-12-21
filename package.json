@@ -38,6 +38,7 @@
     "audit:deps": "pnpm audit --audit-level=high"
   },
   "dependencies": {
+    "@aqar/auth": "workspace:*",
     "@aqar/design-tokens": "workspace:*",
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@google/genai": "^3.11.0",

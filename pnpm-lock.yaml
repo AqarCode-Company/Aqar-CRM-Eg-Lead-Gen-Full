@@ -166,6 +166,9 @@ importers:
 
   .:
     dependencies:
+      '@aqar/auth':
+        specifier: workspace:*
+        version: link:packages/auth
       '@aqar/design-tokens':
         specifier: workspace:*
         version: link:packages/design-tokens
@@ -315,6 +318,12 @@ importers:
       typescript:
         specifier: ^7.0.2
         version: 7.1.2
+
+  packages/auth:
+    devDependencies:
+      firebase:
+        specifier: ^13.5.1
+        version: 13.5.1(@types/react@19.3.4)(next@16.5.3(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
 
   packages/design-tokens: {}
 

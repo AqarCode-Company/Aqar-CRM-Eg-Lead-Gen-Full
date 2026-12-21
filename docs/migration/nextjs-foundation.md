@@ -26,6 +26,7 @@ apps/crm-sales/            @aqar/crm-sales - Next.js App Router shell (applicati
   postcss.config.mjs
 packages/design-tokens/    @aqar/design-tokens - the canonical tokens (moved from src/styles)
 packages/typescript-config/ @aqar/typescript-config - base / nextjs / library configs
+packages/auth/            @aqar/auth - Firebase Auth runtime and emulator policy, host-supplied env
 scripts/check-package-boundaries.mjs
 tests/package-boundaries.test.ts
 ```
@@ -47,21 +48,21 @@ Four fixture tests pin the guard.
 ## 4. What this slice does not do
 
 - It does not migrate any CRM route or component; the legacy app remains the product.
-- It does not create `packages/ui`, `auth`, `tenant-context`, `api-client`, `contracts`, `permissions`, `i18n`, `telemetry`, `testing` or `eslint-config`. Packages are created when their owning slice needs them, not to fill the tree.
+- It does not create `packages/ui`, `tenant-context`, `api-client`, `contracts`, `permissions`, `i18n`, `telemetry`, `testing` or `eslint-config`. Packages are created when their owning slice needs them, not to fill the tree.
 - It does not scaffold the other six applications.
-- It does not implement auth/tenant tests: Firebase authentication stays in the legacy app until the auth package slice.
+- `packages/auth` holds the runtime and the emulator policy only; the React session provider stays in the legacy app until `packages/i18n` exists to host its messages.
 
 ## 5. Next slices
 
 1. `packages/ui`: move shared primitives after an import-graph inventory.
-2. `packages/auth` + `packages/tenant-context`: Firebase client and workspace context.
+2. `packages/i18n`, then move the session provider into `packages/auth` and add `packages/tenant-context`.
 3. `packages/api-client` + `packages/contracts`: the authenticated client and the API contract.
-4. `packages/i18n`: the ar/en dictionaries.
-5. Extract the remaining applications one route group at a time with parity.
+4. Extract the remaining applications one route group at a time with parity.
 
 ## 6. Verification
 
 - `pnpm --filter @aqar/crm-sales build`: production build passes.
-- `pnpm run check:boundaries`: clean.
+- `pnpm run check:boundaries`: clean (4 workspace packages).
 - `pnpm exec vitest run tests/package-boundaries.test.ts`: 4 passed.
-- `pnpm run check:style`, `pnpm run check:docs`, `pnpm run typecheck`: pass.
+- `pnpm exec vitest run src/firebase/config.test.ts src/firebase/emulator.test.ts`: 5 passed.
+- `pnpm run check:style`, `pnpm run check:docs`, `pnpm run typecheck`, and the legacy production build: pass.

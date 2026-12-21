@@ -1,7 +1,8 @@
-# Domain Ownership Matrix
+# Domain and Business-Application Ownership Matrix
 
-**Baseline:** main @ `23d1d6a63ebe9d2968aeb875df3b84b81b19f357`; re-verified against the repository snapshot on 2026-12-20.  
-**Status:** Evidence-backed mapping. The frontend route-to-service ownership is now verified (every feature under `src/features` is lazily imported and rendered from `src/App.tsx`, and every service has an importer). Per-action handler mapping is complete in the [API Action Catalogue](../architecture/api-action-catalogue-and-authorization.md); per-handler authorization evidence remains open. The table-level registry is the [Canonical Entity Registry](../domain/canonical-entity-registry.md).
+**Baseline:** `main` at `2c77acb` (2026-12-20), rechecked against `src/App.tsx`, feature/service modules, DB handlers, and migrations.
+
+**Status:** Current implementation ownership is separated from the proposed seven-app destination. Each existing user-facing business feature has exactly one target application. Platform-only surfaces are explicitly assigned to shared platform packages, not an eighth business app. Per-handler authorization evidence remains maintained in the [API Action Catalogue](../architecture/api-action-catalogue-and-authorization.md) and security matrix. The table-level registry is the [Canonical Entity Registry](../domain/canonical-entity-registry.md).
 
 | Domain / concept | Verified canonical storage | Existing API/service evidence | Frontend surface | Direction |
 |---|---|---|---|---|
@@ -21,12 +22,44 @@
 | Campaign / ICP | Migration 0007 / 0009 | `api/_lib/campaigns.ts`, feature routes | Campaigns | Reuse; verify schema and relations before expanding |
 | Communications / templates | Migration 0008 and later channel migrations | `api/_lib/comms.ts`, `messageTemplates.ts`, channel modules | Channels / social / comms | Reuse; keep outbound consent and audit rules |
 | Assistant proposals | Assistant modules and proposal-apply services | `assistant.ts`, `proposalApply.ts` | Assistant | Keep distinct from client-facing Commercial Proposal |
-| Ideas | No canonical table verified | Not verified | Not verified | New domain candidate after Phase 0 |
+| Idea | `crm.ideas` (migration `0034_ideas.sql`), with workspace-qualified sector and company relations | `ideaService.ts`; `api/_lib/ideas.ts`; actions `ideas-page`, `idea-get`, `idea-save`, `idea-transition`, `idea-convert` | `/ideas` (`IdeasView`) | Venture Studio; preserve distinct lifecycle from Company and Opportunity |
 | Research projects | No canonical table verified | Not verified | Market intelligence exists but not a project lifecycle | New domain candidate after Phase 0 |
 | Solutions | No canonical table verified | Not verified | Not verified | New domain candidate after Phase 0 |
 | Commercial proposals | No dedicated canonical entity verified | Assistant proposal exists but is not equivalent | Not verified | New domain candidate after semantic/API audit |
-| Workflow engine | PR #190 adds `workflow_*` tables in migration 0036 and a versioned runtime API | Explicit authenticated workflow actions in `api/_lib/workflows.ts` | No workflow designer UI yet | Keep separate from sales pipeline; workflow-to-domain subject bindings remain deferred |
+| Workflow engine | `crm.workflow_*` tables in migration `0036_workflow_foundation.sql` | Explicit authenticated workflow actions in `api/_lib/workflows.ts` | No workflow designer UI or current React caller | Shared Platform orchestration; keep separate from sales pipeline and defer domain subject bindings |
 | Client success / support case | No dedicated canonical entity verified | Activities/comms may cover part of lifecycle | Activities, channels | Investigate gap; do not create duplicate client or support tables prematurely |
+
+## Seven-app destination ownership
+
+The entries below are target boundaries inferred from implemented responsibilities, not an approved redesign or evidence that the empty applications already exist. Route and feature inventories live in the [Frontend-to-Backend Dependency Map](frontend-to-backend-dependency-map.md); this table assigns their single destination owner.
+
+| Target business application | Existing owned feature(s) and route(s) | Canonical data / responsibility evidence | Status |
+|---|---|---|---|
+| **Venture Studio** | Ideas — `/ideas` | `crm.ideas`; `ideaService.ts` and `api/_lib/ideas.ts`; Ideas may reference Company and Sector and convert to an Opportunity | Existing feature; no duplicate Idea entity |
+| **Market Research** | Competitor and intelligence workspace — `/competitors`, `/competitors/:id` (directory, overview, import, compare, intelligence, insights, settings) | `crm.competitors`, `competitor_*`, `evidence_sources`, `market_needs`, `market_pains`, `competitor_findings`; source modules under `api/_lib/` | Existing feature; ResearchProject lifecycle is not implemented |
+| **Solution Studio** | No current route or feature | No canonical Solution entity, service, handler, or UI found in the inspected `src/features`, `src/services`, `api/_lib`, or migrations | Empty destination; do not move Ideas or findings here by name |
+| **Commercial Hub** | Websites and quote/pricing workspace — `/websites`, `/websites/pricing` | Website kit/quote UI; `crm.website_pricing_*` and history/add-on handlers; no proven Opportunity-backed CommercialProposal record | Existing product/pricing features; proposal lifecycle is not implemented |
+| **CRM & Sales** | Dashboard `/`; Prospects `/prospects`; Companies `/companies` and `/companies/:id`; Contacts `/contacts`; Opportunities `/opportunities`; Activities `/activities`; Follow-ups `/follow-ups`; Quick Add shell dialog | `crm.companies`, `contacts`, `opportunities`, `pipeline_stages`, `activities`, plus CRM reference data, attachments, communications context, and reminder summaries | Existing CRM capabilities; canonical owner for sales/account records |
+| **Delivery & Success** | No current dedicated route, delivery workspace, support-case feature, or customer-success aggregate found | Activities, communications, jobs, and social channels exist, but each has another current responsibility and does not prove a delivery/support domain | Empty destination; lifecycle gap needs a separate ownership decision |
+| **Growth & Operations** | Imports `/imports`; Assistant `/assistant`; Campaigns `/campaigns`; Jobs `/jobs`; Social `/social`; Channels `/channels`; Matching `/matching`; Reports `/reports`; Settings `/settings`; public legal/data-deletion pages | Import batches/mappings, assistant settings/proposals/evaluations, campaigns/ICP, job execution, social/chatbot/templates, channel feeds, work matching, audit/reporting, workspace/admin settings | Existing operational and acquisition features; ownership is at feature level, with provider runtimes shared by Platform |
+
+## Shared Platform packages (not an app)
+
+These capabilities support one or more business applications and do not receive a business-app route owner:
+
+| Platform capability | Existing implementation evidence | Proposed package responsibility |
+|---|---|---|
+| Identity and tenant context | `src/firebase/AuthProvider.tsx`; `api/_lib/tokenAuth.ts`; `api/_lib/db.ts` | Firebase session UI, verified server identity, workspace context, and auth errors |
+| API client and contracts | `src/services/pgClient.ts`; `/api/db/:action`; `api/_lib/dbActions.ts`; OpenAPI generator | Authenticated transport, action/DTO contracts, errors, cancellation, and API version compatibility |
+| App shell and navigation | `src/components/layout/AppShell.tsx`; `src/App.tsx` | Shared shell, route links, command palette, global notifications, and cross-route widget mounting |
+| Design system and accessibility | `src/components/ui/`, `src/styles/`, `/style` reference route | UI primitives, tokens, form controls, keyboard/focus patterns, responsive and RTL/LTR foundations |
+| Locale and direction | `src/i18n/I18nContext.tsx`, `ar.json`, `en.json` | Arabic/English message loading, locale persistence, document language and text direction |
+| Import plumbing | `src/services/importService.ts`, `competitorImportService.ts`; shared import handlers | File/sheet parsing, mapping and batch mechanics shared by Growth & Operations' `/imports` route and Market Research's competitor import; each feature keeps its own user journey and data owner |
+| Assistant provider/runtime adapters | `assistantService.ts`, `api/_lib/assistant.ts`, `providers.ts` | Provider selection, secret handling and server generation mechanics; Assistant user experience remains owned by Growth & Operations |
+| Server integration adapters | `api/_lib/*`; Express `server.ts`; Vercel `api/*` | Shared modular-monolith domain handlers, PostgreSQL, provider callbacks, cron/webhooks, and operational endpoints |
+| Workflow runtime | `api/_lib/workflows.ts`; `workflowMachine.ts`; workflow DB actions | Backend orchestration engine only; no current user-facing route or domain binding |
+
+Authentication and the style-guide route remain platform-owned technical surfaces. The Assistant route itself belongs to Growth & Operations; its widget, client transport, shared UI and provider runtime remain platform capabilities. Reminder counts shown in the shell are CRM & Sales Activity data; the shell only owns their cross-route presentation.
 
 ## Ownership rules
 

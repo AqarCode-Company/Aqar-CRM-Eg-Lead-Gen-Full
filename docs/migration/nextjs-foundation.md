@@ -2,7 +2,7 @@
 
 - **Purpose:** Record the version decision and the first implemented slice of the Next.js App Router foundation and shared packages.
 - **Legacy-app inventory baseline:** `2c77acb` (the source tree inspected for #201; documentation-only PR #209 later merged as `ed24988`).
-- **Workspace base:** PR #208 head `9b4e1819326716927305c84e0bb1209b03609f25`; this PR is stacked on #208, which remains a required merge dependency.
+- **Workspace base:** PR #208 was squash-merged into main at `87a963a`. This branch is synchronized with main; the exact-head gates below still apply.
 - **Status:** Foundation slice only. This is not completion of Issue #203 or the seven-application migration.
 
 ## 1. Version decision
@@ -74,7 +74,7 @@ Five fixture tests pin the guard, including a dynamic import of a non-exported p
 
 ## 5. Next slices
 
-1. Rebase this stack on #208's approved head; re-resolve and freeze the workspace lockfile on the final tree.
+1. Keep the branch synchronized with current main and re-run the frozen install and full checks after base changes.
 2. Add server-side auth and tenant tests proving the workspace identity comes from verified server identity, never client-supplied scope.
 3. Add rendered App Router RTL/LTR smoke tests, including locale-cookie behavior.
 4. Generate `packages/contracts` from `api/_lib/dbActions.ts`; do not hand-maintain an action union.
@@ -82,9 +82,9 @@ Five fixture tests pin the guard, including a dynamic import of a non-exported p
 
 ## 6. Current verification status
 
-This branch now includes #208's current head. The root package manager is pinned to pnpm 12.23.0, the Node range is `^24.15.0 || ^26.0.0`, and CI uses Node 26. The lockfile combines #208's resolved package graph with this workspace's project importers. The workspace now contains 18 project manifests (the root, seven apps, and ten packages). A frozen install and exact-head CI have not been verified for the current head.
+This branch is synchronized with current main after #208's squash merge at `87a963a`; #209's route-inventory documentation is also present in main. The root package manager is pinned to pnpm 12.23.0, the Node range is `^24.15.0 || ^26.0.0`, and CI uses Node 26. The workspace contains 18 project manifests (the root, seven apps, and ten packages). The frozen install and CI results must be checked on the current exact PR head.
 
-Current PR head: `658431ed74637fcf7b50978af21ee50b42ff5d76`. GitHub Actions shows only the PR-label workflow passing on this exact head; CI and CodeQL have not run because this PR targets the non-main #208 branch. A pnpm 12.23.0 frozen install is also unverified; the local environment has pnpm 12.14.0 and could not resolve the 12.23.0 binary from the npm registry. After #208 is approved and merged, retarget this PR to `main` and require a frozen install, full CI, CodeQL, all seven app builds, and the legacy production build to pass.
+The pre-sync branch head `4d6959279f805ad2d36f8b9355314947b338c2cc` had only the PR-label workflow passing. After synchronization with main, require a pnpm 12.23.0 frozen install, full CI, CodeQL, package-boundary checks, all seven app builds, and the legacy production build on the new exact head before this foundation is considered ready.
 
 A prior local report records passing sequential production builds for all seven app shells (`pnpm --filter @aqar/<app> build`). No commit SHA was recorded for that run, so it is historical local evidence and does not establish a pass on the current head. Parallel Next builds were reported to exhaust the machine and crash Turbopack.
 

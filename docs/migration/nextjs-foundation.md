@@ -1,7 +1,8 @@
 # Next.js Foundation (Issue #203)
 
 - **Purpose:** Record the version decision and the first implemented slice of the Next.js App Router foundation and shared packages.
-- **Source baseline:** `main` @ `2c77acb`. This branch is synchronized with PR #208 head `9b4e1819326716927305c84e0bb1209b03609f25`; #208 remains a required dependency before merge.
+- **Legacy-app inventory baseline:** `2c77acb` (the source tree inspected for #201; documentation-only PR #209 later merged as `ed24988`).
+- **Workspace base:** PR #208 head `9b4e1819326716927305c84e0bb1209b03609f25`; this PR is stacked on #208, which remains a required merge dependency.
 - **Status:** Foundation slice only. This is not completion of Issue #203 or the seven-application migration.
 
 ## 1. Version decision
@@ -58,17 +59,17 @@ The legacy Vite app stays deployable: `src/index.css` imports `@aqar/design-toke
 - an import uses a subpath the target does not export;
 - a relative import escapes into another workspace package or app.
 
-Four fixture tests pin the guard.
+Five fixture tests pin the guard, including a dynamic import of a non-exported package subpath.
 
 ## 4. What this slice does not do
 
-- It does not migrate any CRM route or component; the legacy Vite app remains the product. CRM & Sales and Venture Studio currently have foundation shells only.
+- It does not migrate any CRM route or component; the legacy Vite app remains the product. All seven app directories have foundation shells only; existing business routes and flows remain in the Vite app.
 - It does not create `contracts`, `permissions` or `eslint-config`. Packages are created when their owning slice needs them, not to fill the tree.
 - `eslint-config` is blocked: `typescript-eslint` 8.76 declares `typescript >=4.8.4 <6.1.0` and this repository runs TypeScript 7, so TS-aware linting cannot be enabled without changing the compiler (not justified here). The Next apps keep the type-check and style-layer gates until upstream supports TS 7.
 - `@aqar/telemetry` has no consumer yet: it is the contract plus a console sink, and a host wires its own sink.
 - The entire `src/components/ui` design system has moved into `packages/ui`, and every old path is a transitional re-export. Consumers are unchanged; deleting those shims is a later, separate change.
 - The style-layer guard now scans `packages/ui/src` as well as `src`, so class strings moved into the package stay under the same rules. The Vitest primitives guard now walks both `src` and `packages/ui/src`, with the same allowances for primitive files.
-- It scaffolds only CRM & Sales and Venture Studio; the remaining five application shells are not part of this slice.
+- All seven app directories exist, but they are scaffold shells; none currently owns migrated business routes or demonstrates route parity.
 - `src/firebase/AuthProvider.tsx` is now a thin adapter: the session provider and `useAuth` live in `@aqar/auth` and take the host's runtime handles. The 30 existing consumers keep their import path. The shared auth and tenant packages are not yet proven by new App Router auth/tenant tests; `@aqar/tenant-context` is presentation context only, not an authorization boundary.
 
 ## 5. Next slices
@@ -81,11 +82,11 @@ Four fixture tests pin the guard.
 
 ## 6. Current verification status
 
-This branch now includes #208's current head. The root package manager is pinned to pnpm 12.23.0, the Node range is `^24.15.0 || ^26.0.0`, and CI uses Node 26. The lockfile combines #208's resolved package graph with this workspace's project importers. A static comparison found no dependency specifier mismatches across all 12 package manifests and lockfile importers.
+This branch now includes #208's current head. The root package manager is pinned to pnpm 12.23.0, the Node range is `^24.15.0 || ^26.0.0`, and CI uses Node 26. The lockfile combines #208's resolved package graph with this workspace's project importers. The workspace now contains 18 project manifests (the root, seven apps, and ten packages). A frozen install and exact-head CI have not been verified for the current head.
 
-A frozen install with pnpm 12.23.0 has not been verified. The local environment has pnpm 12.14.0 and cannot resolve the 12.23.0 binary from the npm registry. This PR targets the non-main #208 branch, so exact-head CI and CodeQL are not available yet. After #208 is approved and merged, retarget this PR to `main` and require the frozen install, full CI, CodeQL, both App Router builds, and the legacy production build to pass.
+Current PR head: `658431ed74637fcf7b50978af21ee50b42ff5d76`. GitHub Actions shows only the PR-label workflow passing on this exact head; CI and CodeQL have not run because this PR targets the non-main #208 branch. A pnpm 12.23.0 frozen install is also unverified; the local environment has pnpm 12.14.0 and could not resolve the 12.23.0 binary from the npm registry. After #208 is approved and merged, retarget this PR to `main` and require a frozen install, full CI, CodeQL, all seven app builds, and the legacy production build to pass.
 
-All seven application shells have a passing local production build (`pnpm --filter @aqar/<app> build`), run sequentially: parallel Next builds exhaust this machine and crash Turbopack. This is a local build result, not the exact-head CI gate.
+A prior local report records passing sequential production builds for all seven app shells (`pnpm --filter @aqar/<app> build`). No commit SHA was recorded for that run, so it is historical local evidence and does not establish a pass on the current head. Parallel Next builds were reported to exhaust the machine and crash Turbopack.
 
 `apps/crm-sales` has its own Vitest runner (`vitest.config.ts`, React plugin, jsdom, thread pool). `app/layout.test.tsx` proves the layout renders Arabic RTL with no cookie and English LTR when the locale cookie is `en` (the `next/headers` cookie source is mocked), and renders the foundation page. This covers the locale-cookie decision at the layout-function level, not a full HTTP App Router render, and only for one app. The root runner excludes `apps/**` so each application owns its environment.
 
@@ -97,4 +98,4 @@ Supporting package-level coverage added since: `@aqar/tenant-context` (the works
 - Tenant-context tests prove workspace identity is derived from verified server identity, not from a client-supplied workspace ID.
 - Rendered App Router RTL and LTR smoke tests cover locale-cookie behavior.
 - Each app/package has a passing production build and boundary check on the exact head before it is called complete.
-- All route and business-flow rows in the #201 acceptance matrix pass before cutover; the two current shells do not claim business-feature parity.
+- All route and business-flow rows in the #201 acceptance matrix pass before cutover; the seven current shells do not claim business-feature parity.

@@ -1,0 +1,21 @@
+{
+  "name": "@aqar/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@aqar/shared-utils": "workspace:*"
+  },
+  "peerDependencies": {
+    "lucide-react": "^1.93.0",
+    "react": "^19.0.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "lucide-react": "^1.93.0",
+    "react": "^19.0.1"
+  }
+}

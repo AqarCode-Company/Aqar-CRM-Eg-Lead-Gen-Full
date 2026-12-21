@@ -1,0 +1,13 @@
+/**
+ * The shared UI kit.
+ *
+ * Nothing here reads application data or knows a route: components are presentational and take
+ * their content, state and actions from the owning feature. Class strings stay in this package, and
+ * the style-layer guard scans it so the design system cannot drift outside the app.
+ */
+export { PageHeader } from './PageHeader';
+export type { PageHeaderBack, PageHeaderProps } from './PageHeader';
+export { PageHeaderActions } from './PageHeaderActions';
+export type { PageHeaderActionsProps } from './PageHeaderActions';
+export { useFocusTrap } from './useFocusTrap';
+export { captureRestoreTarget } from './focusRestore';

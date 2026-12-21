@@ -30,6 +30,8 @@ packages/auth/            @aqar/auth - Firebase Auth runtime, emulator policy an
 packages/i18n/            @aqar/i18n - the ar/en dictionaries and the locale provider
 packages/tenant-context/  @aqar/tenant-context - Workspace type, TenantProvider, useTenant
 packages/api-client/      @aqar/api-client - the Firestore-shaped client over /api/db, host-configured
+packages/shared-utils/    @aqar/shared-utils - cross-app helpers (cn)
+packages/ui/              @aqar/ui - shared presentational components and focus management
 scripts/check-package-boundaries.mjs
 tests/package-boundaries.test.ts
 ```
@@ -51,7 +53,8 @@ Four fixture tests pin the guard.
 ## 4. What this slice does not do
 
 - It does not migrate any CRM route or component; the legacy app remains the product.
-- It does not create `packages/ui`, `tenant-context`, `api-client`, `contracts`, `permissions`, `i18n`, `telemetry`, `testing` or `eslint-config`. Packages are created when their owning slice needs them, not to fill the tree.
+- It does not create `contracts`, `permissions`, `telemetry`, `testing` or `eslint-config`. Packages are created when their owning slice needs them, not to fill the tree. `packages/ui` currently holds the page header and focus management only; the rest of the design system follows the reuse inventory.
+- The style-layer guard now scans `packages/ui/src` as well as `src`, so class strings moved into the package stay under the same rules.
 - It does not scaffold the other six applications.
 - `src/firebase/AuthProvider.tsx` is now a thin adapter: the session provider and `useAuth` live in `@aqar/auth` and take the host's runtime handles. The 30 existing consumers keep their import path.
 

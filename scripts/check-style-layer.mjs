@@ -44,6 +44,8 @@ const BASE_CSS = 'src/styles/base.css';
 const PRIMITIVES_CSS = 'src/styles/primitives.css';
 /** Where the shared controls and the page kit live; they own the class strings. */
 const UI_DIR = 'src/components/ui/';
+/** Shared UI code that follows the same rules as components/ui. */
+const UI_PACKAGE_DIR = 'packages/ui/src/';
 
 const LENGTH = /\b\d+(?:\.\d+)?(?:px|rem|em|ch|vh|vw|vmin|vmax|pt|mm|cm|in|ex|q)\b/gi;
 const TIME = /\b\d+(?:\.\d+)?m?s\b/g;
@@ -197,7 +199,10 @@ export function checkFonts(root = REPO_ROOT) {
 
 /** Every source file the guard reads, relative to the repo root. */
 export function sourceFiles(root = REPO_ROOT) {
-  return walk(join(root, 'src'))
+  // The shared UI package keeps class strings too, so the same rules have to read it.
+  const roots = [join(root, 'src'), join(root, 'packages', 'ui', 'src')];
+  return roots
+    .flatMap((dir) => walk(dir))
     .filter((file) => /\.(?:tsx?|css)$/.test(file))
     .filter((file) => !/\.test\.tsx?$/.test(file))
     .map((file) => toPosix(relative(root, file)))
@@ -221,7 +226,7 @@ export function lintFile(relPath, source) {
   const problems = [];
   const push = (index, rule, message) => problems.push({ file: relPath, line: lineOf(source, index), rule, message });
   const isCss = relPath.endsWith('.css');
-  const isUi = relPath.startsWith(UI_DIR);
+  const isUi = relPath.startsWith(UI_DIR) || relPath.startsWith(UI_PACKAGE_DIR);
   const isFeature = relPath.startsWith('src/features/');
   // A screen or a shared control is where new type gets written, so the numeric-leading
   // rule covers those. The shell's own class strings move with PR #92, and its one

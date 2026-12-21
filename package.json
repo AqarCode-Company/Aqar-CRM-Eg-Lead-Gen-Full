@@ -42,6 +42,8 @@
     "@aqar/auth": "workspace:*",
     "@aqar/design-tokens": "workspace:*",
     "@aqar/i18n": "workspace:*",
+    "@aqar/shared-utils": "workspace:*",
+    "@aqar/ui": "workspace:*",
     "@aqar/tenant-context": "workspace:*",
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@google/genai": "^3.11.0",

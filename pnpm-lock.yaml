@@ -178,9 +178,15 @@ importers:
       '@aqar/i18n':
         specifier: workspace:*
         version: link:packages/i18n
+      '@aqar/shared-utils':
+        specifier: workspace:*
+        version: link:packages/shared-utils
       '@aqar/tenant-context':
         specifier: workspace:*
         version: link:packages/tenant-context
+      '@aqar/ui':
+        specifier: workspace:*
+        version: link:packages/ui
       '@firebase/eslint-plugin-security-rules':
         specifier: ^0.0.2
         version: 0.0.2(eslint@10.17.0(jiti@2.7.0))(typescript@7.1.2)
@@ -353,6 +359,8 @@ importers:
         specifier: ^19.0.1
         version: 19.3.1
 
+  packages/shared-utils: {}
+
   packages/tenant-context:
     devDependencies:
       '@types/react':
@@ -363,6 +371,22 @@ importers:
         version: 19.3.1
 
   packages/typescript-config: {}
+
+  packages/ui:
+    dependencies:
+      '@aqar/shared-utils':
+        specifier: workspace:*
+        version: link:../shared-utils
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.4
+      lucide-react:
+        specifier: ^1.93.0
+        version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
+      react:
+        specifier: ^19.0.1
+        version: 19.3.1
 
 packages:
 

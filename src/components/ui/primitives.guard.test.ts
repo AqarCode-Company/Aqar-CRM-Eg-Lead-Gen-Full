@@ -26,6 +26,8 @@ function readStyles(): string {
     .join('\n');
 }
 const UI_DIR = join(SRC, 'components', 'ui');
+/** The shared UI package: the implementation behind the transitional re-exports. */
+const SHARED_UI_DIR = join(process.cwd(), 'packages', 'ui', 'src');
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -143,7 +145,7 @@ describe('form controls come from components/ui', () => {
   it('keeps the dialog focus trap and its focus restore', () => {
     // A dialog that does not trap Tab lets the keyboard walk into the page behind the
     // overlay, and one that does not restore focus drops the user at the top of the document.
-    const trap = readFileSync(join(UI_DIR, 'useFocusTrap.ts'), 'utf8');
+    const trap = readFileSync(join(SHARED_UI_DIR, 'useFocusTrap.ts'), 'utf8');
     expect(trap).toMatch(/event\.key !== 'Tab'/);
     // The restore target has to survive a second mount of the trap (see focusRestore.ts) and a
     // detached opener has to fall back rather than drop focus on the body.

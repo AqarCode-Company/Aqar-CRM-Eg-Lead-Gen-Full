@@ -8,6 +8,7 @@
     "./choice": "./src/Choice.tsx",
     "./controls": "./src/Controls.tsx",
     "./data-workspace": "./src/DataWorkspace.tsx",
+    "./form": "./src/Form.tsx",
     "./file-picker": "./src/FilePicker.tsx",
     "./formatting": "./src/formatting.ts",
     "./layout": "./src/Layout.tsx",

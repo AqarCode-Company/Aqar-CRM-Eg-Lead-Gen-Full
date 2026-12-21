@@ -4,15 +4,22 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./login-screen": "./src/LoginScreen.tsx"
+  },
+  "dependencies": {
+    "@aqar/i18n": "workspace:*",
+    "@aqar/ui": "workspace:*"
   },
   "peerDependencies": {
     "firebase": "^13.5.1",
+    "lucide-react": "^1.93.0",
     "react": "^19.0.1"
   },
   "devDependencies": {
     "@types/react": "^19.3.0",
     "firebase": "^13.5.1",
+    "lucide-react": "^1.93.0",
     "react": "^19.0.1"
   }
 }

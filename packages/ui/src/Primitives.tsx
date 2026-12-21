@@ -572,7 +572,8 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
       e.preventDefault();
       setHighlightedIdx((prev) => {
         for (let i = prev + 1; i < filteredOptions.length; i++) {
-          if (!filteredOptions[i].disabled) return i;
+          const option = filteredOptions[i];
+          if (option && !option.disabled) return i;
         }
         return prev;
       });
@@ -580,7 +581,8 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
       e.preventDefault();
       setHighlightedIdx((prev) => {
         for (let i = prev - 1; i >= 0; i--) {
-          if (!filteredOptions[i].disabled) return i;
+          const option = filteredOptions[i];
+          if (option && !option.disabled) return i;
         }
         return prev;
       });

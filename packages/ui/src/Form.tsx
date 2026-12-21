@@ -108,7 +108,8 @@ export const Form = React.forwardRef<HTMLFormElement, FormProps>(function Form(
       });
 
       setMessage(invalidMessage ?? generated);
-      visibleTarget(missing[0]).focus();
+      const firstMissing = missing[0];
+      if (firstMissing) visibleTarget(firstMissing).focus();
       return;
     }
 

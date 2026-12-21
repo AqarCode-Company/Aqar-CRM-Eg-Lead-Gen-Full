@@ -33,7 +33,7 @@ apps/growth-operations/    @aqar/growth-operations - shell (application 07)
   postcss.config.mjs
 packages/design-tokens/    @aqar/design-tokens - the canonical tokens (moved from src/styles)
 packages/typescript-config/ @aqar/typescript-config - base / nextjs / library configs
-packages/auth/            @aqar/auth - Firebase Auth runtime, emulator policy and the session provider
+packages/auth/            @aqar/auth - Firebase Auth runtime, emulator policy, the session provider and the shared LoginScreen
 packages/i18n/            @aqar/i18n - the ar/en dictionaries and the locale provider
 packages/tenant-context/  @aqar/tenant-context - Workspace type, TenantProvider, useTenant
 packages/api-client/      @aqar/api-client - the Firestore-shaped client over /api/db, host-configured
@@ -94,6 +94,8 @@ A prior local report records passing sequential production builds for all seven 
 `@aqar/contracts` is generated, not hand-maintained: `pnpm run contracts:generate` copies the 143-entry server action list from `api/_lib/dbActions.ts` into `packages/contracts/src/db-actions.ts` (the `DbAction` union included). `tests/contracts.test.ts` fails on any drift from the server list, CI regenerates and fails on a dirty diff, and `api/_lib/dbActions.test.ts` still pins the server list to the `db.ts` switch — so the contract chains back to the code that answers. `@aqar/api-client` types `callApi` by `DbAction` (the root typecheck proves every action literal called from `src/services` is in the union, and a `@ts-expect-error` case in the package test pins the compile-time rejection); the Next.js applications do not consume it directly yet.
 
 The public legal surface (Privacy, Terms, Data Deletion, Data Deletion Confirmed) now lives in `@aqar/ui/legal` with the public shell, and `apps/crm-sales` serves the same four URLs with their own metadata. The legacy app keeps them through transitional re-exports, and the SEO scripts read the canonical config from the package. Four app tests render each page in the public shell.
+
+`apps/crm-sales` also serves `/login`: the shared `LoginScreen` from `@aqar/auth` — the same component the legacy app renders through a transitional re-export at its old path — inside host providers that build the Firebase runtime from `NEXT_PUBLIC_FIREBASE_*` environment variables (documented in `.env.example` beside the legacy `VITE_FIREBASE_*` names). Unconfigured, the runtime refuses sign-in and the screen says what is missing. Three package tests render the screen in Arabic against a mocked session. Authentication is a platform surface, so this is the first business-adjacent route extracted; the CRM data routes still need per-widget parity tracing (see the screen responsibility matrix) before they move.
 
 Supporting package-level coverage added since: `@aqar/tenant-context` (the workspace is delivered inside the provider, `useTenant` throws outside it, the optional hook returns null) and `@aqar/i18n` (Arabic RTL by default; switching to English updates the document direction and language). These are React-context tests only. Since then, `api/_lib/dbIdentity.test.ts` proves server-derived workspace scoping for a read, and the rendered locale smoke (`test:next-locale`, in CI) proves App Router cookie behavior over HTTP for all seven applications; the §7 identity gates are evidenced for the read and write paths; business-route parity remains open. `@aqar/telemetry` has 8 unit tests.
 

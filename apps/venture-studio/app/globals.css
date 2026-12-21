@@ -4,6 +4,8 @@
  */
 @import 'tailwindcss';
 @import '@aqar/design-tokens/tokens.css';
+@import '@aqar/ui/styles/base.css';
+@import '@aqar/ui/styles/primitives.css';
 
 html[lang='ar'] {
   font-family: var(--font-arabic);
@@ -52,4 +54,36 @@ body {
 
 .crm-foundation-accent {
   color: var(--accent);
+}
+
+.crm-runtime-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block-start: var(--space-6);
+}
+
+.crm-runtime-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: 2.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--foreground);
+  padding-inline: var(--space-4);
+  font: inherit;
+  cursor: pointer;
+}
+
+.crm-runtime-button:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.crm-runtime-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }

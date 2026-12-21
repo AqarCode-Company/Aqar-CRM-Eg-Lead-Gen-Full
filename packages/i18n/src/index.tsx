@@ -34,8 +34,16 @@ function resolvePath(obj: unknown, path: string): string {
   return typeof cur === 'string' ? cur : path;
 }
 
-export function I18nProvider({ children }: { children: React.ReactNode }) {
+export function I18nProvider({
+  children,
+  initialLocale,
+}: {
+  children: React.ReactNode;
+  /** Server-provided cookie locale; it wins over localStorage during App Router hydration. */
+  initialLocale?: Locale;
+}) {
   const [locale, setLocaleState] = useState<Locale>(() => {
+    if (initialLocale) return initialLocale;
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       return saved === 'en' ? 'en' : 'ar';
@@ -49,6 +57,13 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = locale;
     document.documentElement.dir = dir;
+    try {
+      localStorage.setItem(STORAGE_KEY, locale);
+    } catch {
+      // ignore storage errors
+    }
+    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `locale=${locale}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
   }, [locale, dir]);
 
   const setLocale = useCallback((next: Locale) => {

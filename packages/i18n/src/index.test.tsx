@@ -30,5 +30,20 @@ describe('locale direction', () => {
     expect(screen.getByText('en:ltr')).toBeTruthy();
     expect(document.documentElement.dir).toBe('ltr');
     expect(document.documentElement.lang).toBe('en');
+    expect(document.cookie).toContain('locale=en');
+  });
+});
+
+describe('server locale hydration', () => {
+  it('uses the server cookie locale before localStorage and keeps the cookie in sync', () => {
+    localStorage.setItem('aqarcode_crm_locale', 'ar');
+    render(
+      <I18nProvider initialLocale="en">
+        <Probe />
+      </I18nProvider>,
+    );
+    expect(screen.getByText('en:ltr')).toBeTruthy();
+    expect(document.documentElement.dir).toBe('ltr');
+    expect(document.cookie).toContain('locale=en');
   });
 });

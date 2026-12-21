@@ -20,8 +20,8 @@ adapters and the shared handlers fit together.
 pnpm install --frozen-lockfile     # only supported clean install
 
 cp .env.example .env               # Firebase web config, DATABASE_URL, FIREBASE_API_KEY
-ppnpm run db:migrate                # apply db/migrations to DATABASE_URL
-ppnpm run dev                      # Express + Vite on http://127.0.0.1:3000
+pnpm run db:migrate                # apply db/migrations to DATABASE_URL
+pnpm run dev                      # Express + Vite on http://127.0.0.1:3000
 ```
 
 `.env.example` documents every variable and says which are optional. Two rules: server-only values
@@ -37,7 +37,7 @@ for.
 
 ## Commands
 
-These are the scripts in `package.json`; run them with `ppnpm run <name>`.
+These are the scripts in `package.json`; run them with `pnpm run <name>`.
 
 | Script | What it does |
 |---|---|

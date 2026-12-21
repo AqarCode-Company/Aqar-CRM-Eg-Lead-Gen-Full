@@ -138,7 +138,7 @@ function walk(dir, out = []) {
 const toPosix = (p) => p.split('\\').join('/');
 
 /** The files whose inline style is runtime geometry rather than styling. */
-const ALLOW_INLINE_STYLE = new Set(['src/components/ui/Tooltip.tsx']);
+const ALLOW_INLINE_STYLE = new Set(['packages/ui/src/Tooltip.tsx']);
 
 /** Every style={{ ... }} block, brace-aware so a nested object does not end it early. */
 function styleBlocks(source) {

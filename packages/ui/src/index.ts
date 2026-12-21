@@ -11,3 +11,16 @@ export { PageHeaderActions } from './PageHeaderActions';
 export type { PageHeaderActionsProps } from './PageHeaderActions';
 export { useFocusTrap } from './useFocusTrap';
 export { captureRestoreTarget } from './focusRestore';
+export { Tooltip, placeTooltip } from './Tooltip';
+export {
+  DURATION,
+  EASE_IN_OUT,
+  EASE_OUT,
+  SPRING_LIFT,
+  enterFrom,
+  enterFromReduced,
+  laneBody,
+  shadowLayer,
+  useMotionPrefs,
+} from './motion';
+export type { MotionPrefs } from './motion';

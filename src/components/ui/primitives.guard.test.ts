@@ -422,7 +422,7 @@ describe('a failure reaches the screen in the owner language', () => {
 
 describe('motion preference safety', () => {
   it('does not enable decorative movement before the user preference resolves', () => {
-    const motion = readFileSync(join(SRC, 'lib', 'motion.ts'), 'utf8');
+    const motion = readFileSync(join(SHARED_UI_DIR, 'motion.ts'), 'utf8');
     const app = readFileSync(join(SRC, 'App.tsx'), 'utf8');
     // useReducedMotion can be null during initial render/hydration. Only an explicit
     // false means the browser has resolved that the user allows full motion.

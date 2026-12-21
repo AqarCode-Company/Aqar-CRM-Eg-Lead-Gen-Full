@@ -93,7 +93,7 @@ function checkSpecifier(file, importer, declared, specifier) {
   }
 }
 
-const SPECIFIER = /(?:from\s*|import\s*|require\(\s*|@import\s+)(['"])([^'"]+)\1/g;
+const SPECIFIER = /(?:from\s*|import\s*\(\s*|import\s*|require\(\s*|@import\s+)(['"])([^'"]+)\1/g;
 
 for (const entry of packages) {
   const declared = new Set([

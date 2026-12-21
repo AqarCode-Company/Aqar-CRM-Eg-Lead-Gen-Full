@@ -29,7 +29,7 @@ Read this before quoting a rule, and re-read the files rather than trusting this
 ## Required investigation before you change a type
 
 1. Which config sees this file? Client, server, or both. A type used by `api/_lib` and `src` must live where both can import it, or be mapped explicitly.
-2. Who already declares it? Search for the interface name and for its fields before adding one. Three declarations of `AuthUser` exist today: the full one in `api/_lib/assistant.ts:42` (`uid`, `email`, `emailVerified`) and a narrowed `{ uid: string }` in `api/_lib/assistantEval.ts:18` and `api/_lib/assistantSkills.ts:19`. The narrowed copies silently drop `emailVerified`, which is the field the verifier refuses to proceed without.
+2. Who already declares it? Search for the interface name and for its fields before adding one. Three declarations of `AuthUser` exist today: the full one in `api/_lib/assistant.ts` (`uid`, `email`, `emailVerified`) and a narrowed `{ uid: string }` in `api/_lib/assistantEval.ts` and `api/_lib/assistantSkills.ts`. The narrowed copies silently drop `emailVerified`, which is the field the verifier refuses to proceed without.
 3. Where does the value come from? A request body, a provider, `JSON.parse`, a query result or an environment variable is `unknown` until a schema or a guard says otherwise.
 4. What does the caller do with it? Trace at least one real call site before widening or narrowing a type.
 5. What does the compiler say now? Run `pnpm typecheck` and `pnpm typecheck:server` before editing, so the baseline is known and a new error is attributable.
@@ -47,7 +47,7 @@ Read this before quoting a rule, and re-read the files rather than trusting this
 
 **Boundaries.** `unknown` in, schema out, typed everywhere after. Follow the existing `zod` usage rather than inventing a parser. For a `catch`, the error is `unknown`: narrow it (`error instanceof Error`, or a code check) before reading `message`. For an environment variable, read it once at the module edge, throw a named error when it is missing, and never read `process.env.X!` at a call site.
 
-**Errors.** The repository's pattern is `DbError` (`api/_lib/db.ts:454`): a `status`, a message for the logs, and an optional `code` the screen can translate. A new error path follows it - stable code, human message, no stack or SQL in the response. Do not invent a second error class for the same purpose.
+**Errors.** The repository's pattern is `DbError` in `api/_lib/db.ts`: a `status`, a message for the logs, and an optional `code` the screen can translate. A new error path follows it - stable code, human message, no stack or SQL in the response. Do not invent a second error class for the same purpose.
 
 **Placement.** Keep component props beside the component. Keep feature-local types inside `src/features/<feature>/types/`. Keep genuinely cross-feature domain types in `src/types/` (three files today: `competitor.ts`, `crm.ts`, `websitePricing.ts`) and only when more than one feature uses them. Keep API DTOs distinct from entities, form state and filters; map explicitly at the boundary instead of reusing one shape for four jobs. A feature's `index.ts` is its public API; do not create a cross-feature barrel.
 

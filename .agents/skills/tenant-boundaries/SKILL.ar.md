@@ -15,7 +15,7 @@
 
 ## التحقيق المطلوب
 
-1. تتبّع الهوية المصادق عليها إلى عضوية مساحة العمل: `api/_lib/db.ts` يبقي `verifyIdToken` خاصًا ويكشف `authenticateRequest` (السطر 386) و`ensureWorkspaceFor` (السطر 604). ومدقق واحد يقرر الاثنين.
+1. تتبّع الهوية المصادق عليها إلى عضوية مساحة العمل: `api/_lib/db.ts` يبقي `verifyIdToken` خاصًا ويكشف `authenticateRequest` و`ensureWorkspaceFor`. ومدقق واحد يقرر الاثنين.
 2. اقرأ كل مسار في التغيير: الطلب الأولي، والـjoin، والكتابة، والاستيراد، والـcallback، والـjob، والـretry، والحذف. فالـretry مسار منفصل بتقييده الخاص.
 3. اقرأ `WRITE_RELATIONSHIPS` في `api/_lib/db.ts` و`applicationRelationships` في `scripts/audit-tenant-integrity.mjs`. العلاقة معلنة في ثلاثة مواضع وكلها تُستشار.
 4. شغّل `scripts/audit-tenant-integrity.mjs` للقراءة فقط أولًا وسجّل أعداده كخط أساس.

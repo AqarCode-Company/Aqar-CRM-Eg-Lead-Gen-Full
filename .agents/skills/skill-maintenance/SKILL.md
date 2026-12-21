@@ -67,6 +67,8 @@ No check compares a command stated in a skill against the tree. `check:skills-in
 
 Until such a check exists, treat a change to the package manager, the framework, a script name, a Node version or a config path as a skill change in its own right: the PR that makes it edits the affected skills in the same commit, and review looks for the stale command by reading the skills rather than by trusting a green CI. This is recorded as an open gap, not as covered work.
 
+**The two rules that would have caught all three occurrences.** A command in a skill is written the way `package.json` and the workflows write it - `pnpm run <script>` - and never a bare runner or another package manager, even when the runner changed once and the sentence survived. A citation names the file and the symbol (`verifyIdToken` in `api/_lib/db.ts`), never a line number: a line number is true only until the next commit and sends the next reader to the wrong function. When a runner, a script name, a file or a symbol changes, grep the skills for the old form in the same commit instead of trusting the ones you remember. This class has now reached this lane three times, the last time in a patch that was itself about stale commands.
+
 ## Anti-patterns
 
 - Editing a skill from one conversation without checking the tree.

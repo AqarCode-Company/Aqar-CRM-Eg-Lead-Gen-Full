@@ -4,8 +4,8 @@
   "skill_count": 33,
   "catalogued_count": 33,
   "totals": {
-    "english_lines": 3543,
-    "arabic_lines": 3418,
+    "english_lines": 3545,
+    "arabic_lines": 3420,
     "without_arabic": 0
   },
   "skills": [
@@ -118,12 +118,12 @@
       "english": {
         "path": ".agents/skills/database-migrations/SKILL.md",
         "lines": 173,
-        "bytes": 16626
+        "bytes": 16627
       },
       "arabic": {
         "path": ".agents/skills/database-migrations/SKILL.ar.md",
         "lines": 163,
-        "bytes": 20776
+        "bytes": 20777
       },
       "catalogued": true,
       "catalog_use": "Author, number, replay and apply `db/migrations`: ledger numbering, staged constraints, backfills, production safety"
@@ -441,12 +441,12 @@
       "english": {
         "path": ".agents/skills/security-review/SKILL.md",
         "lines": 60,
-        "bytes": 9135
+        "bytes": 9132
       },
       "arabic": {
         "path": ".agents/skills/security-review/SKILL.ar.md",
         "lines": 60,
-        "bytes": 11619
+        "bytes": 11618
       },
       "catalogued": true,
       "catalog_use": "Defensive security review"
@@ -457,13 +457,13 @@
       "description": "Improve Aqar CRM skills when explicit user corrections or verified project changes reveal a durable instruction gap, and keep every skill honest as the tree moves.",
       "english": {
         "path": ".agents/skills/skill-maintenance/SKILL.md",
-        "lines": 107,
-        "bytes": 9211
+        "lines": 109,
+        "bytes": 9960
       },
       "arabic": {
         "path": ".agents/skills/skill-maintenance/SKILL.ar.md",
-        "lines": 105,
-        "bytes": 12207
+        "lines": 107,
+        "bytes": 13181
       },
       "catalogued": true,
       "catalog_use": "Improve skills from explicit corrections and verified project changes"
@@ -475,12 +475,12 @@
       "english": {
         "path": ".agents/skills/tenant-boundaries/SKILL.md",
         "lines": 108,
-        "bytes": 10777
+        "bytes": 10755
       },
       "arabic": {
         "path": ".agents/skills/tenant-boundaries/SKILL.ar.md",
         "lines": 106,
-        "bytes": 13805
+        "bytes": 13771
       },
       "catalogued": true,
       "catalog_use": "Workspace isolation, record-level access, relationship integrity"
@@ -509,12 +509,12 @@
       "english": {
         "path": ".agents/skills/typescript-engineering/SKILL.md",
         "lines": 97,
-        "bytes": 9701
+        "bytes": 9689
       },
       "arabic": {
         "path": ".agents/skills/typescript-engineering/SKILL.ar.md",
         "lines": 95,
-        "bytes": 11898
+        "bytes": 11888
       },
       "catalogued": true,
       "catalog_use": "TypeScript strictness, boundary typing, type placement, error shapes, and what the compiler actually enforces today"

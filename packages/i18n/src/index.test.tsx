@@ -1,6 +1,14 @@
 // @vitest-environment jsdom
-import { act, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  document.cookie = 'locale=; Max-Age=0; path=/';
+  document.documentElement.removeAttribute('dir');
+  document.documentElement.removeAttribute('lang');
+});
 import { I18nProvider, useI18n } from './index';
 
 function Probe() {

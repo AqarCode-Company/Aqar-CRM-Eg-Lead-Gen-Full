@@ -10,6 +10,10 @@ coverage/
 # Firebase CLI deploy cache
 .firebase/
 
+# Next.js
+.next/
+next-env.d.ts
+
 # npm and yarn lockfiles are not used; this repo installs with pnpm (pnpm-lock.yaml)
 package-lock.json
 node_modules

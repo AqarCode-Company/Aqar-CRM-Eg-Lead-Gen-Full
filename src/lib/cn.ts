@@ -1,3 +1,2 @@
-export function cn(...inputs: Array<string | false | null | undefined>): string {
-  return inputs.filter(Boolean).join(' ');
-}
+/** Transitional re-export: the helper moved to `@aqar/shared-utils`. */
+export { cn } from '@aqar/shared-utils';

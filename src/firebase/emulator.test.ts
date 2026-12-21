@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveAuthEmulatorUrl } from './emulator';
+import { resolveAuthEmulatorUrl } from '@aqar/auth';
 
 describe('resolveAuthEmulatorUrl', () => {
   it('uses Google when the variable is absent', () => {

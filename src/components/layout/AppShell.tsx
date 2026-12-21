@@ -44,7 +44,7 @@ import { ShellBrand, ShellFrame } from './ShellFrame';
 import { applyTheme, readTheme, type ThemeMode } from '../../lib/theme';
 import { createAbortableRequestController, createRequestSequenceGuard } from '../../lib/requestSequence';
 import type { GlobalSearchResult, NotificationSnapshot } from '../../services/crmService';
-import type { Workspace } from '../../types/crm';
+import { useTenant } from '@aqar/tenant-context';
 
 export type NavRoute =
   | 'dashboard'
@@ -73,7 +73,6 @@ interface AppShellProps {
   onNavigate: (route: NavRoute) => void;
   onOpenQuickAdd: () => void;
   onSelectCompany: (companyId: string) => void;
-  workspace: Workspace;
   refreshTick: number;
   children: React.ReactNode;
 }
@@ -141,10 +140,10 @@ export function AppShell({
   onNavigate,
   onOpenQuickAdd,
   onSelectCompany,
-  workspace,
   refreshTick,
   children,
 }: AppShellProps) {
+  const workspace = useTenant();
   const { user, signOut } = useAuth();
   const { t, locale, setLocale } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);

@@ -1,6 +1,6 @@
 /* The stylesheet entry. Order is the cascade: Tailwind, then the tokens every other
    rule reads, then the element defaults, then the primitives the screens compose. */
 @import "tailwindcss";
-@import "./styles/tokens.css";
-@import "./styles/base.css";
-@import "./styles/primitives.css";
+@import "@aqar/design-tokens/tokens.css";
+@import "@aqar/ui/styles/base.css";
+@import "@aqar/ui/styles/primitives.css";

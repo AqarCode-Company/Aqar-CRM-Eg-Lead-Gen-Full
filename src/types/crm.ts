@@ -16,18 +16,11 @@ export type ImportBatchStatus = 'pending' | 'processing' | 'completed' | 'failed
 export type ImportRowStatus = 'created' | 'updated' | 'skipped' | 'error' | 'undone';
 export type ActorType = 'user' | 'api' | 'assistant' | 'system';
 
-export interface Workspace {
-  id: string;
-  ownerId: string;
-  ownerEmail: string;
-  ownerName: string;
-  locale: 'ar' | 'en';
-  timezone: string;
-  pageSize: number;
-  seededVersion: number;
-  createdAt: Date | null;
-  updatedAt: Date | null;
-}
+/**
+ * Transitional re-export: the workspace type moved to `@aqar/tenant-context`, which also provides
+ * the React context. Remove this line and update the imports once every consumer migrates.
+ */
+export type { Workspace } from '@aqar/tenant-context';
 
 export interface Sector {
   id: string;

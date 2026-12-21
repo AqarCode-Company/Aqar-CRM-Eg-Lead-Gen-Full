@@ -1,0 +1,12 @@
+{
+  "name": "@aqar/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@aqar/contracts": "workspace:*"
+  }
+}

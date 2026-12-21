@@ -148,5 +148,29 @@ jobs:
       - name: Check the style layer
         run: pnpm run check:style
 
+      # Workspace boundary guard: no app-to-app imports, undeclared packages, or private subpaths.
+      - name: Check workspace package boundaries
+        run: pnpm run check:boundaries
+
+      # The shared contracts package is generated from the server action list; a stale
+      # copy is a drifted contract, so regeneration must leave the tree unchanged.
+      - name: Check generated contracts are fresh
+        run: |
+          pnpm run contracts:generate
+          git diff --exit-code packages/contracts/src/db-actions.ts
+
+      # App-owned suites are outside the root Vitest config; run them before each app build.
+      # Keep workspace execution sequential on the constrained runner.
+      - name: Test the Next.js applications
+        run: pnpm --filter "./apps/*" --workspace-concurrency=1 --if-present run test
+
+      # Every Next.js application must produce a production build. Sequential on purpose:
+      # concurrent Next builds exhaust a standard runner.
+      - name: Build the Next.js applications
+        run: pnpm --filter "./apps/*" --workspace-concurrency=1 run build
+
+      - name: Smoke test rendered Next.js locale shells
+        run: pnpm run test:next-locale
+
       - name: Build production client
         run: pnpm run build

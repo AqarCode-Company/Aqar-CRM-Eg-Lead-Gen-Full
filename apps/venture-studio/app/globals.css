@@ -1,0 +1,89 @@
+/*
+ * The app shell's own base. Colours, spacing, radii and fonts come from
+ * @aqar/design-tokens; the shared primitives arrive with packages/ui.
+ */
+@import 'tailwindcss';
+@import '@aqar/design-tokens/tokens.css';
+@import '@aqar/ui/styles/base.css';
+@import '@aqar/ui/styles/primitives.css';
+
+html[lang='ar'] {
+  font-family: var(--font-arabic);
+}
+html[lang='en'] {
+  font-family: var(--font-latin);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-block-size: 100dvh;
+  background: var(--canvas);
+  color: var(--foreground);
+}
+
+.crm-foundation {
+  max-inline-size: 64rem;
+  margin-inline: auto;
+  padding-inline: var(--space-6);
+  padding-block: var(--space-12, 48px);
+}
+
+.crm-foundation-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: var(--space-6);
+}
+
+.crm-foundation-title {
+  margin: 0 0 var(--space-3);
+  font-size: 1.5rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+.crm-foundation-text {
+  margin: 0;
+  color: var(--muted-foreground);
+  line-height: 1.7;
+}
+
+.crm-foundation-accent {
+  color: var(--accent);
+}
+
+.crm-runtime-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block-start: var(--space-6);
+}
+
+.crm-runtime-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: 2.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--foreground);
+  padding-inline: var(--space-4);
+  font: inherit;
+  cursor: pointer;
+}
+
+.crm-runtime-button:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.crm-runtime-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}

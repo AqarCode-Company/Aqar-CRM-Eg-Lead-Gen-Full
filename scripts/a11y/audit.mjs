@@ -22,12 +22,33 @@
  *   scripts/rig-up.sh                     # once, in another shell
  *   node scripts/a11y/audit.mjs           # or: pnpm run audit:a11y
  *
- * Environment: APP_URL, RIG_EMAIL, RIG_PASSWORD, CHROME_PATH, A11Y_OUT, A11Y_SHOTS.
+ * The extracted apps (#203 and the seven-app split) live outside `src/` and `api/`, so this script
+ * finds them on disk instead of listing them: every directory under `apps/` is a candidate, and an
+ * app is audited only when its base URL is configured.
+ *
+ *   A11Y_APP_URL_<SLUG>      base URL of the running app, e.g. A11Y_APP_URL_CRM=http://127.0.0.1:3100
+ *   A11Y_APP_ROUTES_<SLUG>   comma-separated paths to audit, default "/"
+ *
+ * An app with no base URL is recorded as skipped, and a skipped app fails the run unless it is
+ * named in A11Y_APP_EXCLUDE. Coverage is a gate of its own: a required app cannot be skipped into a
+ * green run, an exclusion has to be explicit and is printed, and a run that audited nothing at all
+ * fails because an empty result is a broken run rather than a clean one. With no `apps/` directory
+ * the legacy routes are the whole coverage and the output says so in one line.
+ *
+ * Environment: APP_URL, RIG_EMAIL, RIG_PASSWORD, CHROME_PATH, A11Y_OUT, A11Y_SHOTS, and the two
+ * per-app variables above.
+ *
+ * Exit code: 0 when every audited route is free of serious and critical axe findings, 1 when one is
+ * present. Moderate and minor findings, unnamed controls, small targets and translation leaks are
+ * reported in the artifact and do not fail the run. scripts/a11y/gate.mjs says why the line sits
+ * there, and tests/a11y-gate.test.ts pins it.
  */
+import { readdirSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
+import { evaluateGate } from './gate.mjs';
 
 const require = createRequire(import.meta.url);
 const AXE_PATH = require.resolve('axe-core/axe.min.js');
@@ -97,6 +118,63 @@ const PUBLIC_ROUTES = [
   { name: 'Data deletion', path: '/data-deletion' },
   { name: 'Data deletion confirmation', path: '/data-deletion/confirmed' },
 ];
+
+/**
+ * Every directory under `apps/` is a candidate, described in the same shape as the route lists
+ * above: a name, a path and whether it is required. Nothing is audited until that app's base URL
+ * is configured, so an app that has not been deployed yet, or a checkout without `apps/`, cannot
+ * fail the job and cannot pretend to have passed it either.
+ */
+function configuredApps() {
+  let names = [];
+  try {
+    names = readdirSync(path.join(process.cwd(), 'apps'), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name);
+  } catch {
+    return [];
+  }
+  return names.sort().map((name) => {
+    const slug = name.replace(/[^a-zA-Z0-9]+/g, '_').toUpperCase();
+    const baseUrl = (process.env[`A11Y_APP_URL_${slug}`] ?? '').trim().replace(/\/$/, '');
+    const paths = (process.env[`A11Y_APP_ROUTES_${slug}`] ?? '/')
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
+    return {
+      name,
+      baseUrl,
+      routes: paths.map((routePath) => ({ name: `${name} ${routePath}`, path: routePath, core: true })),
+    };
+  });
+}
+
+/**
+ * Coverage: which apps this run was supposed to cover, and whether it did.
+ *
+ * A findings list is not evidence that anything was checked. The failure this prevents is a green
+ * run in which every extracted app was skipped - the gate would be reporting on the legacy app and
+ * calling the whole product covered.
+ */
+function coverageFailures(record, apps, excluded) {
+  const audited = new Set((record.apps ?? []).map((entry) => entry.app));
+  const legacy = (record.publicRoutes ?? []).length + (record.routes ?? []).length;
+  if (legacy === 0 && audited.size === 0) {
+    return { failures: ['*: no route was audited, which is a broken run, not a clean one'], exclusions: [] };
+  }
+  const failures = [];
+  const exclusions = [];
+  for (const app of apps) {
+    if (audited.has(app.name)) continue;
+    if (excluded.includes(app.name)) {
+      exclusions.push(app.name);
+      continue;
+    }
+    const reason = (record.appsSkipped ?? []).find((item) => item.app === app.name)?.reason ?? 'not present in the audit record';
+    failures.push(`${app.name}: ${reason}`);
+  }
+  return { failures, exclusions };
+}
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -717,7 +795,7 @@ async function main() {
   page.on('pageerror', (error) => consoleErrors.push(String(error).slice(0, 200)));
 
   // The login screen is audited signed out, so it gets its own page.
-  const record = { generatedAt: new Date().toISOString(), appUrl: APP_URL, publicRoutes: [], routes: [], login: null, dialogs: [], kanban: null, reducedMotion: null };
+  const record = { generatedAt: new Date().toISOString(), appUrl: APP_URL, publicRoutes: [], routes: [], apps: [], appsSkipped: [], login: null, dialogs: [], kanban: null, reducedMotion: null };
 
   const loginPage = await browser.newPage();
   await loginPage.setViewport({ width: 1440, height: 900 });
@@ -851,6 +929,50 @@ async function main() {
   }
   await setTheme(page, 'dark');
 
+  // Extracted apps, one page per app so the legacy session, locale and theme are untouched. The
+  // app's own routes are audited with the same passes and recorded in the same shape; a missing
+  // base URL skips the app and says so, which is not a pass and not a failure.
+  for (const app of configuredApps()) {
+    if (!app.baseUrl) {
+      record.appsSkipped.push({ app: app.name, reason: 'no A11Y_APP_URL configured' });
+      process.stdout.write(`skipped app ${app.name}: no base URL configured\n`);
+      continue;
+    }
+    const appPage = await browser.newPage();
+    await appPage.setViewport({ width: 1440, height: 900 });
+    try {
+      for (const route of app.routes) {
+        await appPage.setViewport({ width: 1440, height: 900 });
+        await appPage.goto(app.baseUrl + route.path, { waitUntil: 'networkidle2' });
+        const axe = await runAxe(appPage);
+        const overflow = [];
+        for (const width of WIDTHS) overflow.push(await overflowAt(appPage, width));
+        await appPage.setViewport({ width: 1440, height: 900 });
+        const keyboard = await keyboardWalk(appPage);
+        const unnamed = await accessibilityTree(appPage);
+        const targets = await smallTargets(appPage);
+        const leaks = await translationLeaks(appPage, NAMESPACES);
+        await shoot(appPage, slug(route.name), 'rtl');
+        record.apps.push({
+          app: app.name,
+          name: route.name,
+          path: route.path,
+          baseUrl: app.baseUrl,
+          core: Boolean(route.core),
+          axe,
+          overflow,
+          keyboard,
+          unnamed,
+          smallTargets: targets,
+          leaks,
+        });
+        process.stdout.write(`audited app ${app.name} ${route.path}\n`);
+      }
+    } finally {
+      await appPage.close();
+    }
+  }
+
   // Dialogs and drawers.
   await openRoute(page, '/');
   record.dialogs.push(await dialogPass(page, 'إضافة سريعة'));
@@ -868,11 +990,41 @@ async function main() {
   const summary = summarize(record);
   await writeFile(OUT_JSON.replace(/\.json$/, '.md'), renderMarkdown(record, summary));
   console.log(JSON.stringify(summary, null, 2));
+
+  // The artifact is written before the gate decides, so a failing run still leaves the evidence that
+  // explains it. The threshold lives in gate.mjs and is pinned by tests/a11y-gate.test.ts.
+  const excluded = (process.env.A11Y_APP_EXCLUDE ?? '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
+  const gate = evaluateGate({ record, excluded });
+  console.log(gate.lines.join('\n'));
+  if (!gate.ok) {
+    console.error('a11y gate: FAILED');
+    process.exitCode = 1;
+  }
+
+  // App coverage, after the legacy routes: a required app cannot be skipped into a green run. The
+  // artifact is written before this decides, so a failing run still leaves the evidence.
+  const apps = configuredApps();
+  const coverage = coverageFailures(record, apps, excluded);
+  const auditedApps = new Set((record.apps ?? []).map((entry) => entry.app)).size;
+  console.log(
+    `a11y coverage: ${(record.publicRoutes ?? []).length + (record.routes ?? []).length} legacy route(s), ` +
+      `${(record.apps ?? []).length} app route(s) across ${auditedApps} app(s)` +
+      (apps.length ? ` of ${apps.length} on disk` : '; no app has been extracted'),
+  );
+  for (const name of coverage.exclusions) console.log(`  excluded app: ${name} (A11Y_APP_EXCLUDE)`);
+  for (const failure of coverage.failures) console.error(`  FAILED: ${failure}`);
+  if (coverage.failures.length) {
+    console.error('a11y gate: FAILED');
+    process.exitCode = 1;
+  }
 }
 
 function summarize(record) {
   const serious = (route) => route.axe.violations.filter((item) => item.impact === 'serious' || item.impact === 'critical');
-  const all = [...record.publicRoutes, ...record.routes, ...(record.login ? [{ name: 'Login', ...record.login }] : [])];
+  const all = [...record.publicRoutes, ...record.routes, ...(record.apps ?? []), ...(record.login ? [{ name: 'Login', ...record.login }] : [])];
   return {
     routesAudited: all.length,
     seriousViolations: all.reduce((total, route) => total + serious(route).length, 0),
@@ -888,6 +1040,8 @@ function summarize(record) {
     smallTargets: all.reduce((total, route) => total + (route.smallTargets?.length ?? 0), 0),
     translationLeaks: all.reduce((total, route) => total + (route.leaks ?? []).filter((leak) => leak.kind === 'translation-key').length, 0),
     dottedIdentifiers: all.reduce((total, route) => total + (route.leaks ?? []).filter((leak) => leak.kind === 'dotted-identifier').length, 0),
+    appsAudited: (record.apps ?? []).length,
+    appsSkipped: (record.appsSkipped ?? []).map((item) => item.app),
   };
 }
 
@@ -907,7 +1061,7 @@ function renderMarkdown(record, summary) {
   lines.push('', '## Per screen', '');
   lines.push('| Screen | axe serious/critical | axe total | overflow | no focus ring | unnamed | small targets |');
   lines.push('| --- | --- | --- | --- | --- | --- | --- |');
-  for (const route of [...record.publicRoutes, ...record.routes, { name: 'Login', ...record.login }]) {
+  for (const route of [...record.publicRoutes, ...record.routes, ...(record.apps ?? []), { name: 'Login', ...record.login }]) {
     const serious = route.axe.violations.filter((item) => item.impact === 'serious' || item.impact === 'critical').length;
     const overflow = (route.overflow ?? []).filter((item) => item.overflow > 1).map((item) => `${item.width}px`);
     lines.push(
@@ -916,7 +1070,7 @@ function renderMarkdown(record, summary) {
   }
   lines.push('', '## Violations', '');
   const seen = new Set();
-  for (const route of [...record.publicRoutes, ...record.routes, { name: 'Login', ...record.login }]) {
+  for (const route of [...record.publicRoutes, ...record.routes, ...(record.apps ?? []), { name: 'Login', ...record.login }]) {
     for (const item of route.axe.violations) {
       const key = `${route.name}|${item.id}`;
       if (seen.has(key)) continue;
@@ -930,6 +1084,11 @@ function renderMarkdown(record, summary) {
   for (const dialog of record.dialogs) lines.push(`- ${JSON.stringify(dialog)}`);
   lines.push('', '## Kanban without a drag', '', JSON.stringify(record.kanban, null, 2));
   lines.push('', '## Reduced motion', '', JSON.stringify(record.reducedMotion, null, 2));
+  if ((record.apps ?? []).length || (record.appsSkipped ?? []).length) {
+    lines.push('', '## Extracted apps', '');
+    for (const item of record.apps ?? []) lines.push(`- audited ${item.name} at ${item.baseUrl}`);
+    for (const item of record.appsSkipped ?? []) lines.push(`- skipped ${item.app}: ${item.reason}`);
+  }
   lines.push('', '## Screens', '', `JPEGs at 1440 and 375 in \`${SHOTS_DIR}\`, RTL and LTR.`);
   return lines.join('\n');
 }

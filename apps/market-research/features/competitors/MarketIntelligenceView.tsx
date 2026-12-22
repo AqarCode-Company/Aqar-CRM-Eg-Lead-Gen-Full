@@ -35,14 +35,7 @@ import { PageHeader } from '@aqar/ui/page-header';
  * Needs and pains are records with a quote and a source, not summaries I wrote. Coverage counts come
  * from the same rows, so a gap shown here is a gap the data holds.
  */
-export function MarketIntelligenceView({
-  refreshTick,
-  onDataChanged,
-}: {
-  refreshTick: number;
-  /** Tells the route host a write landed, so every mounted view of this data re-reads. */
-  onDataChanged?: () => void;
-}) {
+export function MarketIntelligenceView({ refreshTick }: { refreshTick: number }) {
   const { user } = useAuth();
   const { t } = useI18n();
   const [data, setData] = useState<MarketInsights | null>(null);
@@ -95,8 +88,6 @@ export function MarketIntelligenceView({
           : t('competitors.detectCreated').replace('{count}', String(ids.length)),
       );
       setReload((n) => n + 1);
-      // The new findings are also what the insights route lists.
-      onDataChanged?.();
     } catch (err) {
       setNotice(formatAppError(err, 'ar'));
     } finally {

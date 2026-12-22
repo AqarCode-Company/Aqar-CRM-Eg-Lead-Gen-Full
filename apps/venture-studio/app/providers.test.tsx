@@ -9,7 +9,6 @@ const mocks = vi.hoisted(() => ({
     signOut: vi.fn(),
   },
   configureApiClient: vi.fn(),
-  markDataLayerRejection: vi.fn((error: unknown) => error),
   doc: vi.fn((db: unknown, ...path: string[]) => ({ db, path })),
   getDoc: vi.fn(),
   serverTimestamp: vi.fn(() => '__SERVER_TIMESTAMP__'),
@@ -25,7 +24,6 @@ vi.mock('@aqar/auth', () => ({
 }));
 vi.mock('@aqar/api-client', () => ({
   configureApiClient: mocks.configureApiClient,
-  markDataLayerRejection: mocks.markDataLayerRejection,
   doc: mocks.doc,
   getDoc: mocks.getDoc,
   serverTimestamp: mocks.serverTimestamp,
@@ -156,9 +154,8 @@ describe('Venture Studio authenticated workspace runtime', () => {
         },
       }),
     );
-    const runtime = mocks.configureApiClient.mock.calls[0]?.[0] as { getToken: () => Promise<string>; markRejection: (error: unknown) => unknown };
+    const runtime = mocks.configureApiClient.mock.calls[0]?.[0] as { getToken: () => Promise<string> };
     await expect(runtime.getToken()).resolves.toBe('verified-id-token');
-    expect(runtime.markRejection).toBe(mocks.markDataLayerRejection);
     expect(getIdToken).toHaveBeenCalledTimes(1);
   });
 });

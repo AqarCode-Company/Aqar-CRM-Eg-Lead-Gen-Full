@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { randomUUID, randomBytes } from 'node:crypto';
+import type { AuthUser } from './db';
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const integration = describe.skipIf(!databaseUrl);
@@ -14,7 +15,10 @@ integration('skills and evaluation against PostgreSQL', () => {
   let mod: typeof import('./assistantSkills');
   let evalMod: typeof import('./assistantEval');
   let pool: ReturnType<typeof import('./db').getDbPool>;
-  const user = { uid: ws };
+  // The full contract, not `{ uid }`: authenticateRequest is what enforces emailVerified, and a
+  // narrowed literal here type-checked only because these tests are outside every typecheck include.
+  const user: AuthUser = { uid: ws, email: null, emailVerified: true };
+  const otherUser: AuthUser = { uid: other, email: null, emailVerified: true };
   const providerId = `prov-${run}`;
   let skillId = '';
 
@@ -67,11 +71,11 @@ integration('skills and evaluation against PostgreSQL', () => {
 
   it('keeps skills per workspace', async () => {
     const mine = await mod.listSkills(user);
-    const theirs = await mod.listSkills({ uid: other });
+    const theirs = await mod.listSkills(otherUser);
     expect((mine.body as { skills: unknown[] }).skills).toHaveLength(1);
     expect((theirs.body as { skills: unknown[] }).skills).toHaveLength(0);
-    expect((await mod.getSkill({ uid: other }, { id: skillId })).status).toBe(404);
-    expect((await mod.setSkillEnabled({ uid: other }, { id: skillId, enabled: true })).status).toBe(404);
+    expect((await mod.getSkill(otherUser, { id: skillId })).status).toBe(404);
+    expect((await mod.setSkillEnabled(otherUser, { id: skillId, enabled: true })).status).toBe(404);
   });
 
   it('imports with provenance, stays disabled, and becomes adapted once the owner saves it', async () => {
@@ -150,6 +154,6 @@ integration('skills and evaluation against PostgreSQL', () => {
   });
 
   it('refuses another workspace running an evaluation on this skill', async () => {
-    expect((await evalMod.evalStart({ uid: other }, { skillId, providerId, modelId: 'stub-model' })).status).toBe(404);
+    expect((await evalMod.evalStart(otherUser, { skillId, providerId, modelId: 'stub-model' })).status).toBe(404);
   });
 });

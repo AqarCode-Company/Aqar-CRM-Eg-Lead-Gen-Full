@@ -16,7 +16,7 @@ Use this skill when implementing an existing GitHub issue, continuing an issue-l
 6. **Merge only through a valid gate.** Recheck the latest head/base, conflicts, required CI, required approvals, unresolved blocking threads, and any task-specific runtime evidence. Merge only when the user explicitly authorizes merging for the current task and all required gates pass. If a gate is blocked, leave the PR open and report the exact blocker.
 7. **Close the loop.** After merge, verify the merge commit and base branch. Close/update the issue only when its acceptance criteria are met. Reconcile linked checklists, defect tables, audit reports, and skill guidance; keep partial work open and link evidence.
 
-Do not create duplicate issues or PRs, claim percentage completion without a source-of-truth checklist, or expand an issue into unrelated roadmap work. If no issue exists, handle the user's clear task without creating tracker artifacts unless they ask.
+Record a program-shaping decision in the decision log through `decision-records`, not in the PR body alone; the PR body carries the diff-level choices. Do not create duplicate issues or PRs, claim percentage completion without a source-of-truth checklist, or expand an issue into unrelated roadmap work. If no issue exists, handle the user's clear task without creating tracker artifacts unless they ask.
 
 ## Migration-phase PRs
 

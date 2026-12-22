@@ -34,6 +34,7 @@ Project-local Agent Skills are under .agents/skills. Each skill has an English S
 - Diff review: code-review; checks: testing-quality; CI/deployment/operations: devops-vercel.
 - Workspace placement, app/package boundaries, dependency direction, per-app deployment and the phase gate: workspace-architecture.
 - TypeScript strictness, boundary typing, type placement and error shapes: typescript-engineering.
+- Recording a decision that shapes the program, and superseding one: decision-records.
 - Working alongside another agent or lane, stacked pull requests, and handing a patch over: agent-coordination.
 - Git state, branches, staging, commits and pushes: git-workflow; durable skill adaptation: skill-maintenance.
 - Issue-linked implementation, PR review, comments, and delivery through merge: issue-delivery, paired with git-workflow, code-review, and testing-quality as applicable.

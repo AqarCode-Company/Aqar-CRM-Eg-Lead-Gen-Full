@@ -78,7 +78,17 @@ describe('safe database API errors', () => {
     });
     expect(JSON.stringify(result.body)).not.toContain('db_admin');
     expect(JSON.stringify(result.body)).not.toContain('private');
-    expect(log).toHaveBeenCalledWith('db api error', 'query', error);
+    // One line, and never the error object: this assertion used to pin
+    // `toHaveBeenCalledWith('db api error', 'query', error)`, which was right when the log carried
+    // no fields and wrong once it did - the object serialises `message`, `detail` and `hint` past
+    // the redaction. It now pins the redacted shape, which is the property worth protecting.
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0]).toHaveLength(1);
+    expect(String(log.mock.calls[0][0])).toContain('db api error query');
+    // The connection failure names a role, which is operational and not a customer's data; the
+    // credential in the same message does not survive.
+    expect(String(log.mock.calls[0][0])).not.toContain('secret=private');
+    expect(String(log.mock.calls[0][0])).toContain('secret=redacted');
   });
 
   it('keeps the failing row out of the log while keeping what names the constraint', () => {
@@ -129,5 +139,29 @@ describe('safe database API errors', () => {
     // The sentence the owner sees stays generic, and keeps none of those fields.
     expect(JSON.stringify(result.body)).not.toContain('23505');
     expect(JSON.stringify(result.body)).not.toContain('companies_pkey');
+  });
+
+  it('logs one line per failure and never the error object itself', () => {
+    // The regression this pins: a second `console.error('db api error', action, error)` sat beside
+    // the redacted line "for the stack", and serialising the object put the row's values straight
+    // back into the log. The stack now travels as strings inside the one line.
+    const error = Object.assign(new Error('duplicate key value violates unique constraint "users_email_key"'), {
+      code: '23505',
+      detail: 'Key (email)=(owner@example.com) already exists.',
+      hint: 'A row with (owner@example.com) is already present.',
+    });
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    safeDbApiError('write', error);
+
+    expect(log).toHaveBeenCalledTimes(1);
+    for (const call of log.mock.calls) {
+      expect(call).toHaveLength(1);
+      expect(typeof call[0]).toBe('string');
+      for (const argument of call) expect(argument).not.toBe(error);
+    }
+    const line = String(log.mock.calls[0]?.[0] ?? '');
+    expect(line).not.toContain('owner@example.com');
+    expect(JSON.parse(line.slice(line.indexOf('{'))).stack.length).toBeGreaterThan(0);
   });
 });

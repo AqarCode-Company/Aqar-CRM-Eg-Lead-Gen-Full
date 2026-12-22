@@ -40,6 +40,9 @@ const COPY: Record<Lang, Record<string, string>> = {
     stageLaunch: 'عند الإطلاق',
     stageDelivery: 'عند التسليم',
     noClient: 'العميل',
+    draftBadge: 'مسودة — لم يصدر بعد',
+    draftNote: 'العرض ده مسودة. الرقم بيتصدر لما العرض يتسجل، ومش بيظهر قبل ده.',
+    prepared: 'أُعِدّ في',
   },
   en: {
     documentTitle: 'Proposal',
@@ -67,6 +70,9 @@ const COPY: Record<Lang, Record<string, string>> = {
     stageLaunch: 'On launch',
     stageDelivery: 'On delivery',
     noClient: 'Client',
+    draftBadge: 'Draft — not issued',
+    draftNote: 'This is a draft. A reference is issued when the proposal is saved, and none is printed before that.',
+    prepared: 'Prepared',
   },
 };
 
@@ -158,14 +164,32 @@ export function ProposalSheet({
           <div className="text-lg font-semibold tracking-tight">AqarCode</div>
           <div className="text-sm text-neutral-500">{copy.documentTitle}</div>
         </div>
-        <dl className="crm-fact-pairs text-xs">
-          <dt className="text-neutral-500">{copy.number}</dt>
-          <dd className="font-mono tabular-nums text-neutral-900">{doc.number}</dd>
-          <dt className="text-neutral-500">{copy.issued}</dt>
-          <dd className="tabular-nums text-neutral-900">{formatDate(doc.issuedOn, lang)}</dd>
-          <dt className="text-neutral-500">{copy.validUntil}</dt>
-          <dd className="tabular-nums text-neutral-900">{formatDate(doc.validUntil, lang)}</dd>
-        </dl>
+        {doc.number ? (
+          <dl className="crm-fact-pairs text-xs">
+            <dt className="text-neutral-500">{copy.number}</dt>
+            <dd className="font-mono tabular-nums text-neutral-900">{doc.number}</dd>
+            <dt className="text-neutral-500">{copy.issued}</dt>
+            <dd className="tabular-nums text-neutral-900">{formatDate(doc.issuedOn, lang)}</dd>
+            <dt className="text-neutral-500">{copy.validUntil}</dt>
+            <dd className="tabular-nums text-neutral-900">{formatDate(doc.validUntil, lang)}</dd>
+          </dl>
+        ) : (
+          // A proposal that has not been issued has no reference, so it says it is a draft instead of
+          // printing a number nobody issued. The dates stay, because the quote still has a validity
+          // window; only the issue date becomes the date it was prepared.
+          <div className="flex flex-col items-end gap-[var(--space-1)]">
+            <span className="rounded border border-neutral-400 px-[var(--space-2)] py-[2px] text-[0.6875rem] font-semibold uppercase tracking-wide text-neutral-700">
+              {copy.draftBadge}
+            </span>
+            <dl className="crm-fact-pairs text-xs">
+              <dt className="text-neutral-500">{copy.prepared}</dt>
+              <dd className="tabular-nums text-neutral-900">{formatDate(doc.issuedOn, lang)}</dd>
+              <dt className="text-neutral-500">{copy.validUntil}</dt>
+              <dd className="tabular-nums text-neutral-900">{formatDate(doc.validUntil, lang)}</dd>
+            </dl>
+            <p className="max-w-[22rem] text-end text-[0.6875rem] text-neutral-500">{copy.draftNote}</p>
+          </div>
+        )}
       </header>
 
       <section className="mt-[var(--space-4)]">

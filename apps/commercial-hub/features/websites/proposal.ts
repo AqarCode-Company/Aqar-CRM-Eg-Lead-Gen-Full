@@ -8,29 +8,30 @@ import type { PriceLine, Quote } from './pricing';
  * quote that was actually built, so a proposal cannot go out carrying a made-up reference or a validity
  * date that disagrees with the quote it came from.
  *
- * The reference is derived, not issued: it names the quote it belongs to, so the same quote prints the
- * same reference instead of a new one every time the sheet re-renders. Its guarantee is deliberately
- * narrow and is what the code enforces:
+ * A document number is issued, never derived. Nothing in this module can promise that a printed
+ * reference identifies one client or one document: the client on a quote is a name someone typed, and a
+ * name is not an identity, so any number computed here would be shared by two customers who happen to
+ * be called the same thing. A proposal therefore has no number until it is issued and stored, which
+ * gives it one from a persisted, workspace-scoped sequence. Until then the document is a draft and says
+ * so; it prints no reference at all rather than one it cannot stand behind.
  *
- *   inside one workspace, on one day, no two different quotes for two different clients share a
- *   reference, and the same quote always gets the same one.
- *
- * Two limits follow from that, and both are real rather than hidden:
- *  - It is workspace-scoped. A quote in another workspace hashes with that workspace's id, so the two
- *    never share a number; but the same client + quote in a workspace that passes no id cannot be told
- *    apart from the same quote in another one. `workspaceId` is therefore passed wherever the workspace
- *    is known, and the proposal sheet always passes it.
- *  - It identifies a quote configuration, not a database row. Two proposals for unnamed clients with
- *    identical terms on the same day are the same configuration and share a reference. A per-document
- *    number would need a persisted proposal row with a unique sequence; this module does not invent one.
+ * What is still computed here is `configurationKey`: an internal label for the quote's configuration
+ * (workspace, client key, tier, add-ons, pages, lines, validity, discount, day). It is stable for the
+ * same configuration and different for different ones, which is useful for spotting a re-issue of the
+ * same quote, and it is never printed on the document.
  */
 export interface ProposalDoc {
-  /** Q-<yyyy><mm><dd>-<16 hex>: the same client key + quote terms on the same day print the same reference. */
-  number: string;
+  /**
+   * The document's reference, once it has been issued and stored. `null` for a draft: a proposal that
+   * has not been issued has no number, and this module will not compute one for it.
+   */
+  number: string | null;
   /** ISO date, YYYY-MM-DD, in the workspace timezone. */
   issuedOn: string;
   /** issuedOn plus the quote's own validity window, same timezone. */
   validUntil: string;
+  /** Internal identity of the quote's configuration. Never printed; used to spot a re-issue. */
+  configurationKey: string;
   paymentStages: { percent: number; stage: PaymentStage }[];
   vatApplies: boolean;
   vatRatePercent: number;
@@ -162,7 +163,9 @@ export function buildProposal(input: {
   const validUntilIso = addDaysToIsoDate(issuedOnIso, quote.validityDays);
 
   return {
-    number: `Q-${day}-${hash16(signature)}`,
+    // A draft has no reference. The number is issued by the proposal store, not computed here.
+    number: null,
+    configurationKey: `${day}-${hash16(signature)}`,
     issuedOn: issuedOnIso,
     validUntil: validUntilIso,
     paymentStages: split.map((percent, index) => ({ percent, stage: stages[index] ?? 'launch' })),

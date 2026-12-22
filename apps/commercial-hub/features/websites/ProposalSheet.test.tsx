@@ -58,6 +58,21 @@ describe('proposal scope', () => {
   });
 });
 
+describe('proposal reference', () => {
+  it('prints no reference for an unissued draft, and says it is a draft', () => {
+    renderSheet('en');
+    // No number row at all: a draft has no reference, so nothing that looks like one may appear.
+    expect(screen.queryByText(/^Q-\d{8}-/)).toBeNull();
+    expect(screen.getByText('Draft — not issued')).toBeTruthy();
+  });
+
+  it('says the same thing in Arabic', () => {
+    renderSheet('ar');
+    expect(screen.queryByText(/^Q-\d{8}-/)).toBeNull();
+    expect(screen.getByText('مسودة — لم يصدر بعد')).toBeTruthy();
+  });
+});
+
 describe('proposal dates', () => {
   it('prints the civil date in every browser timezone', () => {
     const original = process.env.TZ;

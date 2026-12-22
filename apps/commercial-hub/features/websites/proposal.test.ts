@@ -6,92 +6,49 @@ const issuedOn = new Date('2026-12-17T12:00:00.000Z');
 const quote = buildQuote({ tierId: 'tier:t1-start', addonIds: [], extraPages: 0 });
 
 describe('buildProposal', () => {
-  it('numbers the proposal from the quote + client, not from a counter or a random value', () => {
-    const first = buildProposal({
-      quote,
-      tierId: 'tier:t1-start',
-      addonIds: [],
-      extraPages: 0,
-      issuedOn,
-      clientKey: 'Acme Corp',
-    });
-    const again = buildProposal({
-      quote,
-      tierId: 'tier:t1-start',
-      addonIds: [],
-      extraPages: 0,
-      issuedOn,
-      clientKey: 'Acme Corp',
-    });
-    expect(first.number).toBe(again.number);
-    expect(first.number).toMatch(/^Q-20261217-[0-9A-F]{16}$/);
+  const base = {
+    quote,
+    tierId: 'tier:t1-start',
+    addonIds: [] as string[],
+    extraPages: 0,
+    issuedOn,
+  };
+
+  it('issues no number for a document nobody has issued', () => {
+    // A name is not an identity: any number derived here would be shared by two customers with the same
+    // name, so the reference comes from an issued, stored proposal and never from this function.
+    expect(buildProposal({ ...base, clientKey: 'Acme Corp' }).number).toBeNull();
+    expect(buildProposal({ ...base, clientKey: '' }).number).toBeNull();
+  });
+
+  it('keys the configuration by its terms, not by a counter or a random value', () => {
+    const first = buildProposal({ ...base, clientKey: 'Acme Corp' });
+    const again = buildProposal({ ...base, clientKey: 'Acme Corp' });
+    expect(first.configurationKey).toBe(again.configurationKey);
 
     const otherTier = buildQuote({ tierId: 'tier:t2-dashboard', addonIds: [], extraPages: 0 });
-    expect(
-      buildProposal({
-        quote: otherTier,
-        tierId: 'tier:t2-dashboard',
-        addonIds: [],
-        extraPages: 0,
-        issuedOn,
-        clientKey: 'Acme Corp',
-      }).number,
-    ).not.toBe(first.number);
+    const different = buildProposal({ ...base, quote: otherTier, tierId: 'tier:t2-dashboard', clientKey: 'Acme Corp' });
+    expect(different.configurationKey).not.toBe(first.configurationKey);
   });
 
-  it('produces different numbers for different clients with the same quote', () => {
-    const base = {
-      quote,
-      tierId: 'tier:t1-start',
-      addonIds: [] as string[],
-      extraPages: 0,
-      issuedOn,
-    };
-    const a = buildProposal({ ...base, clientKey: 'Client A' });
-    const b = buildProposal({ ...base, clientKey: 'Client B' });
-    expect(a.number).not.toBe(b.number);
-  });
-
-  it('normalizes client key so case and surrounding whitespace do not change the number', () => {
-    const base = {
-      quote,
-      tierId: 'tier:t1-start',
-      addonIds: [] as string[],
-      extraPages: 0,
-      issuedOn,
-    };
+  it('normalizes the client key so case and surrounding whitespace do not change the configuration', () => {
     const a = buildProposal({ ...base, clientKey: '  Acme Corp  ' });
     const b = buildProposal({ ...base, clientKey: 'acme corp' });
-    expect(a.number).toBe(b.number);
+    expect(a.configurationKey).toBe(b.configurationKey);
   });
 
   it('falls back to unknown-client when the key is empty or whitespace', () => {
-    const base = {
-      quote,
-      tierId: 'tier:t1-start',
-      addonIds: [] as string[],
-      extraPages: 0,
-      issuedOn,
-    };
     const empty = buildProposal({ ...base, clientKey: '' });
     const spaces = buildProposal({ ...base, clientKey: '   ' });
     const explicit = buildProposal({ ...base, clientKey: 'unknown-client' });
-    expect(empty.number).toBe(spaces.number);
-    expect(empty.number).toBe(explicit.number);
+    expect(empty.configurationKey).toBe(spaces.configurationKey);
+    expect(empty.configurationKey).toBe(explicit.configurationKey);
   });
 
-  it('scopes the number by workspace when provided', () => {
-    const base = {
-      quote,
-      tierId: 'tier:t1-start',
-      addonIds: [] as string[],
-      extraPages: 0,
-      issuedOn,
-      clientKey: 'Acme',
-    };
-    const a = buildProposal({ ...base, workspaceId: 'ws-1' });
-    const b = buildProposal({ ...base, workspaceId: 'ws-2' });
-    expect(a.number).not.toBe(b.number);
+  it('scopes the configuration by workspace when provided', () => {
+    const a = buildProposal({ ...base, clientKey: 'Acme', workspaceId: 'ws-1' });
+    const b = buildProposal({ ...base, clientKey: 'Acme', workspaceId: 'ws-2' });
+    expect(a.configurationKey).not.toBe(b.configurationKey);
   });
 
   it('dates the proposal the day it is issued and expires it with the quote window', () => {
@@ -173,43 +130,5 @@ describe('buildProposal', () => {
     const pageLine = full.lines.find((line) => line.kind === 'pages')!;
     expect(lineLabel(pageLine, 'en')).toBe('2 extra pages');
     expect(lineLabel(pageLine, 'ar')).toBe('2 صفحة زيادة');
-  });
-});
-
-describe('proposal reference guarantee', () => {
-  const base = {
-    quote,
-    tierId: 'tier:t1-start',
-    addonIds: [] as string[],
-    extraPages: 0,
-    issuedOn,
-    workspaceId: 'ws-1',
-  };
-
-  it('gives two quotes that differ only in validity two different references', () => {
-    const shortWindow = buildQuote({ tierId: 'tier:t1-start', addonIds: [], extraPages: 0, validityDays: 14 });
-    const longWindow = buildQuote({ tierId: 'tier:t1-start', addonIds: [], extraPages: 0, validityDays: 30 });
-    expect(shortWindow.total).toBe(longWindow.total);
-    expect(shortWindow.validityDays).not.toBe(longWindow.validityDays);
-
-    const a = buildProposal({ ...base, quote: shortWindow, clientKey: 'Acme Corp' });
-    const b = buildProposal({ ...base, quote: longWindow, clientKey: 'Acme Corp' });
-    expect(a.validUntil).not.toBe(b.validUntil);
-    expect(a.number).not.toBe(b.number);
-  });
-
-  it('scopes the reference to the workspace', () => {
-    const here = buildProposal({ ...base, clientKey: 'Acme Corp' });
-    const elsewhere = buildProposal({ ...base, workspaceId: 'ws-2', clientKey: 'Acme Corp' });
-    expect(here.number).not.toBe(elsewhere.number);
-  });
-
-  it('states the limit it cannot fix: an unnamed client is one configuration, not a document', () => {
-    // Two proposals for unnamed clients with the same terms on the same day are indistinguishable by
-    // construction, so they share a reference. A per-document number needs a persisted proposal row;
-    // this test exists so the limit is written down rather than assumed away.
-    const first = buildProposal({ ...base, clientKey: '' });
-    const second = buildProposal({ ...base, clientKey: '   ' });
-    expect(first.number).toBe(second.number);
   });
 });

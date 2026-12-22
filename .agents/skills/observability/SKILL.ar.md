@@ -49,7 +49,32 @@
 
 **إضافة مقياس.** اتبع المفردات: `crm_<area>_<thing>_total` للعداد و`crm_<area>_<thing>_seconds` للمدة. والـlabels محدودة — نمط مسار أو اسم إجراء أو نتيجة — ولا تكون id أبدًا.
 
-**إضافة تنبيه.** أضف القاعدة إلى `ops/alerts.json` بعتبتها ونافذتها وما يجب أن يفعله المشغّل، ثم تحقق بـ`node scripts/check-alerts.mjs --metrics-file <captured metrics>`. وتنبيه لم يقيمه أحد ليس تنبيهًا.
+**إضافة تنبيه.** أضف القاعدة إلى `ops/alerts.json` بعتبتها ونافذتها وما يجب أن يفعله المشغّل، ثم قيّمها على مقاييس حقيقية قبل ادعاء أنها تعمل.
+
+والقواعد الأربع في الملف اليوم، بتعبير كل واحدة ونافذتها:
+
+| القاعدة | التعبير | النافذة | for | الخطورة | ما يفعله المشغّل |
+|---|---|---|---|---|---|
+| `ApiFailing` | `rate(crm_api_requests_total{status="5xx"}) > 0` | 5m | 1m | page | افحص `/api/ready`؛ وإن كان جاهزًا فاقرأ أول 5xx بحسب الطلب والإجراء |
+| `DatabaseUnavailable` | `rate(crm_ready_checks_total{outcome="unready"}) > 0` | 5m | 0m | page | أكّد بـ`/api/ready`، ثم حالة مشروع Neon وحد اتصالات الـpool |
+| `ApiSlow` | `histogram_quantile(0.95, rate(crm_api_duration_seconds_bucket[5m])) > 1.5` | 5m | 5m | ticket | اعرف الإجراء الذي يهيمن على المدرج، ثم استعلامات لوحته |
+| `AuthFailureSpike` | `rate(crm_auth_failures_total) > 1` | 5m | 5m | ticket | أي سبب يهيمن، `unauthenticated` أم `forbidden`، وهل الحركة من عنوان واحد |
+
+وفي الجدول أمران يسهل الخطأ فيهما. قواعد `rate` تحتاج كشطين ليكون هناك فرق، فيحفظ السكربت الكشط السابق في `/tmp/alert-state.json` ويطبع `pending` — بملاحظة "first scrape; a rate needs two" — بدل اختراع معدل؛ و`--state <file>` يحفظ ملفًا آخر. والعداد يزيد فقط، ولهذا `DatabaseUnavailable` معدل على النافذة لا `crm_ready_checks_total{outcome="unready"} > 0`: المعدل يعود إلى صفر عند أول كشط سليم بعد التعافي، والعداد الخام يظل يعمل بعد فشل واحد للأبد.
+
+**التقاط مقاييس لاختبار قاعدة عليها.** كشطان بفارق دقيقة، ليكون لقواعد `rate` فرق:
+
+```bash
+curl -s -H "Authorization: Bearer $METRICS_TOKEN" http://127.0.0.1:3000/api/metrics > /tmp/metrics-1.txt
+sleep 60
+curl -s -H "Authorization: Bearer $METRICS_TOKEN" http://127.0.0.1:3000/api/metrics > /tmp/metrics-2.txt
+node scripts/check-alerts.mjs --metrics-file /tmp/metrics-1.txt --state /tmp/alert-state-1.json; echo "first exit=$?"
+node scripts/check-alerts.mjs --metrics-file /tmp/metrics-2.txt --state /tmp/alert-state-1.json; echo "second exit=$?"
+```
+
+النداء الأول ينشئ خط الأساس ويطبع `pending` لقواعد `rate`؛ والثاني هو الذي يقرر. والخروج 0 يعني أن لا قاعدة عملت، و1 يعني أن واحدة على الأقل عملت ويطبع خطورتها وملخصها وخطوة الـrunbook، و2 يعني أن السكربت نفسه فشل. وتنبيه لم يقيمه أحد ليس تنبيهًا.
+
+وأسماء المقاييس التي تُكتب عليها هي مفردات `crm_` في `api/_lib/metrics.ts`: `crm_api_requests_total` و`crm_api_duration_seconds` (مدرج، فله `_bucket` و`_count` و`_sum`) و`crm_auth_failures_total` و`crm_db_errors_total` و`crm_ready_checks_total` و`crm_ready_duration_seconds` و`crm_email_sends_total` و`crm_webhook_events_total` و`crm_rate_limited_total`. وقاعدة تسمّي مقياسًا خارج القائمة تُقيَّم `unparsed`، وهي قاعدة لا يمكن أن تعمل أبدًا.
 
 **المهمة المجدولة.** أبقِ `CRON_SECRET` المصادقة الوحيدة، ولا تضعه في query string، واجعل المهمة idempotent بحجز دائم حتى لا يُضاعف التداخل النشر. وفشلها يجب أن يظهر كمقياس أو تنبيه لا كسطر سجل فقط.
 

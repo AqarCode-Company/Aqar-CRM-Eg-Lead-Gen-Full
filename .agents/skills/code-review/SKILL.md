@@ -143,6 +143,22 @@ For any diff that touches `db/migrations`, SQL in `api/_lib`, a constraint, an i
 - Any new query has a named index or a plan, not a guess (`database-performance`).
 - The database suites ran; a skipped suite is not a pass (`database-testing`).
 
+**The review's exit lines.** Six axes, six lines, written before the review is posted. A review that cannot fill one in has not covered that axis, and says so rather than leaving it out.
+
+| Axis | Exit line |
+|---|---|
+| Design and structure | `Design: no finding` or the finding numbers that belong to it |
+| Correctness | `Correctness: ...` |
+| Security | `Security: ...` |
+| Performance | `Performance: ...` |
+| Maintainability | `Maintainability: ...` |
+| Project standards | `Standards: ...` |
+
+Then two closing lines that are not optional:
+
+- `Ran: <command> on <sha> -> <result>`, once per check the reviewer actually executed, including the ones that passed.
+- `Not run: <what>, because <why>`. A review records what it did not run, in the review itself. "Not verified" that stays in the reviewer's head is indistinguishable from "verified" to everyone else, and the next reader cannot tell which claims in the review are load-bearing. A suite that skipped belongs on this line, not in the passing column.
+
 ## Anti-patterns
 
 - Approving on a green check without reading the diff.

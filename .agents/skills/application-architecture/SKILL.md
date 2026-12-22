@@ -20,7 +20,7 @@ Owns layering inside an application: which layer may import which, where a busin
 
 Read the tree; this is a snapshot, not a description of what exists.
 
-- One Vite SPA under `src/`, one Express entry `server.ts`, one Vercel adapter `api/db/[action].ts`, and shared handlers under `api/_lib/`. `apps/` and `packages/` do not exist yet; #203 creates them.
+- One Vite SPA under `src/`, one Express entry `server.ts`, one Vercel adapter `api/db/[action].ts`, and shared handlers under `api/_lib/`. `apps/` and `packages/` exist now: seven Next.js apps under `apps/` and eleven shared packages under `packages/`, with `packages/ui`, `packages/design-tokens`, `packages/i18n`, `packages/contracts` and `packages/tenant-context` among them. The legacy SPA still serves the authenticated product, so both shapes are live and the rules below apply to each in its own tree.
 - The layers that already exist, from outside in: the browser (`src/features/*`, `src/services/*`), the transport adapters (`server.ts` mounts and `api/**`), the shared handlers (`api/_lib/*.ts`), and the data layer (`api/_lib/db.ts` over the `crm` schema).
 - The adapter is already thin by design: `server.ts` mounts a route, `api/db/[action].ts` receives it, `api/_lib/apiHandlers.ts` dispatches, `api/_lib/db.ts` authorizes and executes. The rule that keeps it thin is already written in `backend-api`: an adapter may not make a second authorization decision.
 - There is no service layer between handlers and SQL, and there is no repository abstraction over `db.ts`. That is a deliberate shape, not a gap: the constrained generic path is the abstraction.
@@ -59,6 +59,20 @@ Read the tree; this is a snapshot, not a description of what exists.
 **Sharing between browser and server.** Share the type and the validation schema, not the enforcement. The browser may pre-validate for speed; the handler validates again because the browser is not a trust boundary.
 
 **Stateful outbound work.** Claim the row atomically before provider I/O, and treat a timeout as an ambiguous outcome rather than a failure. The pattern is in `backend-api`; do not invent a second one.
+
+### The boundary check, and the assertion it cannot make
+
+Two checks, covering two different edges.
+
+**The workspace edge is scripted.** `pnpm run check:boundaries` (`scripts/check-package-boundaries.mjs`) scans `apps/` and `packages/` and fails on an app importing another app, a package importing an app, an import of a package the importer does not declare in its own `package.json`, an import into another package's internals instead of its declared exports, and a relative import that escapes into another workspace package. It does not scan the legacy root application, which is not in the workspace graph yet - so a green run says nothing about `src/`.
+
+**The layer edge is an assertion you run.** No script covers `src/` against `api/`, so the check is a grep with a known answer:
+
+```bash
+grep -rn "from '\.\./\.\./src\|from '@/" api/ server.ts
+```
+
+A pass is a short list, not an empty one: today the only hits are `api/_lib/websiteAddons.ts` and its integration test importing `src/types/websitePricing`, a types module with one helper and no server behaviour. Any other hit is a finding, and a hit that reaches a component, a hook or a service module is a defect whatever else it does. Run it before and after a change that moves code across that edge, and quote the output rather than saying the direction is intact.
 
 ## The modular-monolith exit criteria
 

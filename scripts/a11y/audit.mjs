@@ -47,7 +47,7 @@
  * reported in the artifact and do not fail the run. scripts/a11y/gate.mjs says why the line sits
  * there, and tests/a11y-gate.test.ts pins it.
  */
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -790,6 +790,75 @@ function slug(text) {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
+
+/**
+ * The spacing scale, measured from the DOM.
+ *
+ * Every shell region, card and action row is built from one scale: 4, 8, 12, 16, 24, 32. Reading
+ * the CSS would only prove the stylesheet says the right thing; this reads the computed padding
+ * and margin the browser actually applied, so a class that never resolved, a hand-written 13px and
+ * a second scale all show up as the same finding. A value outside the scale is a design question,
+ * not something to round.
+ */
+const SPACING_SCALE = (() => {
+  // The scale is the token file's, read rather than restated: --space-1..8 is the spacing layer the
+  // style-layer guard enforces, and a second list here would be a second scale.
+  const tokens = readFileSync(path.join(process.cwd(), 'packages', 'design-tokens', 'tokens.css'), 'utf8');
+  const steps = [...tokens.matchAll(/--space-(\d+):\s*(\d+)px/g)].map((match) => Number(match[2]));
+  return [0, ...new Set(steps)].sort((a, b) => a - b);
+})();
+
+const SPACING_TARGETS = [
+  { region: 'header', selector: '.crm-shell-header' },
+  { region: 'content frame', selector: '.crm-shell-content' },
+  { region: 'route content', selector: '.crm-route-content' },
+  { region: 'sidebar', selector: '.crm-shell-sidebar' },
+  { region: 'sidebar nav', selector: '.crm-shell-nav' },
+  { region: 'nav group', selector: '.crm-shell-nav-group' },
+  { region: 'nav item', selector: '.crm-shell-nav li > *' },
+  { region: 'footer', selector: '.crm-shell-footer' },
+  { region: 'card', selector: '.crm-foundation-card, .crm-card, .crm-panel' },
+  { region: 'action row', selector: '.crm-page-actions, .crm-runtime-actions, .crm-page-header', optional: true },
+];
+
+/** Measures every shell region, card and action row on one page. */
+async function spacingPass(page) {
+  return page.evaluate(
+    ({ targets, scale }) => {
+      const px = (value) => Math.round(Number.parseFloat(value) || 0);
+      const found = [];
+      const missing = [];
+      for (const target of targets) {
+        const element = document.querySelector(target.selector);
+        if (!element) {
+          if (!target.optional) missing.push(target.region);
+          continue;
+        }
+        const style = getComputedStyle(element);
+        const values = {
+          'padding-top': px(style.paddingTop),
+          'padding-right': px(style.paddingRight),
+          'padding-bottom': px(style.paddingBottom),
+          'padding-left': px(style.paddingLeft),
+          'margin-top': px(style.marginTop),
+          'margin-right': px(style.marginRight),
+          'margin-bottom': px(style.marginBottom),
+          'margin-left': px(style.marginLeft),
+        };
+        if (style.display.includes('flex') || style.display.includes('grid')) {
+          values.gap = px(style.rowGap);
+        }
+        const offScale = Object.entries(values)
+          .filter(([, value]) => !scale.includes(value))
+          .map(([property, value]) => ({ property, value }));
+        found.push({ region: target.region, selector: target.selector, optional: Boolean(target.optional), values, offScale });
+      }
+      return { found, missing };
+    },
+    { targets: SPACING_TARGETS, scale: SPACING_SCALE },
+  );
+}
+
 async function main() {
   const browser = await puppeteer.launch({
     executablePath: CHROME_PATH,
@@ -942,6 +1011,8 @@ async function main() {
   }
   await setTheme(page, 'dark');
 
+  record.spacing = { scale: SPACING_SCALE, targets: SPACING_TARGETS.map(({ region, optional }) => ({ region, optional: Boolean(optional) })), legacy: await spacingPass(page), apps: [] };
+
   // Extracted apps, one page per app so the legacy session, locale and theme are untouched. The
   // app's own routes are audited with the same passes and recorded in the same shape; a missing
   // base URL skips the app and says so, which is not a pass and not a failure.
@@ -965,6 +1036,7 @@ async function main() {
         const unnamed = await accessibilityTree(appPage);
         const targets = await smallTargets(appPage);
         const leaks = await translationLeaks(appPage, NAMESPACES);
+        record.spacing.apps.push({ app: app.name, path: route.path, ...(await spacingPass(appPage)) });
         await shoot(appPage, slug(route.name), 'rtl');
         record.apps.push({
           app: app.name,

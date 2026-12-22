@@ -1,6 +1,6 @@
 'use client';
 
-import { Globe2, LogOut } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
@@ -16,7 +16,7 @@ function FoundationCard({ children }: { children: React.ReactNode }) {
 
 export function VentureStudioHome() {
   const { user, authReady, authConfigured, signOut } = useAuth();
-  const { locale, setLocale, t } = useI18n();
+  const { t } = useI18n();
   const workspace = useOptionalTenant();
 
   if (!authReady) {
@@ -42,15 +42,6 @@ export function VentureStudioHome() {
         {workspace?.ownerName || user.displayName || user.email}
       </p>
       <div className="crm-runtime-actions">
-        <button
-          className="crm-runtime-button"
-          type="button"
-          aria-label={t(locale === 'ar' ? 'app.switchToEnglish' : 'app.switchToArabic')}
-          onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
-        >
-          <Globe2 aria-hidden="true" size={18} />
-          {t(locale === 'ar' ? 'common.english' : 'common.arabic')}
-        </button>
         <button className="crm-runtime-button" type="button" onClick={() => void signOut()}>
           <LogOut aria-hidden="true" size={18} />
           {t('app.signOut')}

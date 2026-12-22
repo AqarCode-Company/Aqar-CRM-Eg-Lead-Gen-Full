@@ -135,7 +135,7 @@ Docker قرار مشروط وليس بندًا شكليًا:
 
 - **Root Directory:** `apps/crm-sales`.
 - **Include files outside the Root Directory in the Build Step:** مُفعّل. ملف الـlock ومساحة العمل في جذر المستودع، والبناء يجب أن يصل إليهما.
-- **Install Command:** `cd ../.. && pnpm install --frozen-lockfile`.
+- **Install Command:** `cd ../.. && pnpm install --frozen-lockfile --filter @aqar/crm-sales...` (يُنفّذ من جذر مساحة العمل؛ واللاحقة `...` تشمل اعتماديات التطبيق داخل مساحة العمل).
 - **Build Command:** `cd ../.. && pnpm --filter @aqar/crm-sales build`. والـfilter هو `name` في `package.json` ذلك التطبيق، والتطبيق يبني بـ`next build` الخاص به.
 - **المخرجات:** `.next` الافتراضي. لا تضبط `outputDirectory` على `dist`: ذلك مخرج عميل Vite القديم، و`vercel.json` في الجذر ما زال يصف شكل ما قبل التحويل.
 - **متغيرات البيئة:** تُضبط مرة واحدة على مستوى المشروع. المشروع الواحد يخدم التطبيق ودوال `api/`، فالقيم العامة وقيم الخادم في المكان نفسه؛ ولا يُصرَّف إلى حزمة المتصفح إلا `NEXT_PUBLIC_*`. وأي قيمة تُنسخ يدويًا إلى مشروع ثانٍ هي الانحراف الذي يوجد هذا الشكل لإزالته.

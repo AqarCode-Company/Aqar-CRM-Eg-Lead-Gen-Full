@@ -16,20 +16,25 @@ export async function latestVercelCommitStatus({ token, repository, sha, fetchIm
   if (!repository || !/^[^/]+\/[^/]+$/.test(repository)) throw new Error('A GitHub repository owner/name is required');
   if (!sha) throw new Error('A commit SHA is required');
 
-  const response = await fetchImpl(
-    `https://api.github.com/repos/${repository}/commits/${encodeURIComponent(sha)}/statuses?per_page=100`,
-    {
-      headers: {
-        Accept: 'application/vnd.github+json',
-        Authorization: `Bearer ${token}`,
-        'X-GitHub-Api-Version': '2022-11-28',
+  const statuses = [];
+  for (let page = 1; ; page += 1) {
+    const response = await fetchImpl(
+      `https://api.github.com/repos/${repository}/commits/${encodeURIComponent(sha)}/statuses?per_page=100&page=${page}`,
+      {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${token}`,
+          'X-GitHub-Api-Version': '2022-11-28',
+        },
       },
-    },
-  );
-  if (!response.ok) throw new Error(`GitHub returned ${response.status} reading commit statuses`);
+    );
+    if (!response.ok) throw new Error(`GitHub returned ${response.status} reading commit statuses`);
 
-  const statuses = await response.json();
-  if (!Array.isArray(statuses)) throw new Error('GitHub returned an invalid commit status list');
+    const pageStatuses = await response.json();
+    if (!Array.isArray(pageStatuses)) throw new Error('GitHub returned an invalid commit status list');
+    statuses.push(...pageStatuses);
+    if (pageStatuses.length < 100) break;
+  }
 
   const latest = statuses
     .filter((status) => status.context === VERCEL_STATUS_CONTEXT && status.creator?.login === VERCEL_STATUS_ACTOR)

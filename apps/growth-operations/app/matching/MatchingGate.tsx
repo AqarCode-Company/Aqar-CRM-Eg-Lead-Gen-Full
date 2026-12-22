@@ -18,5 +18,5 @@ function MatchingSession() {
   const { authReady, user } = useAuth();
   if (!authReady) return <LoadingState rows={6} />;
   if (!user) return <LoginScreen />;
-  return <WorkMatchView />;
+  return <WorkMatchView timezone="Africa/Cairo" />;
 }

@@ -9,6 +9,7 @@
  * no customer values, identifiers, or row samples are emitted and no data is modified.
  */
 import pg from 'pg';
+import { pgConnectionOptions } from '../api/_lib/pgConnectionOptions.js';
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -26,7 +27,7 @@ if (!localHosts.has(parsedUrl.hostname) && sslMode !== 'verify-full') {
 
 // Let node-postgres honor the URL's sslmode. Never override it with
 // rejectUnauthorized=false, which would disable certificate verification.
-const client = new pg.Client({ connectionString: url });
+const client = new pg.Client(pgConnectionOptions(url));
 
 const quote = (identifier) => '"' + String(identifier).replaceAll('"', '""') + '"';
 const qualified = (table) => `crm.${quote(table)}`;

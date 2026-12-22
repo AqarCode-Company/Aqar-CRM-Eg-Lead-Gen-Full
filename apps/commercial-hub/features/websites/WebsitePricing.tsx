@@ -162,12 +162,23 @@ function PricingHistory({ id, version, timezone }: { id: WebsitePlanId; version:
   );
 }
 
-function PlanForm({ plan, update, reload, timezone }: { plan: EditableWebsitePlan; update: (plan: EditableWebsitePlan) => void; reload: () => void; timezone: string }) {
+export function PlanForm({ plan, update, reload, timezone }: { plan: EditableWebsitePlan; update: (plan: EditableWebsitePlan) => void; reload: () => void; timezone: string }) {
   const { locale } = useI18n();
   const copy = words[locale];
   const [draft, setDraft] = useState(() => toDraft(plan));
+  const [draftVersion, setDraftVersion] = useState(plan.version);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<'saved' | 'unchanged' | 'invalid' | 'denied' | 'conflict' | 'unavailable' | null>(null);
+  // A save that landed while this form was replaced brings a newer row with it. Adopting that row is the
+  // only safe move: keeping a draft built from the older one would let a name-only save republish the old
+  // price under the new version, because the request carries the version and the draft's own figures.
+  useEffect(() => {
+    if (plan.version === draftVersion) return;
+    setDraftVersion(plan.version);
+    setDraft(toDraft(plan));
+    setStatus(null);
+  }, [plan, draftVersion]);
+
   const original = toDraft(plan);
   const dirty = editableFields.some((field) => original[field] !== draft[field]);
   const setField = (field: keyof Draft, value: string) => {
@@ -188,6 +199,7 @@ function PlanForm({ plan, update, reload, timezone }: { plan: EditableWebsitePla
       });
       update(result.plan);
       setDraft(toDraft(result.plan));
+      setDraftVersion(result.plan.version);
       setStatus(result.changed ? 'saved' : 'unchanged');
     } catch (error) {
       const status = statusOf(error);

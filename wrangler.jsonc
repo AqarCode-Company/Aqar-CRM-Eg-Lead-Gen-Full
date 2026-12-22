@@ -11,6 +11,8 @@
   "compatibility_date": "2026-12-22",
   // node:crypto, Buffer and the pg/Neon socket paths the api/ handlers rely on.
   "compatibility_flags": ["nodejs_compat"],
+  // Preserve runtime vars already configured in the Cloudflare dashboard during CI deploys.
+  "keep_vars": true,
   // The Worker build swaps node-postgres for the Neon serverless driver. `api/_lib/db.ts` keeps
   // importing `pg` and stays identical to the Node hosts; only this bundle resolves it elsewhere.
   // A Worker has no raw TCP socket, and the WebSocket driver keeps the session that the

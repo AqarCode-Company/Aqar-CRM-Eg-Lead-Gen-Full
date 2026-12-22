@@ -51,7 +51,7 @@ describe('csv parsing', () => {
       }, controller.signal);
 
       expect(postedMessages).toEqual([{
-        text: 'a,b\\n1,2',
+        text: 'a,b\n1,2',
         options: { header: true, skipEmptyLines: true },
       }]);
 

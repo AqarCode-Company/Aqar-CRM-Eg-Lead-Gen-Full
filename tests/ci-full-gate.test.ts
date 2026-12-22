@@ -71,3 +71,36 @@ describe('the CI gate', () => {
     expect(block.join('\n')).toContain("if: env.FULL_GATE == 'true'");
   });
 });
+
+/**
+ * A cancelled run is not a green run.
+ *
+ * On a pull request, cancelling the superseded run is free: the newer run is the verdict for the
+ * current head. On a push to main it is not free at all. Merges land in batches, each merge starts
+ * a run, and the run that the next merge cancels leaves that head with no verdict - so "main is
+ * green" ends up depending on someone noticing the cancellation and re-running it by hand. These
+ * two tests pin the split: the event name stays in the group, so a push never shares the pull
+ * request's group, and cancelling stays limited to pull requests, so main's runs queue instead.
+ */
+function concurrencyValue(file: string, key: string): string {
+  const text = readFileSync(join(process.cwd(), '.github/workflows', file), 'utf8').split('\n');
+  const start = text.findIndex((line) => line.trim() === 'concurrency:');
+  expect(start, `${file} has no concurrency block`).toBeGreaterThan(-1);
+  for (let index = start + 1; index < text.length; index += 1) {
+    const line = text[index];
+    if (line.trim() !== '' && !/^\s/.test(line)) break;
+    const match = line.match(new RegExp(`^\\s+${key}:\\s*(.+)$`));
+    if (match) return match[1].trim();
+  }
+  return '';
+}
+
+describe.each(['ci.yml', 'codeql.yml'])('%s keeps a verdict for every push to main', (file) => {
+  it('scopes the concurrency group by event, so a push never shares the pull request group', () => {
+    expect(concurrencyValue(file, 'group')).toContain('github.event_name');
+  });
+
+  it('cancels superseded pull request runs and lets main pushes queue', () => {
+    expect(concurrencyValue(file, 'cancel-in-progress')).toBe("${{ github.event_name == 'pull_request' }}");
+  });
+});

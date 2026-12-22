@@ -356,7 +356,8 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
         "insert into crm.competitor_evidence_links (id, workspace_id, source_id, entity_type, entity_id) values " +
         "('link-row', $1, 'source-row', 'competitor', 'capability-competitor'), " +
         "('link-other', $1, 'source-other', 'competitor', 'capability-competitor'), " +
-        "('link-foreign', $1, 'source-foreign', 'competitor', 'capability-competitor')",
+        "('link-foreign', $1, 'source-foreign', 'competitor', 'capability-competitor'), " +
+        "('link-service-foreign', $1, 'source-foreign', 'service', 'capability-service')",
         [workspaceA.uid],
       );
 

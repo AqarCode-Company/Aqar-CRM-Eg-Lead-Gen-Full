@@ -70,8 +70,10 @@ describe('the coverage query and the links an import writes', () => {
     // join, every imported capability comes back untraceable and its finding is dropped.
     expect(coverage?.text).toContain("e.entity_type = 'service'");
     expect(coverage?.text).toContain("e.entity_type = 'competitor'");
-    // The competitor branch is only evidence when it is the row's own source; without this the
-    // aggregate would return a competitor's unrelated pages as support for the capability.
+    // Every linked source, including direct service links, must belong to the link's workspace.
+    expect(coverage?.text).toContain('join crm.evidence_sources src');
+    expect(coverage?.text).toContain('src.workspace_id = e.workspace_id');
+    // Legacy competitor links only support the service row when the URL is the one it recorded.
     expect(coverage?.text).toContain('src.url = s.source_url');
   });
 });

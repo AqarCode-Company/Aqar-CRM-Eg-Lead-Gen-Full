@@ -75,34 +75,34 @@ export interface ListCompetitorsOptions {
   maxRows?: number;
 }
 
-/** The directory read: newest first, filtered server-side where the filter is a column. */
+/**
+ * Compatibility read for callers that still expect a flat array. Keep the filters in
+ * PostgreSQL and walk the server pages; filtering a capped client-side snapshot can hide
+ * matching records that happen to sort after the first 500 rows.
+ */
 export async function listCompetitors(
   ownerId: string,
   options: ListCompetitorsOptions = {},
 ): Promise<Competitor[]> {
   const maxRows = Math.min(Math.max(options.maxRows ?? 200, 1), 500);
-  const snap = await getDocs(
-    query(col(ownerId, 'competitors'), orderBy('updatedAt', 'desc'), limit(maxRows)),
-  );
-  const search = normalizeArabicText(options.search ?? '');
-  return snap.docs
-    .map((entry) => mapCompetitor(entry.id, entry.data()))
-    .filter((competitor) => !competitor.isDeleted)
-    .filter((competitor) => options.status && options.status !== 'all'
-      ? competitor.status === options.status
-      : true)
-    .filter((competitor) => options.competitorType && options.competitorType !== 'all'
-      ? competitor.competitorType === options.competitorType
-      : true)
-    .filter((competitor) =>
-      search
-        ? normalizeArabicText(
-            [competitor.displayName, competitor.nameAr, competitor.nameEn, competitor.city]
-              .filter(Boolean)
-              .join(' '),
-          ).includes(search)
-        : true,
-    );
+  const competitors: Competitor[] = [];
+  let page = 1;
+
+  while (competitors.length < maxRows) {
+    const pageSize = Math.min(100, maxRows - competitors.length);
+    const result = await listCompetitorsPage(ownerId, {
+      search: options.search,
+      status: options.status,
+      competitorType: options.competitorType,
+      page,
+      pageSize,
+    });
+    competitors.push(...result.items);
+    if (!result.hasMore) break;
+    page += 1;
+  }
+
+  return competitors;
 }
 
 export async function getCompetitorDetail(

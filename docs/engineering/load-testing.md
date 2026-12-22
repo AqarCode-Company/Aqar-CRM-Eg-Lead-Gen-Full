@@ -65,4 +65,4 @@ journey to `loadtest/run.sh` and a row to the tables above and in the budget rec
 
 - [Performance budgets](performance-budgets.md): the budget each run is measured against.
 - [Capacity model](capacity-model.md): the sheet a run fills.
-- [`docs/dev-rig.md`](../dev-rig.md): the local environment the runs use.
+- [`docs/development/dev-rig.md`](../development/dev-rig.md): the local environment the runs use.

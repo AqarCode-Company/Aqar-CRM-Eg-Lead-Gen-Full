@@ -54,9 +54,9 @@ const KIT_SECTIONS = ['quote', 'tiers', 'stacks', 'gates', 'client'] as const;
 type Section = (typeof DISCIPLINE_SECTIONS)[number] | (typeof KIT_SECTIONS)[number];
 
 export function WebsitesView() {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const stamp = kitStamp();
-  const disciplines = useMemo(() => disciplineList(), []);
+  const disciplines = useMemo(() => disciplineList(locale), [locale]);
   const counts = useMemo(() => errorCountByDiscipline(), []);
   const [disciplineId, setDisciplineId] = useState(disciplines[0]?.id ?? '');
   const [section, setSection] = useState<Section>('overview');
@@ -78,8 +78,8 @@ export function WebsitesView() {
   // Two lists, for two jobs. The error filter shows the builders that carry an error in this discipline;
   // the prompt selector shows every builder the export supports, because a prompt is a thing you write for
   // a tool, not a thing you filter errors with.
-  const builders = buildersForDiscipline(disciplineId);
-  const promptBuilders = buildersCatalogue();
+  const builders = buildersForDiscipline(disciplineId, locale);
+  const promptBuilders = buildersCatalogue(locale);
   const scopedErrors = disciplineErrors.filter((error) => {
     // A discipline-level error applies whatever tool is used, so the builder filter never hides it.
     if (builderId && error.origin === 'builder' && error.builderId !== builderId) return false;
@@ -160,7 +160,7 @@ export function WebsitesView() {
         <div className="section-stack">
           <Card className="crm-panel">
             <CardHeader>
-              <CardTitle>{discipline.name_ar ?? discipline.name_en ?? discipline.id}</CardTitle>
+              <CardTitle>{locale === 'en' ? discipline.name_en ?? discipline.name_ar ?? discipline.id : discipline.name_ar ?? discipline.name_en ?? discipline.id}</CardTitle>
             </CardHeader>
             <CardContent className="card-rows">
               {discipline.skill_md && (
@@ -181,7 +181,7 @@ export function WebsitesView() {
               <div>
                 <div className="text-xs font-semibold text-[var(--foreground)]">{t('websites.scopeOut')}</div>
                 <ul className="mt-[var(--space-1)] list-inside list-disc text-sm leading-relaxed text-[var(--muted-foreground)]">
-                  {outOfScopeWithOwners(disciplineId).map((line) => (
+                  {outOfScopeWithOwners(disciplineId, locale).map((line) => (
                     <li key={line.text}>
                       {line.text}
                       {line.ownerName && (

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { parseCsvOffMainThread } from './csvParse';
 
 describe('csv parsing', () => {
@@ -27,6 +27,41 @@ describe('csv parsing', () => {
       header: true,
       skipEmptyLines: true,
     }, controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
+  it('rejects and terminates the worker when parsing is aborted in flight', async () => {
+    const terminateWorker = vi.fn();
+    const postedMessages: unknown[] = [];
+    vi.stubGlobal('Worker', class {
+      onmessage: ((event: MessageEvent) => void) | null = null;
+      onerror: ((event: ErrorEvent) => void) | null = null;
+      postMessage(message: unknown) {
+        postedMessages.push(message);
+      }
+      terminate() {
+        terminateWorker();
+      }
+    });
+
+    try {
+      const controller = new AbortController();
+      const result = parseCsvOffMainThread('a,b\n1,2', {
+        header: true,
+        skipEmptyLines: true,
+      }, controller.signal);
+
+      expect(postedMessages).toEqual([{
+        text: 'a,b\n1,2',
+        options: { header: true, skipEmptyLines: true },
+      }]);
+
+      controller.abort();
+
+      await expect(result).rejects.toMatchObject({ name: 'AbortError' });
+      expect(terminateWorker).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('guesses the delimiter for a pasted table', async () => {

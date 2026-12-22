@@ -2,7 +2,7 @@
 
 - **Purpose:** the inventory behind the shared shell, written before the change that acted on it. It exists so the next person can see what was missing and why, instead of discovering it one screen at a time.
 - **Baseline:** `main` at `72ba10c`.
-- **Status:** the shell is promoted to `packages/ui/src/shell` and rendered by all seven applications and by the legacy app.
+- **Status:** the shell is promoted to `packages/ui/src/shell`, rendered by all seven applications and by the legacy app, with one shared navigation (see the last section).
 
 ## The inventory
 
@@ -41,3 +41,36 @@ Each application renders it from its own layout through an `app/shell.tsx` that 
 
 - **An application's navigation lists the routes that application serves today**, not the legacy app's 19. A nav item that 404s is worse than a short nav; when a route moves, it is added to that application's table.
 - **A difference is a parameter, not a fork.** If an application needs a header control, it passes it through `headerSearch`, `headerActions` or `sidebarActions`. A second copy of the shell in an app is the failure this inventory was written to prevent.
+
+## One navigation, rendered by eight hosts
+
+The shell is only "the same shell" if the sidebar is the same sidebar. So the navigation is not a
+per-app table: `packages/ui/src/shell/nav.ts` holds the legacy app's three groups, their items and
+their order, and every host renders that one table.
+
+Each item names two things:
+
+- `owner` - the application that owns the screen, from
+  [the feature inventory](../architecture/migration/feature-inventory.md). The dashboard, prospects,
+  companies, contacts, opportunities, follow-ups and activities belong to CRM & Sales; competitors to
+  Market Research; ideas to Venture Studio; websites to Commercial Hub; assistant, campaigns, jobs,
+  social, channels, matching, imports, reports and settings to Growth & Operations; the style
+  reference to the design system, which is not an application.
+- `path` - the URL the screen is served at. The migration keeps URLs, so the same string is both the
+  legacy app's path and the owning application's path once the route moves.
+
+`SERVED` in the same file is the single answer to "who answers this today": a route listed under its
+owner is linked there, and every other item is linked to the legacy app, which still answers all of
+them. That is what keeps the navigation from producing dead links while the routes are still moving,
+and it is one line to change when a route lands. Two consequences, both deliberate:
+
+- An item is marked as the current page only inside the application that serves it. In every other
+  application the same item is an ordinary link to another application, so the sidebar never
+  misreports where the reader is.
+- Nothing appears twice. The legacy app renders the table as callbacks (its routes are state), the
+  seven applications render it as links, and the groups, items and order are identical in both.
+
+The base URL of each application comes from `NEXT_PUBLIC_APP_URL_<SLUG>` (see
+`apps/market-research/.env.example`), falling back to the local development ports in
+`packages/ui/src/shell/apps.ts` so two applications running side by side link to each other without
+configuration.

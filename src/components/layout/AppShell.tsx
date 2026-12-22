@@ -1,39 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
-import {
-  Lightbulb,
-  Radar,
-  Activity as ActivityIcon,
-  BarChart3,
-  Bell,
-  Building2,
-  CalendarClock,
-  BriefcaseBusiness,
-  CalendarRange,
-  FileSpreadsheet,
-  GitBranch,
-  LayoutDashboard,
-  Languages,
-  LogOut,
-  Plus,
-  Search,
-  Moon,
-  Settings,
-  Palette,
-  ListChecks,
-  Send,
-  Sun,
-  Share2,
-  Target,
-  Users,
-  X,
-  Globe,
-} from 'lucide-react';
+import { Bell, Building2, GitBranch, Languages, LogOut, Plus, Search, Moon, Sun, Users, X } from 'lucide-react';
 import { Sparkles } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { Tooltip } from '../ui/Tooltip';
-import { AppShell as SharedAppShell } from '@aqar/ui/shell';
+import { AppShell as SharedAppShell, shellNavigation } from '@aqar/ui/shell';
 import type { ShellNavGroup } from '@aqar/ui/shell';
 import { CommandPalette, type PaletteItem } from './CommandPalette';
 import { applyTheme, readTheme, type ThemeMode } from '../../lib/theme';
@@ -72,62 +44,13 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
-interface NavEntry {
-  route: NavRoute;
-  labelKey: string;
-  icon: React.ComponentType<{ className?: string }>;
-}
-
 /**
- * Navigation is grouped the way the reference app groups its own: one labelled
- * workspace group for the pipeline surfaces and a second for the data tools.
+ * The navigation is `@aqar/ui/shell`'s, not this file's: the same table the seven applications
+ * render, so the legacy app and the applications cannot drift into two sidebars. What this host
+ * adds is the one thing only it has - its routes are state, not URLs - so each item calls
+ * `onNavigate` instead of linking.
  */
-const NAV_GROUPS: Array<{ titleKey: string; items: NavEntry[] }> = [
-  {
-    titleKey: 'nav.groupWorkspace',
-    items: [
-      { route: 'dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
-      { route: 'prospects', labelKey: 'nav.prospects', icon: Target },
-      { route: 'companies', labelKey: 'nav.companies', icon: Building2 },
-      { route: 'contacts', labelKey: 'nav.contacts', icon: Users },
-      { route: 'opportunities', labelKey: 'nav.opportunities', icon: GitBranch },
-      { route: 'follow-ups', labelKey: 'nav.followUps', icon: CalendarClock },
-      { route: 'activities', labelKey: 'nav.activities', icon: ActivityIcon },
-    ],
-  },
-  {
-    titleKey: 'nav.groupIntelligence',
-    items: [
-      { route: 'competitors', labelKey: 'nav.competitors', icon: Radar },
-      { route: 'ideas', labelKey: 'nav.ideas', icon: Lightbulb },
-      { route: 'assistant', labelKey: 'nav.assistant', icon: Sparkles },
-      { route: 'campaigns', labelKey: 'nav.campaigns', icon: Send },
-      { route: 'jobs', labelKey: 'nav.jobs', icon: ListChecks },
-      { route: 'social', labelKey: 'nav.social', icon: Share2 },
-      { route: 'websites', labelKey: 'nav.websites', icon: Globe },
-      { route: 'channels', labelKey: 'nav.channels', icon: CalendarRange },
-      { route: 'matching', labelKey: 'nav.matching', icon: BriefcaseBusiness },
-    ],
-  },
-  {
-    titleKey: 'nav.groupData',
-    items: [
-      { route: 'imports', labelKey: 'nav.imports', icon: FileSpreadsheet },
-      { route: 'reports', labelKey: 'nav.reports', icon: BarChart3 },
-      { route: 'settings', labelKey: 'nav.settings', icon: Settings },
-      { route: 'style', labelKey: 'nav.style', icon: Palette },
-    ],
-  },
-];
 
-/**
- * The legacy application's host for the shared shell.
- *
- * The shell itself - the frame, the sidebar, the header, the footer, the drawer, the skip link -
- * lives in `@aqar/ui/shell` and is the same component the seven applications render. What stays
- * here is what only this application has: the route union, the grouped navigation table, the
- * command palette, the notification panel and the quick-add action.
- */
 export function AppShell({
   activeRoute,
   onNavigate,
@@ -237,15 +160,12 @@ export function AppShell({
     applyTheme(next);
   };
 
-  const navGroups: ShellNavGroup[] = NAV_GROUPS.map((group) => ({
-    title: t(group.titleKey),
-    items: group.items.map(({ route, labelKey, icon }) => ({
-      id: route,
-      label: t(labelKey),
-      icon,
-      onSelect: () => onNavigate(route),
-    })),
-  }));
+  const navGroups: ShellNavGroup[] = shellNavigation({
+    currentApp: 'legacy',
+    activeId: activeRoute,
+    onSelect: (routeId) => onNavigate(routeId as NavRoute),
+    t,
+  });
 
   const paletteItems: PaletteItem[] = [
     ...searchResults.map((result) => ({
@@ -263,13 +183,13 @@ export function AppShell({
         }
       },
     })),
-    ...NAV_GROUPS.flatMap((group) =>
+    ...navGroups.flatMap((group) =>
       group.items.map((entry) => ({
-        id: entry.route,
-        label: t(entry.labelKey),
-        group: t(group.titleKey),
+        id: entry.id,
+        label: entry.label,
+        group: group.title,
         icon: entry.icon,
-        onSelect: () => onNavigate(entry.route),
+        onSelect: () => onNavigate(entry.id as NavRoute),
       })),
     ),
     {
@@ -280,8 +200,9 @@ export function AppShell({
       onSelect: onOpenQuickAdd,
     },
   ];
-  const activeRouteLabel = NAV_GROUPS.flatMap((group) => group.items)
-    .find((entry) => entry.route === activeRoute)?.labelKey ?? 'nav.dashboard';
+  const activeRouteLabel = navGroups
+    .flatMap((group) => group.items)
+    .find((entry) => entry.active)?.label ?? t('nav.dashboard');
   const notificationCount = (notifications?.overdueCount ?? 0) +
     (notifications?.dueTodayCount ?? 0) + (notifications?.upcomingCount ?? 0);
 
@@ -290,8 +211,7 @@ export function AppShell({
       <SharedAppShell
         brand={{ name: t('app.name'), tagline: t('app.brandTagline') }}
         navGroups={navGroups}
-        activeHref={activeRoute}
-        title={t(activeRouteLabel)}
+        title={activeRouteLabel}
         owner={{ name: user?.displayName || t('nav.ownerFallback'), detail: user?.email ?? undefined }}
         labels={{
           skipToContent: t('app.skipToContent'),

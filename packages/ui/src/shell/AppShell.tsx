@@ -36,6 +36,8 @@ export interface ShellNavItem {
   href?: string;
   /** A callback instead of a route, for a host whose navigation is state rather than a URL. */
   onSelect?: () => void;
+  /** Set by the navigation table when this item is the screen the reader is on. */
+  active?: boolean;
 }
 
 export interface ShellNavGroup {
@@ -55,8 +57,8 @@ export interface ShellLabels {
 export interface AppShellProps {
   brand: { name: string; tagline?: string };
   navGroups: ShellNavGroup[];
-  /** The `ShellNavItem.id` of the current screen. */
-  activeHref: string;
+  /** The `ShellNavItem.id` of the current screen, when the host does not set `active` itself. */
+  activeHref?: string;
   /** The current screen's name, shown in the header's trail. */
   title: string;
   labels: ShellLabels;
@@ -158,7 +160,7 @@ export function AppShell({
             )}
             <ul className="space-y-0.5">
               {group.items.map((item) => {
-                const active = item.id === activeHref;
+                const active = item.active ?? item.id === activeHref;
                 const Icon = item.icon;
                 const body = (
                   <>

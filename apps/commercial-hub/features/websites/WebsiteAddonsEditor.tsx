@@ -93,9 +93,9 @@ function AddonForm({ addon, timezone, saved, reload }: { addon: EditableWebsiteA
       {historyError && <p role="alert" className="text-sm">{copy.historyError}</p>}
       {!history && !historyError && <LoadingState rows={2} />}
       {history?.changes.length === 0 && <p className="text-sm text-[var(--muted-foreground)]">{copy.none}</p>}
-      {history?.changes.map((entry) => { const before = toDraft(entry.before); const after = toDraft(entry.after); return <details key={entry.version} className="rounded-lg border border-[var(--border)] p-[var(--space-2)] text-sm">
+      {history?.changes.map((entry) => { const before = toDraft(entry.before); const after = toDraft(entry.after); return <details key={entry.version} className="rounded-[var(--radius)] border border-[var(--border)] p-[var(--space-2)] text-sm">
         <summary className="cursor-pointer break-words"><time dateTime={entry.changedAt}>{formatDateTime(new Date(entry.changedAt), locale, timezone)}</time>{' · '}<bdi>{entry.actorEmail || entry.actorUid}</bdi></summary>
-        {fields.filter((field) => before[field] !== after[field]).map((field) => <dl key={field} className="mt-[var(--space-2)] rounded-lg bg-[var(--surface-muted)] p-[var(--space-2)]">
+        {fields.filter((field) => before[field] !== after[field]).map((field) => <dl key={field} className="mt-[var(--space-2)] rounded-[var(--radius)] bg-[var(--surface-muted)] p-[var(--space-2)]">
           <dt className="font-semibold">{copy[field]}</dt>
           <dd className="crm-grid-2"><div>{copy.before}<p dir="auto" className="whitespace-pre-wrap break-words">{before[field] || (field === 'priceEgp' ? copy.quoted : '')}</p></div><div>{copy.after}<p dir="auto" className="whitespace-pre-wrap break-words">{after[field] || (field === 'priceEgp' ? copy.quoted : '')}</p></div></dd>
         </dl>)}

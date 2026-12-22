@@ -33,7 +33,7 @@ export function PromptExamples() {
         <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{t('websites.prompt.examplesHint')}</p>
         <div className="crm-grid-2">
           {rows.map((row) => (
-            <div key={row.id} className="flex flex-col gap-[var(--space-2)] rounded-lg border border-[var(--border)] bg-[var(--surface)] p-[var(--space-3)]">
+            <div key={row.id} className="flex flex-col gap-[var(--space-2)] rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-[var(--space-3)]">
               <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
                 <span className="text-sm font-medium text-[var(--foreground)]">{row.builderName}</span>
                 <span className="font-mono-tech text-xs tabular-nums text-[var(--muted-foreground)]">
@@ -53,7 +53,7 @@ export function PromptExamples() {
                   ))}
                 </div>
               )}
-              <code dir="ltr" className="block break-all rounded-lg bg-[var(--canvas)] p-[var(--space-2)] text-start text-xs text-[var(--muted-foreground)]">
+              <code dir="ltr" className="block break-all rounded-[var(--radius)] bg-[var(--canvas)] p-[var(--space-2)] text-start text-xs text-[var(--muted-foreground)]">
                 {row.command}
               </code>
               <div className="flex items-center gap-[var(--space-2)]">

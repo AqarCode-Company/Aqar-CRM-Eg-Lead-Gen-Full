@@ -178,7 +178,7 @@ export function WebsitesView() {
                       {line.ownerName && (
                         <button
                           type="button"
-                          className="ms-[var(--space-2)] rounded-sm text-[var(--accent-text)] underline focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40 focus-visible:outline-none"
+                          className="ms-[var(--space-2)] rounded-[var(--radius)] text-[var(--accent-text)] underline focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40 focus-visible:outline-none"
                           onClick={() => {
                             if (!line.ownerId) return;
                             setDisciplineId(line.ownerId);
@@ -256,7 +256,7 @@ export function WebsitesView() {
                 {error.cause_ar && <p className="text-sm leading-relaxed text-[var(--muted-foreground)]">{error.cause_ar}</p>}
                 {error.fix_ar && <p className="text-sm leading-relaxed text-[var(--foreground)]">{error.fix_ar}</p>}
                 {error.guard && (
-                  <p dir="ltr" className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-[var(--space-2)] text-start text-xs leading-relaxed text-[var(--muted-foreground)]">
+                  <p dir="ltr" className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-[var(--space-2)] text-start text-xs leading-relaxed text-[var(--muted-foreground)]">
                     {error.guard}
                   </p>
                 )}
@@ -350,7 +350,7 @@ export function WebsitesView() {
                 Arabic reads right to left, with no range or bracket moving. */}
             <div
               dir="rtl"
-              className="max-h-[var(--code-max-block)] overflow-y-auto whitespace-pre-wrap rounded-lg border border-[var(--border)] bg-[var(--surface)] p-[var(--space-3)] text-start text-sm leading-relaxed"
+              className="max-h-[var(--code-max-block)] overflow-y-auto whitespace-pre-wrap rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-[var(--space-3)] text-start text-sm leading-relaxed"
             >
               {promptLines(prompt).map((line, index) =>
                 line.startsWith('- ') ? (
@@ -425,7 +425,7 @@ export function WebsitesView() {
                   <div className="text-xs font-medium text-[var(--muted-foreground)]">{t('websites.stackStructure')}</div>
                   {/* The tree is a folder tree: monospaced, left to right, and its alignment kept, because
                       the column of arrows is what makes it readable. */}
-                  <ul dir="ltr" className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-[var(--space-3)] text-start">
+                  <ul dir="ltr" className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-[var(--space-3)] text-start">
                     {stack.structure.map((line) => (
                       <li key={line} className="whitespace-pre font-mono-tech text-xs leading-relaxed text-[var(--foreground)]">
                         {line}

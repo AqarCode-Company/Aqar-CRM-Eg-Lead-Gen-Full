@@ -55,7 +55,7 @@ export function WebsitePricingLink() {
   }, [uid]);
   if (!uid || uid !== permittedUid) return null;
   return (
-    <a className="inline-flex max-w-full items-center gap-[var(--space-2)] self-start rounded-lg border border-[var(--border)] bg-[var(--card)] px-[var(--space-3)] py-[var(--space-2)] text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]" href="/websites/pricing">
+    <a className="inline-flex max-w-full items-center gap-[var(--space-2)] self-start rounded-[var(--radius)] border border-[var(--border)] bg-[var(--card)] px-[var(--space-3)] py-[var(--space-2)] text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]" href="/websites/pricing">
       {words[locale].tour} <ArrowUpRight size={16} aria-hidden="true" />
     </a>
   );
@@ -122,13 +122,13 @@ function PricingHistory({ id, version, timezone }: { id: WebsitePlanId; version:
             const after = toDraft(change.after);
             const fields = editableFields.filter((field) => before[field] !== after[field]);
             return <li key={change.version}>
-              <details className="rounded-lg border border-[var(--border)] p-[var(--space-3)]">
+              <details className="rounded-[var(--radius)] border border-[var(--border)] p-[var(--space-3)]">
                 <summary className="cursor-pointer break-words text-sm font-medium">
                   <time dateTime={change.changedAt}>{formatDateTime(new Date(change.changedAt), locale, timezone)}</time>{' · '}
                   <bdi>{change.actorEmail || change.actorUid}</bdi>{' · '}{fields.map((field) => copy[field]).join(locale === 'ar' ? '، ' : ', ')}
                 </summary>
                 <dl className="mt-[var(--space-3)] space-y-[var(--space-3)] text-sm">
-                  {fields.map((field) => <div key={field} className="grid gap-[var(--space-1)] rounded-md bg-[var(--surface-muted)] p-[var(--space-2)]">
+                  {fields.map((field) => <div key={field} className="grid gap-[var(--space-1)] rounded-[var(--radius)] bg-[var(--surface-muted)] p-[var(--space-2)]">
                     <dt className="font-semibold">{copy[field]}</dt>
                     <dd className="crm-grid-2 min-w-0">
                       <div className="min-w-0"><div className="text-xs text-[var(--muted-foreground)]">{copy.before}</div><div dir="auto" className="whitespace-pre-line break-words">{before[field]}</div></div>

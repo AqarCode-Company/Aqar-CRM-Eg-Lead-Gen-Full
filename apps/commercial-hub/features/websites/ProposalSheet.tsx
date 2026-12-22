@@ -157,58 +157,58 @@ export function ProposalSheet({
   return (
     <article
       dir={lang === 'ar' ? 'rtl' : 'ltr'}
-      className="proposal-paper mx-auto w-full max-w-[var(--proposal-width)] rounded-xl border border-neutral-300 bg-white p-[var(--space-6)] text-neutral-900 shadow-sm"
+      className="proposal-paper w-full max-w-[var(--proposal-width)] rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-[var(--space-6)] text-[var(--foreground)] shadow-sm"
       aria-label={copy.documentTitle}
     >
-      <header className="flex flex-wrap items-start justify-between gap-[var(--space-4)] border-b border-neutral-200 pb-[var(--space-4)]">
+      <div className="flex flex-wrap items-start justify-between gap-[var(--space-4)] border-b border-[var(--border)] pb-[var(--space-4)]">
         <div>
           <div className="text-lg font-semibold tracking-tight">AqarCode</div>
-          <div className="text-sm text-neutral-500">{copy.documentTitle}</div>
+          <div className="text-sm text-[var(--muted-foreground)]">{copy.documentTitle}</div>
         </div>
         {doc.number ? (
           <dl className="crm-fact-pairs text-xs">
-            <dt className="text-neutral-500">{copy.number}</dt>
-            <dd className="font-mono tabular-nums text-neutral-900">{doc.number}</dd>
-            <dt className="text-neutral-500">{copy.issued}</dt>
-            <dd className="tabular-nums text-neutral-900">{formatDate(doc.issuedOn, lang)}</dd>
-            <dt className="text-neutral-500">{copy.validUntil}</dt>
-            <dd className="tabular-nums text-neutral-900">{formatDate(doc.validUntil, lang)}</dd>
+            <dt className="text-[var(--muted-foreground)]">{copy.number}</dt>
+            <dd className="font-mono tabular-nums text-[var(--foreground)]">{doc.number}</dd>
+            <dt className="text-[var(--muted-foreground)]">{copy.issued}</dt>
+            <dd className="tabular-nums text-[var(--foreground)]">{formatDate(doc.issuedOn, lang)}</dd>
+            <dt className="text-[var(--muted-foreground)]">{copy.validUntil}</dt>
+            <dd className="tabular-nums text-[var(--foreground)]">{formatDate(doc.validUntil, lang)}</dd>
           </dl>
         ) : (
           // A proposal that has not been issued has no reference, so it says it is a draft instead of
           // printing a number nobody issued. The dates stay, because the quote still has a validity
           // window; only the issue date becomes the date it was prepared.
           <div className="flex flex-col items-end gap-[var(--space-1)]">
-            <span className="rounded border border-neutral-400 px-[var(--space-2)] py-[var(--space-1)] text-3xs font-semibold uppercase tracking-wide text-neutral-700">
+            <span className="rounded-[var(--radius)] border border-[var(--border)] px-[var(--space-2)] py-[var(--space-1)] text-3xs font-semibold uppercase tracking-wide text-[var(--foreground)]">
               {copy.draftBadge}
             </span>
             <dl className="crm-fact-pairs text-xs">
-              <dt className="text-neutral-500">{copy.prepared}</dt>
-              <dd className="tabular-nums text-neutral-900">{formatDate(doc.issuedOn, lang)}</dd>
-              <dt className="text-neutral-500">{copy.validUntil}</dt>
-              <dd className="tabular-nums text-neutral-900">{formatDate(doc.validUntil, lang)}</dd>
+              <dt className="text-[var(--muted-foreground)]">{copy.prepared}</dt>
+              <dd className="tabular-nums text-[var(--foreground)]">{formatDate(doc.issuedOn, lang)}</dd>
+              <dt className="text-[var(--muted-foreground)]">{copy.validUntil}</dt>
+              <dd className="tabular-nums text-[var(--foreground)]">{formatDate(doc.validUntil, lang)}</dd>
             </dl>
-            <p className="max-w-sm text-end text-3xs text-neutral-500">{copy.draftNote}</p>
+            <p className="max-w-sm text-end text-3xs text-[var(--muted-foreground)]">{copy.draftNote}</p>
           </div>
         )}
-      </header>
+      </div>
 
       <section className="mt-[var(--space-4)]">
-        <div className="text-xs text-neutral-500">{copy.preparedFor}</div>
+        <div className="text-xs text-[var(--muted-foreground)]">{copy.preparedFor}</div>
         <div className="text-base font-medium">{clientName.trim() || copy.noClient}</div>
       </section>
 
       <section className="mt-[var(--space-5)]">
-        <h3 className="text-sm font-semibold text-neutral-900">{copy.scope}</h3>
-        <div className="mt-[var(--space-1)] text-sm text-neutral-700">{lang === 'ar' ? tier?.name_ar ?? tier?.name : tier?.name ?? tier?.name_ar}</div>
+        <h3 className="text-sm font-semibold text-[var(--foreground)]">{copy.scope}</h3>
+        <div className="mt-[var(--space-1)] text-sm text-[var(--foreground)]">{lang === 'ar' ? tier?.name_ar ?? tier?.name : tier?.name ?? tier?.name_ar}</div>
         {scope.length ? (
-          <ul className="mt-[var(--space-2)] list-disc space-y-[var(--space-1)] ps-[var(--space-6)] text-sm text-neutral-700">
+          <ul className="mt-[var(--space-2)] list-disc space-y-[var(--space-1)] ps-[var(--space-6)] text-sm text-[var(--foreground)]">
             {scope.map((item) => (
               <li key={item}>{readableArabic(item)}</li>
             ))}
           </ul>
         ) : (
-          <ul className="mt-[var(--space-2)] list-disc space-y-[var(--space-1)] ps-[var(--space-6)] text-sm text-neutral-700">
+          <ul className="mt-[var(--space-2)] list-disc space-y-[var(--space-1)] ps-[var(--space-6)] text-sm text-[var(--foreground)]">
             {tier?.pages ? <li>{`${copy.pages}: ${tier.pages.min ?? 0}–${tier.pages.max ?? 0}`}</li> : null}
             {tier?.timeline_days ? <li>{`${copy.timeline}: ${tier.timeline_days} ${copy.days}`}</li> : null}
             {tier?.revisions ? <li>{`${copy.revisions}: ${tier.revisions} ${copy.rounds}`}</li> : null}
@@ -228,7 +228,7 @@ export function ProposalSheet({
 
       {quote.lines.some((line) => line.kind === 'addon' && (lang === 'ar' ? line.includesAr : line.includesEn)?.length) && (
         <section className="crm-stack mt-[var(--space-5)]">
-          <h3 className="text-sm font-semibold text-neutral-900">{lang === 'ar' ? 'نطاق الإضافات' : 'Add-on scope'}</h3>
+          <h3 className="text-sm font-semibold text-[var(--foreground)]">{lang === 'ar' ? 'نطاق الإضافات' : 'Add-on scope'}</h3>
           {quote.lines
             .filter((line) => line.kind === 'addon')
             .map((line) => {
@@ -236,7 +236,7 @@ export function ProposalSheet({
               return includes?.length ? (
                 <div key={line.id}>
                   <h4 className="text-sm font-medium">{lineLabel(line, lang)}</h4>
-                  <ul className="list-disc ps-[var(--space-6)] text-sm text-neutral-700">
+                  <ul className="list-disc ps-[var(--space-6)] text-sm text-[var(--foreground)]">
                     {includes.map((item, index) => (
                       <li key={index}>{item}</li>
                     ))}
@@ -248,25 +248,25 @@ export function ProposalSheet({
       )}
 
       <section className="mt-[var(--space-5)]">
-        <h3 className="text-sm font-semibold text-neutral-900">{copy.price}</h3>
+        <h3 className="text-sm font-semibold text-[var(--foreground)]">{copy.price}</h3>
         <dl className="crm-fact-list mt-[var(--space-2)] text-sm">
           {quote.lines.map((line) => (
-            <div key={line.id} className="crm-fact-row border-b border-neutral-100 py-[var(--space-1)]">
-              <dt className="text-neutral-700">{lineLabel(line, lang)}</dt>
-              <dd className="font-mono tabular-nums text-neutral-900">{`${money(line.amount)} ${currency} ${addonUnitSuffix(line.unit, lang)}`}</dd>
+            <div key={line.id} className="crm-fact-row border-b border-[var(--border)] py-[var(--space-1)]">
+              <dt className="text-[var(--foreground)]">{lineLabel(line, lang)}</dt>
+              <dd className="font-mono tabular-nums text-[var(--foreground)]">{`${money(line.amount)} ${currency} ${addonUnitSuffix(line.unit, lang)}`}</dd>
             </div>
           ))}
           <div className="crm-fact-row pt-[var(--space-2)]">
-            <dt className="text-neutral-500">{copy.subtotal}</dt>
-            <dd className="font-mono tabular-nums text-neutral-700">{`${money(quote.subtotal)} ${currency}`}</dd>
+            <dt className="text-[var(--muted-foreground)]">{copy.subtotal}</dt>
+            <dd className="font-mono tabular-nums text-[var(--foreground)]">{`${money(quote.subtotal)} ${currency}`}</dd>
           </div>
           {quote.discount ? (
             <div className="crm-fact-row py-[var(--space-1)]">
-              <dt className="text-neutral-700">{`${copy.discount} — ${quote.discount.reason} — ${quote.discount.actor}`}</dt>
-              <dd className="font-mono tabular-nums text-neutral-900">{`− ${money(quote.discount.amount)} ${currency}`}</dd>
+              <dt className="text-[var(--foreground)]">{`${copy.discount} — ${quote.discount.reason} — ${quote.discount.actor}`}</dt>
+              <dd className="font-mono tabular-nums text-[var(--foreground)]">{`− ${money(quote.discount.amount)} ${currency}`}</dd>
             </div>
           ) : null}
-          <div className="crm-fact-row border-t border-neutral-300 pt-[var(--space-2)]">
+          <div className="crm-fact-row border-t border-[var(--border)] pt-[var(--space-2)]">
             <dt className="text-base font-semibold">{copy.total}</dt>
             <dd className="font-mono text-base font-semibold tabular-nums">{`${money(quote.total)} ${currency}`}</dd>
           </div>
@@ -284,25 +284,25 @@ export function ProposalSheet({
           )}
         </dl>
         {quote.lines.some((line) => line.unit === 'per_hour') && (
-          <p className="mt-[var(--space-2)] text-xs text-neutral-500">{copy.hourly}</p>
+          <p className="mt-[var(--space-2)] text-xs text-[var(--muted-foreground)]">{copy.hourly}</p>
         )}
-        <p className="mt-[var(--space-2)] text-xs text-neutral-500">{`${copy.validity} ${formatDate(doc.validUntil, lang)}`}</p>
+        <p className="mt-[var(--space-2)] text-xs text-[var(--muted-foreground)]">{`${copy.validity} ${formatDate(doc.validUntil, lang)}`}</p>
       </section>
 
       <section className="mt-[var(--space-5)]">
-        <h3 className="text-sm font-semibold text-neutral-900">{copy.payment}</h3>
-        <ul className="mt-[var(--space-1)] space-y-[var(--space-1)] text-sm text-neutral-700">
+        <h3 className="text-sm font-semibold text-[var(--foreground)]">{copy.payment}</h3>
+        <ul className="mt-[var(--space-1)] space-y-[var(--space-1)] text-sm text-[var(--foreground)]">
           {doc.paymentStages.map((stage) => (
             <li key={stage.stage}>{`${stage.percent}% ${copy[STAGE_LABEL[stage.stage] ?? 'stageLaunch']}`}</li>
           ))}
         </ul>
       </section>
 
-      <footer className="mt-[var(--space-5)] border-t border-neutral-200 pt-[var(--space-3)] text-xs text-neutral-500">
+      <div className="mt-[var(--space-5)] border-t border-[var(--border)] pt-[var(--space-3)] text-xs text-[var(--muted-foreground)]">
         <p>{copy.vat}</p>
         {quote.notes.length ? (
           <div className="mt-[var(--space-2)]">
-            <div className="font-medium text-neutral-700">{copy.notes}</div>
+            <div className="font-medium text-[var(--foreground)]">{copy.notes}</div>
             <ul className="mt-[var(--space-1)] list-disc space-y-[var(--space-1)] ps-[var(--space-6)]">
               {quote.notes.map((note) => (
                 <li key={note}>{note}</li>
@@ -310,7 +310,7 @@ export function ProposalSheet({
             </ul>
           </div>
         ) : null}
-      </footer>
+      </div>
     </article>
   );
 }

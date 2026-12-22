@@ -16,7 +16,7 @@ export interface ProposalDoc {
   number: string;
   /** ISO date, YYYY-MM-DD, in the workspace timezone. */
   issuedOn: string;
-  /** issuedOn plus the quote's own validity window. */
+  /** issuedOn plus the quote's own validity window, same timezone. */
   validUntil: string;
   paymentStages: { percent: number; stage: PaymentStage }[];
   vatApplies: boolean;
@@ -60,7 +60,17 @@ function isoDateInZone(date: Date, timeZone: string = 'Africa/Cairo'): string {
   }).format(date);
 }
 
-/** FNV-1a, 6 hex digits so the reference is derived from the quote + client rather than drawn at random. */
+/**
+ * Add calendar days to a YYYY-MM-DD civil date without depending on the host timezone.
+ * Uses UTC noon as an anchor so DST transitions cannot shift the calendar day.
+ */
+function addDaysToIsoDate(isoDate: string, days: number): string {
+  const anchor = new Date(`${isoDate}T12:00:00.000Z`);
+  anchor.setUTCDate(anchor.getUTCDate() + days);
+  return anchor.toISOString().slice(0, 10);
+}
+
+/** FNV-1a truncated to 6 hex digits. Deterministic, fast, sufficient for a human-readable reference. */
 const hash6 = (value: string): string => {
   let hash = 0x811c9dc5;
   for (let index = 0; index < value.length; index += 1) {
@@ -81,23 +91,34 @@ export function buildProposal(input: {
   addonIds: string[];
   extraPages: number;
   issuedOn: Date;
-  /** Normalized client identity (name or stable key). Required to prevent cross-client collisions. */
+  /** Client identity (name or stable key). Required to prevent cross-client collisions. */
   clientKey: string;
   /** Optional workspace scope for stronger isolation. */
   workspaceId?: string;
   /** IANA timezone used for issuedOn / validUntil. Defaults to Africa/Cairo. */
   timeZone?: string;
 }): ProposalDoc {
-  const { quote, tierId, addonIds, extraPages, issuedOn, clientKey, workspaceId, timeZone = 'Africa/Cairo' } = input;
+  const {
+    quote,
+    tierId,
+    addonIds,
+    extraPages,
+    issuedOn,
+    clientKey,
+    workspaceId,
+    timeZone = 'Africa/Cairo',
+  } = input;
+
   const tier = KIT.tiers.find((entry) => entry.id === tierId);
   const split: number[] = (tier?.payment_split as number[] | undefined) ?? [50, 50];
   const stages = STAGES[split.length] ?? STAGES[3] ?? ['contract', 'review', 'launch'];
 
-  const day = isoDateInZone(issuedOn, timeZone).replace(/-/g, '');
+  const issuedOnIso = isoDateInZone(issuedOn, timeZone);
+  const day = issuedOnIso.replace(/-/g, '');
   const normalizedClient = clientKey.trim().toLowerCase() || 'unknown-client';
 
   // Signature includes client (and optional workspace) so identical quote shapes for different
-  // clients never share a reference number.
+  // clients never share a reference number. Lines are included so amount/unit changes are visible.
   const signature = [
     workspaceId ?? '',
     normalizedClient,
@@ -108,13 +129,13 @@ export function buildProposal(input: {
     quote.lines.map(({ id, amount, unit }) => `${id}:${amount}:${unit ?? ''}`).join(','),
   ].join('|');
 
-  const validUntil = new Date(issuedOn.getTime());
-  validUntil.setUTCDate(validUntil.getUTCDate() + quote.validityDays);
+  // Validity is a pure civil-date offset from issuedOn in the same timezone.
+  const validUntilIso = addDaysToIsoDate(issuedOnIso, quote.validityDays);
 
   return {
     number: `Q-${day}-${hash6(signature)}`,
-    issuedOn: isoDateInZone(issuedOn, timeZone),
-    validUntil: isoDateInZone(validUntil, timeZone),
+    issuedOn: issuedOnIso,
+    validUntil: validUntilIso,
     paymentStages: split.map((percent, index) => ({ percent, stage: stages[index] ?? 'launch' })),
     vatApplies: Boolean(KIT.client_facing?.tax?.vat_line_applies),
     vatRatePercent: Number(KIT.client_facing?.tax?.rate_percent ?? 0),

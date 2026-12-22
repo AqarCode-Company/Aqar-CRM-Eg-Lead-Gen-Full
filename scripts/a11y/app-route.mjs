@@ -32,7 +32,7 @@ export function appRouteRenderFailure({
   }
   if (expectedPath) {
     const expected = new URL(expectedPath, requested);
-    const normalizePath = (pathname) => pathname.length > 1 ? pathname.replace(/\\/$/, '') : pathname;
+    const normalizePath = (pathname) => pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
     if (normalizePath(final.pathname) !== normalizePath(expected.pathname)) {
       return `rendered ${final.pathname} instead of the expected route ${expected.pathname}`;
     }

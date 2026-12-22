@@ -1,9 +1,11 @@
 # Deployment fallback to Cloudflare
 
 - **Status:** Prepared, not enabled. The workflow exists in the repository and does nothing until
-  `VERCEL_TOKEN`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set as repository secrets
-  and `VERCEL_PROJECT_ID` (and `VERCEL_TEAM_ID`, for a team) as repository variables. Until then it
-  posts a notice and skips - it does not fail.
+  `VERCEL_TOKEN`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set as repository secrets.
+  Set `VERCEL_PROJECT_ID` and the six `VITE_FIREBASE_*` web configuration values as repository
+  variables; set `VERCEL_TEAM_ID` too for a team-owned Vercel project. Until every required value is
+  present, preflight posts a notice naming what is missing and skips - it does not fail or publish
+  an unusable client.
 - **Audience:** DevOps, Release Engineers
 
 ## What it does, and what it does not
@@ -19,7 +21,7 @@ no health check. When Vercel deploys successfully, Cloudflare is not involved at
 
 | State | What happens |
 | --- | --- |
-| Not configured | The preflight job finds a missing setting, posts a notice naming it, and skips the rest. An unset secret is a decision nobody has made yet, not a broken pipeline. |
+| Not configured | The preflight job finds a missing credential, project ID, or Firebase web variable, posts a notice naming it, and skips the rest. An unset setting is a decision nobody has made yet, not a broken pipeline. |
 | Configured, healthy | The decision runs. Usually it decides `stop`, and nothing is deployed. |
 | Configured, unreadable | The Vercel API cannot be read with the token that exists. That fails loudly: the token was working once, so this is a real breakage and must not be mistaken for "Vercel is fine". |
 
@@ -30,10 +32,12 @@ target serialise instead of overlapping. That alone does not stop a stale deploy
 take turns, it does not stop an older run from reaching its decision after a newer commit has landed
 and then deploying the older commit over it.
 
-So the deploy job re-reads `main`'s head immediately before it builds anything and refuses when that
-head is not the commit being deployed. It says so in the log as a deliberate skip, not as a silent
-one. `cancel-in-progress` stays `false`, because cancelling would risk the run for the commit that
-actually owns the deployment; the head check is what makes that safe.
+The deploy job checks `main` before the build and again immediately before publishing, refusing
+a stale commit at either point. The second check catches a push that lands while dependencies or
+the client are building. At that same publish boundary, it reads Vercel again so a newer successful
+deployment for the same commit cancels the fallback decision. Each refusal is logged as a deliberate
+skip. `cancel-in-progress` stays `false` so a burst of pushes cannot cancel the run for the commit
+that owns the deployment.
 
 ## The rule
 
@@ -62,6 +66,13 @@ anything itself.
 If the Vercel API cannot be read at all, the step fails. An unreadable deployment is not a quota
 failure, and the workflow must not deploy somewhere else to make the red go away.
 
+## Firebase client configuration
+
+The Cloudflare build receives the same six `VITE_FIREBASE_*` values as the production Vite client.
+They are public Firebase web-app configuration, so store them as repository variables, not secrets.
+The preflight requires all six and the build step injects them into the client bundle. Worker runtime
+secrets cannot configure Firebase values that Vite embeds at build time.
+
 ## Tests
 
 `tests/deploy-fallback.test.ts` covers the three cases that matter - success does nothing, a
@@ -80,3 +91,6 @@ fake `fetch`.
   The deploy is idempotent for the same source, but it does spend a Cloudflare build.
 - The Cloudflare side needs the Worker configuration from the Cloudflare deployment change; this
   workflow assumes `npx wrangler deploy` works from the repository root.
+- GitHub and Cloudflare do not share an atomic lock for `main`. The final SHA check is immediately
+  before the publish step and narrows the race, but a new push can still land in the tiny interval
+  between that check and Cloudflare accepting the deployment.

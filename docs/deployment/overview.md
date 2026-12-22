@@ -52,7 +52,7 @@ Do not set `outputDirectory` to `dist`: that is the old Vite client's output, an
 still describes the pre-switchover shape. Vercel's [Root Directory build guidance](https://vercel.com/docs/builds/configure-a-build#root-directory)
 and [static configuration reference](https://vercel.com/docs/project-configuration/vercel-json)
 place project configuration at the project root, so the app-root configuration must carry the
-required `buildCommand`, `outputDirectory` (or framework default), `rewrites`, `headers` and `crons`.
+required `buildCommand`, `outputDirectory` (or framework default), `rewrites`, `headers`, `crons`, `schedules` and `git.deploymentEnabled`.
 
 Environment variables are set once, at project level: public values and server-only values live in the same
 place, and only `NEXT_PUBLIC_*` is compiled into the browser bundle. A value copied by hand into a second project
@@ -92,7 +92,7 @@ One project means one environment set, not seven. `.env.example` is the inventor
 
 | Kind | Examples today | Where it is set |
 | --- | --- | --- |
-| Public client configuration | `VITE_FIREBASE_*`, and `NEXT_PUBLIC_*` after the cutover | The one project, compiled into the browser bundle |
+| Public client configuration | `VITE_FIREBASE_*` for the legacy Vite client, and `NEXT_PUBLIC_FIREBASE_*` for the extracted Next.js applications, which already read them and are already listed in `.env.example`; the rest of the `NEXT_PUBLIC_*` names arrive with the cutover | The one project, compiled into the browser bundle |
 | Address and callback | `APP_URL`, the auth callback, the API base URL | The one project, different per environment |
 | Server-only credentials | `DATABASE_URL`, `FIREBASE_API_KEY`, `ASSISTANT_ENCRYPTION_KEY`, `META_APP_SECRET`, `META_VERIFY_TOKEN`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `CRON_SECRET`, `GEMINI_API_KEY` | The same project, because the same project serves the `api/` functions |
 

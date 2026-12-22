@@ -12,18 +12,22 @@ cold without redoing the survey.
 
 ## What was measured
 
-Every backticked token in the 33 English skills, `AGENTS.md` and `docs/agents/*.md`,
-tested against the tree on 2026-12-22: 750 candidate references.
+Every backticked token in the skill files, `AGENTS.md` and `docs/agents/*.md`, tested
+against the tree on 2026-12-22: 843 candidate references, 750 of them outside the environment
+class that is discarded below. The survey ran on the 33 skill pairs the tree carried that
+morning; the scope it must cover on this tree is 39 English and 39 Arabic skill files plus
+`AGENTS.md` and the eight `docs/agents/*.md` files - 87 files - which adds candidates but no new
+class.
 
 | Class | Candidates | Resolve | Fail | Raw noise |
 |---|---|---|---|---|
 | `pnpm <script>` and `pnpm run <script>` | 49 | 49 | 0 | 0% |
 | `node scripts/<name>.mjs` | 12 | 12 | 0 | 0% |
-| Repository path | 637 | 607 | 30 | 4.7% |
+| Repository path | 637 | 608 | 29 | 4.6% |
 | `crm.<table>` | 52 | 52 | 0 | 0% |
 | ALL_CAPS token read as an environment variable | 93 | 45 | 48 | 52%, and not a real class |
 
-The 30 path failures, classified by hand:
+The 29 path failures, classified by hand:
 
 - **16 in `docs/agents/skill-improvements.md`.** It is a history: it quotes paths that were
   later corrected and line numbers from before the rule against them. A log is not an
@@ -31,12 +35,18 @@ The 30 path failures, classified by hand:
 - **3 deliberate negatives**, all of the form "there is no `docs/adr/` and none is to be
   created".
 - **1 template**: `db/migrations/NNNN_description.sql`.
-- **9 real stale references in four skills**: `src/i18n/ar.json` and `src/i18n/en.json` in
+- **9 real stale references in four skills** at the time of the survey: `src/i18n/ar.json` and `src/i18n/en.json` in
   `arabic-ux-content` (they live under `packages/i18n/src/`); the
   `src/styles/tokens.css` and `src/styles/primitives.css` pair in `arabic-ux-content`,
   `prototype` and `web-design-guidelines` (the token file is
   `packages/design-tokens/tokens.css`); and `docs/database/current-state-assessment.md` in
   `database-migrations` (that document is under `docs/architecture/`).
+
+  Eight of those nine have since been corrected on `main`: the four skills now name
+  `packages/i18n/src/*.json` and `packages/design-tokens/tokens.css` with
+  `packages/ui/src/styles/primitives.css`, all of which exist. What remains is
+  `docs/database/current-state-assessment.md` in `database-migrations`, in both languages; the
+  document is `docs/architecture/current-state-assessment.md`.
 
 The environment class is discarded as shaped: `TOKEN_SCOPES`, `WRITE_RELATIONSHIPS`,
 `APPLY` and `GRANT` are symbols and SQL keywords, not variables. If it is kept at all, a
@@ -45,8 +55,8 @@ token counts only when it also appears in `.env.example` or a workflow `env:` bl
 ## The check
 
 `scripts/check-skill-references.mjs`, run as `pnpm check:skills-refs`, in the `verify` job of
-`ci.yml` beside `check:skills-index`. Node only, no dependencies, under a second on 66 files,
-no network.
+`ci.yml` beside `check:skills-index`. Node only, no dependencies, no network. The 87 files in scope
+cost well under a second: a full extraction pass over all of them measured 0.04 s on 2026-12-22.
 
 - **Scope:** every `.agents/skills/*/SKILL.md` and `SKILL.ar.md`, `AGENTS.md`, and
   `docs/agents/*.md` except `skill-improvements.md`.
@@ -57,7 +67,7 @@ no network.
 
 ## Keeping it from crying wolf
 
-1. **Never scan the log.** Removes 16 of the 30.
+1. **Never scan the log.** Removes 16 of the 29.
 2. **Skip a hit whose line carries a context marker**: `target`, `after #`, `proposed`,
    `will`, `planned`, `not yet`, `does not exist`, `no longer`, `used to`, `previously`,
    `transitional`, `instead of`, `do not`, `never create`, `anti-pattern`, `old`, or a past
@@ -74,7 +84,7 @@ no network.
 5. **Empty scope fails by name**, per the rule in `testing-quality`: zero skills read, zero
    script names, or zero paths extracted is a broken run, not a clean one.
 
-Expected false-positive rate after these filters: 0% on the failing classes and about 1.5% on
+Expected false-positive rate after these filters: 0% on the failing classes and about 1.4% on
 paths, where all nine remaining are genuine. The residual risk is a new legitimate target
 path written without a marker word; that arrives as a warning, and one baseline line with a
 reason silences it.

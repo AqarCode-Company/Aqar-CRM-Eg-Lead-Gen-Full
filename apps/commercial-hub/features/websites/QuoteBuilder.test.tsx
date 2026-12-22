@@ -83,6 +83,35 @@ describe('the quote draft across an account change', () => {
  * available, and the only way to find out is to pick it again.
  */
 describe('a promotion refusal after the add-ons change', () => {
+  it('clears an unrelated refusal without removing an eligible applied promotion', async () => {
+    const clickOption = (text: string) => {
+      for (const box of screen.getAllByRole('listbox')) {
+        const option = within(box).queryByText(text);
+        if (option) { fireEvent.click(option); return; }
+      }
+      throw new Error(`option not found: ${text}`);
+    };
+
+    render(<QuoteBuilder />);
+    await screen.findByRole('checkbox', { name: /Maintenance/ });
+    const referral = promos().find((entry) => !entry.requiresAnyAddon?.length);
+    const bundle = promos().find((entry) => entry.requiresAnyAddon?.length);
+    expect(referral).toBeDefined();
+    expect(bundle).toBeDefined();
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'websites.quote.catalogue' }));
+    clickOption(`${referral!.name_ar} · ${referral!.percent}%`);
+    fireEvent.click(screen.getByRole('combobox', { name: 'websites.quote.catalogue' }));
+    clickOption(`${bundle!.name_ar} · ${bundle!.percent}%`);
+    expect(screen.queryByText(/promotion needs/)).not.toBeNull();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Maintenance/ }));
+
+    await waitFor(() => expect(screen.queryByText(/promotion needs/)).toBeNull());
+    expect((screen.getByRole('spinbutton', { name: 'websites.quote.discountValue' }) as HTMLInputElement).value)
+      .toBe(String(referral!.percent));
+  });
+
   it('drops the refusal sentence once the add-on it names is on the quote', async () => {
     const clickOption = (text: string) => {
       for (const box of screen.getAllByRole('listbox')) {

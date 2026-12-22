@@ -108,6 +108,7 @@ export function AddonForm({ addon, timezone, saved, reload }: { addon: EditableW
       });
       saved(item);
       setDraft(toDraft(item));
+      setDraftVersion(item.version);
       setStatus('success');
     } catch (error) {
       const status = statusOf(error);

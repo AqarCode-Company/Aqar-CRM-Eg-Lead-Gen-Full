@@ -127,19 +127,9 @@ export function QuoteBuilder() {
     [tierId, published],
   );
 
-  // A promotion that was eligible when it was picked stops being eligible when its add-on leaves the
-  // quote. The discount goes with it: an ineligible promotion must not survive in the total.
+  // An applied promotion owns the discount and is withdrawn only when its own eligibility changes.
   useEffect(() => {
-    if (!appliedPromoId) {
-      if (!noticePromoId) return;
-      const refused = catalogue.find((entry) => entry.id === noticePromoId);
-      // Still refused: the sentence is true and stays. Satisfied: the reason is gone, so the
-      // sentence goes with it.
-      if (refused && !promoEligible(refused, addonIds)) return;
-      setPromoNotice(null);
-      setNoticePromoId(null);
-      return;
-    }
+    if (!appliedPromoId) return;
     const promo = catalogue.find((entry) => entry.id === appliedPromoId);
     if (promo && promoEligible(promo, addonIds)) return;
     setAppliedPromoId(null);
@@ -149,7 +139,22 @@ export function QuoteBuilder() {
     setDiscountActor('');
     setPromoNotice(promo ? promoRequirement(promo, locale, published?.addons ?? []) : null);
     setNoticePromoId(promo ? promo.id : null);
-  }, [appliedPromoId, noticePromoId, addonIds, catalogue, locale, published]);
+  }, [appliedPromoId, addonIds, catalogue, locale, published]);
+
+  // Validate the refused-promotion notice separately. A different eligible applied promotion remains
+  // selected, while a now-satisfied refusal or any valid applied promotion clears the stale notice.
+  useEffect(() => {
+    if (!noticePromoId) return;
+    const refused = catalogue.find((entry) => entry.id === noticePromoId);
+    const applied = appliedPromoId ? catalogue.find((entry) => entry.id === appliedPromoId) : null;
+    if (
+      refused &&
+      !promoEligible(refused, addonIds) &&
+      !(applied && promoEligible(applied, addonIds))
+    ) return;
+    setPromoNotice(null);
+    setNoticePromoId(null);
+  }, [noticePromoId, appliedPromoId, addonIds, catalogue]);
 
   const quote = useMemo(() => {
     if (!published) return { value: null, error: null };

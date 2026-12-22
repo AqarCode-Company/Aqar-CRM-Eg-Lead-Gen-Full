@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const callApi = vi.hoisted(() => vi.fn());
@@ -101,4 +102,25 @@ describe('an add-on form under a newer row', () => {
     expect(callApi).not.toHaveBeenCalledWith('website-addons-save', expect.anything());
     expect(saved).not.toHaveBeenCalled();
   });
+  it('keeps the save confirmation when the successful row update reaches the form', async () => {
+    const row = (version: number, priceEgp: number): EditableWebsiteAddon => ({
+      id: 'addon:maintenance', unit: 'per_month', unitSuffixEn: 'per month', unitSuffixAr: 'شهريًا',
+      nameEn: 'Maintenance', nameAr: 'صيانة', priceEgp, includesEn: ['Updates'], includesAr: ['تحديثات'],
+      version, floorEgp: 500, highEgp: 5000,
+    });
+    callApi.mockImplementation((endpoint: string) => endpoint === 'website-addons-history'
+      ? Promise.resolve({ changes: [], nextBeforeVersion: null })
+      : Promise.resolve({ addon: row(2, 1500) }));
+    const Editor = () => {
+      const [current, setCurrent] = useState(row(1, 1200));
+      return <AddonForm addon={current} timezone="Africa/Cairo" saved={setCurrent} reload={vi.fn()} />;
+    };
+    render(<Editor />);
+
+    fireEvent.change(screen.getAllByRole('spinbutton')[0], { target: { value: '1500' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save and publish' }));
+
+    expect((await screen.findByRole('status')).textContent).toContain('Saved');
+  });
+
 });

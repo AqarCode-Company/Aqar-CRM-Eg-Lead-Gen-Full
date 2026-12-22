@@ -1,7 +1,39 @@
 {
-  "_note": "2026-12-22: the guard reads apps/ as well as src/ and packages/ui/src from this date. Measured on that date against main: 40 hard findings, all of them in the seven apps' app/globals.css, and 146 raw spacing utilities across 11 app screens. These counts are debt to burn down, not a target: each may only go down, and a file that adds one fails the gate.",
-  "apps/market-research/app/competitors/CompetitorsNavigation.tsx": 3,
-  "apps/market-research/app/competitors/layout.tsx": 2,
+  "_note": "2026-12-22: the guard reads apps/ as well as src/ and packages/ui/src, and holds screens to the token scale (off-scale spacing, radius, border width, palette colour) and to the shell primitive. Measured on that date: 347 hard findings in 56 files, and 122 raw spacing utilities across 10 app screens on top of the legacy ones. These counts are debt to burn down, not a target: each file's budget is per rule and may only go down, and a file that adds one fails the gate.",
+  "_debt": {
+    "_why_these_stay": "One line per rule: why its current debt exists, and when the entry goes.",
+    "raw-css-value": {
+      "count": 26,
+      "why": "the seven apps' own app/globals.css, written before the shared stylesheet existed",
+      "until": "each app consumes the shared stylesheet instead of keeping a globals.css of its own"
+    },
+    "raw-type": {
+      "count": 14,
+      "why": "the same globals.css files set type by hand (font-size: 1.5rem, line-height: 1.7)",
+      "until": "the same move: the app reads the type tokens from @aqar/ui"
+    },
+    "off-scale-spacing": {
+      "count": 186,
+      "why": "spacing steps outside 1,2,3,4,6,8 written before the scale was enforced",
+      "until": "each screen moves onto the page kit (Panel, Stack, Grid, Toolbar) and the primitives"
+    },
+    "raw-radius": {
+      "count": 85,
+      "why": "Tailwind radius classes where --radius, --radius-card or --radius-input is the token",
+      "until": "the primitives take over the card and panel shapes"
+    },
+    "raw-border": {
+      "count": 2,
+      "why": "two literal border widths",
+      "until": "the same primitive move"
+    },
+    "raw-palette": {
+      "count": 34,
+      "why": "one file, the printed proposal sheet, which paints paper colours for print",
+      "until": "the proposal prints from tokens rather than from its own palette"
+    }
+  },
+  "apps/market-research/app/(app)/competitors/layout.tsx": 2,
   "apps/market-research/features/competitors/CompetitorCompareView.tsx": 19,
   "apps/market-research/features/competitors/CompetitorDetailView.tsx": 25,
   "apps/market-research/features/competitors/CompetitorImportView.tsx": 23,
@@ -52,12 +84,204 @@
   "src/features/social/ReportPanel.tsx": 3,
   "src/features/websites/ProposalSheet.tsx": 1,
   "hard": {
-    "apps/commercial-hub/app/globals.css": 5,
-    "apps/crm-sales/app/globals.css": 5,
-    "apps/delivery-success/app/globals.css": 5,
-    "apps/growth-operations/app/globals.css": 5,
-    "apps/market-research/app/globals.css": 5,
-    "apps/solution-studio/app/globals.css": 5,
-    "apps/venture-studio/app/globals.css": 10
+    "apps/commercial-hub/app/globals.css": {
+      "raw-css-value": 3,
+      "raw-type": 2
+    },
+    "apps/crm-sales/app/globals.css": {
+      "raw-css-value": 3,
+      "raw-type": 2
+    },
+    "apps/delivery-success/app/globals.css": {
+      "raw-css-value": 3,
+      "raw-type": 2
+    },
+    "apps/growth-operations/app/globals.css": {
+      "raw-css-value": 3,
+      "raw-type": 2
+    },
+    "apps/market-research/app/(app)/competitors/layout.tsx": {
+      "off-scale-spacing": 1
+    },
+    "apps/market-research/app/globals.css": {
+      "raw-css-value": 3,
+      "raw-type": 2
+    },
+    "apps/market-research/features/competitors/CompetitorCompareView.tsx": {
+      "off-scale-spacing": 2
+    },
+    "apps/market-research/features/competitors/CompetitorDetailView.tsx": {
+      "off-scale-spacing": 7,
+      "raw-radius": 2
+    },
+    "apps/market-research/features/competitors/CompetitorImportView.tsx": {
+      "off-scale-spacing": 5,
+      "raw-radius": 2
+    },
+    "apps/market-research/features/competitors/CompetitorInsightsView.tsx": {
+      "off-scale-spacing": 2,
+      "raw-radius": 1
+    },
+    "apps/market-research/features/competitors/CompetitorSettingsView.tsx": {
+      "off-scale-spacing": 7
+    },
+    "apps/market-research/features/competitors/CompetitorsView.tsx": {
+      "off-scale-spacing": 8
+    },
+    "apps/market-research/features/competitors/ConvertFindingDialog.tsx": {
+      "raw-radius": 3,
+      "off-scale-spacing": 1
+    },
+    "apps/market-research/features/competitors/MarketIntelligenceView.tsx": {
+      "off-scale-spacing": 1,
+      "raw-border": 1
+    },
+    "apps/solution-studio/app/globals.css": {
+      "raw-css-value": 3,
+      "raw-type": 2
+    },
+    "apps/venture-studio/app/globals.css": {
+      "raw-css-value": 8,
+      "raw-type": 2
+    },
+    "src/features/assistant/AssistantView.tsx": {
+      "off-scale-spacing": 4,
+      "raw-radius": 1
+    },
+    "src/features/assistant/AssistantWidget.tsx": {
+      "raw-radius": 2
+    },
+    "src/features/assistant/ProviderCard.tsx": {
+      "raw-radius": 1
+    },
+    "src/features/assistant/SkillsPanel.tsx": {
+      "off-scale-spacing": 1,
+      "raw-radius": 1
+    },
+    "src/features/campaigns/CampaignsView.tsx": {
+      "off-scale-spacing": 5,
+      "raw-radius": 5
+    },
+    "src/features/channels/ChannelSyncView.tsx": {
+      "raw-radius": 8,
+      "off-scale-spacing": 8
+    },
+    "src/features/companies/CompaniesView.tsx": {
+      "off-scale-spacing": 15,
+      "raw-radius": 4
+    },
+    "src/features/companies/CompanyDetailView.tsx": {
+      "off-scale-spacing": 7,
+      "raw-radius": 1
+    },
+    "src/features/companies/CompanyFormDialog.tsx": {
+      "raw-radius": 1
+    },
+    "src/features/companies/CompanyTimeline.tsx": {
+      "off-scale-spacing": 2
+    },
+    "src/features/companies/EmailComposerDialog.tsx": {
+      "off-scale-spacing": 3
+    },
+    "src/features/competitors/CompetitorCompareView.tsx": {
+      "off-scale-spacing": 2
+    },
+    "src/features/competitors/CompetitorDetailView.tsx": {
+      "off-scale-spacing": 7,
+      "raw-radius": 2
+    },
+    "src/features/competitors/CompetitorImportView.tsx": {
+      "off-scale-spacing": 5,
+      "raw-radius": 2
+    },
+    "src/features/competitors/CompetitorInsightsView.tsx": {
+      "off-scale-spacing": 2,
+      "raw-radius": 1
+    },
+    "src/features/competitors/CompetitorSettingsView.tsx": {
+      "off-scale-spacing": 7
+    },
+    "src/features/competitors/CompetitorsView.tsx": {
+      "off-scale-spacing": 8
+    },
+    "src/features/competitors/ConvertFindingDialog.tsx": {
+      "raw-radius": 3,
+      "off-scale-spacing": 1
+    },
+    "src/features/competitors/MarketIntelligenceView.tsx": {
+      "off-scale-spacing": 1,
+      "raw-border": 1
+    },
+    "src/features/competitors/WebsiteBuilderField.tsx": {
+      "raw-radius": 1
+    },
+    "src/features/contacts/ContactsView.tsx": {
+      "off-scale-spacing": 14,
+      "raw-radius": 1
+    },
+    "src/features/dashboard/DashboardView.tsx": {
+      "raw-radius": 6,
+      "off-scale-spacing": 8
+    },
+    "src/features/imports/ImportsView.tsx": {
+      "raw-radius": 1,
+      "off-scale-spacing": 1
+    },
+    "src/features/jobs/JobsView.tsx": {
+      "raw-radius": 6,
+      "off-scale-spacing": 2
+    },
+    "src/features/matching/WorkMatchView.tsx": {
+      "off-scale-spacing": 22,
+      "raw-radius": 7
+    },
+    "src/features/opportunities/KanbanBoard.tsx": {
+      "raw-radius": 6,
+      "off-scale-spacing": 7
+    },
+    "src/features/opportunities/OpportunitiesTable.tsx": {
+      "off-scale-spacing": 3
+    },
+    "src/features/reports/ReportsView.tsx": {
+      "off-scale-spacing": 10
+    },
+    "src/features/settings/SettingsView.tsx": {
+      "off-scale-spacing": 4
+    },
+    "src/features/social/AccountsPanel.tsx": {
+      "raw-radius": 1
+    },
+    "src/features/social/CalendarPanel.tsx": {
+      "raw-radius": 1
+    },
+    "src/features/social/InboxPanel.tsx": {
+      "raw-radius": 1
+    },
+    "src/features/social/PostEditor.tsx": {
+      "raw-radius": 1
+    },
+    "src/features/social/ReportPanel.tsx": {
+      "off-scale-spacing": 1
+    },
+    "src/features/social/TemplatesPanel.tsx": {
+      "raw-radius": 1
+    },
+    "src/features/websites/PromptExamples.tsx": {
+      "raw-radius": 2
+    },
+    "src/features/websites/ProposalSheet.tsx": {
+      "off-scale-spacing": 2,
+      "raw-radius": 1,
+      "raw-palette": 34
+    },
+    "src/features/websites/WebsiteAddonsEditor.tsx": {
+      "raw-radius": 2
+    },
+    "src/features/websites/WebsitePricing.tsx": {
+      "raw-radius": 3
+    },
+    "src/features/websites/WebsitesView.tsx": {
+      "raw-radius": 4
+    }
   }
 }

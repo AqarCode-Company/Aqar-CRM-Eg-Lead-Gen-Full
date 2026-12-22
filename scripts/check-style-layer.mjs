@@ -77,6 +77,26 @@ const TYPE_WEIGHTS = new Set(['normal', 'medium', 'semibold', 'bold']);
 const TYPE_DECL_G =
   /(?:^|[;{])\s*(font-family|font-size|font-weight|font-stretch|line-height|letter-spacing|font-variant-numeric|font-feature-settings|font-variation-settings|font-display)\s*:\s*([^;{}]+)/g;
 
+/**
+ * The token scale, written as utilities instead of as values.
+ *
+ * tokens.css sets the spacing scale to 4..32 in steps 1,2,3,4,6,8 and says why: Tailwind's
+ * `1,2,3,4,6,8` are the same numbers, so `gap-3` and `var(--space-3)` are one decision written two
+ * ways. A step outside that list has no token behind it, which is the second scale this guard
+ * exists to refuse. Radius and colour are stricter: every radius is `--radius`, `--radius-card` or
+ * `--radius-input`, every colour is a token, and a Tailwind palette class is a colour nobody chose.
+ */
+const SPACING_UTIL_STEP = /^(?:-)?(?:p|px|py|ps|pe|pt|pb|pl|pr|m|mx|my|ms|me|mt|mb|ml|mr|gap|gap-x|gap-y|space-x|space-y)-(.+)$/;
+const SPACING_TOKENS = new Set(['0', '1', '2', '3', '4', '6', '8', 'px']);
+const RADIUS_UTIL = /^rounded(?:-(?:sm|md|lg|xl|2xl|3xl|t|b|s|e|ts|te|bs|be|tl|tr|bl|br|ss|se|es|ee)(?:-(?:sm|md|lg|xl|2xl|3xl))?)?$/;
+const BORDER_WIDTH_UTIL = /^border(?:-[trblxyse])?-(?:0|2|4|8)$/;
+const PALETTE_UTIL =
+  /^(?:bg|text|border|ring|from|to|via|fill|stroke|divide|outline|shadow)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|black|white)(?:-\d{2,3})?$/;
+/** A shell region, which the shell owns and a screen only consumes. */
+const SHELL_REGION = /\bcrm-shell-(?:header|sidebar|content|scroll|footer|scrim)\b|<(?:header|nav|footer)\b|role="navigation"/g;
+/** The files allowed to paint a shell region: the printed proposal, which prints its own paper. */
+const SHELL_REGION_ALLOWED = new Set(['src/features/websites/ProposalSheet.tsx']);
+
 /** The two classes that pull in a font stack nobody chose. */
 const RAW_FAMILY = /^font-(sans|serif)$/;
 const RAW_WEIGHT = /^font-(thin|extralight|light|extrabold|black)$/;
@@ -441,6 +461,63 @@ export function lintFile(relPath, source) {
     }
   }
 
+  // 6b. The token scale, in the screens. A screen names a step that exists; a step that does not
+  //     exist is a value beside the scale, and the primitives are where a new step is added. The
+  //     shared package is exempt because that is where those classes are written.
+  const isScreen = isFeature || /^apps\/[^/]+\/(?:app|features)\//.test(relPath);
+  if (isScreen) {
+    for (const block of classStrings(source)) {
+      for (const raw of block.text.split(/\s+/)) {
+        const token = raw.replace(/^[a-z0-9@:-]+:/g, '').replace(/^!/, '');
+        if (!token || token.includes('var(') || token.includes('[')) continue;
+        const spacing = SPACING_UTIL_STEP.exec(token);
+        if (spacing && !SPACING_TOKENS.has(spacing[1])) {
+          push(
+            block.at,
+            'off-scale-spacing',
+            `${token} is a spacing step with no token behind it. The scale is 1,2,3,4,6,8 (4 to 32 in tokens.css) plus 0 and px; add a step there if the product needs one.`,
+          );
+          continue;
+        }
+        if (RADIUS_UTIL.test(token)) {
+          push(
+            block.at,
+            'raw-radius',
+            `${token} is a radius that is not a token. A screen uses --radius, --radius-card or --radius-input (rounded-[var(--radius-card)]) or a primitive that already has the shape.`,
+          );
+          continue;
+        }
+        if (BORDER_WIDTH_UTIL.test(token)) {
+          push(
+            block.at,
+            'raw-border',
+            `${token} is a literal border width. The hairline comes from the primitive (Panel, Card, Table); a second width is a second edge.`,
+          );
+          continue;
+        }
+        if (PALETTE_UTIL.test(token)) {
+          push(
+            block.at,
+            'raw-palette',
+            `${token} is a Tailwind palette colour. Every colour in this app is a token (bg-[var(--surface)], text-[var(--foreground)]) or a tone on Alert/Stat/Meter.`,
+          );
+        }
+      }
+    }
+
+    // 6c. The shell is a primitive. A screen that paints a shell region itself is a second shell,
+    //     and the seven applications then drift apart one header at a time.
+    if (!SHELL_REGION_ALLOWED.has(relPath)) {
+      for (const match of source.matchAll(SHELL_REGION)) {
+        push(
+          match.index,
+          'shell-region',
+          `${match[0]} paints a shell region inside a screen. The shell owns the header, the navigation and the footer (AppShell/ShellFrame); a screen renders its content.`,
+        );
+      }
+    }
+  }
+
   // 7. A weight that is not one of the four the two families carry.
   for (const match of source.matchAll(/\bfont-weight\s*:\s*(\d+)/g)) {
     if (!['400', '500', '600', '700'].includes(match[1])) {
@@ -500,8 +577,15 @@ export function checkRepo(root = REPO_ROOT, baseline = loadBaseline(join(root, '
     // rather than a target: a file at its count reports nothing, one above it reports every
     // finding it has.
     const found = lintFile(relPath, source);
-    const hardAllowed = baseline.hard?.[relPath] ?? 0;
-    if (found.length > hardAllowed) problems.push(...found);
+    // The budget is per rule, not per file: a file that trades a radius for a border has not paid
+    // anything down, and a single count would have let it look like it had.
+    const budget = baseline.hard?.[relPath] ?? {};
+    const counts = new Map();
+    for (const problem of found) counts.set(problem.rule, (counts.get(problem.rule) ?? 0) + 1);
+    for (const [rule, count] of counts) {
+      const allowed = typeof budget === 'number' ? budget : (budget[rule] ?? 0);
+      if (count > allowed) problems.push(...found.filter((problem) => problem.rule === rule));
+    }
 
     // The ratchet covers the screens. components/ui and layout own the class strings;
     // a screen is what must not grow its own padding and gaps.
@@ -560,7 +644,11 @@ function writeBaseline() {
   for (const relPath of sourceFiles()) {
     const source = readFileSync(join(REPO_ROOT, relPath), 'utf8');
     const found = lintFile(relPath, source);
-    if (found.length > 0) hard[relPath] = found.length;
+    if (found.length > 0) {
+      const perRule = {};
+      for (const problem of found) perRule[problem.rule] = (perRule[problem.rule] ?? 0) + 1;
+      hard[relPath] = perRule;
+    }
     if (!isRatcheted(relPath) || relPath.endsWith('.css')) continue;
     const count = rawSpacingCount(source);
     if (count > 0) counts[relPath] = count;
@@ -568,7 +656,10 @@ function writeBaseline() {
   const previous = loadBaseline();
   const sorted = Object.fromEntries(Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)));
   const sortedHard = Object.fromEntries(Object.entries(hard).sort(([a], [b]) => a.localeCompare(b)));
-  const total = Object.values(sortedHard).reduce((sum, value) => sum + value, 0);
+  const total = Object.values(sortedHard).reduce(
+    (sum, rules) => sum + Object.values(rules).reduce((a, b) => a + b, 0),
+    0,
+  );
   const out = { _note: previous._note ?? '', ...sorted, hard: sortedHard };
   writeFileSync(BASELINE_PATH, JSON.stringify(out, null, 2) + '\n');
   process.stdout.write(

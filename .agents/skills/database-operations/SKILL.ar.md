@@ -14,7 +14,7 @@
 
 ## التحقيق المطلوب
 
-1. اقرأ `docs/backup-restore.md`. فهو يذكر السياسة، والسياسة ليست الدليل. جد سجل آخر استعادة نُفِّذت فعلًا، وإن لم يوجد فقل ذلك قبل أن تجيب عن أي سؤال استعادة.
+1. اقرأ `docs/database/backup-restore.md`. فهو يذكر السياسة، والسياسة ليست الدليل. جد سجل آخر استعادة نُفِّذت فعلًا، وإن لم يوجد فقل ذلك قبل أن تجيب عن أي سؤال استعادة.
 2. اقرأ `api/_lib/db.ts` لإعداد الـpool وسلوك الفشل، و`server.ts` لـ`/api/health` و`/api/ready` و`/api/metrics`.
 3. اقرأ `ops/alerts.json` و`scripts/check-alerts.mjs`: التنبيهات بيانات يقيّمها سكربت، ورمز الخروج هو الإشارة.
 4. اقرأ المحدّد الموجود فعلًا في المسار (`express-rate-limit` خلف `api/_lib/rateLimit.ts` مع `consumeApiRateLimit` و`crm.api_rate_limits`)، لا الذي تتوقعه.
@@ -34,7 +34,7 @@
 
 > السياسة ليست الدليل. الاستعادة هي الدليل.
 
-`docs/backup-restore.md` يقولها و`scripts/backup-restore-drill.mjs` يفرضها: يُخرج نسخة، يستعيدها في قاعدة **فارغة** على **سيرفر آخر**، ثم يقارن عدد صفوف كل جدول في `crm` ويفحص صفوفًا حقيقية عمودًا بعمود، ويطبع زمن كل خطوة ونقطة الاستعادة.
+`docs/database/backup-restore.md` يقولها و`scripts/backup-restore-drill.mjs` يفرضها: يُخرج نسخة، يستعيدها في قاعدة **فارغة** على **سيرفر آخر**، ثم يقارن عدد صفوف كل جدول في `crm` ويفحص صفوفًا حقيقية عمودًا بعمود، ويطبع زمن كل خطوة ونقطة الاستعادة.
 
 فرع Neon يُنشأ من أبيه ويبدأ ببيانات الأب، فالاستعادة إلى فرع قد تُظهر أعدادًا متطابقة دون أن تحدث استعادة أصلًا. لهذا يرفض الـdrill هدفًا على سيرفر المصدر. لا تقدّم فرعًا دليل استعادة أبدًا.
 
@@ -91,7 +91,7 @@
 
 ### إشارات المراقبة
 
-- `crm_api_requests_total` و`crm_api_duration_seconds` في `api/_lib/metrics.ts` و`docs/observability.md`.
+- `crm_api_requests_total` و`crm_api_duration_seconds` في `api/_lib/metrics.ts` و`docs/deployment/observability.md`.
 - `crm_db_errors_total` لأخطاء قاعدة البيانات.
 - `ops/alerts.json` تُقيَّم بـ`scripts/check-alerts.mjs`.
 - `crm.audit_logs` لسجل الكتابة والحذف.

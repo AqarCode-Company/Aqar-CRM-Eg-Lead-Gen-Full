@@ -20,7 +20,7 @@ Owns the server path: the adapter, the shared handler behind it, the SQL it runs
 
 1. Trace the request: the mount in `server.ts`, the adapter under `api/`, the shared handler in `api/_lib`, then PostgreSQL or the provider. Name each hop before changing one.
 2. Read the handler you are changing and the generic path it should be using (`api/_lib/db.ts`): allow-listed tables and columns, server-owned ownership fields, tenant-qualified upserts, relationship validation, lifecycle-aware delete, audit.
-3. Read `docs/api-contract.md` and `docs/api-contract.json`, which are generated from `api/_lib/db.ts`; a new action that is not in the contract is a contract change, not an implementation detail.
+3. Read `docs/architecture/api-contract.md` and `docs/architecture/api-contract.json`, which are generated from `api/_lib/db.ts`; a new action that is not in the contract is a contract change, not an implementation detail.
 4. Read the tests that cover the handler, and the negative cases that prove the workspace predicate.
 5. For a provider or webhook path, read the signature and state handling that already exists before adding another.
 6. For anything touching the schema or a query, load `neon-postgres` and the specialist it routes to.
@@ -67,9 +67,9 @@ Work top to bottom. A step that fails stops the change, not the list.
 6. **Regenerate the contract, then prove no drift.**
 
    ```bash
-   pnpm run contract:api        # writes docs/api-contract.md and docs/api-contract.json
+   pnpm run contract:api        # writes docs/architecture/api-contract.md and docs/architecture/api-contract.json
    pnpm run contracts:generate  # writes packages/contracts/src/db-actions.ts
-   git diff --exit-code docs/api-contract.md docs/api-contract.json packages/contracts/src/db-actions.ts
+   git diff --exit-code docs/architecture/api-contract.md docs/architecture/api-contract.json packages/contracts/src/db-actions.ts
    ```
 
 7. **Typecheck both programs.** `pnpm run typecheck:server` for the server, `pnpm run typecheck` for the client.
@@ -90,7 +90,7 @@ Fail when any of those ran on an earlier commit, when a zero-row write was repor
 - A workspace id read from the body, a header, a cookie or a route segment.
 - A retry that re-reads a result without the workspace and run predicates.
 - A timeout on a side-effecting call treated as proof of failure.
-- A new action that never reaches `docs/api-contract.json`.
+- A new action that never reaches `docs/architecture/api-contract.json`.
 - A metric label or log line carrying a user id, a workspace id or a customer value.
 - A webhook handler that trusts the payload because the provider is trusted.
 

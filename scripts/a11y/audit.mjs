@@ -15,7 +15,7 @@
  *   * the Kanban board, to prove a card can change stage without a drag,
  *   * a reduced-motion pass.
  *
- * Output: docs/a11y-audit.json (the full record), docs/a11y-audit.md (the same, readable),
+ * Output: docs/a11y/a11y-audit.json (the full record), docs/a11y/a11y-audit.md (the same, readable),
  * and JPEG screenshots under docs/a11y/screens.
  *
  * Usage:
@@ -62,7 +62,7 @@ const EMAIL = process.env.RIG_EMAIL ?? 'rig@aqarcode.test';
 const PASSWORD = process.env.RIG_PASSWORD ?? 'RigPass1234';
 const AUTH_EMULATOR = process.env.RIG_AUTH_EMULATOR ?? 'http://127.0.0.1:9099';
 const CHROME_PATH = process.env.CHROME_PATH ?? '/usr/bin/google-chrome';
-const OUT_JSON = process.env.A11Y_OUT ?? 'docs/a11y-audit.json';
+const OUT_JSON = process.env.A11Y_OUT ?? 'docs/a11y/a11y-audit.json';
 const SHOTS_DIR = process.env.A11Y_SHOTS ?? 'docs/a11y/screens';
 
 const WIDTHS = [320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1440, 1920];

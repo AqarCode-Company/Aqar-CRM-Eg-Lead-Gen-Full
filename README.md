@@ -189,11 +189,11 @@ Full documentation index: **[docs/README.md](docs/README.md)**
 
 - **Architecture:** [docs/architecture/overview.md](docs/architecture/overview.md)
 - **Development Setup:** [docs/development/setup.md](docs/development/setup.md)
-- **API Contract:** [docs/api-contract.md](docs/api-contract.md) & [docs/api-contract-conventions.md](docs/api-contract-conventions.md)
-- **Database & Migrations:** [docs/database/overview.md](docs/database/overview.md) & [docs/backup-restore.md](docs/backup-restore.md)
+- **API Contract:** [docs/architecture/api-contract.md](./docs/architecture/api-contract.md) & [docs/architecture/api-contract-conventions.md](./docs/architecture/api-contract-conventions.md)
+- **Database & Migrations:** [docs/database/overview.md](docs/database/overview.md) & [docs/database/backup-restore.md](./docs/database/backup-restore.md)
 - **Security:** [docs/security/overview.md](docs/security/overview.md) & [action-level authorization matrix](docs/security/action-level-authorization-matrix.md)
-- **Testing & A11y:** [docs/e2e.md](docs/e2e.md) & [docs/a11y-audit.md](docs/a11y-audit.md)
-- **Deployment & Ops:** [docs/deployment/overview.md](docs/deployment/overview.md) & [docs/observability.md](docs/observability.md)
+- **Testing & A11y:** [docs/development/e2e.md](./docs/development/e2e.md) & [docs/a11y/a11y-audit.md](./docs/a11y/a11y-audit.md)
+- **Deployment & Ops:** [docs/deployment/overview.md](docs/deployment/overview.md) & [docs/deployment/observability.md](./docs/deployment/observability.md)
 
 ---
 

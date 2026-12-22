@@ -33,12 +33,12 @@
       "english": {
         "path": ".agents/skills/ai-assistant-engineering/SKILL.md",
         "lines": 130,
-        "bytes": 10580
+        "bytes": 10593
       },
       "arabic": {
         "path": ".agents/skills/ai-assistant-engineering/SKILL.ar.md",
         "lines": 128,
-        "bytes": 13972
+        "bytes": 13985
       },
       "catalogued": true,
       "catalog_use": "LLM providers, prompts, model selection, assistant tools and evaluations, behind the adapter and the proposal boundary"
@@ -84,12 +84,12 @@
       "english": {
         "path": ".agents/skills/backend-api/SKILL.md",
         "lines": 126,
-        "bytes": 12392
+        "bytes": 12483
       },
       "arabic": {
         "path": ".agents/skills/backend-api/SKILL.ar.md",
         "lines": 129,
-        "bytes": 15789
+        "bytes": 15880
       },
       "catalogued": true,
       "catalog_use": "The server path: adapters, shared handlers, SQL placement, retries and conflicts, and the central API when several apps call it"
@@ -118,12 +118,12 @@
       "english": {
         "path": ".agents/skills/database-migrations/SKILL.md",
         "lines": 173,
-        "bytes": 16627
+        "bytes": 16636
       },
       "arabic": {
         "path": ".agents/skills/database-migrations/SKILL.ar.md",
         "lines": 163,
-        "bytes": 20777
+        "bytes": 20786
       },
       "catalogued": true,
       "catalog_use": "Author, number, replay and apply `db/migrations`: ledger numbering, staged constraints, backfills, production safety"
@@ -135,12 +135,12 @@
       "english": {
         "path": ".agents/skills/database-operations/SKILL.md",
         "lines": 192,
-        "bytes": 16343
+        "bytes": 16372
       },
       "arabic": {
         "path": ".agents/skills/database-operations/SKILL.ar.md",
         "lines": 185,
-        "bytes": 20167
+        "bytes": 20196
       },
       "catalogued": true,
       "catalog_use": "Operate the database: restore proof, pool failures, audit rows, rate limiting, monitoring, retention, deletion and incident steps"
@@ -152,7 +152,7 @@
       "english": {
         "path": ".agents/skills/database-performance/SKILL.md",
         "lines": 146,
-        "bytes": 11485
+        "bytes": 11496
       },
       "arabic": {
         "path": ".agents/skills/database-performance/SKILL.ar.md",
@@ -339,12 +339,12 @@
       "english": {
         "path": ".agents/skills/neon-postgres/SKILL.md",
         "lines": 166,
-        "bytes": 14809
+        "bytes": 14841
       },
       "arabic": {
         "path": ".agents/skills/neon-postgres/SKILL.ar.md",
         "lines": 146,
-        "bytes": 18191
+        "bytes": 18223
       },
       "catalogued": true,
       "catalog_use": "**Entry point for every database task**: routing matrix, invariants, validation, review gate"
@@ -424,12 +424,12 @@
       "english": {
         "path": ".agents/skills/research/SKILL.md",
         "lines": 140,
-        "bytes": 10047
+        "bytes": 10099
       },
       "arabic": {
         "path": ".agents/skills/research/SKILL.ar.md",
         "lines": 138,
-        "bytes": 12591
+        "bytes": 12643
       },
       "catalogued": true,
       "catalog_use": "Prove a fact: repository evidence first, primary sources for versions and providers, dated citations, and what stayed unproven"
@@ -543,12 +543,12 @@
       "english": {
         "path": ".agents/skills/web-design-guidelines/SKILL.md",
         "lines": 103,
-        "bytes": 8501
+        "bytes": 8506
       },
       "arabic": {
         "path": ".agents/skills/web-design-guidelines/SKILL.ar.md",
         "lines": 101,
-        "bytes": 10676
+        "bytes": 10681
       },
       "catalogued": true,
       "catalog_use": "Accessibility, responsive UI, forms, served HTML, metadata and interaction review"
@@ -560,12 +560,12 @@
       "english": {
         "path": ".agents/skills/workspace-architecture/SKILL.md",
         "lines": 142,
-        "bytes": 14198
+        "bytes": 14237
       },
       "arabic": {
         "path": ".agents/skills/workspace-architecture/SKILL.ar.md",
         "lines": 145,
-        "bytes": 18322
+        "bytes": 18361
       },
       "catalogued": true,
       "catalog_use": "Where code lives: app vs shared package vs backend, dependency direction, per-app deployment, and the current/target stack contract"

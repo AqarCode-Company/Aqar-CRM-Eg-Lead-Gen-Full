@@ -17,7 +17,7 @@ Not for: deploying or configuring the pipeline (`devops-vercel`), or changing th
 
 ## Required investigation
 
-1. Read `docs/backup-restore.md`. It states the policy; the policy is not the proof. Find the record of the last restore that was actually performed, and if there is none, say so before answering any recovery question.
+1. Read `docs/database/backup-restore.md`. It states the policy; the policy is not the proof. Find the record of the last restore that was actually performed, and if there is none, say so before answering any recovery question.
 2. Read `api/_lib/db.ts` for the pool configuration and the failure behaviour, and `server.ts` for `/api/health`, `/api/ready` and `/api/metrics`.
 3. Read `ops/alerts.json` and `scripts/check-alerts.mjs`: alerts are data evaluated by a script, and the exit code is the signal.
 4. Read the rate limiter that is actually in the path (`express-rate-limit` behind `api/_lib/rateLimit.ts`, with `consumeApiRateLimit` and `crm.api_rate_limits`), not the one you expect.
@@ -37,7 +37,7 @@ Not for: deploying or configuring the pipeline (`devops-vercel`), or changing th
 
 > The policy is not the proof. The restore is.
 
-`docs/backup-restore.md` states it and `scripts/backup-restore-drill.mjs` enforces it: the drill dumps the database, restores into an **empty** database on a **different server**, then compares a row count for every table in `crm` plus a column-by-column spot check of real rows, and prints the wall-clock time of each step and the recovery point.
+`docs/database/backup-restore.md` states it and `scripts/backup-restore-drill.mjs` enforces it: the drill dumps the database, restores into an **empty** database on a **different server**, then compares a row count for every table in `crm` plus a column-by-column spot check of real rows, and prints the wall-clock time of each step and the recovery point.
 
 A Neon branch is created from its parent and starts with the parent's data, so restoring into a branch can report matching counts without a restore ever happening. That is why the drill refuses a target on the source's server. Never present a branch as restore evidence.
 
@@ -96,7 +96,7 @@ Two limiters exist, and the code says why each one is shaped the way it is:
 
 | Signal | Where |
 | --- | --- |
-| Request rate, status class, duration per action | `crm_api_requests_total`, `crm_api_duration_seconds` (`api/_lib/metrics.ts`, `docs/observability.md`) |
+| Request rate, status class, duration per action | `crm_api_requests_total`, `crm_api_duration_seconds` (`api/_lib/metrics.ts`, `docs/deployment/observability.md`) |
 | Database errors | `crm_db_errors_total` |
 | Alert definitions | `ops/alerts.json`, evaluated by `scripts/check-alerts.mjs` |
 | Audit trail of writes and deletes | `crm.audit_logs` |

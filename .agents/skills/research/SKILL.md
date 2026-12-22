@@ -22,7 +22,7 @@ Search the repository first, and use the registers rather than searching blind.
 - `docs/README.md` maps the documentation; `docs/database/documentation-register.md` says which database document is current.
 - `docs/architecture/current-state-assessment.md` for verified current state, `architecture-gap-analysis.md` for known gaps, `conflict-duplication-register.md` for documents that disagree.
 - `docs/decisions/decision-log.md` for what was already decided, so the same question is not reopened.
-- `docs/api-contract.md` and `docs/api-contract.json` are generated from `api/_lib/db.ts`; the generator is the authority, not the prose beside it.
+- `docs/architecture/api-contract.md` and `docs/architecture/api-contract.json` are generated from `api/_lib/db.ts`; the generator is the authority, not the prose beside it.
 - `docs/agents/skills-catalog.md` for whether a skill already answers the question.
 - Then the tree itself: `rg` for the symbol, read the file, run the command. A document is evidence about the past; the tree is evidence about now.
 
@@ -78,10 +78,10 @@ cat docs/README.md                                 # the map of the documentatio
 rg -n "<symbol or term>" src api packages docs     # the tree, not the document about it
 node scripts/check-docs.mjs                        # every relative link resolves
 node scripts/check-db-counts.mjs                   # the migration and table numbers the docs state, against the tree
-jq -r '.actions[].action' docs/api-contract.json   # the generated action list, read not regenerated
+jq -r '.actions[].action' docs/architecture/api-contract.json   # the generated action list, read not regenerated
 ```
 
-`docs/api-contract.md` and `.json` are generated from `api/_lib/db.ts` by `pnpm run contract:api`. Read them; do not regenerate them to answer a question, because the regeneration writes the tree.
+`docs/architecture/api-contract.md` and `.json` are generated from `api/_lib/db.ts` by `pnpm run contract:api`. Read them; do not regenerate them to answer a question, because the regeneration writes the tree.
 
 ### The citation line
 

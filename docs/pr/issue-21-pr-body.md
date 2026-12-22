@@ -82,4 +82,4 @@ one here would be a promise the repository cannot keep. Retention, redaction and
 where they are decided: the endpoint's token, the bounded label set, and the fact that no request
 body, token or user identifier is ever recorded.
 
-`docs/observability.md` carries the procedure, the transcript and the runbooks.
+`docs/deployment/observability.md` carries the procedure, the transcript and the runbooks.

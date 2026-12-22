@@ -40,4 +40,4 @@ npm run db:drill         # Run backup/restore verification drill
 
 ## Related Documentation
 
-- [Backup & Restore](../backup-restore.md)
+- [Backup & Restore](./backup-restore.md)

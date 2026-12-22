@@ -32,7 +32,7 @@ prefix ships the value to the browser; and `.env` is never committed.
 `scripts/rig-up.sh` brings up a disposable stack instead of pointing at a hosted database: PostgreSQL
 on port 55432, the schema and every migration, the Firebase auth emulator, one verified user, a seeded
 workspace, and the app on port 3000. It prints the sign-in details when it finishes, and `--reset`
-wipes the database first. [docs/dev-rig.md](docs/dev-rig.md) explains each piece and what the rig is
+wipes the database first. [docs/development/dev-rig.md](./docs/development/dev-rig.md) explains each piece and what the rig is
 for.
 
 ## Commands
@@ -60,7 +60,7 @@ These are the scripts in `package.json`; run them with `pnpm run <name>`.
 | `db:migrate` | Apply pending migrations |
 | `db:apply` | Apply `db/schema.sql`, the idempotent base-schema bootstrap |
 | `db:drill` | Dump a database, restore it into a scratch server, compare (`--source` and `--target`) |
-| `contract:api` | Regenerate `docs/api-contract.md` and the OpenAPI document from the handlers |
+| `contract:api` | Regenerate `docs/architecture/api-contract.md` and the OpenAPI document from the handlers |
 | `contract:verify` | Assert the running app matches the contract (needs the rig) |
 | `alerts:check` | Evaluate `ops/alerts.json` against the app's metrics; a non-zero exit is the page |
 | `audit:tenant-integrity` | Read-only audit of declared foreign keys and tenant boundaries (needs `DATABASE_URL`) |
@@ -121,7 +121,7 @@ Run the narrowest check that proves your change, then the set CI will run.
   also runs inside `pnpm run build`.
 - Database: `pnpm run check:db-schema` and `pnpm run audit:tenant-integrity` with `DATABASE_URL` set.
 - Browser: `pnpm run test:e2e` and `pnpm run audit:a11y` need `scripts/rig-up.sh` running, and the audit
-  needs Chrome. The audit rewrites `docs/a11y-audit.md`, `docs/a11y-audit.json` and the screenshots
+  needs Chrome. The audit rewrites `docs/a11y/a11y-audit.md`, `docs/a11y/a11y-audit.json` and the screenshots
   under `docs/a11y/screens`; commit those only when you mean to.
 - The API contract: after changing a handler's inputs or statuses, run `pnpm run contract:api` and
   commit the regenerated documents, then `pnpm run contract:verify` against the rig.

@@ -55,7 +55,7 @@ The line is axe's own severity and nowhere else (`scripts/a11y/gate.mjs`):
 | Impact | Effect |
 |---|---|
 | `serious`, `critical` | Fails the job, and the audit exits 1 |
-| `moderate`, `minor` | Reported in `docs/a11y-audit.md`, does not fail |
+| `moderate`, `minor` | Reported in `docs/a11y/a11y-audit.md`, does not fail |
 | unnamed controls, targets under 24px, translation leaks, horizontal overflow | Reported, does not fail |
 
 That split is deliberate: a gate that failed on everything would keep the legacy app red for weeks over unnamed controls and undersized targets, and the job would be switched off. The exit code is the contract - 0 when every audited route is free of serious and critical findings, 1 when one is - and only routes the run actually audited count, because an app with no base URL configured is skipped before it is recorded.

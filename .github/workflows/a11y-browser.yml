@@ -93,7 +93,7 @@ jobs:
       - name: Remove stale audit output
         run: |
           rm -rf docs/a11y/screens
-          rm -f docs/a11y-audit.json docs/a11y-audit.md
+          rm -f docs/a11y/a11y-audit.json docs/a11y/a11y-audit.md
           mkdir -p docs/a11y/screens
 
       - name: Run real-browser accessibility and responsive audit
@@ -103,7 +103,7 @@ jobs:
           RIG_EMAIL: rig@aqarcode.test
           RIG_PASSWORD: RigPass1234
           RIG_AUTH_EMULATOR: http://127.0.0.1:9099
-          A11Y_OUT: docs/a11y-audit.json
+          A11Y_OUT: docs/a11y/a11y-audit.json
           A11Y_SHOTS: docs/a11y/screens
           # An application is audited when it has a URL here, and excluded with a stated reason
           # when it does not: the coverage gate fails a run that neither audits nor excludes an app
@@ -138,8 +138,8 @@ jobs:
         with:
           name: browser-a11y-audit
           path: |
-            docs/a11y-audit.json
-            docs/a11y-audit.md
+            docs/a11y/a11y-audit.json
+            docs/a11y/a11y-audit.md
             docs/a11y/screens/
           if-no-files-found: warn
           retention-days: 14

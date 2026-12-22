@@ -39,7 +39,7 @@ const value = (name, fallback) => {
 const SOURCE = value('source');
 const TARGET = value('target');
 const SCRATCH = value('scratch', 'aqar_restore_drill');
-const OUT = value('out', 'docs/backup-restore-drill.json');
+const OUT = value('out', 'docs/database/backup-restore-drill.json');
 const KEEP = flag('keep');
 const KEEP_DUMP = flag('keep-dump');
 

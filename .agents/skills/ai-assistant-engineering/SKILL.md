@@ -18,7 +18,7 @@ Owns the assistant: the provider adapter, prompt assembly, model selection, the 
 
 ## Current state
 
-Read `docs/ai-assistant.md` and trace the current implementation before relying on status claims in documentation.
+Read `docs/architecture/ai-assistant.md` and trace the current implementation before relying on status claims in documentation.
 
 - The implementation lives in `api/_lib/assistant.ts` (provider calls, key handling, the chat path), `assistantPrompt.ts` (prompt assembly), `assistantTools.ts` (the tool surface), `assistantSkills.ts` and `assistantEval.ts` (skills and evaluation), and `assistantJobs.ts` (background work), with integration tests beside them.
 - Provider keys are sealed at rest with `ASSISTANT_ENCRYPTION_KEY`; rotating that key makes stored keys unreadable by design.

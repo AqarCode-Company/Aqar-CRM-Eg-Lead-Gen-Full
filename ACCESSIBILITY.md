@@ -36,10 +36,10 @@ Two checks run on every pull request, and they catch different things.
   and records, per route: axe violations, page-level overflow at 320, 375, 768, 1024, 1280 and 1440,
   the first 30 tab stops and whether each draws a focus ring, interactive nodes with no accessible
   name, targets under 24x24 CSS pixels, a dialog pass, the Kanban board without a drag, and a
-  reduced-motion pass. It writes `docs/a11y-audit.md`, `docs/a11y-audit.json` and screenshots at 1440
+  reduced-motion pass. It writes `docs/a11y/a11y-audit.md`, `docs/a11y/a11y-audit.json` and screenshots at 1440
   and 375 under `docs/a11y/screens`, in both directions.
 
-The most recent recorded run is [docs/a11y-audit.md](docs/a11y-audit.md), generated 2026-12-18 against
+The most recent recorded run is [docs/a11y/a11y-audit.md](./docs/a11y/a11y-audit.md), generated 2026-12-18 against
 39 screens: no serious or critical axe findings and no horizontal overflow, 14 interactive nodes with
 no accessible name, 404 targets under 24x24, and a Kanban check that recorded Enter on the focused
 next-stage button not changing the displayed stage. Those numbers are that run's, not a standing claim;
@@ -73,7 +73,7 @@ not need to say anything about yourself or a disability to file one.
 ## How issues are handled
 
 Accessibility issues are triaged with the rest of the defect list and tracked in
-[docs/open-defects.md](docs/open-defects.md), which keeps each fixed defect with the commit that fixed
+[docs/reports/open-defects.md](./docs/reports/open-defects.md), which keeps each fixed defect with the commit that fixed
 it. There is no published response time. A fix is verified the same way the defect was found: a
 regression test where one can be written, and the browser audit for what a rendered screen does.
 

@@ -40,7 +40,7 @@ So the migration surface is **install, script invocation, audit, and the lockfil
 | `.github/workflows/a11y-browser.yml:35-41,69` | setup-bun + `bun install` + `bun run audit:a11y` | CI | same substitution |
 | `scripts/a11y/audit.mjs:23` | usage comment: `# or: bun run audit:a11y` | documentation (inside code) | `pnpm run audit:a11y` |
 | `scripts/audit-tenant-integrity.mjs:6` | usage comment: `bun run audit:tenant-integrity` | documentation (inside code) | `pnpm run audit:tenant-integrity` |
-| `scripts/generate-api-contract.mjs:131` | **generates** the line `` `bun run contract:api` `` into the contract markdown | documentation, generated | change the generator, then regenerate `docs/api-contract.md`; otherwise the contract keeps telling readers to use Bun |
+| `scripts/generate-api-contract.mjs:131` | **generates** the line `` `bun run contract:api` `` into the contract markdown | documentation, generated | change the generator, then regenerate `docs/architecture/api-contract.md`; otherwise the contract keeps telling readers to use Bun |
 | `e2e/journey.mjs:15` | usage comment: `# or: bun run test:e2e` | documentation (inside code) | `pnpm run test:e2e` |
 | `README.md:103,114` | prerequisite "Node.js 20+ (or Bun)"; `bun install --frozen-lockfile` | documentation (live instructions) | pnpm prerequisite, `corepack enable`, `pnpm install --frozen-lockfile` |
 | `CONTRIBUTING.md:13,20,21,42,69` | "Node.js 20 or newer, or Bun"; `bun install --frozen-lockfile`; "or, without Bun"; "`npm run` or `bun run`"; the `audit:deps` row | documentation (live instructions) | pnpm-only instructions; the "without Bun" alternative disappears |
@@ -51,10 +51,10 @@ Four workflows carry the Bun setup: `ci`, `db-migrations`, `e2e`, `a11y-browser`
 
 | Area | Files | Count | Category |
 |---|---|---|---|
-| Live developer documentation | `docs/development/setup.md` (2), `docs/deployment/overview.md` (1), `docs/e2e.md` (2), `docs/backup-restore.md` (2), `docs/api-contract-conventions.md` (3), `docs/agents/devops-automation-status.md` (2) | 12 | documentation, must change with the migration |
+| Live developer documentation | `docs/development/setup.md` (2), `docs/deployment/overview.md` (1), `docs/development/e2e.md` (2), `docs/database/backup-restore.md` (2), `docs/architecture/api-contract-conventions.md` (3), `docs/agents/devops-automation-status.md` (2) | 12 | documentation, must change with the migration |
 | Agent skills | `.agents/skills/testing-quality/SKILL.md` + `SKILL.ar.md` (4+3), `.agents/skills/database-testing/SKILL.md` + `SKILL.ar.md` (4+4), `.agents/skills/devops-vercel/SKILL.md` + `SKILL.ar.md` (2+1) | 18 | agent instructions — ticket #204, not #202 |
 | Generated index | `docs/agents/skills-index.json`, `docs/agents/skills-index.md` | 2 | generated from the skills; regenerates with them |
-| Historical records | `docs/reports/phase-0-acceptance-report.md` (16), `docs/architecture/current-state-assessment.md` (8), `docs/pr/*` (9), `docs/database/{discovery,skills-coverage,skill-validation,progress-report,documentation-register}.md` (7), `docs/security/{historical-data-integrity-audit,backend-tenant-write-remediation}.md` (2), `docs/competitor-*.md` (4), `docs/website-pricing.md` (1) | 47 | historical — leave as written; these describe the repository as it was |
+| Historical records | `docs/reports/phase-0-acceptance-report.md` (16), `docs/architecture/current-state-assessment.md` (8), `docs/pr/*` (9), `docs/database/{discovery,skills-coverage,skill-validation,progress-report,documentation-register}.md` (7), `docs/security/{historical-data-integrity-audit,backend-tenant-write-remediation}.md` (2), `docs/competitor-*.md` (4), `docs/domain/website-pricing.md` (1) | 47 | historical — leave as written; these describe the repository as it was |
 | This migration set | `docs/migration/risk-register.md`, `docs/migration/existing-behaviour-baseline.md` | 3 | Phase 0 record; updated only when the migration actually happens |
 
 The three skills that tell agents to use Bun are the practical hazard: until #204 lands, an agent reading `testing-quality` will keep emitting `bun run …` commands in new work. That is a documentation-order dependency, not a build problem.
@@ -107,7 +107,7 @@ The documentation, migration-count and skills-index checks run **before** anythi
 
 ### 4.6 Generated artefacts
 
-- `scripts/generate-api-contract.mjs` writes a Bun command into `docs/api-contract.md`. Changing the generator without regenerating leaves the docs stale; regenerating without changing the generator keeps the Bun line. Both moves belong in one commit.
+- `scripts/generate-api-contract.mjs` writes a Bun command into `docs/architecture/api-contract.md`. Changing the generator without regenerating leaves the docs stale; regenerating without changing the generator keeps the Bun line. Both moves belong in one commit.
 - `docs/agents/skills-index.json`/`.md` are generated from the skills. They only change when #204 changes the skills.
 
 ### 4.7 Deployment
@@ -134,7 +134,7 @@ The pnpm lockfile resolves packages with stricter engines than the original repo
 2. Generate `pnpm-lock.yaml` from the unchanged `package.json`; diff all 582 pinned entries against `bun.lock`; reject any unexplained difference.
 3. Prove `pnpm install --frozen-lockfile` on a clean runner, then run every existing gate unchanged.
 4. Switch the remaining workflows, most dangerous last: `a11y-browser` → `e2e` → `db-migrations` (production-touching).
-5. Update `package.json` `audit:deps`, then `CONTRIBUTING.md`, `README.md`, `docs/development/setup.md`, `docs/deployment/overview.md`, `docs/e2e.md`, `docs/backup-restore.md`, `docs/api-contract-conventions.md`, and the generator in `scripts/generate-api-contract.mjs`; regenerate `docs/api-contract.md`.
+5. Update `package.json` `audit:deps`, then `CONTRIBUTING.md`, `README.md`, `docs/development/setup.md`, `docs/deployment/overview.md`, `docs/development/e2e.md`, `docs/database/backup-restore.md`, `docs/architecture/api-contract-conventions.md`, and the generator in `scripts/generate-api-contract.mjs`; regenerate `docs/architecture/api-contract.md`.
 6. Reconcile `docs/agents/devops-automation-status.md` and `docs/agents/skill-improvements.md` with what the audit actually does (§4.2).
 7. Switch `.github/dependabot.yml` to `package-ecosystem: npm` and add `pnpm-lock.yaml` to `.github/labeler.yml`.
 8. Verify a preview deployment installs with pnpm.

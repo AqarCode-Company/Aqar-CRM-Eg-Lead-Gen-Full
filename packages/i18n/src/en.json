@@ -1090,6 +1090,7 @@
     "total": "Total",
     "targets": "Target list",
     "targetsHint": "Scored from your own data, and every point has a reason.",
+    "tooManyTargets": "The target list is larger than one campaign can save. Remove some targets and save again.",
     "addPlaceholder": "Add a company by name…",
     "remove": "Remove",
     "sequence": "Message sequence",

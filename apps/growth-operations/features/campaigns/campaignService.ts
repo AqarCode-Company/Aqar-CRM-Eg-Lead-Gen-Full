@@ -7,6 +7,16 @@ import { callApi } from '@aqar/api-client';
 import type { IcpProfile } from '../crm/icp';
 import type { SendPolicySettings } from '../crm/sendPolicy';
 
+/**
+ * The most targets one campaign save can carry.
+ *
+ * The save used to slice the visible target list to this number and persist the slice, so a
+ * campaign over the limit was saved with an audience that was not the one on screen and nobody
+ * was told. The view now refuses the save above this number and persists the whole selection
+ * below it, so the limit is a stated rule instead of a silent edit.
+ */
+export const MAX_CAMPAIGN_TARGETS = 1000;
+
 export interface CompanySignalsRow {
   id: string;
   name_ar: string | null;

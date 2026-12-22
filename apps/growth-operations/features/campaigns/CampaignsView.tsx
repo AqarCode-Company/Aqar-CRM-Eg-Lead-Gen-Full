@@ -23,6 +23,7 @@ import {
   fetchCampaignSignals,
   fetchIcpProfiles,
   fetchOfferSources,
+  MAX_CAMPAIGN_TARGETS,
   saveCampaign,
   saveIcpProfile,
   type CampaignStepInput,
@@ -186,6 +187,12 @@ export function CampaignsView() {
   const saveDraft = async (): Promise<string | null> => {
     setError(null);
     setNotice(null);
+    // Over the limit the save is refused rather than quietly cut: an audience that is not the one
+    // on screen must never be persisted as if it were.
+    if (targetList.length > MAX_CAMPAIGN_TARGETS) {
+      setError(t('campaigns.tooManyTargets'));
+      return null;
+    }
     setSaving(true);
     try {
       const payload = {
@@ -197,7 +204,7 @@ export function CampaignsView() {
         settings,
         offer: { percent: offerPercent, rationale: offerRationale.trim(), sourceIds: [...offerSourceIds] },
         steps,
-        targets: targetList.slice(0, 1000).map((entry) => ({
+        targets: targetList.map((entry) => ({
           companyId: entry.row.id,
           channel: (entry.channels[0] ?? 'email') as 'email' | 'whatsapp' | 'call',
           address: entry.row.email ?? entry.row.phone ?? null,

@@ -73,3 +73,26 @@ Sizes from `gh pr view` at the time of writing:
 | #250 growth operations | yes | CLEAN | 82 files, +16044/-3 | Very large; the CRM layer is duplicated per app by design - review the boundary rule and skip re-reviewing identical copies against each other. |
 
 Open items for authors before requesting final review: resolve #210's conflicts, re-run exact-head CI on every branch after any rebase, and keep the PR descriptions current with the slice list.
+
+## Automation inventory
+
+Already wired in the repository:
+
+- **CodeQL** (`.github/workflows/codeql.yml`) and **CodeRabbit** on pull requests.
+- **Dependabot** (`.github/dependabot.yml`) for dependency updates.
+- **PR labels** (`.github/workflows/pr-labeler.yml`): size from the diff (generated files excluded), type from the conventional-commit prefix, and path labels.
+- **Repository gates in CI**: `tsc`, `check:boundaries`, `check:style`, `check:docs`, contracts regeneration drift, `check:skills-index`, plus the browser accessibility audit and the e2e journey workflow.
+- **pnpm audit** through `audit:deps`.
+
+Added with this checklist:
+
+- **Semgrep** (`semgrep/tenant-isolation.yml` + `.github/workflows/semgrep.yml`): custom rules that flag workspace identity taken from the request body or query, workspace paths built from request values, and committed credential-looking literals.
+
+Deliberately deferred, with reasons:
+
+- **ESLint/typescript-eslint for TS** - blocked by the TS 7 toolchain until typescript-eslint supports it; the existing style and boundary scripts cover the architecture rules meanwhile.
+- **Danger / reviewdog** - the PR labeler already covers the routine comments, and CI annotations surface linter output.
+- **Graphite** - stacked-PR tooling is an external service decision; the stack order is tracked in the PR descriptions.
+- **Knip** - each app intentionally carries its own copy of the CRM layer, so a monorepo dead-code pass would mostly report false positives until the boundary policy changes.
+- **SonarQube / SonarCloud** - cost and setup outweigh the current team size; CodeQL plus Semgrep cover the security checks.
+

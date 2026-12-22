@@ -1,0 +1,77 @@
+# Tenant-isolation rules for this repository.
+#
+# These rules are conservative on purpose: they flag only patterns that take
+# workspace identity from the request, which the server must always derive from
+# the verified Firebase token instead. Run with:
+#   semgrep scan --config semgrep --error
+
+rules:
+  - id: tenant-id-from-request-body
+    languages: [typescript, javascript]
+    message: >-
+      Workspace identity is read from the request body. The server derives the
+      workspace from the verified Firebase token; a client-supplied id must
+      never scope a query or a write.
+    severity: ERROR
+    paths:
+      include:
+        - api/**
+    patterns:
+      - pattern-either:
+          - pattern: $REQ.body.workspaceId
+          - pattern: $REQ.body.workspace_id
+          - pattern: $REQ.body.ownerId
+          - pattern: $REQ.body.owner_id
+
+  - id: tenant-id-from-request-query
+    languages: [typescript, javascript]
+    message: >-
+      Workspace identity is read from the query string. The server derives the
+      workspace from the verified Firebase token; a client-supplied id must
+      never scope a query or a write.
+    severity: ERROR
+    paths:
+      include:
+        - api/**
+    patterns:
+      - pattern-either:
+          - pattern: $REQ.query.workspaceId
+          - pattern: $REQ.query.workspace_id
+          - pattern: $REQ.query.ownerId
+          - pattern: $REQ.query.owner_id
+
+  - id: workspace-path-from-untrusted-value
+    languages: [typescript, javascript]
+    message: >-
+      A workspace collection path is built from a request value. Use the
+      workspace id the server derived from the verified token.
+    severity: ERROR
+    paths:
+      include:
+        - api/**
+    patterns:
+      - pattern-either:
+          - pattern: collection($DB, "workspaces", $REQ.body.$FIELD, ...)
+          - pattern: collection($DB, "workspaces", $REQ.query.$FIELD, ...)
+          - pattern: doc($DB, "workspaces", $REQ.body.$FIELD, ...)
+          - pattern: doc($DB, "workspaces", $REQ.query.$FIELD, ...)
+
+  - id: hardcoded-credential
+    languages: [typescript, javascript]
+    message: >-
+      A credential-looking literal is committed in source. Secrets belong in
+      environment configuration, never in the tree.
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $KEY = "$VALUE"
+          - pattern: |
+              $KEY: "$VALUE"
+      - metavariable-regex:
+          metavariable: $KEY
+          regex: (?i)(api[_-]?key|secret|password|token)
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: ^(?!.*\$)[A-Za-z0-9_\-]{32,}$
+      - focus-metavariable: $VALUE

@@ -40,19 +40,19 @@ const detect = (input: { needs?: MarketNeed[]; pains?: MarketPain[] }) =>
  */
 describe('findings and their evidence', () => {
   it('links a gap finding to the source the need was recorded from', () => {
-    const [finding] = detect({ needs: [need('evidence-42')] });
-    expect(finding.evidenceSourceIds).toEqual(['evidence-42']);
+    const findings = detect({ needs: [need('evidence-42')] });
+    expect(findings.map((finding) => finding.evidenceSourceIds)).toEqual([['evidence-42']]);
   });
 
   it('links a pain finding to the source the pain was recorded from', () => {
-    const [finding] = detect({ pains: [pain('evidence-7')] });
-    expect(finding.evidenceSourceIds).toEqual(['evidence-7']);
+    const findings = detect({ pains: [pain('evidence-7')] });
+    expect(findings.map((finding) => finding.evidenceSourceIds)).toEqual([['evidence-7']]);
   });
 
   it('links nothing when the record was typed in by hand and names no source', () => {
-    const [gap] = detect({ needs: [need(null)] });
-    const [cost] = detect({ pains: [pain(null)] });
-    expect(gap.evidenceSourceIds).toEqual([]);
-    expect(cost.evidenceSourceIds).toEqual([]);
+    const gaps = detect({ needs: [need(null)] });
+    const costs = detect({ pains: [pain(null)] });
+    expect(gaps.map((finding) => finding.evidenceSourceIds)).toEqual([[]]);
+    expect(costs.map((finding) => finding.evidenceSourceIds)).toEqual([[]]);
   });
 });

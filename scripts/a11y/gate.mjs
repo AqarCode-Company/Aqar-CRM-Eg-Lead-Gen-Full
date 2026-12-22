@@ -88,11 +88,16 @@ export function formatGateFailure(findings) {
  *   * Nothing was audited at all - no legacy route, no app: the run fails. An empty result is a
  *     broken run, not a clean one.
  */
+/**
+ * @param {{ record: any, appsOnDisk?: string[], excluded?: string[] }} input
+ */
 export function gateCoverage({ record, appsOnDisk = [], excluded = [] }) {
   const audited = (record.apps ?? []).map((entry) => entry.app);
   const auditedSet = new Set(audited);
   const skipped = record.appsSkipped ?? [];
+  /** @type {{ app: string, reason: string }[]} */
   const failures = [];
+  /** @type {string[]} */
   const exclusions = [];
 
   const legacy = (record.publicRoutes ?? []).length + (record.routes ?? []).length;

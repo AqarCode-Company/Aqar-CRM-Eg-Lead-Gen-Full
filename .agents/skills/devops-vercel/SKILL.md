@@ -144,11 +144,11 @@ Docker is conditional, not a checkbox:
 - **Output:** the default `.next`. Do not set `outputDirectory` to `dist`: that is the old Vite client's output, and the root `vercel.json` still describes the pre-switchover shape.
 - **Environment variables:** set once, at project level. One project serves the app and the `api/` functions, so the public and the server-only values live in the same place; only `NEXT_PUBLIC_*` is compiled into the browser bundle. A value copied into a second project by hand is the drift this shape exists to remove.
 
-**Quota discipline, with the numbers.** Hobby allows 100 deployments per 86400 seconds, on a rolling window rather than a fixed daily reset; Pro allows 6000. Therefore:
+**Quota discipline, with the numbers.** Vercel's published limits are 100 deployments per 86400 seconds on Hobby/Free and 6000 per 86400 seconds on Pro ([Vercel Limits](https://vercel.com/docs/limits), checked 2026-12-22). Treat the 86400 seconds as the enforced window, not a calendar-day reset. Therefore:
 
 - Production deployments come from `main` only. `vercel.json` already carries `git.deploymentEnabled` with `"*": false, "main": true`, which is this rule in configuration.
 - Preview deployments stay off for branches. A preview deployment is worth a slot only when it is the thing being reviewed, and CI already builds and verifies the change.
-- A push that touches no code is skipped by an ignored build step rather than spent on rebuilding identical input.
+- A push that touches no code uses an Ignored Build Step to avoid rebuilding identical input. This cancels the build, but Vercel documents that canceled deployments still count toward deployment and concurrent-build limits; do not describe it as quota-free ([Monorepos](https://vercel.com/docs/monorepos)).
 - Never connect the seven as separate projects. Each connected project spends a slot on every push, which is how a hundred-deployment day disappears before lunch.
 
 **The switchover, in order.**

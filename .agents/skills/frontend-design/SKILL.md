@@ -42,7 +42,7 @@ The design system is enforced, not suggested. These are the paths that exist tod
   ToastProvider, Tooltip and WebsiteLink.
 - **The shell.** `packages/ui/src/shell`: `ShellFrame` (the frame, `ShellFooter`, `ShellBrand`),
   `AppShell` (header, sidebar, footer, mobile drawer, skip link - all parameterised),
-  `ShellLocaleSwitch`, and `nav.ts`, the single navigation table: three groups and 19 items in
+  `ShellLocaleSwitch`, and `nav.ts`, the single navigation table: three groups in
   legacy order, where each item names the application that owns its screen
   (`docs/architecture/migration/feature-inventory.md`) and `SERVED` decides which host answers it
   today. `docs/migration/app-shell-audit.md` is the inventory behind it.

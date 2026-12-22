@@ -55,6 +55,34 @@ The frontend becomes seven deployments; the API does not become seven backends. 
 - **Jobs stay central.** Scheduled and background work belongs to the API and the database claim patterns it already uses; an app does not grow its own cron.
 - **Preserved per handler:** rate limits, audit rows, idempotency, stable error codes and tenant-qualified writes. Moving a caller is not permission to drop a guard.
 
+### The handler checklist, in order
+
+Work top to bottom. A step that fails stops the change, not the list.
+
+1. **Name the hops.** `rg -n "app\.(post|get|all)\(" server.ts` for the mount, then the adapter under `api/`, then the shared handler in `api/_lib`. Write the four names in the PR body.
+2. **Reuse the generic path.** Read the module against `api/_lib/db.ts`: allow-listed tables and columns, server-owned ownership fields, tenant-qualified upserts, relationship validation, lifecycle-aware delete, audit.
+3. **Validate at the edge.** The existing Zod schemas validate the body; the adapter passes the credential through unchanged and decides nothing.
+4. **Verify identity once, centrally.** `verifyIdToken` in `api/_lib/db.ts` is the only verifier, and the workspace comes from the verified principal - never from the body, a header or a route segment.
+5. **Scope every statement.** `workspace_id` in the predicate of every read and write, an ownership predicate on every `ON CONFLICT`, and `rowCount` checked before reporting a save.
+6. **Regenerate the contract, then prove no drift.**
+
+   ```bash
+   pnpm run contract:api        # writes docs/api-contract.md and docs/api-contract.json
+   pnpm run contracts:generate  # writes packages/contracts/src/db-actions.ts
+   git diff --exit-code docs/api-contract.md docs/api-contract.json packages/contracts/src/db-actions.ts
+   ```
+
+7. **Typecheck both programs.** `pnpm run typecheck:server` for the server, `pnpm run typecheck` for the client.
+8. **Run the narrow suite.** `pnpm run test api/_lib/<handler>.test.ts`.
+9. **Prove the tenant case.** `DATABASE_URL="..." pnpm run test:postgres` runs `tests/integration/dbTenantBoundary.postgres.test.ts`: a foreign workspace's identifier must be refused. A new handler that touches a workspace-owned row gets its case there, watched to fail before the fix.
+10. **Check the contract against the running app when it changed.** `scripts/rig-up.sh`, then `. /tmp/rig.env`, then `pnpm run contract:verify`.
+
+### Pass or fail
+
+Pass when, on the head being merged: steps 6 and 7 exit 0 with an empty diff; the narrow suite and `pnpm run test:postgres` pass on that head; the tenant case exists for the new path; the contract files and `db-actions.ts` are regenerated rather than hand-edited; and the PR body names the hops.
+
+Fail when any of those ran on an earlier commit, when a zero-row write was reported as a save, when the contract was hand-edited, or when the tenant case was skipped because `DATABASE_URL` was unset.
+
 ## Anti-patterns
 
 - Business logic or SQL in a route adapter, or in the browser.

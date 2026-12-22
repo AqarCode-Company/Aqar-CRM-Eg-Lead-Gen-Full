@@ -77,6 +77,58 @@ Read the arrows as "depends on, in language and data, not in code".
 
 **Recording a decision.** Use `decision-records` for anything resolved about ownership, lifecycle or a boundary. Vocabulary definitions belong in `docs/agents/domain.md`.
 
+### A vocabulary entry
+
+`docs/agents/domain.md` is the vocabulary. A new or newly resolved term is added there in the same change that introduces it, in this shape:
+
+```md
+### <Term>
+
+- **Means:** <one sentence a screen, a handler and a column would all accept>.
+- **Owner:** <the context that writes it>.
+- **Not:** <the near-synonyms it is not, and why>.
+- **Lives in:** `<table>`, `<type>`, `<route>`.
+- **Decided:** <D-0NN, or the PR that settled it>.
+```
+
+The "Not" line is what stops the next synonym. A term with no "Not" line has been named, not defined.
+
+### An aggregate definition
+
+Written before the table, the handler and the screen. `docs/domain/idea-aggregate.md` is the worked example; copy its shape.
+
+```md
+### <Aggregate>
+
+- **Owner:** <one context>; no second writer.
+- **Identity:** <the key, and what makes it unique inside a workspace>.
+- **States:** <the closed set>.
+- **Transitions:** <from -> to, the condition, who may do it>.
+- **Invariants:** <what must hold in every row, and where it is enforced: constraint, trigger, guard>.
+- **May be referenced by:** <the contexts, and the key each holds>.
+- **On delete:** <soft, cascading, refused, retained - and the lifecycle policy that applies>.
+- **Authorization:** <who may read and write it, and the check that enforces it>.
+```
+
+A section that cannot be filled is the reason the table does not exist yet.
+
+### The commands
+
+```bash
+rg -o -i "create table (if not exists )?crm\.[a-z_]+" db/migrations | sed 's/.*crm\.//' | sort -u   # 92 declarations at 64f5087
+DATABASE_URL="..." pnpm run check:db-schema    # live columns against src/types/crm.ts
+rg -n "<Term>" src api packages docs           # the rename sweep
+pnpm run check:db-counts                       # when the write-up states a count
+```
+
+The first command lists what the migration chain declares, which is not what the database has: a table created and later dropped still appears. The live set is what `check:db-schema` reads. Say which one you used.
+
+### Pass or fail
+
+Pass when the aggregate's table appears in the command output; every state in the closed set has a constraint or a guard behind it; every transition has a test for allowed, refused and concurrent; and the term resolves in `docs/agents/domain.md` with an owner and a "Not" line.
+
+Fail when there is a second writer, a `status: string` with no closed set, a table with no owner, a synonym left in place, or a vocabulary entry that only names the term.
+
 ## Anti-patterns
 
 - A second client or customer entity because a screen wanted a shorter name.

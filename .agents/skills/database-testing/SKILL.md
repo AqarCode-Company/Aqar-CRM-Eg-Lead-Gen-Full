@@ -46,7 +46,7 @@ The rig refuses a hosted connection string unless forced. Keep that property: a 
 
 | Suite | Path | What it needs |
 | --- | --- | --- |
-| Tenant boundary | `tests/integration/dbTenantBoundary.postgres.test.ts` (33 cases) | Its own database via `TENANT_BOUNDARY_TEST_DATABASE_URL`, and its own vitest process and report: it rewrites `process.env.DATABASE_URL` at import time and drops and re-adds constraints, so it cannot share a worker. CI creates `security_test` for it |
+| Tenant boundary | `tests/integration/dbTenantBoundary.postgres.test.ts` | Its own database via `TENANT_BOUNDARY_TEST_DATABASE_URL`, and its own vitest process and report: it rewrites `process.env.DATABASE_URL` at import time and drops and re-adds constraints, so it cannot share a worker. CI creates `security_test` for it |
 | Domain integration | 21 `api/_lib/*.integration.test.ts` files | `DATABASE_URL`, gated on `TEST_DATABASE_URL` |
 | Unit and contract | 66 `api/_lib/*.test.ts`, `tests/*.test.ts` | Nothing; they must not touch a database |
 | Migration dry-run | `scripts/verify-migrations-dry-run.mjs` | A fresh disposable database with no ledger |

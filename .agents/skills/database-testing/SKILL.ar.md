@@ -39,7 +39,7 @@
 
 | المجموعة | المسار | ما تحتاجه |
 | --- | --- | --- |
-| حدود المستأجر | `tests/integration/dbTenantBoundary.postgres.test.ts` (33 حالة) | قاعدة خاصة عبر `TENANT_BOUNDARY_TEST_DATABASE_URL`؛ CI ينشئ `security_test` لها |
+| حدود المستأجر | `tests/integration/dbTenantBoundary.postgres.test.ts` | قاعدة خاصة عبر `TENANT_BOUNDARY_TEST_DATABASE_URL`؛ CI ينشئ `security_test` لها |
 | تكامل النطاقات | 21 ملف `api/_lib/*.integration.test.ts` | `DATABASE_URL` مع بوابة `TEST_DATABASE_URL` |
 | وحدة وعقد | 66 ملف `api/_lib/*.test.ts` و`tests/*.test.ts` | لا شيء؛ ويجب ألا تلمس قاعدة بيانات |
 | تجربة الترحيل الجافة | `scripts/verify-migrations-dry-run.mjs` | قاعدة مؤقتة جديدة بلا سجل |

@@ -186,12 +186,12 @@
       "english": {
         "path": ".agents/skills/database-testing/SKILL.md",
         "lines": 142,
-        "bytes": 10649
+        "bytes": 10638
       },
       "arabic": {
         "path": ".agents/skills/database-testing/SKILL.ar.md",
         "lines": 133,
-        "bytes": 13059
+        "bytes": 13045
       },
       "catalogued": true,
       "catalog_use": "The database loop: disposable database, suites, negative cases, test data and the command for each"

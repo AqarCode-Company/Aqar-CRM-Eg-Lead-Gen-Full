@@ -7,11 +7,14 @@ import type { PriceLine, Quote } from './pricing';
  * Nothing here is a placeholder: the number, the issue date and the validity date are computed from the
  * quote that was actually built, so a proposal cannot go out carrying a made-up reference or a validity
  * date that disagrees with the quote it came from.
+ *
+ * The reference includes a normalized client key (and optional workspace id) so two different clients
+ * with an identical quote configuration on the same day never share a number.
  */
 export interface ProposalDoc {
-  /** Q-<yyyy><mm><dd>-<4 hex>, stable for the same quote on the same day. */
+  /** Q-<yyyy><mm><dd>-<6 hex>, stable for the same client + quote on the same day. */
   number: string;
-  /** ISO date, YYYY-MM-DD. */
+  /** ISO date, YYYY-MM-DD, in the workspace timezone. */
   issuedOn: string;
   /** issuedOn plus the quote's own validity window. */
   validUntil: string;
@@ -47,16 +50,24 @@ export function lineLabel(line: PriceLine, lang: 'ar' | 'en'): string {
   return lang === 'ar' ? `${count} صفحة زيادة` : `${count} extra page${count === 1 ? '' : 's'}`;
 }
 
-const isoDate = (date: Date): string => date.toISOString().slice(0, 10);
+/** YYYY-MM-DD in the given IANA timezone (default Africa/Cairo). Avoids UTC day-boundary shifts. */
+function isoDateInZone(date: Date, timeZone: string = 'Africa/Cairo'): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
 
-/** FNV-1a, so the reference is derived from the quote rather than drawn at random. */
-const hash4 = (value: string): string => {
+/** FNV-1a, 6 hex digits so the reference is derived from the quote + client rather than drawn at random. */
+const hash6 = (value: string): string => {
   let hash = 0x811c9dc5;
   for (let index = 0; index < value.length; index += 1) {
     hash ^= value.charCodeAt(index);
     hash = Math.imul(hash, 0x01000193) >>> 0;
   }
-  return hash.toString(16).toUpperCase().padStart(8, '0').slice(0, 4);
+  return hash.toString(16).toUpperCase().padStart(8, '0').slice(0, 6);
 };
 
 const STAGES: Record<number, PaymentStage[]> = {
@@ -70,21 +81,40 @@ export function buildProposal(input: {
   addonIds: string[];
   extraPages: number;
   issuedOn: Date;
+  /** Normalized client identity (name or stable key). Required to prevent cross-client collisions. */
+  clientKey: string;
+  /** Optional workspace scope for stronger isolation. */
+  workspaceId?: string;
+  /** IANA timezone used for issuedOn / validUntil. Defaults to Africa/Cairo. */
+  timeZone?: string;
 }): ProposalDoc {
-  const { quote, tierId, addonIds, extraPages, issuedOn } = input;
+  const { quote, tierId, addonIds, extraPages, issuedOn, clientKey, workspaceId, timeZone = 'Africa/Cairo' } = input;
   const tier = KIT.tiers.find((entry) => entry.id === tierId);
   const split: number[] = (tier?.payment_split as number[] | undefined) ?? [50, 50];
   const stages = STAGES[split.length] ?? STAGES[3] ?? ['contract', 'review', 'launch'];
 
-  const day = isoDate(issuedOn).replace(/-/g, '');
-  const signature = `${tierId}|${[...addonIds].sort().join(',')}|${extraPages}|${quote.total}|${quote.lines.map(({ id, amount, unit }) => `${id}:${amount}:${unit ?? ''}`).join(',')}`;
+  const day = isoDateInZone(issuedOn, timeZone).replace(/-/g, '');
+  const normalizedClient = clientKey.trim().toLowerCase() || 'unknown-client';
+
+  // Signature includes client (and optional workspace) so identical quote shapes for different
+  // clients never share a reference number.
+  const signature = [
+    workspaceId ?? '',
+    normalizedClient,
+    tierId,
+    [...addonIds].sort().join(','),
+    String(extraPages),
+    String(quote.total),
+    quote.lines.map(({ id, amount, unit }) => `${id}:${amount}:${unit ?? ''}`).join(','),
+  ].join('|');
+
   const validUntil = new Date(issuedOn.getTime());
   validUntil.setUTCDate(validUntil.getUTCDate() + quote.validityDays);
 
   return {
-    number: `Q-${day}-${hash4(signature)}`,
-    issuedOn: isoDate(issuedOn),
-    validUntil: isoDate(validUntil),
+    number: `Q-${day}-${hash6(signature)}`,
+    issuedOn: isoDateInZone(issuedOn, timeZone),
+    validUntil: isoDateInZone(validUntil, timeZone),
     paymentStages: split.map((percent, index) => ({ percent, stage: stages[index] ?? 'launch' })),
     vatApplies: Boolean(KIT.client_facing?.tax?.vat_line_applies),
     vatRatePercent: Number(KIT.client_facing?.tax?.rate_percent ?? 0),

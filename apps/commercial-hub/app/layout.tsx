@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
+import { Providers } from './providers';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -8,11 +9,15 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // One read of the cookie feeds both <html lang dir> and the client provider, so the first
+  // client render starts from what the server rendered instead of from localStorage.
   const store = await cookies();
   const locale = store.get('locale')?.value === 'en' ? 'en' : 'ar';
   return (
     <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
-      <body>{children}</body>
+      <body>
+        <Providers initialLocale={locale}>{children}</Providers>
+      </body>
     </html>
   );
 }

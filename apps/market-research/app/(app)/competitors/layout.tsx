@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { DataRefreshProvider } from './DataRefresh';
 
 /**
  * The competitor screens' content column.
@@ -9,5 +10,5 @@ import type { ReactNode } from 'react';
  * not because they share a look.
  */
 export default function CompetitorsLayout({ children }: { children: ReactNode }) {
-  return <>{children}</>;
+  return <DataRefreshProvider>{children}</DataRefreshProvider>;
 }

@@ -867,6 +867,17 @@ const WRITE_RELATIONSHIPS: Record<string, RelationshipRule[]> = {
     { table: 'regions', column: 'parent_id', activeColumn: 'is_active' },
   ],
   import_rows: [{ table: 'import_batches', column: 'batch_id' }],
+  // Evidence is workspace-private. The row's foreign key names evidence_sources(id) alone, so without
+  // this rule a link could point at another workspace's source and the coverage query would hand it
+  // back as if it were this workspace's evidence.
+  competitor_evidence_links: [{ table: 'evidence_sources', column: 'source_id' }],
+  // The same hole one table over: a service names a competitor by id alone, and a finding cites evidence
+  // sources by id alone. Both are resolved against this workspace before the row is written.
+  competitor_services: [{ table: 'competitors', column: 'competitor_id', activeOnly: true }],
+  competitor_findings: [
+    { table: 'competitors', column: 'competitor_id', activeOnly: true },
+    { table: 'evidence_sources', column: 'evidence_source_ids', array: true },
+  ],
 };
 
 async function validateWriteRelationships(
@@ -2050,16 +2061,41 @@ export const COMPETITOR_SQL = {
   detailReviews: `select to_jsonb(t) as doc from crm.competitor_reviews t
      where t.workspace_id = $1 and t.competitor_id = $2
      order by t.observed_at desc`,
-  coverageCapabilities: `select key as capability,
-            count(*) filter (where (value->>'state') = 'yes')::text as yes_count,
-            count(*) filter (where (value->>'state') = 'partial')::text as partial_count,
-            count(*) filter (where (value->>'state') = 'no')::text as no_count,
-            count(*) filter (where coalesce(value->>'state', 'unknown') = 'unknown')::text as unknown_count,
-            count(*)::text as total
-       from crm.competitor_services s, jsonb_each(s.capability_flags)
+  coverageCapabilities: `select f.key as capability,
+            count(distinct s.id) filter (where (f.value->>'state') = 'yes')::text as yes_count,
+            count(distinct s.id) filter (where (f.value->>'state') = 'partial')::text as partial_count,
+            count(distinct s.id) filter (where (f.value->>'state') = 'no')::text as no_count,
+            count(distinct s.id) filter (where coalesce(f.value->>'state', 'unknown') = 'unknown')::text as unknown_count,
+            count(distinct s.id)::text as total,
+            coalesce(array_agg(distinct l.source_id) filter (where l.source_id is not null
+              and coalesce(f.value->>'state', 'unknown') <> 'unknown'), '{}'::text[]) as evidence_ids
+       from crm.competitor_services s
+       cross join lateral jsonb_each(s.capability_flags) f
+       left join lateral (
+         -- Evidence counts for a capability only when it supports the row that recorded the
+         -- capability: a link on that service, or - for rows imported before services were linked -
+         -- the very source the row was read from. A competitor's other pages are not evidence for
+         -- this capability, and returning them would make a count look sourced when it is not.
+         select e.source_id from crm.competitor_evidence_links e
+          join crm.evidence_sources src
+            on src.id = e.source_id
+           and src.workspace_id = e.workspace_id
+          where e.workspace_id = s.workspace_id
+            and (
+              -- A link that names the capability supports that capability and no other.
+              (e.entity_type = 'service' and e.entity_id = s.id and e.capability_key = f.key)
+              -- A link written before links carried a capability is accepted only when it is the
+              -- source the row itself recorded, which is the page its flags were read from.
+              or (e.capability_key is null
+                  and s.source_url is not null
+                  and src.url = s.source_url
+                  and ((e.entity_type = 'service' and e.entity_id = s.id)
+                    or (e.entity_type = 'competitor' and e.entity_id = s.competitor_id)))
+            )
+       ) l on true
       where s.workspace_id = $1
-      group by key
-      order by key`,
+      group by f.key
+      order by f.key`,
   detailCompanyLinks: `select t.id, t.company_id, t.relationship_type, t.confidence, t.notes,
             coalesce(c.name_ar, c.name_en, t.company_id) as company_name
      from crm.competitor_company_links t
@@ -2195,22 +2231,38 @@ interface CompetitorIdBody {
  *
  * It counts stored flags, nothing else: a capability nobody recorded is 'unknown', not 'no'.
  */
-async function runCompetitorCoverage(user: AuthUser): Promise<DbApiResult> {
-  const client = getPool();
-  await ensureWorkspace(client, user);
-  const rows = await client.query(COMPETITOR_SQL.coverageCapabilities, [user.uid]);
+export async function runCompetitorCoverage(user: AuthUser, pool: Pool = getPool()): Promise<DbApiResult> {
+  await ensureWorkspace(pool, user);
+  const rows = await pool.query(COMPETITOR_SQL.coverageCapabilities, [user.uid]);
+  return { status: 200, body: { capabilities: rows.rows.map(mapCoverageRow) } };
+}
+
+/**
+ * One coverage row as the endpoint sends it.
+ *
+ * The count and the records behind it travel together. A caller that receives a count it cannot
+ * trace to a source record has no way to audit the finding built from it, so `evidenceSourceIds`
+ * is always present here, empty when nothing links, and the app refuses the finding in that case.
+ */
+export function mapCoverageRow(row: Record<string, unknown>): {
+  capability: string;
+  yes: number;
+  partial: number;
+  no: number;
+  unknown: number;
+  total: number;
+  evidenceSourceIds: string[];
+} {
   return {
-    status: 200,
-    body: {
-      capabilities: rows.rows.map((row: Record<string, unknown>) => ({
-        capability: String(row.capability),
-        yes: Number(row.yes_count ?? 0),
-        partial: Number(row.partial_count ?? 0),
-        no: Number(row.no_count ?? 0),
-        unknown: Number(row.unknown_count ?? 0),
-        total: Number(row.total ?? 0),
-      })),
-    },
+    capability: String(row.capability),
+    yes: Number(row.yes_count ?? 0),
+    partial: Number(row.partial_count ?? 0),
+    no: Number(row.no_count ?? 0),
+    unknown: Number(row.unknown_count ?? 0),
+    total: Number(row.total ?? 0),
+    evidenceSourceIds: Array.isArray(row.evidence_ids)
+      ? (row.evidence_ids as unknown[]).filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+      : [],
   };
 }
 

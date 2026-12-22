@@ -1,13 +1,13 @@
 # Canonical Entity Registry
 
 - **Purpose:** One row per persisted concept, with its canonical storage, owning bounded context and tenant scope, so no future domain duplicates an existing one.
-- **Source baseline:** Repository snapshot, verified 2026-12-20. Extracted from the up migrations `0000`–`0036` by source inspection; not yet validated against a live PostgreSQL catalog (no database is available in this environment).
+- **Source baseline:** Repository snapshot, verified 2026-12-22. Extracted from the up migrations `0000`–`0038` by source inspection; not yet validated against a live PostgreSQL catalog (no database is available in this environment).
 - **Evidence:** `db/migrations/*.sql`, `api/_lib/db.ts` collection map, `docs/database/relational-ownership-and-integrity-map.md`, `docs/architecture/domain-ownership-matrix.md`.
 - **Status:** Current-state registry. Proposed domains that have no storage yet are listed separately in §3 and must not be treated as implemented.
 
 ## 1. Scope summary
 
-- **89 distinct tables** in schema `crm` across migrations `0000`–`0037` (independently counted at 79 through `0029`, plus `ideas` in `0034` and the nine workflow tables in `0036`).
+- **89 distinct tables** in schema `crm` across migrations `0000`–`0038` (independently counted at 79 through `0029`, plus `ideas` in `0034` and the nine workflow tables in `0036`).
 - **72 tables carry `workspace_id`**; 8 do not: `users`, `workspaces`, `schema_migrations`, `social_data_deletion_requests`, `website_pricing_plans`, `website_pricing_history`, `website_pricing_addons`, `website_pricing_addon_history`.
 - `workspace_id` is the verified Firebase UID. There is no membership, team or role table.
 - Soft delete (`is_deleted`) exists on `companies`, `contacts`, `opportunities` and `competitors` only.

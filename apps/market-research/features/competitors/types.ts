@@ -181,6 +181,8 @@ export interface MarketNeed {
   need: string;
   requestedBy: string | null;
   evidenceQuote: string | null;
+  /** The evidence source the need was recorded from; null when it was typed in by hand. */
+  sourceId?: string | null;
   coveredBy: string | null;
   gap: string | null;
   severity: 'low' | 'medium' | 'high';
@@ -191,6 +193,8 @@ export interface MarketPain {
   id: string;
   pain: string;
   quote: string | null;
+  /** The evidence source the pain was recorded from; null when it was typed in by hand. */
+  sourceId?: string | null;
   sourceType: string | null;
   occurrences: number;
   costImpact: string | null;

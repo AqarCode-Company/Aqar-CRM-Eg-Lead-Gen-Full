@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MAX_CAMPAIGN_TARGETS } from './campaignService';
 
@@ -14,7 +15,27 @@ import { MAX_CAMPAIGN_TARGETS } from './campaignService';
  * as the style guard's "keeps the proof page free of styling". It fails on the old line and passes
  * on the new one.
  */
-const view = readFileSync(new URL('./CampaignsView.tsx', import.meta.url), 'utf8');
+/**
+ * Read the view from wherever the runner started.
+ *
+ * The root Vitest run starts at the repository root and the app's own run starts in the app, so
+ * the file is looked for on the way up instead of assuming one working directory. `import.meta.url`
+ * is not a file URL under the transform, which is why this is not a `new URL(...)`.
+ */
+function readView(): string {
+  const relative = ['apps/growth-operations/features/campaigns/CampaignsView.tsx', 'features/campaigns/CampaignsView.tsx'];
+  let dir = process.cwd();
+  for (let depth = 0; depth < 6; depth += 1) {
+    for (const candidate of relative) {
+      const path = join(dir, candidate);
+      if (existsSync(path)) return readFileSync(path, 'utf8');
+    }
+    dir = dirname(dir);
+  }
+  throw new Error(`CampaignsView.tsx not found from ${process.cwd()}`);
+}
+
+const view = readView();
 
 describe('the campaign audience limit', () => {
   it('is a stated number the view reads, not a literal in the save call', () => {

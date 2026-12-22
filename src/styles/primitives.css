@@ -1105,6 +1105,16 @@ table > thead > tr > th,
     gap: var(--section-gap);
     max-inline-size: var(--legal-measure);
   }
+
+  /* A link inside the legal prose carries a second cue besides colour. The accent text token sits
+     close to the muted body colour in both themes, so colour alone is not a distinction: axe's
+     link-in-text-block rule reports a link that has none, and it reports it in either direction.
+     Set here rather than on each anchor, so every legal page and every future one inherits it. */
+  .crm-legal-body a {
+    text-decoration: underline;
+    text-decoration-color: currentColor;
+    text-underline-offset: var(--link-underline-offset);
+  }
 }
 
 /* Printing a proposal: the sheet is the document, so the shell gets out of the way

@@ -30,7 +30,7 @@
 
 `vercel.json` holds the schedules that keep the app moving: `/api/cron/social` daily at 16:00,
 `/api/channels/feed` daily at 03:15 as the floor, and the `channel-sync-retry` schedule that calls the
-same feed route every fifteen minutes. The feed's retry arithmetic is in [channel-sync.md](../architecture/channel-sync.md).
+same feed route every fifteen minutes. The feed's retry arithmetic is in [channel-sync.md](../modules/channel-sync.md).
 
 ## Containers
 

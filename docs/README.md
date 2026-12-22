@@ -85,10 +85,10 @@ historical rather than deleted.
 
 | Module | Documents |
 |---|---|
-| **AI assistant** | [ai-assistant.md](./architecture/ai-assistant.md) |
-| **Channel sync** | [channel-sync.md](./architecture/channel-sync.md) |
-| **Chatbot** | [chatbot-service.md](./architecture/chatbot-service.md), [chatbot-staging-runbook.md](./deployment/chatbot-staging-runbook.md) |
-| **Social media** | [social-media-service.md](./architecture/social-media-service.md) |
+| **AI assistant** | [ai-assistant.md](modules/ai-assistant.md) |
+| **Channel sync** | [channel-sync.md](modules/channel-sync.md) |
+| **Chatbot** | [chatbot-service.md](modules/chatbot-service.md), [chatbot-staging-runbook.md](./deployment/chatbot-staging-runbook.md) |
+| **Social media** | [social-media-service.md](modules/social-media-service.md) |
 | **Website delivery** | [website-delivery-kit.md](./domain/website-delivery-kit.md), [website-pricing.md](./domain/website-pricing.md) |
 | **Competitor intelligence** | [competitor-intelligence.md](./domain/competitor-intelligence.md), [competitor-acceptance.md](./reports/competitor-acceptance.md), [competitor-brief-audit.md](./reports/competitor-brief-audit.md), [competitor-pre-implementation-audit.md](./reports/competitor-pre-implementation-audit.md), [competitor-final-report.md](./reports/competitor-final-report.md) |
 | **Observability** | [observability.md](./deployment/observability.md) |

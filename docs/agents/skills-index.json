@@ -33,12 +33,12 @@
       "english": {
         "path": ".agents/skills/ai-assistant-engineering/SKILL.md",
         "lines": 130,
-        "bytes": 10593
+        "bytes": 10588
       },
       "arabic": {
         "path": ".agents/skills/ai-assistant-engineering/SKILL.ar.md",
         "lines": 128,
-        "bytes": 13985
+        "bytes": 13980
       },
       "catalogued": true,
       "catalog_use": "LLM providers, prompts, model selection, assistant tools and evaluations, behind the adapter and the proposal boundary"

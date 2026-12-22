@@ -86,10 +86,10 @@ The body below is the Phase 0 record at `f2ceb19` and is left as written, becaus
 
 | Path | Database content | Status | Action |
 | --- | --- | --- | --- |
-| `docs/architecture/ai-assistant.md` | Assistant tables, provider keys encrypted at rest, proposals and human approval | CANONICAL (feature) | Keep; cite from the schema skill where it constrains persistence |
-| `docs/architecture/channel-sync.md` | `channel_feeds`, `channel_feed_nights`, sync lifecycle | CANONICAL (feature) | Keep |
-| `docs/architecture/chatbot-service.md`, `docs/deployment/chatbot-staging-runbook.md` | Chatbot tables, transports, staging procedure | CANONICAL (feature) / REFERENCE (runbook) | Keep |
-| `docs/architecture/social-media-service.md` | Social tables, OAuth state, publishing lifecycle | CANONICAL (feature) | Keep |
+| `docs/modules/ai-assistant.md` | Assistant tables, provider keys encrypted at rest, proposals and human approval | CANONICAL (feature) | Keep; cite from the schema skill where it constrains persistence |
+| `docs/modules/channel-sync.md` | `channel_feeds`, `channel_feed_nights`, sync lifecycle | CANONICAL (feature) | Keep |
+| `docs/modules/chatbot-service.md`, `docs/deployment/chatbot-staging-runbook.md` | Chatbot tables, transports, staging procedure | CANONICAL (feature) / REFERENCE (runbook) | Keep |
+| `docs/modules/social-media-service.md` | Social tables, OAuth state, publishing lifecycle | CANONICAL (feature) | Keep |
 | `docs/domain/website-pricing.md` | Global pricing tables and the admin-only write rule | CANONICAL (feature) | Keep; the global-table exception must appear in the schema skill |
 | `docs/domain/website-delivery-kit.md` | Delivery artifacts | REFERENCE | Keep |
 | `docs/domain/competitor-intelligence.md`, `docs/reports/competitor-acceptance.md`, `docs/reports/competitor-brief-audit.md`, `docs/reports/competitor-pre-implementation-audit.md`, `docs/reports/competitor-final-report.md` | Competitor tables `0001`, acceptance against the brief | CANONICAL (feature) + HISTORICAL (audits, final report) | Keep; do not delete the audits — they explain why the intelligence model is separate from CRM |

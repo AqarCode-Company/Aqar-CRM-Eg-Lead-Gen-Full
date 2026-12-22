@@ -137,21 +137,38 @@ export function WebsiteAddonsEditor({ timezone }: { timezone: string }) {
   const { user } = useAuth();
   const copy = copyFor[locale];
   const [addons, setAddons] = useState<EditableWebsiteAddon[] | null>(null);
+  const [addonsOwnerUid, setAddonsOwnerUid] = useState<string | null>(null);
+  const activeUid = useRef<string | null>(user?.uid ?? null);
+  activeUid.current = user?.uid ?? null;
   const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState<'denied' | 'error' | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const reload = () => { setError(null); setAddons(null); setAttempt((counter) => counter + 1); };
+  const reload = () => { setError(null); setAddons(null); setAddonsOwnerUid(null); setAttempt((counter) => counter + 1); };
   useEffect(() => {
+    const requestUid = user?.uid ?? null;
     const controller = new AbortController();
-    // Same rule as the plans view: the loaded add-ons and their audit details belong to the identity
-    // that loaded them, so an account change clears them and asks again under the new token.
+    // A render is allowed to show this catalogue only when it was loaded for the active identity.
     setAddons(null);
+    setAddonsOwnerUid(null);
+    setOpen(null);
     setError(null);
+    if (!requestUid) return () => controller.abort();
     void callApi<{ addons: EditableWebsiteAddon[] }>('website-addons-admin', {}, controller.signal)
-      .then(({ addons }) => { if (!controller.signal.aborted) setAddons(addons); })
-      .catch((err) => { if (!controller.signal.aborted) setError(statusOf(err) === 403 ? 'denied' : 'error'); });
+      .then(({ addons }) => {
+        if (!controller.signal.aborted && activeUid.current === requestUid) {
+          setAddons(addons);
+          setAddonsOwnerUid(requestUid);
+        }
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted && activeUid.current === requestUid) {
+          setAddonsOwnerUid(requestUid);
+          setError(statusOf(err) === 403 ? 'denied' : 'error');
+        }
+      });
     return () => controller.abort();
   }, [attempt, user?.uid]);
+  if (addonsOwnerUid !== (user?.uid ?? null)) return <div role="status" aria-label={copy.loading}><LoadingState rows={5} /></div>;
   if (error) return <div role="alert">{copy[error]}{error !== 'denied' && <Button variant="outline" onClick={reload}>{copy.retry}</Button>}</div>;
   if (!addons) return <div role="status" aria-label={copy.loading}><LoadingState rows={5} /></div>;
   return <section className="crm-stack" data-space="loose">
@@ -167,7 +184,7 @@ export function WebsiteAddonsEditor({ timezone }: { timezone: string }) {
             </div>
             <Button type="button" variant="outline" size="sm" aria-expanded={active} aria-label={`${active ? copy.close : copy.edit}: ${locale === 'ar' ? addon.nameAr : addon.nameEn}`} onClick={() => setOpen(active ? null : addon.id)}>{active ? copy.close : copy.edit}</Button>
           </div>
-          {active && <AddonForm addon={addon} timezone={timezone} reload={reload} saved={(saved) => setAddons((all) => all?.map((item) => item.id === saved.id ? saved : item) ?? null)} />}
+          {active && <AddonForm addon={addon} timezone={timezone} reload={reload} saved={(saved) => { if (activeUid.current === (user?.uid ?? null)) setAddons((all) => all?.map((item) => item.id === saved.id ? saved : item) ?? null); }} />}
         </CardContent></Card></li>;
       })}
     </ul>

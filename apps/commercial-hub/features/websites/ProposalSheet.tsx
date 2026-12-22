@@ -86,9 +86,12 @@ const readableArabic = (text: string): string => text.replace(/\u0640(?=[\u0660-
 const money = (amount: number): string => new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 }).format(amount);
 
 const formatDate = (iso: string, lang: Lang): string =>
-  new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-    new Date(`${iso}T00:00:00.000Z`),
-  );
+  new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB-u-nu-latn', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Africa/Cairo',
+  }).format(new Date(`${iso}T12:00:00`));
 
 export function ProposalSheet({
   quote,
@@ -108,9 +111,17 @@ export function ProposalSheet({
   const copy = COPY[lang];
   const tier = KIT.tiers.find((entry) => entry.id === tierId);
   const doc: ProposalDoc = useMemo(
-    () => buildProposal({ quote, tierId, addonIds, extraPages, issuedOn: new Date() }),
-    // A new quote number is minted per day; the date is read once per quote shape, not per render.
-    [quote, tierId, addonIds, extraPages],
+    () =>
+      buildProposal({
+        quote,
+        tierId,
+        addonIds,
+        extraPages,
+        issuedOn: new Date(),
+        clientKey: clientName.trim() || 'unknown-client',
+      }),
+    // Number is stable for the same client + quote shape on the same day.
+    [quote, tierId, addonIds, extraPages, clientName],
   );
   const currency = copy.currency;
   const scope: string[] = lang === 'ar' && tier?.includes_ar?.length ? tier.includes_ar : [];
@@ -169,15 +180,26 @@ export function ProposalSheet({
         )}
       </section>
 
-      {quote.lines.some((line) => line.kind === 'addon' && (lang === 'ar' ? line.includesAr : line.includesEn)?.length) &&
+      {quote.lines.some((line) => line.kind === 'addon' && (lang === 'ar' ? line.includesAr : line.includesEn)?.length) && (
         <section className="crm-stack mt-[var(--space-5)]">
           <h3 className="text-sm font-semibold text-neutral-900">{lang === 'ar' ? 'نطاق الإضافات' : 'Add-on scope'}</h3>
-          {quote.lines.filter((line) => line.kind === 'addon').map((line) => {
-            const includes = lang === 'ar' ? line.includesAr : line.includesEn;
-            return includes?.length ? <div key={line.id}><h4 className="text-sm font-medium">{lineLabel(line, lang)}</h4>
-              <ul className="list-disc ps-[var(--space-6)] text-sm text-neutral-700">{includes.map((item, index) => <li key={index}>{item}</li>)}</ul></div> : null;
-          })}
-        </section>}
+          {quote.lines
+            .filter((line) => line.kind === 'addon')
+            .map((line) => {
+              const includes = lang === 'ar' ? line.includesAr : line.includesEn;
+              return includes?.length ? (
+                <div key={line.id}>
+                  <h4 className="text-sm font-medium">{lineLabel(line, lang)}</h4>
+                  <ul className="list-disc ps-[var(--space-6)] text-sm text-neutral-700">
+                    {includes.map((item, index) => (
+                      <li key={index}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null;
+            })}
+        </section>
+      )}
 
       <section className="mt-[var(--space-5)]">
         <h3 className="text-sm font-semibold text-neutral-900">{copy.price}</h3>
@@ -202,10 +224,22 @@ export function ProposalSheet({
             <dt className="text-base font-semibold">{copy.total}</dt>
             <dd className="font-mono text-base font-semibold tabular-nums">{`${money(quote.total)} ${currency}`}</dd>
           </div>
-          {!!quote.monthlyTotal && <div className="crm-fact-row pt-[var(--space-2)] font-semibold"><dt>{copy.monthly}</dt><dd>{`${money(quote.monthlyTotal)} ${currency} ${addonUnitSuffix('per_month', lang)}`}</dd></div>}
-          {!!quote.yearlyTotal && <div className="crm-fact-row pt-[var(--space-2)] font-semibold"><dt>{copy.yearly}</dt><dd>{`${money(quote.yearlyTotal)} ${currency} ${addonUnitSuffix('per_year', lang)}`}</dd></div>}
+          {!!quote.monthlyTotal && (
+            <div className="crm-fact-row pt-[var(--space-2)] font-semibold">
+              <dt>{copy.monthly}</dt>
+              <dd>{`${money(quote.monthlyTotal)} ${currency} ${addonUnitSuffix('per_month', lang)}`}</dd>
+            </div>
+          )}
+          {!!quote.yearlyTotal && (
+            <div className="crm-fact-row pt-[var(--space-2)] font-semibold">
+              <dt>{copy.yearly}</dt>
+              <dd>{`${money(quote.yearlyTotal)} ${currency} ${addonUnitSuffix('per_year', lang)}`}</dd>
+            </div>
+          )}
         </dl>
-        {quote.lines.some((line) => line.unit === 'per_hour') && <p className="mt-[var(--space-2)] text-xs text-neutral-500">{copy.hourly}</p>}
+        {quote.lines.some((line) => line.unit === 'per_hour') && (
+          <p className="mt-[var(--space-2)] text-xs text-neutral-500">{copy.hourly}</p>
+        )}
         <p className="mt-[var(--space-2)] text-xs text-neutral-500">{`${copy.validity} ${formatDate(doc.validUntil, lang)}`}</p>
       </section>
 

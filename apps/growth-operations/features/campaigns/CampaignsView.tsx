@@ -14,7 +14,6 @@ import {
 } from '../crm/icp';
 import {
   DEFAULT_SEND_POLICY,
-  evaluateSend,
   policyLine,
   type SendPolicySettings,
 } from '../crm/sendPolicy';
@@ -141,38 +140,6 @@ export function CampaignsView() {
       .filter((entry) => (entry.row.name_ar ?? '').includes(query))
       .slice(0, 8);
   }, [scored, addQuery, targetList]);
-
-  // What would go out now, and how much waits for the window — the same rule the queue applies.
-  const waiting = useMemo(() => {
-    const now = new Date();
-    let ready = 0;
-    let later = 0;
-    let blocked = 0;
-    const startedAt = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
-    for (const entry of targetList.slice(0, 400)) {
-      const channel = entry.channels[0] ?? 'email';
-      const decision = evaluateSend({
-        now,
-        timezone,
-        settings,
-        campaign: { startedAt, paused: false, sentToday: 0 },
-        domain: { domain: 'pending', sentToday: 0, softBounces: 0 },
-        contact: {
-          address: entry.row.email ?? entry.row.phone ?? '',
-          suppressed: false,
-          replied: false,
-          lastStepDayKey: null,
-          stepsSent: [],
-        },
-        step: { id: 'step-0', followUp: false },
-      });
-      void channel;
-      if (decision.allowed) ready += 1;
-      else if (decision.reason === 'suppressed' || decision.reason === 'replied' || decision.reason === 'domain_paused') blocked += 1;
-      else later += 1;
-    }
-    return { ready, later, blocked };
-  }, [targetList, timezone, settings]);
 
   const tierCounts = useMemo(() => {
     const counts = { A: 0, B: 0, C: 0 };
@@ -552,7 +519,7 @@ export function CampaignsView() {
           </label>
         </div>
         <p className="text-xs text-[var(--muted-foreground)]">
-          {`${t('campaigns.waitingNow')}: ${waiting.ready} · ${t('campaigns.waitingNext')}: ${waiting.later} · ${t('campaigns.blocked')}: ${waiting.blocked}`}
+          {`${t('campaigns.targets')}: ${targetList.length} · ${t('campaigns.readinessAtSend')}`}
         </p>
         {error && <p className="text-xs text-[var(--error-text)]">{error}</p>}
         {notice && <p className="text-xs text-[var(--accent-text)]">{notice}</p>}

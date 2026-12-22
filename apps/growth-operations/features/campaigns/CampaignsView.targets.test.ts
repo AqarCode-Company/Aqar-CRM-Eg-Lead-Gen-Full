@@ -52,3 +52,26 @@ describe('the campaign audience limit', () => {
     expect(view).toContain("setError(t('campaigns.tooManyTargets'))");
   });
 });
+
+/**
+ * Send readiness is not something this screen can know.
+ *
+ * It used to be printed as three counts (ready, later, blocked) computed over the first 400
+ * targets with a campaign that had never been saved, a domain that did not exist and contacts
+ * with no suppression or reply state. Those numbers could say "ready" about an audience the
+ * queue would block. The screen now states the count it does know and says where readiness is
+ * decided.
+ */
+describe('the campaign readiness line', () => {
+  it('does not score a slice of the audience', () => {
+    expect(view).not.toMatch(/targetList\.slice\(\s*0\s*,\s*400\s*\)/);
+  });
+
+  it('does not evaluate the send policy on state the screen invented', () => {
+    expect(view).not.toContain('evaluateSend(');
+  });
+
+  it('says where readiness is decided', () => {
+    expect(view).toContain("t('campaigns.readinessAtSend')");
+  });
+});

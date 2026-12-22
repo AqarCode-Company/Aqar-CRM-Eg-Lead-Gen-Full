@@ -646,7 +646,7 @@ export async function removeCompanyWebsiteBuilder(
 /** How many competitors actually offer each capability, counted from stored flags. */
 export async function getCapabilityCoverage(
   ownerId: string,
-): Promise<Array<{ capability: string; yes: number; partial: number; no: number; unknown: number; total: number }>> {
+): Promise<Array<{ capability: string; yes: number; partial: number; no: number; unknown: number; total: number; evidenceSourceIds?: string[] }>> {
   const result = await callApi<{
     capabilities: Array<{
       capability: string;
@@ -655,7 +655,8 @@ export async function getCapabilityCoverage(
       no: number;
       unknown: number;
       total: number;
-    }>;
+      evidenceSourceIds?: string[];
+    }>
   }>('competitor-capability-coverage', { ownerId });
   return result.capabilities ?? [];
 }

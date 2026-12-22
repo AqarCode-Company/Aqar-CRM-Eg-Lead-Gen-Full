@@ -7,9 +7,10 @@ import { KIT, addonUnitSuffix } from './websitesData';
  * The proposal the client actually reads, in Arabic or English.
  *
  * It is a document, not a screen: light paper, one column, every figure traced back to the quote. The
- * reference, the issue date and the validity date are computed by buildProposal from that quote, and the
- * discount prints with its reason and the name of whoever gave it, because a client who sees a deduction
- * with no explanation asks about it.
+ * reference is issued, never computed here: a proposal that has been recorded prints the number the
+ * database gave it, and one that has not says it is a draft, because a number nobody issued is a number
+ * no one can look up. The discount prints with its reason and the name of whoever gave it, because a
+ * client who sees a deduction with no explanation asks about it.
  */
 type Lang = 'ar' | 'en';
 
@@ -178,7 +179,7 @@ export function ProposalSheet({
           // printing a number nobody issued. The dates stay, because the quote still has a validity
           // window; only the issue date becomes the date it was prepared.
           <div className="flex flex-col items-end gap-[var(--space-1)]">
-            <span className="rounded border border-neutral-400 px-[var(--space-2)] py-[2px] text-[0.6875rem] font-semibold uppercase tracking-wide text-neutral-700">
+            <span className="rounded border border-neutral-400 px-[var(--space-2)] py-[var(--space-1)] text-3xs font-semibold uppercase tracking-wide text-neutral-700">
               {copy.draftBadge}
             </span>
             <dl className="crm-fact-pairs text-xs">
@@ -187,7 +188,7 @@ export function ProposalSheet({
               <dt className="text-neutral-500">{copy.validUntil}</dt>
               <dd className="tabular-nums text-neutral-900">{formatDate(doc.validUntil, lang)}</dd>
             </dl>
-            <p className="max-w-[22rem] text-end text-[0.6875rem] text-neutral-500">{copy.draftNote}</p>
+            <p className="max-w-sm text-end text-3xs text-neutral-500">{copy.draftNote}</p>
           </div>
         )}
       </header>

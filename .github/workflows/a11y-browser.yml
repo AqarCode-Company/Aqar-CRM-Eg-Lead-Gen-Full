@@ -106,26 +106,21 @@ jobs:
           RIG_AUTH_EMULATOR: http://127.0.0.1:9099
           A11Y_OUT: docs/a11y-audit.json
           A11Y_SHOTS: docs/a11y/screens
-          # None of the seven extracted apps has been deployed yet, so none has a URL for the audit
-          # to open, and the coverage gate fails a run that neither audits nor excludes an app on
-          # disk. They are excluded here by name, each with the reason it is excluded, so the run
-          # passes while saying plainly what it did not cover and why. An exclusion nobody can see is
-          # how a gate rots; this one is printed in the job log next to the apps that were audited.
-          #
-          # When an app is deployed, give it a URL here - A11Y_APP_URL_<SLUG>, where the slug is the
-          # directory name upper-cased with non-alphanumerics turned into underscores, e.g.
-          # A11Y_APP_URL_CRM_SALES for apps/crm-sales - and delete it from this list. It is then
-          # audited for real, and leaving it in the list would not help: an excluded app is reported
-          # as excluded even when a URL is set.
+          # An application is audited when it has a URL here, and excluded with a stated reason
+          # when it does not: the coverage gate fails a run that neither audits nor excludes an app
+          # on disk, and an exclusion nobody can see is how a gate rots. Two of the seven are
+          # served by this job and audited for real - the foundation shell, which is the shared
+          # shell with nothing else on the page, and Market Research's competitor directory, which
+          # is a migrated screen inside it. The rest are not deployed yet and say so. When one is
+          # deployed, give it a URL here - A11Y_APP_URL_<SLUG>, the directory name upper-cased with
+          # non-alphanumerics turned into underscores, e.g. A11Y_APP_URL_CRM_SALES for
+          # apps/crm-sales - and delete its line from the exclusion list.
           A11Y_APP_EXCLUDE: >-
             crm-sales=not deployed yet: no URL to audit,
             delivery-success=not deployed yet: no URL to audit,
             growth-operations=not deployed yet: no URL to audit,
             solution-studio=not deployed yet: no URL to audit,
             venture-studio=not deployed yet: no URL to audit
-          # Two of the seven are served here for the audit's own capture: the foundation shell,
-          # which is the shared shell with nothing else on the page, and Market Research's
-          # competitor directory, which is a real migrated screen inside it.
           A11Y_APP_URL_COMMERCIAL_HUB: http://127.0.0.1:3104
           A11Y_APP_URL_MARKET_RESEARCH: http://127.0.0.1:3102
           A11Y_APP_ROUTES_MARKET_RESEARCH: /competitors

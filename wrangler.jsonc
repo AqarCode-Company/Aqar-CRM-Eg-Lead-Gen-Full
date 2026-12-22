@@ -11,7 +11,7 @@
   "compatibility_date": "2026-12-22",
   // node:crypto, Buffer and the pg/Neon socket paths the api/ handlers rely on.
   "compatibility_flags": ["nodejs_compat"],
-  // Preserve runtime vars already configured in the Cloudflare dashboard during CI deploys.
+  // Preserve existing plaintext dashboard variables during Wrangler CI deploys.
   "keep_vars": true,
   // The Worker build swaps node-postgres for the Neon serverless driver. `api/_lib/db.ts` keeps
   // importing `pg` and stays identical to the Node hosts; only this bundle resolves it elsewhere.
@@ -24,10 +24,14 @@
     "directory": "./dist",
     "binding": "ASSETS",
     // Deep links such as /companies/<id> are client routes, not files.
-    "not_found_handling": "single-page-application",
-    // Every /api/* request must reach the Worker; everything else is served as an
-    // asset without running any code.
-    "run_worker_first": ["/api/*"]
+    // "none" on purpose: with single-page-application, a missing file under
+    // /assets/ answers 200 with index.html, and a browser that asked for a module
+    // gets HTML instead - "Failed to fetch dynamically imported module". The
+    // document is served for navigations by worker/index.ts instead.
+    "not_found_handling": "none",
+    // Every request reaches the Worker, because the Worker is what decides between
+    // an asset, a 404 for a missing asset, and the document for a client route.
+    "run_worker_first": ["/*"]
   },
   "observability": {
     "enabled": true

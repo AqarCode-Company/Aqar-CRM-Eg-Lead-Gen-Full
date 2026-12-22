@@ -80,4 +80,27 @@ describe('safe database API errors', () => {
     expect(JSON.stringify(result.body)).not.toContain('private');
     expect(log).toHaveBeenCalledWith('db api error', 'query', error);
   });
+
+  it('writes the database fields to the log, and only there', () => {
+    const error = Object.assign(new Error('duplicate key value violates unique constraint "companies_pkey"'), {
+      code: '23505',
+      severity: 'ERROR',
+      schema: 'crm',
+      table: 'companies',
+      constraint: 'companies_pkey',
+    });
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const result = safeDbApiError('write', error);
+    const line = String(log.mock.calls[0]?.[0] ?? '');
+
+    expect(line).toContain('db api error write');
+    expect(line).toContain('23505');
+    expect(line).toContain('crm');
+    expect(line).toContain('companies');
+    expect(line).toContain('companies_pkey');
+    // The sentence the owner sees stays generic, and keeps none of those fields.
+    expect(JSON.stringify(result.body)).not.toContain('23505');
+    expect(JSON.stringify(result.body)).not.toContain('companies_pkey');
+  });
 });

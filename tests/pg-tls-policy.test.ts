@@ -16,7 +16,10 @@ import { pgConnectionOptions } from '../api/_lib/pgConnectionOptions.js';
  * file opens a connection outside it, so the rule cannot be quietly bypassed by the next script.
  */
 const ROOT = process.cwd();
-const SOURCE_DIRS = ['api', 'scripts', 'src', 'tests', 'e2e', 'apps', 'packages'];
+// Every directory that can open a connection. `worker` is here because #299 serves `api/` from a
+// Cloudflare Worker through its own driver: a connection can now be built in a place that did not
+// exist when this guard was written.
+const SOURCE_DIRS = ['api', 'scripts', 'src', 'tests', 'e2e', 'apps', 'packages', 'worker'];
 const SOURCE = /\.(ts|tsx|mts|cts|js|mjs|cjs)$/;
 
 function sourceFiles(dir: string, found: string[] = []): string[] {

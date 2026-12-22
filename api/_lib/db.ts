@@ -18,6 +18,7 @@ import { pgConnectionOptions } from './pgSsl.js';
  * text so links, reference-data ids and governorate grouping survive the move.
  */
 import { randomUUID } from 'node:crypto';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { Pool, type PoolClient } from 'pg';
 import { identityToolkitLookupUrl } from './authEmulator.js';
 import { firebaseTokenCacheExpiry } from './firebaseTokenCache.js';
@@ -216,8 +217,39 @@ async function recordGenericLifecycleAudit(
 
 let pool: Pool | null = null;
 
-function getPool(): Pool {
-  if (pool) return pool;
+/**
+ * One isolate answers several requests, and a database client belongs to the request that opened
+ * it: the next request to reuse one is told "Cannot perform I/O on behalf of a different request",
+ * or waits on a socket that will never answer until the runtime cancels the invocation. The Worker
+ * therefore runs each request inside its own scope, and that scope gets its own pool. The Express
+ * host, the Vercel functions and the test suites run outside any scope and keep the one shared pool
+ * they always had, so nothing about them changes.
+ */
+const requestDbScope = new AsyncLocalStorage<{ pool: Pool | null }>();
+
+export interface RequestDbPool {
+  /** Ends the pool this request opened. Safe to call more than once. */
+  close(): Promise<void>;
+}
+
+/** Runs one request in its own database scope, and ends the pool it opened when the call returns. */
+export function runWithRequestDbPool<T>(run: (db: RequestDbPool) => Promise<T>): Promise<T> {
+  return requestDbScope.run({ pool: null }, async () => {
+    const scope = requestDbScope.getStore() as { pool: Pool | null };
+    const close = async () => {
+      const opened = scope.pool;
+      scope.pool = null;
+      if (opened) await opened.end().catch(() => undefined);
+    };
+    try {
+      return await run({ close });
+    } finally {
+      await close();
+    }
+  });
+}
+
+function createPool(): Pool {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error('DATABASE_URL is not set');
@@ -225,7 +257,7 @@ function getPool(): Pool {
   // Remote PostgreSQL connections must validate the server certificate.
   // Explicit sslmode=disable is reserved for local disposable databases.
   const connectionOptions = pgConnectionOptions(connectionString);
-  pool = new Pool({
+  const created = new Pool({
     ...connectionOptions,
     max: 4,
     idleTimeoutMillis: 30_000,
@@ -235,10 +267,20 @@ function getPool(): Pool {
   // an unhandled event ends the process. A database restart or failover therefore took the whole API
   // down instead of degrading it: the caller got a dead socket rather than a 503 it could retry.
   // Counted, logged once per kind, and the pool replaces the client on the next request.
-  pool.on('error', (error) => {
+  created.on('error', (error) => {
     increment('crm_db_errors_total', { action: 'pool' });
     console.error('database pool error', error instanceof Error ? error.message : String(error));
   });
+  return created;
+}
+
+function getPool(): Pool {
+  const scope = requestDbScope.getStore();
+  if (scope) {
+    scope.pool ??= createPool();
+    return scope.pool;
+  }
+  pool ??= createPool();
   return pool;
 }
 
@@ -300,6 +342,12 @@ export async function consumeApiRateLimit(
 }
 
 export async function closeDbPool(): Promise<void> {
+  const scope = requestDbScope.getStore();
+  if (scope?.pool) {
+    const scoped = scope.pool;
+    scope.pool = null;
+    await scoped.end();
+  }
   if (pool) {
     await pool.end();
     pool = null;
@@ -757,6 +805,14 @@ async function runWrite(user: AuthUser, body: { ops?: WriteOp[] }): Promise<DbAp
     return { status: 200, body: { ok: true, count: ops.length } };
   } catch (err) {
     await client.query('rollback').catch(() => undefined);
+    // One failed operation aborts the whole transaction, so the batch is what identifies it. This
+    // names the collections next to the database's own words from safeDbApiError.
+    console.error(
+      `db write failed ${JSON.stringify({
+        ops: ops.length,
+        collections: [...new Set(ops.map((op) => String(op.collection ?? '')))],
+      })}`,
+    );
     throw err;
   } finally {
     client.release();
@@ -2413,7 +2469,45 @@ async function runMarketInsights(user: AuthUser): Promise<DbApiResult> {
 // Entry point
 // ---------------------------------------------------------------------------
 
+/**
+ * The database's own words, as one line a log query can match on.
+ *
+ * Postgres puts the statement's code, severity and the exact schema, table and constraint in the
+ * error object, and every one of those fields was being thrown away: the error went to the log as
+ * an object, and what survives that is the stack. A 500 whose cause is a constraint nobody can name
+ * costs a debugging cycle every time.
+ */
+function dbErrorFields(error: unknown): Record<string, unknown> {
+  const fields: Record<string, unknown> = { error: String(error) };
+  if (error instanceof Error) {
+    fields.name = error.name;
+    fields.message = error.message;
+  }
+  if (error && typeof error === 'object') {
+    for (const key of [
+      'code',
+      'severity',
+      'detail',
+      'hint',
+      'schema',
+      'table',
+      'column',
+      'constraint',
+      'routine',
+      'position',
+      'internalQuery',
+    ]) {
+      const value = (error as Record<string, unknown>)[key];
+      if (value !== undefined && value !== null && value !== '') fields[key] = value;
+    }
+  }
+  return fields;
+}
+
 export function safeDbApiError(action: string, error: unknown): DbApiResult {
+  // The log gets the truth first, as one greppable line: the action, the SQLSTATE and the fields.
+  console.error(`db api error ${action} ${JSON.stringify(dbErrorFields(error))}`);
+  // Kept exactly as it was, for the stack.
   console.error('db api error', action, error);
   return {
     status: 500,

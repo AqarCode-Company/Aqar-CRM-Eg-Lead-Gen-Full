@@ -14,7 +14,7 @@
 import { HEALTH_BODY, handleEmailSend, handleSheetsFetch } from '../api/_lib/apiHandlers';
 import { handleResendWebhook } from '../api/_lib/webhooks';
 import { OPENAPI_SPEC } from '../api/_lib/openapiSpec';
-import { getDbPool, handleDbAction, handlePublicWebsitePricing } from '../api/_lib/db';
+import { getDbPool, handleDbAction, handlePublicWebsitePricing, runWithRequestDbPool } from '../api/_lib/db';
 import { handleMetaWebhook } from '../api/_lib/socialWebhooks';
 import { handleTelegramWebhook } from '../api/_lib/telegramChatbot';
 import { increment, observe, renderPrometheus, statusClass } from '../api/_lib/metrics';
@@ -24,6 +24,11 @@ import socialCronHandler from '../api/cron/social';
 import socialDataDeletionHandler from '../api/social/data-deletion';
 import socialOauthHandler from '../api/social/oauth';
 import { createRequestShim, createResponseShim, readBody, type RequestShim, type ResponseShim } from './http-adapter';
+
+/** The part of the Workers execution context this entry uses. */
+interface ExecutionContextLike {
+  waitUntil(promise: Promise<unknown>): void;
+}
 
 export interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -213,14 +218,26 @@ function match(method: string, pathname: string): { handler: Handler; params: Re
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: ExecutionContextLike): Promise<Response> {
     const url = new URL(request.url);
 
     if (!url.pathname.startsWith('/api/')) {
-      // Static asset, or the SPA fallback for a client route. Cloudflare serves
-      // this without running the Worker at all for cached paths; this branch is
-      // the run_worker_first miss.
-      return env.ASSETS.fetch(request);
+      // An asset, or the document for a client route. Three outcomes, and the middle
+      // one is the reason this branch exists:
+      const asset = await env.ASSETS.fetch(request);
+      if (asset.status !== 404) return asset;
+      // A missing file under /assets/ stays a 404. Answering it with the document is
+      // what makes a stale chunk look like "Failed to fetch dynamically imported
+      // module" in the browser, and it hides a real deploy problem behind a page that
+      // half-loads. Anything that is not asking for a document gets the 404 too.
+      const wantsDocument = (request.headers.get('accept') ?? '').includes('text/html');
+      if (url.pathname.startsWith('/assets/') || !wantsDocument) return asset;
+      // A navigation to a client route: serve the SPA document. It is fetched at the root
+      // rather than at /index.html, because the asset layer redirects /index.html to / - the
+      // visitor would land on the root and lose the route they asked for. If even the document
+      // is missing, the original 404 is the honest answer.
+      const document = await env.ASSETS.fetch(new Request(new URL('/', url), request));
+      return document.status === 404 ? asset : document;
     }
 
     const route = match(request.method, url.pathname);
@@ -251,19 +268,25 @@ export default {
     }
 
     const res = createResponseShim();
-    try {
-      await route.handler(req, res);
-    } catch (error) {
-      console.error('api handler failed', url.pathname, error instanceof Error ? error.message : String(error));
-      if (!res.headersSent) {
-        return new Response(JSON.stringify({ error: 'The request could not be completed.' }), {
-          status: 500,
-          headers: { 'content-type': 'application/json; charset=utf-8', 'x-robots-tag': 'noindex, nofollow' },
-        });
+    // Every database client this request opens belongs to this request, and is closed once the
+    // handler is done with it. Reusing one across requests is what the runtime refuses.
+    const response = await runWithRequestDbPool(async ({ close }) => {
+      try {
+        await route.handler(req, res);
+      } catch (error) {
+        console.error('api handler failed', url.pathname, error instanceof Error ? error.message : String(error));
+        if (!res.headersSent) {
+          return new Response(JSON.stringify({ error: 'The request could not be completed.' }), {
+            status: 500,
+            headers: { 'content-type': 'application/json; charset=utf-8', 'x-robots-tag': 'noindex, nofollow' },
+          });
+        }
       }
-    }
-
-    const response = res.toResponse();
+      // The reply is already built, so the sockets close after it is on its way rather than
+      // holding it. The scope closes them again on the way out, which is a no-op by then.
+      if (ctx) ctx.waitUntil(close());
+      return res.toResponse();
+    });
     // Every API response stays out of search indexes, as the Express host does.
     if (!response.headers.has('x-robots-tag')) {
       const headers = new Headers(response.headers);

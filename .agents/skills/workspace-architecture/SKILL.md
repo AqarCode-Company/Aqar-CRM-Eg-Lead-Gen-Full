@@ -32,6 +32,7 @@ Phase evidence at 2026-12-21, main `2c77acb`: no `pnpm-workspace.yaml`, no `apps
 - **App** (`apps/<journey>/`) — routes, screens, feature modules and UI that serve one business responsibility only. Venture Studio, Market Research, Solution Studio, Commercial Hub, CRM & Sales, Delivery & Success, Growth & Operations.
 - **Shared package** (`packages/<capability>/`) — a capability two or more apps need with one implementation: auth/session, tenant context, API client, contracts, permissions, i18n, telemetry, design tokens, UI primitives, testing utilities, lint and TypeScript config.
 - **Central backend** — anything that must be enforced server-side: identity, authorization, validation, SQL, provider calls, webhooks, jobs. A Next.js route handler is an adapter over the central contract; it does not become a second source of business truth.
+- **Token verification and authorization have one server-side owner.** The central API verifier in `api/_lib` verifies Firebase ID tokens on every request and derives workspace identity from the verified principal. `packages/auth` manages client-side Firebase session state; `packages/tenant-context` carries UI context only. Neither shared package verifies tokens or grants authorization. Every app calls the central API and must not implement a second verifier, claim check or permission decision.
 - **Database** — schema, migrations and the integrity audits stay in `db/` and `scripts/`. No app owns a table.
 - **Public and legal surface** — privacy, terms and data deletion keep working URLs. A move preserves the path or ships a redirect, never a silent 404.
 
@@ -68,6 +69,7 @@ Two questions place anything ambiguous: if you cannot name the second app that n
 - A package that exists to hold one helper one app uses.
 - Moving backend files into an app because the folder looked tidy, or moving `api/_lib` handlers before their contract is published.
 - "Temporarily" copying a contract instead of publishing it.
+- A second token verifier or permission check inside an app, including a small local helper that decodes the token to read the workspace.
 - Writing the target architecture into a skill or document as though the tree already had it.
 
 ## Definition of done

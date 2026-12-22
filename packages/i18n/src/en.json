@@ -1090,8 +1090,6 @@
     "total": "Total",
     "targets": "Target list",
     "targetsHint": "Scored from your own data, and every point has a reason.",
-    "readinessAtSend": "Send readiness is computed when the campaign runs, against the live queue, not on this screen.",
-    "tooManyTargets": "The target list is larger than one campaign can save. Remove some targets and save again.",
     "addPlaceholder": "Add a company by name…",
     "remove": "Remove",
     "sequence": "Message sequence",

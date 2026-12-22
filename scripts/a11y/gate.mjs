@@ -81,6 +81,50 @@ function normalizeExclusions(excluded) {
   return excluded.map((entry) => (typeof entry === 'string' ? { app: entry, reason: '' } : entry));
 }
 
+
+/**
+ * The spacing scale, checked against what the browser applied.
+ *
+ * The audit measures the computed padding and margin of every shell region, card and action row.
+ * This turns those measurements into findings: a value outside 4/8/12/16/24/32 is one, and so is a
+ * region the measurement did not find, because a check that reads an empty set passes over nothing
+ * and reads exactly like a clean run.
+ */
+export function spacingFindings(record) {
+  const spacing = record.spacing;
+  if (!spacing) {
+    return [{ where: 'the record', region: 'spacing', property: 'measurement', value: null, message: 'no spacing measurements in the record: the audit did not run the spacing pass' }];
+  }
+  const pages = [
+    { where: 'the legacy app', page: spacing.legacy },
+    ...(spacing.apps ?? []).map((entry) => ({ where: `${entry.app} ${entry.path}`, page: entry })),
+  ];
+  const findings = [];
+  for (const { where, page } of pages) {
+    if (!page) continue;
+    for (const region of page.missing ?? []) {
+      findings.push({ where, region, property: 'present', value: null, message: 'not found on the page, so nothing was measured for it' });
+    }
+    for (const entry of page.found ?? []) {
+      for (const off of entry.offScale ?? []) {
+        findings.push({ where, region: entry.region, property: off.property, value: off.value, message: 'off the spacing scale' });
+      }
+    }
+  }
+  return findings;
+}
+
+/** The failure text for the spacing findings. */
+export function formatSpacingFailure(findings) {
+  const lines = [`spacing gate: ${findings.length} value(s) off the 4/8/12/16/24/32 scale`];
+  for (const finding of findings) {
+    const measured = finding.value === null ? 'missing' : `${finding.value}px`;
+    lines.push(`  ${finding.where}: ${finding.region} ${finding.property} = ${measured} - ${finding.message}`);
+  }
+  lines.push('Every shell region, card and action row is built from packages/design-tokens/tokens.css.');
+  return lines.join('\n');
+}
+
 /** Every serious or critical axe finding, with the route and the rule that carries it. */
 export function gateFindings(record) {
   const findings = [];
@@ -197,9 +241,11 @@ export function formatCoverage({ failures, exclusions, legacy, audited }, { apps
 export function evaluateGate({ record, appsOnDisk, excluded = [] }) {
   const apps = appsOnDisk ?? readAppsOnDisk();
   const findings = gateFindings(record);
+  const spacing = spacingFindings(record);
   const coverage = gateCoverage({ record, appsOnDisk: apps, excluded });
-  const ok = findings.length === 0 && coverage.failures.length === 0;
+  const ok = findings.length === 0 && spacing.length === 0 && coverage.failures.length === 0;
   const lines = [formatCoverage(coverage, { appsOnDisk: apps })];
   if (findings.length) lines.push(formatGateFailure(findings));
-  return { ok, findings, coverage, lines };
+  if (spacing.length) lines.push(formatSpacingFailure(spacing));
+  return { ok, findings, spacing, coverage, lines };
 }

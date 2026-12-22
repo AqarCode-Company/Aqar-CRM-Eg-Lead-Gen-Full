@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { AppProviders } from './providers';
-import { AppShellHost } from './shell';
 import type { Locale } from '@aqar/i18n';
 import './globals.css';
 
@@ -16,9 +15,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
       <body>
-        <AppProviders initialLocale={locale}>
-          <AppShellHost>{children}</AppShellHost>
-        </AppProviders>
+        <AppProviders initialLocale={locale}>{children}</AppProviders>
       </body>
     </html>
   );

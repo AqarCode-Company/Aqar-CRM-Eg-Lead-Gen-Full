@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { Providers } from './providers';
-import { AppShellHost } from './shell';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -15,9 +14,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
       <body>
-        <Providers>
-          <AppShellHost>{children}</AppShellHost>
-        </Providers>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

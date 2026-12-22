@@ -9,6 +9,7 @@
 export function appRouteRenderFailure({
   status,
   requestedUrl,
+  expectedPath,
   finalUrl,
   hasMain,
   hasLoginForm,
@@ -28,6 +29,13 @@ export function appRouteRenderFailure({
   }
   if (requested.origin !== final.origin) {
     return `navigation left the app origin and ended at ${final.origin}`;
+  }
+  if (expectedPath) {
+    const expected = new URL(expectedPath, requested);
+    const normalizePath = (pathname) => pathname.length > 1 ? pathname.replace(/\\/$/, '') : pathname;
+    if (normalizePath(final.pathname) !== normalizePath(expected.pathname)) {
+      return `rendered ${final.pathname} instead of the expected route ${expected.pathname}`;
+    }
   }
   if (hasLoginForm) {
     return 'rendered the signed-out login form instead of the authenticated app route';

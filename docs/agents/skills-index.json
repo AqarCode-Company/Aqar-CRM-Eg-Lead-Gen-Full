@@ -4,8 +4,8 @@
   "skill_count": 39,
   "catalogued_count": 39,
   "totals": {
-    "english_lines": 6354,
-    "arabic_lines": 6054,
+    "english_lines": 6355,
+    "arabic_lines": 6055,
     "without_arabic": 0
   },
   "skills": [
@@ -406,13 +406,13 @@
       "description": "Entry point for every Aqar CRM database task - schema, SQL, migrations, queries, constraints, indexes, transactions, data access, integrity, database tests, performance and recovery - routing to the specialist that owns the procedure.",
       "english": {
         "path": ".agents/skills/neon-postgres/SKILL.md",
-        "lines": 166,
-        "bytes": 14841
+        "lines": 167,
+        "bytes": 15368
       },
       "arabic": {
         "path": ".agents/skills/neon-postgres/SKILL.ar.md",
-        "lines": 146,
-        "bytes": 18223
+        "lines": 147,
+        "bytes": 18959
       },
       "catalogued": true,
       "catalog_use": "**Entry point for every database task**: routing matrix, invariants, validation, review gate"

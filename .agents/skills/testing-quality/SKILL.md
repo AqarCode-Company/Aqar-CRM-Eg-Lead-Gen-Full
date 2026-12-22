@@ -52,10 +52,11 @@ For anything touching schema, SQL, migrations or a data-access path, load `datab
 The workspace and seven `apps/` directories exist. Those directories are ownership boundaries, not seven deployable applications: there is one deployable app and one Vercel project. Three ownership directories carry their own Vitest project today (`crm-sales`, `market-research`, `venture-studio`); CI runs each existing app test script with `pnpm --filter "./apps/*" --if-present run test`, so a directory with no test project is skipped rather than failed. Do not infer a separate deployment or production build from a directory or test project.
 
 - **Install is the first gate.** `pnpm install --frozen-lockfile` on a clean checkout. A lockfile that had to be rewritten to install is a failed gate, not a fix.
-- **Run the ownership slice that changed.** Use `pnpm --filter <app> test` only where that directory declares a test script, plus the shared package's own tests. A shared-package change runs the dependent test projects. Production build verification follows what production actually builds. Until the Root Directory switchover the deployed
-client is still the root Vite build, so `pnpm run build` is the required production-build check for any change that can
-reach it. After the switchover it is the single deployable app's build, `pnpm --filter @aqar/crm-sales build`. Do not
-create a seven-app build or deployment matrix either way.
+- **Run the ownership slice that changed.** Use `pnpm --filter <app> test` only where that directory declares a test script, plus the shared package's own tests. A shared-package change runs the dependent test projects. Production build verification follows what production actually builds. Until the Root Directory switchover the
+deployed client is still the root Vite build, so `pnpm run build` is required for any change that can reach it, and a
+change inside `apps/crm-sales` additionally requires `pnpm --filter @aqar/crm-sales build`, because that app does not
+enter the root build. After the switchover the filtered app build is the production build. Do not create a seven-app
+build or deployment matrix either way.
 - **One deployable app proves the production build.** The seven directories do not each need a deployable build. A route that only works in dev, or a build that needs an unstated environment variable, is not migrated.
 - **The parity suite is per route, not per app.** For each moved route: the same API calls with the same payloads, the same authorization outcome, the same error, empty and loading states, the same accessibility result, the same locale and direction, and the same SEO metadata. A route counts as migrated when its parity record passes, not when the file exists.
 - **Server and client are tested where they run.** Client components in unit tests; server components, route handlers and server actions through contract or E2E tests, because shallow-rendering them proves nothing about production.

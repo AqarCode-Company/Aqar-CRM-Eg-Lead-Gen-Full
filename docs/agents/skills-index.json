@@ -4,8 +4,8 @@
   "skill_count": 39,
   "catalogued_count": 39,
   "totals": {
-    "english_lines": 6418,
-    "arabic_lines": 6112,
+    "english_lines": 6422,
+    "arabic_lines": 6115,
     "without_arabic": 0
   },
   "skills": [
@@ -253,13 +253,13 @@
       "description": "Run the Aqar CRM delivery pipeline - CI, release and versioning, container strategy, supply chain, scheduled jobs, observability, backup and governance - against what the repository actually configures.",
       "english": {
         "path": ".agents/skills/devops-vercel/SKILL.md",
-        "lines": 256,
-        "bytes": 25580
+        "lines": 259,
+        "bytes": 27618
       },
       "arabic": {
         "path": ".agents/skills/devops-vercel/SKILL.ar.md",
-        "lines": 252,
-        "bytes": 31225
+        "lines": 255,
+        "bytes": 33867
       },
       "catalogued": true,
       "catalog_use": "CI/CD, PR automation/labels, releases/tags, Docker decision, supply chain, Vercel, observability and recovery"
@@ -593,13 +593,13 @@
       "description": "Match the check to the changed layer - the runner the tree carries, the suites that exist, and the evidence a change needs before it is called tested.",
       "english": {
         "path": ".agents/skills/testing-quality/SKILL.md",
-        "lines": 120,
-        "bytes": 11486
+        "lines": 121,
+        "bytes": 11573
       },
       "arabic": {
         "path": ".agents/skills/testing-quality/SKILL.ar.md",
         "lines": 120,
-        "bytes": 15441
+        "bytes": 15560
       },
       "catalogued": true,
       "catalog_use": "Match the check to the changed layer: the pnpm runner, the suites, and what counts as evidence"
@@ -670,7 +670,7 @@
         "bytes": 18797
       },
       "catalogued": true,
-      "catalog_use": "Where code lives: app vs shared package vs backend, dependency direction, per-app deployment, and the current/target stack contract"
+      "catalog_use": "Where code lives: app vs shared package vs backend, dependency direction, one deployable app / one Vercel project with seven ownership directories, and the current/target stack contract"
     }
   ],
   "drift": {

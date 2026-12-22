@@ -91,13 +91,20 @@ Hobby allows 100 deployments per 86400 seconds; Pro allows 6000 per 86400 second
 1. The old app stays live in `src/`. Nothing is removed first.
 2. The new app is built in its own directory until it covers every screen.
 3. The full gate is green on the exact commit.
-4. A production deployment of that exact commit succeeds, and the deployment promoted to production is that
-   commit - compare the deployed commit sha with the verified one before going further. A green check is not a
-   successful deployment, and the Vercel status on a commit can be a quota refusal rather than a build.
+4. **Prove the API on one throwaway preview before touching the setting.** Enable a preview deployment for the
+   cutover branch for this check only, then on that preview call every existing API route, hit both cron targets
+   (`/api/cron/social`, `/api/channels/feed`), and invoke the `channel-sync-retry` path by hand - Vercel does not
+   run `schedules` on a preview on its own, so the request has to be made. Record what answered, then turn previews
+   back off. This is the one thing CI cannot prove, because it is about which functions and schedules the project
+   actually serves.
 5. Change the Root Directory setting to that app's directory. The domain does not change; it is the same project.
-6. On the new deployment, before any domain smoke test: every existing API route answers, both cron targets
-   resolve, and the `channel-sync-retry` schedule fires. This is the prerequisite above, verified rather than assumed.
-7. Verify on the domain, not on a preview URL.
+6. **A production deployment of the verified commit succeeds, and it is the deployment the domain now serves.**
+   Changing the setting does not create a deployment, and a deployment started before the change still builds the
+   old root Vite app - so a green check here can be the old client. Compare the deployed commit sha with the
+   verified one before testing anything on the domain. A green CI check is not a successful deployment either, and
+   the Vercel status on a commit can be a quota refusal rather than a build.
+7. Verify on the domain: the replacement's routes answer, both cron targets resolve, and `channel-sync-retry` fires
+   on the new deployment. This is step 4's proof repeated against production.
 8. Delete `src/` in a commit that names what it removed and why.
 
 **Rollback** before step 8 is a Vercel instant rollback to the previous production deployment, or reverting the
@@ -109,8 +116,7 @@ stays in history, so neither path needs an emergency, but the setting alone stop
 ### Division of responsibility
 
 CI is the gate and already builds everything: install, type checks, the migration replay, the
-database suites, the production build. Vercel builds and deploys. No preview deployment exists to
-verify what CI already verified, and no CI step deploys what Vercel is about to build.
+database suites, the production build. Vercel builds and deploys. No preview deployment exists to verify what CI already verified, and no CI step deploys what Vercel is about to build. The one exception is step 4 of the switchover: it asks what CI cannot answer - which functions and schedules this project actually serves - and it is one preview on the cutover branch, switched off again afterwards.
 
 ### What the tree still contradicts
 

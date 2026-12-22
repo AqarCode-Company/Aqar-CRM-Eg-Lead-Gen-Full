@@ -119,6 +119,8 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       'create table crm.regions (id text primary key, workspace_id text not null references crm.workspaces(id), country_id text, parent_id text, level text, is_active boolean not null default true);' +
       'create table crm.sources (id text primary key, workspace_id text not null references crm.workspaces(id), is_active boolean not null default true);' +
       'create table crm.import_batches (id text primary key, workspace_id text not null references crm.workspaces(id));' +
+      'create table crm.evidence_sources (id text primary key, workspace_id text not null references crm.workspaces(id), url text not null);' +
+      'create table crm.competitor_evidence_links (id text primary key, workspace_id text not null references crm.workspaces(id), source_id text not null references crm.evidence_sources(id), entity_type text not null, entity_id text not null);' +
       'create table crm.saved_views (id text primary key, workspace_id text not null references crm.workspaces(id), name text not null);' +
       'create table crm.audit_logs (id text primary key, workspace_id text not null, actor_type text not null, actor_label text not null, action text not null, entity text not null, entity_id text not null, previous_values jsonb, new_values jsonb, changed_fields text[] not null default \'{}\', created_at timestamptz not null default now());' +
       'create table crm.tags (id text primary key, workspace_id text not null references crm.workspaces(id));' +
@@ -254,6 +256,40 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       const imports = await client.query('select id from crm.import_batches where id = $1', ['import-delete-blocked']);
       expect(attachments.rowCount).toBe(1);
       expect(imports.rowCount).toBe(1);
+    });
+  });
+
+  it('refuses an evidence link that points at another workspace\'s source', async () => {
+    await withTransaction(async (client) => {
+      await client.query(
+        'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false), ($2, $2, false)',
+        [workspaceA.uid, workspaceB.uid],
+      );
+      await client.query(
+        "insert into crm.evidence_sources (id, workspace_id, url) values ('source-a', $1, 'https://a.example/page'), ('source-b', $2, 'https://b.example/page')",
+        [workspaceA.uid, workspaceB.uid],
+      );
+
+      await client.query('savepoint evidence_link_write');
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'set',
+        collection: 'competitorEvidenceLinks',
+        id: 'foreign-evidence-link',
+        data: { sourceId: 'source-b', entityType: 'competitor', entityId: 'competitor-1' },
+      }])).rejects.toMatchObject({ status: 400, code: 'INVALID_RELATIONSHIP' });
+      await client.query('rollback to savepoint evidence_link_write');
+
+      await executeWriteOps(client, workspaceA, [{
+        op: 'set',
+        collection: 'competitorEvidenceLinks',
+        id: 'own-evidence-link',
+        data: { sourceId: 'source-a', entityType: 'competitor', entityId: 'competitor-1' },
+      }]);
+      const links = await client.query(
+        'select id, source_id from crm.competitor_evidence_links where workspace_id = $1',
+        [workspaceA.uid],
+      );
+      expect(links.rows).toEqual([{ id: 'own-evidence-link', source_id: 'source-a' }]);
     });
   });
 

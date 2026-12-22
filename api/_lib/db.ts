@@ -812,6 +812,10 @@ const WRITE_RELATIONSHIPS: Record<string, RelationshipRule[]> = {
     { table: 'regions', column: 'parent_id', activeColumn: 'is_active' },
   ],
   import_rows: [{ table: 'import_batches', column: 'batch_id' }],
+  // Evidence is workspace-private. The row's foreign key names evidence_sources(id) alone, so without
+  // this rule a link could point at another workspace's source and the coverage query would hand it
+  // back as if it were this workspace's evidence.
+  competitor_evidence_links: [{ table: 'evidence_sources', column: 'source_id' }],
 };
 
 async function validateWriteRelationships(

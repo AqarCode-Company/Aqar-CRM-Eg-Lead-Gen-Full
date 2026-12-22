@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowUpRight, History } from 'lucide-react';
 import { Form } from '@aqar/ui/form';
 import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, LoadingState, Textarea } from '@aqar/ui/primitives';
@@ -88,24 +88,40 @@ function PricingHistory({ id, version, timezone }: { id: WebsitePlanId; version:
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [retry, setRetry] = useState(0);
+  const historyGeneration = useRef(0);
   useEffect(() => {
+    const generation = ++historyGeneration.current;
     const controller = new AbortController();
+    setHistory(null);
+    setFailed(false);
+    setBusy(false);
     void callApi<HistoryPage>('website-pricing-history', { id }, controller.signal)
-      .then((page) => { if (!controller.signal.aborted) { setHistory(page); setFailed(false); } })
-      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
-    return () => controller.abort();
+      .then((page) => {
+        if (!controller.signal.aborted && generation === historyGeneration.current) setHistory(page);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted && generation === historyGeneration.current) setFailed(true);
+      });
+    return () => {
+      controller.abort();
+      if (historyGeneration.current === generation) historyGeneration.current += 1;
+    };
   }, [id, retry, version]);
   const older = async () => {
     if (!history?.nextBeforeVersion || busy) return;
+    const generation = historyGeneration.current;
+    const beforeVersion = history.nextBeforeVersion;
     setBusy(true);
     try {
-      const page = await callApi<HistoryPage>('website-pricing-history', { id, beforeVersion: history.nextBeforeVersion });
-      setHistory((current) => current ? { ...page, changes: [...current.changes, ...page.changes] } : page);
-      setFailed(false);
+      const page = await callApi<HistoryPage>('website-pricing-history', { id, beforeVersion });
+      setHistory((current) => generation === historyGeneration.current
+        ? current ? { ...page, changes: [...current.changes, ...page.changes] } : page
+        : current);
+      if (generation === historyGeneration.current) setFailed(false);
     } catch {
-      setFailed(true);
+      if (generation === historyGeneration.current) setFailed(true);
     } finally {
-      setBusy(false);
+      if (generation === historyGeneration.current) setBusy(false);
     }
   };
 

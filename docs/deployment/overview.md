@@ -42,12 +42,12 @@ Concretely, for the app in `apps/crm-sales`:
 | --- | --- |
 | Root Directory | `apps/crm-sales` |
 | Include files outside the Root Directory in the Build Step | on - the lockfile and the workspace are at the repository root |
-| Install Command | `cd ../.. && pnpm install --frozen-lockfile` |
+| Install Command | `cd ../.. && pnpm install --frozen-lockfile --filter @aqar/crm-sales...` |
 | Build Command | `cd ../.. && pnpm --filter @aqar/crm-sales build` |
 | Output | the default `.next` |
 | Environment variables | once, at project level |
 
-The filter is the `name` in that app's `package.json`, and the app builds with its own `next build`.
+The install and build commands execute from the monorepo root. The `...` install filter includes the selected app and its workspace dependencies; the build filter is the exact `name` in that app's `package.json`, and the app builds with its own `next build`.
 Do not set `outputDirectory` to `dist`: that is the old Vite client's output, and `vercel.json`
 still describes the pre-switchover shape. Vercel's [Root Directory build guidance](https://vercel.com/docs/builds/configure-a-build#root-directory)
 and [static configuration reference](https://vercel.com/docs/project-configuration/vercel-json)

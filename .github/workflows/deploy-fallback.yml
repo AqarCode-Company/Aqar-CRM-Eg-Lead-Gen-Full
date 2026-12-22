@@ -214,8 +214,10 @@ jobs:
           REASON: ${{ steps.confirm.outputs.reason }}
           DEPLOY_OUTCOME: ${{ steps.deploy.outcome }}
         run: |
-          if [ "$MAIN_IS_CURRENT" != "true" ]; then
+          if [ "$MAIN_IS_CURRENT" = "false" ]; then
             echo "Cloudflare publish skipped because this commit no longer owns main."
+          elif [ "$MAIN_IS_CURRENT" != "true" ]; then
+            echo "::warning title=Cloudflare publish skipped::The final main-head check failed, so freshness could not be verified."
           elif [ "$ACTION" != "deploy-cloudflare" ]; then
             echo "Cloudflare publish skipped after the final Vercel check: ${REASON:-no reason was returned}"
           elif [ "$DEPLOY_OUTCOME" = "success" ]; then

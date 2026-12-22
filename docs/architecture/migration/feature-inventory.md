@@ -4,7 +4,7 @@
 
 **Source baseline:** `main` at `2c77acb219a660aea22fa76d1b896aa0d2052818` (2026-12-20).
 
-**Purpose:** Map every current feature module and public surface to one target business application or one shared Platform capability. This is an ownership inventory, not a claim that the seven deployments or proposed product capabilities already exist.
+**Purpose:** Map every current feature module and public surface to one target business application or one shared Platform capability. This is an ownership inventory, not a claim that the target application split or the proposed product capabilities already exist. The seven journeys ship as one app in one Vercel project (D-009), so an "application" here is an ownership boundary, not a deployment.
 
 ## Ownership rules
 

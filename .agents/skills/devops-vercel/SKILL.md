@@ -46,7 +46,7 @@ Design independent, composable workflows with explicit triggers, concurrency, ti
 1. PR validation: frozen lockfile install; client/server type checks; lint/style; unit/contract tests; PostgreSQL migration and tenant-boundary integration tests; production build; API contract and generated-artifact drift checks.
 2. Extended quality: E2E journey, accessibility, performance budgets, dependency/security scans and scheduled deep checks. Keep expensive suites scheduled or manually dispatchable only when that is justified; do not silently remove critical PR gates.
 3. Main integration: re-run required gates on the exact merge commit; publish build/test evidence and preserve useful failure artifacts without secrets.
-4. Preview/production: use Vercel Git integration unless evidence supports a CI-driven deploy. Never duplicate deployments accidentally. Separate preview from production, protect production with GitHub Environment approvals where appropriate, and deploy only verified commits.
+4. Preview/production: use Vercel Git integration unless evidence supports a CI-driven deploy. Never duplicate deployments accidentally. Separate preview from production, protect production with GitHub Environment approvals where appropriate, and deploy only verified commits. The topology itself is fixed by the deployment-topology section below: one app, one project, production from `main` only, preview deployments off for branches.
 5. Post-deploy: smoke/health checks, key CRM/API journey checks, migration status, error monitoring and rollback instructions.
 
 Do not weaken an existing green gate to make CI pass. Detect skipped database suites, missing test reports, stale generated files and false-green jobs explicitly.
@@ -124,35 +124,64 @@ Docker is conditional, not a checkbox:
 6. Update runbooks, this skill, its Arabic companion and the skill catalog when durable operational rules change.
 7. Finish with a capability matrix: implemented, verified, partially verified, blocked, intentionally not applicable, plus evidence and next owner.
 
-### Independent deployments for the seven apps (target, after #200 P8)
+### Deployment topology: one app, one Vercel project (decided 2026-12-22)
 
-One app per journey, each deployed on its own, over one central API and one database. Apply this section when an app is created or a deployment is added; until then `vercel.json` still describes a single project.
+**The decision: one app, one Vercel project.** The seven directories under `apps/` are the source of one product, not seven deployables. The detail lives in [Deployment Overview](../../../docs/deployment/overview.md); this section is the rule any change to the topology follows, and the reasons are recorded so the shape is not re-litigated.
 
-- **Per-app build and environment.** Each app declares its own build command, output, Node version, API base URL and auth callback per environment. A shared environment variable is documented once with its owner; a secret is never copied into seven dashboards by hand.
-- **Selective invalidation.** A change under `apps/<one>/` runs that app's checks and deploy only. A change to a shared package or to the lockfile runs every app that depends on it, and the dependency graph is the source of that decision, not a guess. Deploying all seven on every commit is the failure mode this rule exists to prevent.
-- **Preview and production stay separate.** Preview deployments get their own credentials and their own callbacks, are never indexed, and never become the registered callback of a production app.
-- **Health and smoke per app.** A health endpoint plus a smoke check that the app loads, authenticates and reads one real record from the central API. A green build is not a working deployment.
-- **Rollback is per app.** Each app can return to its previous deployment without touching the others, and a database migration that already ran is not rolled back by redeploying an app.
-- **Cross-app navigation is part of deployment.** The host allow-list for return URLs, the CORS origins and the cookie domain are deployment configuration, and a new app is not live until all three are registered on the API.
-- **A change to the shared contract is a coordinated release.** Publish the contract before the apps that consume it, keep the old shape until every consumer has moved, and never ship a breaking contract and its consumers in one unreviewable step.
-- **Docker stays conditional per app.** The rule in this skill does not change because there are seven apps: containerise only where a verified requirement exists, and never as a substitute for a per-app build.
+**Why seven separate deployments was rejected:**
 
-### Per-app environment matrix (target, after #203)
+- **The session does not share across origins.** Seven projects mean seven origins, and a Firebase session established on one does not authenticate on another - so either seven sign-ins or real SSO work that nobody has scoped or costed.
+- **The shell would have to be kept identical in seven places.** Navigation, layout and the style layer are the same for every app; keeping seven copies in step is precisely what kept breaking here.
+- **Seven of everything else:** environment sets, project configurations, accessibility targets and baseline sets, each of which drifts on its own schedule.
+- **The deployment quota.** Every push spends one deployment slot per connected project. Seven extra projects turn one push into eight slots, out of a Hobby account's hundred per rolling day.
 
-Seven deployments mean seven environments, and the way this goes wrong is a server secret copied into an app so the app "just works". `.env.example` is the current inventory; the matrix below is how it splits.
+**Project shape.** Concretely, for the app in `apps/crm-sales`:
 
-| Variable kind | Examples today | Owner after the split |
+- **Root Directory:** `apps/crm-sales`.
+- **Include files outside the Root Directory in the Build Step:** on. The lockfile and the workspace live at the repository root, so the build has to reach them.
+- **Install Command:** `cd ../.. && pnpm install --frozen-lockfile`.
+- **Build Command:** `cd ../.. && pnpm --filter @aqar/crm-sales build`. The filter is the `name` in that app's `package.json`, and the app builds with its own `next build`.
+- **Output:** the default `.next`. Do not set `outputDirectory` to `dist`: that is the old Vite client's output, and the root `vercel.json` still describes the pre-switchover shape.
+- **Environment variables:** set once, at project level. One project serves the app and the `api/` functions, so the public and the server-only values live in the same place; only `NEXT_PUBLIC_*` is compiled into the browser bundle. A value copied into a second project by hand is the drift this shape exists to remove.
+
+**Quota discipline, with the numbers.** Hobby allows 100 deployments per 86400 seconds, on a rolling window rather than a fixed daily reset; Pro allows 6000. Therefore:
+
+- Production deployments come from `main` only. `vercel.json` already carries `git.deploymentEnabled` with `"*": false, "main": true`, which is this rule in configuration.
+- Preview deployments stay off for branches. A preview deployment is worth a slot only when it is the thing being reviewed, and CI already builds and verifies the change.
+- A push that touches no code is skipped by an ignored build step rather than spent on rebuilding identical input.
+- Never connect the seven as separate projects. Each connected project spends a slot on every push, which is how a hundred-deployment day disappears before lunch.
+
+**The switchover, in order.**
+
+1. The old app stays live in `src/`. Nothing is removed first.
+2. The new app is built in its own directory until it covers every screen.
+3. The full gate is green on the exact commit.
+4. Change the Root Directory setting to that app's directory. The domain does not change - it is the same project.
+5. Verify on the domain, not on a preview URL.
+6. Delete `src/` in a commit that names what it removed and why.
+
+**Rollback** is a Vercel instant rollback to the previous production deployment, or reverting the Root Directory setting. The deleted code stays in history, so nothing is unrecoverable.
+
+**The split of responsibility.** CI is the gate and already builds everything: install, type checks, the migration replay, the database suites, the production build. Vercel builds and deploys. No preview deployment exists to verify something CI has already verified, and no CI step deploys what Vercel is about to build.
+
+**One trap worth writing down.** A squash-merged branch head is never an ancestor of `main`, so `git branch --contains`, an "is this branch merged" check, and a search for the commit message under its original SHA all report "not merged" about work that is on `main`. Read the pull request's `merge_commit_sha` instead.
+
+**What the tree still contradicts.** The root `vercel.json` is the pre-switchover configuration: `buildCommand` is `pnpm run build`, `outputDirectory` is `dist`, and the `rewrites`, `headers` and `crons` the app needs are declared there. With a Root Directory set, Vercel reads `vercel.json` from that directory, so the switchover commit has to carry those blocks into the app's own configuration - crons and rewrites included - or the deployment loses its schedules and its `/api` routing. Moving them is part of the switchover, not a later cleanup.
+
+### Environment matrix, one project (decided 2026-12-22)
+
+One project means one environment set, not seven. `.env.example` is the inventory; the matrix says who sets each kind of value.
+
+| Variable kind | Examples today | Where it is set |
 |---|---|---|
-| Public client configuration | `VITE_FIREBASE_*` (`NEXT_PUBLIC_*` after #203) | Every app, one value each, safe to ship to the browser |
-| Per-app address and callback | `APP_URL`, auth callback, API base URL | Each app, different per environment |
-| Server-only credentials | `DATABASE_URL`, `FIREBASE_API_KEY`, `ASSISTANT_ENCRYPTION_KEY`, `META_APP_SECRET`, `META_VERIFY_TOKEN`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `CRON_SECRET`, `GEMINI_API_KEY` | The central API only |
+| Public client configuration | `VITE_FIREBASE_*`, and `NEXT_PUBLIC_*` after the cutover | The one project, compiled into the browser bundle |
+| Address and callback | `APP_URL`, auth callback, API base URL | The one project, different per environment (production and any preview) |
+| Server-only credentials | `DATABASE_URL`, `FIREBASE_API_KEY`, `ASSISTANT_ENCRYPTION_KEY`, `META_APP_SECRET`, `META_VERIFY_TOKEN`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `CRON_SECRET`, `GEMINI_API_KEY` | The same project, because the same project serves the `api/` functions |
 
-- **A secret never enters an app environment** unless that app itself calls the provider, and then only that one secret. An app that holds `DATABASE_URL` is a second database client nobody reviewed.
-- **Public means public.** A value prefixed for the browser is compiled into the bundle; treat every one as published. The rename from `VITE_` to `NEXT_PUBLIC_` is a rename, not a change of exposure.
-- **Per-app values are per environment.** Preview and production differ in `APP_URL`, callback and API base URL. A preview deployment that points at the production API is a preview that writes production data.
+- **Public means public.** A browser-prefixed value is compiled into the bundle; treat every one as published. The `VITE_` to `NEXT_PUBLIC_` rename is a rename, not a change of exposure.
+- **A secret is server-only, not merely project-level.** The project holds it because the project is the API; it must never reach a `NEXT_PUBLIC_*` name, a client import or a build argument.
 - **`ASSISTANT_ENCRYPTION_KEY` stays stable across deploys** and is not rotated casually: it seals provider keys at rest, so rotating it makes stored keys unreadable by design.
-- **One documented matrix, one owner per row.** The matrix says for each variable who sets it, where, and whether an app may read it. A variable that exists in a dashboard but not in the matrix is undocumented configuration, and it will be the one that breaks a rollout.
-- **What makes it real:** the first `apps/<app>` with its own environment file, a row in the matrix, and a preview deployment proving its callback and API base URL are the preview ones.
+- **One matrix, one owner per row.** A variable that exists in the dashboard but not here is undocumented configuration, and it will be the one that breaks a rollout.
 
 ### The required checks, by name
 

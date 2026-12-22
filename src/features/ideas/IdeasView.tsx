@@ -4,6 +4,7 @@ import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatAppError } from '../../lib/errors';
 import { PageHeader } from '../../components/ui/Layout';
+import { PageHeaderActions } from '../../components/ui/PageHeaderActions';
 import {
   Button,
   Card,
@@ -246,10 +247,14 @@ export function IdeasView() {
         title={t('ideas.title')}
         description={t('ideas.subtitle')}
         actions={
-          <Button size="sm" onClick={openCreate}>
-            <Plus className="w-4 h-4" />
-            <span>{t('ideas.new')}</span>
-          </Button>
+          <PageHeaderActions
+            primary={
+              <Button size="sm" onClick={openCreate}>
+                <Plus className="w-4 h-4" />
+                <span>{t('ideas.new')}</span>
+              </Button>
+            }
+          />
         }
       />
 

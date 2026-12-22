@@ -14,14 +14,14 @@ document was served at `/api/v1/openapi.json` as if it were true.
 ## What it is now
 
 **Generated.** `bun run contract:api` (`scripts/generate-api-contract.mjs`) reads `api/_lib/db.ts`
-and writes `docs/architecture/api-contract.md` and `docs/architecture/api-contract.json`: every action the endpoint answers
+and writes `docs/api-contract.md` and `docs/api-contract.json`: every action the endpoint answers
 (**124**), the handler behind it, its auth rule, its request body fields and types where they are
 declared, the statuses the code returns, the **32** collections the generic actions accept with their
 scope, and the **11** HTTP routes as they are mounted. `api/_lib/dbActions.ts` carries the action list
 for the served document, and `api/_lib/dbActions.test.ts` fails when it stops matching the switch in
 `db.ts`.
 
-**Hand-written where it is convention, not type.** `docs/architecture/api-contract-conventions.md`: the endpoint
+**Hand-written where it is convention, not type.** `docs/api-contract-conventions.md`: the endpoint
 shape, both kinds of bearer token and every 401/403 body, workspace scoping (and why another
 workspace's record answers 404 rather than 403), the response envelope per action family, the error
 table with the one fixed 500 body, keyset pagination, the write transaction with audit and soft

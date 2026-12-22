@@ -8,7 +8,7 @@
 
 | Question | Verified answer | Evidence |
 | --- | --- | --- |
-| Database engine | PostgreSQL. CI and local rig run 16; the production host is Neon. | `.github/workflows/ci.yml` service `postgres:16-alpine`; `docs/development/dev-rig.md`; `db-migrations.yml` pins host `ep-dark-bread-bda1lab7-pooler.c-8.us-east-2.aws.neon.tech` |
+| Database engine | PostgreSQL. CI and local rig run 16; the production host is Neon. | `.github/workflows/ci.yml` service `postgres:16-alpine`; `docs/dev-rig.md`; `db-migrations.yml` pins host `ep-dark-bread-bda1lab7-pooler.c-8.us-east-2.aws.neon.tech` |
 | Driver | `pg` (node-postgres) 8.x, `Pool` in the API, `Client` in scripts | `package.json` `"pg": "^8.23.1"`; `api/_lib/db.ts` `new Pool`; `scripts/apply-migrations.mjs` `new pg.Client` |
 | Access path | Server-only. The browser never holds a connection; every read and write goes through `/api/db/<action>`. | `api/db/[action].ts`; `src/services/pgClient.ts`; `README.md` line 12 |
 | Runtime adapters | Express 5 (`server.ts`) and Vercel functions (`api/**`), sharing `api/_lib/` | `server.ts`; `vercel.json`; `api/db/[action].ts` comment on the 12-function Hobby limit |
@@ -21,7 +21,7 @@
 | Migration runner guarantees | One transaction per migration, ledger row in the same transaction, `pg_advisory_xact_lock(811194, 1)` to serialise runners, version re-check after the lock, `--dry-run` performs no write even when the ledger is absent | `scripts/apply-migrations.mjs`; `.github/workflows/ci.yml` step "Verify migration dry-run performs no database writes" |
 | Down migrations | Present for every version, never applied by the runner. `0000_base_schema.down.sql` refuses to run while `crm.companies` holds rows, then drops the whole `crm` schema. | `scripts/apply-migrations.mjs`; `db/migrations/0000_base_schema.down.sql` |
 | Production migration path | Manual `workflow_dispatch` on `main` only, host-pinned, `APPLY` confirmation input for apply mode, `concurrency: production-postgres-migrations` | `.github/workflows/db-migrations.yml` |
-| Local database | `scripts/rig-up.sh` fetches a PostgreSQL server from the `embedded-postgres` npm package into `/tmp/rig/pgembed`, applies `db/schema.sql` then the migrations, seeds one workspace, starts the auth emulator and the app | `scripts/rig-up.sh`; `docs/development/dev-rig.md` |
+| Local database | `scripts/rig-up.sh` fetches a PostgreSQL server from the `embedded-postgres` npm package into `/tmp/rig/pgembed`, applies `db/schema.sql` then the migrations, seeds one workspace, starts the auth emulator and the app | `scripts/rig-up.sh`; `docs/dev-rig.md` |
 | Test database | CI creates `aqar_test` (service container) for migrations and integration suites, plus a separate `security_test` database for the tenant-boundary suite | `.github/workflows/ci.yml` |
 | Package manager | Bun 1.4.5 in CI with `bun install --frozen-lockfile`; `bun.lock` committed; `npm run …` appears in docs and `package.json` scripts remain npm-compatible | `.github/workflows/*.yml`; `bun.lock`; `package.json` |
 | CI gates that touch the database | typecheck, server typecheck, dry-run no-write check, `db:migrate`, `audit:tenant-integrity`, `test:postgres` on an isolated database, full vitest, `assert-db-suites.mjs` (fails a green run whose DB suites skipped), style, build | `.github/workflows/ci.yml`; `scripts/assert-db-suites.mjs` |

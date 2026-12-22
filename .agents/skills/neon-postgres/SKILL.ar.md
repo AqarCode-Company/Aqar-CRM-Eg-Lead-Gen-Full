@@ -91,7 +91,7 @@
 
 ## المراجع الأساسية
 
-`docs/database/architecture-map.md` — `docs/database/discovery.md` — `docs/database/documentation-register.md` — `docs/architecture/domain-ownership-matrix.md` — `docs/database/relational-ownership-and-integrity-map.md` (أرقامه قديمة عند `0024`) — `docs/security/generic-write-relationship-integrity.md` — `docs/security/generic-delete-lifecycle-policy.md` — `docs/security/action-level-authorization-matrix.md` — `docs/architecture/migration-compatibility-strategy.md` — `scripts/apply-migrations.mjs` — `.github/workflows/db-migrations.yml` — `docs/database/backup-restore.md` — `docs/engineering/observability.md` — `docs/development/dev-rig.md`.
+`docs/database/architecture-map.md` — `docs/database/discovery.md` — `docs/database/documentation-register.md` — `docs/architecture/domain-ownership-matrix.md` — `docs/database/relational-ownership-and-integrity-map.md` (أرقامه قديمة عند `0024`) — `docs/security/generic-write-relationship-integrity.md` — `docs/security/generic-delete-lifecycle-policy.md` — `docs/security/action-level-authorization-matrix.md` — `docs/architecture/migration-compatibility-strategy.md` — `scripts/apply-migrations.mjs` — `.github/workflows/db-migrations.yml` — `docs/backup-restore.md` — `docs/observability.md` — `docs/dev-rig.md`.
 
 ## مهارات مرتبطة
 

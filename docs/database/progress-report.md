@@ -29,7 +29,7 @@
 2. `db/schema.sql` is a 34-table partial snapshot; the migration chain is authoritative and produces 79 tables + 1 view, 974 columns, 213 indexes, 138 foreign keys, 21 of them workspace-qualified composites, 24 unique and 79 check constraints, no triggers and no stored functions.
 3. Tenant isolation is a write-path invariant in `api/_lib/db.ts`: allow-listed tables and columns, server-owned ownership fields, tenant-qualified upserts, relationship validation inside the caller's workspace, lifecycle-aware delete, audit rows, demo read-only.
 4. `neon-postgres` is the existing database skill: correct in its invariants, ~15 lines, no workflow, no routing, no review checklist. Eight capability areas are PARTIAL and performance is MISSING.
-5. The documentation is strong where it is current (`docs/security/*`, `docs/database/backup-restore.md`, `docs/architecture/migration-compatibility-strategy.md`) and stale in its counts: three files still say the chain ends at `0024`, one says 78 tables, one inventory stops at `0027`. No document is a duplicate of another and none is safe to delete.
+5. The documentation is strong where it is current (`docs/security/*`, `docs/backup-restore.md`, `docs/architecture/migration-compatibility-strategy.md`) and stale in its counts: three files still say the chain ends at `0024`, one says 78 tables, one inventory stops at `0027`. No document is a duplicate of another and none is safe to delete.
 
 ### Changed
 

@@ -4,7 +4,7 @@ Closes #12.
 
 This is an audit of the running product, not a review of the source. It ran against the local rig
 (`scripts/rig-up.sh`), signed in through the real login form, and drove a real Chrome through every
-route in the app. The record is in `docs/a11y/a11y-audit.json` and `docs/a11y/a11y-audit.md`, with JPEG
+route in the app. The record is in `docs/a11y-audit.json` and `docs/a11y-audit.md`, with JPEG
 screenshots at 1440 and 375 for every route in `docs/a11y/screens`.
 
 ## What the audit does
@@ -109,6 +109,6 @@ Measured on the same 39 passes.
 ```bash
 bun install --frozen-lockfile
 scripts/rig-up.sh            # app on :3000, auth emulator, seeded workspace
-bun run audit:a11y           # writes docs/a11y/a11y-audit.json and .md, and the screenshots
+bun run audit:a11y           # writes docs/a11y-audit.json and .md, and the screenshots
 bun run test -- tests/a11y-static.test.ts
 ```

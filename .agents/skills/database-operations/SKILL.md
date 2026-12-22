@@ -19,7 +19,7 @@ Deploying or configuring the pipeline (`devops-vercel`), or changing the schema 
 
 > The policy is not the proof. The restore is.
 
-`docs/database/backup-restore.md` states it and `scripts/backup-restore-drill.mjs` enforces it: the drill dumps the database, restores into an **empty** database on a **different server**, then compares a row count for every table in `crm` plus a column-by-column spot check of real rows, and prints the wall-clock time of each step and the recovery point.
+`docs/backup-restore.md` states it and `scripts/backup-restore-drill.mjs` enforces it: the drill dumps the database, restores into an **empty** database on a **different server**, then compares a row count for every table in `crm` plus a column-by-column spot check of real rows, and prints the wall-clock time of each step and the recovery point.
 
 A Neon branch is created from its parent and starts with the parent's data, so restoring into a branch can report matching counts without a restore ever happening. That is why the drill refuses a target on the source's server. Never present a branch as restore evidence.
 
@@ -76,7 +76,7 @@ Two limiters exist, and the code says why each one is shaped the way it is:
 
 | Signal | Where |
 | --- | --- |
-| Request rate, status class, duration per action | `crm_api_requests_total`, `crm_api_duration_seconds` (`api/_lib/metrics.ts`, `docs/engineering/observability.md`) |
+| Request rate, status class, duration per action | `crm_api_requests_total`, `crm_api_duration_seconds` (`api/_lib/metrics.ts`, `docs/observability.md`) |
 | Database errors | `crm_db_errors_total` |
 | Alert definitions | `ops/alerts.json`, evaluated by `scripts/check-alerts.mjs` |
 | Audit trail of writes and deletes | `crm.audit_logs` |

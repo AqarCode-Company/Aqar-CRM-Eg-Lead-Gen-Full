@@ -66,7 +66,7 @@ These names are sourced from the current server modules and repository integrati
 | Google Sheets | Sheet data fetch for import workflows | Growth & Operations import UX via `/api/sheets/fetch` |
 | OpenAI-compatible AI providers (including OpenRouter and configured endpoints) | Assistant chat, content generation, proposals, skills/evaluations and related operations | Growth & Operations user journey; Shared Platform provider adapters and secret storage |
 
-`docs/architecture/ai-assistant.md`, `api/_lib/providers.ts`, `socialGraph.ts`, `telegramChatbot.ts`, `apiHandlers.ts`, `webhooks.ts`, and the route files are the implementation evidence. Provider availability, account entitlements, and external callback registration are deployment/runtime questions and are not proved by static source.
+`docs/ai-assistant.md`, `api/_lib/providers.ts`, `socialGraph.ts`, `telegramChatbot.ts`, `apiHandlers.ts`, `webhooks.ts`, and the route files are the implementation evidence. Provider availability, account entitlements, and external callback registration are deployment/runtime questions and are not proved by static source.
 
 The declared `@google/genai` dependency and `GEMINI_API_KEY` setting have no verified import/use in `src/`, `api/`, or `scripts/` at this baseline. Record them as an unused declaration, not as a live Gemini adapter; do not delete them during a UI migration without a separate dependency decision.
 

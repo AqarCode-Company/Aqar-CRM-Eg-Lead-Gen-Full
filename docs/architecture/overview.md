@@ -61,6 +61,6 @@ These documents are evidence and execution guidance, not permission to introduce
 
 ## Related Documentation
 
-- [API Contract](../architecture/api-contract.md) & [API Conventions](../architecture/api-contract-conventions.md)
+- [API Contract](../api-contract.md) & [API Conventions](../api-contract-conventions.md)
 - [Database Overview](../database/overview.md)
 - [Security Overview](../security/overview.md)

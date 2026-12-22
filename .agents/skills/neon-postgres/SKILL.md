@@ -128,9 +128,9 @@ A database change is not finished until it has: the migration (or the query), th
 | Migration policy | `docs/architecture/migration-compatibility-strategy.md` |
 | Runner and ledger | `scripts/apply-migrations.mjs` |
 | Production migration | `.github/workflows/db-migrations.yml` |
-| Backup and restore | `docs/database/backup-restore.md`; `scripts/backup-restore-drill.mjs` |
-| Metrics and alerts | `docs/engineering/observability.md`; `ops/alerts.json` |
-| Local database | `docs/development/dev-rig.md`; `scripts/rig-up.sh` |
+| Backup and restore | `docs/backup-restore.md`; `scripts/backup-restore-drill.mjs` |
+| Metrics and alerts | `docs/observability.md`; `ops/alerts.json` |
+| Local database | `docs/dev-rig.md`; `scripts/rig-up.sh` |
 
 ## Related skills
 

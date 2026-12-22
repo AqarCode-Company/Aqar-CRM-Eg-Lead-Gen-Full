@@ -28,10 +28,10 @@
 | `docs/architecture/domain-ownership-matrix.md` | Which table owns which concept | Per-domain canonical storage, existing API evidence, direction; ownership rules 1–6 | Matches the schema for every row checked; baseline `23d1d6a` | CANONICAL | Keep; cite from the schema-design skill | Medium |
 | `docs/architecture/target-state-logical-erd.md` | Proposed entities | Verified existing entities vs proposed ones, explicitly non-executable | Its "verified existing" list is a subset of the 79 tables; the proposed list is unbuilt | REFERENCE | Keep as the proposal register; do not treat as schema | Low |
 | `docs/architecture/conflict-duplication-register.md` | Candidate conflicts | UBP-001…007 including UBP-006 (base schema replay and ledger behaviour) and UBP-007 (shared `db.ts` authorization) | UBP-006 is now answered by the replay evidence in `discovery.md`; UBP-007 is addressed per-action by the action catalogue | REFERENCE | Keep; mark UBP-006 answered in Phase 4 | Low |
-| `docs/database/backup-restore.md` | Backup and restore policy | The drill script, why the restore target must be empty, why a Neon branch is not a restore proof, timings | Script exists and matches the description; no RPO/RTO stated | CANONICAL (operations) | Keep; add objectives in Phase 4 only if the user supplies them | High — linked from `README.md` and `docs/database/overview.md` |
-| `docs/development/dev-rig.md` | Local stack | One command, embedded PostgreSQL from npm, auth emulator, seeded workspace, sign-in, how to shoot a screen | Matches `scripts/rig-up.sh` line for line | CANONICAL (development) | Keep; cite from the testing skill | Medium |
+| `docs/backup-restore.md` | Backup and restore policy | The drill script, why the restore target must be empty, why a Neon branch is not a restore proof, timings | Script exists and matches the description; no RPO/RTO stated | CANONICAL (operations) | Keep; add objectives in Phase 4 only if the user supplies them | High — linked from `README.md` and `docs/database/overview.md` |
+| `docs/dev-rig.md` | Local stack | One command, embedded PostgreSQL from npm, auth emulator, seeded workspace, sign-in, how to shoot a screen | Matches `scripts/rig-up.sh` line for line | CANONICAL (development) | Keep; cite from the testing skill | Medium |
 | `docs/development/setup.md` | Developer setup | Prerequisites, install, local server, `DATABASE_URL`, troubleshooting | Matches `package.json` and `.env.example` | CANONICAL | Keep | Medium |
-| `docs/engineering/observability.md` | Metrics and alerting | `crm_api_requests_total`, `crm_api_duration_seconds`, bounded labels, readiness, `ops/alerts.json` | Matches `api/_lib/metrics.ts` and `scripts/check-alerts.mjs`; includes `crm_db_errors_total` | CANONICAL | Keep; cite from the operations skill | Medium |
+| `docs/observability.md` | Metrics and alerting | `crm_api_requests_total`, `crm_api_duration_seconds`, bounded labels, readiness, `ops/alerts.json` | Matches `api/_lib/metrics.ts` and `scripts/check-alerts.mjs`; includes `crm_db_errors_total` | CANONICAL | Keep; cite from the operations skill | Medium |
 | `docs/deployment/overview.md` | Deployment | Express vs Vercel, CI workflows, health checks | Not re-verified line by line in Phase 0 | REFERENCE | Verify in Phase 4 | Low |
 | `docs/database/worked-failures.md` | Failure archive, mechanism level | Each entry: the rule, the rows or statements that broke it, why one bad row took down the whole unit, why the symptom surfaced elsewhere, the evidence, the fix and the guard | First entry verified against `08d2dee`, `2f662b7`, `b22fbe0`, `api/_lib/db.ts`, `src/services/seedService.ts` and the rig reproduction recorded in `docs/engineering/layout-grid-responsive-consistency.md` | CANONICAL (history) | Append a case only after its fix and guard exist | Low — cited from `database-schema-design` and `database-testing` |
 
@@ -76,24 +76,24 @@
 
 | Path | Database content | Status | Action |
 | --- | --- | --- | --- |
-| `docs/architecture/ai-assistant.md` | Assistant tables, provider keys encrypted at rest, proposals and human approval | CANONICAL (feature) | Keep; cite from the schema skill where it constrains persistence |
-| `docs/architecture/channel-sync.md` | `channel_feeds`, `channel_feed_nights`, sync lifecycle | CANONICAL (feature) | Keep |
-| `docs/architecture/chatbot-service.md`, `docs/deployment/chatbot-staging-runbook.md` | Chatbot tables, transports, staging procedure | CANONICAL (feature) / REFERENCE (runbook) | Keep |
-| `docs/architecture/social-media-service.md` | Social tables, OAuth state, publishing lifecycle | CANONICAL (feature) | Keep |
-| `docs/domain/website-pricing.md` | Global pricing tables and the admin-only write rule | CANONICAL (feature) | Keep; the global-table exception must appear in the schema skill |
-| `docs/domain/website-delivery-kit.md` | Delivery artifacts | REFERENCE | Keep |
-| `docs/domain/competitor-intelligence.md`, `competitor-acceptance.md`, `competitor-brief-audit.md`, `competitor-pre-implementation-audit.md`, `competitor-final-report.md` | Competitor tables `0001`, acceptance against the brief | CANONICAL (feature) + HISTORICAL (audits, final report) | Keep; do not delete the audits — they explain why the intelligence model is separate from CRM |
-| `docs/development/e2e.md` | The one end-to-end journey with the database as the judge | CANONICAL (testing) | Keep; cite from the testing skill |
-| `docs/reports/open-defects.md` | Defect log; entries 5 and 6 are filter/sort latency and pagination | HISTORICAL, partially live | Keep; the latency entries are the only written evidence of a performance problem |
+| `docs/ai-assistant.md` | Assistant tables, provider keys encrypted at rest, proposals and human approval | CANONICAL (feature) | Keep; cite from the schema skill where it constrains persistence |
+| `docs/channel-sync.md` | `channel_feeds`, `channel_feed_nights`, sync lifecycle | CANONICAL (feature) | Keep |
+| `docs/chatbot-service.md`, `docs/chatbot-staging-runbook.md` | Chatbot tables, transports, staging procedure | CANONICAL (feature) / REFERENCE (runbook) | Keep |
+| `docs/social-media-service.md` | Social tables, OAuth state, publishing lifecycle | CANONICAL (feature) | Keep |
+| `docs/website-pricing.md` | Global pricing tables and the admin-only write rule | CANONICAL (feature) | Keep; the global-table exception must appear in the schema skill |
+| `docs/website-delivery-kit.md` | Delivery artifacts | REFERENCE | Keep |
+| `docs/competitor-intelligence.md`, `competitor-acceptance.md`, `competitor-brief-audit.md`, `competitor-pre-implementation-audit.md`, `competitor-final-report.md` | Competitor tables `0001`, acceptance against the brief | CANONICAL (feature) + HISTORICAL (audits, final report) | Keep; do not delete the audits — they explain why the intelligence model is separate from CRM |
+| `docs/e2e.md` | The one end-to-end journey with the database as the judge | CANONICAL (testing) | Keep; cite from the testing skill |
+| `docs/open-defects.md` | Defect log; entries 5 and 6 are filter/sort latency and pagination | HISTORICAL, partially live | Keep; the latency entries are the only written evidence of a performance problem |
 | `docs/roadmap/universal-platform-evolution-plan.md`, `docs/roadmap/implementation-backlog.md` | Proposed entities and sequencing | REFERENCE (explicitly proposed) | Keep; must stay marked proposed |
-| `docs/architecture/api-contract.md`, `docs/architecture/api-contract-conventions.md` | Generated contract and its conventions | CANONICAL (generated) | Keep; `api-contract.md` is generated by `scripts/generate-api-contract.mjs` — never hand-edit |
+| `docs/api-contract.md`, `docs/api-contract-conventions.md` | Generated contract and its conventions | CANONICAL (generated) | Keep; `api-contract.md` is generated by `scripts/generate-api-contract.mjs` — never hand-edit |
 | `docs/pr/*` (7 files) | PR bodies and closing comments, including #17 (database as the judge), #19 (backup and a restore that was run), #20 (boundary contract) | HISTORICAL | Keep; they are the evidence record for merged work |
 | `docs/README.md` | Documentation index | Corrected in Phase 4 to 31 migrations (`0000`–`0030`) | CANONICAL | Keep in step with the tree when the range changes |
 | `README.md` | Project readme | Corrected in Phase 4 to `0000`–`0030` in both places; accurate on the access model | CANONICAL | Keep in step with the tree |
 
 ## 5. Out of database scope (listed so the register is complete)
 
-`docs/a11y/a11y-audit.md`, `docs/seo/technical-seo-audit.md`, `docs/engineering/spacing.md`, `docs/engineering/motion-system.md`, `docs/archive/design-migration.md`, `docs/archive/design-migration-final-report.md`, `docs/engineering/layout-audit-matrix.md`, `docs/engineering/layout-grid-responsive-consistency.md`, `docs/reports/performance-lcp-remediation.md`, `.agents/skills/*/SKILL*.md` (covered in `skills-coverage.md`), `.github/PULL_REQUEST_TEMPLATE.md`.
+`docs/a11y-audit.md`, `docs/seo/technical-seo-audit.md`, `docs/spacing.md`, `docs/motion-system.md`, `docs/design-migration.md`, `docs/design-migration-final-report.md`, `docs/engineering/layout-audit-matrix.md`, `docs/engineering/layout-grid-responsive-consistency.md`, `docs/performance-lcp-remediation.md`, `.agents/skills/*/SKILL*.md` (covered in `skills-coverage.md`), `.github/PULL_REQUEST_TEMPLATE.md`.
 
 ## 6. Duplicate and conflicting pairs
 

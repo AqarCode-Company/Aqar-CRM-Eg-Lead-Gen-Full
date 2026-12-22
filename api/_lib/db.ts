@@ -2477,11 +2477,26 @@ async function runMarketInsights(user: AuthUser): Promise<DbApiResult> {
  * an object, and what survives that is the stack. A 500 whose cause is a constraint nobody can name
  * costs a debugging cycle every time.
  */
+/**
+ * Postgres puts the failing row's values in some of these fields. A unique violation reads
+ * `Key (email)=(someone@example.com) already exists.`, and `internalQuery` is the server-side
+ * statement, which can carry literals. Structured logs must not carry personal data
+ * (`docs/security/data-lifecycle-register.md`), so the identifiers stay and the values go: the
+ * column name is what names the constraint, the value is somebody's email address.
+ */
+function redactValues(text: string): string {
+  // Every parenthesised group and every quoted string, not only the `(column)=(value)` shape: a hint
+  // repeats the value without the column in front of it, and a message quotes identifiers and
+  // literals alike. What names the failure is in `schema`, `table`, `column` and `constraint`, which
+  // are separate fields and stay.
+  return text.replace(/\([^)]*\)/g, '(redacted)').replace(/"[^"]*"/g, '"..."');
+}
+
 function dbErrorFields(error: unknown): Record<string, unknown> {
   const fields: Record<string, unknown> = { error: String(error) };
   if (error instanceof Error) {
     fields.name = error.name;
-    fields.message = error.message;
+    fields.message = redactValues(error.message);
   }
   if (error && typeof error === 'object') {
     for (const key of [
@@ -2495,11 +2510,13 @@ function dbErrorFields(error: unknown): Record<string, unknown> {
       'constraint',
       'routine',
       'position',
-      'internalQuery',
     ]) {
       const value = (error as Record<string, unknown>)[key];
-      if (value !== undefined && value !== null && value !== '') fields[key] = value;
+      if (value === undefined || value === null || value === '') continue;
+      fields[key] = typeof value === 'string' ? redactValues(value) : value;
     }
+    // `internalQuery` is deliberately absent: it is the statement text, and it can hold the values
+    // this function exists to keep out of the log.
   }
   return fields;
 }

@@ -81,6 +81,33 @@ describe('safe database API errors', () => {
     expect(log).toHaveBeenCalledWith('db api error', 'query', error);
   });
 
+  it('keeps the failing row out of the log while keeping what names the constraint', () => {
+    // This is what PostgreSQL actually sends for a unique violation: the column name is the useful
+    // part and the value is somebody's email address.
+    const error = Object.assign(new Error('duplicate key value violates unique constraint "users_email_key"'), {
+      code: '23505',
+      severity: 'ERROR',
+      schema: 'crm',
+      table: 'users',
+      constraint: 'users_email_key',
+      detail: 'Key (email)=(owner@example.com) already exists.',
+      hint: 'A row with (owner@example.com) is already present.',
+      internalQuery: "insert into crm.users (email) values ('owner@example.com')",
+    });
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    safeDbApiError('write', error);
+    const line = String(log.mock.calls[0]?.[0] ?? '');
+
+    // What names the failure stays.
+    expect(line).toContain('23505');
+    expect(line).toContain('users_email_key');
+    expect(line).toContain('email');
+    // The value does not, in any of the fields that could carry it.
+    expect(line).not.toContain('owner@example.com');
+    expect(line).not.toContain('internalQuery');
+  });
+
   it('writes the database fields to the log, and only there', () => {
     const error = Object.assign(new Error('duplicate key value violates unique constraint "companies_pkey"'), {
       code: '23505',

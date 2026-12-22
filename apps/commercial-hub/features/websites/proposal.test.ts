@@ -22,27 +22,26 @@ describe('buildProposal', () => {
   });
 
   it('keys the configuration by its terms, not by a counter or a random value', () => {
-    const first = buildProposal({ ...base, clientKey: 'Acme Corp' });
-    const again = buildProposal({ ...base, clientKey: 'Acme Corp' });
+    const first = buildProposal({ ...base, clientKey: 'Acme Corp', workspaceId: 'ws-1' });
+    const again = buildProposal({ ...base, clientKey: 'Acme Corp', workspaceId: 'ws-1' });
     expect(first.configurationKey).toBe(again.configurationKey);
 
     const otherTier = buildQuote({ tierId: 'tier:t2-dashboard', addonIds: [], extraPages: 0 });
-    const different = buildProposal({ ...base, quote: otherTier, tierId: 'tier:t2-dashboard', clientKey: 'Acme Corp' });
+    const different = buildProposal({ ...base, quote: otherTier, tierId: 'tier:t2-dashboard', clientKey: 'Acme Corp', workspaceId: 'ws-1' });
     expect(different.configurationKey).not.toBe(first.configurationKey);
   });
 
   it('normalizes the client key so case and surrounding whitespace do not change the configuration', () => {
-    const a = buildProposal({ ...base, clientKey: '  Acme Corp  ' });
-    const b = buildProposal({ ...base, clientKey: 'acme corp' });
+    const a = buildProposal({ ...base, clientKey: '  Acme Corp  ', workspaceId: 'ws-1' });
+    const b = buildProposal({ ...base, clientKey: 'acme corp', workspaceId: 'ws-1' });
     expect(a.configurationKey).toBe(b.configurationKey);
   });
 
-  it('falls back to unknown-client when the key is empty or whitespace', () => {
-    const empty = buildProposal({ ...base, clientKey: '' });
-    const spaces = buildProposal({ ...base, clientKey: '   ' });
-    const explicit = buildProposal({ ...base, clientKey: 'unknown-client' });
-    expect(empty.configurationKey).toBe(spaces.configurationKey);
-    expect(empty.configurationKey).toBe(explicit.configurationKey);
+  it('leaves drafts without a stable workspace and client identity unkeyed', () => {
+    expect(buildProposal({ ...base, clientKey: '' }).configurationKey).toBeNull();
+    expect(buildProposal({ ...base, clientKey: '   ', workspaceId: 'ws-1' }).configurationKey).toBeNull();
+    expect(buildProposal({ ...base, clientKey: 'Acme Corp' }).configurationKey).toBeNull();
+    expect(buildProposal({ ...base, clientKey: 'Acme Corp', workspaceId: 'ws-1' }).configurationKey).not.toBeNull();
   });
 
   it('scopes the configuration by workspace when provided', () => {

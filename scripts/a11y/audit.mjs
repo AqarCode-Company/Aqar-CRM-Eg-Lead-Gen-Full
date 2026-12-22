@@ -33,7 +33,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
-import { formatGateFailure, gateFindings } from './gate.mjs';
+import { evaluateGate } from './gate.mjs';
 
 const require = createRequire(import.meta.url);
 const AXE_PATH = require.resolve('axe-core/axe.min.js');
@@ -877,9 +877,14 @@ async function main() {
 
   // The artifact is written before the gate decides, so a failing run still leaves the evidence that
   // explains it. The threshold lives in gate.mjs and is pinned by tests/a11y-gate.test.ts.
-  const findings = gateFindings(record);
-  if (findings.length) {
-    console.error(formatGateFailure(findings));
+  const excluded = (process.env.A11Y_APP_EXCLUDE ?? '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
+  const gate = evaluateGate({ record, excluded });
+  console.log(gate.lines.join('\n'));
+  if (!gate.ok) {
+    console.error('a11y gate: FAILED');
     process.exitCode = 1;
   }
 }

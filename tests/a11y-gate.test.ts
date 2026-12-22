@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatGateFailure, gateFindings } from '../scripts/a11y/gate.mjs';
+import { evaluateGate, formatGateFailure, gateCoverage, gateFindings } from '../scripts/a11y/gate.mjs';
 
 /**
  * The a11y gate's threshold.
@@ -91,5 +91,60 @@ describe('the a11y gate', () => {
   it('tolerates a record with no axe data at all', () => {
     expect(gateFindings({})).toEqual([]);
     expect(gateFindings({ routes: [{ name: 'x', path: '/x' }] })).toEqual([]);
+  });
+});
+
+describe('the a11y gate coverage', () => {
+  const legacyRecord = record({ routes: [route('Dashboard', [])] });
+
+  it('passes when no app has been extracted and says so', () => {
+    const coverage = gateCoverage({ record: legacyRecord, appsOnDisk: [] });
+    expect(coverage.failures).toEqual([]);
+    expect(coverage.legacy).toBe(1);
+  });
+
+  it('fails when an app exists and was not audited', () => {
+    const coverage = gateCoverage({
+      record: { ...legacyRecord, apps: [], appsSkipped: [{ app: 'crm', reason: 'no A11Y_APP_URL configured' }] },
+      appsOnDisk: ['crm'],
+    });
+    expect(coverage.failures).toEqual([{ app: 'crm', reason: 'no A11Y_APP_URL configured' }]);
+  });
+
+  it('passes when the app was audited, and counts its routes', () => {
+    const coverage = gateCoverage({
+      record: { ...legacyRecord, apps: [{ ...route('crm /companies', []), app: 'crm' }] },
+      appsOnDisk: ['crm'],
+    });
+    expect(coverage.failures).toEqual([]);
+    expect(coverage.audited).toEqual(['crm']);
+  });
+
+  it('treats an exclusion as explicit: it passes but is named in the output', () => {
+    const coverage = gateCoverage({ record: legacyRecord, appsOnDisk: ['crm'], excluded: ['crm'] });
+    expect(coverage.failures).toEqual([]);
+    expect(coverage.exclusions).toEqual(['crm']);
+  });
+
+  it('fails when nothing was audited at all', () => {
+    const coverage = gateCoverage({ record: { publicRoutes: [], routes: [] }, appsOnDisk: [] });
+    expect(coverage.failures).toHaveLength(1);
+    expect(coverage.failures[0].reason).toContain('no route was audited');
+  });
+
+  it('fails the whole gate when coverage fails even with no serious findings', () => {
+    const gate = evaluateGate({
+      record: { ...legacyRecord, apps: [], appsSkipped: [{ app: 'crm', reason: 'no A11Y_APP_URL configured' }] },
+      appsOnDisk: ['crm'],
+    });
+    expect(gate.findings).toEqual([]);
+    expect(gate.ok).toBe(false);
+    expect(gate.lines.join('\n')).toContain('FAILED: crm');
+  });
+
+  it('passes the whole gate on a clean legacy run', () => {
+    const gate = evaluateGate({ record: legacyRecord, appsOnDisk: [] });
+    expect(gate.ok).toBe(true);
+    expect(gate.lines.join('\n')).toContain('no app has been extracted');
   });
 });

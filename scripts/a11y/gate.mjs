@@ -18,7 +18,22 @@
  * before it is recorded, so it contributes nothing: a route nobody opened cannot fail the gate.
  */
 
+import { readdirSync } from 'node:fs';
+import path from 'node:path';
+
 const FAILING_IMPACTS = new Set(['serious', 'critical']);
+
+/** The apps on disk. Read here, so the gate does not depend on the audit's own app discovery. */
+export function readAppsOnDisk(root = process.cwd()) {
+  try {
+    return readdirSync(path.join(root, 'apps'), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort();
+  } catch {
+    return [];
+  }
+}
 
 /** The audited routes. `appsSkipped` is deliberately absent: a skipped app is not evidence. */
 function auditedRoutes(record) {
@@ -52,4 +67,80 @@ export function formatGateFailure(findings) {
   }
   lines.push('moderate and minor findings, unnamed controls and small targets stay in the artifact and do not fail the job.');
   return lines.join('\n');
+}
+
+/**
+ * Coverage: the hole a reviewer found on #245.
+ *
+ * The findings gate alone can pass on a run that audited nothing - every app skipped, or a record
+ * that failed to parse into an empty list, reads exactly like a clean run. So the gate has a second
+ * question: was the set of routes this run was supposed to cover actually covered?
+ *
+ * The rules, in order:
+ *
+ *   * No app has been extracted (`apps/` is empty or absent): the legacy routes are the coverage,
+ *     and the run says so in one line. This is not a pass by omission, it is the current tree.
+ *   * An app exists and was audited: counted.
+ *   * An app exists and is listed in A11Y_APP_EXCLUDE: an explicit exclusion. It is named in the
+ *     output and does not fail the run - an exclusion nobody can see is how a gate rots.
+ *   * An app exists, is not excluded, and was not audited: the run fails, naming the app and the
+ *     reason it recorded. A required app cannot be skipped into a green run.
+ *   * Nothing was audited at all - no legacy route, no app: the run fails. An empty result is a
+ *     broken run, not a clean one.
+ */
+export function gateCoverage({ record, appsOnDisk = [], excluded = [] }) {
+  const audited = (record.apps ?? []).map((entry) => entry.app);
+  const auditedSet = new Set(audited);
+  const skipped = record.appsSkipped ?? [];
+  const failures = [];
+  const exclusions = [];
+
+  const legacy = (record.publicRoutes ?? []).length + (record.routes ?? []).length;
+  if (legacy === 0 && audited.length === 0) {
+    failures.push({
+      app: '*',
+      reason: 'no route was audited: the record has no legacy route and no app route, which is a broken run, not a clean one',
+    });
+    return { failures, exclusions, legacy, audited };
+  }
+
+  if (appsOnDisk.length === 0) {
+    return { failures, exclusions, legacy, audited };
+  }
+
+  for (const name of appsOnDisk) {
+    if (auditedSet.has(name)) continue;
+    if (excluded.includes(name)) {
+      exclusions.push(name);
+      continue;
+    }
+    const reason = skipped.find((item) => item.app === name)?.reason ?? 'not present in the audit record';
+    failures.push({ app: name, reason });
+  }
+
+  return { failures, exclusions, legacy, audited };
+}
+
+/** The coverage text: what was covered, what was excluded on purpose, and what failed. */
+export function formatCoverage({ failures, exclusions, legacy, audited }, { appsOnDisk = [] } = {}) {
+  const lines = [];
+  lines.push(
+    `a11y coverage: ${legacy} legacy route(s), ${audited.length} app route(s) across ${new Set(audited).size} app(s)` +
+      (appsOnDisk.length ? ` of ${appsOnDisk.length} app(s) on disk` : '; no app has been extracted'),
+  );
+  for (const name of [...new Set(audited)]) lines.push(`  audited app: ${name}`);
+  for (const name of exclusions) lines.push(`  excluded app: ${name} (A11Y_APP_EXCLUDE)`);
+  for (const failure of failures) lines.push(`  FAILED: ${failure.app} - ${failure.reason}`);
+  return lines.join('\n');
+}
+
+/** One call for the script: the findings gate plus the coverage gate. */
+export function evaluateGate({ record, appsOnDisk, excluded = [] }) {
+  const apps = appsOnDisk ?? readAppsOnDisk();
+  const findings = gateFindings(record);
+  const coverage = gateCoverage({ record, appsOnDisk: apps, excluded });
+  const ok = findings.length === 0 && coverage.failures.length === 0;
+  const lines = [formatCoverage(coverage, { appsOnDisk: apps })];
+  if (findings.length) lines.push(formatGateFailure(findings));
+  return { ok, findings, coverage, lines };
 }

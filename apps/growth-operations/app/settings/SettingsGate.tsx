@@ -25,8 +25,7 @@ export function SettingsGate() {
 
 function SettingsSession() {
   const { authReady, user } = useAuth();
-  const [workspace, setWorkspace] = useState<Workspace | null>(null);
-  const [refs, setRefs] = useState<ReferenceDataBundle | null>(null);
+  const [loaded, setLoaded] = useState<{ uid: string; workspace: Workspace; refs: ReferenceDataBundle } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
 
@@ -40,8 +39,7 @@ function SettingsSession() {
     ])
       .then(([ws, nextRefs]) => {
         if (cancelled) return;
-        setWorkspace(ws);
-        setRefs(nextRefs);
+        setLoaded({ uid: user.uid, workspace: ws, refs: nextRefs });
       })
       .catch((err) => {
         if (!cancelled) setError(formatAppError(err, 'ar'));
@@ -54,11 +52,11 @@ function SettingsSession() {
   if (!authReady) return <LoadingState rows={6} />;
   if (!user) return <LoginScreen />;
   if (error) return <ErrorState message={error} onRetry={() => setReload((n) => n + 1)} />;
-  if (!workspace || !refs) return <LoadingState rows={6} />;
+  if (!loaded || loaded.uid !== user.uid) return <LoadingState rows={6} />;
   return (
     <SettingsView
-      workspace={workspace}
-      refs={refs}
+      workspace={loaded.workspace}
+      refs={loaded.refs}
       onWorkspaceUpdated={async () => { setReload((n) => n + 1); }}
       onRefsChanged={async () => { setReload((n) => n + 1); }}
     />

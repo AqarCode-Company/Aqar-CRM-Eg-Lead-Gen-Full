@@ -388,6 +388,9 @@ importers:
 
   apps/crm-sales:
     dependencies:
+      '@aqar/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
       '@aqar/auth':
         specifier: workspace:*
         version: link:../../packages/auth
@@ -397,6 +400,9 @@ importers:
       '@aqar/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@aqar/shared-utils':
+        specifier: workspace:*
+        version: link:../../packages/shared-utils
       '@aqar/ui':
         specifier: workspace:*
         version: link:../../packages/ui

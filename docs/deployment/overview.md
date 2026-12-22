@@ -52,7 +52,7 @@ Do not set `outputDirectory` to `dist`: that is the old Vite client's output, an
 still describes the pre-switchover shape. Vercel's [Root Directory build guidance](https://vercel.com/docs/builds/configure-a-build#root-directory)
 and [static configuration reference](https://vercel.com/docs/project-configuration/vercel-json)
 place project configuration at the project root, so the app-root configuration must carry the
-required `buildCommand`, `outputDirectory` (or framework default), `rewrites`, `headers` and `crons`.
+required `buildCommand`, `outputDirectory` (or framework default), `rewrites`, `headers`, `crons`, `schedules` and `git.deploymentEnabled`.
 
 Environment variables are set once, at project level: public values and server-only values live in the same
 place, and only `NEXT_PUBLIC_*` is compiled into the browser bundle. A value copied by hand into a second project
@@ -85,6 +85,22 @@ Hobby allows 100 deployments per 86400 seconds; Pro allows 6000 per 86400 second
   quota charge ([Monorepos](https://vercel.com/docs/monorepos)). Do not describe it as a quota-free skip.
 - The seven are never connected as separate projects: each connected project spends a slot on every
   push.
+
+### Environment variables, one project
+
+One project means one environment set, not seven. `.env.example` is the inventory of names; this is the classification and the rules that go with it.
+
+| Kind | Examples today | Where it is set |
+| --- | --- | --- |
+| Public client configuration | `VITE_FIREBASE_*` for the legacy Vite client, and `NEXT_PUBLIC_FIREBASE_*` for the extracted Next.js applications, which already read them and are already listed in `.env.example`; the rest of the `NEXT_PUBLIC_*` names arrive with the cutover | The one project, compiled into the browser bundle |
+| Address and callback | `APP_URL`, the auth callback, the API base URL | The one project, different per environment |
+| Server-only credentials | `DATABASE_URL`, `FIREBASE_API_KEY`, `ASSISTANT_ENCRYPTION_KEY`, `META_APP_SECRET`, `META_VERIFY_TOKEN`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `CRON_SECRET`, `GEMINI_API_KEY` | The same project, because the same project serves the `api/` functions |
+
+- **Public means public.** A browser-prefixed value is compiled into the bundle, so treat every one as published. The `VITE_` to `NEXT_PUBLIC_` rename is a rename, not a change of exposure.
+- **Per-environment values are per environment.** `APP_URL`, the auth callback and the API base URL differ between production and any preview. A preview deployment that points at the production API is a preview that writes production data.
+- **One documented matrix, one owner per row.** A variable that exists in the dashboard but not in the inventory is undocumented configuration, and it will be the one that breaks a rollout.
+- **`ASSISTANT_ENCRYPTION_KEY` stays stable across deploys** and is not rotated casually: it seals provider keys at rest, so rotating it makes the stored keys unreadable by design.
+- **A secret is server-only, not merely project-level.** The project holds it because the project is the API; it must never reach a `NEXT_PUBLIC_*` name, a client import or a build argument.
 
 ### The switchover, in order
 

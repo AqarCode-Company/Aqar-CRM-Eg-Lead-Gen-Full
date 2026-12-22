@@ -27,7 +27,7 @@ It does not own the pull request (`issue-delivery`), the handoff to a committer 
 3. `git log --oneline -5` on the branch and on the base, so the base is a commit rather than an assumption.
 4. `git diff --stat` and `git diff --cached --stat` before staging or committing: what is actually about to travel.
 5. For a stacked change, the remote head of the branch it stacks on (`git ls-remote`), because `main` moves several times a day here.
-6. For a branch claimed to have landed, inspect the PR's `merge_commit_sha` and the target tree. A squash-merged branch head is not an ancestor of `main`; `git branch --contains <branch-head>` can correctly report no ancestry even though the PR's content is on `main.
+6. For a branch claimed to have landed, inspect the PR's `merge_commit_sha` and the target tree. A squash-merged branch head is not an ancestor of `main`; `git branch --contains <branch-head>` can correctly report no ancestry even though the PR's content is on `main`.
 
 ## Engineering principles
 

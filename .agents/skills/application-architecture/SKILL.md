@@ -86,7 +86,7 @@ A piece of the product earns its own app only when **all** of these hold. If one
 6. **No new table before the domain gate.** Extraction is not a reason to add schema; the ownership, lifecycle, authorization and migration review comes first.
 7. **Contracts, not tables.** Its cross-boundary reads go through published contracts and its writes go through the owning domain's command.
 
-Extraction is not the fix for a code-organization problem. A module that is hard to navigate is a module to restructure, and moving it to a seventh deployment adds a network boundary without removing the mess.
+Extraction is not the fix for a code-organization problem. A module that is hard to navigate is a module to restructure, and moving it into a seventh app directory buys no deployment boundary and no independent release (D-009) - it only moves the mess.
 
 ## Anti-patterns
 

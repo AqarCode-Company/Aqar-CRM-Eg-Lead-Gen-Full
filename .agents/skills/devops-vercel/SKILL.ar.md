@@ -20,7 +20,7 @@
 
 راجع:
 - كل ملفات `.github/workflows/**`، وملفات labeler، وقوالب Issues/PR، وCODEOWNERS، والـlabels، وBranch protection/rulesets.
-- `package.json` و`pnpm-lock.yaml` و`pnpm-workspace.yaml` (ملف الـlock وملف مساحة العمل الوحيدان منذ #202) وإصدارات Runtime (Node 26 في المهام الأربع، و`engines` بقيمة `^24.15.0 || ^26.0.0`) وأوامر البناء والاختبارات ومداخل الخادم وإعدادات Vercel والـcron.
+- `package.json` و`pnpm-lock.yaml` و`pnpm-workspace.yaml` (ملف الـlock وملف مساحة العمل الوحيدان منذ #202) و`apps/*` (سبعة تطبيقات منذ #203 والـPRs التي تلتها) وإصدارات Runtime (Node 26 في المهام الأربع، و`engines` بقيمة `^24.15.0 || ^26.0.0`) وأوامر البناء والاختبارات ومداخل الخادم وإعدادات Vercel والـcron.
 - Dockerfiles وCompose و`.dockerignore` وملفات النشر و`ops/**` وسكربتات النسخ الاحتياطي والاستعادة وفحوص الصحة.
 - المهارات و`AGENTS.md` وسياسة الإصدارات وسجل التغييرات والـtags وGitHub Releases.
 - نتائج تشغيل CI الحالية والوظائف الفاشلة أو المتخطاة إن أمكن.

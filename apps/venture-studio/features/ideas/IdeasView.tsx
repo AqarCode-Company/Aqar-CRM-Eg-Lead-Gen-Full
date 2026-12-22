@@ -5,6 +5,7 @@ import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import { formatAppError } from '@aqar/shared-utils';
 import { PageHeader } from '@aqar/ui/layout';
+import { PageHeaderActions } from '@aqar/ui/page-header-actions';
 import {
   Button,
   Card,
@@ -247,10 +248,14 @@ export function IdeasView() {
         title={t('ideas.title')}
         description={t('ideas.subtitle')}
         actions={
-          <Button size="sm" onClick={openCreate}>
-            <Plus className="w-4 h-4" />
-            <span>{t('ideas.new')}</span>
-          </Button>
+          <PageHeaderActions
+            primary={
+              <Button size="sm" onClick={openCreate}>
+                <Plus className="w-4 h-4" />
+                <span>{t('ideas.new')}</span>
+              </Button>
+            }
+          />
         }
       />
 

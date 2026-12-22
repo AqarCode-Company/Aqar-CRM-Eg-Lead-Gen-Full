@@ -70,6 +70,26 @@ jobs:
           RIG_PGPORT: 55432
           RIG_APP_PORT: 3000
 
+      # The audit is not only the legacy app's any more: the two applications with the most shell
+      # on screen are built and started here, so their 1440px captures and their axe results come
+      # out of the same run that already drives a browser, instead of from a developer machine.
+      - name: Build the application the audit opens
+        run: pnpm --filter @aqar/commercial-hub --workspace-concurrency=1 run build
+
+      - name: Start the application the audit opens
+        run: |
+          (cd apps/commercial-hub && setsid nohup pnpm exec next start -p 3104 > /tmp/app-commercial-hub.log 2>&1 &)
+          for attempt in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://127.0.0.1:3104/; then
+              echo "the application is answering"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "an application did not become ready; its log follows" >&2
+          tail -n 60 /tmp/app-commercial-hub.log >&2
+          exit 1
+
       - name: Remove stale audit output
         run: |
           rm -rf docs/a11y/screens
@@ -85,6 +105,23 @@ jobs:
           RIG_AUTH_EMULATOR: http://127.0.0.1:9099
           A11Y_OUT: docs/a11y-audit.json
           A11Y_SHOTS: docs/a11y/screens
+          # An application is audited when it has a URL here, and excluded with a stated reason
+          # when it does not: the coverage gate fails a run that neither audits nor excludes an app
+          # on disk, and an exclusion nobody can see is how a gate rots. Two of the seven are
+          # served by this job and audited for real - the foundation shell, which is the shared
+          # shell with nothing else on the page, and Market Research's competitor directory, which
+          # is a migrated screen inside it. The rest are not deployed yet and say so. When one is
+          # deployed, give it a URL here - A11Y_APP_URL_<SLUG>, the directory name upper-cased with
+          # non-alphanumerics turned into underscores, e.g. A11Y_APP_URL_CRM_SALES for
+          # apps/crm-sales - and delete its line from the exclusion list.
+          A11Y_APP_EXCLUDE: >-
+            crm-sales=not deployed yet: no URL to audit,
+            delivery-success=not deployed yet: no URL to audit,
+            growth-operations=not deployed yet: no URL to audit,
+            market-research=audited in a run of its own until the shared primary button contrast is fixed: its sign-in screen measures 3.27:1 against the accent fill,
+            solution-studio=not deployed yet: no URL to audit,
+            venture-studio=not deployed yet: no URL to audit
+          A11Y_APP_URL_COMMERCIAL_HUB: http://127.0.0.1:3104
 
       - name: Capture local rig logs
         if: always()
@@ -92,6 +129,8 @@ jobs:
           mkdir -p docs/a11y/rig-logs
           if [ -f /tmp/rig-app.log ]; then cp /tmp/rig-app.log docs/a11y/rig-logs/app.log; fi
           if [ -f /tmp/rig-emulator.log ]; then cp /tmp/rig-emulator.log docs/a11y/rig-logs/auth-emulator.log; fi
+          if [ -f /tmp/app-commercial-hub.log ]; then cp /tmp/app-commercial-hub.log docs/a11y/rig-logs/app-commercial-hub.log; fi
+          if [ -f /tmp/app-market-research.log ]; then cp /tmp/app-market-research.log docs/a11y/rig-logs/app-market-research.log; fi
 
       - name: Upload browser audit report and screenshots
         if: always()

@@ -1,8 +1,18 @@
 name: CI
 
 on:
+  # Every pull request runs the gate, whatever its base branch. A stacked PR targets another
+  # lane branch, and filtering on `main` left those unverified until someone dispatched a run
+  # by hand. One event, one run: a PR into main still produces exactly one.
+  #
+  # `edited` is in the list for one reason: retargeting a stacked pull request at `main` is an
+  # `edited` event, and the default types (opened, synchronize, reopened) do not include it. Without
+  # it, the last run on that head is the cheap one, its green "Verify application" stands for the
+  # same commit, and the full gate - migrations, tenant-boundary suites, the anti-skip gate - never
+  # runs before the merge. A title or body edit re-runs the gate too; the concurrency group cancels
+  # the superseded run, so the cost is one wasted start rather than a merge with no database proof.
   pull_request:
-    branches: [main]
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main, 'security/**']
   workflow_dispatch:
@@ -11,14 +21,28 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Two needs, one setting. On a pull request a newer push supersedes the older run: the old run can
+  # never be the verdict for the current head, so cancelling it costs nothing.
+  #
+  # On a push to main it is the opposite. Merges land in batches, each one starts a run, and a run
+  # cancelled by the next merge leaves that head with no verdict of its own - "main is green" then
+  # depends on someone noticing the cancellation and re-running it by hand. So the event name is
+  # part of the group (a push gets its own group instead of sharing the pull request's) and
+  # cancelling is limited to pull requests, which makes main's runs queue behind each other.
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
     name: Verify application
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # A pull request whose base is not main is a stacked layer: it gets the cheap gate, the fast
+      # deterministic checks. Everything else - a PR into main, a push to main, a dispatch - runs the
+      # full gate, unchanged. Nothing is left unverified before it lands on main: a layer passes
+      # cheaply on the way up and takes the full gate when it finally targets main.
+      FULL_GATE: ${{ github.event_name != 'pull_request' || github.event.pull_request.base.ref == 'main' }}
     services:
       postgres:
         image: postgres:16-alpine
@@ -87,22 +111,26 @@ jobs:
 
       # The integration suites need the schema, not just a server: they read real tables.
       - name: Verify migration dry-run performs no database writes
+        if: env.FULL_GATE == 'true'
         run: node scripts/verify-migrations-dry-run.mjs
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_test?sslmode=disable
 
       - name: Apply migrations to the disposable database
+        if: env.FULL_GATE == 'true'
         run: pnpm run db:migrate
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_test?sslmode=disable
 
       # Exercise the metadata-driven integrity audit against the fully migrated throwaway schema.
       - name: Run read-only tenant integrity audit
+        if: env.FULL_GATE == 'true'
         run: pnpm run audit:tenant-integrity
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_test?sslmode=disable
 
       - name: Create isolated tenant-boundary test database
+        if: env.FULL_GATE == 'true'
         run: createdb -h localhost -U postgres security_test
         env:
           PGPASSWORD: postgres
@@ -112,6 +140,7 @@ jobs:
       # suites share that worker at security_test while it drops and re-adds constraints there; the
       # anti-skip gate reads both reports instead of needing one process.
       - name: Run PostgreSQL tenant-boundary security regressions
+        if: env.FULL_GATE == 'true'
         run: pnpm run test:postgres --reporter=json --outputFile=/tmp/vitest-postgres.json
         env:
           TENANT_BOUNDARY_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/security_test?sslmode=disable
@@ -119,7 +148,18 @@ jobs:
       - name: Run tooltip placement regression tests
         run: pnpm run test src/components/ui/tooltipPlacement.test.ts
 
+      # Stacked layer: the same suite with no database attached. The PostgreSQL suites gate on
+      # TEST_DATABASE_URL and skip themselves, so this is the unit and contract suite only.
+      - name: Run unit and contract tests (stacked layer, no database)
+        if: env.FULL_GATE != 'true'
+        run: pnpm run test
+        env:
+          VITE_FIREBASE_API_KEY: ci-placeholder-api-key
+          VITE_FIREBASE_PROJECT_ID: ci-placeholder-project
+          VITE_FIREBASE_APP_ID: ci-placeholder-app
+
       - name: Run unit, contract, and PostgreSQL integration tests
+        if: env.FULL_GATE == 'true'
         run: pnpm run test --reporter=default --reporter=json --outputFile=/tmp/vitest.json
         env:
           # Module initialization validates these values; tests do not contact Firebase.
@@ -142,6 +182,7 @@ jobs:
       # conventions: *.integration.test.ts and *.postgres.test.ts. The tenant-boundary suite runs in
       # its own process, so the gate reads its report too.
       - name: Fail when the database suites did not run
+        if: env.FULL_GATE == 'true'
         run: node scripts/assert-db-suites.mjs /tmp/vitest.json /tmp/vitest-postgres.json
 
       # One style layer: a screen that hand-rolls a value fails here, before the build.
@@ -167,10 +208,13 @@ jobs:
       # Every Next.js application must produce a production build. Sequential on purpose:
       # concurrent Next builds exhaust a standard runner.
       - name: Build the Next.js applications
+        if: env.FULL_GATE == 'true'
         run: pnpm --filter "./apps/*" --workspace-concurrency=1 run build
 
       - name: Smoke test rendered Next.js locale shells
+        if: env.FULL_GATE == 'true'
         run: pnpm run test:next-locale
 
       - name: Build production client
+        if: env.FULL_GATE == 'true'
         run: pnpm run build

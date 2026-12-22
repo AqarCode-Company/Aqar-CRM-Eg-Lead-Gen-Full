@@ -28,6 +28,13 @@ export interface PromptExampleRow {
 
 const slugOf = (id: string | null | undefined): string | null => (id ? id.slice(id.indexOf(':') + 1) : null);
 
+/**
+ * A task is a sentence a person typed - Arabic, spaces, punctuation - so the printed command quotes it
+ * the way a shell needs: single quotes, with any single quote in the text escaped. A command that cannot
+ * be pasted back is not a reproduction command.
+ */
+const shellArgument = (value: string): string => `'${value.replace(/'/g, "'\\''")}'`;
+
 export function promptExamples(): PromptExampleRow[] {
   const generator = KIT.prompt_generator;
   const examples = generator?.examples ?? [];
@@ -41,10 +48,15 @@ export function promptExamples(): PromptExampleRow[] {
       .filter(Boolean)
       .map((addon) => addon?.name_ar ?? addon?.name ?? '');
 
+    // The command has to reproduce the shipped file, and the export's own generator takes `--lang` and
+    // `--task`: the language decides which prompt text is written and the task is the brief the file is
+    // built from. Leaving them out regenerated a different file under the same name.
     const parts = ['node generate/prompt.mjs', `--tool ${builder?.slug ?? slugOf(example.tool_id) ?? ''}`];
     if (example.tier_id) parts.push(`--tier ${slugOf(example.tier_id)}`);
     if (example.stack_id) parts.push(`--stack ${slugOf(example.stack_id)}`);
     if ((example.addon_ids ?? []).length) parts.push(`--addons ${(example.addon_ids ?? []).map((id: string) => slugOf(id)).join(',')}`);
+    if (example.lang) parts.push(`--lang ${example.lang}`);
+    if (example.task) parts.push(`--task ${shellArgument(example.task)}`);
     parts.push(`--out ${example.file}`);
 
     return {

@@ -17,7 +17,7 @@ vi.mock('@aqar/auth/login-screen', () => ({
 }));
 
 const { default: RootLayout } = await import('./layout');
-const { default: CrmSalesHomePage } = await import('./page');
+const { default: CrmSalesHomePage } = await import('./(app)/page');
 
 describe('the app shell', () => {
   beforeEach(() => {

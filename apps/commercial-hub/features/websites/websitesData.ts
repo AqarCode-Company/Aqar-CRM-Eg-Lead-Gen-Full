@@ -34,6 +34,8 @@ export interface KitExport {
     payment_split?: number[];
     design_limits_ar?: string[];
     includes_ar?: string[];
+    /** The same bullets in English; a tier the price list has not translated yet has none. */
+    includes_en?: string[] | null;
     excludes_ar?: string[];
     addon_ids?: string[];
     market_band?: { low?: number; high?: number; note_ar?: string };

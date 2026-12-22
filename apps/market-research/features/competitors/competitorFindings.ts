@@ -18,6 +18,8 @@ export interface CapabilityCoverageRow {
   no: number;
   unknown: number;
   total: number;
+  /** Evidence records that substantiate the aggregate; absent means the aggregate is not traceable. */
+  evidenceSourceIds?: string[];
 }
 
 export interface FindingCandidate {
@@ -76,6 +78,10 @@ export function detectFindings(input: {
     if (row.total === 0) continue;
     const covered = row.yes + row.partial;
     if (covered > 2) continue;
+    // Counts alone are not evidence. Until the coverage query returns the source records behind
+    // these flags, do not persist an opportunity that appears evidence-linked but cannot be audited.
+    const evidenceSourceIds = [...new Set((row.evidenceSourceIds ?? []).filter((id) => id.trim().length > 0))];
+    if (evidenceSourceIds.length === 0) continue;
     const label = input.capabilityLabels?.[row.capability] ?? row.capability;
     findings.push({
       kind: 'opportunity',
@@ -85,7 +91,7 @@ export function detectFindings(input: {
         'العدد محسوب من أعلام القدرات المسجلة لكل منافس، وليس من نص تسويقي.',
       ].join('\n'),
       confidence: covered === 0 ? 'high' : 'medium',
-      evidenceSourceIds: [],
+      evidenceSourceIds,
       signature: `capability:${row.capability}`,
     });
   }

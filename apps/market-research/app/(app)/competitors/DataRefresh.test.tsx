@@ -13,6 +13,11 @@ const switchWorkbookSheet = vi.hoisted(() => vi.fn());
 const findCompetitorMappingTemplate = vi.hoisted(() => vi.fn());
 const saveCompetitorMappingTemplate = vi.hoisted(() => vi.fn());
 const routerPush = vi.hoisted(() => vi.fn());
+const testUser = vi.hoisted(() => ({
+  uid: 'ws-1',
+  email: 'owner@example.com',
+  getIdToken: async () => 't',
+}));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: routerPush }),
@@ -24,7 +29,7 @@ vi.mock('@aqar/auth/login-screen', () => ({ LoginScreen: () => null }));
 vi.mock('@aqar/auth', () => ({
   useAuth: () => ({
     authReady: true,
-    user: { uid: 'ws-1', email: 'owner@example.com', getIdToken: async () => 't' },
+    user: testUser,
   }),
 }));
 vi.mock('../../../features/competitors/competitorService', () => ({
@@ -121,23 +126,25 @@ beforeEach(() => {
   switchWorkbookSheet.mockResolvedValue(sheet);
   findCompetitorMappingTemplate.mockResolvedValue(null);
   saveCompetitorMappingTemplate.mockResolvedValue(undefined);
-  commitCompetitorImport.mockResolvedValue({
-    created: 1,
-    skipped: 0,
-    services: 1,
-    prices: 1,
-    evidence: 0,
-    errors: [],
+  let importCompleted = false;
+  commitCompetitorImport.mockImplementation(async () => {
+    importCompleted = true;
+    return {
+      created: 1,
+      skipped: 0,
+      services: 1,
+      prices: 1,
+      evidence: 0,
+      errors: [],
+    };
   });
 
-  // The directory reads once before the import and once after it, so the second response carries a
-  // row the first one did not: seeing it proves the route re-read rather than reused its old rows.
-  let reads = 0;
+  // The second row appears only after the import promise resolves. Stable auth identity prevents
+  // an unrelated render from re-running the directory effect and satisfying the refresh assertion.
   listCompetitorsPage.mockImplementation(async () => {
-    reads += 1;
-    const items = reads <= 2
-      ? [row('cmp-1', 'وكالة النيل')]
-      : [row('cmp-1', 'وكالة النيل'), row('cmp-2', 'منافس وصل بعد الاستيراد')];
+    const items = importCompleted
+      ? [row('cmp-1', 'وكالة النيل'), row('cmp-2', 'منافس وصل بعد الاستيراد')]
+      : [row('cmp-1', 'وكالة النيل')];
     return { items, totalCount: items.length, page: 1, pageSize: 25, hasMore: false };
   });
 });
@@ -151,12 +158,13 @@ describe('competitor module refresh', () => {
     expect(await screen.findByText('وكالة النيل')).toBeTruthy();
     expect(screen.queryByText('منافس وصل بعد الاستيراد')).toBeNull();
     const readsBeforeImport = listCompetitorsPage.mock.calls.length;
+    expect(readsBeforeImport).toBe(1);
 
     await runImport();
 
-    // The import told the route host, so the mounted directory read again with no reload.
+    // The import told the route host exactly once, so the mounted directory re-read with no reload.
     await waitFor(() =>
-      expect(listCompetitorsPage.mock.calls.length).toBeGreaterThan(readsBeforeImport),
+      expect(listCompetitorsPage.mock.calls.length).toBe(readsBeforeImport + 1),
     );
     expect(await screen.findByText('منافس وصل بعد الاستيراد')).toBeTruthy();
   });

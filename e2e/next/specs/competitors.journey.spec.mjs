@@ -32,8 +32,10 @@ test.describe('market-research competitor journey', () => {
 
     // 4. Add a competitor through the dialog.
     await page.getByRole('button', { name: 'إضافة منافس' }).click();
-    await page.getByLabel('الاسم بالعربية').fill(JOURNEY_COMPETITOR.nameAr);
-    await page.getByLabel('المدينة').fill(JOURNEY_COMPETITOR.city);
+    // Addressed the way the form names its own fields: `FormField` puts the visible label on the
+    // wrapper, and a label match alone resolves to more than one node inside the dialog.
+    await page.locator('[data-field-label="الاسم بالعربية"] input').fill(JOURNEY_COMPETITOR.nameAr);
+    await page.locator('[data-field-label="المدينة"] input').fill(JOURNEY_COMPETITOR.city);
     await page.getByRole('button', { name: 'حفظ' }).click();
 
     // 5. The dialog commits and the app opens the record it created.

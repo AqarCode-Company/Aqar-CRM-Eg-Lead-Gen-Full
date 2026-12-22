@@ -8,13 +8,12 @@ import { Providers } from '../providers';
 import { fetchReferenceData } from '../../features/crm/crmService';
 import type { ReferenceDataBundle } from '../../features/crm/types';
 import { ImportsView } from '../../features/imports/ImportsView';
+import { useWorkspaceTimezone } from '../../features/workspace/useWorkspaceTimezone';
 
 /**
  * The legacy shell renders /imports after sign-in with the reference data loaded,
- * because the import mapping offers sectors, regions and stages. The gate keeps
- * that order; the workspace timezone default matches the other routes.
+ * because the import mapping offers sectors, regions and stages. The gate keeps that order.
  */
-const WORKSPACE_TIMEZONE = 'Africa/Cairo';
 
 export function ImportsGate() {
   return (
@@ -26,6 +25,7 @@ export function ImportsGate() {
 
 function ImportsSession() {
   const { authReady, user } = useAuth();
+  const timezone = useWorkspaceTimezone();
   const [refs, setRefs] = useState<ReferenceDataBundle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
@@ -56,7 +56,7 @@ function ImportsSession() {
   return (
     <ImportsView
       refs={refs}
-      timezone={WORKSPACE_TIMEZONE}
+      timezone={timezone}
       onDataChanged={() => setReload((n) => n + 1)}
     />
   );

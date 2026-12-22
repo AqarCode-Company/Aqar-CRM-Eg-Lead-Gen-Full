@@ -2,6 +2,7 @@
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { LoadingState } from '@aqar/ui/primitives';
+import { useWorkspaceTimezone } from '../../features/workspace/useWorkspaceTimezone';
 import { Providers } from '../providers';
 import { ReportsView } from '../../features/reports/ReportsView';
 
@@ -20,7 +21,8 @@ export function ReportsGate() {
 
 function ReportsSession() {
   const { authReady, user } = useAuth();
+  const timezone = useWorkspaceTimezone();
   if (!authReady) return <LoadingState rows={6} />;
   if (!user) return <LoginScreen />;
-  return <ReportsView timezone="Africa/Cairo" />;
+  return <ReportsView timezone={timezone} />;
 }

@@ -2,6 +2,7 @@
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { LoadingState } from '@aqar/ui/primitives';
+import { useWorkspaceTimezone } from '../../features/workspace/useWorkspaceTimezone';
 import { Providers } from '../providers';
 import { ChannelSyncView } from '../../features/channels/ChannelSyncView';
 
@@ -16,7 +17,8 @@ export function ChannelsGate() {
 
 function ChannelsSession() {
   const { authReady, user } = useAuth();
+  const timezone = useWorkspaceTimezone();
   if (!authReady) return <LoadingState rows={6} />;
   if (!user) return <LoginScreen />;
-  return <ChannelSyncView timezone="Africa/Cairo" />;
+  return <ChannelSyncView timezone={timezone} />;
 }

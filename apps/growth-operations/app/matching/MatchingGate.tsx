@@ -2,6 +2,7 @@
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { LoadingState } from '@aqar/ui/primitives';
+import { useWorkspaceTimezone } from '../../features/workspace/useWorkspaceTimezone';
 import { Providers } from '../providers';
 import { WorkMatchView } from '../../features/matching/WorkMatchView';
 
@@ -16,7 +17,8 @@ export function MatchingGate() {
 
 function MatchingSession() {
   const { authReady, user } = useAuth();
+  const timezone = useWorkspaceTimezone();
   if (!authReady) return <LoadingState rows={6} />;
   if (!user) return <LoginScreen />;
-  return <WorkMatchView timezone="Africa/Cairo" />;
+  return <WorkMatchView timezone={timezone} />;
 }

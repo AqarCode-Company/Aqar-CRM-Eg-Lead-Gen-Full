@@ -139,7 +139,7 @@ Docker is conditional, not a checkbox:
 
 - **Root Directory:** `apps/crm-sales`.
 - **Include files outside the Root Directory in the Build Step:** on. The lockfile and the workspace live at the repository root, so the build has to reach them.
-- **Install Command:** `cd ../.. && pnpm install --frozen-lockfile --filter @aqar/crm-sales...` (run from the monorepo root; the trailing `...` includes the selected app's workspace dependencies).
+- **Install Command:** `cd ../.. && pnpm install --frozen-lockfile --filter @aqar/crm-sales...` (run from the monorepo root; the trailing `...` includes the selected app's workspace dependencies, following [Vercel filtered installs](https://vercel.com/docs/monorepos#filtered-installs)).
 - **Build Command:** `cd ../.. && pnpm --filter @aqar/crm-sales build`. The filter is the `name` in that app's `package.json`, and the app builds with its own `next build`.
 - **Output:** the default `.next`. Do not set `outputDirectory` to `dist`: that is the old Vite client's output, and the root `vercel.json` still describes the pre-switchover shape.
 - **Environment variables:** set once, at project level. One project serves the app and the `api/` functions, so the public and the server-only values live in the same place; only `NEXT_PUBLIC_*` is compiled into the browser bundle. A value copied into a second project by hand is the drift this shape exists to remove.

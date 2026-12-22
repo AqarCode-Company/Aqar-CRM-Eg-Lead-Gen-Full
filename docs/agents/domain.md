@@ -35,14 +35,10 @@ For API and authorization work, also read:
 
 Use the existing canonical terms and owner rows in the domain ownership matrix. If code and documentation disagree, surface the contradiction and trace it before changing either.
 
-## Glossary and ADRs
+## Glossary and decision records
 
-No root `GLOSSARY.md` or `docs/adr/` directory is established on this branch. Create them lazily:
+No root `GLOSSARY.md` exists on this branch. Create it lazily when a domain term is resolved and needs a canonical definition, and do not turn it into implementation notes, a spec or a scratchpad.
 
-- Create `GLOSSARY.md` when a domain term is resolved and needs a canonical definition.
-- Create `docs/adr/NNNN-<decision>.md` only for a hard-to-reverse decision with real alternatives and a non-obvious trade-off.
-- Do not turn the glossary into implementation notes, a spec, or a scratchpad.
-- Do not create a glossary per feature folder unless a genuine separate bounded context is established.
-- Before creating a glossary or ADR, search for an existing canonical document and update it rather than duplicating it.
+Decisions are recorded in [the decision log](../decisions/decision-log.md), which already exists and carries owner approvals with evidence links. There is no `docs/adr/` directory and none is to be created: this section previously told agents to create `docs/adr/NNNN-<decision>.md`, which contradicted the log. The `decision-records` skill owns the format, the ID rule, the statuses and how an entry is superseded; read it before adding a row.
 
 The Phase 0 domain matrix and workflow catalogue are evidence maps, not permission to create new product entities or migrations.

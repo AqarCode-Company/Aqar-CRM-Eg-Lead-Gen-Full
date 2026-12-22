@@ -434,13 +434,18 @@ export interface WireOp {
   data?: DocumentData;
 }
 
+const MAX_WRITE_BATCH_OPERATIONS = 500;
+
 export async function commitOps(ops: WireOp[]): Promise<void> {
   if (!ops.length) return;
-  // One request per batch keeps a multi-document write atomic on the server.
-  const chunkSize = 400;
-  for (let index = 0; index < ops.length; index += chunkSize) {
-    await post('write', { ops: ops.slice(index, index + chunkSize) });
+  if (ops.length > MAX_WRITE_BATCH_OPERATIONS) {
+    throw new RangeError(
+      `A write batch cannot contain more than ${MAX_WRITE_BATCH_OPERATIONS} operations`,
+    );
   }
+  // The API applies one write request in one database transaction. Keep each batch
+  // to its supported maximum instead of splitting an atomic commit across requests.
+  await post('write', { ops });
 }
 
 export async function setDoc(

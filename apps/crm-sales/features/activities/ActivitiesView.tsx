@@ -352,7 +352,7 @@ export function ActivitiesView({
               <option value="dueAt">{t('activities.dueAt')}</option>
               <option value="companyName">{locale === 'ar' ? 'الشركة' : 'Company'}</option>
             </Select>
-          </div>
+          </Row>
         </div>
 
         <ActiveFilterBar

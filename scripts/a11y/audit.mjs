@@ -1049,7 +1049,7 @@ async function main() {
             finalUrl: renderedState.finalUrl,
             reason: renderFailure,
           });
-          process.stdout.write(`failed app route ${app.name} ${route.path}: ${renderFailure}\\n`);
+          process.stdout.write(`failed app route ${app.name} ${route.path}: ${renderFailure}\n`);
           continue;
         }
         const axe = await runAxe(appPage);
@@ -1181,7 +1181,7 @@ function renderMarkdown(record, summary) {
   for (const dialog of record.dialogs) lines.push(`- ${JSON.stringify(dialog)}`);
   lines.push('', '## Kanban without a drag', '', JSON.stringify(record.kanban, null, 2));
   lines.push('', '## Reduced motion', '', JSON.stringify(record.reducedMotion, null, 2));
-  if ((record.apps ?? []).length || (record.appsSkipped ?? []).length) {
+  if ((record.apps ?? []).length || (record.appsSkipped ?? []).length || (record.appsRouteFailures ?? []).length) {
     lines.push('', '## Extracted apps', '');
     for (const item of record.apps ?? []) lines.push(`- audited ${item.name} at ${item.baseUrl}`);
     for (const item of record.appsSkipped ?? []) lines.push(`- skipped ${item.app}: ${item.reason}`);

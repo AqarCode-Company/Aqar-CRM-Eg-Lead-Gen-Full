@@ -6,7 +6,7 @@ import { useI18n } from '@aqar/i18n';
 import type { WebsiteAddon, WebsitePlan } from './types';
 import { lineLabel } from './proposal';
 import { formatNumber } from '@aqar/ui/formatting';
-import { PricingError, buildQuote, promoEligible, promos, tierFloor, type PricingErrorCode, type Promo } from './pricing';
+import { PricingError, bareAddonId, buildQuote, promoEligible, promos, tierFloor, type PricingErrorCode, type Promo } from './pricing';
 import { pricingCatalogueUrl } from './pricingCatalogue';
 import { ProposalSheet } from './ProposalSheet';
 import { PRESETS, type QuotePreset } from './presets';
@@ -39,8 +39,12 @@ const ERROR_KEY: Record<PricingErrorCode, string> = {
  */
 function promoRequirement(promo: Promo, locale: 'ar' | 'en', addons: readonly WebsiteAddon[]): string {
   const required = promo.requiresAnyAddon ?? [];
+  // The price list names its add-ons bare and the catalogue carries them prefixed, so the label is
+  // resolved on the identifier both spellings share. The catalogue handed in is the published one,
+  // not the tier's: an add-on the selected tier does not offer is still what the promotion asks for,
+  // and printing its raw id instead of its name would read as a different thing.
   const names = required.map((id) => {
-    const addon = addons.find((entry) => entry.id === id);
+    const addon = addons.find((entry) => bareAddonId(entry.id) === bareAddonId(id));
     return (locale === 'ar' ? addon?.nameAr : addon?.nameEn) ?? id;
   });
   return locale === 'ar'
@@ -143,9 +147,9 @@ export function QuoteBuilder() {
     setDiscountValue('');
     setDiscountReason('');
     setDiscountActor('');
-    setPromoNotice(promo ? promoRequirement(promo, locale, availableAddons) : null);
+    setPromoNotice(promo ? promoRequirement(promo, locale, published?.addons ?? []) : null);
     setNoticePromoId(promo ? promo.id : null);
-  }, [appliedPromoId, noticePromoId, addonIds, catalogue, locale, availableAddons]);
+  }, [appliedPromoId, noticePromoId, addonIds, catalogue, locale, published]);
 
   const quote = useMemo(() => {
     if (!published) return { value: null, error: null };
@@ -259,7 +263,7 @@ export function QuoteBuilder() {
                   // The price list states which add-ons a promotion needs. A percentage discount carries
                   // no such memory, so an ineligible one would price exactly like an eligible one.
                   if (!promoEligible(promo, addonIds)) {
-                    setPromoNotice(promoRequirement(promo, locale, availableAddons));
+                    setPromoNotice(promoRequirement(promo, locale, published?.addons ?? []));
                     setNoticePromoId(promo.id);
                     return;
                   }

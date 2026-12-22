@@ -106,3 +106,40 @@ describe('a promotion refusal after the add-ons change', () => {
     expect(screen.queryByText(/promotion needs/)).toBeNull();
   });
 });
+
+/**
+ * The refusal sentence has to name the add-on in the reader's language. The price list spells the ids
+ * bare and the catalogue spells them prefixed, and the tier decides which add-ons the quote even
+ * offers - so a label looked up literally, or only among the tier's add-ons, comes out as a raw id.
+ */
+describe('the add-on a promotion names', () => {
+  it('uses the published name whether the ids are prefixed or the tier does not offer it', async () => {
+    const published = [
+      { id: 'addon:maintenance', nameEn: 'Maintenance', nameAr: 'صيانة', priceEgp: 500, unit: 'per_month', includesEn: [], includesAr: [] },
+    ];
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ version: 1, plans, addons: published }) }));
+
+    const clickOption = (text: string) => {
+      for (const box of screen.getAllByRole('listbox')) {
+        const option = within(box).queryByText(text);
+        if (option) { fireEvent.click(option); return; }
+      }
+      throw new Error(`option not found: ${text}`);
+    };
+
+    render(<QuoteBuilder />);
+    // The editor opens on the first tier, which does not offer maintenance at all, so the checkbox is
+    // absent and the only way to name the add-on is the published catalogue.
+    await screen.findByRole('combobox', { name: 'websites.quote.catalogue' });
+    expect(screen.queryByRole('checkbox', { name: /Maintenance/ })).toBeNull();
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'websites.quote.catalogue' }));
+    const promo = promos().find((entry) => entry.requiresAnyAddon?.length);
+    expect(promo).toBeDefined();
+    clickOption(`${promo!.name_ar} · ${promo!.percent}%`);
+
+    const notice = screen.getByText(/promotion needs/);
+    expect(notice.textContent).toContain('Maintenance');
+    expect(notice.textContent).not.toContain('maintenance');
+  });
+});

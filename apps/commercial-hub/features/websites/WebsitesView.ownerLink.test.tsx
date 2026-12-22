@@ -27,11 +27,13 @@ describe('navigating to the owner of an out-of-scope line', () => {
     render(<WebsitesView />);
 
     fireEvent.click(screen.getByText('websites.section.errors'));
-    const scoped = buildersForDiscipline('discipline:backend');
-    expect(scoped.length).toBeGreaterThan(0);
+    const first = buildersForDiscipline('discipline:backend')[0];
+    if (!first) throw new Error('this discipline carries no builder error, so the filter cannot be set');
     fireEvent.click(screen.getByRole('combobox', { name: 'websites.prompt.builder' }));
-    fireEvent.click(within(screen.getByRole('listbox')).getByText(scoped[0].name));
-    expect(screen.getByRole('combobox', { name: 'websites.prompt.builder' }).textContent).toContain(scoped[0].name);
+    fireEvent.click(within(screen.getByRole('listbox')).getByText(first.name));
+    expect(screen.getByRole('combobox', { name: 'websites.prompt.builder' }).textContent).toContain(first.name);
+    fireEvent.change(screen.getByPlaceholderText('websites.searchHint'), { target: { value: 'not-a-real-error' } });
+    expect((screen.getByPlaceholderText('websites.searchHint') as HTMLInputElement).value).toBe('not-a-real-error');
 
     fireEvent.click(screen.getByText('websites.section.overview'));
     const ownerLine = outOfScopeWithOwners('discipline:backend').find((line) => line.ownerId && line.ownerId !== 'discipline:backend');
@@ -42,5 +44,6 @@ describe('navigating to the owner of an out-of-scope line', () => {
 
     fireEvent.click(screen.getByText('websites.section.errors'));
     expect(screen.getByRole('combobox', { name: 'websites.prompt.builder' }).textContent).toContain('websites.allBuilders');
+    expect((screen.getByPlaceholderText('websites.searchHint') as HTMLInputElement).value).toBe('');
   });
 });

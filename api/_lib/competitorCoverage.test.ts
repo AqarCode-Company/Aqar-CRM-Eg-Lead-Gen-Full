@@ -48,6 +48,7 @@ describe('the capability coverage endpoint', () => {
 
     const result = await runCompetitorCoverage(admin, pool);
     const row = (result.body as { capabilities: Array<Record<string, unknown>> }).capabilities[0];
+    if (!row) throw new Error('the endpoint returned no coverage row');
 
     expect(Object.keys(row)).toContain('evidenceSourceIds');
     expect(row.evidenceSourceIds).toEqual([]);

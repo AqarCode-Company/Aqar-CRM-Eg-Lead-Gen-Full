@@ -5,7 +5,7 @@
 # Vercel deployed, this workflow does nothing at all.
 #
 # Three states, deliberately distinct:
-#   not configured      -> a notice, no failure. An unset secret is a decision
+#   not configured      -> a notice, no failure. An unset setting is a decision
 #                          nobody has made yet, not a broken pipeline.
 #   configured, healthy -> the decision runs; usually it decides "stop".
 #   configured, unreadable -> a real failure, and loud. Someone broke a token
@@ -18,12 +18,10 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # One group for the deployment target, not one per commit. Keyed by SHA, every push gets
-  # its own group and two runs overlap, so an older run still polling Vercel can reach its
-  # decision after a newer commit has already deployed and put the older commit live.
-  # cancel-in-progress stays false so a burst of pushes cannot cancel the run for the commit
-  # that actually owns the deployment; the stale-commit check in the deploy job is what makes
-  # that safe rather than merely serialised.
+  # One group for this deployment target serializes runs across commits.
+  # Main-head checks before build and before publish prevent a queued older run from replacing
+  # a newer main commit; the final Vercel read catches a newer successful deployment for the same SHA.
+  # Keep cancel-in-progress false so a burst cannot cancel the run for the current main commit.
   group: deploy-fallback
   cancel-in-progress: false
 

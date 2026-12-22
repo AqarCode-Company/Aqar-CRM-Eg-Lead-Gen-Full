@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
+import { withConstraintRetry } from '../../tests/support/constraintDdl';
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const integration = describe.skipIf(!databaseUrl);
@@ -88,38 +89,39 @@ integration('extraction jobs', () => {
     );
 
     // Model a pre-existing invalid row: NOT VALID composite constraints still protect new writes,
-    // but historical rows must remain invisible to every specialized job handler.
-    await pool.query('alter table crm.job_items drop constraint if exists job_items_workspace_job_fk');
-    try {
-      await pool.query(
+    // but historical rows must remain invisible to every specialized job handler. The drop, insert
+    // and re-add run as one retryable unit: dropping a constraint takes an exclusive lock on this
+    // table and adding it locks crm.jobs, so a suite running beside this one can deadlock with us
+    // (see tests/support/constraintDdl.ts).
+    await withConstraintRetry(pool, async (client) => {
+      await client.query('alter table crm.job_items drop constraint if exists job_items_workspace_job_fk');
+      await client.query(
         `insert into crm.job_items (id, workspace_id, job_id, company_id, domain, position, status)
          values ($1,$2,$3,$4,'foreign.invalid',999,'pending')`,
         [`${foreignWs}-item`, foreignWs, id, foreignCompanyId],
       );
-    } finally {
-      await pool.query(
+      await client.query(
         `alter table crm.job_items add constraint job_items_workspace_job_fk
          foreign key (workspace_id, job_id) references crm.jobs (workspace_id, id)
          on delete cascade not valid`,
       );
-    }
+    });
 
     // Also model a corrupt child whose workspace/job are valid but whose company belongs elsewhere.
     // This exercises the second composite FK independently from the job ownership constraint.
-    await pool.query('alter table crm.job_items drop constraint if exists job_items_workspace_company_fk');
-    try {
-      await pool.query(
+    await withConstraintRetry(pool, async (client) => {
+      await client.query('alter table crm.job_items drop constraint if exists job_items_workspace_company_fk');
+      await client.query(
         `insert into crm.job_items (id, workspace_id, job_id, company_id, domain, position, status)
          values ($1,$2,$3,$4,'foreign.invalid',1000,'pending')`,
         [`${ws}-company-mismatch-item`, ws, id, foreignCompanyId],
       );
-    } finally {
-      await pool.query(
+      await client.query(
         `alter table crm.job_items add constraint job_items_workspace_company_fk
          foreign key (workspace_id, company_id) references crm.companies (workspace_id, id)
          on delete cascade not valid`,
       );
-    }
+    });
 
     const detail = await mod.getJob(user, { id });
     expect(detail.status).toBe(200);

@@ -25,7 +25,7 @@ import type { PriceLine, Quote } from './pricing';
  *    number would need a persisted proposal row with a unique sequence; this module does not invent one.
  */
 export interface ProposalDoc {
-  /** Q-<yyyy><mm><dd>-<6 hex>: the same client + quote terms on the same day print the same reference. */
+  /** Q-<yyyy><mm><dd>-<16 hex>: the same client key + quote terms on the same day print the same reference. */
   number: string;
   /** ISO date, YYYY-MM-DD, in the workspace timezone. */
   issuedOn: string;
@@ -83,14 +83,26 @@ function addDaysToIsoDate(isoDate: string, days: number): string {
   return anchor.toISOString().slice(0, 10);
 }
 
-/** FNV-1a truncated to 6 hex digits. Deterministic, fast, sufficient for a human-readable reference. */
-const hash6 = (value: string): string => {
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < value.length; index += 1) {
-    hash ^= value.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return hash.toString(16).toUpperCase().padStart(8, '0').slice(0, 6);
+/**
+ * 64 bits of the signature, as 16 hex digits.
+ *
+ * Two FNV-1a lanes over the same text (the second walking it backwards from a different offset basis)
+ * give 64 bits of state without depending on BigInt or a crypto API. Six hex digits gave 16.7 million
+ * possible references, which is small enough that two different quote configurations could share one;
+ * sixteen hex digits do not.
+ */
+const hash16 = (value: string): string => {
+  const lane = (text: string, basis: number): number => {
+    let hash = basis;
+    for (let index = 0; index < text.length; index += 1) {
+      hash ^= text.charCodeAt(index);
+      hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+    return hash >>> 0;
+  };
+  const forward = lane(value, 0x811c9dc5);
+  const backward = lane([...value].reverse().join(''), 0x01000193);
+  return `${forward.toString(16).padStart(8, '0')}${backward.toString(16).padStart(8, '0')}`.toUpperCase();
 };
 
 const STAGES: Record<number, PaymentStage[]> = {
@@ -150,7 +162,7 @@ export function buildProposal(input: {
   const validUntilIso = addDaysToIsoDate(issuedOnIso, quote.validityDays);
 
   return {
-    number: `Q-${day}-${hash6(signature)}`,
+    number: `Q-${day}-${hash16(signature)}`,
     issuedOn: issuedOnIso,
     validUntil: validUntilIso,
     paymentStages: split.map((percent, index) => ({ percent, stage: stages[index] ?? 'launch' })),

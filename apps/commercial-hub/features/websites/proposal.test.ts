@@ -24,7 +24,7 @@ describe('buildProposal', () => {
       clientKey: 'Acme Corp',
     });
     expect(first.number).toBe(again.number);
-    expect(first.number).toMatch(/^Q-20261217-[0-9A-F]{6}$/);
+    expect(first.number).toMatch(/^Q-20261217-[0-9A-F]{16}$/);
 
     const otherTier = buildQuote({ tierId: 'tier:t2-dashboard', addonIds: [], extraPages: 0 });
     expect(

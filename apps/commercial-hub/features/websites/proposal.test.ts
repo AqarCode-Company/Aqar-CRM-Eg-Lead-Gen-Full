@@ -2,35 +2,113 @@ import { describe, expect, it } from 'vitest';
 import { buildQuote } from './pricing';
 import { buildProposal, lineLabel } from './proposal';
 
-const issuedOn = new Date('2026-12-17T00:00:00.000Z');
+const issuedOn = new Date('2026-12-17T12:00:00.000Z');
 const quote = buildQuote({ tierId: 'tier:t1-start', addonIds: [], extraPages: 0 });
 
 describe('buildProposal', () => {
-  it('numbers the proposal from the quote, not from a counter or a random value', () => {
-    const first = buildProposal({ quote, tierId: 'tier:t1-start', addonIds: [], extraPages: 0, issuedOn });
-    const again = buildProposal({ quote, tierId: 'tier:t1-start', addonIds: [], extraPages: 0, issuedOn });
+  it('numbers the proposal from the quote + client, not from a counter or a random value', () => {
+    const first = buildProposal({
+      quote,
+      tierId: 'tier:t1-start',
+      addonIds: [],
+      extraPages: 0,
+      issuedOn,
+      clientKey: 'Acme Corp',
+    });
+    const again = buildProposal({
+      quote,
+      tierId: 'tier:t1-start',
+      addonIds: [],
+      extraPages: 0,
+      issuedOn,
+      clientKey: 'Acme Corp',
+    });
     expect(first.number).toBe(again.number);
-    expect(first.number).toMatch(/^Q-20261217-[0-9A-F]{4}$/);
-    const other = buildQuote({ tierId: 'tier:t2-dashboard', addonIds: [], extraPages: 0 });
-    expect(buildProposal({ quote: other, tierId: 'tier:t2-dashboard', addonIds: [], extraPages: 0, issuedOn }).number).not.toBe(first.number);
+    expect(first.number).toMatch(/^Q-20261217-[0-9A-F]{6}$/);
+
+    const otherTier = buildQuote({ tierId: 'tier:t2-dashboard', addonIds: [], extraPages: 0 });
+    expect(
+      buildProposal({
+        quote: otherTier,
+        tierId: 'tier:t2-dashboard',
+        addonIds: [],
+        extraPages: 0,
+        issuedOn,
+        clientKey: 'Acme Corp',
+      }).number,
+    ).not.toBe(first.number);
+  });
+
+  it('produces different numbers for different clients with the same quote', () => {
+    const base = {
+      quote,
+      tierId: 'tier:t1-start',
+      addonIds: [] as string[],
+      extraPages: 0,
+      issuedOn,
+    };
+    const a = buildProposal({ ...base, clientKey: 'Client A' });
+    const b = buildProposal({ ...base, clientKey: 'Client B' });
+    expect(a.number).not.toBe(b.number);
+  });
+
+  it('normalizes client key so case and surrounding whitespace do not change the number', () => {
+    const base = {
+      quote,
+      tierId: 'tier:t1-start',
+      addonIds: [] as string[],
+      extraPages: 0,
+      issuedOn,
+    };
+    const a = buildProposal({ ...base, clientKey: '  Acme Corp  ' });
+    const b = buildProposal({ ...base, clientKey: 'acme corp' });
+    expect(a.number).toBe(b.number);
   });
 
   it('dates the proposal the day it is issued and expires it with the quote window', () => {
-    const doc = buildProposal({ quote, tierId: 'tier:t1-start', addonIds: [], extraPages: 0, issuedOn });
+    const doc = buildProposal({
+      quote,
+      tierId: 'tier:t1-start',
+      addonIds: [],
+      extraPages: 0,
+      issuedOn,
+      clientKey: 'Acme',
+    });
     expect(doc.issuedOn).toBe('2026-12-17');
     expect(doc.validUntil).toBe('2026-12-31');
     expect(doc.validUntil > doc.issuedOn).toBe(true);
   });
 
   it('prints the payment stages the tier actually asks for', () => {
-    const two = buildProposal({ quote, tierId: 'tier:t0-design', addonIds: [], extraPages: 0, issuedOn });
+    const two = buildProposal({
+      quote,
+      tierId: 'tier:t0-design',
+      addonIds: [],
+      extraPages: 0,
+      issuedOn,
+      clientKey: 'Acme',
+    });
     expect(two.paymentStages.map((stage) => stage.percent)).toEqual([50, 50]);
-    const three = buildProposal({ quote, tierId: 'tier:t1-start', addonIds: [], extraPages: 0, issuedOn });
+    const three = buildProposal({
+      quote,
+      tierId: 'tier:t1-start',
+      addonIds: [],
+      extraPages: 0,
+      issuedOn,
+      clientKey: 'Acme',
+    });
     expect(three.paymentStages.map((stage) => stage.percent)).toEqual([50, 40, 10]);
   });
 
   it('only claims VAT when the price list says a VAT line applies', () => {
-    const doc = buildProposal({ quote, tierId: 'tier:t1-start', addonIds: [], extraPages: 0, issuedOn });
+    const doc = buildProposal({
+      quote,
+      tierId: 'tier:t1-start',
+      addonIds: [],
+      extraPages: 0,
+      issuedOn,
+      clientKey: 'Acme',
+    });
     expect(doc.vatApplies).toBe(false);
     expect(doc.vatRatePercent).toBe(14);
   });

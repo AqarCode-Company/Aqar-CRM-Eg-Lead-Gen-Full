@@ -9,9 +9,11 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  startAfter,
   Timestamp,
   where,
   type DbHandle,
+  type QueryDocumentSnapshot,
   writeBatch,
 } from '@aqar/api-client';
 import Papa from 'papaparse';
@@ -1161,108 +1163,144 @@ export async function executeImportBatch(
   }
 }
 
+/**
+ * How many rows the undo reads per page.
+ *
+ * The rollback used to read the first 1,000 rows of a batch and then mark the whole batch undone,
+ * so an import larger than that was half reverted while the operator was told it was complete. The
+ * read now walks the batch on a stable cursor and the parent record is only marked undone once
+ * every page has been written. Ordering is by document id, which the API's keyset cursor reads, so
+ * no field has to be indexed for this and a page cannot shift under the walk.
+ */
+const UNDO_PAGE_SIZE = 500;
+
 export async function undoImportBatch(
   ownerId: string,
   actorLabel: string,
   batchRecord: ImportBatch,
 ): Promise<{ softDeleted: number; restored: number; skippedModified: number }> {
   try {
-    const rowsSnap = await getDocs(
-      query(
-        collection(db, 'workspaces', ownerId, 'importRows'),
-        where('batchId', '==', batchRecord.id),
-        limit(1000),
-      ),
-    );
-
-    const rows: ImportRow[] = rowsSnap.docs.map((d) => {
-      const data = d.data();
-      return {
-        id: d.id,
-        ownerId: String(data.ownerId),
-        batchId: String(data.batchId),
-        rowIndex: Number(data.rowIndex),
-        status: data.status,
-        companyId: data.companyId ?? null,
-        companyName: data.companyName ?? null,
-        actionTaken: String(data.actionTaken),
-        previousSnapshot: (data.previousSnapshot as Record<string, unknown>) ?? null,
-        errorMessage: data.errorMessage ?? null,
-        warningMessage: data.warningMessage ?? null,
-        createdAt: toDate(data.createdAt),
-      };
-    });
-
     let softDeleted = 0;
     let restored = 0;
     let skippedModified = 0;
     const batchCompletedMs = batchRecord.updatedAt?.getTime() ?? Date.now();
+    const rowsRef = collection(db, 'workspaces', ownerId, 'importRows');
 
-    for (let i = 0; i < rows.length; i += 100) {
-      const chunk = rows.slice(i, i + 100);
-      const batch = writeBatch(db);
+    let cursor: QueryDocumentSnapshot | null = null;
+    for (;;) {
+      const rowsSnap = await getDocs(
+        cursor
+          ? query(
+              rowsRef,
+              where('batchId', '==', batchRecord.id),
+              orderBy('id', 'asc'),
+              startAfter(cursor),
+              limit(UNDO_PAGE_SIZE),
+            )
+          : query(
+              rowsRef,
+              where('batchId', '==', batchRecord.id),
+              orderBy('id', 'asc'),
+              limit(UNDO_PAGE_SIZE),
+            ),
+      );
+      if (rowsSnap.empty) break;
 
-      for (const row of chunk) {
-        if (!row.companyId || row.status === 'undone' || row.status === 'skipped' || row.status === 'error') {
-          continue;
-        }
-        const companyRef = doc(collection(db, 'workspaces', ownerId, 'companies'), row.companyId);
+      const rows: ImportRow[] = rowsSnap.docs.map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          ownerId: String(data.ownerId),
+          batchId: String(data.batchId),
+          rowIndex: Number(data.rowIndex),
+          status: data.status,
+          companyId: data.companyId ?? null,
+          companyName: data.companyName ?? null,
+          actionTaken: String(data.actionTaken),
+          previousSnapshot: (data.previousSnapshot as Record<string, unknown>) ?? null,
+          errorMessage: data.errorMessage ?? null,
+          warningMessage: data.warningMessage ?? null,
+          createdAt: toDate(data.createdAt),
+        };
+      });
 
-        if (row.status === 'created') {
-          batch.update(companyRef, {
-            isDeleted: true,
-            deletedAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
-          batch.update(doc(collection(db, 'workspaces', ownerId, 'importRows'), row.id), {
-            status: 'undone',
-          });
-          softDeleted++;
-        } else if (row.status === 'updated' && row.previousSnapshot) {
-          const currentSnap = await getDoc(companyRef);
-          if (currentSnap.exists()) {
-            const currentUpdated = toDate(currentSnap.data().updatedAt)?.getTime() ?? 0;
-            // Safe restoration: only restore if not subsequently edited after batch completion (+10s tolerance)
-            if (currentUpdated <= batchCompletedMs + 15000) {
-              const snap = row.previousSnapshot;
-              const nameAr = (snap.nameAr as string | null) ?? null;
-              const nameEn = (snap.nameEn as string | null) ?? null;
-              const regionLabel = (snap.regionLabel as string | null) ?? null;
-              const phone = (snap.phone as string | null) ?? null;
-              const phoneE164 = (snap.phoneE164 as string | null) ?? null;
-              const searchParts = [nameAr, nameEn, snap.address as string | null, regionLabel, phone, phoneE164];
+      for (let i = 0; i < rows.length; i += 100) {
+        const chunk = rows.slice(i, i + 100);
+        const batch = writeBatch(db);
 
-              batch.update(companyRef, {
-                nameAr,
-                nameEn,
-                normalizedName: normalizeArabicText(nameAr || nameEn || ''),
-                phone,
-                phoneE164,
-                email: (snap.email as string | null) ?? null,
-                website: (snap.website as string | null) ?? null,
-                demoUrl: (snap.demoUrl as string | null) ?? null,
-                websiteStatus: (snap.websiteStatus as WebsiteStatus) ?? 'unknown',
-                address: (snap.address as string | null) ?? null,
-                regionLabel,
-                propertyType: (snap.propertyType as string | null) ?? null,
-                roomCount: typeof snap.roomCount === 'number' ? snap.roomCount : null,
-                notes: (snap.notes as string | null) ?? null,
-                searchTokens: buildSearchTokens(searchParts),
-                searchText: buildSearchText(searchParts),
-                updatedAt: serverTimestamp(),
-              });
-              restored++;
-            } else {
-              skippedModified++;
-            }
+        for (const row of chunk) {
+          if (!row.companyId || row.status === 'undone' || row.status === 'skipped' || row.status === 'error') {
+            continue;
           }
-          batch.update(doc(collection(db, 'workspaces', ownerId, 'importRows'), row.id), {
-            status: 'undone',
-          });
+          const companyRef = doc(collection(db, 'workspaces', ownerId, 'companies'), row.companyId);
+
+          if (row.status === 'created') {
+            batch.update(companyRef, {
+              isDeleted: true,
+              deletedAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+            batch.update(doc(collection(db, 'workspaces', ownerId, 'importRows'), row.id), {
+              status: 'undone',
+            });
+            softDeleted++;
+          } else if (row.status === 'updated' && row.previousSnapshot) {
+            const currentSnap = await getDoc(companyRef);
+            if (currentSnap.exists()) {
+              const currentUpdated = toDate(currentSnap.data().updatedAt)?.getTime() ?? 0;
+              // Safe restoration: only restore if not subsequently edited after batch completion (+10s tolerance)
+              if (currentUpdated <= batchCompletedMs + 15000) {
+                const snap = row.previousSnapshot;
+                const nameAr = (snap.nameAr as string | null) ?? null;
+                const nameEn = (snap.nameEn as string | null) ?? null;
+                const regionLabel = (snap.regionLabel as string | null) ?? null;
+                const phone = (snap.phone as string | null) ?? null;
+                const phoneE164 = (snap.phoneE164 as string | null) ?? null;
+                const searchParts = [nameAr, nameEn, snap.address as string | null, regionLabel, phone, phoneE164];
+
+                batch.update(companyRef, {
+                  nameAr,
+                  nameEn,
+                  normalizedName: normalizeArabicText(nameAr || nameEn || ''),
+                  phone,
+                  phoneE164,
+                  email: (snap.email as string | null) ?? null,
+                  website: (snap.website as string | null) ?? null,
+                  demoUrl: (snap.demoUrl as string | null) ?? null,
+                  websiteStatus: (snap.websiteStatus as WebsiteStatus) ?? 'unknown',
+                  address: (snap.address as string | null) ?? null,
+                  regionLabel,
+                  propertyType: (snap.propertyType as string | null) ?? null,
+                  roomCount: typeof snap.roomCount === 'number' ? snap.roomCount : null,
+                  notes: (snap.notes as string | null) ?? null,
+                  searchTokens: buildSearchTokens(searchParts),
+                  searchText: buildSearchText(searchParts),
+                  updatedAt: serverTimestamp(),
+                });
+                restored++;
+              } else {
+                skippedModified++;
+              }
+            }
+            batch.update(doc(collection(db, 'workspaces', ownerId, 'importRows'), row.id), {
+              status: 'undone',
+            });
+          }
         }
+
+        await batch.commit();
       }
 
-      await batch.commit();
+      // The cursor is the page's last document, so the next read starts after it. A page that did
+      // not move the cursor would loop forever and report a rollback that never happened.
+      const last = rowsSnap.docs[rowsSnap.docs.length - 1];
+      if (cursor && last.id === cursor.id) {
+        throw new Error(
+          'import undo pagination did not advance; the batch is left not undone so a partial rollback is never reported as complete',
+        );
+      }
+      cursor = last;
+      if (rowsSnap.docs.length < UNDO_PAGE_SIZE) break;
     }
 
     const finalBatch = writeBatch(db);

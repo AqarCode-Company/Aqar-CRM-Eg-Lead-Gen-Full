@@ -34,6 +34,7 @@ function ImportsSession() {
     if (!user) return;
     let cancelled = false;
     setError(null);
+    setLoadedRefs(null);
     void fetchReferenceData(user.uid)
       .then((next) => {
         if (!cancelled) setLoadedRefs({ uid: user.uid, data: next });

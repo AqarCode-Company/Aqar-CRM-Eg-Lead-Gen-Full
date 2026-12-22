@@ -8,6 +8,8 @@ description: Hold performance and search behaviour to what this repository actua
 
 Owns load behaviour and discoverability: what is measured today, what the guards assert, which pages are indexable, and what a new app must preserve. It does not own accessibility review (`web-design-guidelines`), rendering rules (`react-best-practices`), or the deploy pipeline (`devops-vercel`).
 
+Load behaviour here means the browser: what ships, what it costs to render, and whether a page is found. The server-side latency budget, the pool, the capacity model and the cost per user are `performance-and-capacity`; the run that proves them is `load-testing`. A server render that blocks first paint is the one place the two meet, and the browser budget wins there, because the user is waiting on the screen.
+
 ## When to activate
 
 - A change adds a dependency, a route, a large component, an image, a font, or a data fetch.
@@ -121,4 +123,4 @@ A budget nobody measures is a wish. When a measurement crosses one, either the c
 
 ## Related skills
 
-`react-best-practices` for rendering and bundle shape, `web-design-guidelines` for the accessibility review, `devops-vercel` for preview and production hosts, `testing-quality` for the command list.
+`react-best-practices` for rendering and bundle shape, `web-design-guidelines` for the accessibility review, `devops-vercel` for preview and production hosts, `testing-quality` for the command list, `performance-and-capacity` for the server-side budget and the capacity model, `load-testing` for the run that proves them.

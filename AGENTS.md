@@ -36,7 +36,8 @@ Project-local Agent Skills are under .agents/skills. Each skill has an English S
 - TypeScript strictness, boundary typing, type placement and error shapes: typescript-engineering.
 - Recording a decision that shapes the program, and superseding one: decision-records.
 - Where logic lives inside an app, adapter versus handler responsibility, and whether a piece earns its own app: application-architecture.
-- Performance measurement, the source-level guards, and what is indexable: performance-and-seo.
+- Browser-side performance measurement, the source-level guards, and what is indexable: performance-and-seo.
+- Server-side latency budgets, the pool and platform limits, the cache register, and the capacity and cost-per-user model: performance-and-capacity; proving them with a run against the seeded rig: load-testing.
 - Health, readiness, metrics, alerts and the scheduled job: observability.
 - Working alongside another agent or lane, stacked pull requests, and handing a patch over: agent-coordination.
 - Git state, branches, staging, commits and pushes: git-workflow; durable skill adaptation: skill-maintenance.

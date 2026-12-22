@@ -189,13 +189,49 @@ describe('Vercel GitHub commit status fallback', () => {
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
 
-    expect(String(fetchImpl.mock.calls[0][0])).toContain('/commits/abc123/statuses?per_page=100');
+    expect(String(fetchImpl.mock.calls[0][0])).toContain('/commits/abc123/statuses?per_page=100&page=1');
     expect(status).toEqual({
       state: 'failure',
       description: 'Deployment rate limited — retry in 24 hours.',
       targetUrl: 'https://vercel.com/mostafa-said7s-projects?upgradeToPro=build-rate-limit',
       createdAt: Date.parse('2026-12-22T18:28:20Z'),
     });
+  });
+
+  it('searches later status pages when the first 100 statuses have no Vercel result', async () => {
+    const unrelated = Array.from({ length: 100 }, (_, index) => ({
+      context: 'CI',
+      state: 'success',
+      description: `Unrelated status ${index}`,
+      created_at: '2026-12-22T18:00:00Z',
+      creator: { login: 'github-actions[bot]' },
+    }));
+    const fetchImpl = vi.fn(async (url: string, _init?: RequestInit) => ({
+      ok: true,
+      status: 200,
+      json: async () => new URL(url).searchParams.get('page') === '1'
+        ? unrelated
+        : [{
+            context: 'Vercel',
+            state: 'failure',
+            description: 'Deployment rate limited — retry in 24 hours.',
+            target_url: 'https://vercel.com/project',
+            created_at: '2026-12-22T17:00:00Z',
+            creator: { login: 'vercel[bot]' },
+          }],
+    }));
+
+    const status = await latestVercelCommitStatus({
+      token: 'github-token',
+      repository: 'Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full',
+      sha: 'abc123',
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(String(fetchImpl.mock.calls[1]?.[0])).toContain('page=2');
+    expect(status?.creator).toBeUndefined();
+    expect(status?.description).toBe('Deployment rate limited — retry in 24 hours.');
   });
 
   it('maps the Vercel quota status into the shared fail-closed classifier input', () => {
@@ -205,6 +241,8 @@ describe('Vercel GitHub commit status fallback', () => {
       targetUrl: 'https://vercel.com/project',
       createdAt: 100,
     });
+    if (!deployment) throw new Error('Expected Vercel status to map to a deployment');
+
     expect(deployment).toEqual({
       uid: 'github-vercel-status',
       url: 'https://vercel.com/project',

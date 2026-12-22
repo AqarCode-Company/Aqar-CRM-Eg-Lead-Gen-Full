@@ -25,11 +25,11 @@ const pain = (sourceId: string | null): MarketPain => ({
   ourAnswer: null,
 });
 
-const detect = (input: { needs?: MarketNeed[]; pains?: MarketPain[] }) =>
+const detect = (input: { needs?: MarketNeed[]; pains?: MarketPain[]; coverage?: Array<{ capability: string; yes: number; partial: number; no: number; unknown: number; total: number; evidenceSourceIds?: string[] }> }) =>
   detectFindings({
     needs: input.needs ?? [],
     pains: input.pains ?? [],
-    coverage: [],
+    coverage: input.coverage ?? [],
     competitorNames: [],
   });
 
@@ -47,6 +47,16 @@ describe('findings and their evidence', () => {
   it('links a pain finding to the source the pain was recorded from', () => {
     const findings = detect({ pains: [pain('evidence-7')] });
     expect(findings.map((finding) => finding.evidenceSourceIds)).toEqual([['evidence-7']]);
+  });
+
+  it('links a capability opportunity only to the source records behind its aggregate', () => {
+    const findings = detect({ coverage: [{ capability: 'online-payment', yes: 0, partial: 1, no: 4, unknown: 2, total: 7, evidenceSourceIds: ['evidence-a', 'evidence-b', 'evidence-a'] }] });
+    expect(findings.map((finding) => finding.evidenceSourceIds)).toEqual([['evidence-a', 'evidence-b']]);
+  });
+
+  it('does not create an aggregate capability opportunity without traceable source records', () => {
+    const findings = detect({ coverage: [{ capability: 'online-payment', yes: 0, partial: 0, no: 4, unknown: 2, total: 6 }] });
+    expect(findings).toEqual([]);
   });
 
   it('links nothing when the record was typed in by hand and names no source', () => {

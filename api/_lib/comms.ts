@@ -195,21 +195,72 @@ export async function ingestComms(user: AuthUser, body: unknown): Promise<DbApiR
   };
 }
 
-/** The queue the email agent drains. Claiming is atomic, so two agents never take the same row. */
+/**
+ * How long a claim may stand before another pull may take the row back.
+ *
+ * The window this covers is the agent's own work: it sends what it pulled, then pushes the results
+ * back. The largest batch this API hands out is 50 rows (the clamp below), and the longest a single
+ * provider send is allowed to take anywhere in this codebase is 15 seconds (`SEND_TIMEOUT_MS` in
+ * socialInbox.ts). Sent one after another, a full batch is 50 x 15s = 12.5 minutes of provider time
+ * before the agent can even start pushing results back. A claim older than 20 minutes is therefore
+ * not a slow worker but an abandoned one: 60% over the worst case a full batch can honestly take,
+ * which is the side to err on, because reclaiming a claim that is still alive would send a customer
+ * the same message twice.
+ */
+export const RECLAIM_AFTER_MINUTES = 20;
+
+/**
+ * How many times one row may be claimed in total: the first claim and two reclaims. Past that the
+ * message is poisoned - it is what kills the worker that takes it - so the third stale claim is
+ * where it stops being handed out and becomes `failed` instead, with the count on the row.
+ */
+export const MAX_CLAIM_ATTEMPTS = 3;
+
+/**
+ * The queue the email agent drains. Claiming is atomic, so two agents never take the same row.
+ *
+ * A claim that is never answered - the worker timed out, the deploy replaced it, the process died
+ * between the claim and the result - used to be lost for ever: nothing ever took it back, and the
+ * message sat in `claimed` with no error, no retry and nobody watching. It is claimable again once
+ * it is older than RECLAIM_AFTER_MINUTES, and after MAX_CLAIM_ATTEMPTS it is failed instead.
+ */
 export async function pullCommsQueue(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const requested = Number(asRecord(body).limit ?? 10);
   const limit = Math.min(50, Math.max(1, Number.isFinite(requested) ? Math.floor(requested) : 10));
-  const result = await getDbPool().query(
+  const pool = getDbPool();
+
+  // A row that has used every attempt and then lost its worker again is not claimable: it goes to
+  // failed, and the row itself says how many times it was claimed and when it was last taken. Two
+  // workers may run this at once; the row lock serializes them, and the second one updates nothing.
+  await pool.query(
+    `update crm.comms_outbox
+        set status = 'failed',
+            last_error = format('Claimed %s times and never reported a result; last claim %s', attempts, coalesce(claimed_at, created_at))
+      where workspace_id = $1
+        and status = 'claimed'
+        and attempts >= $2
+        and coalesce(claimed_at, created_at) < now() - make_interval(mins => $3::int)`,
+    [user.uid, MAX_CLAIM_ATTEMPTS, RECLAIM_AFTER_MINUTES],
+  );
+
+  // One statement: a queued row, or a claim that has stood longer than the reclaim age and still
+  // has an attempt left. The update is what decides, so two agents pulling at the same time cannot
+  // both take the row: the second one's subquery no longer sees it as claimable.
+  const result = await pool.query(
     `update crm.comms_outbox set status = 'claimed', claimed_at = now(), attempts = attempts + 1
       where id in (
         select id from crm.comms_outbox
-         where workspace_id = $1 and status = 'queued'
+         where workspace_id = $1
+           and (status = 'queued'
+                or (status = 'claimed'
+                    and attempts < $2
+                    and coalesce(claimed_at, created_at) < now() - make_interval(mins => $3::int)))
          order by created_at
-         limit $2
+         limit $4
          for update skip locked
       )
       returning id, campaign_id, target_id, step_id, channel, address, subject, body, attempts, created_at`,
-    [user.uid, limit],
+    [user.uid, MAX_CLAIM_ATTEMPTS, RECLAIM_AFTER_MINUTES, limit],
   );
   return { status: 200, body: { items: result.rows, count: result.rows.length } };
 }

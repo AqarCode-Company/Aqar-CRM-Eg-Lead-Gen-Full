@@ -189,6 +189,64 @@ integration('the communication layer', () => {
     expect(secondItems.map((item) => item.id)).not.toContain(`${ws}-out-1`);
   });
 
+  /** The rows one pull handed out, with the attempt count each one carries. */
+  const pulled = (result: { body: unknown }) =>
+    (result.body as { items: Array<{ id: string; attempts: number }> }).items;
+
+  /** Move a claim back in time, the way a worker that died leaves it. */
+  const backdateClaim = (id: string, minutes: number) =>
+    pool.query(
+      `update crm.comms_outbox set claimed_at = now() - make_interval(mins => $2::int) where id = $1`,
+      [id, minutes],
+    );
+
+  it('reclaims a claim whose worker died, once the claim is older than the reclaim age', async () => {
+    const id = `${ws}-reclaim-1`;
+    await pool.query(
+      `insert into crm.comms_outbox (id, workspace_id, campaign_id, channel, address, body)
+       values ($1,$2,$3,'email','reclaim@example.invalid','نص الرسالة')`,
+      [id, ws, campaignId],
+    );
+
+    const first = await mod.pullCommsQueue(user, { limit: 50 });
+    expect(pulled(first)).toContainEqual(expect.objectContaining({ id, attempts: 1 }));
+
+    // The worker that claimed it never came back and recorded nothing. A fresh claim is not taken
+    // from a worker that may still be sending, so this pull leaves it alone.
+    const whileFresh = await mod.pullCommsQueue(user, { limit: 50 });
+    expect(pulled(whileFresh).map((item) => item.id)).not.toContain(id);
+
+    await backdateClaim(id, mod.RECLAIM_AFTER_MINUTES + 1);
+
+    const reclaimed = await mod.pullCommsQueue(user, { limit: 50 });
+    expect(pulled(reclaimed)).toContainEqual(expect.objectContaining({ id, attempts: 2 }));
+    const row = await pool.query('select status, attempts from crm.comms_outbox where id = $1', [id]);
+    expect(row.rows[0]).toMatchObject({ status: 'claimed', attempts: 2 });
+  });
+
+  it('fails a row that has used every attempt instead of reclaiming it for ever', async () => {
+    const id = `${ws}-poison-1`;
+    await pool.query(
+      `insert into crm.comms_outbox (id, workspace_id, campaign_id, channel, address, body)
+       values ($1,$2,$3,'email','poison@example.invalid','نص الرسالة')`,
+      [id, ws, campaignId],
+    );
+
+    // Every worker that touches it dies: claim, lose the worker, claim again.
+    for (let attempt = 1; attempt <= mod.MAX_CLAIM_ATTEMPTS; attempt += 1) {
+      const claimed = await mod.pullCommsQueue(user, { limit: 50 });
+      expect(pulled(claimed)).toContainEqual(expect.objectContaining({ id, attempts: attempt }));
+      await backdateClaim(id, mod.RECLAIM_AFTER_MINUTES + 1);
+    }
+
+    const afterBound = await mod.pullCommsQueue(user, { limit: 50 });
+    expect(pulled(afterBound).map((item) => item.id)).not.toContain(id);
+
+    const row = await pool.query('select status, attempts, last_error from crm.comms_outbox where id = $1', [id]);
+    expect(row.rows[0]).toMatchObject({ status: 'failed', attempts: mod.MAX_CLAIM_ATTEMPTS });
+    expect(row.rows[0].last_error).toContain(String(mod.MAX_CLAIM_ATTEMPTS));
+  });
+
   it('records the outcome on the timeline, and a complaint suppresses the address and pauses the campaign', async () => {
     const sent = await mod.recordCommsResults(user, { results: [{ id: `${ws}-out-1`, status: 'sent' }] });
     expect(sent.status).toBe(200);

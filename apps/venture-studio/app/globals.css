@@ -3,12 +3,6 @@
  * @aqar/design-tokens; the shared primitives arrive with packages/ui.
  */
 @import 'tailwindcss';
-/* Tailwind reads class names from the files it scans, and by default it scans this app - not the
-   workspace packages it renders. The shared primitives in packages/ui carry their own utilities
-   (inline-flex, h-9, px-3.5, the colour and border classes), so without this line any utility that
-   appears only inside a shared component is missing from this app's stylesheet and the component
-   renders unstyled. That is what the ideas screen's header button was doing. */
-@source '../../../packages/ui/src';
 @import '@aqar/design-tokens/tokens.css';
 @import '@aqar/ui/styles/base.css';
 @import '@aqar/ui/styles/primitives.css';

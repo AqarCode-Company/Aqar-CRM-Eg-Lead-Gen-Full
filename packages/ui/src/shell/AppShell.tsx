@@ -146,7 +146,7 @@ export function AppShell({
           type="button"
           onClick={() => setMobileMenuOpen(false)}
           aria-label={labels.closeNavigation}
-          className="ms-auto grid size-7 place-items-center rounded-lg text-[var(--muted-foreground)] hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] lg:hidden"
+          className="ms-auto grid size-8 place-items-center rounded-lg text-[var(--muted-foreground)] hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] lg:hidden"
         >
           <X className="size-4" />
         </button>
@@ -160,7 +160,7 @@ export function AppShell({
             ) : (
               <p className="crm-shell-nav-title">{group.title}</p>
             )}
-            <ul className="space-y-0.5">
+            <ul className="space-y-1">
               {group.items.map((item) => {
                 const active = item.active ?? item.id === activeHref;
                 const Icon = item.icon;
@@ -173,7 +173,7 @@ export function AppShell({
                   </>
                 );
                 const className = `flex items-center rounded-xl transition-all duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--sidebar)] ${
-                  isCollapsed ? 'mx-auto size-9 justify-center' : 'w-full gap-2.5 px-3 py-2'
+                  isCollapsed ? 'mx-auto size-8 justify-center' : 'w-full gap-3 px-3 py-2'
                 } ${
                   active
                     ? 'bg-[color-mix(in_oklab,var(--primary)_10%,transparent)] text-[var(--accent-text-strong)] ring-1 ring-[color-mix(in_oklab,var(--primary)_20%,transparent)]'
@@ -231,7 +231,7 @@ export function AppShell({
             </div>
           ) : null}
           {sidebarActions ? (
-            <div className={`flex items-center gap-1.5 ${isCollapsed ? 'flex-col' : ''}`}>
+            <div className={`flex items-center gap-2 ${isCollapsed ? 'flex-col' : ''}`}>
               {sidebarActions}
             </div>
           ) : null}
@@ -318,7 +318,7 @@ export function AppShell({
             <span className="truncate">{title}</span>
           </div>
 
-          {headerActions ? <div className="flex shrink-0 items-center gap-1.5">{headerActions}</div> : null}
+          {headerActions ? <div className="flex shrink-0 items-center gap-2">{headerActions}</div> : null}
         </>
       }
     >

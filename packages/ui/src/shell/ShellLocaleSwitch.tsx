@@ -19,9 +19,9 @@ export function ShellLocaleSwitch() {
         type="button"
         onClick={() => setLocale(next)}
         aria-label={`${next.toUpperCase()} — ${locale === 'ar' ? t('app.switchToEnglish') : t('app.switchToArabic')}`}
-        className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] px-2.5 text-2xs font-semibold text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)]"
+        className="flex h-8 flex-1 items-center justify-center gap-2 rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] px-3 text-2xs font-semibold text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)]"
       >
-        <Languages className="size-3.5 shrink-0" />
+        <Languages className="size-4 shrink-0" />
         <span className="font-mono uppercase">{next}</span>
       </button>
     </Tooltip>

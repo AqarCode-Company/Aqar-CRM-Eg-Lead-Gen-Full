@@ -229,15 +229,15 @@ export function AppShell({
             aria-expanded={paletteOpen}
             aria-controls="crm-command-palette"
             aria-keyshortcuts="Meta+K Control+K"
-            className="flex min-w-0 max-w-sm flex-1 items-center gap-2.5 rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] bg-[color-mix(in_oklab,var(--muted)_40%,transparent)] px-3 py-1.5 text-start transition-all hover:border-[color-mix(in_oklab,var(--ring)_40%,transparent)] hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+            className="flex min-w-0 max-w-sm flex-1 items-center gap-3 rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] bg-[color-mix(in_oklab,var(--muted)_40%,transparent)] px-3 py-2 text-start transition-all hover:border-[color-mix(in_oklab,var(--ring)_40%,transparent)] hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
           >
-            <Search className="size-3.5 shrink-0 text-[var(--muted-foreground)]" />
+            <Search className="size-4 shrink-0 text-[var(--muted-foreground)]" />
             <span className="truncate text-sm text-[var(--muted-foreground)]">
               {t('app.searchTrigger')}
             </span>
             <kbd
               aria-hidden="true"
-              className="ms-auto hidden rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 font-mono-tech text-3xs text-[var(--muted-foreground)] sm:block"
+              className="ms-auto hidden rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1 font-mono-tech text-3xs text-[var(--muted-foreground)] sm:block"
             >
               ⌘K
             </kbd>
@@ -282,12 +282,12 @@ export function AppShell({
                       type="button"
                       onClick={() => setNotificationsOpen(false)}
                       aria-label={t('app.closeNotifications')}
-                      className="grid size-7 place-items-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--surface-secondary)]"
+                      className="grid size-8 place-items-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--surface-secondary)]"
                     >
                       <X className="size-4" />
                     </button>
                   </div>
-                  <div className="grid grid-cols-3 gap-1.5 border-b border-[var(--border)] p-2">
+                  <div className="grid grid-cols-3 gap-2 border-b border-[var(--border)] p-2">
                     <div className="rounded-lg bg-[var(--surface-secondary)] p-2">
                       <div className="font-mono-tech text-base font-semibold text-[var(--error-text)]">{notifications?.overdueCount ?? 0}</div>
                       <div className="text-3xs text-[var(--muted-foreground)]">{t('app.overdue')}</div>
@@ -301,13 +301,13 @@ export function AppShell({
                       <div className="text-3xs text-[var(--muted-foreground)]">{t('app.upcoming')}</div>
                     </div>
                   </div>
-                  <div className="max-h-72 overflow-y-auto p-1.5">
+                  <div className="max-h-72 overflow-y-auto p-2">
                     {notificationsLoading ? (
-                      <div role="status" className="px-3 py-5 text-center text-xs text-[var(--muted-foreground)]">{t('common.loading')}</div>
+                      <div role="status" className="px-3 py-4 text-center text-xs text-[var(--muted-foreground)]">{t('common.loading')}</div>
                     ) : notificationsError ? (
-                      <div className="px-3 py-5 text-center text-xs text-[var(--error-text)]">{t('app.notificationsError')}</div>
+                      <div className="px-3 py-4 text-center text-xs text-[var(--error-text)]">{t('app.notificationsError')}</div>
                     ) : (notifications?.items.length ?? 0) === 0 ? (
-                      <div className="px-3 py-5 text-center text-xs text-[var(--muted-foreground)]">{t('app.notificationsEmpty')}</div>
+                      <div className="px-3 py-4 text-center text-xs text-[var(--muted-foreground)]">{t('app.notificationsEmpty')}</div>
                     ) : (
                       notifications?.items.map((item) => (
                         <button
@@ -317,7 +317,7 @@ export function AppShell({
                             setNotificationsOpen(false);
                             onNavigate('activities');
                           }}
-                          className="flex w-full items-start gap-2 rounded-xl px-2.5 py-2 text-start transition-colors hover:bg-[var(--surface-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                          className="flex w-full items-start gap-2 rounded-xl px-3 py-2 text-start transition-colors hover:bg-[var(--surface-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                         >
                           <span className="mt-1 size-2 shrink-0 rounded-full bg-[var(--warning)]" />
                           <span className="min-w-0 flex-1">
@@ -364,9 +364,9 @@ export function AppShell({
             <button
               type="button"
               onClick={onOpenQuickAdd}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--primary)] px-3 py-1.5 text-sm font-medium text-[var(--primary-foreground)] shadow-sm transition-opacity hover:opacity-90"
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--primary)] px-3 py-2 text-sm font-medium text-[var(--primary-foreground)] shadow-sm transition-opacity hover:opacity-90"
             >
-              <Plus className="size-3.5" />
+              <Plus className="size-4" />
               <span className="hidden sm:inline">{t('nav.quickAdd')}</span>
             </button>
           </>
@@ -381,9 +381,9 @@ export function AppShell({
                 type="button"
                 onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
                 aria-label={`${locale === 'ar' ? 'EN' : 'AR'} — ${locale === 'ar' ? t('app.switchToEnglish') : t('app.switchToArabic')}`}
-                className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] px-2.5 text-2xs font-semibold text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)]"
+                className="flex h-8 flex-1 items-center justify-center gap-2 rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] px-3 text-2xs font-semibold text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)]"
               >
-                <Languages className="size-3.5 shrink-0" />
+                <Languages className="size-4 shrink-0" />
                 <span className="font-mono uppercase">{locale === 'ar' ? 'en' : 'ar'}</span>
               </button>
             </Tooltip>
@@ -394,7 +394,7 @@ export function AppShell({
                 aria-label={t('app.signOut')}
                 className="grid size-8 shrink-0 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[var(--error-muted)] hover:text-[var(--error-text)]"
               >
-                <LogOut className="size-3.5" />
+                <LogOut className="size-4" />
               </button>
             </Tooltip>
           </>

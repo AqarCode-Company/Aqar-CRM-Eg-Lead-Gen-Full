@@ -816,6 +816,13 @@ const WRITE_RELATIONSHIPS: Record<string, RelationshipRule[]> = {
   // this rule a link could point at another workspace's source and the coverage query would hand it
   // back as if it were this workspace's evidence.
   competitor_evidence_links: [{ table: 'evidence_sources', column: 'source_id' }],
+  // The same hole one table over: a service names a competitor by id alone, and a finding cites evidence
+  // sources by id alone. Both are resolved against this workspace before the row is written.
+  competitor_services: [{ table: 'competitors', column: 'competitor_id', activeOnly: true }],
+  competitor_findings: [
+    { table: 'competitors', column: 'competitor_id', activeOnly: true },
+    { table: 'evidence_sources', column: 'evidence_source_ids', array: true },
+  ],
 };
 
 async function validateWriteRelationships(

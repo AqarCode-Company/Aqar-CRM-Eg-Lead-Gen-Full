@@ -121,6 +121,9 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       'create table crm.import_batches (id text primary key, workspace_id text not null references crm.workspaces(id));' +
       'create table crm.evidence_sources (id text primary key, workspace_id text not null references crm.workspaces(id), url text not null);' +
       'create table crm.competitor_evidence_links (id text primary key, workspace_id text not null references crm.workspaces(id), source_id text not null references crm.evidence_sources(id), entity_type text not null, entity_id text not null);' +
+      'create table crm.competitors (id text primary key, workspace_id text not null references crm.workspaces(id), is_deleted boolean not null default false);' +
+      'create table crm.competitor_services (id text primary key, workspace_id text not null references crm.workspaces(id), competitor_id text not null references crm.competitors(id), name_en text, capability_flags jsonb not null default \'{}\'::jsonb);' +
+      'create table crm.competitor_findings (id text primary key, workspace_id text not null references crm.workspaces(id), kind text not null default \'gap\', title text not null, competitor_id text references crm.competitors(id) on delete set null, evidence_source_ids text[] not null default \'{}\', confidence text not null default \'medium\', status text not null default \'new\');' +
       'create table crm.saved_views (id text primary key, workspace_id text not null references crm.workspaces(id), name text not null);' +
       'create table crm.audit_logs (id text primary key, workspace_id text not null, actor_type text not null, actor_label text not null, action text not null, entity text not null, entity_id text not null, previous_values jsonb, new_values jsonb, changed_fields text[] not null default \'{}\', created_at timestamptz not null default now());' +
       'create table crm.tags (id text primary key, workspace_id text not null references crm.workspaces(id));' +
@@ -256,6 +259,74 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       const imports = await client.query('select id from crm.import_batches where id = $1', ['import-delete-blocked']);
       expect(attachments.rowCount).toBe(1);
       expect(imports.rowCount).toBe(1);
+    });
+  });
+
+  it('refuses a competitor service attached to another workspace\'s competitor', async () => {
+    await withTransaction(async (client) => {
+      await client.query(
+        'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false), ($2, $2, false)',
+        [workspaceA.uid, workspaceB.uid],
+      );
+      await client.query(
+        "insert into crm.competitors (id, workspace_id, is_deleted) values ('competitor-a', $1, false), ('competitor-b', $2, false)",
+        [workspaceA.uid, workspaceB.uid],
+      );
+
+      await client.query('savepoint competitor_service_write');
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'set',
+        collection: 'competitorServices',
+        id: 'foreign-service',
+        data: { competitorId: 'competitor-b', nameEn: 'Foreign service' },
+      }])).rejects.toMatchObject({ status: 400, code: 'INVALID_RELATIONSHIP' });
+      await client.query('rollback to savepoint competitor_service_write');
+
+      await executeWriteOps(client, workspaceA, [{
+        op: 'set',
+        collection: 'competitorServices',
+        id: 'own-service',
+        data: { competitorId: 'competitor-a', nameEn: 'Own service' },
+      }]);
+      const services = await client.query(
+        'select id from crm.competitor_services where workspace_id = $1',
+        [workspaceA.uid],
+      );
+      expect(services.rows).toEqual([{ id: 'own-service' }]);
+    });
+  });
+
+  it('refuses a finding that cites another workspace\'s evidence source', async () => {
+    await withTransaction(async (client) => {
+      await client.query(
+        'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false), ($2, $2, false)',
+        [workspaceA.uid, workspaceB.uid],
+      );
+      await client.query(
+        "insert into crm.evidence_sources (id, workspace_id, url) values ('source-a', $1, 'https://a.example/page'), ('source-b', $2, 'https://b.example/page')",
+        [workspaceA.uid, workspaceB.uid],
+      );
+
+      await client.query('savepoint finding_write');
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'set',
+        collection: 'competitorFindings',
+        id: 'foreign-finding',
+        data: { title: 'Cites another workspace', evidenceSourceIds: ['source-a', 'source-b'] },
+      }])).rejects.toMatchObject({ status: 400, code: 'INVALID_RELATIONSHIP' });
+      await client.query('rollback to savepoint finding_write');
+
+      await executeWriteOps(client, workspaceA, [{
+        op: 'set',
+        collection: 'competitorFindings',
+        id: 'own-finding',
+        data: { title: 'Cites its own evidence', evidenceSourceIds: ['source-a'] },
+      }]);
+      const findings = await client.query(
+        'select id, evidence_source_ids from crm.competitor_findings where workspace_id = $1',
+        [workspaceA.uid],
+      );
+      expect(findings.rows).toEqual([{ id: 'own-finding', evidence_source_ids: ['source-a'] }]);
     });
   });
 

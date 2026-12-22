@@ -70,5 +70,8 @@ describe('the coverage query and the links an import writes', () => {
     // join, every imported capability comes back untraceable and its finding is dropped.
     expect(coverage?.text).toContain("e.entity_type = 'service'");
     expect(coverage?.text).toContain("e.entity_type = 'competitor'");
+    // The competitor branch is only evidence when it is the row's own source; without this the
+    // aggregate would return a competitor's unrelated pages as support for the capability.
+    expect(coverage?.text).toContain('src.url = s.source_url');
   });
 });

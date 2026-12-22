@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Pool, type PoolClient } from 'pg';
-import { closeDbPool, executeWriteOps, type AuthUser } from '../../api/_lib/db.js';
+import { closeDbPool, executeWriteOps, runCompetitorCoverage, type AuthUser } from '../../api/_lib/db.js';
 import { approveCampaign, getCampaign, saveCampaign } from '../../api/_lib/campaigns.js';
 import { consumeOAuthState, registerOAuthState, signOAuthState } from '../../api/_lib/socialAccounts.js';
 import { listCalendars, getCalendar, calendarProgress } from '../../api/_lib/social.js';
@@ -122,7 +122,7 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       'create table crm.evidence_sources (id text primary key, workspace_id text not null references crm.workspaces(id), url text not null);' +
       'create table crm.competitor_evidence_links (id text primary key, workspace_id text not null references crm.workspaces(id), source_id text not null references crm.evidence_sources(id), entity_type text not null, entity_id text not null);' +
       'create table crm.competitors (id text primary key, workspace_id text not null references crm.workspaces(id), is_deleted boolean not null default false);' +
-      'create table crm.competitor_services (id text primary key, workspace_id text not null references crm.workspaces(id), competitor_id text not null references crm.competitors(id), name_en text, capability_flags jsonb not null default \'{}\'::jsonb);' +
+      'create table crm.competitor_services (id text primary key, workspace_id text not null references crm.workspaces(id), competitor_id text not null references crm.competitors(id), name_en text, source_url text, capability_flags jsonb not null default \'{}\'::jsonb);' +
       'create table crm.competitor_findings (id text primary key, workspace_id text not null references crm.workspaces(id), kind text not null default \'gap\', title text not null, competitor_id text references crm.competitors(id) on delete set null, evidence_source_ids text[] not null default \'{}\', confidence text not null default \'medium\', status text not null default \'new\');' +
       'create table crm.saved_views (id text primary key, workspace_id text not null references crm.workspaces(id), name text not null);' +
       'create table crm.audit_logs (id text primary key, workspace_id text not null, actor_type text not null, actor_label text not null, action text not null, entity text not null, entity_id text not null, previous_values jsonb, new_values jsonb, changed_fields text[] not null default \'{}\', created_at timestamptz not null default now());' +
@@ -327,6 +327,53 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
         [workspaceA.uid],
       );
       expect(findings.rows).toEqual([{ id: 'own-finding', evidence_source_ids: ['source-a'] }]);
+    });
+  });
+
+  it('counts only the evidence that supports the capability it is attached to', async () => {
+    await withTransaction(async (client) => {
+      await client.query(
+        'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false), ($2, $2, false)',
+        [workspaceA.uid, workspaceB.uid],
+      );
+      await client.query(
+        "insert into crm.competitors (id, workspace_id, is_deleted) values ('capability-competitor', $1, false)",
+        [workspaceA.uid],
+      );
+      await client.query(
+        "insert into crm.evidence_sources (id, workspace_id, url) values " +
+        "('source-row', $1, 'https://a.example/row'), ('source-other', $1, 'https://a.example/other'), ('source-foreign', $2, 'https://b.example/page')",
+        [workspaceA.uid, workspaceB.uid],
+      );
+      await client.query(
+        "insert into crm.competitor_services (id, workspace_id, competitor_id, name_en, source_url, capability_flags) values " +
+        "('capability-service', $1, 'capability-competitor', 'Imported row', 'https://a.example/row', '{\"onlinePayment\": {\"state\": \"no\"}}'::jsonb)",
+        [workspaceA.uid],
+      );
+      // Two competitor-level links and one foreign one: only the row's own source supports the
+      // capability it recorded, and the foreign link is not this workspace's at all.
+      await client.query(
+        "insert into crm.competitor_evidence_links (id, workspace_id, source_id, entity_type, entity_id) values " +
+        "('link-row', $1, 'source-row', 'competitor', 'capability-competitor'), " +
+        "('link-other', $1, 'source-other', 'competitor', 'capability-competitor'), " +
+        "('link-foreign', $1, 'source-foreign', 'competitor', 'capability-competitor')",
+        [workspaceA.uid],
+      );
+
+      const first = await runCompetitorCoverage(workspaceA, client as unknown as Pool);
+      const firstRow = (first.body as { capabilities: Array<{ capability: string; evidenceSourceIds: string[] }> }).capabilities[0];
+      expect(firstRow?.capability).toBe('onlinePayment');
+      expect([...(firstRow?.evidenceSourceIds ?? [])].sort()).toEqual(['source-row']);
+
+      // A link on the service itself is the writer saying "this source evidences this row", so it
+      // counts even when the url is not the row's own.
+      await client.query(
+        "insert into crm.competitor_evidence_links (id, workspace_id, source_id, entity_type, entity_id) values ('link-service', $1, 'source-other', 'service', 'capability-service')",
+        [workspaceA.uid],
+      );
+      const second = await runCompetitorCoverage(workspaceA, client as unknown as Pool);
+      const secondRow = (second.body as { capabilities: Array<{ capability: string; evidenceSourceIds: string[] }> }).capabilities[0];
+      expect([...(secondRow?.evidenceSourceIds ?? [])].sort()).toEqual(['source-other', 'source-row']);
     });
   });
 

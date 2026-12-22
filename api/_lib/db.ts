@@ -2017,10 +2017,19 @@ export const COMPETITOR_SQL = {
        from crm.competitor_services s
        cross join lateral jsonb_each(s.capability_flags) f
        left join lateral (
+         -- Evidence counts for a capability only when it supports the row that recorded the
+         -- capability: a link on that service, or - for rows imported before services were linked -
+         -- the very source the row was read from. A competitor's other pages are not evidence for
+         -- this capability, and returning them would make a count look sourced when it is not.
          select e.source_id from crm.competitor_evidence_links e
           where e.workspace_id = s.workspace_id
             and ((e.entity_type = 'service' and e.entity_id = s.id)
-              or (e.entity_type = 'competitor' and e.entity_id = s.competitor_id))
+              or (e.entity_type = 'competitor' and e.entity_id = s.competitor_id
+                  and s.source_url is not null
+                  and exists (select 1 from crm.evidence_sources src
+                               where src.id = e.source_id
+                                 and src.workspace_id = s.workspace_id
+                                 and src.url = s.source_url)))
        ) l on true
       where s.workspace_id = $1
       group by f.key

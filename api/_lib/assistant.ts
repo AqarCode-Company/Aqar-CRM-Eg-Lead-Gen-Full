@@ -13,7 +13,7 @@
  *     provider whose `allow_fallback` is set, and the answer says which provider actually replied.
  */
 import { randomUUID } from 'node:crypto';
-import { getDbPool, runGlobalSearch, type DbApiResult } from './db.js';
+import { getDbPool, runGlobalSearch, type AuthUser, type DbApiResult } from './db.js';
 import { findProposableTool, permissionSummary, toolSchemas, validateToolCall } from './assistantTools.js';
 import {
   autoFreeModel,
@@ -38,12 +38,6 @@ import { loadSkillsForPrompt } from './assistantSkills.js';
 import { enrichFromWebsite, newSession, type FetchSession } from './webTools.js';
 import { renderSkillsForPrompt, selectSkills } from './skills.js';
 import { encryptionConfigured, openSecret, sealSecret } from './secretBox.js';
-
-interface AuthUser {
-  uid: string;
-  email: string | null;
-  emailVerified: boolean;
-}
 
 export const FREE_TIER = { perDayNew: 50, perMinute: 20, perDayWithCredits: 1000 };
 

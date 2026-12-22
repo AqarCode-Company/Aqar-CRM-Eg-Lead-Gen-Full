@@ -4,7 +4,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { JOB_DEFINITIONS, type RealJob } from './assistantJobs.js';
-import { getDbPool, type DbApiResult } from './db.js';
+import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import {
   JOBS,
   contentHash,
@@ -15,8 +15,6 @@ import {
   type SelectableSkill,
   type SkillDraft,
 } from './skills.js';
-
-interface AuthUser { uid: string }
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? (value as Record<string, unknown>) : {};

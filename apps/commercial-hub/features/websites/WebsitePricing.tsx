@@ -222,6 +222,11 @@ export function WebsitePricing({ timezone }: { timezone: string }) {
   const [reload, setReload] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
+    // A permission surface belongs to the identity that loaded it. When the account changes under a
+    // mounted route, the previous account's catalogue must not stay on screen while the new request
+    // settles.
+    setPlans(null);
+    setStatus(null);
     void callApi<{ plans: EditableWebsitePlan[] }>('website-pricing-admin', {}, controller.signal)
       .then(({ plans }) => { if (!controller.signal.aborted) { setPlans(plans); setStatus(null); } })
       .catch((error) => { if (!controller.signal.aborted) setStatus(statusOf(error) === 403 ? 'denied' : 'unavailable'); });

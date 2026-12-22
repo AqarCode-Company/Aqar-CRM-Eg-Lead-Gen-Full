@@ -7,6 +7,7 @@ import type { WebsiteAddon, WebsitePlan } from './types';
 import { lineLabel } from './proposal';
 import { formatNumber } from '@aqar/ui/formatting';
 import { PricingError, buildQuote, promos, tierFloor, type PricingErrorCode } from './pricing';
+import { pricingCatalogueUrl } from './pricingCatalogue';
 import { ProposalSheet } from './ProposalSheet';
 import { PRESETS, type QuotePreset } from './presets';
 import { KIT, addonPriceRange, addonUnitSuffix } from './websitesData';
@@ -39,7 +40,7 @@ export function QuoteBuilder() {
   const [priceRetry, setPriceRetry] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    void fetch('/api/db/website-pricing-public', { cache: 'no-store', signal: controller.signal })
+    void fetch(pricingCatalogueUrl(), { cache: 'no-store', signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) throw new Error('Pricing unavailable');
         const payload = await res.json();

@@ -4,6 +4,7 @@ import { Form } from '@aqar/ui/form';
 import { useI18n } from '@aqar/i18n';
 import { formatDateTime, formatNumber } from '@aqar/ui/formatting';
 import { callApi } from '@aqar/api-client';
+import { useAuth } from '@aqar/auth';
 import type { EditableWebsiteAddon, WebsiteAddonChange, WebsiteAddonFields } from './types';
 import { addonPriceRange, addonUnitSuffix } from './websitesData';
 
@@ -106,6 +107,7 @@ function AddonForm({ addon, timezone, saved, reload }: { addon: EditableWebsiteA
 
 export function WebsiteAddonsEditor({ timezone }: { timezone: string }) {
   const { locale } = useI18n();
+  const { user } = useAuth();
   const copy = copyFor[locale];
   const [addons, setAddons] = useState<EditableWebsiteAddon[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -114,11 +116,15 @@ export function WebsiteAddonsEditor({ timezone }: { timezone: string }) {
   const reload = () => { setError(null); setAddons(null); setAttempt((counter) => counter + 1); };
   useEffect(() => {
     const controller = new AbortController();
+    // Same rule as the plans view: the loaded add-ons and their audit details belong to the identity
+    // that loaded them, so an account change clears them and asks again under the new token.
+    setAddons(null);
+    setError(null);
     void callApi<{ addons: EditableWebsiteAddon[] }>('website-addons-admin', {}, controller.signal)
       .then(({ addons }) => { if (!controller.signal.aborted) setAddons(addons); })
       .catch((err) => { if (!controller.signal.aborted) setError(statusOf(err) === 403 ? 'denied' : 'error'); });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, user?.uid]);
   if (error) return <div role="alert">{copy[error]}{error !== 'denied' && <Button variant="outline" onClick={reload}>{copy.retry}</Button>}</div>;
   if (!addons) return <div role="status" aria-label={copy.loading}><LoadingState rows={5} /></div>;
   return <section className="crm-stack" data-space="loose">

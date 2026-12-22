@@ -81,7 +81,7 @@ A piece of the product earns its own app only when **all** of these hold. If one
 1. **Its own journey.** It has a route namespace, a navigation entry and a user goal that does not require another app's screen to make sense.
 2. **Settled ownership.** One writer per aggregate, named, with the owner documented in the domain ownership matrix.
 3. **Expressible authorization.** Its access rules fit the existing model - workspace identity from the verified token plus record-level checks. Needing a new RBAC model blocks extraction, it does not justify one.
-4. **Independent build and deploy.** It builds and runs with the shared packages and the central API, without importing another app's source, and without a runtime dependency on another app being up.
+4. **A real ownership boundary, not a deployment boundary.** It can be built and tested as an ownership slice with shared packages and the central API, without importing another app's source or depending on another ownership directory being deployed. All seven app directories ship through the one deployable application and one Vercel project; this criterion never authorizes a separate Vercel project.
 5. **A parity record.** Every route it takes has a written parity record: nested states, API actions, authorization outcome, error and empty states, accessibility, locale and metadata. Until that exists, both surfaces run and the old one keeps working.
 6. **No new table before the domain gate.** Extraction is not a reason to add schema; the ownership, lifecycle, authorization and migration review comes first.
 7. **Contracts, not tables.** Its cross-boundary reads go through published contracts and its writes go through the owning domain's command.

@@ -105,6 +105,28 @@ describe('proposal spacing', () => {
   });
 });
 
+describe('proposal money', () => {
+  it('prints the fractional amounts the quote holds instead of rounding them away', () => {
+    // buildQuote rounds to two decimals, so a 0.5 discount on 12,900 is a total of 12,899.5. The sheet
+    // used to print 12,900 and a discount of 1: a total the customer would not be charged.
+    const fractional: Quote = {
+      ...publishedQuote,
+      subtotal: 12900,
+      discount: { amount: 0.5, kind: 'amount', value: 0.5, reason: 'Rounding', actor: 'Owner' },
+      total: 12899.5,
+    };
+    const { container } = renderSheet('en', fractional);
+    expect(container.textContent).toContain('12,899.5');
+    expect(container.textContent).toContain('0.5');
+  });
+
+  it('prints a whole total without a fraction', () => {
+    const { container } = renderSheet('en', publishedQuote);
+    expect(container.textContent).toContain('9,000');
+    expect(container.textContent).not.toContain('9,000.00');
+  });
+});
+
 describe('proposal dates', () => {
   it('formats the proposal civil date using an explicit UTC timezone', () => {
     const OriginalDateTimeFormat = Intl.DateTimeFormat;

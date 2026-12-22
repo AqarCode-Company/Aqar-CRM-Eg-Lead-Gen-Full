@@ -39,21 +39,26 @@ afterEach(() => {
  * the editor has to clear them and ask again under the new token.
  */
 describe('the add-ons editor across an account change', () => {
-  it('clears the previous account\'s add-ons and asks again under the new identity', async () => {
+  it("clears the previous account's add-ons before the replacement arrives", async () => {
     callApi.mockResolvedValue({ addons: [addon] });
 
     const { rerender } = render(<WebsiteAddonsEditor timezone="Africa/Cairo" />);
     await waitFor(() => expect(screen.getByText('Extra page')).toBeTruthy());
     expect(callApi).toHaveBeenCalledTimes(1);
 
+    // The replacement request stays pending, so the assertion below can only pass if the editor cleared
+    // the previous account's catalogue itself rather than waiting for the new list to replace it.
+    let release: (value: { addons: never[] }) => void = () => {};
+    const pending = new Promise<{ addons: never[] }>((resolve) => { release = resolve; });
+    callApi.mockReturnValue(pending);
+
     auth.uid = 'second-account';
-    callApi.mockImplementation(
-      () => new Promise((resolve) => setTimeout(() => resolve({ addons: [] }), 10)),
-    );
     rerender(<WebsiteAddonsEditor timezone="Africa/Cairo" />);
 
-    // The previous account's add-on is gone before the new request settles.
     await waitFor(() => expect(screen.queryByText('Extra page')).toBeNull());
-    await waitFor(() => expect(callApi).toHaveBeenCalledTimes(2));
+    expect(callApi).toHaveBeenCalledTimes(2);
+
+    release({ addons: [] });
+    await pending;
   });
 });

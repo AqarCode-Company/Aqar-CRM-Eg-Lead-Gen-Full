@@ -15,7 +15,17 @@ describe('the published catalogue address', () => {
   });
 
   it('falls back to this origin when no API base is configured', () => {
-    expect(pricingCatalogueUrl(undefined)).toBe('/api/db/website-pricing-public');
-    expect(pricingCatalogueUrl('')).toBe('/api/db/website-pricing-public');
+    const original = process.env.NEXT_PUBLIC_API_BASE_URL;
+    try {
+      // The default parameter reads the environment, so the test has to clear it: a machine with the
+      // variable set would otherwise assert the configured origin and fail on a correct helper.
+      process.env.NEXT_PUBLIC_API_BASE_URL = '';
+      expect(pricingCatalogueUrl()).toBe('/api/db/website-pricing-public');
+      expect(pricingCatalogueUrl(undefined)).toBe('/api/db/website-pricing-public');
+      expect(pricingCatalogueUrl('')).toBe('/api/db/website-pricing-public');
+    } finally {
+      if (original === undefined) delete process.env.NEXT_PUBLIC_API_BASE_URL;
+      else process.env.NEXT_PUBLIC_API_BASE_URL = original;
+    }
   });
 });

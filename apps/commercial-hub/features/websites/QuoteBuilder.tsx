@@ -6,7 +6,7 @@ import { useI18n } from '@aqar/i18n';
 import type { WebsiteAddon, WebsitePlan } from './types';
 import { lineLabel } from './proposal';
 import { formatNumber } from '@aqar/ui/formatting';
-import { PricingError, buildQuote, promos, tierFloor, type PricingErrorCode } from './pricing';
+import { PricingError, buildQuote, promoEligible, promos, tierFloor, type PricingErrorCode, type Promo } from './pricing';
 import { pricingCatalogueUrl } from './pricingCatalogue';
 import { ProposalSheet } from './ProposalSheet';
 import { PRESETS, type QuotePreset } from './presets';
@@ -29,6 +29,24 @@ const ERROR_KEY: Record<PricingErrorCode, string> = {
   discount_fixed_over_subtotal: 'websites.quote.error.discount_fixed_over_subtotal',
   discount_below_floor: 'websites.quote.error.discount_below_floor',
 };
+
+/**
+ * Why a promotion cannot be applied, in the language the screen is in.
+ *
+ * The price list states which add-ons a promotion needs. Naming them turns a refusal into something
+ * the person quoting can act on, and it keeps the rule where it belongs: in the published data, not
+ * in a sentence this file invented.
+ */
+function promoRequirement(promo: Promo, locale: 'ar' | 'en', addons: readonly WebsiteAddon[]): string {
+  const required = promo.requiresAnyAddon ?? [];
+  const names = required.map((id) => {
+    const addon = addons.find((entry) => entry.id === id);
+    return (locale === 'ar' ? addon?.nameAr : addon?.nameEn) ?? id;
+  });
+  return locale === 'ar'
+    ? `العرض "${promo.name_ar}" محتاج ${names.join(' أو ')} مع الباقة.`
+    : `The "${promo.name_ar}" promotion needs ${names.join(' or ')} on the quote.`;
+}
 
 export function QuoteBuilder() {
   const { t, locale } = useI18n();
@@ -56,6 +74,10 @@ export function QuoteBuilder() {
   const [discountValue, setDiscountValue] = useState('');
   const [discountReason, setDiscountReason] = useState('');
   const [discountActor, setDiscountActor] = useState('');
+  // The promotion the discount came from, so eligibility can be re-checked when the add-ons change,
+  // and the sentence explaining why a promotion was refused or withdrawn.
+  const [appliedPromoId, setAppliedPromoId] = useState<string | null>(null);
+  const [promoNotice, setPromoNotice] = useState<string | null>(null);
   const [clientName, setClientName] = useState('');
   const [proposalLang, setProposalLang] = useState<'ar' | 'en'>('ar');
   const catalogue = useMemo(() => promos(), []);
@@ -78,6 +100,20 @@ export function QuoteBuilder() {
     }),
     [tierId, published],
   );
+
+  // A promotion that was eligible when it was picked stops being eligible when its add-on leaves the
+  // quote. The discount goes with it: an ineligible promotion must not survive in the total.
+  useEffect(() => {
+    if (!appliedPromoId) return;
+    const promo = catalogue.find((entry) => entry.id === appliedPromoId);
+    if (promo && promoEligible(promo, addonIds)) return;
+    setAppliedPromoId(null);
+    setDiscountKind('none');
+    setDiscountValue('');
+    setDiscountReason('');
+    setDiscountActor('');
+    setPromoNotice(promo ? promoRequirement(promo, locale, availableAddons) : null);
+  }, [appliedPromoId, addonIds, catalogue, locale, availableAddons]);
 
   const quote = useMemo(() => {
     if (!published) return { value: null, error: null };
@@ -132,7 +168,7 @@ export function QuoteBuilder() {
             <div className="flex flex-wrap gap-[var(--space-2)]" role="group" aria-label={t('websites.quote.presets')}>
               {PRESETS.map((preset) => (
                 <Button key={preset.id} size="sm" variant="outline" onClick={() => applyPreset(preset)}>
-                  {preset.name_ar ?? preset.name_en}
+                  {locale === 'ar' ? preset.name_ar ?? preset.name_en : preset.name_en ?? preset.name_ar}
                 </Button>
               ))}
             </div>
@@ -142,7 +178,7 @@ export function QuoteBuilder() {
               <Select value={tierId} onValueChange={(next) => { setTierId(next); setAddonIds([]); }}>
                 {tiers.map((tier) => (
                   <option key={tier.id} value={tier.id}>
-                    {tier.name_ar ?? tier.name}
+                    {locale === 'ar' ? tier.name_ar ?? tier.name : tier.name ?? tier.name_ar}
                   </option>
                 ))}
               </Select>
@@ -150,15 +186,14 @@ export function QuoteBuilder() {
             <FormField label={t('websites.quote.extraPages')}>
               {/* A page count is one or two digits: the control takes the width its content needs and
                   stays on the same grid line as every other field. */}
-              <div className="crm-control-compact">
-                <Input
-                  type="number"
-                  min={0}
-                  max={60}
-                  value={extraPages}
-                  onChange={(event) => setExtraPages(event.target.value)}
-                />
-              </div>
+              <Input
+                className="crm-control-compact"
+                type="number"
+                min={0}
+                max={60}
+                value={extraPages}
+                onChange={(event) => setExtraPages(event.target.value)}
+              />
             </FormField>
           </div>
 
@@ -189,6 +224,14 @@ export function QuoteBuilder() {
                 onValueChange={(next) => {
                   const promo = catalogue.find((entry) => entry.id === next);
                   if (!promo) return;
+                  // The price list states which add-ons a promotion needs. A percentage discount carries
+                  // no such memory, so an ineligible one would price exactly like an eligible one.
+                  if (!promoEligible(promo, addonIds)) {
+                    setPromoNotice(promoRequirement(promo, locale, availableAddons));
+                    return;
+                  }
+                  setPromoNotice(null);
+                  setAppliedPromoId(promo.id);
                   setDiscountKind('percent');
                   setDiscountValue(String(promo.percent));
                   setDiscountReason(promo.name_ar);
@@ -203,6 +246,7 @@ export function QuoteBuilder() {
                 ))}
               </Select>
             </FormField>
+            {promoNotice && <StatusText tone="error">{promoNotice}</StatusText>}
             <FormField label={t('websites.quote.discountKind')}>
               <Select value={discountKind} onValueChange={(next) => setDiscountKind(next as 'none' | 'percent' | 'amount')}>
                 <option value="none">{t('websites.quote.noDiscount')}</option>
@@ -217,14 +261,14 @@ export function QuoteBuilder() {
                     type="number"
                     min={0}
                     value={discountValue}
-                    onChange={(event) => setDiscountValue(event.target.value)}
+                    onChange={(event) => { setAppliedPromoId(null); setDiscountValue(event.target.value); }}
                   />
                 </FormField>
                 <FormField label={t('websites.quote.discountReason')}>
-                  <Input value={discountReason} onChange={(event) => setDiscountReason(event.target.value)} />
+                  <Input value={discountReason} onChange={(event) => { setAppliedPromoId(null); setDiscountReason(event.target.value); }} />
                 </FormField>
                 <FormField label={t('websites.quote.discountActor')}>
-                  <Input value={discountActor} onChange={(event) => setDiscountActor(event.target.value)} />
+                  <Input value={discountActor} onChange={(event) => { setAppliedPromoId(null); setDiscountActor(event.target.value); }} />
                 </FormField>
               </>
             )}

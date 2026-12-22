@@ -87,6 +87,20 @@ export function promos(): Promo[] {
   }));
 }
 
+/**
+ * Whether a promotion may be applied to a quote.
+ *
+ * The price list declares the add-ons a promotion needs (`requires_any_addon`); the discount itself
+ * is only a percentage, so nothing downstream can tell an eligible use from an ineligible one. The
+ * check belongs here, next to the data that states the condition, and it is re-run whenever the
+ * quote's add-ons change.
+ */
+export function promoEligible(promo: Promo, addonIds: readonly string[]): boolean {
+  const required = promo.requiresAnyAddon;
+  if (!required || required.length === 0) return true;
+  return required.some((id) => addonIds.includes(id));
+}
+
 /** A tier's floor: the price a discount is not allowed to take the work below. */
 export function tierFloor(tierId: string): number | null {
   const floors = KIT.client_facing?.discounts?.tier_floors ?? [];

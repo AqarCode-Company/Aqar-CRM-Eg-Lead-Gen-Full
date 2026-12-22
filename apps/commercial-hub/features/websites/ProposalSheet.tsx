@@ -90,7 +90,15 @@ const STAGE_LABEL: Record<string, string> = {
  */
 const readableArabic = (text: string): string => text.replace(/\u0640(?=[\u0660-\u0669\u06F0-\u06F9\d])/g, '\u0640\u2009');
 
-const money = (amount: number): string => new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 }).format(amount);
+/**
+ * The document prints the amount the quote holds, to the piastre.
+ *
+ * buildQuote rounds every figure to two decimals, so a discount of 0.5 on 12,900 is a total of
+ * 12,899.5. Rounding to whole pounds here printed a total the customer would not be charged, and a
+ * discount of 1 where the quote said 0.5.
+ */
+const money = (amount: number): string =>
+  new Intl.NumberFormat('en-GB', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(amount);
 
 /**
  * The document prints the civil date buildProposal computed, not an instant.
@@ -200,7 +208,9 @@ export function ProposalSheet({
 
       <section className="mt-[var(--space-5)]">
         <h3 className="text-sm font-semibold text-[var(--foreground)]">{copy.scope}</h3>
-        <div className="mt-[var(--space-1)] text-sm text-[var(--foreground)]">{lang === 'ar' ? tier?.name_ar ?? tier?.name : tier?.name ?? tier?.name_ar}</div>
+        {/* The price row prints the published name from the quote, so the heading above the scope uses
+            the same source: one document must not carry two names for the tier it prices. */}
+        <div className="mt-[var(--space-1)] text-sm text-[var(--foreground)]">{tierLine ? lineLabel(tierLine, lang) : (lang === 'ar' ? tier?.name_ar ?? tier?.name : tier?.name ?? tier?.name_ar)}</div>
         {scope.length ? (
           <ul className="mt-[var(--space-2)] list-disc space-y-[var(--space-1)] ps-[var(--space-6)] text-sm text-[var(--foreground)]">
             {scope.map((item) => (

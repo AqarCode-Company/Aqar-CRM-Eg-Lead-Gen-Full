@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PricingError, addonPrice, buildQuote, promos, tierFloor, tierPrice } from './pricing';
+import { PricingError, addonPrice, buildQuote, promoEligible, promos, tierFloor, tierPrice } from './pricing';
 import { KIT } from './websitesData';
 
 /**
@@ -112,5 +112,32 @@ describe('billing units', () => {
     expect(quote.monthlyTotal).toBe(0);
     expect(quote.lines[1]).toMatchObject({ amount:500, unit:'per_hour', nameEn:'Published hourly name' });
     expect(() => buildQuote({...input, published:{plans, addons:[{...addon, priceEgp:null}]}})).toThrow(/separate quote/);
+  });
+});
+
+/**
+ * A promotion's requirement lives in the price list, and a percentage discount cannot carry it: once
+ * the discount is a number, an eligible use and an ineligible one price identically. These tests pin
+ * the decision the quote builder makes before it applies anything.
+ */
+describe('promotion eligibility', () => {
+  const bundle = promos().find((promo) => promo.id === 'promo:bundle');
+
+  it('refuses a promotion whose required add-on is not on the quote', () => {
+    expect(bundle).toBeDefined();
+    expect(promoEligible(bundle!, [])).toBe(false);
+    expect(promoEligible(bundle!, ['pages-extra'])).toBe(false);
+  });
+
+  it('accepts a promotion when one of the add-ons it names is on the quote', () => {
+    for (const addon of bundle!.requiresAnyAddon ?? []) {
+      expect(promoEligible(bundle!, [addon])).toBe(true);
+    }
+  });
+
+  it('accepts a promotion that states no requirement', () => {
+    const open = promos().find((promo) => !promo.requiresAnyAddon?.length);
+    expect(open).toBeDefined();
+    expect(promoEligible(open!, [])).toBe(true);
   });
 });

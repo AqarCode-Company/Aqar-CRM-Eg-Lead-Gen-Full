@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@aqar/api-client', () => ({ callApi: vi.fn().mockResolvedValue({}) }));
-vi.mock('@aqar/i18n', () => ({ useI18n: () => ({ locale: 'en' }) }));
-vi.mock('@aqar/auth', () => ({ useAuth: () => ({ user: { uid: 'ws-1' } }) }));
+const callApi = vi.hoisted(() => vi.fn());
+const auth = vi.hoisted(() => ({ uid: 'ws-1' }));
+vi.mock('@aqar/api-client', () => ({ callApi }));
+vi.mock('@aqar/i18n', () => ({ useI18n: () => ({ locale: 'en', t: (key: string) => key }) }));
+vi.mock('@aqar/auth', () => ({ useAuth: () => ({ user: { uid: auth.uid } }) }));
 
-import { PlanForm } from './WebsitePricing';
+import { PlanForm, WebsitePricing } from './WebsitePricing';
 import type { EditableWebsitePlan } from './types';
 
 const plan = (version: number, priceEgp: number): EditableWebsitePlan => ({
@@ -20,7 +22,7 @@ const plan = (version: number, priceEgp: number): EditableWebsitePlan => ({
   version,
 });
 
-afterEach(() => cleanup());
+afterEach(() => { cleanup(); callApi.mockReset(); auth.uid = 'ws-1'; });
 
 /**
  * The scenario the review described: a save lands while the form for that plan has been replaced, so the
@@ -39,5 +41,28 @@ describe('a replacement plan form', () => {
     rerender(<PlanForm plan={plan(2, 1800)} update={update} reload={vi.fn()} timezone="Africa/Cairo" />);
 
     expect(priceInput().value).toBe('1800');
+  });
+});
+
+
+describe('the pricing editor across an account change', () => {
+  it("never renders the previous account's catalogue while the next account is loading", async () => {
+    callApi.mockImplementation((action: string) => action === 'website-pricing-admin'
+      ? Promise.resolve({ plans: [plan(1, 1200)] })
+      : Promise.resolve({ changes: [], nextBeforeVersion: null }));
+
+    const { rerender } = render(<WebsitePricing timezone="Africa/Cairo" />);
+    await waitFor(() => expect(screen.getByText('Start plan')).toBeTruthy());
+
+    let release: (value: { plans: EditableWebsitePlan[] }) => void = () => {};
+    const pending = new Promise<{ plans: EditableWebsitePlan[] }>((resolve) => { release = resolve; });
+    callApi.mockImplementation((action: string) => action === 'website-pricing-admin' ? pending : Promise.resolve({ changes: [], nextBeforeVersion: null }));
+    auth.uid = 'ws-2';
+    rerender(<WebsitePricing timezone="Africa/Cairo" />);
+
+    expect(screen.queryByText('Start plan')).toBeNull();
+    expect(screen.getByRole('status', { name: 'Loading website pricing' })).toBeTruthy();
+    release({ plans: [] });
+    await pending;
   });
 });

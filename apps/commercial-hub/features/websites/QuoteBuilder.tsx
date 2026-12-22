@@ -267,7 +267,7 @@ export function QuoteBuilder() {
             </FormField>
             {promoNotice && <StatusText tone="error">{promoNotice}</StatusText>}
             <FormField label={t('websites.quote.discountKind')}>
-              <Select value={discountKind} onValueChange={(next) => setDiscountKind(next as 'none' | 'percent' | 'amount')}>
+              <Select value={discountKind} onValueChange={(next) => { setAppliedPromoId(null); setPromoNotice(null); setDiscountKind(next as 'none' | 'percent' | 'amount'); }}>
                 <option value="none">{t('websites.quote.noDiscount')}</option>
                 <option value="percent">{t('websites.quote.percent')}</option>
                 <option value="amount">{t('websites.quote.amount')}</option>

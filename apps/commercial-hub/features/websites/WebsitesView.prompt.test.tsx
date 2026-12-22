@@ -37,4 +37,22 @@ describe('the prompt builder selector', () => {
     expect(offered.length).toBe(catalogue.length);
     expect(scoped.length).toBeLessThan(catalogue.length);
   });
+
+  it('keeps the prompt tool and the error filter apart', () => {
+    render(<WebsitesView />);
+    fireEvent.click(screen.getByText('websites.section.prompt'));
+    fireEvent.click(screen.getByRole('combobox', { name: 'websites.prompt.builder' }));
+    // A tool the error filter does not offer for this discipline: choosing it for a prompt must not
+    // become the filter's selection, which is what a shared state did.
+    const scoped = new Set(buildersForDiscipline('discipline:backend').map((builder) => builder.name));
+    const other = buildersCatalogue().find((builder) => !scoped.has(builder.name));
+    expect(other).toBeDefined();
+    fireEvent.click(within(screen.getByRole('listbox')).getByText(other!.name));
+
+    fireEvent.click(screen.getByText('websites.section.errors'));
+    // With one shared selection the filter would be filtering by a tool it does not offer, and every
+    // builder error in the discipline would disappear: the count would read 0.
+    const results = screen.getByText(/websites\.results/);
+    expect(results.textContent?.trim().startsWith('0 /')).toBe(false);
+  });
 });

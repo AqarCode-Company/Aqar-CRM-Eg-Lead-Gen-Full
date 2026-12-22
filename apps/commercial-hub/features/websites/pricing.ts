@@ -98,7 +98,15 @@ export function promos(): Promo[] {
 export function promoEligible(promo: Promo, addonIds: readonly string[]): boolean {
   const required = promo.requiresAnyAddon;
   if (!required || required.length === 0) return true;
-  return required.some((id) => addonIds.includes(id));
+  // The promotion names its add-ons bare ("maintenance"); the catalogue and the quote carry them
+  // prefixed ("addon:maintenance"). Comparing the strings literally made every promotion ineligible,
+  // which is worse than the bug this check was added for: the discount could not be applied at all.
+  return required.some((requiredId) => addonIds.some((id) => bareAddonId(id) === bareAddonId(requiredId)));
+}
+
+/** The add-on identifier without its catalogue prefix, so two spellings of one add-on compare equal. */
+export function bareAddonId(id: string): string {
+  return id.replace(/^addon:/, '');
 }
 
 /** A tier's floor: the price a discount is not allowed to take the work below. */

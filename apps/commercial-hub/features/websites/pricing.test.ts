@@ -130,9 +130,12 @@ describe('promotion eligibility', () => {
   });
 
   it('accepts a promotion when one of the add-ons it names is on the quote', () => {
-    for (const addon of bundle!.requiresAnyAddon ?? []) {
-      expect(promoEligible(bundle!, [addon])).toBe(true);
-    }
+    // The promotion names its add-ons bare and the catalogue carries them prefixed; the quote carries the
+    // catalogue's ids, so the comparison has to be on the identifier rather than the literal string.
+    expect(promoEligible(bundle!, ['addon:maintenance'])).toBe(true);
+    expect(promoEligible(bundle!, ['addon:seo-monthly'])).toBe(true);
+    expect(promoEligible(bundle!, ['addon:photography'])).toBe(false);
+    expect(promoEligible(bundle!, ['maintenance'])).toBe(true);
   });
 
   it('accepts a promotion that states no requirement', () => {

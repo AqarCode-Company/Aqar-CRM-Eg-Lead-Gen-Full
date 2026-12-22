@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const auth = vi.hoisted(() => ({ uid: 'first-account' }));
@@ -8,6 +8,7 @@ vi.mock('@aqar/auth', () => ({ useAuth: () => ({ user: { uid: auth.uid } }) }));
 vi.mock('@aqar/i18n', () => ({ useI18n: () => ({ locale: 'en', t: (key: string) => key }) }));
 
 import { QuoteBuilder } from './QuoteBuilder';
+import { promos } from './pricing';
 
 const plans = [
   { id: 'design', nameEn: 'Design', nameAr: 'التصميم', priceEgp: 6000, deliveryDays: 5, includesEn: ['Page'], includesAr: ['صفحة'] },
@@ -46,5 +47,32 @@ describe('the quote draft across an account change', () => {
       const field = screen.getByPlaceholderText('websites.proposal.clientPlaceholder') as HTMLInputElement;
       expect(field.value).toBe('');
     });
+  });
+
+  it("does not let a promotion clear a discount the owner typed by hand", async () => {
+    // One listbox per open control, so an option is clicked inside the box that holds it.
+    const clickOption = (text: string) => {
+      for (const box of screen.getAllByRole('listbox')) {
+        const option = within(box).queryByText(text);
+        if (option) { fireEvent.click(option); return; }
+      }
+      throw new Error(`option not found: ${text}`);
+    };
+
+    render(<QuoteBuilder />);
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Maintenance/ }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'websites.quote.catalogue' }));
+    const promo = promos().find((entry) => entry.requiresAnyAddon?.length);
+    expect(promo).toBeDefined();
+    clickOption(`${promo!.name_ar} · ${promo!.percent}%`);
+
+    // Changing the kind alone is enough to make the discount the owner's decision.
+    fireEvent.click(screen.getByRole('combobox', { name: 'websites.quote.discountKind' }));
+    clickOption('websites.quote.amount');
+
+    // Taking the add-on off must not withdraw a discount the promotion no longer owns.
+    fireEvent.click(screen.getByRole('checkbox', { name: /Maintenance/ }));
+    const value = screen.getByRole('spinbutton', { name: 'websites.quote.discountValue' }) as HTMLInputElement;
+    expect(value.value).toBe(String(promo!.percent));
   });
 });

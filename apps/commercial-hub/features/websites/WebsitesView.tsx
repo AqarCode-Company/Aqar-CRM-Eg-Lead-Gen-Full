@@ -60,7 +60,11 @@ export function WebsitesView() {
   const counts = useMemo(() => errorCountByDiscipline(), []);
   const [disciplineId, setDisciplineId] = useState(disciplines[0]?.id ?? '');
   const [section, setSection] = useState<Section>('overview');
+  // Two selections, not one. The error filter asks "which tool's errors"; the prompt asks "which tool am
+  // I writing this for". Sharing the state meant picking a tool in the prompt silently filtered the errors
+  // by a tool the filter does not offer.
   const [builderId, setBuilderId] = useState('');
+  const [promptBuilderId, setPromptBuilderId] = useState('');
   // The prompt is built from what was chosen, not from the first row of the export. The defaults are
   // only where the screen starts; every one of them is a control the user can move.
   const [tierId, setTierId] = useState(KIT.tiers[0]?.id ?? '');
@@ -89,7 +93,7 @@ export function WebsitesView() {
   const stackAllowed = Boolean(tier?.stack_id !== null && tier !== undefined);
   const promptStackId = stackAllowed ? stackId : '';
   const prompt = buildPrompt({
-    builderId: builderId || promptBuilders[0]?.id || '',
+    builderId: promptBuilderId || promptBuilders[0]?.id || '',
     tierId,
     stackId: promptStackId,
     disciplineId,
@@ -305,7 +309,7 @@ export function WebsitesView() {
                 </Select>
               </FormField>
               <FormField label={t('websites.prompt.builder')}>
-                <Select value={builderId} onValueChange={setBuilderId}>
+                <Select value={promptBuilderId} onValueChange={setPromptBuilderId}>
                   {promptBuilders.map((builder) => (
                     <option key={builder.id} value={builder.id}>
                       {builder.name}

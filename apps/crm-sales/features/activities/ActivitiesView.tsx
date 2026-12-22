@@ -265,7 +265,7 @@ export function ActivitiesView({
       setNextDue('');
       showToast(locale === 'ar' ? 'تم إكمال المتابعة' : 'Follow-up completed');
       onDataChanged();
-      await load();
+      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {

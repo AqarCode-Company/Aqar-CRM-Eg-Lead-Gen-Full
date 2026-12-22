@@ -79,6 +79,7 @@ interface CompanyDetailViewProps {
   companyId: string;
   refs: ReferenceDataBundle;
   timezone: string;
+  refreshTick: number;
   onBack: () => void;
   onDataChanged: () => void;
 }
@@ -87,6 +88,7 @@ export function CompanyDetailView({
   companyId,
   refs,
   timezone,
+  refreshTick,
   onBack,
   onDataChanged,
 }: CompanyDetailViewProps) {
@@ -178,7 +180,7 @@ export function CompanyDetailView({
       requestAbort.abort();
       requestGuard.invalidate();
     };
-  }, [user?.uid, companyId]);
+  }, [user?.uid, companyId, refreshTick]);
 
   // A link to a company that is not there lands on the list rather than on an empty
   // detail screen, so a stale or mistyped id never leaves the user looking at nothing.
@@ -237,7 +239,7 @@ export function CompanyDetailView({
       );
       showToast(t('companies.demoSaved'));
       onDataChanged();
-      await load();
+      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
@@ -252,7 +254,7 @@ export function CompanyDetailView({
       await setCompanyDemo(user.uid, user.email || user.uid, company.id, next, Boolean(company.isDemo));
       showToast(next ? t('companies.demoMarked') : t('companies.demoUnmarked'));
       onDataChanged();
-      await load();
+      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
@@ -330,7 +332,7 @@ export function CompanyDetailView({
       setOppOpen(false);
       showToast(locale === 'ar' ? 'تمت إضافة الفرصة التجارية' : 'Opportunity created');
       onDataChanged();
-      await load();
+      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
@@ -352,7 +354,7 @@ export function CompanyDetailView({
       await transitionOpportunityStage(user.uid, user.email || user.uid, opp, target);
       showToast(locale === 'ar' ? 'تم تحديث المرحلة' : 'Stage updated');
       onDataChanged();
-      await load();
+      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     }
@@ -376,7 +378,7 @@ export function CompanyDetailView({
       setStagePrompt(null);
       showToast(locale === 'ar' ? 'تم تحديث المرحلة' : 'Stage updated');
       onDataChanged();
-      await load();
+      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
@@ -407,7 +409,7 @@ export function CompanyDetailView({
       setActOpen(false);
       showToast(locale === 'ar' ? 'تم تسجيل النشاط' : 'Activity logged');
       onDataChanged();
-      await load();
+      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
@@ -495,7 +497,7 @@ export function CompanyDetailView({
                   if (!user) return;
                   await restoreCompany(user.uid, user.email || user.uid, company.id);
                   onDataChanged();
-                  await load();
+                  
                 }}
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -985,7 +987,7 @@ export function CompanyDetailView({
         editingCompany={company}
         onSaved={() => {
           onDataChanged();
-          void load();
+          
         }}
       />
 
@@ -1232,7 +1234,7 @@ export function CompanyDetailView({
         initialRecipientEmail={emailRecipient}
         onLogged={() => {
           onDataChanged();
-          void load();
+          
         }}
       />
     </div>

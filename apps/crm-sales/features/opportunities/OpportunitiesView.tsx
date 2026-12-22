@@ -341,7 +341,7 @@ export function OpportunitiesView({
       await transitionOpportunityStage(user.uid, user.email || user.uid, opp, matchedStage);
       showToast(locale === 'ar' ? 'تم تحديث المرحلة وتسجيل النشاط' : 'Stage transitioned');
       onDataChanged();
-      await load();
+      
     } catch (err) {
       setOpportunities((prev) =>
         prev.map((o) => (o.id === opp.id ? { ...o, stageCode: prevStage, status: prevStatus } : o)),
@@ -368,7 +368,7 @@ export function OpportunitiesView({
       setStagePrompt(null);
       showToast(locale === 'ar' ? 'تم تحديث المرحلة' : 'Stage updated');
       onDataChanged();
-      await load();
+      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {

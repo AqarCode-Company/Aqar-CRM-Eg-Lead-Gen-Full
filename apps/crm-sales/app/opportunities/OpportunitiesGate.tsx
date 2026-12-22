@@ -5,7 +5,6 @@ import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
-import { Providers } from '../providers';
 import { fetchReferenceData } from '../../features/crm/crmService';
 import type { ReferenceDataBundle } from '../../features/crm/types';
 import { OpportunitiesView } from '../../features/opportunities/OpportunitiesView';
@@ -16,11 +15,7 @@ import { OpportunitiesView } from '../../features/opportunities/OpportunitiesVie
  * keeps that order: session, reference data, then the view.
  */
 export function OpportunitiesGate() {
-  return (
-    <Providers>
-      <OpportunitiesSession />
-    </Providers>
-  );
+  return <OpportunitiesSession />;
 }
 
 function OpportunitiesSession() {
@@ -29,6 +24,7 @@ function OpportunitiesSession() {
   const [refs, setRefs] = useState<ReferenceDataBundle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  const [refreshTick, setRefreshTick] = useState(0);
 
   useEffect(() => {
     if (!user) return;
@@ -53,8 +49,8 @@ function OpportunitiesSession() {
   return (
     <OpportunitiesView
       refs={refs}
-      refreshTick={0}
-      onDataChanged={() => {}}
+      refreshTick={refreshTick}
+      onDataChanged={() => setRefreshTick((current) => current + 1)}
       onSelectCompany={(companyId) => router.push(`/companies/${encodeURIComponent(companyId)}`)}
     />
   );

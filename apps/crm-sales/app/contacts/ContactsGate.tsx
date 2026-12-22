@@ -3,7 +3,6 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { LoadingState } from '@aqar/ui/primitives';
-import { Providers } from '../providers';
 import { ContactsView } from '../../features/contacts/ContactsView';
 
 /**
@@ -12,11 +11,7 @@ import { ContactsView } from '../../features/contacts/ContactsView';
  * slice; the navigation target is already the canonical URL.
  */
 export function ContactsGate() {
-  return (
-    <Providers>
-      <ContactsSession />
-    </Providers>
-  );
+  return <ContactsSession />;
 }
 
 function ContactsSession() {

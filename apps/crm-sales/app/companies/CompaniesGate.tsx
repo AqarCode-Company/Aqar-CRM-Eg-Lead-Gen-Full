@@ -5,7 +5,6 @@ import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
-import { Providers } from '../providers';
 import { fetchReferenceData } from '../../features/crm/crmService';
 import type { ReferenceDataBundle } from '../../features/crm/types';
 import { CompaniesView } from '../../features/companies/CompaniesView';
@@ -19,11 +18,7 @@ import { CompaniesView } from '../../features/companies/CompaniesView';
 const WORKSPACE_TIMEZONE = 'Africa/Cairo';
 
 export function CompaniesGate() {
-  return (
-    <Providers>
-      <CompaniesSession />
-    </Providers>
-  );
+  return <CompaniesSession />;
 }
 
 function CompaniesSession() {
@@ -32,6 +27,7 @@ function CompaniesSession() {
   const [refs, setRefs] = useState<ReferenceDataBundle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  const [refreshTick, setRefreshTick] = useState(0);
 
   useEffect(() => {
     if (!user) return;
@@ -59,8 +55,8 @@ function CompaniesSession() {
       pageSize={25}
       timezone={WORKSPACE_TIMEZONE}
       initialFilters={{}}
-      refreshTick={0}
-      onDataChanged={() => {}}
+      refreshTick={refreshTick}
+      onDataChanged={() => setRefreshTick((current) => current + 1)}
       onSelectCompany={(companyId) => router.push(`/companies/${encodeURIComponent(companyId)}`)}
     />
   );

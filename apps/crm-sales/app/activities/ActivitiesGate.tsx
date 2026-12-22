@@ -1,9 +1,9 @@
 'use client';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { LoadingState } from '@aqar/ui/primitives';
-import { Providers } from '../providers';
 import { ActivitiesView } from '../../features/activities/ActivitiesView';
 
 /**
@@ -15,24 +15,21 @@ import { ActivitiesView } from '../../features/activities/ActivitiesView';
 const WORKSPACE_TIMEZONE = 'Africa/Cairo';
 
 export function ActivitiesGate({ mode }: { mode: 'activities' | 'follow-ups' }) {
-  return (
-    <Providers>
-      <ActivitiesSession mode={mode} />
-    </Providers>
-  );
+  return <ActivitiesSession mode={mode} />;
 }
 
 function ActivitiesSession({ mode }: { mode: 'activities' | 'follow-ups' }) {
   const { authReady, user } = useAuth();
   const router = useRouter();
+  const [refreshTick, setRefreshTick] = useState(0);
   if (!authReady) return <LoadingState rows={6} />;
   if (!user) return <LoginScreen />;
   return (
     <ActivitiesView
       mode={mode}
       timezone={WORKSPACE_TIMEZONE}
-      refreshTick={0}
-      onDataChanged={() => {}}
+      refreshTick={refreshTick}
+      onDataChanged={() => setRefreshTick((current) => current + 1)}
       onSelectCompany={(companyId) => router.push(`/companies/${encodeURIComponent(companyId)}`)}
     />
   );

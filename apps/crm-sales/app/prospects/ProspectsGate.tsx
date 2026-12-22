@@ -2,7 +2,6 @@
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { LoadingState } from '@aqar/ui/primitives';
-import { Providers } from '../providers';
 import { ProspectsView } from '../../features/prospects/ProspectsView';
 
 /**
@@ -12,11 +11,7 @@ import { ProspectsView } from '../../features/prospects/ProspectsView';
  * login and legal pages keep their own wiring.
  */
 export function ProspectsGate() {
-  return (
-    <Providers>
-      <ProspectsSession />
-    </Providers>
-  );
+  return <ProspectsSession />;
 }
 
 function ProspectsSession() {

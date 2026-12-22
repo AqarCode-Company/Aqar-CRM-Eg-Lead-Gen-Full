@@ -478,7 +478,7 @@ export function CompaniesView({
       showToast(locale === 'ar' ? 'تمت أرشفة الشركات المحددة' : 'Selected companies archived');
       setBulkArchiveConfirm(false);
       onDataChanged();
-      await loadCompanies();
+      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
@@ -494,7 +494,7 @@ export function CompaniesView({
       showToast(locale === 'ar' ? 'تم تحديث المرحلة للمحدد' : 'Stage updated for selection');
       setBulkStageCode('');
       onDataChanged();
-      await loadCompanies();
+      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {

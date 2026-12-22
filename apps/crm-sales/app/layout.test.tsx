@@ -25,16 +25,18 @@ describe('the app shell', () => {
   });
 
   it('renders Arabic RTL when no locale cookie is set', async () => {
-    const element = await RootLayout({ children: null });
+    const element = await RootLayout({ children: <div /> });
     expect(element.props.lang).toBe('ar');
     expect(element.props.dir).toBe('rtl');
+    expect(element.props.children.props.children.props.initialLocale).toBe('ar');
   });
 
   it('renders English LTR when the locale cookie says en', async () => {
     cookieValue.value = 'en';
-    const element = await RootLayout({ children: null });
+    const element = await RootLayout({ children: <div /> });
     expect(element.props.lang).toBe('en');
     expect(element.props.dir).toBe('ltr');
+    expect(element.props.children.props.children.props.initialLocale).toBe('en');
   });
 
   it('renders the dashboard gate, falling back to sign-in when signed out', async () => {

@@ -504,9 +504,24 @@ importers:
 
   apps/growth-operations:
     dependencies:
+      '@aqar/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
+      '@aqar/auth':
+        specifier: workspace:*
+        version: link:../../packages/auth
       '@aqar/design-tokens':
         specifier: workspace:*
         version: link:../../packages/design-tokens
+      '@aqar/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@aqar/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      lucide-react:
+        specifier: ^1.93.0
+        version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
       next:
         specifier: 16.5.3
         version: 16.5.3(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

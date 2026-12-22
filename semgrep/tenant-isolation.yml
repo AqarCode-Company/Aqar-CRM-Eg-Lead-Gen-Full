@@ -18,10 +18,16 @@ rules:
         - api/**
     patterns:
       - pattern-either:
-          - pattern: $REQ.body.workspaceId
-          - pattern: $REQ.body.workspace_id
-          - pattern: $REQ.body.ownerId
-          - pattern: $REQ.body.owner_id
+          - pattern: $OBJ.workspaceId
+          - pattern: $OBJ.workspace_id
+          - pattern: $OBJ.ownerId
+          - pattern: $OBJ.owner_id
+      # Only the request's own objects count. The handler here parses the body into `payload`
+      # (`handleDbAction(action, body, headers)` in api/_lib/db.ts), so a rule that matched only
+      # `req.body` would match the shape this repository never writes and miss the one it does.
+      - metavariable-regex:
+          metavariable: $OBJ
+          regex: ^(payload|body|req\.body|request\.body)$
 
   - id: tenant-id-from-request-query
     languages: [typescript, javascript]
@@ -35,10 +41,13 @@ rules:
         - api/**
     patterns:
       - pattern-either:
-          - pattern: $REQ.query.workspaceId
-          - pattern: $REQ.query.workspace_id
-          - pattern: $REQ.query.ownerId
-          - pattern: $REQ.query.owner_id
+          - pattern: $OBJ.query.workspaceId
+          - pattern: $OBJ.query.workspace_id
+          - pattern: $OBJ.query.ownerId
+          - pattern: $OBJ.query.owner_id
+      - metavariable-regex:
+          metavariable: $OBJ
+          regex: ^(req|request|event)$
 
   - id: workspace-path-from-untrusted-value
     languages: [typescript, javascript]
@@ -51,10 +60,13 @@ rules:
         - api/**
     patterns:
       - pattern-either:
-          - pattern: collection($DB, "workspaces", $REQ.body.$FIELD, ...)
-          - pattern: collection($DB, "workspaces", $REQ.query.$FIELD, ...)
-          - pattern: doc($DB, "workspaces", $REQ.body.$FIELD, ...)
-          - pattern: doc($DB, "workspaces", $REQ.query.$FIELD, ...)
+          - pattern: collection($DB, "workspaces", $VALUE, ...)
+          - pattern: doc($DB, "workspaces", $VALUE, ...)
+      # The value has to come off the request. `user.uid`, a column of the verified token, is the
+      # correct source and must not be flagged.
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: ^(payload|body|req|request|event)\.(workspaceId|workspace_id|ownerId|owner_id)$
 
   - id: hardcoded-credential
     languages: [typescript, javascript]

@@ -1,4 +1,5 @@
 import { handleChatbotAction } from './chatbotAdmin.js';
+import { sslFor } from './pgSsl';
 /**
  * The CRM's PostgreSQL data API.
  *
@@ -221,14 +222,9 @@ function getPool(): Pool {
   if (!connectionString) {
     throw new Error('DATABASE_URL is not set');
   }
-  const parsedUrl = new URL(connectionString);
-  const sslMode = parsedUrl.searchParams.get('sslmode');
-  const isLoopback = ['localhost', '127.0.0.1', '::1'].includes(parsedUrl.hostname);
   // Remote PostgreSQL connections must validate the server certificate.
   // Explicit sslmode=disable is reserved for local disposable databases.
-  const ssl = isLoopback && (sslMode === 'disable' || !sslMode)
-    ? false
-    : { rejectUnauthorized: true };
+  const ssl = sslFor(connectionString);
   pool = new Pool({
     connectionString,
     max: 4,

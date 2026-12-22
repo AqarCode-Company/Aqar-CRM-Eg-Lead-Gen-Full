@@ -47,7 +47,13 @@ function json(res: ResponseShim, status: number, body: unknown): ResponseShim {
 async function checkReadiness(): Promise<{ ready: boolean; checks: Record<string, string> }> {
   const checks: Record<string, string> = {};
   let ready = true;
-  const deadline = new Promise<never>((_resolve, reject) => setTimeout(() => reject(new Error('timeout')), 1500));
+  // Five seconds, not one and a half. On the Worker this probe opens a fresh connection, because a
+  // database client there belongs to the request that opened it, so it measures a cold WebSocket
+  // handshake as much as it measures the database. At 1500ms that handshake occasionally lost the
+  // race and the probe answered 503 while the database was healthy - a probe that measures the
+  // handshake, and one that flaps until people ignore it. Five seconds covers a cold handshake and
+  // still bounds the check.
+  const deadline = new Promise<never>((_resolve, reject) => setTimeout(() => reject(new Error('timeout')), 5000));
   try {
     await Promise.race([getDbPool().query('select 1'), deadline]);
     checks.database = 'ok';

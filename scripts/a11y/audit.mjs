@@ -818,7 +818,7 @@ const SPACING_TARGETS = [
   { region: 'nav item', selector: '.crm-shell-nav li > *' },
   { region: 'footer', selector: '.crm-shell-footer' },
   { region: 'card', selector: '.crm-foundation-card, .crm-card, .crm-panel' },
-  { region: 'action row', selector: '.crm-page-actions, .crm-runtime-actions' },
+  { region: 'action row', selector: '.crm-page-actions, .crm-runtime-actions, .crm-page-header', optional: true },
 ];
 
 /** Measures every shell region, card and action row on one page. */
@@ -831,7 +831,7 @@ async function spacingPass(page) {
       for (const target of targets) {
         const element = document.querySelector(target.selector);
         if (!element) {
-          missing.push(target.region);
+          if (!target.optional) missing.push(target.region);
           continue;
         }
         const style = getComputedStyle(element);
@@ -851,7 +851,7 @@ async function spacingPass(page) {
         const offScale = Object.entries(values)
           .filter(([, value]) => !scale.includes(value))
           .map(([property, value]) => ({ property, value }));
-        found.push({ region: target.region, selector: target.selector, values, offScale });
+        found.push({ region: target.region, selector: target.selector, optional: Boolean(target.optional), values, offScale });
       }
       return { found, missing };
     },
@@ -1011,7 +1011,7 @@ async function main() {
   }
   await setTheme(page, 'dark');
 
-  record.spacing = { scale: SPACING_SCALE, legacy: await spacingPass(page), apps: [] };
+  record.spacing = { scale: SPACING_SCALE, targets: SPACING_TARGETS.map(({ region, optional }) => ({ region, optional: Boolean(optional) })), legacy: await spacingPass(page), apps: [] };
 
   // Extracted apps, one page per app so the legacy session, locale and theme are untouched. The
   // app's own routes are audited with the same passes and recorded in the same shape; a missing

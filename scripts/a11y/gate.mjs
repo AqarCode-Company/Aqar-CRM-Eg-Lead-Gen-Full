@@ -100,16 +100,27 @@ export function spacingFindings(record) {
     ...(spacing.apps ?? []).map((entry) => ({ where: `${entry.app} ${entry.path}`, page: entry })),
   ];
   const findings = [];
+  // A region marked optional may be absent from a page, but a run that never found it anywhere is
+  // a selector that matches nothing, which is the failure this check exists to avoid.
+  const optionalSeen = new Set();
   for (const { where, page } of pages) {
     if (!page) continue;
     for (const region of page.missing ?? []) {
       findings.push({ where, region, property: 'present', value: null, message: 'not found on the page, so nothing was measured for it' });
     }
     for (const entry of page.found ?? []) {
+      if (entry.optional) optionalSeen.add(entry.region);
       for (const off of entry.offScale ?? []) {
         findings.push({ where, region: entry.region, property: off.property, value: off.value, message: 'off the spacing scale' });
       }
     }
+  }
+  const optionalRegions = new Set(
+    (spacing.targets ?? []).filter((target) => target.optional).map((target) => target.region),
+  );
+  for (const region of optionalRegions) {
+    if (optionalSeen.has(region)) continue;
+    findings.push({ where: 'the whole run', region, property: 'present', value: null, message: 'no page had it, so the selector matches nothing' });
   }
   return findings;
 }

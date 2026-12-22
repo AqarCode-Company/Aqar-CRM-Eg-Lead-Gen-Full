@@ -465,9 +465,10 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
         { source_id: 'backfill-source', entity_type: 'service', entity_id: 'backfill-service', capability_key: 'onlinePayment' },
       ]);
 
-      // Running it again changes nothing: the row already has its link.
+      // Running it again changes nothing: every capability link remains unchanged.
+      const linksBeforeSecondRun = await links();
       await client.query(migration);
-      expect(await links()).toHaveLength(1);
+      expect(await links()).toEqual(linksBeforeSecondRun);
     });
   });
 

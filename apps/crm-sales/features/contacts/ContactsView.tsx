@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Grid, Page, PanelCard } from '@aqar/ui/layout';
 import { motion } from 'motion/react';
 import {
   ArrowDownWideNarrow,
@@ -246,7 +247,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
   };
 
   return (
-    <div className="crm-page-stack">
+    <Page>
       <PageHeader
         title={t('contacts.title')}
         subtitle={t('contacts.subtitle')}
@@ -280,7 +281,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
         }
       />
 
-      <Card className="crm-panel">
+      <PanelCard>
         <div className="crm-filter-grid">
           <SearchInput
             value={search}
@@ -338,7 +339,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
           onClearAll={resetFilters}
           clearAllLabel={t('common.clearAll')}
         />
-      </Card>
+      </PanelCard>
 
       {loading ? (
         <LoadingState rows={6} />
@@ -360,7 +361,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
         <>
           {viewMode === 'table' ? (
             <div className="crm-table-workspace">
-              <Table className="crm-uniform-table text-start text-xs" minInline="narrow" scroll="default">
+              <Table className="crm-uniform-table crm-cell-pad text-start text-xs" minInline="narrow" scroll="default">
                   <thead>
                     <tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                       <SortableTableHead
@@ -381,16 +382,16 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                         dir={sortDir}
                         onSort={() => handleSort('companyName')}
                       />
-                      <th scope="col" className="py-[var(--space-3)] px-[var(--space-3)] text-start font-medium whitespace-nowrap">
+                      <th scope="col" className="py-[var(--space-3)] text-start font-medium whitespace-nowrap">
                         {t('companies.phone')}
                       </th>
-                      <th scope="col" className="py-[var(--space-3)] px-[var(--space-3)] text-start font-medium whitespace-nowrap">
+                      <th scope="col" className="py-[var(--space-3)] text-start font-medium whitespace-nowrap">
                         {t('companies.email')}
                       </th>
-                      <th scope="col" className="py-[var(--space-3)] px-[var(--space-3)] text-start font-medium whitespace-nowrap">
+                      <th scope="col" className="py-[var(--space-3)] text-start font-medium whitespace-nowrap">
                         {t('contacts.preferredLanguage')}
                       </th>
-                      <th scope="col" className="py-[var(--space-3)] px-[var(--space-3)] text-end font-medium whitespace-nowrap">
+                      <th scope="col" className="py-[var(--space-3)] text-end font-medium whitespace-nowrap">
                         {t('common.actions')}
                       </th>
                     </tr>
@@ -403,7 +404,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
 
                       return (
                         <tr key={ct.id} className="hover:bg-[var(--surface-muted)]/70 transition-colors">
-                          <td className="py-[var(--space-3)] px-[var(--space-3)] font-medium">
+                          <td className="py-[var(--space-3)] font-medium">
                             <button
                               type="button"
                               onClick={() => onSelectCompany(ct.companyId)}
@@ -417,10 +418,10 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                               )}
                             </button>
                           </td>
-                          <td className="py-[var(--space-3)] px-[var(--space-3)] text-[var(--muted-foreground)]">
+                          <td className="py-[var(--space-3)] text-[var(--muted-foreground)]">
                             <span className="crm-cell-line max-w-28">{ct.jobTitle || '—'}</span>
                           </td>
-                          <td className="py-[var(--space-3)] px-[var(--space-3)]">
+                          <td className="py-[var(--space-3)]">
                             <button
                               type="button"
                               onClick={() => onSelectCompany(ct.companyId)}
@@ -429,16 +430,16 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                               {companyLabel || ct.companyId}
                             </button>
                           </td>
-                          <td className="py-[var(--space-3)] px-[var(--space-3)] font-mono-tech tabular-nums whitespace-nowrap" dir="ltr">
+                          <td className="py-[var(--space-3)] font-mono-tech tabular-nums whitespace-nowrap" dir="ltr">
                             {ct.phoneE164 || ct.phone || '—'}
                           </td>
-                          <td className="py-[var(--space-3)] px-[var(--space-3)] font-mono-tech text-[var(--muted-foreground)]" dir="ltr">
+                          <td className="py-[var(--space-3)] font-mono-tech text-[var(--muted-foreground)]" dir="ltr">
                             <span className="crm-cell-line max-w-44">{ct.email || '—'}</span>
                           </td>
-                          <td className="py-[var(--space-3)] px-[var(--space-3)] text-[var(--muted-foreground)]">
+                          <td className="py-[var(--space-3)] text-[var(--muted-foreground)]">
                             {ct.preferredLanguage === 'en' ? t('common.english') : t('common.arabic')}
                           </td>
-                          <td className="py-[var(--space-3)] px-[var(--space-3)]">
+                          <td className="py-[var(--space-3)]">
                             <div className="flex items-center justify-end gap-[var(--space-2)]">
                               {telUrl && (
                                 <Tooltip label={t('contacts.callNow')} side="top">
@@ -484,7 +485,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
               </Table>
             </div>
           ) : (
-            <div className="crm-grid-3">
+            <Grid columns={3} density="compact">
               {pagedContacts.map((ct) => (
                 <ContactGridCard
                   key={ct.id}
@@ -495,7 +496,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                   onSelectCompany={onSelectCompany}
                 />
               ))}
-            </div>
+            </Grid>
           )}
 
           <DataPagination
@@ -508,7 +509,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
           />
         </>
       )}
-    </div>
+    </Page>
   );
 }
 

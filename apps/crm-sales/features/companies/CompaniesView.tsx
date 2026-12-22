@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Grid, Page, PanelCard } from '@aqar/ui/layout';
 import {
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
@@ -573,7 +574,7 @@ export function CompaniesView({
   const allPageSelected = pagedCompanies.length > 0 && pageSelectedCount === pagedCompanies.length;
 
   return (
-    <div className="crm-page-stack">
+    <Page>
       {/* Header */}
       <PageHeader
         title={t('companies.title')}
@@ -634,7 +635,7 @@ export function CompaniesView({
       />
 
       {/* Search, Sort, Saved Views & Filter Toolbar */}
-      <Card className="crm-panel">
+      <PanelCard>
         <div className="flex flex-wrap items-center gap-[var(--space-3)]">
           <SearchInput
             value={searchInput}
@@ -707,7 +708,7 @@ export function CompaniesView({
         </div>
 
         {showFilters && (
-          <div className="pt-[var(--space-3)] border-t border-[var(--border)] crm-grid-4">
+          <Grid columns={4} density="compact" divider="top">
             <FormField label={t('companies.sector')}>
               <Select
                 value={filters.sectorId ?? ''}
@@ -888,7 +889,7 @@ export function CompaniesView({
                 {t('common.resetFilters')}
               </Button>
             </div>
-          </div>
+          </Grid>
         )}
 
         <ActiveFilterBar
@@ -934,7 +935,7 @@ export function CompaniesView({
             ))}
           </div>
         )}
-      </Card>
+      </PanelCard>
 
       {/* Bulk Action Bar */}
       {selectedIds.length > 0 && (
@@ -1483,6 +1484,6 @@ export function CompaniesView({
         cancelLabel={t('common.cancel')}
         loading={bulkBusy}
       />
-    </div>
+    </Page>
   );
 }

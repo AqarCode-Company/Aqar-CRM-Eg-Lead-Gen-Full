@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { Grid, Page, PanelCard } from '@aqar/ui/layout';
 import { motion } from 'motion/react';
 import { DURATION, useMotionPrefs } from '@aqar/ui';
 import { SectionBoundary } from '../feedback/SectionBoundary';
@@ -163,7 +164,7 @@ export function DashboardView({
   ];
 
   return (
-    <div className="crm-page-stack">
+    <Page>
       <PageHeader
         title={t('dashboard.title')}
         subtitle={t('dashboard.subtitle')}
@@ -186,7 +187,7 @@ export function DashboardView({
       />
 
       {/* Clickable KPI Strip */}
-      <div className="crm-grid-6">
+      <Grid columns={6} density="compact">
         {kpis.map((kpi, index) => {
           const valColor =
             kpi.tone === 'accent'
@@ -207,16 +208,16 @@ export function DashboardView({
                 ease: [0.23, 1, 0.32, 1],
               }}
             >
-              <Card onClick={kpi.onClick} className="crm-panel h-full">
+              <PanelCard onClick={kpi.onClick} className="h-full">
                 <div className="min-h-8 text-xs leading-snug text-[var(--muted-foreground)]">{kpi.label}</div>
                 <div className={`text-2xl font-semibold tabular-nums font-mono-tech ${valColor}`}>
                   {formatNumber(kpi.value)}
                 </div>
-              </Card>
+              </PanelCard>
             </motion.div>
           );
         })}
-      </div>
+      </Grid>
 
       {/* Revenue Breakdown Visualization (Recharts) */}
       <Suspense fallback={<LoadingState rows={2} />}>
@@ -257,11 +258,11 @@ export function DashboardView({
           }
         />
       ) : (
-        <div className="crm-grid-3">
+        <Grid columns={3}>
           {/* Opportunities by Stage, inside its own boundary: a panel that throws keeps its card and the
               two beside it. */}
           <SectionBoundary where="dashboard:stages">
-          <Card className="crm-panel">
+          <PanelCard>
             <CardTitle>
               {t('dashboard.opportunitiesByStage')}
             </CardTitle>
@@ -284,11 +285,11 @@ export function DashboardView({
                 ))}
               </div>
             )}
-          </Card>
+          </PanelCard>
           </SectionBoundary>
 
           {/* Website Status Distribution */}
-          <Card className="crm-panel">
+          <PanelCard>
             <CardTitle>
               {t('dashboard.websiteDistribution')}
             </CardTitle>
@@ -311,10 +312,10 @@ export function DashboardView({
                 ))}
               </div>
             )}
-          </Card>
+          </PanelCard>
 
           {/* Geographic Distribution */}
-          <Card className="crm-panel">
+          <PanelCard>
             <CardTitle>
               {t('dashboard.geographicDistribution')}
             </CardTitle>
@@ -337,14 +338,14 @@ export function DashboardView({
                 ))}
               </div>
             )}
-          </Card>
-        </div>
+          </PanelCard>
+        </Grid>
       )}
 
       {/* Operational Feeds */}
-      <div className="crm-grid-3">
+      <Grid columns={3}>
         {/* Recent Activities */}
-        <Card className="crm-panel">
+        <PanelCard>
           <div className="flex items-center justify-between">
             <CardTitle>
               {t('dashboard.recentActivities')}
@@ -376,10 +377,10 @@ export function DashboardView({
               ))}
             </div>
           )}
-        </Card>
+        </PanelCard>
 
         {/* Recent Imports */}
-        <Card className="crm-panel">
+        <PanelCard>
           <div className="flex items-center justify-between">
             <CardTitle>
               {t('dashboard.recentImports')}
@@ -421,10 +422,10 @@ export function DashboardView({
               ))}
             </div>
           )}
-        </Card>
+        </PanelCard>
 
         {/* Recent Audit Changes */}
-        <Card className="crm-panel">
+        <PanelCard>
           <div className="flex items-center justify-between">
             <CardTitle>
               {t('dashboard.recentChanges')}
@@ -453,8 +454,8 @@ export function DashboardView({
               ))}
             </div>
           )}
-        </Card>
-      </div>
-    </div>
+        </PanelCard>
+      </Grid>
+    </Page>
   );
 }

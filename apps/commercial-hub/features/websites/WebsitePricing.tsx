@@ -245,23 +245,38 @@ export function WebsitePricing({ timezone }: { timezone: string }) {
   const copy = words[locale];
   const [tab, setTab] = useState<'plans' | 'addons'>('plans');
   const [plans, setPlans] = useState<EditableWebsitePlan[] | null>(null);
+  const [plansOwnerUid, setPlansOwnerUid] = useState<string | null>(null);
+  const activeUid = useRef<string | null>(user?.uid ?? null);
+  activeUid.current = user?.uid ?? null;
   const [status, setStatus] = useState<'denied' | 'unavailable' | null>(null);
   const [selected, setSelected] = useState<WebsitePlanId>('design');
   const [reload, setReload] = useState(0);
   useEffect(() => {
+    const requestUid = user?.uid ?? null;
     const controller = new AbortController();
-    // A permission surface belongs to the identity that loaded it. When the account changes under a
-    // mounted route, the previous account's catalogue must not stay on screen while the new request
-    // settles.
+    // Never render a catalogue until it has been loaded for the identity currently on screen.
     setPlans(null);
+    setPlansOwnerUid(null);
     setStatus(null);
+    if (!requestUid) return () => controller.abort();
     void callApi<{ plans: EditableWebsitePlan[] }>('website-pricing-admin', {}, controller.signal)
-      .then(({ plans }) => { if (!controller.signal.aborted) { setPlans(plans); setStatus(null); } })
-      .catch((error) => { if (!controller.signal.aborted) setStatus(statusOf(error) === 403 ? 'denied' : 'unavailable'); });
+      .then(({ plans }) => {
+        if (!controller.signal.aborted && activeUid.current === requestUid) {
+          setPlans(plans);
+          setPlansOwnerUid(requestUid);
+          setStatus(null);
+        }
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted && activeUid.current === requestUid) {
+          setPlansOwnerUid(requestUid);
+          setStatus(statusOf(error) === 403 ? 'denied' : 'unavailable');
+        }
+      });
     return () => controller.abort();
   }, [reload, user?.uid]);
   const plan = plans?.find(({ id }) => id === selected);
-  const refresh = () => { setPlans(null); setStatus(null); setReload((n) => n + 1); };
+  const refresh = () => { setPlans(null); setPlansOwnerUid(null); setStatus(null); setReload((n) => n + 1); };
 
   return <div className="crm-page-stack min-w-0">
     <PageHeader
@@ -275,7 +290,7 @@ export function WebsitePricing({ timezone }: { timezone: string }) {
         </PageHeaderActions>
       }
     />
-    {tab === 'addons' ? <WebsiteAddonsEditor timezone={timezone} /> : status ? <div className="flex flex-wrap items-center gap-[var(--space-3)]" role="alert">{copy[status]}{status !== 'denied' && <Button type="button" variant="outline" onClick={refresh}>{copy.retry}</Button>}</div> : plans && plan ? <>
+    {tab === 'addons' ? <WebsiteAddonsEditor timezone={timezone} /> : plansOwnerUid === (user?.uid ?? null) && status ? <div className="flex flex-wrap items-center gap-[var(--space-3)]" role="alert">{copy[status]}{status !== 'denied' && <Button type="button" variant="outline" onClick={refresh}>{copy.retry}</Button>}</div> : plansOwnerUid === (user?.uid ?? null) && plans && plan ? <>
       <div className="crm-grid-4 min-w-0" role="group" aria-label={copy.select}>
         {plans.map((item) => <Button key={item.id} variant={selected === item.id ? 'secondary' : 'outline'}
           type="button" aria-pressed={selected === item.id} onClick={() => setSelected(item.id)}
@@ -283,7 +298,7 @@ export function WebsitePricing({ timezone }: { timezone: string }) {
           <span className="min-w-0">{locale === 'ar' ? item.nameAr : item.nameEn}</span>
         </Button>)}
       </div>
-      <PlanForm key={plan.id} plan={plan} timezone={timezone} reload={refresh} update={(saved) => setPlans((current) => current?.map((item) => item.id === saved.id ? saved : item) ?? null)} />
+      <PlanForm key={`${plan.id}:${user?.uid ?? 'signed-out'}`} plan={plan} timezone={timezone} reload={refresh} update={(saved) => { if (activeUid.current === (user?.uid ?? null)) setPlans((current) => current?.map((item) => item.id === saved.id ? saved : item) ?? null); }} />
     </> : <div role="status" aria-label={copy.loading}><LoadingState rows={5} /></div>}
   </div>;
 }

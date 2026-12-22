@@ -17,7 +17,7 @@ Owns workspace isolation as a property of the server and the database: how ident
 
 ## Required investigation
 
-1. Trace authenticated identity to workspace membership: `api/_lib/db.ts` keeps `verifyIdToken` private and exposes `authenticateRequest` (line 386) and `ensureWorkspaceFor` (line 604). One verifier decides both.
+1. Trace authenticated identity to workspace membership: `api/_lib/db.ts` keeps `verifyIdToken` private and exposes `authenticateRequest` and `ensureWorkspaceFor`. One verifier decides both.
 2. Read every path in the change: the initial request, the join, the write, the import, the callback, the job, the retry, the delete. A retry is a separate path with its own scoping.
 3. Read `WRITE_RELATIONSHIPS` in `api/_lib/db.ts` and `applicationRelationships` in `scripts/audit-tenant-integrity.mjs`. A relationship is declared in three places and all three are consulted.
 4. Run `scripts/audit-tenant-integrity.mjs` read-only first and record its counts as the baseline.

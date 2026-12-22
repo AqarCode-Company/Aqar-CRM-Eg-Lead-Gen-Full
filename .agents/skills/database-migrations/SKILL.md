@@ -49,7 +49,7 @@ Not for: deciding what the schema should be (`database-schema-design`), or a dat
 | Dry run | `node scripts/apply-migrations.mjs --dry-run` lists pending migrations and writes nothing, including when the ledger does not exist. CI proves this on a fresh database |
 | Down files | Never applied by the runner. Destructive. `0000_base_schema.down.sql` refuses while `crm.companies` has rows, then drops the whole `crm` schema |
 | Snapshot | `db/schema.sql` (34 tables) is not the schema and is not applied by CI. Do not edit it expecting a schema change |
-| Counts are checked | `node scripts/check-db-counts.mjs` (`npm run check:db-counts`) reads `db/migrations/` and holds every stated range, up-file count and table count in the docs and these skills to the tree. It also fails on an unpaired file and on a gap in the run from `0000`. Do not fix a red count by editing the number alone: run the script, and if a document stopped matching its pattern, update the pattern in the script in the same commit |
+| Counts are checked | `node scripts/check-db-counts.mjs` (`pnpm run check:db-counts`) reads `db/migrations/` and holds every stated range, up-file count and table count in the docs and these skills to the tree. It also fails on an unpaired file and on a gap in the run from `0000`. Do not fix a red count by editing the number alone: run the script, and if a document stopped matching its pattern, update the pattern in the script in the same commit |
 | Production | `.github/workflows/db-migrations.yml`: manual dispatch, `main` only, host pinned, `APPLY` confirmation, one concurrency group, `DATABASE_URL` from an Actions secret |
 
 ## Implementation guidelines

@@ -1,19 +1,46 @@
 ---
 name: security-review
-description: Review a focused Aqar CRM change for exploitable application, tenant-isolation, assistant, and supply-chain risks.
+description: Review a focused Aqar CRM change for exploitable application, tenant-isolation, assistant and supply-chain risk, and keep the trust-boundary model the repository already owns.
 ---
 # Security Review
+
+## Purpose and scope
+
+Owns the security half of a review and the durable map of where the system can be attacked. It does not own the isolation mechanics (`tenant-boundaries`), the schema that carries them (`database-schema-design`), or the merge (`issue-delivery`).
+
+## When to activate
+
+- Any diff that touches authentication, authorization, a webhook, a provider callback, an upload, a query, a secret or a deployment boundary.
+- A new endpoint, app, shared package or route handler.
+- A change to the assistant, its tools or its provider configuration.
+- A report of a suspected vulnerability, before it is described anywhere public.
+
+## Required investigation
+
 Inspect the requested change plus callers, authorization matrix, schema, middleware, configuration and relevant tests. Trace attacker-controlled input to sensitive operations and verify protections before reporting. Cover authentication versus authorization, IDOR, SQL injection, XSS, SSRF, CSRF, uploads, secrets, webhooks, OAuth state, rate limits, races, business logic, error leakage and supply-chain risks.
 
 For AI assistant features, treat prompts, imported records, retrieved content and provider output as untrusted; verify server-side authorization for every tool, constrain data returned to the current workspace, and check for prompt injection paths. Report confirmed findings with severity, location, attacker capability, impact, evidence and fix; mark uncertain items for verification. Do not test live systems; use only local or authorized environments.
 
 For stateful external publishing, inspect atomic claims, workspace/status/version predicates, and whether edits or competing transitions can race with the provider call. Treat prompt and provider output as untrusted; a timeout may mean the provider completed the side effect. Require idempotency or reconciliation before retrying, and verify ambiguous outcomes do not cause duplicate publishing.
 
+6. Read `docs/security/non-db-api-endpoints-and-trust-boundaries.md` before adding an endpoint to the map; it already enumerates the non-database surface.
+7. Name the asset the change can reach, and the code path that reaches it.
 
-## Nested records and upserts
+## Engineering principles
+
+- **Trace the input to the operation.** A finding without a path from attacker-controlled data to a sensitive effect is a hypothesis, not a finding.
+- **Verify the protection that exists**, not the one that would be written in a fresh design.
+- **A confirmed finding carries severity, location, attacker capability, impact, evidence and fix.** An uncertain one is marked for verification rather than dressed as either.
+- **The boundary is only as strong as the least scoped write path**, so one unguarded handler is the finding.
+- **No live testing.** Local or explicitly authorized environments only.
+
+## Implementation guidelines
+
+### Nested records and upserts
+
 Trace authorization through child rows, joins, webhook updates and conflict handlers. A workspace-scoped parent does not prove that its children or joined records belong to that workspace. Check that `ON CONFLICT` cannot reassign ownership, that every side-effect update repeats the workspace and parent predicates, and that historical cross-workspace rows are not exposed or processed.
 
-## Database-specific security
+### Database-specific security
 
 The database has one credential. `DATABASE_URL` carries full rights on the `crm` schema, there is no per-tenant database role and no row-level security: isolation is application-enforced plus composite foreign keys. Treat the credential as the highest-value secret in the system. `ASSISTANT_ENCRYPTION_KEY` seals provider keys at rest, and rotating it makes the stored keys unreadable by design.
 
@@ -21,7 +48,7 @@ Personal data lives in `crm.companies`, `crm.contacts`, `crm.users`, `crm.worksp
 
 Check, in a diff: values bound not interpolated; identifiers from the allow-list; the upsert's ownership predicate present; the audit row written; no new metric label carrying a user or workspace; no credential in output. Route the isolation half to `tenant-boundaries` and the schema half to `database-schema-design`.
 
-## Application and deployment boundaries
+### Application and deployment boundaries
 
 When the change adds an app, a route handler, a shared package or a deployment, review the boundary itself, not only the feature:
 
@@ -33,7 +60,17 @@ When the change adds an app, a route handler, a shared package or a deployment, 
 - **Shared packages are a supply-chain surface.** One package now ships to seven apps: review its dependency additions, keep the lockfile and the vendored SheetJS tarball intact, and check that a new dependency is not a duplicate of one already trusted.
 - **Enforce authorization where the data is read.** A check in the UI, in a layout, or in one app does not protect the same records from another app or from a direct API call.
 
-## Threat modelling before the diff
+## Anti-patterns
+
+- A generic framework applied to a boundary this system does not have.
+- A threat listed with no entry point behind it.
+- A vulnerability inferred from a pattern without tracing the protection that exists.
+- A severity assigned by feel rather than by what the attacker gains.
+- A finding left only in a PR comment, with no issue to fix it.
+- A secret, a customer row or an internal host in the report itself.
+- Testing a live system to prove a point.
+
+## Security considerations
 
 A review answers "is this change safe". A threat model answers "where can this system be attacked at all". The repository already owns most of that map: `docs/security/non-db-api-endpoints-and-trust-boundaries.md` enumerates the non-database endpoints. Read it and extend it; do not start a parallel inventory.
 
@@ -58,3 +95,22 @@ A review answers "is this change safe". A threat model answers "where can this s
 **Where the output goes.** A diff-level finding goes in the PR's security section with location, capability, impact and fix. A durable endpoint or boundary map extends `docs/security/non-db-api-endpoints-and-trust-boundaries.md`. A decision that shapes the program goes to the decision log through `decision-records`. A confirmed vulnerability is tracked by the issue that fixes it, never only in the PR that mentions it.
 
 **Do not** apply a generic framework to a boundary this system does not have, or list a threat with no entry point behind it. A model that enumerates what does not exist is as misleading as one that misses what does.
+
+## Testing and validation
+
+- A finding is verified by reading the path and, where a local environment allows, by reproducing it there.
+- The negative test that should exist is named in the finding, so the fix ships with proof.
+- The review states which boundaries were checked and which were not; an unchecked boundary is a caveat, not a pass.
+- A fixed finding is re-read after the fix, not assumed fixed from the diff.
+
+## Definition of done
+
+- Every confirmed finding has location, capability, impact, evidence and fix, ordered by severity.
+- Every uncertain item is marked for verification with what would settle it.
+- The durable map is extended when the change adds an entry point or a boundary.
+- No live system was touched, and nothing public carries customer data or a secret.
+- The report says what was not checked.
+
+## Related skills
+
+`tenant-boundaries` for the isolation mechanics, `database-schema-design` for the schema half, `backend-api` for the handler path, `code-review` for the rest of the diff, `issue-delivery` for the fix that follows.

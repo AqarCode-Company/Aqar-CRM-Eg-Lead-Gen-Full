@@ -305,12 +305,12 @@
       "english": {
         "path": ".agents/skills/frontend-design/SKILL.md",
         "lines": 205,
-        "bytes": 14640
+        "bytes": 14652
       },
       "arabic": {
         "path": ".agents/skills/frontend-design/SKILL.ar.md",
         "lines": 193,
-        "bytes": 18704
+        "bytes": 18716
       },
       "catalogued": true,
       "catalog_use": "Plan and implement substantial user-facing design inside the token, primitive and style-guard system"

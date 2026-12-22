@@ -49,7 +49,7 @@ The design system is enforced, not suggested. These are the paths that exist tod
   the rendered-DOM spacing pass in `scripts/a11y/audit.mjs` with its gate in `scripts/a11y/gate.mjs`.
 - Arabic is the default document (`lang="ar" dir="rtl"`), with the Arabic semibold face preloaded
   for the shared page title.
-- `docs/spacing.md` is the lookup page for the scale, the page kit, the shell regions and both
+- `docs/engineering/spacing.md` is the lookup page for the scale, the page kit, the shell regions and both
   guards. This skill is the workflow that uses them; that page is the reference you quote from.
 
 ## Required investigation

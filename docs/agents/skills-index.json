@@ -492,12 +492,12 @@
       "english": {
         "path": ".agents/skills/testing-quality/SKILL.md",
         "lines": 112,
-        "bytes": 9550
+        "bytes": 9833
       },
       "arabic": {
         "path": ".agents/skills/testing-quality/SKILL.ar.md",
         "lines": 116,
-        "bytes": 13039
+        "bytes": 13533
       },
       "catalogued": true,
       "catalog_use": "Match the check to the changed layer: the pnpm runner, the suites, and what counts as evidence"

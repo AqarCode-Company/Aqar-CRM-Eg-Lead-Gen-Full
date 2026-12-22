@@ -89,8 +89,11 @@ fake `fetch`.
   the check name Vercel publishes for this repository.
 - A re-run of the workflow still deploys the same commit again if it is still the head of `main`.
   The deploy is idempotent for the same source, but it does spend a Cloudflare build.
-- The Cloudflare side needs the Worker configuration from the Cloudflare deployment change; this
-  workflow assumes `npx wrangler deploy` works from the repository root.
+- The Worker runtime still needs its server-side secrets and bindings configured in Cloudflare;
+  the GitHub secrets above authorize deployment and do not supply runtime values. `wrangler.jsonc`
+  sets `keep_vars: true` so plain-text variables already configured in the dashboard survive a
+  Wrangler deployment. Wrangler preserves secrets across deployments. Confirm the live Worker has
+  the required runtime configuration before enabling the fallback.
 - GitHub and Cloudflare do not share an atomic lock for `main`. The final SHA check is immediately
   before the publish step and narrows the race, but a new push can still land in the tiny interval
   between that check and Cloudflare accepting the deployment.

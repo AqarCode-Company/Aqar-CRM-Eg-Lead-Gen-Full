@@ -24,6 +24,18 @@ test.describe('ideas list', () => {
     await expect(page.getByRole('heading', { name: 'الأفكار' })).toBeVisible();
     await expect(page.locator('.crm-panel').filter({ hasText: SEEDED_IDEA.title })).toBeVisible();
     await settle(page);
+    console.log('[debug]', JSON.stringify(await page.evaluate(() => {
+      const header = document.querySelector('header.crm-page-header');
+      const actions = header && header.querySelector('.crm-page-actions');
+      const button = actions && actions.querySelector('button');
+      const box = (el) => {
+        if (!el) return null;
+        const rect = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        return { x: Math.round(rect.x), w: Math.round(rect.width), h: Math.round(rect.height), ws: style.whiteSpace, flex: style.flex, minW: style.minWidth, display: style.display };
+      };
+      return { html: header ? header.outerHTML.slice(0, 900) : null, header: box(header), actions: box(actions), button: box(button), text: button ? button.textContent : null };
+    })));
 
     await expect(page).toHaveScreenshot('ideas-list-ar-desktop.png');
   });

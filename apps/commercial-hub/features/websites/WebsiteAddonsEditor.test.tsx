@@ -70,7 +70,7 @@ describe('the add-ons editor across an account change', () => {
  * overwrites the newer price with the older figures and the server has no reason to refuse it.
  */
 describe('an add-on form under a newer row', () => {
-  it('does not save an older draft under a newer published version', async () => {
+  it('rebases an older draft and prevents its fields from being saved under a newer version', async () => {
     const row = (version: number, priceEgp: number): EditableWebsiteAddon => ({
       id: 'addon:maintenance', unit: 'per_month', unitSuffixEn: 'per month', unitSuffixAr: 'شهريًا',
       nameEn: 'Maintenance', nameAr: 'صيانة', priceEgp, includesEn: ['Updates'], includesAr: ['تحديثات'],
@@ -83,25 +83,22 @@ describe('an add-on form under a newer row', () => {
     const { rerender } = render(<AddonForm addon={row(1, 1200)} timezone="Africa/Cairo" saved={saved} reload={vi.fn()} />);
 
     const priceInput = () => screen.getAllByRole('spinbutton')[0] as HTMLInputElement;
+    const saveButton = () => screen.getByRole('button', { name: 'Save and publish' });
     expect(priceInput().value).toBe('1200');
     fireEvent.change(priceInput(), { target: { value: '1500' } });
     expect(priceInput().value).toBe('1500');
+    expect(saveButton()).not.toBeDisabled();
 
-    // A newer published row arrives while the user has unsaved values from version 1.
+    // A newer published row arrives while version-1 values are still in the local draft.
+    // The render immediately blocks submission; the effect then explicitly rebases the draft.
     rerender(<AddonForm addon={row(2, 1800)} timezone="Africa/Cairo" saved={saved} reload={vi.fn()} />);
+    expect(saveButton()).toBeDisabled();
     await waitFor(() => expect(priceInput().value).toBe('1800'));
+    expect(saveButton()).toBeDisabled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save and publish' }));
-    await waitFor(() => expect(callApi).toHaveBeenCalledWith('website-addons-save', expect.objectContaining({
-      id: 'addon:maintenance',
-      version: 2,
-      priceEgp: 1800,
-      nameEn: 'Maintenance',
-    })));
-    expect(callApi).not.toHaveBeenCalledWith('website-addons-save', expect.objectContaining({
-      version: 2,
-      priceEgp: 1500,
-    }));
-    expect(saved).toHaveBeenCalledWith(row(3, 1800));
+    fireEvent.click(saveButton());
+    fireEvent.submit(saveButton().closest('form')!);
+    expect(callApi).not.toHaveBeenCalledWith('website-addons-save', expect.anything());
+    expect(saved).not.toHaveBeenCalled();
   });
 });

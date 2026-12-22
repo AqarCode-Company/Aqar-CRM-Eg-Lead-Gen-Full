@@ -47,3 +47,38 @@ describe('prompt examples', () => {
     expect(rows.some((row) => row.includesGate)).toBe(true);
   });
 });
+
+describe('reproduction commands', () => {
+  const rows = promptExamples();
+  const examples = KIT.prompt_generator?.examples ?? [];
+
+  /** Read the flags back out of a printed command, the way a shell would. */
+  function flagsOf(command: string): Record<string, string> {
+    const flags: Record<string, string> = {};
+    const pattern = /--([a-z]+) (?:'((?:[^']|'\\'')*)'|(\S+))/g;
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(command))) {
+      flags[match[1] ?? ''] = (match[2] ?? match[3] ?? '').replace(/'\\''/g, "'");
+    }
+    return flags;
+  }
+
+  it('carries the language and the task, so the command rebuilds the shipped file', () => {
+    for (const [index, row] of rows.entries()) {
+      const example = examples[index];
+      if (!example) throw new Error('expected an export row for every card');
+      const flags = flagsOf(row.command);
+      expect(flags.lang).toBe(example.lang);
+      expect(flags.task).toBe(example.task);
+      expect(flags.tool).toBe(row.builderSlug);
+      expect(flags.out).toBe(example.file);
+    }
+  });
+
+  it('quotes a task so the command pastes back as one argument', () => {
+    const row = rows.find((entry) => (entry.task ?? '').includes(' '));
+    if (!row) throw new Error('expected a multi-word task');
+    expect(row.command).toContain(`--task '`);
+    expect(row.command.endsWith(`--out ${row.file}`)).toBe(true);
+  });
+});

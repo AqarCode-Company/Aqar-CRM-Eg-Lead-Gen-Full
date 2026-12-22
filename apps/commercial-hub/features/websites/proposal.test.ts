@@ -175,3 +175,41 @@ describe('buildProposal', () => {
     expect(lineLabel(pageLine, 'ar')).toBe('2 صفحة زيادة');
   });
 });
+
+describe('proposal reference guarantee', () => {
+  const base = {
+    quote,
+    tierId: 'tier:t1-start',
+    addonIds: [] as string[],
+    extraPages: 0,
+    issuedOn,
+    workspaceId: 'ws-1',
+  };
+
+  it('gives two quotes that differ only in validity two different references', () => {
+    const shortWindow = buildQuote({ tierId: 'tier:t1-start', addonIds: [], extraPages: 0, validityDays: 14 });
+    const longWindow = buildQuote({ tierId: 'tier:t1-start', addonIds: [], extraPages: 0, validityDays: 30 });
+    expect(shortWindow.total).toBe(longWindow.total);
+    expect(shortWindow.validityDays).not.toBe(longWindow.validityDays);
+
+    const a = buildProposal({ ...base, quote: shortWindow, clientKey: 'Acme Corp' });
+    const b = buildProposal({ ...base, quote: longWindow, clientKey: 'Acme Corp' });
+    expect(a.validUntil).not.toBe(b.validUntil);
+    expect(a.number).not.toBe(b.number);
+  });
+
+  it('scopes the reference to the workspace', () => {
+    const here = buildProposal({ ...base, clientKey: 'Acme Corp' });
+    const elsewhere = buildProposal({ ...base, workspaceId: 'ws-2', clientKey: 'Acme Corp' });
+    expect(here.number).not.toBe(elsewhere.number);
+  });
+
+  it('states the limit it cannot fix: an unnamed client is one configuration, not a document', () => {
+    // Two proposals for unnamed clients with the same terms on the same day are indistinguishable by
+    // construction, so they share a reference. A per-document number needs a persisted proposal row;
+    // this test exists so the limit is written down rather than assumed away.
+    const first = buildProposal({ ...base, clientKey: '' });
+    const second = buildProposal({ ...base, clientKey: '   ' });
+    expect(first.number).toBe(second.number);
+  });
+});

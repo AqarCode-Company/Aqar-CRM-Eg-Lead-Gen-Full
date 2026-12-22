@@ -85,13 +85,23 @@ const readableArabic = (text: string): string => text.replace(/\u0640(?=[\u0660-
 
 const money = (amount: number): string => new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 }).format(amount);
 
-const formatDate = (iso: string, lang: Lang): string =>
+/**
+ * The document prints the civil date buildProposal computed, not an instant.
+ *
+ * `${iso}T12:00:00` is parsed in the browser's own zone, so on a machine far enough west (Hawaii) local
+ * noon is already the next day in Cairo, and the sheet printed a different date from the one in
+ * `doc.issuedOn`. Anchoring the parse and the format to UTC makes the printed date the civil date
+ * itself, in every browser.
+ */
+export const formatProposalDate = (iso: string, lang: Lang): string =>
   new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB-u-nu-latn', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-    timeZone: 'Africa/Cairo',
-  }).format(new Date(`${iso}T12:00:00`));
+    timeZone: 'UTC',
+  }).format(new Date(`${iso}T12:00:00.000Z`));
+
+const formatDate = formatProposalDate;
 
 export function ProposalSheet({
   quote,
@@ -100,6 +110,7 @@ export function ProposalSheet({
   extraPages,
   clientName,
   lang,
+  workspaceId,
 }: {
   quote: Quote;
   tierId: string;
@@ -107,6 +118,8 @@ export function ProposalSheet({
   extraPages: number;
   clientName: string;
   lang: Lang;
+  /** The workspace the quote belongs to; it is part of the reference, so two workspaces never share one. */
+  workspaceId?: string;
 }) {
   const copy = COPY[lang];
   const tier = KIT.tiers.find((entry) => entry.id === tierId);
@@ -119,12 +132,20 @@ export function ProposalSheet({
         extraPages,
         issuedOn: new Date(),
         clientKey: clientName.trim() || 'unknown-client',
+        ...(workspaceId ? { workspaceId } : {}),
       }),
-    // Number is stable for the same client + quote shape on the same day.
-    [quote, tierId, addonIds, extraPages, clientName],
+    // Number is stable for the same client + quote shape on the same day, inside this workspace.
+    [quote, tierId, addonIds, extraPages, clientName, workspaceId],
   );
   const currency = copy.currency;
-  const scope: string[] = lang === 'ar' && tier?.includes_ar?.length ? tier.includes_ar : [];
+  // The published tier line carries the scope the owner actually sells - including edits made in the
+  // price list - in both languages. The kit's own tier is only the fallback for a tier the published
+  // catalogue has not got; before this, English proposals printed no scope at all and Arabic printed
+  // the kit's bullets even when the published tier said something else.
+  const tierLine = quote.lines.find((line) => line.kind === 'tier');
+  const scope: string[] = (lang === 'ar'
+    ? tierLine?.includesAr ?? tier?.includes_ar
+    : tierLine?.includesEn ?? tier?.includes_en) ?? [];
 
   return (
     <article

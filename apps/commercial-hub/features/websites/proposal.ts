@@ -8,11 +8,24 @@ import type { PriceLine, Quote } from './pricing';
  * quote that was actually built, so a proposal cannot go out carrying a made-up reference or a validity
  * date that disagrees with the quote it came from.
  *
- * The reference includes a normalized client key (and optional workspace id) so two different clients
- * with an identical quote configuration on the same day never share a number.
+ * The reference is derived, not issued: it names the quote it belongs to, so the same quote prints the
+ * same reference instead of a new one every time the sheet re-renders. Its guarantee is deliberately
+ * narrow and is what the code enforces:
+ *
+ *   inside one workspace, on one day, no two different quotes for two different clients share a
+ *   reference, and the same quote always gets the same one.
+ *
+ * Two limits follow from that, and both are real rather than hidden:
+ *  - It is workspace-scoped. A quote in another workspace hashes with that workspace's id, so the two
+ *    never share a number; but the same client + quote in a workspace that passes no id cannot be told
+ *    apart from the same quote in another one. `workspaceId` is therefore passed wherever the workspace
+ *    is known, and the proposal sheet always passes it.
+ *  - It identifies a quote configuration, not a database row. Two proposals for unnamed clients with
+ *    identical terms on the same day are the same configuration and share a reference. A per-document
+ *    number would need a persisted proposal row with a unique sequence; this module does not invent one.
  */
 export interface ProposalDoc {
-  /** Q-<yyyy><mm><dd>-<6 hex>, stable for the same client + quote on the same day. */
+  /** Q-<yyyy><mm><dd>-<6 hex>: the same client + quote terms on the same day print the same reference. */
   number: string;
   /** ISO date, YYYY-MM-DD, in the workspace timezone. */
   issuedOn: string;
@@ -93,7 +106,7 @@ export function buildProposal(input: {
   issuedOn: Date;
   /** Client identity (name or stable key). Required to prevent cross-client collisions. */
   clientKey: string;
-  /** Optional workspace scope for stronger isolation. */
+  /** The workspace the quote belongs to; part of the reference, so two workspaces never share one. */
   workspaceId?: string;
   /** IANA timezone used for issuedOn / validUntil. Defaults to Africa/Cairo. */
   timeZone?: string;
@@ -127,6 +140,10 @@ export function buildProposal(input: {
     String(extraPages),
     String(quote.total),
     quote.lines.map(({ id, amount, unit }) => `${id}:${amount}:${unit ?? ''}`).join(','),
+    // The terms the document prints are part of its identity: two quotes that differ only in how long
+    // they stay valid are two different proposals, so they cannot share a reference.
+    String(quote.validityDays),
+    quote.discount ? `${quote.discount.kind}:${quote.discount.value}:${quote.discount.amount}` : '',
   ].join('|');
 
   // Validity is a pure civil-date offset from issuedOn in the same timezone.

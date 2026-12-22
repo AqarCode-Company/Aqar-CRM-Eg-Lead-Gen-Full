@@ -28,3 +28,6 @@ e2e/next/playwright-report/
 # Load-test run records: one JSON per run, written by loadtest/lib/summary.js.
 # The baselines under loadtest/baselines/ are committed; the runs are not.
 loadtest/results/
+
+# wrangler dev / deploy local state
+.wrangler/

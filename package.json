@@ -37,7 +37,9 @@
     "contract:verify": "node scripts/verify-api-contract.mjs",
     "alerts:check": "node scripts/check-alerts.mjs",
     "audit:tenant-integrity": "node scripts/audit-tenant-integrity.mjs",
-    "audit:deps": "pnpm audit --audit-level=high && node scripts/verify-pnpm-audit-tarball.mjs"
+    "audit:deps": "pnpm audit --audit-level=high && node scripts/verify-pnpm-audit-tarball.mjs",
+    "cf:dev": "vite build && wrangler dev",
+    "cf:deploy": "vite build && wrangler deploy"
   },
   "dependencies": {
     "@aqar/api-client": "workspace:*",
@@ -50,6 +52,7 @@
     "@aqar/tenant-context": "workspace:*",
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@google/genai": "^3.11.0",
+    "@neondatabase/serverless": "^1.2.2",
     "@tailwindcss/vite": "^4.3.3",
     "@types/papaparse": "^5.5.3",
     "@vitejs/plugin-react": "^6.1.1",
@@ -86,6 +89,7 @@
     "puppeteer-core": "^26.3.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "wrangler": "^4.176.1"
   }
 }

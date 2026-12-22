@@ -289,7 +289,7 @@ describe('form controls come from components/ui', () => {
     // The sidebar is a focusable nav; if it comes first in the document, the first Tab never
     // reaches the skip link and keyboard users have to walk the whole menu to get to content.
     // Both live in the shell frame now, so the order is checked there, once, for every page.
-    const source = readFileSync(join(process.cwd(), 'packages', 'ui', 'src', 'legal', 'ShellFrame.tsx'), 'utf8');
+    const source = readFileSync(join(process.cwd(), 'packages', 'ui', 'src', 'shell', 'ShellFrame.tsx'), 'utf8');
     const skip = source.indexOf('crm-skip-link');
     const sidebar = source.indexOf('{sidebar}');
     expect(skip).toBeGreaterThan(-1);
@@ -340,7 +340,7 @@ describe('form controls come from components/ui', () => {
  * and the easiest thing to undo by accident.
  */
 describe('the shell pins the footer outside the scroll region', () => {
-  const frame = readFileSync(join(SHARED_UI_DIR, 'legal', 'ShellFrame.tsx'), 'utf8');
+  const frame = readFileSync(join(SHARED_UI_DIR, 'shell', 'ShellFrame.tsx'), 'utf8');
   const styles = readStyles();
 
   it('renders the footer after the scrolling region, never inside it', () => {

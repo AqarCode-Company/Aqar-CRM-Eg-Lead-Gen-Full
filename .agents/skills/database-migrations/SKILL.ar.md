@@ -74,7 +74,7 @@
 
 1. أعد تسمية ملفي كل ترحيل متأثر مع الحفاظ على الاقتران والوصف.
 2. وجّه تعليق الترويسة إلى رقمه هو؛ الترويسة أول ما يثق به القارئ التالي (`645a5ff`).
-3. حدّث كل عبارة تسمّي نطاقًا أو إصدارًا: `README.md`، `docs/README.md`، `docs/database/overview.md`، `docs/architecture/migration-compatibility-strategy.md`، `docs/database/current-state-assessment.md`، `docs/database/migration-object-inventory.md`، وتعليقات الكود التي تستشهد برقم.
+3. حدّث كل عبارة تسمّي نطاقًا أو إصدارًا: `README.md`، `docs/README.md`، `docs/database/overview.md`، `docs/architecture/migration-compatibility-strategy.md`، `docs/architecture/current-state-assessment.md`، `docs/database/migration-object-inventory.md`، وتعليقات الكود التي تستشهد برقم.
 4. ابحث في المستودع عن الأرقام القديمة والنطاق القديم قبل الدفع. النطاق القديم في مستند هو كيف يختار الفرع التالي الرقم الخاطئ مجددًا.
 5. أعد التشغيل والـdry run بعد إعادة التسمية، لأن الـrunner يرتب أبجديًا بأسماء الملفات.
 

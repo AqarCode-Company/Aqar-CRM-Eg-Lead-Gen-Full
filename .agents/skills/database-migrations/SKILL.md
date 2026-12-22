@@ -80,7 +80,7 @@ Renumbering is a rename plus a sweep, not a rewrite. When a number is already ap
 
 1. Rename both files of each affected migration, keeping the pairing and the description.
 2. Point each header comment at its own number; the header is the first thing the next reader trusts (`645a5ff`).
-3. Update every statement that names a range or a specific version: `README.md`, `docs/README.md`, `docs/database/overview.md`, `docs/architecture/migration-compatibility-strategy.md`, `docs/database/current-state-assessment.md`, `docs/database/migration-object-inventory.md`, and code comments that cite a number.
+3. Update every statement that names a range or a specific version: `README.md`, `docs/README.md`, `docs/database/overview.md`, `docs/architecture/migration-compatibility-strategy.md`, `docs/architecture/current-state-assessment.md`, `docs/database/migration-object-inventory.md`, and code comments that cite a number.
 4. Grep the repository for both the old numbers and the old range before pushing. A stale range in a document is how the next branch picks the wrong number again.
 5. Re-run the replay and the dry run after the rename, because the runner orders by file name.
 

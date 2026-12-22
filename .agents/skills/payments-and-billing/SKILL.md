@@ -15,7 +15,7 @@ Owns money: the checkout hand-off, the provider callback, the ledger that record
 - A payment that is recorded but not paid, paid but not recorded, paid twice, or refunded twice.
 - A question about what the customer sees while a payment is unconfirmed.
 
-Not for: the price list itself (`docs/website-pricing.md`), or invoicing a client by bank transfer, which has no callback.
+Not for: the price list itself (`docs/domain/website-pricing.md`), or invoicing a client by bank transfer, which has no callback.
 
 ## Current state, dated 2026-12-22
 

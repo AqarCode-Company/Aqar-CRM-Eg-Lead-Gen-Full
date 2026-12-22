@@ -135,12 +135,12 @@
       "english": {
         "path": ".agents/skills/data-lifecycle-and-privacy/SKILL.md",
         "lines": 255,
-        "bytes": 17190
+        "bytes": 17217
       },
       "arabic": {
         "path": ".agents/skills/data-lifecycle-and-privacy/SKILL.ar.md",
         "lines": 180,
-        "bytes": 21058
+        "bytes": 21085
       },
       "catalogued": true,
       "catalog_use": "Retention per table, deletion that reaches every copy, the column-level personal-data inventory, the audit trail, and backup reconciliation"
@@ -152,12 +152,12 @@
       "english": {
         "path": ".agents/skills/database-migrations/SKILL.md",
         "lines": 173,
-        "bytes": 16636
+        "bytes": 16640
       },
       "arabic": {
         "path": ".agents/skills/database-migrations/SKILL.ar.md",
         "lines": 163,
-        "bytes": 20786
+        "bytes": 20790
       },
       "catalogued": true,
       "catalog_use": "Author, number, replay and apply `db/migrations`: ledger numbering, staged constraints, backfills, production safety"
@@ -441,12 +441,12 @@
       "english": {
         "path": ".agents/skills/payments-and-billing/SKILL.md",
         "lines": 346,
-        "bytes": 33648
+        "bytes": 33655
       },
       "arabic": {
         "path": ".agents/skills/payments-and-billing/SKILL.ar.md",
         "lines": 337,
-        "bytes": 41467
+        "bytes": 41474
       },
       "catalogued": true,
       "catalog_use": "Paymob/Kashier callbacks, signature verification, the ledger and its reconciliation, refunds, test/live separation, the card-data boundary, and Fawry as a supported gateway whose six blocking questions are recorded"

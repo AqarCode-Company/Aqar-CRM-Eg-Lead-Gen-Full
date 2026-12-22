@@ -81,7 +81,7 @@ Already wired in the repository:
 - **CodeQL** (`.github/workflows/codeql.yml`) and **CodeRabbit** on pull requests.
 - **Dependabot** (`.github/dependabot.yml`) for dependency updates.
 - **PR labels** (`.github/workflows/pr-labeler.yml`): size from the diff (generated files excluded), type from the conventional-commit prefix, and path labels.
-- **Repository gates in CI**: `tsc`, `check:boundaries`, `check:style`, `check:docs`, contracts regeneration drift, `check:skills-index`, plus the browser accessibility audit and the e2e journey workflow.
+- **Repository gates in CI**: `tsc`, `check:boundaries`, `check:dead-code` (a custom script: every app feature file must be imported inside its own app; dynamic `import()` counts, intentional exceptions are listed with reasons), `check:style`, `check:docs`, contracts regeneration drift, `check:skills-index`, plus the browser accessibility audit and the e2e journey workflow.
 - **pnpm audit** through `audit:deps`.
 
 Added with this checklist:

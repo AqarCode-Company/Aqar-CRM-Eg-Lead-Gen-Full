@@ -37,7 +37,8 @@
     "contract:verify": "node scripts/verify-api-contract.mjs",
     "alerts:check": "node scripts/check-alerts.mjs",
     "audit:tenant-integrity": "node scripts/audit-tenant-integrity.mjs",
-    "audit:deps": "pnpm audit --audit-level=high && node scripts/verify-pnpm-audit-tarball.mjs"
+    "audit:deps": "pnpm audit --audit-level=high && node scripts/verify-pnpm-audit-tarball.mjs",
+    "check:dead-code": "node scripts/check-dead-code.mjs"
   },
   "dependencies": {
     "@aqar/api-client": "workspace:*",

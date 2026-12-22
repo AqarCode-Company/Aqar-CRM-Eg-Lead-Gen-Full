@@ -152,6 +152,10 @@ jobs:
       - name: Check workspace package boundaries
         run: pnpm run check:boundaries
 
+      # Dead-file guard: every feature file in an app is imported inside its own app.
+      - name: Check for dead files
+        run: pnpm run check:dead-code
+
       # The shared contracts package is generated from the server action list; a stale
       # copy is a drifted contract, so regeneration must leave the tree unchanged.
       - name: Check generated contracts are fresh

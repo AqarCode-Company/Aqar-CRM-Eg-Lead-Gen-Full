@@ -7,9 +7,10 @@ import { KIT, addonUnitSuffix } from './websitesData';
  * The proposal the client actually reads, in Arabic or English.
  *
  * It is a document, not a screen: light paper, one column, every figure traced back to the quote. The
- * reference, the issue date and the validity date are computed by buildProposal from that quote, and the
- * discount prints with its reason and the name of whoever gave it, because a client who sees a deduction
- * with no explanation asks about it.
+ * reference is issued, never computed here: a proposal that has been recorded prints the number the
+ * database gave it, and one that has not says it is a draft, because a number nobody issued is a number
+ * no one can look up. The discount prints with its reason and the name of whoever gave it, because a
+ * client who sees a deduction with no explanation asks about it.
  */
 type Lang = 'ar' | 'en';
 
@@ -40,6 +41,9 @@ const COPY: Record<Lang, Record<string, string>> = {
     stageLaunch: 'عند الإطلاق',
     stageDelivery: 'عند التسليم',
     noClient: 'العميل',
+    draftBadge: 'مسودة — لم يصدر بعد',
+    draftNote: 'العرض ده مسودة. الرقم بيتصدر لما العرض يتسجل، ومش بيظهر قبل ده.',
+    prepared: 'أُعِدّ في',
   },
   en: {
     documentTitle: 'Proposal',
@@ -67,6 +71,9 @@ const COPY: Record<Lang, Record<string, string>> = {
     stageLaunch: 'On launch',
     stageDelivery: 'On delivery',
     noClient: 'Client',
+    draftBadge: 'Draft — not issued',
+    draftNote: 'This is a draft. A reference is issued when the proposal is saved, and none is printed before that.',
+    prepared: 'Prepared',
   },
 };
 
@@ -85,10 +92,23 @@ const readableArabic = (text: string): string => text.replace(/\u0640(?=[\u0660-
 
 const money = (amount: number): string => new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 }).format(amount);
 
-const formatDate = (iso: string, lang: Lang): string =>
-  new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-    new Date(`${iso}T00:00:00.000Z`),
-  );
+/**
+ * The document prints the civil date buildProposal computed, not an instant.
+ *
+ * `${iso}T12:00:00` is parsed in the browser's own zone, so on a machine far enough west (Hawaii) local
+ * noon is already the next day in Cairo, and the sheet printed a different date from the one in
+ * `doc.issuedOn`. Anchoring the parse and the format to UTC makes the printed date the civil date
+ * itself, in every browser.
+ */
+export const formatProposalDate = (iso: string, lang: Lang): string =>
+  new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB-u-nu-latn', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${iso}T12:00:00.000Z`));
+
+const formatDate = formatProposalDate;
 
 export function ProposalSheet({
   quote,
@@ -97,6 +117,7 @@ export function ProposalSheet({
   extraPages,
   clientName,
   lang,
+  workspaceId,
 }: {
   quote: Quote;
   tierId: string;
@@ -104,16 +125,34 @@ export function ProposalSheet({
   extraPages: number;
   clientName: string;
   lang: Lang;
+  /** The workspace the quote belongs to; it is part of the reference, so two workspaces never share one. */
+  workspaceId?: string;
 }) {
   const copy = COPY[lang];
   const tier = KIT.tiers.find((entry) => entry.id === tierId);
   const doc: ProposalDoc = useMemo(
-    () => buildProposal({ quote, tierId, addonIds, extraPages, issuedOn: new Date() }),
-    // A new quote number is minted per day; the date is read once per quote shape, not per render.
-    [quote, tierId, addonIds, extraPages],
+    () =>
+      buildProposal({
+        quote,
+        tierId,
+        addonIds,
+        extraPages,
+        issuedOn: new Date(),
+        clientKey: clientName.trim() || 'unknown-client',
+        ...(workspaceId ? { workspaceId } : {}),
+      }),
+    // Number is stable for the same client + quote shape on the same day, inside this workspace.
+    [quote, tierId, addonIds, extraPages, clientName, workspaceId],
   );
   const currency = copy.currency;
-  const scope: string[] = lang === 'ar' && tier?.includes_ar?.length ? tier.includes_ar : [];
+  // The published tier line carries the scope the owner actually sells - including edits made in the
+  // price list - in both languages. The kit's own tier is only the fallback for a tier the published
+  // catalogue has not got; before this, English proposals printed no scope at all and Arabic printed
+  // the kit's bullets even when the published tier said something else.
+  const tierLine = quote.lines.find((line) => line.kind === 'tier');
+  const scope: string[] = (lang === 'ar'
+    ? tierLine?.includesAr ?? tier?.includes_ar
+    : tierLine?.includesEn ?? tier?.includes_en) ?? [];
 
   return (
     <article
@@ -126,14 +165,32 @@ export function ProposalSheet({
           <div className="text-lg font-semibold tracking-tight">AqarCode</div>
           <div className="text-sm text-neutral-500">{copy.documentTitle}</div>
         </div>
-        <dl className="crm-fact-pairs text-xs">
-          <dt className="text-neutral-500">{copy.number}</dt>
-          <dd className="font-mono tabular-nums text-neutral-900">{doc.number}</dd>
-          <dt className="text-neutral-500">{copy.issued}</dt>
-          <dd className="tabular-nums text-neutral-900">{formatDate(doc.issuedOn, lang)}</dd>
-          <dt className="text-neutral-500">{copy.validUntil}</dt>
-          <dd className="tabular-nums text-neutral-900">{formatDate(doc.validUntil, lang)}</dd>
-        </dl>
+        {doc.number ? (
+          <dl className="crm-fact-pairs text-xs">
+            <dt className="text-neutral-500">{copy.number}</dt>
+            <dd className="font-mono tabular-nums text-neutral-900">{doc.number}</dd>
+            <dt className="text-neutral-500">{copy.issued}</dt>
+            <dd className="tabular-nums text-neutral-900">{formatDate(doc.issuedOn, lang)}</dd>
+            <dt className="text-neutral-500">{copy.validUntil}</dt>
+            <dd className="tabular-nums text-neutral-900">{formatDate(doc.validUntil, lang)}</dd>
+          </dl>
+        ) : (
+          // A proposal that has not been issued has no reference, so it says it is a draft instead of
+          // printing a number nobody issued. The dates stay, because the quote still has a validity
+          // window; only the issue date becomes the date it was prepared.
+          <div className="flex flex-col items-end gap-[var(--space-1)]">
+            <span className="rounded border border-neutral-400 px-[var(--space-2)] py-[var(--space-1)] text-3xs font-semibold uppercase tracking-wide text-neutral-700">
+              {copy.draftBadge}
+            </span>
+            <dl className="crm-fact-pairs text-xs">
+              <dt className="text-neutral-500">{copy.prepared}</dt>
+              <dd className="tabular-nums text-neutral-900">{formatDate(doc.issuedOn, lang)}</dd>
+              <dt className="text-neutral-500">{copy.validUntil}</dt>
+              <dd className="tabular-nums text-neutral-900">{formatDate(doc.validUntil, lang)}</dd>
+            </dl>
+            <p className="max-w-sm text-end text-3xs text-neutral-500">{copy.draftNote}</p>
+          </div>
+        )}
       </header>
 
       <section className="mt-[var(--space-4)]">
@@ -169,21 +226,32 @@ export function ProposalSheet({
         )}
       </section>
 
-      {quote.lines.some((line) => line.kind === 'addon' && (lang === 'ar' ? line.includesAr : line.includesEn)?.length) &&
+      {quote.lines.some((line) => line.kind === 'addon' && (lang === 'ar' ? line.includesAr : line.includesEn)?.length) && (
         <section className="crm-stack mt-[var(--space-5)]">
           <h3 className="text-sm font-semibold text-neutral-900">{lang === 'ar' ? 'نطاق الإضافات' : 'Add-on scope'}</h3>
-          {quote.lines.filter((line) => line.kind === 'addon').map((line) => {
-            const includes = lang === 'ar' ? line.includesAr : line.includesEn;
-            return includes?.length ? <div key={line.id}><h4 className="text-sm font-medium">{lineLabel(line, lang)}</h4>
-              <ul className="list-disc ps-[var(--space-6)] text-sm text-neutral-700">{includes.map((item, index) => <li key={index}>{item}</li>)}</ul></div> : null;
-          })}
-        </section>}
+          {quote.lines
+            .filter((line) => line.kind === 'addon')
+            .map((line) => {
+              const includes = lang === 'ar' ? line.includesAr : line.includesEn;
+              return includes?.length ? (
+                <div key={line.id}>
+                  <h4 className="text-sm font-medium">{lineLabel(line, lang)}</h4>
+                  <ul className="list-disc ps-[var(--space-6)] text-sm text-neutral-700">
+                    {includes.map((item, index) => (
+                      <li key={index}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null;
+            })}
+        </section>
+      )}
 
       <section className="mt-[var(--space-5)]">
         <h3 className="text-sm font-semibold text-neutral-900">{copy.price}</h3>
         <dl className="crm-fact-list mt-[var(--space-2)] text-sm">
           {quote.lines.map((line) => (
-            <div key={line.id} className="crm-fact-row border-b border-neutral-100 py-[var(--space-1)].5">
+            <div key={line.id} className="crm-fact-row border-b border-neutral-100 py-[var(--space-1)]">
               <dt className="text-neutral-700">{lineLabel(line, lang)}</dt>
               <dd className="font-mono tabular-nums text-neutral-900">{`${money(line.amount)} ${currency} ${addonUnitSuffix(line.unit, lang)}`}</dd>
             </div>
@@ -202,10 +270,22 @@ export function ProposalSheet({
             <dt className="text-base font-semibold">{copy.total}</dt>
             <dd className="font-mono text-base font-semibold tabular-nums">{`${money(quote.total)} ${currency}`}</dd>
           </div>
-          {!!quote.monthlyTotal && <div className="crm-fact-row pt-[var(--space-2)] font-semibold"><dt>{copy.monthly}</dt><dd>{`${money(quote.monthlyTotal)} ${currency} ${addonUnitSuffix('per_month', lang)}`}</dd></div>}
-          {!!quote.yearlyTotal && <div className="crm-fact-row pt-[var(--space-2)] font-semibold"><dt>{copy.yearly}</dt><dd>{`${money(quote.yearlyTotal)} ${currency} ${addonUnitSuffix('per_year', lang)}`}</dd></div>}
+          {!!quote.monthlyTotal && (
+            <div className="crm-fact-row pt-[var(--space-2)] font-semibold">
+              <dt>{copy.monthly}</dt>
+              <dd>{`${money(quote.monthlyTotal)} ${currency} ${addonUnitSuffix('per_month', lang)}`}</dd>
+            </div>
+          )}
+          {!!quote.yearlyTotal && (
+            <div className="crm-fact-row pt-[var(--space-2)] font-semibold">
+              <dt>{copy.yearly}</dt>
+              <dd>{`${money(quote.yearlyTotal)} ${currency} ${addonUnitSuffix('per_year', lang)}`}</dd>
+            </div>
+          )}
         </dl>
-        {quote.lines.some((line) => line.unit === 'per_hour') && <p className="mt-[var(--space-2)] text-xs text-neutral-500">{copy.hourly}</p>}
+        {quote.lines.some((line) => line.unit === 'per_hour') && (
+          <p className="mt-[var(--space-2)] text-xs text-neutral-500">{copy.hourly}</p>
+        )}
         <p className="mt-[var(--space-2)] text-xs text-neutral-500">{`${copy.validity} ${formatDate(doc.validUntil, lang)}`}</p>
       </section>
 
@@ -223,7 +303,7 @@ export function ProposalSheet({
         {quote.notes.length ? (
           <div className="mt-[var(--space-2)]">
             <div className="font-medium text-neutral-700">{copy.notes}</div>
-            <ul className="mt-[var(--space-1)] list-disc space-y-0.5 ps-[var(--space-6)]">
+            <ul className="mt-[var(--space-1)] list-disc space-y-[var(--space-1)] ps-[var(--space-6)]">
               {quote.notes.map((note) => (
                 <li key={note}>{note}</li>
               ))}

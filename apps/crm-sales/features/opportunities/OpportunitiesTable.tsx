@@ -81,7 +81,7 @@ export function OpportunitiesTable({
     <div className="crm-card crm-table-workspace">
       {/* Wide screens: the grid. */}
       <Table
-        className="table-fixed border-separate border-spacing-0 text-xs"
+        className="table-fixed border-separate border-spacing-0 crm-cell-pad crm-cell-pad-compact text-xs"
         scroll="tall" containerClassName="hidden lg:block"
       >
           <colgroup>
@@ -101,9 +101,9 @@ export function OpportunitiesTable({
                 active={sortBy === 'companyName'}
                 dir={sortDir}
                 onSort={() => onSort('companyName')}
-                className="sticky top-0 start-0 z-30 border-b border-[var(--border)] bg-[var(--surface-secondary)]"
+                className="sticky top-[var(--space-0)] start-[var(--space-0)] z-30 border-b border-[var(--border)] bg-[var(--surface-secondary)]"
               />
-              <th scope="col" className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2.5 text-start font-medium whitespace-nowrap">
+              <th scope="col" className="sticky top-[var(--space-0)] z-20 border-b border-[var(--border)] bg-[var(--surface-secondary)] text-start font-medium whitespace-nowrap">
                 {t('opportunities.opportunityTitle')}
               </th>
               <SortableTableHead
@@ -111,9 +111,9 @@ export function OpportunitiesTable({
                 active={sortBy === 'stage'}
                 dir={sortDir}
                 onSort={() => onSort('stage')}
-                className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface-secondary)]"
+                className="sticky top-[var(--space-0)] z-20 border-b border-[var(--border)] bg-[var(--surface-secondary)]"
               />
-              <th scope="col" className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2.5 text-start font-medium whitespace-nowrap">
+              <th scope="col" className="sticky top-[var(--space-0)] z-20 border-b border-[var(--border)] bg-[var(--surface-secondary)] text-start font-medium whitespace-nowrap">
                 {t('opportunities.status')}
               </th>
               <SortableTableHead
@@ -123,7 +123,7 @@ export function OpportunitiesTable({
                 dir={sortDir}
                 onSort={() => onSort('probability')}
                 align="end"
-                className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface-secondary)]"
+                className="sticky top-[var(--space-0)] z-20 border-b border-[var(--border)] bg-[var(--surface-secondary)]"
               />
               <SortableTableHead
                 label={t('opportunities.shortValue')}
@@ -132,16 +132,16 @@ export function OpportunitiesTable({
                 dir={sortDir}
                 onSort={() => onSort('estimatedValue')}
                 align="end"
-                className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface-secondary)]"
+                className="sticky top-[var(--space-0)] z-20 border-b border-[var(--border)] bg-[var(--surface-secondary)]"
               />
               <SortableTableHead
                 label={t('common.updatedAt')}
                 active={sortBy === 'updatedAt'}
                 dir={sortDir}
                 onSort={() => onSort('updatedAt')}
-                className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface-secondary)]"
+                className="sticky top-[var(--space-0)] z-20 border-b border-[var(--border)] bg-[var(--surface-secondary)]"
               />
-              <th scope="col" className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2.5 text-start font-medium whitespace-nowrap">
+              <th scope="col" className="sticky top-[var(--space-0)] z-20 border-b border-[var(--border)] bg-[var(--surface-secondary)] text-start font-medium whitespace-nowrap">
                 {t('opportunities.moveStage')}
               </th>
             </tr>
@@ -149,7 +149,7 @@ export function OpportunitiesTable({
           <tbody>
             {rows.map((opp) => (
               <tr key={opp.id} className="group">
-                <td className="sticky start-0 z-10 border-b border-[var(--border)] bg-[var(--surface)] px-3 py-0 align-middle group-hover:bg-[var(--surface-muted)]">
+                <td className="sticky start-[var(--space-0)] z-10 border-b border-[var(--border)] bg-[var(--surface)] align-middle group-hover:bg-[var(--surface-muted)]">
                   <div className="flex h-11 items-center">
                     <button
                       type="button"
@@ -160,39 +160,39 @@ export function OpportunitiesTable({
                     </button>
                   </div>
                 </td>
-                <td className="border-b border-[var(--border)] px-3 py-0 align-middle group-hover:bg-[var(--surface-muted)]">
+                <td className="border-b border-[var(--border)] align-middle group-hover:bg-[var(--surface-muted)]">
                   <div className="flex h-11 w-full items-center truncate text-[var(--muted-foreground)]">
                     {opp.title}
                   </div>
                 </td>
-                <td className="border-b border-[var(--border)] px-3 py-0 align-middle group-hover:bg-[var(--surface-muted)]">
+                <td className="border-b border-[var(--border)] align-middle group-hover:bg-[var(--surface-muted)]">
                   <div className="flex h-11 w-full items-center truncate whitespace-nowrap">
                     {stageLabel(opp)}
                   </div>
                 </td>
-                <td className="border-b border-[var(--border)] px-3 py-0 align-middle group-hover:bg-[var(--surface-muted)]">
+                <td className="border-b border-[var(--border)] align-middle group-hover:bg-[var(--surface-muted)]">
                   <div className="flex h-11 items-center">
                     <StatusText tone={statusTone(opp.status)}>
                       {t(`opportunities.statuses.${opp.status}`)}
                     </StatusText>
                   </div>
                 </td>
-                <td className="border-b border-[var(--border)] px-3 py-0 align-middle group-hover:bg-[var(--surface-muted)]">
+                <td className="border-b border-[var(--border)] align-middle group-hover:bg-[var(--surface-muted)]">
                   <div className="flex h-11 items-center justify-end font-mono-tech tabular-nums text-[var(--muted-foreground)]">
                     {opp.probability !== null ? `${formatNumber(opp.probability)}%` : '—'}
                   </div>
                 </td>
-                <td className="border-b border-[var(--border)] px-3 py-0 align-middle group-hover:bg-[var(--surface-muted)]">
+                <td className="border-b border-[var(--border)] align-middle group-hover:bg-[var(--surface-muted)]">
                   <div className="flex h-11 w-full items-center justify-end truncate font-mono-tech tabular-nums">
                     {valueLabel(opp)}
                   </div>
                 </td>
-                <td className="border-b border-[var(--border)] px-3 py-0 align-middle group-hover:bg-[var(--surface-muted)]">
+                <td className="border-b border-[var(--border)] align-middle group-hover:bg-[var(--surface-muted)]">
                   <div className="flex h-11 items-center whitespace-nowrap font-mono-tech tabular-nums text-[var(--muted-foreground)]">
                     {formatDateOnly(opp.updatedAt, locale)}
                   </div>
                 </td>
-                <td className="border-b border-[var(--border)] px-3 py-0 align-middle group-hover:bg-[var(--surface-muted)]">
+                <td className="border-b border-[var(--border)] align-middle group-hover:bg-[var(--surface-muted)]">
                   <div className="flex h-11 items-center">
                     <Select
                       className="h-8 w-full text-xs"
@@ -218,8 +218,8 @@ export function OpportunitiesTable({
       {/* Narrow screens: one stacked row per opportunity, no sideways scrolling. */}
       <ul className="divide-y divide-[var(--border)] lg:hidden">
         {rows.map((opp) => (
-          <li key={opp.id} className="crm-stack p-3">
-            <div className="flex items-start justify-between gap-2">
+          <li key={opp.id} className="crm-stack p-[var(--space-3)]">
+            <div className="flex items-start justify-between gap-[var(--space-2)]">
               <button
                 type="button"
                 onClick={() => onSelectCompany(opp.companyId)}

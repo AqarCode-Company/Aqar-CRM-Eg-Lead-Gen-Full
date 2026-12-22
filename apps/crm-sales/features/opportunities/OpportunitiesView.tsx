@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Page, PanelCard, Row } from '@aqar/ui/layout';
 import {
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
@@ -29,7 +30,6 @@ import {
 } from '@aqar/ui/data-workspace';
 import {
   Button,
-  Card,
   DatePicker,
   Dialog,
   EmptyState,
@@ -341,7 +341,7 @@ export function OpportunitiesView({
       await transitionOpportunityStage(user.uid, user.email || user.uid, opp, matchedStage);
       showToast(locale === 'ar' ? 'تم تحديث المرحلة وتسجيل النشاط' : 'Stage transitioned');
       onDataChanged();
-      await load();
+      
     } catch (err) {
       setOpportunities((prev) =>
         prev.map((o) => (o.id === opp.id ? { ...o, stageCode: prevStage, status: prevStatus } : o)),
@@ -368,7 +368,7 @@ export function OpportunitiesView({
       setStagePrompt(null);
       showToast(locale === 'ar' ? 'تم تحديث المرحلة' : 'Stage updated');
       onDataChanged();
-      await load();
+      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
@@ -377,7 +377,7 @@ export function OpportunitiesView({
   };
 
   return (
-    <div className="crm-page-stack">
+    <Page>
       <PageHeader
         title={t('opportunities.title')}
         subtitle={t('opportunities.subtitle')}
@@ -406,7 +406,7 @@ export function OpportunitiesView({
       />
 
       {/* Search, Filters & Sort Toolbar */}
-      <Card className="crm-panel">
+      <PanelCard>
         <div className="crm-filter-grid">
           <SearchInput
             value={search}
@@ -478,7 +478,7 @@ export function OpportunitiesView({
             </Select>
           )}
 
-          <div className="flex min-w-0 items-center gap-2">
+          <Row wrap={false} className="min-w-0">
             <Select
               className="w-full min-w-0 text-xs"
               value={sortBy}
@@ -502,7 +502,7 @@ export function OpportunitiesView({
                 <ArrowDownWideNarrow className="w-4 h-4 text-[var(--accent-text)]" />
               )}
             </IconButton>
-          </div>
+          </Row>
         </div>
 
         <ActiveFilterBar
@@ -510,7 +510,7 @@ export function OpportunitiesView({
           onClearAll={resetAllFilters}
           clearAllLabel={t('common.clearAll')}
         />
-      </Card>
+      </PanelCard>
 
       {loading ? (
         <LoadingState rows={6} />
@@ -614,7 +614,7 @@ export function OpportunitiesView({
           </div>
         </Form>
       </Dialog>
-    </div>
+    </Page>
   );
 }
 

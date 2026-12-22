@@ -5,7 +5,7 @@
  * fallback to another provider, so a score always belongs to the model that was chosen.
  */
 import { randomUUID } from 'node:crypto';
-import { getDbPool, type DbApiResult } from './db.js';
+import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { resolveModelForCall } from './assistant.js';
 import { composeSystem } from './assistantPrompt.js';
 import { JOB_DEFINITIONS, isRealJob, type RealJob } from './assistantJobs.js';
@@ -14,8 +14,6 @@ import { toolSchemas } from './assistantTools.js';
 import { casesForJob } from './goldenCases.js';
 import { scoreOutput, summariseRun, type ArmResult } from './skillEval.js';
 import { renderSkillsForPrompt } from './skills.js';
-
-interface AuthUser { uid: string }
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? (value as Record<string, unknown>) : {};

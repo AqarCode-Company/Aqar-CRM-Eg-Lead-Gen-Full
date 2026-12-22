@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -13,11 +13,12 @@ import { describe, expect, it } from 'vitest';
 const SRC = join(process.cwd(), 'src');
 
 /**
- * Offender paths are reported with forward slashes on every OS, so the allow-lists below
- * (written as repository paths) mean the same thing on Windows as on Linux CI.
+ * Offender paths are reported as repository paths, with forward slashes on every OS, so the
+ * allow-lists below mean the same thing on Windows as on Linux CI, and a path is readable
+ * whether the file lives under `src/`, under `packages/` or under `apps/`.
  */
 function relPath(file: string): string {
-  return relative(SRC, file).split(sep).join('/');
+  return relative(process.cwd(), file).split('\\').join('/');
 }
 /** The whole stylesheet: the entry and the three files it imports. */
 function readStyles(): string {
@@ -33,13 +34,48 @@ function readStyles(): string {
 const UI_DIR = join(SRC, 'components', 'ui');
 /** The shared UI package: the implementation behind the transitional re-exports. */
 const SHARED_UI_DIR = join(process.cwd(), 'packages', 'ui', 'src');
-/** Every source root the guard reads: the app plus the shared UI package. */
-const SOURCE_ROOTS = [SRC, SHARED_UI_DIR];
+/**
+ * Where the screens that render a control actually live.
+ *
+ * The guard was written when every screen sat under `src/`, and it read `src/` and the shared
+ * UI package only. The journeys have since moved into the seven apps under `apps/<app>/app`
+ * and `apps/<app>/features`, so a guard that still read `src/` alone would pass while covering
+ * none of the screens it exists to protect: the rules would match an ever smaller set of files
+ * and the gate would stay green.
+ *
+ * The app roots are read from disk rather than listed, so an eighth app is covered the day it
+ * lands. A scope that matches no file fails the "every guard scope matches files" suite below
+ * instead of passing quietly over an empty set.
+ */
+const APPS_DIR = join(process.cwd(), 'apps');
+const APP_SUBDIRS = ['app', 'features'];
+
+/** One entry per app directory on disk, in a stable order. */
+function appNames(): string[] {
+  if (!existsSync(APPS_DIR)) return [];
+  return readdirSync(APPS_DIR, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+}
+
+/** Every source root the guard reads, each named so a zero-match can say which one is empty. */
+const SCOPES: Record<string, string[]> = {
+  'the legacy app under src/': [SRC],
+  'the shared UI package': [SHARED_UI_DIR],
+  'the extracted apps under apps/': appNames().flatMap((app) =>
+    APP_SUBDIRS.map((sub) => join(APPS_DIR, app, sub)),
+  ),
+};
+const SOURCE_ROOTS = Object.values(SCOPES).flat();
 const sourceFiles = () => SOURCE_ROOTS.flatMap((root) => walk(root));
 /** A primitive file, wherever the design system lives. */
 const isUi = (file: string) => file.startsWith(UI_DIR) || file.startsWith(SHARED_UI_DIR);
 
 function walk(dir: string, out: string[] = []): string[] {
+  // A root that does not exist is an empty set, not a crash: the zero-match suite reports it
+  // as the regression it is, naming the scope.
+  if (!existsSync(dir)) return out;
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) walk(full, out);
@@ -231,7 +267,7 @@ describe('form controls come from components/ui', () => {
 
   it('never renders a native spinner or native picker by accident', () => {
     // type=number is allowed only inside Input, which hides the spinners and the wheel.
-    const allowed = new Set(['components/ui/Primitives.tsx']);
+    const allowed = new Set(['src/components/ui/Primitives.tsx']);
     const offenders: string[] = [];
 
     for (const file of sourceFiles()) {
@@ -253,7 +289,7 @@ describe('form controls come from components/ui', () => {
     // The sidebar is a focusable nav; if it comes first in the document, the first Tab never
     // reaches the skip link and keyboard users have to walk the whole menu to get to content.
     // Both live in the shell frame now, so the order is checked there, once, for every page.
-    const source = readFileSync(join(process.cwd(), 'packages', 'ui', 'src', 'legal', 'ShellFrame.tsx'), 'utf8');
+    const source = readFileSync(join(process.cwd(), 'packages', 'ui', 'src', 'shell', 'ShellFrame.tsx'), 'utf8');
     const skip = source.indexOf('crm-skip-link');
     const sidebar = source.indexOf('{sidebar}');
     expect(skip).toBeGreaterThan(-1);
@@ -282,8 +318,7 @@ describe('form controls come from components/ui', () => {
     const offenders: string[] = [];
     for (const file of sourceFiles()) {
       const rel = relPath(file);
-      // Package files are reported relative to SRC; the allowlist is written as repository paths.
-      if (allowed.has(rel.replace(/^\.\.\//, ''))) continue;
+      if (allowed.has(rel)) continue;
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(/<table\b/g)) {
         const line = source.slice(0, match.index).split('\n').length;
@@ -305,7 +340,7 @@ describe('form controls come from components/ui', () => {
  * and the easiest thing to undo by accident.
  */
 describe('the shell pins the footer outside the scroll region', () => {
-  const frame = readFileSync(join(SHARED_UI_DIR, 'legal', 'ShellFrame.tsx'), 'utf8');
+  const frame = readFileSync(join(SHARED_UI_DIR, 'shell', 'ShellFrame.tsx'), 'utf8');
   const styles = readStyles();
 
   it('renders the footer after the scrolling region, never inside it', () => {
@@ -415,11 +450,18 @@ describe('a failure reaches the screen in the owner language', () => {
     // string. Every screen goes through formatAppError, which says it in the owner's language.
     // formatAppError is the one place that reads a message; socialErrors reads one only to check it is
     // already Arabic before showing it, which is the same rule from the other side.
-    const allowed = new Set(['features/social/socialErrors.ts']);
+    const allowed = new Set(['src/features/social/socialErrors.ts']);
     const offenders: string[] = [];
     // Screens only: a service or a worker may carry a message upward, and the screen that shows it goes
     // through formatAppError. What must not happen is a screen putting an exception on the glass.
-    for (const file of walk(join(SRC, 'features')).concat([join(SRC, 'App.tsx')])) {
+    // The extracted apps are screens too: their routes live in `app/` and their views in `features/`.
+    const screens = walk(join(SRC, 'features')).concat([join(SRC, 'App.tsx')]);
+    for (const app of appNames()) {
+      for (const sub of APP_SUBDIRS) {
+        screens.push(...walk(join(APPS_DIR, app, sub)).filter((file) => file.endsWith('.tsx')));
+      }
+    }
+    for (const file of screens) {
       const rel = relPath(file);
       if (allowed.has(rel)) continue;
       const source = readFileSync(file, 'utf8');
@@ -475,5 +517,48 @@ describe('the three boundary levels exist', () => {
 
   it('keeps the app inside the root boundary', () => {
     expect(app).toMatch(/<ErrorBoundary>/);
+  });
+});
+
+/**
+ * A guard that matches nothing is worse than no guard.
+ *
+ * The rules above read a set of roots. When the code moved into `apps/`, every rule that read
+ * `src/` kept passing over the files that were left there and stopped covering the screens that
+ * had moved, and nothing failed: the gate was green and protecting a shrinking set. So the
+ * scopes are held to files, and the app scan is held to every app on disk. A path that moves
+ * again breaks this suite by name instead of quietly emptying a rule.
+ */
+describe('every guard scope matches files', () => {
+  for (const [label, roots] of Object.entries(SCOPES)) {
+    it(`matches source files in ${label}`, () => {
+      const files = roots.flatMap((root) => walk(root));
+      expect(
+        files.length,
+        `${label} matched no source file. Every rule that reads this scope would pass over an empty set; point it at where the code lives.`,
+      ).toBeGreaterThan(0);
+    });
+  }
+
+  it('matches source files in every app under apps/', () => {
+    const apps = appNames();
+    expect(apps.length, 'no app directory under apps/').toBeGreaterThan(0);
+    for (const app of apps) {
+      const files = APP_SUBDIRS.flatMap((sub) => walk(join(APPS_DIR, app, sub)));
+      expect(files.length, `apps/${app} matched no source file under app/ or features/`).toBeGreaterThan(0);
+    }
+  });
+
+  it('reads every app file, not only the ones under src/', () => {
+    // The scan set is what every rule above shares. An app file missing from it is a rule that
+    // cannot see the control it was written to catch.
+    const scanned = new Set(sourceFiles());
+    for (const app of appNames()) {
+      for (const sub of APP_SUBDIRS) {
+        for (const file of walk(join(APPS_DIR, app, sub))) {
+          expect(scanned.has(file), `${relPath(file)} is outside the guard's scan set`).toBe(true);
+        }
+      }
+    }
   });
 });

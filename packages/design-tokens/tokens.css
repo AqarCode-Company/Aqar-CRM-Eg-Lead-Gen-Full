@@ -202,6 +202,8 @@
      not one of these, and the card anatomy below is built from them. Tailwind steps
      1,2,3,4,6,8 are the same numbers, so `gap-3` and `var(--space-3)` are one decision
      written two ways. */
+  --space-0: 0;
+  --space-px: 1px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -304,6 +306,11 @@ html:not(.dark) {
   --error-text: oklch(0.545 0.22 25);
   --info-text: oklch(0.51 0.09 220);
   --primary-text: oklch(0.505 0.125 155);
+  /* A link inside a block of text is underlined as well as coloured: colour alone is not a
+     distinction for a reader who cannot see it, and axe reports exactly that on the public legal
+     pages. The offset keeps the rule clear of the Arabic descenders, which the underline would
+     otherwise strike through. */
+  --link-underline-offset: 0.2em;
 
   --popover: oklch(0.996 0.006 88);
   --input: oklch(0.915 0.018 86);

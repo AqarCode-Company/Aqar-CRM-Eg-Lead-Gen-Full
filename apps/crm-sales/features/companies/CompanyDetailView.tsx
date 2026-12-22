@@ -79,6 +79,7 @@ interface CompanyDetailViewProps {
   companyId: string;
   refs: ReferenceDataBundle;
   timezone: string;
+  refreshTick: number;
   onBack: () => void;
   onDataChanged: () => void;
 }
@@ -87,6 +88,7 @@ export function CompanyDetailView({
   companyId,
   refs,
   timezone,
+  refreshTick,
   onBack,
   onDataChanged,
 }: CompanyDetailViewProps) {
@@ -178,7 +180,7 @@ export function CompanyDetailView({
       requestAbort.abort();
       requestGuard.invalidate();
     };
-  }, [user?.uid, companyId]);
+  }, [user?.uid, companyId, refreshTick]);
 
   // A link to a company that is not there lands on the list rather than on an empty
   // detail screen, so a stale or mistyped id never leaves the user looking at nothing.
@@ -237,7 +239,7 @@ export function CompanyDetailView({
       );
       showToast(t('companies.demoSaved'));
       onDataChanged();
-      await load();
+      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
@@ -252,7 +254,7 @@ export function CompanyDetailView({
       await setCompanyDemo(user.uid, user.email || user.uid, company.id, next, Boolean(company.isDemo));
       showToast(next ? t('companies.demoMarked') : t('companies.demoUnmarked'));
       onDataChanged();
-      await load();
+      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
@@ -330,7 +332,7 @@ export function CompanyDetailView({
       setOppOpen(false);
       showToast(locale === 'ar' ? 'تمت إضافة الفرصة التجارية' : 'Opportunity created');
       onDataChanged();
-      await load();
+      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
@@ -352,7 +354,7 @@ export function CompanyDetailView({
       await transitionOpportunityStage(user.uid, user.email || user.uid, opp, target);
       showToast(locale === 'ar' ? 'تم تحديث المرحلة' : 'Stage updated');
       onDataChanged();
-      await load();
+      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     }
@@ -376,7 +378,7 @@ export function CompanyDetailView({
       setStagePrompt(null);
       showToast(locale === 'ar' ? 'تم تحديث المرحلة' : 'Stage updated');
       onDataChanged();
-      await load();
+      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
@@ -407,7 +409,7 @@ export function CompanyDetailView({
       setActOpen(false);
       showToast(locale === 'ar' ? 'تم تسجيل النشاط' : 'Activity logged');
       onDataChanged();
-      await load();
+      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
@@ -495,7 +497,7 @@ export function CompanyDetailView({
                   if (!user) return;
                   await restoreCompany(user.uid, user.email || user.uid, company.id);
                   onDataChanged();
-                  await load();
+                  
                 }}
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -542,7 +544,7 @@ export function CompanyDetailView({
           <div className="lg:col-span-3">
             <WebsiteBuilderField companyId={company.id} onChanged={onDataChanged} />
           </div>
-          <Card className="lg:col-span-2 p-5 text-sm crm-grid-2">
+          <Card className="lg:col-span-2 p-[var(--space-4)] text-sm crm-grid-2">
             <div className="crm-stack" data-space="tight">
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nameAr')}</div>
               <div className="font-medium">{company.nameAr || '—'}</div>
@@ -564,7 +566,7 @@ export function CompanyDetailView({
                   <button
                     type="button"
                     onClick={() => openEmailComposer(company.email)}
-                    className="inline-flex items-center gap-1.5 text-[var(--accent-text)] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-[var(--space-2)] text-[var(--accent-text)] hover:underline cursor-pointer"
                   >
                     <span>{company.email}</span>
                     <Mail className="w-3.5 h-3.5" />
@@ -596,7 +598,7 @@ export function CompanyDetailView({
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.websiteStatus')}</div>
               <div>{websiteStatusLabel(company.websiteStatus, t, locale)}</div>
             </div>
-            <div className="sm:col-span-2 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)]/40 p-3.5 space-y-2.5">
+            <div className="sm:col-span-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-muted)]/40 p-[var(--space-4)] space-y-[var(--space-3)]">
               <div className="crm-row" data-justify="between">
                 <span className="text-xs font-medium text-[var(--muted-foreground)]">
                   {t('companies.demoUrl')}
@@ -607,7 +609,7 @@ export function CompanyDetailView({
                       href={normalizeHttpUrl(company.demoUrl)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)] hover:underline"
+                      className="inline-flex items-center gap-[var(--space-1)] text-xs font-medium text-[var(--accent-text)] hover:underline"
                     >
                       <span>{t('companies.openDemo')}</span>
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -615,7 +617,7 @@ export function CompanyDetailView({
                     <button
                       type="button"
                       onClick={() => void handleCopyDemoUrl()}
-                      className="inline-flex items-center gap-1 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-[var(--space-1)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
                     >
                       {demoCopied ? (
                         <Check className="w-3.5 h-3.5 text-[var(--success-text)]" />
@@ -627,7 +629,7 @@ export function CompanyDetailView({
                   </div>
                 )}
               </div>
-              <Form onSubmit={(e) => void handleSaveDemoUrl(e)} className="flex flex-col sm:flex-row gap-2">
+              <Form onSubmit={(e) => void handleSaveDemoUrl(e)} className="flex flex-col sm:flex-row gap-[var(--space-2)]">
                 <Input
                   dir="ltr"
                   value={demoUrlDraft}
@@ -694,14 +696,14 @@ export function CompanyDetailView({
               <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nextAction')}</div>
               <div className="text-sm font-medium">{company.nextAction || '—'}</div>
               {company.nextActionDueAt && (
-                <div className="mt-1 text-xs font-mono-tech text-[var(--warning-text)]">
+                <div className="mt-[var(--space-1)] text-xs font-mono-tech text-[var(--warning-text)]">
                   {formatDateOnly(company.nextActionDueAt, locale, timezone)}
                 </div>
               )}
             </div>
 
-            <div className="border-t border-[var(--border)] pt-4">
-              <div className="text-xs text-[var(--muted-foreground)] mb-2">{t('companies.tags')}</div>
+            <div className="border-t border-[var(--border)] pt-[var(--space-4)]">
+              <div className="text-xs text-[var(--muted-foreground)] mb-[var(--space-2)]">{t('companies.tags')}</div>
               {companyTags.length === 0 ? (
                 <div className="text-xs text-[var(--muted-foreground)]">—</div>
               ) : (
@@ -723,7 +725,7 @@ export function CompanyDetailView({
             </Button>
           </div>
           {contacts.length === 0 ? (
-            <Card className="p-6 text-center text-xs text-[var(--muted-foreground)]">
+            <Card className="p-[var(--space-6)] text-center text-xs text-[var(--muted-foreground)]">
               {t('common.noData')}
             </Card>
           ) : (
@@ -732,7 +734,7 @@ export function CompanyDetailView({
                 const cTel = buildTelUrl(ct.phoneE164, ct.phone);
                 const cWa = ct.hasWhatsapp ? buildWhatsAppUrl(ct.phoneE164) : null;
                 return (
-                  <Card key={ct.id} className="p-4 flex items-start justify-between gap-3">
+                  <Card key={ct.id} className="p-[var(--space-4)] flex items-start justify-between gap-[var(--space-3)]">
                     <div className="crm-stack" data-space="tight">
                       <div className="text-sm font-semibold text-[var(--foreground)]">
                         {ct.fullName}{' '}
@@ -749,7 +751,7 @@ export function CompanyDetailView({
                         {ct.phoneE164 || ct.phone || '—'} {ct.email ? `· ${ct.email}` : ''}
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-[var(--space-2)] shrink-0">
                       {cTel && (
                         <a
                           href={cTel}
@@ -809,18 +811,18 @@ export function CompanyDetailView({
             </Button>
           </div>
           {opportunities.length === 0 ? (
-            <Card className="p-6 text-center text-xs text-[var(--muted-foreground)]">
+            <Card className="p-[var(--space-6)] text-center text-xs text-[var(--muted-foreground)]">
               {t('common.noData')}
             </Card>
           ) : (
-            <div className="space-y-2.5">
+            <div className="space-y-[var(--space-3)]">
               {opportunities.map((opp) => (
-                <Card key={opp.id} className="p-4 flex flex-wrap items-center justify-between gap-4">
+                <Card key={opp.id} className="p-[var(--space-4)] flex flex-wrap items-center justify-between gap-[var(--space-4)]">
                   <div className="crm-stack" data-space="tight">
                     <div className="text-sm font-semibold text-[var(--foreground)]">
                       {opp.title}
                     </div>
-                    <div className="text-xs text-[var(--muted-foreground)] flex flex-wrap items-center gap-2">
+                    <div className="text-xs text-[var(--muted-foreground)] flex flex-wrap items-center gap-[var(--space-2)]">
                       <span>{t(`opportunities.statuses.${opp.status}`)}</span>
                       {opp.estimatedValue !== null && (
                         <>
@@ -861,18 +863,18 @@ export function CompanyDetailView({
           <CompanyTimeline companyId={company.id} />
           {/* One way in: the card above writes every new interaction. What the old activity
               records hold is still here to read, and it is named for what it is. */}
-          <div className="pt-2">
+          <div className="pt-[var(--space-2)]">
             <h3 className="text-sm font-semibold">{t('companies.legacyActivities')}</h3>
-            <p className="mt-0.5 text-2xs text-[var(--muted-foreground)]">{t('companies.legacyActivitiesHint')}</p>
+            <p className="mt-[var(--space-1)] text-2xs text-[var(--muted-foreground)]">{t('companies.legacyActivitiesHint')}</p>
           </div>
           {activities.length === 0 ? (
-            <Card className="p-6 text-center text-xs text-[var(--muted-foreground)]">
+            <Card className="p-[var(--space-6)] text-center text-xs text-[var(--muted-foreground)]">
               {t('common.noData')}
             </Card>
           ) : (
             <Card className="divide-y divide-[var(--border)]">
               {activities.map((act) => (
-                <div key={act.id} className="p-4 space-y-1">
+                <div key={act.id} className="p-[var(--space-4)] space-y-[var(--space-1)]">
                   <div className="crm-row" data-wrap="false" data-justify="between">
                     <span className="text-xs font-semibold text-[var(--accent-text)]">
                       {t(`activities.types.${act.type}`)}
@@ -908,13 +910,13 @@ export function CompanyDetailView({
             </Button>
           </div>
           {attachments.length === 0 ? (
-            <Card className="p-6 text-center text-xs text-[var(--muted-foreground)]">
+            <Card className="p-[var(--space-6)] text-center text-xs text-[var(--muted-foreground)]">
               {t('common.noData')}
             </Card>
           ) : (
             <Card className="divide-y divide-[var(--border)]">
               {attachments.map((att) => (
-                <div key={att.id} className="p-4 flex items-center justify-between gap-3">
+                <div key={att.id} className="p-[var(--space-4)] flex items-center justify-between gap-[var(--space-3)]">
                   <div>
                     <div className="text-sm font-medium text-[var(--foreground)]">{att.fileName}</div>
                     {att.notes && (
@@ -954,12 +956,12 @@ export function CompanyDetailView({
       {tab === 'history' && (
         <Card className="divide-y divide-[var(--border)]">
           {auditLogs.length === 0 ? (
-            <div className="p-6 text-center text-xs text-[var(--muted-foreground)]">
+            <div className="p-[var(--space-6)] text-center text-xs text-[var(--muted-foreground)]">
               {t('common.noData')}
             </div>
           ) : (
             auditLogs.map((log) => (
-              <div key={log.id} className="p-4 space-y-1 text-xs">
+              <div key={log.id} className="p-[var(--space-4)] space-y-[var(--space-1)] text-xs">
                 <div className="crm-row" data-wrap="false" data-justify="between">
                   <span className="font-semibold text-[var(--foreground)]">
                     {log.action} · {log.entity}
@@ -985,7 +987,7 @@ export function CompanyDetailView({
         editingCompany={company}
         onSaved={() => {
           onDataChanged();
-          void load();
+          
         }}
       />
 
@@ -1023,7 +1025,7 @@ export function CompanyDetailView({
         title={t('contacts.addContact')}
         maxWidthClass="max-w-md"
       >
-        <Form onSubmit={(e) => void handleAddContact(e)} className="space-y-3">
+        <Form onSubmit={(e) => void handleAddContact(e)} className="space-y-[var(--space-3)]">
           <FormField label={t('contacts.fullName')} required>
             <Input value={cName} onChange={(e) => setCName(e.target.value)} required />
           </FormField>
@@ -1042,7 +1044,7 @@ export function CompanyDetailView({
               <option value="en">{t('common.english')}</option>
             </Select>
           </FormField>
-          <div className="crm-row pt-1 text-xs" data-wrap="false" data-space="relaxed">
+          <div className="crm-row pt-[var(--space-1)] text-xs" data-wrap="false" data-space="relaxed">
             <label className="crm-row cursor-pointer" data-wrap="false">
               <Checkbox
                 checked={cWhatsapp}
@@ -1058,7 +1060,7 @@ export function CompanyDetailView({
               <span>{t('contacts.isPrimary')}</span>
             </label>
           </div>
-          <div className="crm-row pt-3 border-t border-[var(--border)]" data-wrap="false" data-justify="end">
+          <div className="crm-row pt-[var(--space-3)] border-t border-[var(--border)]" data-wrap="false" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setContactOpen(false)}>
               {t('common.cancel')}
             </Button>
@@ -1076,7 +1078,7 @@ export function CompanyDetailView({
         title={t('opportunities.addOpportunity')}
         maxWidthClass="max-w-md"
       >
-        <Form onSubmit={(e) => void handleAddOpportunity(e)} className="space-y-3">
+        <Form onSubmit={(e) => void handleAddOpportunity(e)} className="space-y-[var(--space-3)]">
           <FormField label={t('opportunities.opportunityTitle')} required>
             <Input value={oTitle} onChange={(e) => setOTitle(e.target.value)} required />
           </FormField>
@@ -1100,7 +1102,7 @@ export function CompanyDetailView({
               onChange={(e) => setOValue(e.target.value)}
             />
           </FormField>
-          <div className="crm-row pt-3 border-t border-[var(--border)]" data-wrap="false" data-justify="end">
+          <div className="crm-row pt-[var(--space-3)] border-t border-[var(--border)]" data-wrap="false" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setOppOpen(false)}>
               {t('common.cancel')}
             </Button>
@@ -1124,7 +1126,7 @@ export function CompanyDetailView({
         }
         maxWidthClass="max-w-md"
       >
-        <Form onSubmit={(e) => void handleConfirmStagePrompt(e)} className="space-y-4">
+        <Form onSubmit={(e) => void handleConfirmStagePrompt(e)} className="space-y-[var(--space-4)]">
           {stagePrompt?.targetStage.outcomeType === 'lost' && (
             <FormField label={t('opportunities.lostReason')} required>
               <Textarea
@@ -1161,7 +1163,7 @@ export function CompanyDetailView({
         title={t('activities.addActivity')}
         maxWidthClass="max-w-md"
       >
-        <Form onSubmit={(e) => void handleAddActivity(e)} className="space-y-3">
+        <Form onSubmit={(e) => void handleAddActivity(e)} className="space-y-[var(--space-3)]">
           <FormField label={t('activities.type')}>
             <Select value={aType} onChange={(e) => setAType(e.target.value as Activity['type'])}>
               {(['call', 'whatsapp', 'email', 'meeting', 'visit', 'note', 'task'] as Activity['type'][]).map(
@@ -1185,7 +1187,7 @@ export function CompanyDetailView({
           <FormField label={t('activities.dueAt')}>
             <DatePicker value={aDueAt} onChange={setADueAt} />
           </FormField>
-          <div className="crm-row pt-3 border-t border-[var(--border)]" data-justify="end">
+          <div className="crm-row pt-[var(--space-3)] border-t border-[var(--border)]" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setActOpen(false)}>
               {t('common.cancel')}
             </Button>
@@ -1203,7 +1205,7 @@ export function CompanyDetailView({
         title={t('companies.addAttachment')}
         maxWidthClass="max-w-md"
       >
-        <Form onSubmit={(e) => void handleAddAttachment(e)} className="space-y-3">
+        <Form onSubmit={(e) => void handleAddAttachment(e)} className="space-y-[var(--space-3)]">
           <FormField label={locale === 'ar' ? 'اسم الملف / الوصف' : 'File Label'} required>
             <Input value={attFileName} onChange={(e) => setAttFileName(e.target.value)} required />
           </FormField>
@@ -1213,7 +1215,7 @@ export function CompanyDetailView({
           <FormField label={t('common.notes')}>
             <Input value={attNotes} onChange={(e) => setAttNotes(e.target.value)} />
           </FormField>
-          <div className="crm-row pt-3 border-t border-[var(--border)]" data-justify="end">
+          <div className="crm-row pt-[var(--space-3)] border-t border-[var(--border)]" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setAttOpen(false)}>
               {t('common.cancel')}
             </Button>
@@ -1232,7 +1234,7 @@ export function CompanyDetailView({
         initialRecipientEmail={emailRecipient}
         onLogged={() => {
           onDataChanged();
-          void load();
+          
         }}
       />
     </div>

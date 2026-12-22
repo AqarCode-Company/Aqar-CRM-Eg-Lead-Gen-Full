@@ -14,8 +14,10 @@ permissions:
   security-events: write
 
 concurrency:
-  group: codeql-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # The same rule as ci.yml: a superseded pull request scan is worthless, but a main push's scan is
+  # the only security verdict for that commit, so pushes queue and pull requests cancel.
+  group: codeql-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   analyze:

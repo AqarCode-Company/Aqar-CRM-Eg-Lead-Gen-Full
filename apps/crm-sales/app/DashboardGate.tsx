@@ -5,7 +5,6 @@ import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
-import { Providers } from './providers';
 import { fetchReferenceData } from '../features/crm/crmService';
 import type { ReferenceDataBundle } from '../features/crm/types';
 import { DashboardView } from '../features/dashboard/DashboardView';
@@ -20,11 +19,7 @@ import { DashboardView } from '../features/dashboard/DashboardView';
 const WORKSPACE_TIMEZONE = 'Africa/Cairo';
 
 export function DashboardGate() {
-  return (
-    <Providers>
-      <DashboardSession />
-    </Providers>
-  );
+  return <DashboardSession />;
 }
 
 function DashboardSession() {

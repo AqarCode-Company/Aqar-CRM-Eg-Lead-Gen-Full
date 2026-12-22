@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Grid, Page, PanelCard } from '@aqar/ui/layout';
 import { motion } from 'motion/react';
 import {
   ArrowDownWideNarrow,
@@ -246,7 +247,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
   };
 
   return (
-    <div className="crm-page-stack">
+    <Page>
       <PageHeader
         title={t('contacts.title')}
         subtitle={t('contacts.subtitle')}
@@ -280,7 +281,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
         }
       />
 
-      <Card className="crm-panel">
+      <PanelCard>
         <div className="crm-filter-grid">
           <SearchInput
             value={search}
@@ -300,7 +301,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
             <option value="en">{t('common.english')}</option>
           </Select>
 
-          <label className="inline-flex items-center gap-2 text-xs text-[var(--foreground)] cursor-pointer px-2">
+          <label className="inline-flex items-center gap-[var(--space-2)] text-xs text-[var(--foreground)] cursor-pointer px-[var(--space-2)]">
             <Checkbox
               checked={whatsappOnly}
               onCheckedChange={setWhatsappOnly}
@@ -309,7 +310,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
             <span>{t('contacts.hasWhatsapp')}</span>
           </label>
 
-          <label className="inline-flex items-center gap-2 text-xs text-[var(--foreground)] cursor-pointer px-2">
+          <label className="inline-flex items-center gap-[var(--space-2)] text-xs text-[var(--foreground)] cursor-pointer px-[var(--space-2)]">
             <Checkbox
               checked={primaryOnly}
               onCheckedChange={setPrimaryOnly}
@@ -318,7 +319,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
             <span>{t('contacts.isPrimary')}</span>
           </label>
 
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 items-center gap-[var(--space-2)]">
             <Select
               className="w-full min-w-0 text-xs"
               value={sortBy}
@@ -338,7 +339,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
           onClearAll={resetFilters}
           clearAllLabel={t('common.clearAll')}
         />
-      </Card>
+      </PanelCard>
 
       {loading ? (
         <LoadingState rows={6} />
@@ -360,7 +361,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
         <>
           {viewMode === 'table' ? (
             <div className="crm-table-workspace">
-              <Table className="crm-uniform-table text-start text-xs" minInline="narrow" scroll="default">
+              <Table className="crm-uniform-table crm-cell-pad text-start text-xs" minInline="narrow" scroll="default">
                   <thead>
                     <tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                       <SortableTableHead
@@ -381,16 +382,16 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                         dir={sortDir}
                         onSort={() => handleSort('companyName')}
                       />
-                      <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
+                      <th scope="col" className="py-[var(--space-3)] text-start font-medium whitespace-nowrap">
                         {t('companies.phone')}
                       </th>
-                      <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
+                      <th scope="col" className="py-[var(--space-3)] text-start font-medium whitespace-nowrap">
                         {t('companies.email')}
                       </th>
-                      <th scope="col" className="py-2.5 px-3 text-start font-medium whitespace-nowrap">
+                      <th scope="col" className="py-[var(--space-3)] text-start font-medium whitespace-nowrap">
                         {t('contacts.preferredLanguage')}
                       </th>
-                      <th scope="col" className="py-2.5 px-3 text-end font-medium whitespace-nowrap">
+                      <th scope="col" className="py-[var(--space-3)] text-end font-medium whitespace-nowrap">
                         {t('common.actions')}
                       </th>
                     </tr>
@@ -403,7 +404,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
 
                       return (
                         <tr key={ct.id} className="hover:bg-[var(--surface-muted)]/70 transition-colors">
-                          <td className="py-2.5 px-3 font-medium">
+                          <td className="py-[var(--space-3)] font-medium">
                             <button
                               type="button"
                               onClick={() => onSelectCompany(ct.companyId)}
@@ -411,16 +412,16 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                             >
                               {ct.fullName}
                               {ct.isPrimary && (
-                                <span className="ms-1.5 text-2xs font-normal text-[var(--accent-text)]">
+                                <span className="ms-[var(--space-2)] text-2xs font-normal text-[var(--accent-text)]">
                                   · {t('contacts.isPrimary')}
                                 </span>
                               )}
                             </button>
                           </td>
-                          <td className="py-2.5 px-3 text-[var(--muted-foreground)]">
+                          <td className="py-[var(--space-3)] text-[var(--muted-foreground)]">
                             <span className="crm-cell-line max-w-28">{ct.jobTitle || '—'}</span>
                           </td>
-                          <td className="py-2.5 px-3">
+                          <td className="py-[var(--space-3)]">
                             <button
                               type="button"
                               onClick={() => onSelectCompany(ct.companyId)}
@@ -429,17 +430,17 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                               {companyLabel || ct.companyId}
                             </button>
                           </td>
-                          <td className="py-2.5 px-3 font-mono-tech tabular-nums whitespace-nowrap" dir="ltr">
+                          <td className="py-[var(--space-3)] font-mono-tech tabular-nums whitespace-nowrap" dir="ltr">
                             {ct.phoneE164 || ct.phone || '—'}
                           </td>
-                          <td className="py-2.5 px-3 font-mono-tech text-[var(--muted-foreground)]" dir="ltr">
+                          <td className="py-[var(--space-3)] font-mono-tech text-[var(--muted-foreground)]" dir="ltr">
                             <span className="crm-cell-line max-w-44">{ct.email || '—'}</span>
                           </td>
-                          <td className="py-2.5 px-3 text-[var(--muted-foreground)]">
+                          <td className="py-[var(--space-3)] text-[var(--muted-foreground)]">
                             {ct.preferredLanguage === 'en' ? t('common.english') : t('common.arabic')}
                           </td>
-                          <td className="py-2.5 px-3">
-                            <div className="flex items-center justify-end gap-1.5">
+                          <td className="py-[var(--space-3)]">
+                            <div className="flex items-center justify-end gap-[var(--space-2)]">
                               {telUrl && (
                                 <Tooltip label={t('contacts.callNow')} side="top">
                                   <a
@@ -484,7 +485,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
               </Table>
             </div>
           ) : (
-            <div className="crm-grid-3">
+            <Grid columns={3} density="compact">
               {pagedContacts.map((ct) => (
                 <ContactGridCard
                   key={ct.id}
@@ -495,7 +496,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                   onSelectCompany={onSelectCompany}
                 />
               ))}
-            </div>
+            </Grid>
           )}
 
           <DataPagination
@@ -508,7 +509,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
           />
         </>
       )}
-    </div>
+    </Page>
   );
 }
 
@@ -552,10 +553,10 @@ export function ContactGridCard({
         initial="rest"
         animate={active && hoverEnabled ? 'hover' : 'rest'}
         variants={shadowLayer}
-        className="pointer-events-none absolute inset-0 rounded-xl shadow-[var(--shadow-popover)]"
+        className="pointer-events-none absolute inset-[var(--space-0)] rounded-[var(--radius-card)] shadow-[var(--shadow-popover)]"
       />
-      <Card className="relative p-4 flex items-start justify-between gap-3 h-full">
-        <div className="space-y-1 min-w-0">
+      <Card className="relative p-[var(--space-4)] flex items-start justify-between gap-[var(--space-3)] h-full">
+        <div className="space-y-[var(--space-1)] min-w-0">
           <button
             type="button"
             onClick={() => onSelectCompany(contact.companyId)}
@@ -575,7 +576,7 @@ export function ContactGridCard({
             {contact.phoneE164 || contact.phone || '—'}
           </div>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-[var(--space-2)] shrink-0">
           {telUrl && (
             <Tooltip label={t('contacts.callNow')}>
               <a

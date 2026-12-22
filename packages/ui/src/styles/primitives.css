@@ -63,7 +63,8 @@
     --crm-tracks: 1;
     display: grid;
     grid-template-columns: repeat(var(--crm-tracks), minmax(0, 1fr));
-    gap: var(--space-3);
+    --crm-grid-gap: var(--space-3);
+    gap: var(--crm-grid-gap);
     min-inline-size: 0;
   }
   .crm-grid-2 > *, .crm-grid-3 > *, .crm-grid-4 > *, .crm-grid-5 > *, .crm-grid-6 > * {
@@ -83,11 +84,56 @@
     .crm-grid-6 { --crm-tracks: 6; }
   }
 
+  .crm-grid-2[data-density='compact'],
+  .crm-grid-3[data-density='compact'],
+  .crm-grid-4[data-density='compact'],
+  .crm-grid-5[data-density='compact'],
+  .crm-grid-6[data-density='compact'] {
+    --crm-grid-gap: var(--space-2);
+  }
+
+  .crm-grid-2[data-divider='top'],
+  .crm-grid-3[data-divider='top'],
+  .crm-grid-4[data-divider='top'],
+  .crm-grid-5[data-divider='top'],
+  .crm-grid-6[data-divider='top'],
+  .crm-stack[data-divider='top'],
+  .crm-row[data-divider='top'] {
+    border-block-start: var(--border-width) solid var(--border);
+    padding-block-start: var(--space-3);
+  }
+
+  .crm-grid-2[data-divider='bottom'],
+  .crm-grid-3[data-divider='bottom'],
+  .crm-grid-4[data-divider='bottom'],
+  .crm-grid-5[data-divider='bottom'],
+  .crm-grid-6[data-divider='bottom'],
+  .crm-stack[data-divider='bottom'],
+  .crm-row[data-divider='bottom'] {
+    border-block-end: var(--border-width) solid var(--border);
+    padding-block-end: var(--space-3);
+  }
+
   /* A panel is the one card. `data-flush` is for a panel whose body is a table or a
      list that owns its own edges. */
   .crm-panel[data-flush='true'] {
     padding: 0;
     gap: 0;
+  }
+
+  .crm-record-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    padding: var(--space-3);
+    transition: background-color var(--duration-ui) var(--ease-out);
+  }
+  .crm-record-row > * { min-inline-size: 0; }
+  .crm-record-row:hover {
+    background: color-mix(in oklab, var(--surface-muted) 70%, transparent);
   }
 
   /* The page header text and the actions beside it. */
@@ -221,11 +267,6 @@
     color: var(--foreground);
   }
 
-  /* Cell padding for the tables that do not take the fixed row height: one value for
-     every cell, so a table cannot end up with four different paddings across its rows. */
-  .crm-cell-pad > :is(thead, tbody, tfoot) > tr > :is(th, td) {
-    padding: var(--cell-pad-block) var(--cell-pad-inline);
-  }
   /* The card: the one rounded surface a block of content sits on. The screen never
      writes a border, a radius or a shadow itself; it picks the card and, when it needs
      one, which surface the card is. These five are the surfaces the app has. */
@@ -548,6 +589,11 @@
 .crm-form-rows > [data-field-label] > :nth-child(n + 3) { grid-column: -2; }
 
 @media (min-width: 40rem) {
+  .crm-form-rows[data-divider='top'] {
+    border-block-start: var(--border-width) solid var(--border);
+    padding-block-start: var(--space-3);
+  }
+
   .crm-form-rows > [data-field-label] {
     grid-template-columns: minmax(0, var(--field-label-width)) minmax(0, var(--field-control-width));
   }
@@ -616,6 +662,10 @@ table > thead > tr > th,
   white-space: nowrap;
 }
 .crm-uniform-table > tbody > tr { block-size: var(--table-row-height); }
+.crm-cell-pad.crm-cell-pad-compact > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+  padding-block: var(--space-0);
+  padding-inline: var(--cell-pad-inline);
+}
 .crm-cell-line {
   display: block;
   min-inline-size: 0;
@@ -1104,6 +1154,16 @@ table > thead > tr > th,
     display: grid;
     gap: var(--section-gap);
     max-inline-size: var(--legal-measure);
+  }
+
+  /* A link inside the legal prose carries a second cue besides colour. The accent text token sits
+     close to the muted body colour in both themes, so colour alone is not a distinction: axe's
+     link-in-text-block rule reports a link that has none, and it reports it in either direction.
+     Set here rather than on each anchor, so every legal page and every future one inherits it. */
+  .crm-legal-body a {
+    text-decoration: underline;
+    text-decoration-color: currentColor;
+    text-underline-offset: var(--link-underline-offset);
   }
 }
 

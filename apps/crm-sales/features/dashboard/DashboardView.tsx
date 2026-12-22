@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { Grid, Page, PanelCard } from '@aqar/ui/layout';
 import { motion } from 'motion/react';
 import { DURATION, useMotionPrefs } from '@aqar/ui';
 import { SectionBoundary } from '../feedback/SectionBoundary';
@@ -163,7 +164,7 @@ export function DashboardView({
   ];
 
   return (
-    <div className="crm-page-stack">
+    <Page>
       <PageHeader
         title={t('dashboard.title')}
         subtitle={t('dashboard.subtitle')}
@@ -186,7 +187,7 @@ export function DashboardView({
       />
 
       {/* Clickable KPI Strip */}
-      <div className="crm-grid-6">
+      <Grid columns={6} density="compact">
         {kpis.map((kpi, index) => {
           const valColor =
             kpi.tone === 'accent'
@@ -207,16 +208,16 @@ export function DashboardView({
                 ease: [0.23, 1, 0.32, 1],
               }}
             >
-              <Card onClick={kpi.onClick} className="crm-panel h-full">
+              <PanelCard onClick={kpi.onClick} className="h-full">
                 <div className="min-h-8 text-xs leading-snug text-[var(--muted-foreground)]">{kpi.label}</div>
                 <div className={`text-2xl font-semibold tabular-nums font-mono-tech ${valColor}`}>
                   {formatNumber(kpi.value)}
                 </div>
-              </Card>
+              </PanelCard>
             </motion.div>
           );
         })}
-      </div>
+      </Grid>
 
       {/* Revenue Breakdown Visualization (Recharts) */}
       <Suspense fallback={<LoadingState rows={2} />}>
@@ -244,7 +245,7 @@ export function DashboardView({
           title={t('dashboard.noCompaniesYet')}
           description={t('dashboard.noCompaniesHint')}
           action={
-            <div className="flex flex-wrap items-center justify-center gap-2">
+            <div className="flex flex-wrap items-center justify-center gap-[var(--space-2)]">
               <Button size="sm" onClick={onOpenQuickAdd}>
                 <Plus className="w-4 h-4" />
                 <span>{t('nav.quickAdd')}</span>
@@ -257,11 +258,11 @@ export function DashboardView({
           }
         />
       ) : (
-        <div className="crm-grid-3">
+        <Grid columns={3}>
           {/* Opportunities by Stage, inside its own boundary: a panel that throws keeps its card and the
               two beside it. */}
           <SectionBoundary where="dashboard:stages">
-          <Card className="crm-panel">
+          <PanelCard>
             <CardTitle>
               {t('dashboard.opportunitiesByStage')}
             </CardTitle>
@@ -274,7 +275,7 @@ export function DashboardView({
                     key={item.stageCode}
                     type="button"
                     onClick={() => onNavigateCompaniesWithFilter({ stageCode: item.stageCode })}
-                    className="flex w-full items-center justify-between rounded-lg px-2 py-2.5 text-sm transition-colors duration-150 cursor-pointer hover:bg-[color-mix(in_oklab,var(--surface-secondary)_60%,transparent)] hover:text-[var(--accent-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                    className="flex w-full items-center justify-between rounded-[var(--radius-card)] px-[var(--space-2)] py-[var(--space-3)] text-sm transition-colors duration-150 cursor-pointer hover:bg-[color-mix(in_oklab,var(--surface-secondary)_60%,transparent)] hover:text-[var(--accent-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                   >
                     <span>{stageLabel(item.stageCode, refs.pipelineStages, locale)}</span>
                     <span className="font-mono-tech tabular-nums text-[var(--muted-foreground)]">
@@ -284,11 +285,11 @@ export function DashboardView({
                 ))}
               </div>
             )}
-          </Card>
+          </PanelCard>
           </SectionBoundary>
 
           {/* Website Status Distribution */}
-          <Card className="crm-panel">
+          <PanelCard>
             <CardTitle>
               {t('dashboard.websiteDistribution')}
             </CardTitle>
@@ -301,7 +302,7 @@ export function DashboardView({
                     key={item.status}
                     type="button"
                     onClick={() => onNavigateCompaniesWithFilter({ websiteStatus: item.status })}
-                    className="flex w-full items-center justify-between rounded-lg px-2 py-2.5 text-sm transition-colors duration-150 cursor-pointer hover:bg-[color-mix(in_oklab,var(--surface-secondary)_60%,transparent)] hover:text-[var(--accent-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                    className="flex w-full items-center justify-between rounded-[var(--radius-card)] px-[var(--space-2)] py-[var(--space-3)] text-sm transition-colors duration-150 cursor-pointer hover:bg-[color-mix(in_oklab,var(--surface-secondary)_60%,transparent)] hover:text-[var(--accent-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                   >
                     <span>{websiteStatusLabel(item.status, t, locale)}</span>
                     <span className="font-mono-tech tabular-nums text-[var(--muted-foreground)]">
@@ -311,10 +312,10 @@ export function DashboardView({
                 ))}
               </div>
             )}
-          </Card>
+          </PanelCard>
 
           {/* Geographic Distribution */}
-          <Card className="crm-panel">
+          <PanelCard>
             <CardTitle>
               {t('dashboard.geographicDistribution')}
             </CardTitle>
@@ -327,7 +328,7 @@ export function DashboardView({
                     key={item.regionLabel}
                     type="button"
                     onClick={() => onNavigateCompaniesWithFilter(item.filter)}
-                    className="flex w-full items-center justify-between rounded-lg px-2 py-2.5 text-sm transition-colors duration-150 cursor-pointer hover:bg-[color-mix(in_oklab,var(--surface-secondary)_60%,transparent)] hover:text-[var(--accent-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                    className="flex w-full items-center justify-between rounded-[var(--radius-card)] px-[var(--space-2)] py-[var(--space-3)] text-sm transition-colors duration-150 cursor-pointer hover:bg-[color-mix(in_oklab,var(--surface-secondary)_60%,transparent)] hover:text-[var(--accent-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                   >
                     <span className="truncate">{getRegionLabel(item)}</span>
                     <span className="font-mono-tech tabular-nums text-[var(--muted-foreground)]">
@@ -337,14 +338,14 @@ export function DashboardView({
                 ))}
               </div>
             )}
-          </Card>
-        </div>
+          </PanelCard>
+        </Grid>
       )}
 
       {/* Operational Feeds */}
-      <div className="crm-grid-3">
+      <Grid columns={3}>
         {/* Recent Activities */}
-        <Card className="crm-panel">
+        <PanelCard>
           <div className="flex items-center justify-between">
             <CardTitle>
               {t('dashboard.recentActivities')}
@@ -352,7 +353,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('activities')}
-              className="rounded text-xs text-[var(--accent-text)] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]"
+              className="rounded-[var(--radius-card)] text-xs text-[var(--accent-text)] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]"
             >
               {t('common.viewDetails')}
             </button>
@@ -362,7 +363,7 @@ export function DashboardView({
           ) : (
             <div className="divide-y divide-[var(--border)]">
               {metrics.recentActivities.slice(0, 5).map((act) => (
-                <div key={act.id} className="py-2.5 space-y-0.5">
+                <div key={act.id} className="py-[var(--space-3)] space-y-[var(--space-1)]">
                   <div className="text-xs font-medium text-[var(--foreground)] truncate">
                     {act.companyName} · {t(`activities.types.${act.type}`)}
                   </div>
@@ -376,10 +377,10 @@ export function DashboardView({
               ))}
             </div>
           )}
-        </Card>
+        </PanelCard>
 
         {/* Recent Imports */}
-        <Card className="crm-panel">
+        <PanelCard>
           <div className="flex items-center justify-between">
             <CardTitle>
               {t('dashboard.recentImports')}
@@ -387,7 +388,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('imports')}
-              className="rounded text-xs text-[var(--accent-text)] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]"
+              className="rounded-[var(--radius-card)] text-xs text-[var(--accent-text)] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]"
             >
               {t('common.viewDetails')}
             </button>
@@ -397,7 +398,7 @@ export function DashboardView({
           ) : (
             <div className="divide-y divide-[var(--border)]">
               {metrics.recentImports.map((imp) => (
-                <div key={imp.id} className="py-2.5 flex items-center justify-between gap-3">
+                <div key={imp.id} className="py-[var(--space-3)] flex items-center justify-between gap-[var(--space-3)]">
                   <div className="min-w-0">
                     <div className="text-xs font-medium text-[var(--foreground)] truncate">
                       {imp.fileName}
@@ -421,10 +422,10 @@ export function DashboardView({
               ))}
             </div>
           )}
-        </Card>
+        </PanelCard>
 
         {/* Recent Audit Changes */}
-        <Card className="crm-panel">
+        <PanelCard>
           <div className="flex items-center justify-between">
             <CardTitle>
               {t('dashboard.recentChanges')}
@@ -432,7 +433,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('reports')}
-              className="rounded text-xs text-[var(--accent-text)] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]"
+              className="rounded-[var(--radius-card)] text-xs text-[var(--accent-text)] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]"
             >
               {t('common.viewDetails')}
             </button>
@@ -442,7 +443,7 @@ export function DashboardView({
           ) : (
             <div className="divide-y divide-[var(--border)]">
               {metrics.recentAuditLogs.slice(0, 5).map((log) => (
-                <div key={log.id} className="py-2.5 space-y-0.5">
+                <div key={log.id} className="py-[var(--space-3)] space-y-[var(--space-1)]">
                   <div className="text-xs font-medium text-[var(--foreground)]">
                     {log.action} · {log.entity}
                   </div>
@@ -453,8 +454,8 @@ export function DashboardView({
               ))}
             </div>
           )}
-        </Card>
-      </div>
-    </div>
+        </PanelCard>
+      </Grid>
+    </Page>
   );
 }

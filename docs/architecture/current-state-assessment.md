@@ -30,7 +30,7 @@ No product schema or runtime code was changed as part of this assessment.
 | Auth | Firebase client authentication; server-side token verification paths exist | `src/firebase/`, `api/_lib/tokenAuth.ts` |
 | Data access | Central DB action handling plus feature services | `api/_lib/dbActions.ts`, `api/_lib/db.ts`, `src/services/crmService.ts` |
 | Tests | Vitest unit and integration suites; E2E journey script | `package.json`, `api/_lib/*.test.ts`, `e2e/` |
-| CI | Bun install, client/server typecheck, Firebase rules lint, PostgreSQL migrations, tests, style check, production build | `.github/workflows/ci.yml` |
+| CI | `pnpm install --frozen-lockfile` on Node 26, client/server typecheck, Firebase rules lint, PostgreSQL migrations, tests, style check, production build | `.github/workflows/ci.yml` |
 
 ## Core schema inventory
 
@@ -71,13 +71,13 @@ The service module `src/services/crmService.ts` exposes operations for companies
 ## Build/test baseline
 
 Commands declared in `package.json`:
-- `bun run typecheck`
-- `bun run typecheck:server`
-- `bun run lint`
-- `bun run test`
-- `bun run build`
-- `bun run test:e2e`
-- `bun run db:migrate:dry`
+- `pnpm run typecheck`
+- `pnpm run typecheck:server`
+- `pnpm run lint`
+- `pnpm run test`
+- `pnpm run build`
+- `pnpm run test:e2e`
+- `pnpm run db:migrate:dry`
 
 CI also applies migrations to a disposable PostgreSQL 16 service and runs the test suites. CI evidence: GitHub Actions run #590 passed on code baseline `9f665338c21980c73b6b1e308b6182aa63a36d06` (typechecks, Firebase rules lint, PostgreSQL migration/audit/security suites, unit/contract/integration tests, style validation, and production build). The subsequent main change through `0a119a5` was documentation-only.
 

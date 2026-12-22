@@ -2,35 +2,115 @@ import { describe, expect, it } from 'vitest';
 import { buildQuote } from './pricing';
 import { buildProposal, lineLabel } from './proposal';
 
-const issuedOn = new Date('2026-12-17T00:00:00.000Z');
+const issuedOn = new Date('2026-12-17T12:00:00.000Z');
 const quote = buildQuote({ tierId: 'tier:t1-start', addonIds: [], extraPages: 0 });
 
 describe('buildProposal', () => {
-  it('numbers the proposal from the quote, not from a counter or a random value', () => {
-    const first = buildProposal({ quote, tierId: 'tier:t1-start', addonIds: [], extraPages: 0, issuedOn });
-    const again = buildProposal({ quote, tierId: 'tier:t1-start', addonIds: [], extraPages: 0, issuedOn });
-    expect(first.number).toBe(again.number);
-    expect(first.number).toMatch(/^Q-20261217-[0-9A-F]{4}$/);
-    const other = buildQuote({ tierId: 'tier:t2-dashboard', addonIds: [], extraPages: 0 });
-    expect(buildProposal({ quote: other, tierId: 'tier:t2-dashboard', addonIds: [], extraPages: 0, issuedOn }).number).not.toBe(first.number);
+  const base = {
+    quote,
+    tierId: 'tier:t1-start',
+    addonIds: [] as string[],
+    extraPages: 0,
+    issuedOn,
+  };
+
+  it('issues no number for a document nobody has issued', () => {
+    // A name is not an identity: any number derived here would be shared by two customers with the same
+    // name, so the reference comes from an issued, stored proposal and never from this function.
+    expect(buildProposal({ ...base, clientKey: 'Acme Corp' }).number).toBeNull();
+    expect(buildProposal({ ...base, clientKey: '' }).number).toBeNull();
+  });
+
+  it('keys the configuration by its terms, not by a counter or a random value', () => {
+    const first = buildProposal({ ...base, clientKey: 'Acme Corp' });
+    const again = buildProposal({ ...base, clientKey: 'Acme Corp' });
+    expect(first.configurationKey).toBe(again.configurationKey);
+
+    const otherTier = buildQuote({ tierId: 'tier:t2-dashboard', addonIds: [], extraPages: 0 });
+    const different = buildProposal({ ...base, quote: otherTier, tierId: 'tier:t2-dashboard', clientKey: 'Acme Corp' });
+    expect(different.configurationKey).not.toBe(first.configurationKey);
+  });
+
+  it('normalizes the client key so case and surrounding whitespace do not change the configuration', () => {
+    const a = buildProposal({ ...base, clientKey: '  Acme Corp  ' });
+    const b = buildProposal({ ...base, clientKey: 'acme corp' });
+    expect(a.configurationKey).toBe(b.configurationKey);
+  });
+
+  it('falls back to unknown-client when the key is empty or whitespace', () => {
+    const empty = buildProposal({ ...base, clientKey: '' });
+    const spaces = buildProposal({ ...base, clientKey: '   ' });
+    const explicit = buildProposal({ ...base, clientKey: 'unknown-client' });
+    expect(empty.configurationKey).toBe(spaces.configurationKey);
+    expect(empty.configurationKey).toBe(explicit.configurationKey);
+  });
+
+  it('scopes the configuration by workspace when provided', () => {
+    const a = buildProposal({ ...base, clientKey: 'Acme', workspaceId: 'ws-1' });
+    const b = buildProposal({ ...base, clientKey: 'Acme', workspaceId: 'ws-2' });
+    expect(a.configurationKey).not.toBe(b.configurationKey);
   });
 
   it('dates the proposal the day it is issued and expires it with the quote window', () => {
-    const doc = buildProposal({ quote, tierId: 'tier:t1-start', addonIds: [], extraPages: 0, issuedOn });
+    const doc = buildProposal({
+      quote,
+      tierId: 'tier:t1-start',
+      addonIds: [],
+      extraPages: 0,
+      issuedOn,
+      clientKey: 'Acme',
+    });
     expect(doc.issuedOn).toBe('2026-12-17');
     expect(doc.validUntil).toBe('2026-12-31');
     expect(doc.validUntil > doc.issuedOn).toBe(true);
   });
 
+  it('keeps validity as a pure civil-date offset even near UTC midnight', () => {
+    // 2026-12-17 01:30 UTC is still 2026-12-17 in Africa/Cairo (UTC+2).
+    const nearMidnightUtc = new Date('2026-12-17T01:30:00.000Z');
+    const doc = buildProposal({
+      quote,
+      tierId: 'tier:t1-start',
+      addonIds: [],
+      extraPages: 0,
+      issuedOn: nearMidnightUtc,
+      clientKey: 'Acme',
+      timeZone: 'Africa/Cairo',
+    });
+    expect(doc.issuedOn).toBe('2026-12-17');
+    expect(doc.validUntil).toBe('2026-12-31');
+  });
+
   it('prints the payment stages the tier actually asks for', () => {
-    const two = buildProposal({ quote, tierId: 'tier:t0-design', addonIds: [], extraPages: 0, issuedOn });
+    const two = buildProposal({
+      quote,
+      tierId: 'tier:t0-design',
+      addonIds: [],
+      extraPages: 0,
+      issuedOn,
+      clientKey: 'Acme',
+    });
     expect(two.paymentStages.map((stage) => stage.percent)).toEqual([50, 50]);
-    const three = buildProposal({ quote, tierId: 'tier:t1-start', addonIds: [], extraPages: 0, issuedOn });
+    const three = buildProposal({
+      quote,
+      tierId: 'tier:t1-start',
+      addonIds: [],
+      extraPages: 0,
+      issuedOn,
+      clientKey: 'Acme',
+    });
     expect(three.paymentStages.map((stage) => stage.percent)).toEqual([50, 40, 10]);
   });
 
   it('only claims VAT when the price list says a VAT line applies', () => {
-    const doc = buildProposal({ quote, tierId: 'tier:t1-start', addonIds: [], extraPages: 0, issuedOn });
+    const doc = buildProposal({
+      quote,
+      tierId: 'tier:t1-start',
+      addonIds: [],
+      extraPages: 0,
+      issuedOn,
+      clientKey: 'Acme',
+    });
     expect(doc.vatApplies).toBe(false);
     expect(doc.vatRatePercent).toBe(14);
   });

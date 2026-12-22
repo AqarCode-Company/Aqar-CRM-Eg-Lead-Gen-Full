@@ -1,29 +1,51 @@
 ---
 name: testing-quality
-description: Choose verification using the repository's current Bun scripts and, after #202 and #203, pnpm workspace commands, with Vitest, PostgreSQL integration, Puppeteer, axe and TypeScript tooling.
+description: Match the check to the changed layer - the runner the tree carries, the suites that exist, and the evidence a change needs before it is called tested.
 ---
 # Testing and Quality
-Match checks to the changed layer. Use the runner the tree carries: `bun.lock` and `bun run` today, pnpm scripts after #202, with the script names unchanged. Then use Vitest, isolated PostgreSQL integration, Puppeteer E2E, axe accessibility and TypeScript checks. Do not add Playwright without an approved migration. Keep tests and test fixtures under `tests/`, `src/`, `api/_lib/`, `e2e/`, or an appropriate fixture directory; keep scratch and one-off captures out of the repository root.
 
-Prefer the narrowest meaningful existing check. Use synthetic data and isolated databases. Tenant/security changes need applicable negative PostgreSQL cases; UI changes should cover loading, empty/error states, keyboard, RTL/LTR and responsive behavior. Common commands: `bun run test`, `bun run test:postgres`, `bun run test:e2e`, `bun run audit:a11y`, `bun run typecheck`, `bun run typecheck:server`, `bun run check:docs`, `bun run build`. Report exact checks run and blockers; never use production credentials or data.
+## Purpose and scope
 
-For stateful outbound workflows, cover due-list rows that change before claim, lost conditional claims, stale row versions, manual-versus-scheduled races, and provider timeouts with ambiguous outcomes. Verify that a single claim wins, edits/transitions cannot overwrite an active publish, and retries are protected by idempotency or reconciliation. Keep these tests isolated from live providers.
+Owns which check a change needs and how it is run: the runner, the suite, the layer it belongs to, and what counts as evidence. It does not own the database loop (`database-testing`), the review (`code-review`), or the pipeline that runs it (`devops-vercel`).
 
+## When to activate
 
-## Legacy tenant-boundary cases
+- Any change that a test should cover, or a change that alters an existing test.
+- A new route, screen, handler, job or package.
+- A flaky or skipped suite, or a green run that proved less than it appeared to.
+- Before reporting a change as tested.
+
+## Required investigation
+
+1. Read `package.json` for the script names, and use them unchanged; the runner is pnpm, pinned as `packageManager`.
+2. Find the suite that already covers the layer you changed, and extend it before adding a new file.
+3. Read the guard tests for the area; a structural guard often catches what a unit test cannot.
+4. Check what the CI workflow runs on this path, so the local check and the gate agree.
+5. For a UI change, check which route the browser audit covers and which it does not.
+
+## Engineering principles
+
+Match checks to the changed layer. Use the runner the tree carries: pnpm, pinned as `packageManager` in `package.json` with `pnpm-lock.yaml` as the only lockfile since #202 (`87a963a`), running the script names in `package.json` unchanged. Then use Vitest, isolated PostgreSQL integration, Puppeteer E2E, axe accessibility and TypeScript checks. Do not add Playwright without an approved migration. Keep tests and test fixtures under `tests/`, `src/`, `apps/<app>/`, `api/_lib/`, `e2e/`, or an appropriate fixture directory; keep scratch and one-off captures out of the repository root.
+
+Prefer the narrowest meaningful existing check. Use synthetic data and isolated databases. Tenant/security changes need applicable negative PostgreSQL cases; UI changes should cover loading, empty/error states, keyboard, RTL/LTR and responsive behavior. Common commands: `pnpm test`, `pnpm test:postgres`, `pnpm test:e2e`, `pnpm audit:a11y`, `pnpm typecheck`, `pnpm typecheck:server`, `pnpm check:docs`, `pnpm build`. Report exact checks run and blockers; never use production credentials or data.
+
+## Implementation guidelines
+
+### Legacy tenant-boundary cases
+
 For parent/child features, add isolated PostgreSQL regressions that seed a malformed historical child row across workspaces and prove it is neither returned, processed, counted, nor reassigned. Cover joins and conflict-upserts as well as simple reads. Test the parent scope, child scope and workspace equality independently; do not rely only on constraints that may be staged or `NOT VALID`.
 
+### Retry/upsert regression cases
 
-## Retry/upsert regression cases
 Use isolated PostgreSQL tests for (1) an owned evaluation/job parent with a legacy child result from another workspace, and (2) a uniqueness conflict against a foreign-owned row. Assert the retry neither reveals nor reuses foreign data, performs no provider/model call when blocked, and does not count or overwrite the foreign row. Also cover a same-workspace child that points to a foreign parent record.
 
-## Database work
+### Database work
 
-For anything touching schema, SQL, migrations or a data-access path, load `database-testing` and follow its loop: a disposable PostgreSQL, a migration replay from empty, negative tenant cases, and `node scripts/assert-db-suites.mjs <vitest-report>` so a green run whose database suites skipped is treated as a failure. `bun run test:postgres` runs the tenant-boundary suite against its own database.
+For anything touching schema, SQL, migrations or a data-access path, load `database-testing` and follow its loop: a disposable PostgreSQL, a migration replay from empty, negative tenant cases, and `node scripts/assert-db-suites.mjs <vitest-report>` so a green run whose database suites skipped is treated as a failure. `pnpm test:postgres` runs the tenant-boundary suite against its own database.
 
-## Workspace and per-app verification (target, after #202 and #203)
+### Workspace and per-app verification (current)
 
-Once the workspace exists, verification becomes selective and per-app, and the parity requirement is the point of the migration.
+The workspace landed in #202 and the seven apps under `apps/` in #203 and the extraction PRs that followed, so every rule below is current. Three apps carry their own Vitest project today (`crm-sales`, `market-research`, `venture-studio`); CI runs each app's `test` script with `pnpm --filter "./apps/*" --if-present run test`, so an app that has no test project is skipped rather than failed.
 
 - **Install is the first gate.** `pnpm install --frozen-lockfile` on a clean checkout. A lockfile that had to be rewritten to install is a failed gate, not a fix.
 - **Run the app that changed.** `pnpm --filter <app> test`, `pnpm --filter <app> build`, and the shared package's own tests. A shared-package change runs every dependent app's checks; an app-local change does not rebuild the other six.
@@ -34,21 +56,57 @@ Once the workspace exists, verification becomes selective and per-app, and the p
 - **Accessibility and SEO per app.** axe on each app's key routes, and a metadata check that every public route ships a title, description and canonical URL in both languages.
 - **One isolated database per run, still.** Seven apps do not mean seven test databases; the database suites stay central and keep the anti-skip gate.
 
-## App Router test layout (target, after #203)
+### App Router test layout (current)
 
-Where a test lives follows what it tests, and the layout below keeps the central suites central. It becomes real when the first `apps/<app>/` exists with its own test project; until then the current layout in `tests/`, `api/_lib/` and `e2e/` is the whole truth.
+Where a test lives follows what it tests, and the layout below keeps the central suites central. It is current: the apps exist, and an app that has tests carries its own Vitest project.
 
 | What | Where | Runs as |
 |---|---|---|
 | Client component or hook | Colocated beside it, `*.test.tsx` | The app's unit project |
-| Route-level rendering, loading and error states | `apps/<app>/tests/routes/` | The app's unit project, with the central API stubbed at the contract boundary |
-| A journey through the app | `apps/<app>/e2e/` | That app's E2E job only |
+| Route-level rendering, loading and error states | Colocated in the app, `apps/<app>/app/**/*.test.tsx` | The app's unit project, with the central API stubbed at the contract boundary |
+| A journey through the app | `apps/<app>/e2e/`, where the app has one | That app's E2E job only |
 | Shared package behaviour | `packages/<name>/src/**/*.test.ts` | The package's own project |
 | Cross-cutting repository guards (counts, style layer, static a11y, suite anti-skip) | `tests/` today, unchanged | The root project |
 | Handlers, SQL and tenant isolation | `api/_lib/*.test.ts`, `*.integration.test.ts`, `tests/integration/` | Central, unchanged |
 
-- **One Vitest project per app and per package.** `pnpm --filter <app> test` must run that project and nothing else, so a broken app cannot hide behind a green global run, and a green app cannot be blamed for another's failure.
+- **One Vitest project per app and per package.** `pnpm --filter <app> test` runs that project and nothing else, so a broken app cannot hide behind a green global run, and a green app cannot be blamed for another's failure. The four apps with no test project yet are skipped by `--if-present`: the first test in one of them brings the project with it.
 - **Server components are not shallow-rendered.** They are covered through the route with a contract test against the real handler shape, or with E2E. A snapshot of a server component tests a render that never happens in production.
 - **Stub the contract, not the database.** An app test stubs the API client at the published contract boundary. Only the central integration suites touch a database.
 - **The database suites do not multiply.** Seven apps do not mean seven PostgreSQL services; `assert-db-suites.mjs` and the tenant-boundary suite stay exactly where they are.
 - **A moved route keeps its test.** The parity test for a route is written against the new app before the old route is removed, and it asserts the same API calls, authorization outcome, states, locale and metadata.
+
+## Anti-patterns
+
+- A check chosen because it is cheap rather than because it covers the change.
+- A new test file where the existing suite already had the case.
+- A skipped suite reported as a pass.
+- A local run described as CI evidence.
+- A mock that stubs the very boundary the change is about.
+- A test that asserts an implementation detail and breaks on the next refactor without a behaviour change.
+- Scratch files or one-off captures committed beside the test.
+
+## Security considerations
+
+- Test data is synthetic: no customer row, export or real contact detail in a fixture.
+- A test that needs a database uses a disposable one, never production and never a shared staging instance.
+- A secret in a test is a secret in the repository; the suite reads it from the environment or does not need it.
+- A failure message prints the assertion, not the record.
+
+## Testing and validation
+
+- Run the narrowest meaningful check first, then the broader suite the change can affect.
+- Record the command and its result, and say which checks were not run.
+- A green run is evidence only for the commit it ran on.
+- For a UI change, state which routes and which directions were actually exercised.
+
+## Definition of done
+
+- The check matches the layer that changed, and it ran on the commit being reported.
+- The negative or edge case the change makes possible has a test, or the report says why not.
+- No suite was skipped silently, and the report names any that were.
+- The commands and their results are in the report, with what remains unverified.
+- Nothing was claimed as tested that was only inspected.
+
+## Related skills
+
+`database-testing` for the database loop, `code-review` for the diff, `devops-vercel` for the pipeline, `web-design-guidelines` for what a browser pass covers, `frontend-product-flow-architect` for the journey a route belongs to.

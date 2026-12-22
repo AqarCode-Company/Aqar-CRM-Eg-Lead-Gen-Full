@@ -5,6 +5,11 @@
  * their content, state and actions from the owning feature. Class strings stay in this package, and
  * the style-layer guard scans it so the design system cannot drift outside the app.
  */
+export { AppShell } from './shell/AppShell';
+export type { AppShellProps, ShellLabels, ShellNavGroup, ShellNavItem } from './shell/AppShell';
+export { shellLabels } from './shell/AppShell';
+export { ShellLocaleSwitch } from './shell/ShellLocaleSwitch';
+export { ShellBrand, ShellFooter, ShellFrame } from './shell/ShellFrame';
 export { PageHeader } from './PageHeader';
 export type { PageHeaderBack, PageHeaderProps } from './PageHeader';
 export { PageHeaderActions } from './PageHeaderActions';

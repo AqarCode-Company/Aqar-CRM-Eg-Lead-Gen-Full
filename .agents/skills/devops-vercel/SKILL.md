@@ -1,23 +1,47 @@
 ---
 name: devops-vercel
-description: Audit, design, implement, and verify repository-wide DevOps automation for GitHub Actions, Vercel, Express, releases, labels, version tags, Docker/OCI, supply chain, secrets, observability, backups, and recovery.
+description: Run the Aqar CRM delivery pipeline - CI, release and versioning, container strategy, supply chain, scheduled jobs, observability, backup and governance - against what the repository actually configures.
 ---
 # DevOps, CI/CD, Release Engineering, and Operations
 
-## Mission
-Treat this repository as a production CRM platform, not a collection of isolated workflow YAML files. Build a coherent, least-privilege delivery system from PR intake through verification, release, deployment, monitoring, and recovery. Optimize for safe repeatability, traceability, maintainability, and low operational toil.
+## Purpose and scope
 
-## Mandatory repository discovery
+Owns how a change reaches production and how production is kept alive: the pipeline, the release, the supply chain, the scheduled job, the signal and the backup. It does not own the code (`backend-api`), the review (`code-review`), or the placement decision that decides what is deployed (`workspace-architecture`).
+
+## When to activate
+
+- A workflow, a pipeline step, a required check or a branch protection change.
+- A release, a tag, a version or a changelog.
+- A dependency, an action pin or an audit finding.
+- A scheduled job, an alert, a metric or a backup claim.
+- A deployment topology change, including a new app or a new environment.
+
+## Required investigation
+
+### Mandatory repository discovery
+
 Before changing anything, inspect:
 - `.github/workflows/**`, `.github/labeler.yml`, issue/PR templates, CODEOWNERS, Dependabot, repository rulesets/branch protection and existing labels.
-- `package.json`, the lockfile the tree carries (`bun.lock` today, `pnpm-lock.yaml` after #202), `pnpm-workspace.yaml` and `apps/*` once they exist, runtime versions, build/test scripts, server entry points, Vercel configuration, cron handlers and scheduled-job authentication.
+- `package.json`, `pnpm-lock.yaml` and `pnpm-workspace.yaml` (the only lockfile and workspace file since #202), `apps/*` (seven apps since #203 and the extraction PRs), runtime versions (Node 26 in the four workflows, `engines` `^24.15.0 || ^26.0.0`), build/test scripts, server entry points, Vercel configuration, cron handlers and scheduled-job authentication.
 - Dockerfiles, Compose files, `.dockerignore`, deployment manifests, `ops/**`, backup/restore scripts, health/readiness endpoints and runbooks.
 - Existing skills, `AGENTS.md`, release/version policy, changelog, tags and GitHub Releases.
 - Current CI run history and failed/skipped jobs when accessible.
 
 Build an evidence-based inventory with columns: capability, current implementation, trigger, permissions/secrets, verification evidence, gap, risk, recommendation, owner/dependency. A filename alone is not proof that a capability works. Distinguish absent, partial, broken, redundant, provider-managed, and verified.
 
-## Delivery pipeline
+## Engineering principles
+
+- **Treat this repository as a production CRM platform, not a collection of isolated workflow YAML files. Build a coherent, least-privilege delivery system from PR intake through verification, release, deployment, monitoring, and recovery. Optimize for safe repeatability, traceability, maintainability, and low operational toil.**
+- **The workflow file is the source of truth.** A pipeline step that exists only in a document is not a gate.
+- **Pin what executes.** Actions by SHA, dependencies by lockfile, and a runner by its version.
+- **A release is a decision with an owner**, not a side effect of a merge.
+- **Every operational claim is proved by an artifact**: a run, a log, an alert evaluation, a restore.
+- **Change one thing at a time** so a failure has one candidate cause.
+
+## Implementation guidelines
+
+### Delivery pipeline
+
 Design independent, composable workflows with explicit triggers, concurrency, timeouts, caching, artifacts, and clear failure behavior:
 1. PR validation: frozen lockfile install; client/server type checks; lint/style; unit/contract tests; PostgreSQL migration and tenant-boundary integration tests; production build; API contract and generated-artifact drift checks.
 2. Extended quality: E2E journey, accessibility, performance budgets, dependency/security scans and scheduled deep checks. Keep expensive suites scheduled or manually dispatchable only when that is justified; do not silently remove critical PR gates.
@@ -27,7 +51,8 @@ Design independent, composable workflows with explicit triggers, concurrency, ti
 
 Do not weaken an existing green gate to make CI pass. Detect skipped database suites, missing test reports, stale generated files and false-green jobs explicitly.
 
-## PR intake, labels, ownership and hygiene
+### PR intake, labels, ownership and hygiene
+
 - Implement path-based auto-labeling with a maintained `.github/labeler.yml`; use labels that already exist or define a documented, consistent taxonomy before applying them.
 - Cover domains such as frontend, backend/API, database/migrations, security, tests, docs, DevOps, accessibility, performance, integrations and release.
 - Add size labels only if the repository has a reliable changed-lines policy; do not let size labels replace review.
@@ -37,7 +62,8 @@ Do not weaken an existing green gate to make CI pass. Detect skipped database su
 - Consider stale issue/PR automation only with safe exclusions for pinned, blocked, security, release and actively worked items.
 - Avoid noisy label churn and duplicate/conflicting automation.
 
-## Release, changelog, semantic versioning and tags
+### Release, changelog, semantic versioning and tags
+
 - Establish one authoritative versioning policy. For this private CRM application, prefer a GitHub Release + annotated `vMAJOR.MINOR.PATCH` tag and generated changelog; do not publish the app to npm.
 - Use Conventional Commits plus release-please or an equivalent single release orchestrator only after validating commit history and agreeing on the version source. Do not run multiple competing taggers.
 - Release creation must be idempotent, protected, and based on a successful main-branch commit. Validate tag syntax, prevent overwriting existing tags, and ensure the release points to the exact tested commit.
@@ -45,7 +71,8 @@ Do not weaken an existing green gate to make CI pass. Detect skipped database su
 - Decide whether a release is source-only, Vercel deployment, or OCI image release. Do not imply that creating a Git tag deployed production.
 - Never create a tag or publish a release as a side effect of a PR validation workflow.
 
-## Docker and container strategy
+### Docker and container strategy
+
 Docker is conditional, not a checkbox:
 - First decide whether containers solve a real need for this repo. Vercel remains the primary deployment path unless a verified requirement calls for a standalone Express host, reproducible self-hosting, or OCI artifact.
 - If justified, build a production multi-stage image for the actual Express runtime; use a supported pinned Node runtime, production-only dependencies, non-root user, minimal base, healthcheck, graceful shutdown, correct PORT binding, read-only filesystem where feasible, and a strict `.dockerignore`.
@@ -55,35 +82,40 @@ Docker is conditional, not a checkbox:
 - Publish to GHCR only when an actual deployment/consumption path exists. Use immutable SHA tags plus a semver tag; never rely solely on `latest`. Generate SBOM/provenance and sign images where supported and proportionate.
 - Do not containerize Vercel serverless functions merely to satisfy a checklist.
 
-## Supply-chain and security controls
+### Supply-chain and security controls
+
 - Pin third-party GitHub Actions to verified full commit SHAs; document the corresponding release tag in comments.
 - Set workflow-level and job-level least-privilege permissions. Use `persist-credentials: false` unless a later step demonstrably needs write access.
 - Treat PR code, artifacts, issue text and external action output as untrusted. Never expose secrets to fork PRs; avoid `pull_request_target` for executing untrusted code.
-- Use Dependabot for the package manager's lockfile and GitHub Actions; configure sensible grouping/limits and review updates rather than auto-merging untested runtime changes.
+- Use Dependabot for the npm ecosystem (which covers the pnpm lockfile) and GitHub Actions; configure sensible grouping/limits and review updates rather than auto-merging untested runtime changes.
 - Add CodeQL or equivalent static analysis, dependency/advisory scanning, secret scanning, and lockfile integrity checks when supported by the stack and repository settings.
 - For privileged deployments use protected GitHub Environments and short-lived OIDC credentials when the provider supports it. Do not create long-lived cloud keys when OIDC is available.
 - Keep logs/artifacts free of secrets, tokens, customer data and production dumps. Masking is not a substitute for not printing secrets.
 - Add license/SBOM review when distributing containers or dependencies externally.
 
-## Scheduled jobs and operational reliability
+### Scheduled jobs and operational reliability
+
 - Inventory every cron in `vercel.json`, GitHub schedules and application handlers. Record timezone, frequency, auth, idempotency, retry behavior, timeout, observability and owner.
 - Prevent overlapping runs where unsafe; use durable database claims/leases for work that can overlap across instances. Retries must be bounded, idempotent and observable.
 - Verify cron authentication and avoid query-string secrets. Handle provider schedule limits and document provider-managed schedules distinctly from GitHub schedules.
 - Alert on repeated failures, missed runs and queue/backlog growth; do not treat a successful HTTP response as proof of business completion.
 
-## Observability, backup and disaster recovery
+### Observability, backup and disaster recovery
+
 - Define structured logs with correlation/request IDs and redaction; track API error rate/latency, DB pool/connection health, cron outcomes, webhook failures, queue age, deployment health and frontend exceptions.
 - Provide liveness/readiness semantics that do not leak secrets or sensitive infrastructure details.
 - Verify backup schedule, retention, encryption, access controls, restore procedure, RPO/RTO assumptions and last restore-drill evidence.
 - Run restore drills only against isolated disposable databases. Never overwrite production or use production credentials in CI.
 - Document incident triage, rollback, feature disablement, migration compatibility and recovery ownership.
 
-## Repository policy and governance
+### Repository policy and governance
+
 - Document required status checks and branch protection/ruleset recommendations; do not change GitHub repository settings unless explicitly authorized and the integration supports it.
 - Protect `main`, require PR review and passing required checks, prevent force-push/deletion, and use signed commits/tags if the team's actual setup supports them.
 - Keep generated release assets and reports reproducible. Do not commit runtime output, secrets, caches or generated binaries unless the repo explicitly requires them.
 
-## Execution discipline
+### Execution discipline
+
 1. Start with an inventory and a prioritized gap register; preserve working behavior.
 2. Separate safe repository changes from account-level settings/secrets/provider configuration.
 3. Implement in small, reviewable PRs. Avoid changing production deployment targets or database topology without explicit approval.
@@ -92,10 +124,7 @@ Docker is conditional, not a checkbox:
 6. Update runbooks, this skill, its Arabic companion and the skill catalog when durable operational rules change.
 7. Finish with a capability matrix: implemented, verified, partially verified, blocked, intentionally not applicable, plus evidence and next owner.
 
-## Safety boundaries
-Never deploy, promote, roll back, modify production settings, rotate secrets, change DNS, alter repository protection, publish an image/release, or run destructive backup/restore drills without explicit authorization. Do not merge PRs just because automation is green. Do not invent secrets, owners, release versions, registry targets or hosting requirements.
-
-## Independent deployments for the seven apps (target, after #200 P8)
+### Independent deployments for the seven apps (target, after #200 P8)
 
 One app per journey, each deployed on its own, over one central API and one database. Apply this section when an app is created or a deployment is added; until then `vercel.json` still describes a single project.
 
@@ -108,7 +137,7 @@ One app per journey, each deployed on its own, over one central API and one data
 - **A change to the shared contract is a coordinated release.** Publish the contract before the apps that consume it, keep the old shape until every consumer has moved, and never ship a breaking contract and its consumers in one unreviewable step.
 - **Docker stays conditional per app.** The rule in this skill does not change because there are seven apps: containerise only where a verified requirement exists, and never as a substitute for a per-app build.
 
-## Per-app environment matrix (target, after #203)
+### Per-app environment matrix (target, after #203)
 
 Seven deployments mean seven environments, and the way this goes wrong is a server secret copied into an app so the app "just works". `.env.example` is the current inventory; the matrix below is how it splits.
 
@@ -124,3 +153,44 @@ Seven deployments mean seven environments, and the way this goes wrong is a serv
 - **`ASSISTANT_ENCRYPTION_KEY` stays stable across deploys** and is not rotated casually: it seals provider keys at rest, so rotating it makes stored keys unreadable by design.
 - **One documented matrix, one owner per row.** The matrix says for each variable who sets it, where, and whether an app may read it. A variable that exists in a dashboard but not in the matrix is undocumented configuration, and it will be the one that breaks a rollout.
 - **What makes it real:** the first `apps/<app>` with its own environment file, a row in the matrix, and a preview deployment proving its callback and API base URL are the preview ones.
+
+## Anti-patterns
+
+- A gate described in a document that no workflow runs.
+- A floating action tag or an unpinned dependency in a workflow that has repository secrets.
+- A release cut by hand from a branch that is not the verified head.
+- A preview deployment treated as production, or the reverse.
+- A backup claimed from a configuration rather than from a restore.
+- A scheduled job without a failure path, an alert or a log line that says what happened.
+- A pipeline change mixed into a feature change, so a red run has two candidate causes.
+- A production credential in a workflow that runs on a fork.
+
+## Security considerations
+
+### Safety boundaries
+
+Never deploy, promote, roll back, modify production settings, rotate secrets, change DNS, alter repository protection, publish an image/release, or run destructive backup/restore drills without explicit authorization. Do not merge PRs just because automation is green. Do not invent secrets, owners, release versions, registry targets or hosting requirements.
+
+- **A workflow that runs on a pull request is code from the pull request.** Secrets belong to a job that runs on `main`, never to `pull_request` from a fork.
+- **Every secret has one home**: an Actions secret, an environment secret with a reviewer, or the host's own configuration. Never a file, never a log, never a comment.
+- **A supply-chain control is only real when it fails.** An audit, a dependency review or a CodeQL run that cannot fail the build is a report, not a control, and the skill says which it is.
+- **A deployment is a mutation.** A manual dispatch, a confirmation input and a pinned host are the shape of a production change here; removing one of them is a security change.
+
+## Testing and validation
+
+- A pipeline change is proved by a run of that workflow on the change itself, not by reading the YAML.
+- A release is proved by the tag, the commit it points at and the run that produced the artifact.
+- An operational claim is proved by the artifact it names: a metrics response, an alert evaluation, a restore record.
+- Report the run id, the commit and the outcome, and say what was not exercised.
+
+## Definition of done
+
+- The pipeline, the pin and the required check exist in the tree, and a run of them is cited.
+- The release, if any, names its version, its tag and the commit it points at.
+- Every operational claim carries the artifact that proves it, or is labelled unproven.
+- No secret, no customer datum and no internal host appears in a workflow, a log or a report.
+- A change to the topology states what is deployed where, and whether that is current or target.
+
+## Related skills
+
+`workspace-architecture` for what is deployed where, `testing-quality` for what the pipeline runs, `security-review` for the supply-chain and deployment boundary, `issue-delivery` for the PR the pipeline judges, `database-operations` for backup and restore.

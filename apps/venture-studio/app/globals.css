@@ -7,6 +7,12 @@
 @import '@aqar/ui/styles/base.css';
 @import '@aqar/ui/styles/primitives.css';
 
+/* Tailwind v4 discovers the classes to emit by scanning source files, and its automatic
+   detection stops at this application's directory. The shared shell lives in
+   packages/ui/src, so without this line the classes the shell is written with are never
+   emitted here: the markup is right and the styling silently is not. */
+@source '../../../packages/ui/src';
+
 html[lang='ar'] {
   font-family: var(--font-arabic);
 }
@@ -53,7 +59,9 @@ body {
 }
 
 .crm-foundation-accent {
-  color: var(--accent);
+  /* The accent is a fill; as text on the canvas it measures 3.27:1. The text variant is the
+     token that exists for exactly this. */
+  color: var(--accent-text);
 }
 
 .crm-runtime-actions {

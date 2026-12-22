@@ -10,9 +10,9 @@
 ## 0. Mandatory context and rules
 
 1. Read `AGENTS.md`, `.agents/skills/devops-vercel/SKILL.md`, its Arabic companion, `.agents/skills/skill-maintenance/SKILL.md`, `.agents/skills/git-workflow/SKILL.md`, and `.agents/skills/testing-quality/SKILL.md`. Read other directly affected skills.
-2. Read `docs/architecture/overview.md`, `docs/agents/skills-catalog.md`, the deployment/operations docs, `package.json`, `bun.lock`, `vercel.json`, `server.ts`, all workflow files, and relevant scripts.
-3. Existing verified architecture: React 19 + TypeScript + Vite 8; Bun lockfile; Express adapter in `server.ts`; Vercel serverless adapter in `api/`; PostgreSQL/Neon; Firebase Authentication; GitHub Actions; Vercel is the current production deployment path. Preserve this unless repository evidence proves a necessary change.
-4. Existing verified automation includes PR/main CI with frozen Bun install, client/server typechecks, Firebase rules lint, PostgreSQL migrations, tenant-integrity audit, tenant-boundary tests, unit/contract/integration tests, style validation and production build; scheduled/manual E2E; Dependabot for Bun and GitHub Actions. Do not recreate these blindly.
+2. Read `docs/architecture/overview.md`, `docs/agents/skills-catalog.md`, the deployment/operations docs, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `vercel.json`, `server.ts`, all workflow files, and relevant scripts.
+3. Existing verified architecture: React 19 + TypeScript + Vite 8; pnpm workspace (`packageManager` pins pnpm, `pnpm-lock.yaml` and `pnpm-workspace.yaml`, no `bun.lock` since #202); Express adapter in `server.ts`; Vercel serverless adapter in `api/`; PostgreSQL/Neon; Firebase Authentication; GitHub Actions; Vercel is the current production deployment path. Preserve this unless repository evidence proves a necessary change.
+4. Existing verified automation includes PR/main CI with a frozen pnpm install, client/server typechecks, Firebase rules lint, PostgreSQL migrations, tenant-integrity audit, tenant-boundary tests, unit/contract/integration tests, style validation and production build; scheduled/manual E2E; Dependabot on the npm ecosystem, which covers the pnpm lockfile, and for GitHub Actions. Do not recreate these blindly.
 5. Current evidence shows no `.github/workflows/auto-labeler.yml`, no `.github/labeler.yml`, and no dedicated release workflow at the time this prompt was authored. Verify the current branch before relying on that observation.
 6. Vercel deployment is intentionally controlled through `vercel.json` Git settings. Do not create a second deployment pipeline or move production hosting to Docker without a proven requirement and explicit approval.
 7. Never claim a workflow, test, deployment, release, tag, Docker build or restore drill passed unless it actually ran against the exact commit/environment.
@@ -111,7 +111,7 @@ Use dependency caching correctly and measure rather than assume speedups. Use co
 - Set `permissions: {}` or the narrowest required permissions, then elevate only on jobs that need it.
 - Keep `persist-credentials: false` unless Git write access is necessary.
 - Never expose secrets to fork PRs; do not execute untrusted PR code with `pull_request_target`.
-- Use Dependabot for Bun and Actions; add reasonable grouping/limits and avoid blind auto-merge.
+- Use Dependabot for the npm ecosystem (it covers the pnpm lockfile) and for Actions; add reasonable grouping/limits and avoid blind auto-merge.
 - Evaluate CodeQL, dependency review/audit, secret scanning and license checks.
 - Use GitHub Environments for production approvals and OIDC for cloud auth where supported.
 - Do not echo secrets or upload env files, production dumps, browser auth state or sensitive logs.

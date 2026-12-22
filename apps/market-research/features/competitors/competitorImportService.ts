@@ -3,12 +3,35 @@ import {
   doc,
   getDocs,
   limit,
+  orderBy,
   query,
   serverTimestamp,
+  startAfter,
   writeBatch,
 } from '@aqar/api-client';
-import type { DbHandle } from '@aqar/api-client';
+import type { DbHandle, QueryDocumentSnapshot } from '@aqar/api-client';
 const db: DbHandle = { kind: 'postgres-api' };
+
+/**
+ * Read a workspace collection completely without relying on the API's single-query
+ * 500-row ceiling. Ordering by createdAt plus the API's stable id tie-breaker gives
+ * startAfter a deterministic keyset cursor, including rows with equal timestamps.
+ */
+async function getAllWorkspaceDocs(ref: ReturnType<typeof collection>) {
+  const documents: QueryDocumentSnapshot[] = [];
+  let cursor: QueryDocumentSnapshot | undefined;
+
+  while (true) {
+    const constraints = [orderBy('createdAt', 'asc'), limit(500)];
+    const page = await getDocs(
+      query(ref, ...constraints, ...(cursor ? [startAfter(cursor)] : [])),
+    );
+    documents.push(...page.docs);
+
+    if (page.docs.length < 500) return documents;
+    cursor = page.docs[page.docs.length - 1];
+  }
+}
 import { enqueueCompetitorAudit } from './competitorAudit';
 import { makeId } from './firestoreHelpers';
 import { normalizeArabicText } from '@aqar/shared-utils';
@@ -96,8 +119,10 @@ export async function commitCompetitorImport(
 
   // Names already in the workspace, so a re-import does not double a competitor.
   const known = new Set((options.existingNames ?? []).map((name) => normalizeArabicText(name)));
-  const snapshot = await getDocs(query(collection(db, 'workspaces', ownerId, 'competitors'), limit(500)));
-  snapshot.docs.forEach((entry) => {
+  const competitors = await getAllWorkspaceDocs(
+    collection(db, 'workspaces', ownerId, 'competitors'),
+  );
+  competitors.forEach((entry) => {
     const data = entry.data();
     const name = String(data.normalizedName ?? data.displayName ?? '');
     if (name) known.add(normalizeArabicText(name));
@@ -105,10 +130,10 @@ export async function commitCompetitorImport(
 
   // Existing evidence URLs, so a shared source is reused instead of colliding on the unique index.
   const evidenceByUrl = new Map<string, string>();
-  const evidenceSnapshot = await getDocs(
-    query(collection(db, 'workspaces', ownerId, 'evidenceSources'), limit(500)),
+  const evidenceSources = await getAllWorkspaceDocs(
+    collection(db, 'workspaces', ownerId, 'evidenceSources'),
   );
-  evidenceSnapshot.docs.forEach((entry) => {
+  evidenceSources.forEach((entry) => {
     const url = String(entry.data().url ?? '');
     if (url) evidenceByUrl.set(url, entry.id);
   });

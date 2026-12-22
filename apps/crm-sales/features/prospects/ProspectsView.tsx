@@ -1,5 +1,5 @@
 import { Building2 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Card, CardHeader, CardTitle, EmptyState, Input, Select, StatusText } from '@aqar/ui/primitives';
 import { Table } from '@aqar/ui/controls';
 import { DataPagination } from '@aqar/ui/data-workspace';
@@ -75,8 +75,10 @@ export function ProspectsView() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
+  const latestRequest = useRef(0);
 
   const load = useCallback(async () => {
+    const requestId = ++latestRequest.current;
     setLoading(true);
     setError(null);
     try {
@@ -84,17 +86,21 @@ export function ProspectsView() {
         fetchProspectOverview(filters),
         fetchProspects(filters, page, pageSize),
       ]);
+      if (latestRequest.current !== requestId) return;
       setOverview(summary);
       setData(list);
     } catch (err) {
-      setError(socialErrorText(t, err));
+      if (latestRequest.current === requestId) setError(socialErrorText(t, err));
     } finally {
-      setLoading(false);
+      if (latestRequest.current === requestId) setLoading(false);
     }
   }, [filters, page, pageSize, t]);
 
   useEffect(() => {
     void load();
+    return () => {
+      latestRequest.current += 1;
+    };
   }, [load]);
 
   const setFilter = <K extends keyof ProspectFilters>(key: K, value: ProspectFilters[K]) => {

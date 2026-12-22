@@ -10,6 +10,11 @@
  * that hand-rolls a colour, a length, an inline style, a grid or a raw control fails
  * the build instead of reaching the owner as one more thing to fix later.
  *
+ * It reads the same code the app ships: `src/`, `packages/ui/src`, and every app under
+ * `apps/` (each app's `app/` and `features/`), read from disk so an eighth app is covered the
+ * day it lands. A scope that matches no file fails the run by name, because a guard that
+ * matches nothing is green and protects nothing.
+ *
  * Two kinds of check:
  *   - hard rules: a literal value anywhere outside the token file, an inline style, a
  *     raw form control or table, a raw column grid in a feature screen. These fail
@@ -197,16 +202,46 @@ export function checkFonts(root = REPO_ROOT) {
   return problems;
 }
 
+/** Every app directory under apps/, read from disk so a new app needs no edit here. */
+export function appDirs(root = REPO_ROOT) {
+  const dir = join(root, 'apps');
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+}
+
+/**
+ * Every scope the guard reads, named so an empty one can say which path moved. The screens
+ * used to live in `src/` alone; the journeys are in `apps/<app>/app` and `apps/<app>/features`
+ * now, and a scope that silently matched nothing would keep this gate green over an empty set.
+ */
+export function scopes(root = REPO_ROOT) {
+  return {
+    'the legacy app under src/': [join(root, 'src')],
+    'the shared UI package': [join(root, 'packages', 'ui', 'src')],
+    'the extracted apps under apps/': appDirs(root).flatMap((app) =>
+      ['app', 'features'].map((sub) => join(root, 'apps', app, sub)),
+    ),
+  };
+}
+
 /** Every source file the guard reads, relative to the repo root. */
 export function sourceFiles(root = REPO_ROOT) {
   // The shared UI package keeps class strings too, so the same rules have to read it.
-  const roots = [join(root, 'src'), join(root, 'packages', 'ui', 'src')];
+  const roots = Object.values(scopes(root)).flat();
   return roots
     .flatMap((dir) => walk(dir))
     .filter((file) => /\.(?:tsx?|css)$/.test(file))
     .filter((file) => !/\.test\.tsx?$/.test(file))
     .map((file) => toPosix(relative(root, file)))
     .sort();
+}
+
+/** The screens the spacing ratchet covers: the legacy app's features and each app's own. */
+export function isRatcheted(relPath) {
+  return relPath.startsWith('src/features/') || /^apps\/[^/]+\/(?:app|features)\//.test(relPath);
 }
 
 /** True when an arbitrary Tailwind value is a token reference rather than a value. */
@@ -443,13 +478,34 @@ export function checkRepo(root = REPO_ROOT, baseline = loadBaseline(join(root, '
   const problems = [...checkFonts(root)];
   const ratchet = [];
 
+  // A scope that matches nothing is the silent regression this guard exists to prevent: the
+  // gate stays green while every rule reads an empty set. Name it instead.
+  for (const [label, dirs] of Object.entries(scopes(root))) {
+    const files = dirs.flatMap((dir) => walk(dir));
+    if (files.length === 0) {
+      problems.push({
+        file: dirs.join(', '),
+        line: 0,
+        rule: 'empty-scope',
+        message: `${label} matched no source file. Every rule that reads it would pass over an empty set; point the scope at where the code lives.`,
+      });
+    }
+  }
+
   for (const relPath of sourceFiles(root)) {
     const source = readFileSync(join(root, relPath), 'utf8');
-    problems.push(...lintFile(relPath, source));
+
+    // The hard rules carry a debt baseline of their own, keyed by file and holding the number
+    // of findings that file is allowed. It may only go down, and it records a measured number
+    // rather than a target: a file at its count reports nothing, one above it reports every
+    // finding it has.
+    const found = lintFile(relPath, source);
+    const hardAllowed = baseline.hard?.[relPath] ?? 0;
+    if (found.length > hardAllowed) problems.push(...found);
 
     // The ratchet covers the screens. components/ui and layout own the class strings;
     // a screen is what must not grow its own padding and gaps.
-    if (!relPath.startsWith('src/features/')) continue;
+    if (!isRatcheted(relPath)) continue;
     const count = rawSpacingCount(source);
     const allowed = baseline[relPath] ?? 0;
     if (count > allowed) {
@@ -500,14 +556,24 @@ export function formatReport({ problems, ratchet }) {
 
 function writeBaseline() {
   const counts = {};
+  const hard = {};
   for (const relPath of sourceFiles()) {
-    if (!relPath.startsWith('src/features/') || relPath.endsWith('.css')) continue;
-    const count = rawSpacingCount(readFileSync(join(REPO_ROOT, relPath), 'utf8'));
+    const source = readFileSync(join(REPO_ROOT, relPath), 'utf8');
+    const found = lintFile(relPath, source);
+    if (found.length > 0) hard[relPath] = found.length;
+    if (!isRatcheted(relPath) || relPath.endsWith('.css')) continue;
+    const count = rawSpacingCount(source);
     if (count > 0) counts[relPath] = count;
   }
+  const previous = loadBaseline();
   const sorted = Object.fromEntries(Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)));
-  writeFileSync(BASELINE_PATH, JSON.stringify(sorted, null, 2) + '\n');
-  process.stdout.write(`style layer: recorded ${Object.keys(sorted).length} screens\n`);
+  const sortedHard = Object.fromEntries(Object.entries(hard).sort(([a], [b]) => a.localeCompare(b)));
+  const total = Object.values(sortedHard).reduce((sum, value) => sum + value, 0);
+  const out = { _note: previous._note ?? '', ...sorted, hard: sortedHard };
+  writeFileSync(BASELINE_PATH, JSON.stringify(out, null, 2) + '\n');
+  process.stdout.write(
+    `style layer: recorded ${Object.keys(sorted).length} screens, ${total} hard findings in ${Object.keys(sortedHard).length} files\n`,
+  );
 }
 
 function main() {

@@ -250,7 +250,7 @@ export function CompanyFormDialog({
         </div>
       }
     >
-      <Form id="company-form" onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+      <Form id="company-form" onSubmit={(e) => void handleSubmit(e)} className="space-y-[var(--space-4)]">
         {errorMsg && (
           <div className="crm-alert" data-tone="error">
             {errorMsg}
@@ -456,7 +456,7 @@ export function CompanyFormDialog({
         </div>
 
         <FormField label={t('companies.tags')}>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-[var(--space-2)]">
             {refs.tags.map((tag) => {
               const active = selectedTags.includes(tag.id);
               return (
@@ -464,7 +464,7 @@ export function CompanyFormDialog({
                   key={tag.id}
                   type="button"
                   onClick={() => toggleTag(tag.id)}
-                  className={`h-8 px-3 rounded-lg border text-xs font-medium transition-colors duration-150 cursor-pointer ${
+                  className={`h-8 px-[var(--space-3)] rounded-[var(--radius-card)] border text-xs font-medium transition-colors duration-150 cursor-pointer ${
                     active
                       ? 'border-[var(--accent)] bg-[var(--success-muted)] text-[var(--accent-text)]'
                       : 'border-[var(--border)] bg-[var(--canvas)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
@@ -487,7 +487,7 @@ export function CompanyFormDialog({
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{t('companies.duplicateWarning')}</span>
             </div>
-            <ul className="space-y-1 text-xs">
+            <ul className="space-y-[var(--space-1)] text-xs">
               {duplicates.map((dup) => (
                 <li key={dup.id} className="flex items-center justify-between">
                   <span>{dup.nameAr || dup.nameEn}</span>
@@ -497,7 +497,7 @@ export function CompanyFormDialog({
                 </li>
               ))}
             </ul>
-            <label className="crm-row text-xs pt-1 cursor-pointer" data-wrap="false">
+            <label className="crm-row text-xs pt-[var(--space-1)] cursor-pointer" data-wrap="false">
               <Checkbox
                 checked={allowDuplicate}
                 onCheckedChange={setAllowDuplicate}

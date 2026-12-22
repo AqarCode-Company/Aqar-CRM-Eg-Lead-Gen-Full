@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { FormRows, Page, PanelCard, RecordRow, Row, Stack } from '@aqar/ui/layout';
 import { Form } from '@aqar/ui/form';
 import {
   ArrowDownWideNarrow,
@@ -265,7 +266,7 @@ export function ActivitiesView({
       setNextDue('');
       showToast(locale === 'ar' ? 'تم إكمال المتابعة' : 'Follow-up completed');
       onDataChanged();
-      await load();
+      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
@@ -274,7 +275,7 @@ export function ActivitiesView({
   };
 
   return (
-    <div className="crm-page-stack">
+    <Page>
       <PageHeader
         title={mode === 'follow-ups' ? t('activities.followUpsTitle') : t('activities.title')}
         subtitle={t('activities.subtitle')}
@@ -300,7 +301,7 @@ export function ActivitiesView({
       />
 
       {/* Search, Type, Status & Sort Toolbar */}
-      <Card className="crm-panel">
+      <PanelCard>
         <div className="crm-filter-grid">
           <SearchInput
             value={search}
@@ -340,7 +341,7 @@ export function ActivitiesView({
             </Select>
           )}
 
-          <div className="flex min-w-0 items-center gap-2">
+          <Row wrap={false} className="min-w-0">
             <Select
               className="w-full min-w-0 text-xs"
               value={sortBy}
@@ -351,7 +352,7 @@ export function ActivitiesView({
               <option value="dueAt">{t('activities.dueAt')}</option>
               <option value="companyName">{locale === 'ar' ? 'الشركة' : 'Company'}</option>
             </Select>
-          </div>
+          </Row>
         </div>
 
         <ActiveFilterBar
@@ -359,7 +360,7 @@ export function ActivitiesView({
           onClearAll={resetFilters}
           clearAllLabel={t('common.clearAll')}
         />
-      </Card>
+      </PanelCard>
 
       {loading ? (
         <LoadingState rows={6} />
@@ -382,11 +383,8 @@ export function ActivitiesView({
         <>
           <Card className="divide-y divide-[var(--border)]">
             {pagedList.map((act) => (
-              <div
-                key={act.id}
-                className="p-4 flex flex-wrap items-center justify-between gap-4 hover:bg-[var(--surface-muted)]/70 transition-colors duration-150"
-              >
-                <div className="space-y-1 min-w-0 flex-1">
+              <RecordRow key={act.id}>
+                <Stack space="tight" className="min-w-0 flex-1">
                   <div className="crm-row text-xs">
                     <button
                       type="button"
@@ -403,15 +401,15 @@ export function ActivitiesView({
                     </StatusText>
                   </div>
                   <div className="text-sm text-[var(--foreground)]">{act.summary}</div>
-                  <div className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)] flex flex-wrap gap-3">
+                  <Row space="loose" className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
                     <span>{formatDateTime(act.occurredAt, locale, timezone)}</span>
                     {act.dueAt && (
                       <span className="text-[var(--warning-text)]">
                         {t('activities.dueAt')}: {formatDateOnly(act.dueAt, locale, timezone)}
                       </span>
                     )}
-                  </div>
-                </div>
+                  </Row>
+                </Stack>
 
                 {!act.isCompleted && (
                   <Button
@@ -428,7 +426,7 @@ export function ActivitiesView({
                     <span>{t('activities.completeAction')}</span>
                   </Button>
                 )}
-              </div>
+              </RecordRow>
             ))}
           </Card>
 
@@ -459,7 +457,7 @@ export function ActivitiesView({
             />
           </FormField>
 
-          <div className="crm-form-rows border-t border-[var(--border)] pt-3">
+          <FormRows divided>
             <div className="text-xs font-semibold text-[var(--foreground)]">
               {t('activities.scheduleNext')}
             </div>
@@ -490,7 +488,7 @@ export function ActivitiesView({
                 onChange={setNextDue}
               />
             </FormField>
-          </div>
+          </FormRows>
 
           <div className="crm-row" data-justify="end">
             <Button variant="secondary" size="sm" type="button" onClick={() => setCompleting(null)}>
@@ -502,6 +500,6 @@ export function ActivitiesView({
           </div>
         </Form>
       </Dialog>
-    </div>
+    </Page>
   );
 }

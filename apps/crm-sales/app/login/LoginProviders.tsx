@@ -1,14 +1,21 @@
 'use client';
 import { useMemo, type ReactNode } from 'react';
 import { AuthProvider, createAuthRuntime } from '@aqar/auth';
-import { I18nProvider } from '@aqar/i18n';
+import { I18nProvider, type Locale } from '@aqar/i18n';
 
 /**
  * Host wiring for the shared sign-in screen. The Firebase web config comes from the
  * environment under NEXT_PUBLIC_ names (the legacy Vite app reads the same values as
  * VITE_FIREBASE_*); an unset value leaves the runtime unconfigured and the screen says so.
  */
-export function LoginProviders({ children }: { children: ReactNode }) {
+export function LoginProviders({
+  children,
+  initialLocale,
+}: {
+  children: ReactNode;
+  /** The locale the server rendered this route with, from the `locale` cookie. */
+  initialLocale: Locale;
+}) {
   const runtime = useMemo(
     () =>
       createAuthRuntime({
@@ -33,7 +40,7 @@ export function LoginProviders({ children }: { children: ReactNode }) {
   );
 
   return (
-    <I18nProvider>
+    <I18nProvider initialLocale={initialLocale}>
       <AuthProvider auth={runtime.auth} googleProvider={runtime.googleProvider} configured={runtime.isConfigured}>
         {children}
       </AuthProvider>

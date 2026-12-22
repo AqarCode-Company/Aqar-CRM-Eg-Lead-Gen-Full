@@ -129,29 +129,29 @@ export function RevenueBreakdownChart({
 
   return (
     <Card className="crm-panel">
-      <CardHeader className="flex-wrap gap-4">
-        <div className="space-y-1">
+      <CardHeader className="flex-wrap gap-[var(--space-4)]">
+        <div className="space-y-[var(--space-1)]">
           <CardTitle>{t('dashboard.revenueBreakdown')}</CardTitle>
           <CardDescription>{t('dashboard.revenueSubtitle')}</CardDescription>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex flex-wrap items-center gap-4 text-xs">
+        <div className="flex flex-wrap items-center gap-[var(--space-4)]">
+          <div className="flex flex-wrap items-center gap-[var(--space-4)] text-xs">
             <div>
               <div className="text-[var(--muted-foreground)]">{t('dashboard.pipelineValue')}</div>
-              <div className="mt-0.5 text-sm font-semibold font-mono-tech tabular-nums text-[var(--foreground)]">
+              <div className="mt-[var(--space-1)] text-sm font-semibold font-mono-tech tabular-nums text-[var(--foreground)]">
                 {formatNumber(metrics.totalPipelineRevenue)} {metrics.primaryCurrency}
               </div>
             </div>
             <div>
               <div className="text-[var(--muted-foreground)]">{t('dashboard.weightedValue')}</div>
-              <div className="mt-0.5 text-sm font-semibold font-mono-tech tabular-nums text-[var(--info-text)]">
+              <div className="mt-[var(--space-1)] text-sm font-semibold font-mono-tech tabular-nums text-[var(--info-text)]">
                 {formatNumber(metrics.weightedPipelineRevenue)} {metrics.primaryCurrency}
               </div>
             </div>
             <div>
               <div className="text-[var(--muted-foreground)]">{t('dashboard.wonRevenue')}</div>
-              <div className="mt-0.5 text-sm font-semibold font-mono-tech tabular-nums text-[var(--accent-text)]">
+              <div className="mt-[var(--space-1)] text-sm font-semibold font-mono-tech tabular-nums text-[var(--accent-text)]">
                 {formatNumber(metrics.wonRevenue)} {metrics.primaryCurrency}
               </div>
             </div>

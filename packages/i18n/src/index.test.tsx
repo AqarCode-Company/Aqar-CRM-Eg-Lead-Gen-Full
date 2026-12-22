@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 
 afterEach(() => {
@@ -53,5 +55,49 @@ describe('server locale hydration', () => {
     expect(screen.getByText('en:ltr')).toBeTruthy();
     expect(document.documentElement.dir).toBe('ltr');
     expect(document.cookie).toContain('locale=en');
+  });
+});
+
+describe('server and browser agree on the first paint', () => {
+  it('hydrates a saved English preference without a mismatch when the server had no locale', async () => {
+    localStorage.setItem('aqarcode_crm_locale', 'en');
+    const tree = (
+      <I18nProvider>
+        <Probe />
+      </I18nProvider>
+    );
+
+    // The server cannot see localStorage, so render the HTML the way it would.
+    const storage = Object.getOwnPropertyDescriptor(window, 'localStorage');
+    Object.defineProperty(window, 'localStorage', { configurable: true, value: undefined });
+    let serverHtml = '';
+    try {
+      serverHtml = renderToString(tree);
+    } finally {
+      if (storage) Object.defineProperty(window, 'localStorage', storage);
+    }
+    expect(serverHtml).toContain('ar:rtl');
+
+    const container = document.createElement('div');
+    container.innerHTML = serverHtml;
+    document.body.appendChild(container);
+
+    // A hydration mismatch is a recoverable error: React throws the server's HTML away and
+    // re-renders, so the only reliable place to see it is the root's own callback.
+    const recoverable: string[] = [];
+    await act(async () => {
+      hydrateRoot(container, tree, {
+        onRecoverableError: (error) => {
+          recoverable.push(String(error));
+        },
+      });
+    });
+
+    expect(recoverable.filter((line) => /hydrat|did not match/i.test(line))).toEqual([]);
+
+    // The saved preference still applies, one paint later, and is published to the cookie.
+    await waitFor(() => expect(container.textContent).toContain('en:ltr'));
+    expect(document.cookie).toContain('locale=en');
+    container.remove();
   });
 });

@@ -158,13 +158,13 @@ export function KanbanBoard({
     >
       <div className="min-w-max">
         {/* Sticky stage header: one row, the same width and gaps as every lane below. */}
-        <div className="sticky top-0 z-30 flex gap-3 border-b border-[var(--border)] bg-[var(--canvas)] px-3 py-2">
+        <div className="sticky top-[var(--space-0)] z-30 flex gap-[var(--space-3)] border-b border-[var(--border)] bg-[var(--canvas)] px-[var(--space-3)] py-[var(--space-2)]">
           {stages.map((stage) => {
             const total = stageTotals.get(stage.code);
             return (
               <div
                 key={stage.code}
-                className="crm-kanban-lane shrink-0 snap-start rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 shadow-[var(--shadow-card)]"
+                className="crm-kanban-lane shrink-0 snap-start rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] px-[var(--space-3)] py-[var(--space-2)] shadow-[var(--shadow-card)]"
               >
                 <div className="crm-row" data-wrap="false" data-justify="between">
                   <span
@@ -177,7 +177,7 @@ export function KanbanBoard({
                     {formatNumber(total?.count ?? 0)}
                   </span>
                 </div>
-                <div className="mt-0.5 truncate text-2xs font-mono-tech tabular-nums text-[var(--accent-text)]">
+                <div className="mt-[var(--space-1)] truncate text-2xs font-mono-tech tabular-nums text-[var(--accent-text)]">
                   {(total?.value ?? 0) > 0
                     ? `${formatNumber(Math.round(total?.value ?? 0))} ${total?.currency ?? 'EGP'}`
                     : '\u00a0'}
@@ -200,11 +200,11 @@ export function KanbanBoard({
               variants={reduce ? enterFromReduced : enterFrom}
               transition={{ delay: reduce ? 0 : Math.min(laneIndex, 6) * 0.03 }}
               aria-label={showLaneChrome ? lane.label : undefined}
-              className="px-3 pt-3"
+              className="px-[var(--space-3)] pt-[var(--space-3)]"
             >
               {showLaneChrome && (
-                <div className="mb-2 crm-card px-2.5 py-1.5" data-surface="faint-secondary">
-                  <div className="sticky start-0 z-10 flex w-fit items-center gap-2">
+                <div className="mb-[var(--space-2)] crm-card px-[var(--space-3)] py-[var(--space-2)]" data-surface="faint-secondary">
+                  <div className="sticky start-[var(--space-0)] z-10 flex w-fit items-center gap-[var(--space-2)]">
                   <button
                     type="button"
                     onClick={() => toggleLane(lane.key)}
@@ -212,7 +212,7 @@ export function KanbanBoard({
                     aria-label={
                       isCollapsed ? t('opportunities.expandLane') : t('opportunities.collapseLane')
                     }
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-muted)] cursor-pointer"
+                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[var(--radius-input)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-muted)] cursor-pointer"
                   >
                     <motion.span
                       animate={{ rotate: isCollapsed ? -90 : 0 }}
@@ -225,7 +225,7 @@ export function KanbanBoard({
                   <span className="truncate text-xs font-semibold text-[var(--foreground)]">
                     {lane.label}
                   </span>
-                  <span className="shrink-0 rounded-md bg-[var(--surface-muted)] px-1.5 py-0.5 text-2xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                  <span className="shrink-0 rounded-[var(--radius-input)] bg-[var(--surface-muted)] px-[var(--space-2)] py-[var(--space-1)] text-2xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
                     {formatNumber(laneOpps.length)}
                   </span>
                   {lane.hint && (
@@ -256,7 +256,7 @@ export function KanbanBoard({
                 className="overflow-hidden"
                 aria-hidden={isCollapsed || undefined}
               >
-                <div className="flex items-stretch gap-3">
+                <div className="flex items-stretch gap-[var(--space-3)]">
                   {stages.map((stage) => {
                     const stageOpps = laneOpps.filter((o) => o.stageCode === stage.code);
                     const stageValueSum = stageOpps.reduce(
@@ -292,7 +292,7 @@ export function KanbanBoard({
                         )}
                       >
                         {showLaneChrome && (
-                          <div className="crm-row border-b border-[var(--border)] px-3 py-1.5" data-wrap="false" data-justify="between">
+                          <div className="crm-row border-b border-[var(--border)] px-[var(--space-3)] py-[var(--space-2)]" data-wrap="false" data-justify="between">
                             <span className="truncate text-2xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
                               {formatNumber(stageOpps.length)}
                             </span>
@@ -304,9 +304,9 @@ export function KanbanBoard({
                           </div>
                         )}
 
-                        <div className="crm-stack flex-1 p-2.5">
+                        <div className="crm-stack flex-1 p-[var(--space-3)]">
                           {stageOpps.length === 0 ? (
-                            <div className="py-6 text-center text-2xs text-[var(--muted-foreground)]">
+                            <div className="py-[var(--space-6)] text-center text-2xs text-[var(--muted-foreground)]">
                               {t('common.noData')}
                             </div>
                           ) : (
@@ -405,7 +405,7 @@ function ColumnCards({
       {shown < total && (
         <div
           ref={observe}
-          className="py-2 text-center text-2xs text-[var(--muted-foreground)]"
+          className="py-[var(--space-2)] text-center text-2xs text-[var(--muted-foreground)]"
         >
           {formatNumber(total - shown)}+
         </div>
@@ -479,10 +479,10 @@ function OpportunityCard({
         variants={shadowLayer}
         animate={active && hoverEnabled ? 'hover' : 'rest'}
         initial="rest"
-        className="pointer-events-none absolute inset-0 rounded-xl shadow-[var(--shadow-popover)]"
+        className="pointer-events-none absolute inset-[var(--space-0)] rounded-[var(--radius-card)] shadow-[var(--shadow-popover)]"
       />
 
-      <div className="relative flex items-start justify-between gap-2">
+      <div className="relative flex items-start justify-between gap-[var(--space-2)]">
         <div className="crm-stack min-w-0 flex-1">
           <button
             type="button"
@@ -508,7 +508,7 @@ function OpportunityCard({
               type="button"
               onClick={() => onSelectCompany(opp.companyId)}
               aria-label={t('opportunities.quickOpenCompany')}
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--muted-foreground)] hover:text-[var(--accent-text)] hover:border-[var(--accent)]/50 cursor-pointer"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-[var(--radius-input)] border border-[var(--border)] bg-[var(--surface)] text-[var(--muted-foreground)] hover:text-[var(--accent-text)] hover:border-[var(--accent)]/50 cursor-pointer"
             >
               <Building2 className="h-3 w-3" aria-hidden="true" />
             </button>
@@ -519,7 +519,7 @@ function OpportunityCard({
                 type="button"
                 onClick={() => onMoveStage(opp, nextStage)}
                 aria-label={t('opportunities.quickAdvanceStage')}
-                className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--muted-foreground)] hover:text-[var(--accent-text)] hover:border-[var(--accent)]/50 cursor-pointer"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-[var(--radius-input)] border border-[var(--border)] bg-[var(--surface)] text-[var(--muted-foreground)] hover:text-[var(--accent-text)] hover:border-[var(--accent)]/50 cursor-pointer"
               >
                 <ArrowRight className="h-3 w-3" aria-hidden="true" />
               </button>

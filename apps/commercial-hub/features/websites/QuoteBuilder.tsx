@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, Select, StatusText } from '@aqar/ui/primitives';
 import { Checkbox } from '@aqar/ui/choice';
+import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import type { WebsiteAddon, WebsitePlan } from './types';
 import { lineLabel } from './proposal';
@@ -30,6 +31,8 @@ const ERROR_KEY: Record<PricingErrorCode, string> = {
 
 export function QuoteBuilder() {
   const { t, locale } = useI18n();
+  // The quote's reference is workspace-scoped, so the sheet is told which workspace it is printing for.
+  const { user } = useAuth();
   const tiers = KIT.tiers;
   const [published, setPublished] = useState<{ plans: WebsitePlan[]; addons: WebsiteAddon[] } | null>(null);
   const [priceError, setPriceError] = useState(false);
@@ -315,6 +318,7 @@ export function QuoteBuilder() {
             extraPages={Number(extraPages) || 0}
             clientName={clientName}
             lang={proposalLang}
+            workspaceId={user?.uid}
           />
         </>
       ) : null}

@@ -9,7 +9,7 @@
  *
  * Environment:
  *   VERCEL_TOKEN          required, a token that can read deployments
- *   VERCEL_PROJECT_ID     optional, narrows the lookup to this project
+ *   VERCEL_PROJECT_ID     required by the workflow; narrows the lookup to this project
  *   VERCEL_TEAM_ID        optional, for a team-owned project
  *   GITHUB_SHA            the commit to judge
  *   FALLBACK_MAX_WAIT     seconds to wait for a terminal state (default 900)

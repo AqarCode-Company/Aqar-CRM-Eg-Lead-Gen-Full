@@ -1,24 +1,41 @@
 import {
   callApi,
   collection,
+  commitOps,
+  deleteDoc,
   doc,
+  getDoc,
   getDocs,
   limit,
   orderBy,
   query,
   serverTimestamp,
+  setDoc,
   Timestamp,
+  where,
   writeBatch,
   type DbHandle,
   type DocumentData,
+  type WireOp,
 } from '@aqar/api-client';
-import { normalizeArabicText, ValidationAppError } from '@aqar/shared-utils';
+import {
+  buildSearchText,
+  buildSearchTokens,
+  ConflictAppError,
+  normalizeArabicText,
+  ValidationAppError,
+} from '@aqar/shared-utils';
 import { makeId, toDate } from './firestoreHelpers';
+import { filterCompaniesList, type CompanySortField } from './company-query';
 import { enqueueAuditLog } from './auditService';
 import { handleFirestoreError, OperationType } from './firestoreErrors';
-import { opportunitySchema } from './validation';
+import { activitySchema, attachmentSchema, companySchema, contactSchema, opportunitySchema } from './validation';
+import { normalizePhoneNumber } from './phone';
+import { inferLocationHierarchy } from './location';
+import { buildCompanyUpdateDiff } from './companyUpdateDiff';
 import type {
   Activity,
+  Attachment,
   AuditLog,
   Company,
   CompanyFilterParams,
@@ -29,6 +46,7 @@ import type {
   PipelineStage,
   ReferenceDataBundle,
   Region,
+  SavedView,
   Sector,
   Source,
   StageOutcomeType,
@@ -961,3 +979,1092 @@ async function fetchDashboardMetricsUncached(
 // =============================================================================
 // Companies CRUD, Search & Pagination
 // =============================================================================
+
+export async function listCompaniesPage(
+  ownerId: string,
+  params: CompaniesPageParams,
+  signal?: AbortSignal,
+): Promise<CompaniesPageResult> {
+  try {
+    const result = await callApi<{
+      items: Array<{ id: string; data: DocumentData }>;
+      totalCount: number;
+      hasMore: boolean;
+      nextCursor: { sortValue: string | number | null; id: string } | null;
+    }>('companies-page', {
+      ...params,
+      search: normalizeArabicText(params.filters.search),
+    }, signal);
+    return {
+      items: result.items.map((item) => mapCompany(item.id, item.data)),
+      totalCount: Number(result.totalCount ?? 0),
+      hasMore: Boolean(result.hasMore),
+      nextCursor: result.nextCursor ?? null,
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, `workspaces/${ownerId}/companies`);
+  }
+}
+
+export async function createCompany(
+  ownerId: string,
+  actorLabel: string,
+  input: CreateCompanyInput,
+  refs: ReferenceDataBundle,
+): Promise<string> {
+  const parsed = companySchema.safeParse({
+    ...input,
+    nameAr: input.nameAr || null,
+    nameEn: input.nameEn || null,
+    email: input.email || null,
+    tagIds: input.tagIds ?? [],
+  });
+  if (!parsed.success) {
+    throw new ValidationAppError(
+      'البيانات المدخلة للشركة غير صحيحة',
+      parsed.error.issues[0]?.message ?? 'Invalid company data',
+      String(parsed.error.issues[0]?.path[0] ?? 'nameAr'),
+    );
+  }
+
+  const country = refs.countries.find((c) => c.id === parsed.data.countryId);
+  const callingCode = country?.callingCode ?? '+20';
+  const phoneRes = normalizePhoneNumber(parsed.data.phone, callingCode);
+
+  const primaryName = parsed.data.nameAr || parsed.data.nameEn || '';
+  const normalizedName = normalizeArabicText(primaryName);
+
+  if (!input.allowDuplicate) {
+    const dups = await findPotentialDuplicates(
+      ownerId,
+      primaryName,
+      parsed.data.countryId,
+      phoneRes.e164,
+    );
+    if (dups.length > 0) {
+      throw new ConflictAppError(
+        'توجد شركة مسجلة بنفس الاسم أو رقم الهاتف في هذه الدولة',
+        'A company with the same name or phone already exists in this country',
+        'nameAr',
+      );
+    }
+  }
+
+  const companyId = makeId();
+  const resolvedLoc = inferLocationHierarchy(
+    {
+      countryId: parsed.data.countryId,
+      governorateId: parsed.data.governorateId ?? null,
+      cityId: parsed.data.cityId ?? null,
+      areaId: parsed.data.areaId ?? null,
+      regionLabel: parsed.data.regionLabel ?? null,
+      address: parsed.data.address ?? null,
+    },
+    refs.regions,
+  );
+  const gov = refs.regions.find((r) => r.id === resolvedLoc.governorateId);
+  const city = refs.regions.find((r) => r.id === resolvedLoc.cityId);
+  const area = refs.regions.find((r) => r.id === resolvedLoc.areaId);
+  const regionLabel =
+    parsed.data.regionLabel ||
+    [gov?.nameAr, city?.nameAr, area?.nameAr].filter(Boolean).join(' · ') ||
+    null;
+
+  const tagNames = (parsed.data.tagIds ?? [])
+    .map((tid) => refs.tags.find((t) => t.id === tid))
+    .filter(Boolean)
+    .flatMap((t) => [t!.nameAr, t!.nameEn]);
+
+  const searchParts = [
+    parsed.data.nameAr,
+    parsed.data.nameEn,
+    parsed.data.propertyType,
+    parsed.data.address,
+    regionLabel,
+    gov?.nameAr,
+    gov?.nameEn,
+    city?.nameAr,
+    city?.nameEn,
+    parsed.data.phone,
+    phoneRes.e164,
+    parsed.data.email,
+    parsed.data.website,
+    parsed.data.demoUrl,
+    ...tagNames,
+  ];
+
+  const payload = {
+    ownerId,
+    nameAr: parsed.data.nameAr ?? null,
+    nameEn: parsed.data.nameEn ?? null,
+    normalizedName,
+    sectorId: parsed.data.sectorId,
+    countryId: parsed.data.countryId,
+    governorateId: resolvedLoc.governorateId,
+    cityId: resolvedLoc.cityId,
+    areaId: resolvedLoc.areaId,
+    regionLabel,
+    propertyType: parsed.data.propertyType ?? null,
+    roomCount: parsed.data.roomCount ?? null,
+    address: parsed.data.address ?? null,
+    phone: phoneRes.raw,
+    phoneE164: phoneRes.e164,
+    email: parsed.data.email || null,
+    website: parsed.data.website ?? null,
+    demoUrl: parsed.data.demoUrl || null,
+    websiteStatus: parsed.data.websiteStatus,
+    sourceId: parsed.data.sourceId ?? null,
+    tagIds: parsed.data.tagIds ?? [],
+    currentStageCode: parsed.data.currentStageCode ?? 'new',
+    lastContactAt: null,
+    nextAction: parsed.data.nextAction ?? null,
+    nextActionDueAt: parsed.data.nextActionDueAt
+      ? Timestamp.fromDate(parsed.data.nextActionDueAt)
+      : null,
+    notes: parsed.data.notes ?? null,
+    searchTokens: buildSearchTokens(searchParts),
+    searchText: buildSearchText(searchParts),
+    importBatchId: null,
+    isDeleted: false,
+    deletedAt: null,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(col(ownerId, 'companies'), companyId), payload);
+    enqueueAuditLog(batch, ownerId, {
+      actorLabel,
+      action: 'create',
+      entity: 'company',
+      entityId: companyId,
+      previousValues: null,
+      newValues: {
+        nameAr: payload.nameAr,
+        nameEn: payload.nameEn,
+        sectorId: payload.sectorId,
+        countryId: payload.countryId,
+        phoneE164: payload.phoneE164,
+      },
+      changedFields: ['nameAr', 'nameEn', 'sectorId', 'countryId', 'phoneE164'],
+    });
+    await batch.commit();
+    return companyId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `workspaces/${ownerId}/companies/${companyId}`);
+  }
+}
+
+export async function updateCompany(
+  ownerId: string,
+  actorLabel: string,
+  companyId: string,
+  input: CreateCompanyInput,
+  prev: Company,
+  refs: ReferenceDataBundle,
+): Promise<void> {
+  const plan = buildCompanyUpdatePlan({ ownerId, actorLabel, companyId, input, prev, refs });
+  if (!plan) return;
+  try {
+    await commitOps(plan.ops);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `workspaces/${ownerId}/companies/${companyId}`);
+  }
+}
+
+export async function findPotentialDuplicates(
+  ownerId: string,
+  name: string,
+  countryId: string,
+  phoneE164: string | null,
+  excludeCompanyId?: string,
+): Promise<Company[]> {
+  try {
+    const norm = normalizeArabicText(name);
+    const results = new Map<string, Company>();
+
+    if (norm) {
+      const qName = query(
+        col(ownerId, 'companies'),
+        where('normalizedName', '==', norm),
+        limit(10),
+      );
+      const snap = await getDocs(qName);
+      for (const docSnap of snap.docs) {
+        const c = mapCompany(docSnap.id, docSnap.data());
+        if (!c.isDeleted && c.countryId === countryId && c.id !== excludeCompanyId) {
+          results.set(c.id, c);
+        }
+      }
+    }
+
+    if (phoneE164) {
+      const qPhone = query(
+        col(ownerId, 'companies'),
+        where('phoneE164', '==', phoneE164),
+        limit(10),
+      );
+      const snap = await getDocs(qPhone);
+      for (const docSnap of snap.docs) {
+        const c = mapCompany(docSnap.id, docSnap.data());
+        if (!c.isDeleted && c.id !== excludeCompanyId) {
+          results.set(c.id, c);
+        }
+      }
+    }
+
+    return Array.from(results.values());
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, `workspaces/${ownerId}/companies/duplicates`);
+  }
+}
+
+export async function bulkArchiveCompanies(
+  ownerId: string,
+  actorLabel: string,
+  companyIds: string[],
+): Promise<void> {
+  if (companyIds.length === 0) return;
+  try {
+    for (let i = 0; i < companyIds.length; i += 200) {
+      const batch = writeBatch(db);
+      for (const cid of companyIds.slice(i, i + 200)) {
+        batch.update(doc(col(ownerId, 'companies'), cid), {
+          isDeleted: true,
+          deletedAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        enqueueAuditLog(batch, ownerId, {
+          actorLabel,
+          action: 'bulk_delete',
+          entity: 'company',
+          entityId: cid,
+          previousValues: { isDeleted: false },
+          newValues: { isDeleted: true },
+          changedFields: ['isDeleted'],
+        });
+      }
+      await batch.commit();
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `workspaces/${ownerId}/companies/bulk`);
+  }
+}
+
+export async function bulkUpdateCompanyStage(
+  ownerId: string,
+  actorLabel: string,
+  companyIds: string[],
+  stageCode: string,
+): Promise<void> {
+  if (companyIds.length === 0) return;
+  try {
+    for (let i = 0; i < companyIds.length; i += 200) {
+      const batch = writeBatch(db);
+      for (const cid of companyIds.slice(i, i + 200)) {
+        batch.update(doc(col(ownerId, 'companies'), cid), {
+          currentStageCode: stageCode,
+          updatedAt: serverTimestamp(),
+        });
+        enqueueAuditLog(batch, ownerId, {
+          actorLabel,
+          action: 'bulk_stage_update',
+          entity: 'company',
+          entityId: cid,
+          previousValues: null,
+          newValues: { currentStageCode: stageCode },
+          changedFields: ['currentStageCode'],
+        });
+      }
+      await batch.commit();
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `workspaces/${ownerId}/companies/bulkStage`);
+  }
+}
+
+// =============================================================================
+// Company Workspace Detail Bundle
+// =============================================================================
+
+export async function createSavedView(
+  ownerId: string,
+  name: string,
+  entity: SavedView['entity'],
+  filters: Record<string, unknown>,
+): Promise<string> {
+  const viewId = makeId();
+  const cleanFilters: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(filters)) {
+    if (v !== undefined && v !== '' && v !== false && v !== null) {
+      cleanFilters[k] = v;
+    }
+  }
+  try {
+    await setDoc(doc(col(ownerId, 'savedViews'), viewId), {
+      ownerId,
+      name: name.trim().slice(0, 120),
+      entity,
+      filters: cleanFilters,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return viewId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `workspaces/${ownerId}/savedViews/${viewId}`);
+  }
+}
+
+export async function deleteSavedView(ownerId: string, viewId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(col(ownerId, 'savedViews'), viewId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `workspaces/${ownerId}/savedViews/${viewId}`);
+  }
+}
+
+// =============================================================================
+// Settings Reference Entities & Workspace Preferences
+// =============================================================================
+
+export async function listSavedViews(ownerId: string): Promise<SavedView[]> {
+  try {
+    const snap = await getDocs(query(col(ownerId, 'savedViews'), limit(50)));
+    return snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        ownerId: String(data.ownerId),
+        name: String(data.name),
+        entity: data.entity,
+        filters: (data.filters as Record<string, unknown>) ?? {},
+        createdAt: toDate(data.createdAt),
+        updatedAt: toDate(data.updatedAt),
+      };
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, `workspaces/${ownerId}/savedViews`);
+  }
+}
+
+function mapCompany(id: string, d: DocumentData): Company {
+  return {
+    id,
+    ownerId: String(d.ownerId),
+    nameAr: d.nameAr ?? null,
+    nameEn: d.nameEn ?? null,
+    normalizedName: String(d.normalizedName ?? ''),
+    sectorId: String(d.sectorId ?? ''),
+    countryId: String(d.countryId ?? ''),
+    governorateId: d.governorateId ?? null,
+    cityId: d.cityId ?? null,
+    areaId: d.areaId ?? null,
+    regionLabel: d.regionLabel ?? null,
+    propertyType: d.propertyType ?? null,
+    roomCount: typeof d.roomCount === 'number' ? d.roomCount : null,
+    address: d.address ?? null,
+    phone: d.phone ?? null,
+    phoneE164: d.phoneE164 ?? null,
+    email: d.email ?? null,
+    website: d.website ?? null,
+    demoUrl: d.demoUrl ?? null,
+    websiteStatus: (d.websiteStatus as WebsiteStatus) || 'unknown',
+    sourceId: d.sourceId ?? null,
+    tagIds: Array.isArray(d.tagIds) ? d.tagIds.map(String) : [],
+    currentStageCode: d.currentStageCode ?? null,
+    lastContactAt: toDate(d.lastContactAt),
+    nextAction: d.nextAction ?? null,
+    nextActionDueAt: toDate(d.nextActionDueAt),
+    notes: d.notes ?? null,
+    isDemo: d.isDemo === true,
+    searchTokens: Array.isArray(d.searchTokens) ? d.searchTokens.map(String) : [],
+    searchText: String(d.searchText ?? ''),
+    importBatchId: d.importBatchId ?? null,
+    isDeleted: Boolean(d.isDeleted),
+    deletedAt: toDate(d.deletedAt),
+    createdAt: toDate(d.createdAt),
+    updatedAt: toDate(d.updatedAt),
+  };
+}
+
+export interface CompaniesPageParams {
+  filters: CompanyFilterParams;
+  page: number;
+  pageSize: number;
+  sortBy: CompanySortField;
+  sortDir: 'asc' | 'desc';
+  locale: 'ar' | 'en';
+  cursor?: { sortValue: string | number | null; id: string } | null;
+}
+
+export interface CompaniesPageResult {
+  items: Company[];
+  totalCount: number;
+  hasMore: boolean;
+  nextCursor: { sortValue: string | number | null; id: string } | null;
+}
+
+export interface CreateCompanyInput {
+  nameAr?: string | null;
+  nameEn?: string | null;
+  sectorId: string;
+  countryId: string;
+  governorateId?: string | null;
+  cityId?: string | null;
+  areaId?: string | null;
+  regionLabel?: string | null;
+  propertyType?: string | null;
+  roomCount?: number | null;
+  address?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  website?: string | null;
+  demoUrl?: string | null;
+  websiteStatus: WebsiteStatus;
+  sourceId?: string | null;
+  tagIds?: string[];
+  currentStageCode?: string | null;
+  nextAction?: string | null;
+  nextActionDueAt?: Date | null;
+  notes?: string | null;
+  allowDuplicate?: boolean;
+}
+
+export function buildCompanyUpdatePlan(params: {
+  ownerId: string;
+  actorLabel: string;
+  companyId: string;
+  input: CreateCompanyInput;
+  prev: Company;
+  refs: ReferenceDataBundle;
+  auditAction?: string;
+  actorType?: 'user' | 'assistant';
+}): CompanyWritePlan | null {
+  const { ownerId, actorLabel, companyId, input, prev, refs } = params;
+  const parsed = companySchema.safeParse({
+    ...input,
+    nameAr: input.nameAr || null,
+    nameEn: input.nameEn || null,
+    email: input.email || null,
+    tagIds: input.tagIds ?? [],
+  });
+  if (!parsed.success) {
+    throw new ValidationAppError(
+      'البيانات المدخلة غير صالحة',
+      parsed.error.issues[0]?.message ?? 'Invalid company data',
+    );
+  }
+
+  const country = refs.countries.find((c) => c.id === parsed.data.countryId);
+  const phoneRes = normalizePhoneNumber(parsed.data.phone, country?.callingCode ?? '+20');
+  const primaryName = parsed.data.nameAr || parsed.data.nameEn || '';
+  const resolvedLoc = inferLocationHierarchy(
+    {
+      countryId: parsed.data.countryId,
+      governorateId: parsed.data.governorateId ?? null,
+      cityId: parsed.data.cityId ?? null,
+      areaId: parsed.data.areaId ?? null,
+      regionLabel: parsed.data.regionLabel ?? null,
+      address: parsed.data.address ?? null,
+    },
+    refs.regions,
+  );
+  const gov = refs.regions.find((r) => r.id === resolvedLoc.governorateId);
+  const city = refs.regions.find((r) => r.id === resolvedLoc.cityId);
+  const area = refs.regions.find((r) => r.id === resolvedLoc.areaId);
+  const regionLabel =
+    parsed.data.regionLabel ||
+    [gov?.nameAr, city?.nameAr, area?.nameAr].filter(Boolean).join(' · ') ||
+    null;
+
+  const tagNames = (parsed.data.tagIds ?? [])
+    .map((tid) => refs.tags.find((t) => t.id === tid))
+    .filter(Boolean)
+    .flatMap((t) => [t!.nameAr, t!.nameEn]);
+
+  const searchParts = [
+    parsed.data.nameAr,
+    parsed.data.nameEn,
+    parsed.data.propertyType,
+    parsed.data.address,
+    regionLabel,
+    gov?.nameAr,
+    gov?.nameEn,
+    city?.nameAr,
+    city?.nameEn,
+    phoneRes.raw,
+    phoneRes.e164,
+    parsed.data.email,
+    parsed.data.website,
+    parsed.data.demoUrl,
+    ...tagNames,
+  ];
+
+  const updateFields = {
+    nameAr: parsed.data.nameAr ?? null,
+    nameEn: parsed.data.nameEn ?? null,
+    normalizedName: normalizeArabicText(primaryName),
+    sectorId: parsed.data.sectorId,
+    countryId: parsed.data.countryId,
+    governorateId: resolvedLoc.governorateId,
+    cityId: resolvedLoc.cityId,
+    areaId: resolvedLoc.areaId,
+    regionLabel,
+    propertyType: parsed.data.propertyType ?? null,
+    roomCount: parsed.data.roomCount ?? null,
+    address: parsed.data.address ?? null,
+    phone: phoneRes.raw,
+    phoneE164: phoneRes.e164,
+    email: parsed.data.email || null,
+    website: parsed.data.website ?? null,
+    demoUrl: parsed.data.demoUrl || null,
+    websiteStatus: parsed.data.websiteStatus,
+    sourceId: parsed.data.sourceId ?? null,
+    tagIds: parsed.data.tagIds ?? [],
+    currentStageCode: parsed.data.currentStageCode ?? prev.currentStageCode ?? 'new',
+    nextAction: parsed.data.nextAction ?? null,
+    nextActionDueAt: parsed.data.nextActionDueAt
+      ? Timestamp.fromDate(parsed.data.nextActionDueAt)
+      : null,
+    notes: parsed.data.notes ?? null,
+    searchTokens: buildSearchTokens(searchParts),
+    searchText: buildSearchText(searchParts),
+    updatedAt: serverTimestamp(),
+  };
+
+  // Only the fields that actually changed are written. A blank field that came from a
+  // record the form could not resolve is therefore never written back as null, and an
+  // empty value reaches the database only when the user cleared a field that had one.
+  const { changed, derivedKeys } = buildCompanyUpdateDiff(
+    updateFields,
+    prev as unknown as Record<string, unknown>,
+    {
+      searchTokens: [
+        'nameAr',
+        'nameEn',
+        'propertyType',
+        'address',
+        'regionLabel',
+        'phone',
+        'phoneE164',
+        'email',
+        'website',
+        'demoUrl',
+        'tagIds',
+        'governorateId',
+        'cityId',
+      ],
+      searchText: [
+        'nameAr',
+        'nameEn',
+        'propertyType',
+        'address',
+        'regionLabel',
+        'phone',
+        'phoneE164',
+        'email',
+        'website',
+        'demoUrl',
+        'tagIds',
+        'governorateId',
+        'cityId',
+      ],
+      updatedAt: [],
+    },
+  );
+
+  const changedKeys = Object.keys(changed);
+  if (changedKeys.length === 0) {
+    // Nothing changed, so nothing is written and the record keeps its updatedAt.
+    return null;
+  }
+
+  const writeFields: Record<string, unknown> = { ...changed };
+  for (const key of derivedKeys) {
+    writeFields[key] = (updateFields as unknown as Record<string, unknown>)[key];
+  }
+
+  const batch = writeBatch(db);
+  batch.update(doc(col(ownerId, 'companies'), companyId), writeFields);
+  enqueueAuditLog(batch, ownerId, {
+    actorLabel,
+    actorType: params.actorType,
+    action: params.auditAction ?? 'update',
+    entity: 'company',
+    entityId: companyId,
+    previousValues: {
+      nameAr: prev.nameAr,
+      nameEn: prev.nameEn,
+      phoneE164: prev.phoneE164,
+      demoUrl: prev.demoUrl ?? null,
+      websiteStatus: prev.websiteStatus,
+      currentStageCode: prev.currentStageCode,
+    },
+    newValues: {
+      nameAr: updateFields.nameAr,
+      nameEn: updateFields.nameEn,
+      phoneE164: updateFields.phoneE164,
+      demoUrl: updateFields.demoUrl,
+      websiteStatus: updateFields.websiteStatus,
+      currentStageCode: updateFields.currentStageCode,
+    },
+    changedFields: changedKeys,
+  });
+
+  return { ops: batch.takeOps(), changedFields: changedKeys };
+}
+
+export interface CompanyWritePlan {
+  ops: WireOp[];
+  changedFields: string[];
+}
+
+/**
+ * The company edit path, as a plan rather than a commit: the same validation, the same derived
+ * fields (normalised name, phone, region label, search tokens and text) and the same audit row a
+ * human edit writes. updateCompany commits it directly. Applying an approved proposal sends these
+ * same operations to the server, which checks them against the proposal's own payload before
+ * running them in one transaction with the proposal state and the field sources.
+ * Returns null when nothing changed, which is what the edit form does: no write, no audit row.
+ */
+
+export async function createActivity(
+  ownerId: string,
+  actorLabel: string,
+  input: {
+    companyId: string;
+    companyName: string;
+    contactId?: string | null;
+    opportunityId?: string | null;
+    type: Activity['type'];
+    summary: string;
+    outcome?: string | null;
+    nextStep?: string | null;
+    occurredAt: Date;
+    dueAt?: Date | null;
+    isCompleted: boolean;
+  },
+): Promise<string> {
+  const parsed = activitySchema.safeParse(input);
+  if (!parsed.success) {
+    throw new ValidationAppError(
+      'بيانات النشاط غير صالحة',
+      parsed.error.issues[0]?.message ?? 'Invalid activity data',
+    );
+  }
+
+  const activityId = makeId();
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(col(ownerId, 'activities'), activityId), {
+      ownerId,
+      companyId: parsed.data.companyId,
+      companyName: parsed.data.companyName,
+      contactId: parsed.data.contactId ?? null,
+      opportunityId: parsed.data.opportunityId ?? null,
+      type: parsed.data.type,
+      summary: parsed.data.summary,
+      outcome: parsed.data.outcome ?? null,
+      nextStep: parsed.data.nextStep ?? null,
+      occurredAt: Timestamp.fromDate(parsed.data.occurredAt),
+      dueAt: parsed.data.dueAt ? Timestamp.fromDate(parsed.data.dueAt) : null,
+      completedAt: parsed.data.isCompleted ? serverTimestamp() : null,
+      isCompleted: parsed.data.isCompleted,
+      importBatchId: null,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    batch.update(doc(col(ownerId, 'companies'), parsed.data.companyId), {
+      lastContactAt: Timestamp.fromDate(parsed.data.occurredAt),
+      nextAction: parsed.data.nextStep ?? null,
+      nextActionDueAt: parsed.data.dueAt ? Timestamp.fromDate(parsed.data.dueAt) : null,
+      updatedAt: serverTimestamp(),
+    });
+
+    enqueueAuditLog(batch, ownerId, {
+      actorLabel,
+      action: 'create',
+      entity: 'activity',
+      entityId: parsed.data.companyId,
+      previousValues: null,
+      newValues: { activityId, type: parsed.data.type, summary: parsed.data.summary },
+      changedFields: ['type', 'summary'],
+    });
+
+    await batch.commit();
+    return activityId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `workspaces/${ownerId}/activities/${activityId}`);
+  }
+}
+
+export async function createAttachmentMetadata(
+  ownerId: string,
+  actorLabel: string,
+  input: {
+    companyId: string;
+    opportunityId?: string | null;
+    fileName: string;
+    mimeType: string;
+    sizeBytes: number;
+    externalUrl?: string | null;
+    notes?: string | null;
+  },
+): Promise<string> {
+  const parsed = attachmentSchema.safeParse({
+    ...input,
+    externalUrl: input.externalUrl || null,
+  });
+  if (!parsed.success) {
+    throw new ValidationAppError(
+      'بيانات المرفق غير صالحة',
+      parsed.error.issues[0]?.message ?? 'Invalid attachment metadata',
+    );
+  }
+  const attId = makeId();
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(col(ownerId, 'attachments'), attId), {
+      ownerId,
+      companyId: parsed.data.companyId,
+      opportunityId: parsed.data.opportunityId ?? null,
+      fileName: parsed.data.fileName,
+      mimeType: parsed.data.mimeType,
+      sizeBytes: parsed.data.sizeBytes,
+      externalUrl: parsed.data.externalUrl || null,
+      notes: parsed.data.notes ?? null,
+      createdAt: serverTimestamp(),
+    });
+    enqueueAuditLog(batch, ownerId, {
+      actorLabel,
+      action: 'create',
+      entity: 'attachment',
+      entityId: parsed.data.companyId,
+      previousValues: null,
+      newValues: { attId, fileName: parsed.data.fileName },
+      changedFields: ['fileName'],
+    });
+    await batch.commit();
+    return attId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `workspaces/${ownerId}/attachments/${attId}`);
+  }
+}
+
+export async function createContact(
+  ownerId: string,
+  actorLabel: string,
+  input: {
+    companyId: string;
+    fullName: string;
+    jobTitle?: string | null;
+    phone?: string | null;
+    email?: string | null;
+    hasWhatsapp: boolean;
+    preferredLanguage: 'ar' | 'en';
+    isPrimary: boolean;
+    notes?: string | null;
+  },
+  callingCode = '+20',
+): Promise<string> {
+  const parsed = contactSchema.safeParse({ ...input, email: input.email || null });
+  if (!parsed.success) {
+    throw new ValidationAppError(
+      'بيانات جهة الاتصال غير صالحة',
+      parsed.error.issues[0]?.message ?? 'Invalid contact data',
+    );
+  }
+
+  const phoneRes = normalizePhoneNumber(parsed.data.phone, callingCode);
+  const contactId = makeId();
+
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(col(ownerId, 'contacts'), contactId), {
+      ownerId,
+      companyId: parsed.data.companyId,
+      fullName: parsed.data.fullName,
+      jobTitle: parsed.data.jobTitle ?? null,
+      phone: phoneRes.raw,
+      phoneE164: phoneRes.e164,
+      email: parsed.data.email || null,
+      hasWhatsapp: parsed.data.hasWhatsapp,
+      preferredLanguage: parsed.data.preferredLanguage,
+      isPrimary: parsed.data.isPrimary,
+      notes: parsed.data.notes ?? null,
+      isDeleted: false,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    enqueueAuditLog(batch, ownerId, {
+      actorLabel,
+      action: 'create',
+      entity: 'contact',
+      entityId: parsed.data.companyId,
+      previousValues: null,
+      newValues: { contactId, fullName: parsed.data.fullName, phoneE164: phoneRes.e164 },
+      changedFields: ['fullName', 'phoneE164'],
+    });
+    await batch.commit();
+    return contactId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `workspaces/${ownerId}/contacts/${contactId}`);
+  }
+}
+
+
+export async function deleteAttachmentMetadata(
+  ownerId: string,
+  attachmentId: string,
+): Promise<void> {
+  try {
+    await deleteDoc(doc(col(ownerId, 'attachments'), attachmentId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `workspaces/${ownerId}/attachments/${attachmentId}`);
+  }
+}
+
+// =============================================================================
+// Saved Views
+// =============================================================================
+
+export async function fetchCompanyDetailBundle(
+  ownerId: string,
+  companyId: string,
+  signal?: AbortSignal,
+): Promise<CompanyDetailBundle | null> {
+  try {
+    const companySnap = await getDoc(doc(col(ownerId, 'companies'), companyId), { signal });
+    if (!companySnap.exists()) return null;
+    const company = mapCompany(companySnap.id, companySnap.data());
+
+    const [contactsSnap, oppsSnap, actsSnap, attSnap, auditsSnap] = await Promise.all([
+      getDocs(query(col(ownerId, 'contacts'), where('companyId', '==', companyId), limit(100)), { signal }),
+      getDocs(query(col(ownerId, 'opportunities'), where('companyId', '==', companyId), limit(100)), { signal }),
+      getDocs(query(col(ownerId, 'activities'), where('companyId', '==', companyId), limit(150)), { signal }),
+      getDocs(query(col(ownerId, 'attachments'), where('companyId', '==', companyId), limit(100)), { signal }),
+      getDocs(query(col(ownerId, 'auditLogs'), where('entityId', '==', companyId), limit(100)), { signal }),
+    ]);
+
+    const contacts = contactsSnap.docs
+      .map((d) => mapContact(d.id, d.data()))
+      .filter((c) => !c.isDeleted);
+
+    const opportunities = oppsSnap.docs
+      .map((d) => mapOpportunity(d.id, d.data()))
+      .filter((o) => !o.isDeleted)
+      .sort((a, b) => (b.updatedAt?.getTime() ?? 0) - (a.updatedAt?.getTime() ?? 0));
+
+    const activities = actsSnap.docs
+      .map((d) => mapActivity(d.id, d.data()))
+      .sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime());
+
+    const attachments: Attachment[] = attSnap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        ownerId: String(data.ownerId),
+        companyId: String(data.companyId),
+        opportunityId: data.opportunityId ?? null,
+        fileName: String(data.fileName),
+        mimeType: String(data.mimeType),
+        sizeBytes: Number(data.sizeBytes ?? 0),
+        externalUrl: data.externalUrl ?? null,
+        notes: data.notes ?? null,
+        createdAt: toDate(data.createdAt),
+      };
+    });
+
+    const auditLogs: AuditLog[] = auditsSnap.docs
+      .map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          ownerId: String(data.ownerId),
+          actorType: data.actorType,
+          actorLabel: String(data.actorLabel),
+          action: String(data.action),
+          entity: String(data.entity),
+          entityId: String(data.entityId),
+          previousValues: data.previousValues ?? null,
+          newValues: data.newValues ?? null,
+          changedFields: Array.isArray(data.changedFields) ? data.changedFields.map(String) : [],
+          userAgent: data.userAgent ?? null,
+          createdAt: toDate(data.createdAt),
+        };
+      })
+      .sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0));
+
+    return { company, contacts, opportunities, activities, attachments, auditLogs };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, `workspaces/${ownerId}/companies/${companyId}`);
+  }
+}
+
+// =============================================================================
+// Contacts CRUD
+// =============================================================================
+/**
+ * How many contacts this workspace actually holds. The list loads a page, so its length is
+ * the page size, not the size of the list; the header needs the count from the store.
+ */
+
+export async function restoreCompany(
+  ownerId: string,
+  actorLabel: string,
+  companyId: string,
+): Promise<void> {
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(col(ownerId, 'companies'), companyId), {
+      isDeleted: false,
+      deletedAt: null,
+      updatedAt: serverTimestamp(),
+    });
+    enqueueAuditLog(batch, ownerId, {
+      actorLabel,
+      action: 'restore',
+      entity: 'company',
+      entityId: companyId,
+      previousValues: { isDeleted: true },
+      newValues: { isDeleted: false },
+      changedFields: ['isDeleted', 'deletedAt'],
+    });
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `workspaces/${ownerId}/companies/${companyId}`);
+  }
+}
+
+export async function softDeleteCompany(
+  ownerId: string,
+  actorLabel: string,
+  companyId: string,
+  companyName: string,
+): Promise<void> {
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(col(ownerId, 'companies'), companyId), {
+      isDeleted: true,
+      deletedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    enqueueAuditLog(batch, ownerId, {
+      actorLabel,
+      action: 'delete',
+      entity: 'company',
+      entityId: companyId,
+      previousValues: { isDeleted: false, name: companyName },
+      newValues: { isDeleted: true },
+      changedFields: ['isDeleted', 'deletedAt'],
+    });
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `workspaces/${ownerId}/companies/${companyId}`);
+  }
+}
+
+export async function softDeleteContact(
+  ownerId: string,
+  actorLabel: string,
+  contact: Contact,
+): Promise<void> {
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(col(ownerId, 'contacts'), contact.id), {
+      isDeleted: true,
+      updatedAt: serverTimestamp(),
+    });
+    enqueueAuditLog(batch, ownerId, {
+      actorLabel,
+      action: 'delete',
+      entity: 'contact',
+      entityId: contact.companyId,
+      previousValues: { contactId: contact.id, fullName: contact.fullName },
+      newValues: { isDeleted: true },
+      changedFields: ['isDeleted'],
+    });
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `workspaces/${ownerId}/contacts/${contact.id}`);
+  }
+}
+
+// =============================================================================
+// Opportunities CRUD & Stage Transitions
+// =============================================================================
+
+export async function setCompanyDemo(
+  ownerId: string,
+  actorLabel: string,
+  companyId: string,
+  isDemo: boolean,
+  prevIsDemo: boolean,
+): Promise<void> {
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(col(ownerId, 'companies'), companyId), {
+      isDemo,
+      updatedAt: serverTimestamp(),
+    });
+    enqueueAuditLog(batch, ownerId, {
+      actorLabel,
+      action: isDemo ? 'mark_demo' : 'unmark_demo',
+      entity: 'company',
+      entityId: companyId,
+      previousValues: { isDemo: prevIsDemo },
+      newValues: { isDemo },
+      changedFields: ['isDemo'],
+    });
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `workspaces/${ownerId}/companies/${companyId}`);
+  }
+}
+
+export async function updateCompanyDemoUrl(
+  ownerId: string,
+  actorLabel: string,
+  companyId: string,
+  demoUrl: string | null,
+  prevDemoUrl: string | null,
+): Promise<void> {
+  const normalizedDemo = demoUrl?.trim().slice(0, 500) || null;
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(col(ownerId, 'companies'), companyId), {
+      demoUrl: normalizedDemo,
+      updatedAt: serverTimestamp(),
+    });
+    enqueueAuditLog(batch, ownerId, {
+      actorLabel,
+      action: 'update_demo_url',
+      entity: 'company',
+      entityId: companyId,
+      previousValues: { demoUrl: prevDemoUrl },
+      newValues: { demoUrl: normalizedDemo },
+      changedFields: ['demoUrl'],
+    });
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `workspaces/${ownerId}/companies/${companyId}`);
+  }
+}
+
+/**
+ * Mark a company as a demo project, or stop marking it.
+ *
+ * A demo is a company the owner made to show a client what a site would look like; it must never count as
+ * a real prospect, which is why the flag lives on the row and the prospects list reads it. It is its own
+ * write rather than a field on the company form, so a click is one small audit entry and nothing else.
+ */
+export interface CompanyDetailBundle {
+  company: Company;
+  contacts: Contact[];
+  opportunities: Opportunity[];
+  activities: Activity[];
+  attachments: Attachment[];
+  auditLogs: AuditLog[];
+}

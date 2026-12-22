@@ -4,8 +4,8 @@
   "skill_count": 39,
   "catalogued_count": 39,
   "totals": {
-    "english_lines": 6416,
-    "arabic_lines": 6107,
+    "english_lines": 6417,
+    "arabic_lines": 6108,
     "without_arabic": 0
   },
   "skills": [
@@ -202,13 +202,13 @@
       "description": "Design or change Aqar CRM tables, columns, constraints, ids, indexes and ownership in the crm schema, from the conventions the replayed chain actually enforces.",
       "english": {
         "path": ".agents/skills/database-schema-design/SKILL.md",
-        "lines": 195,
-        "bytes": 19789
+        "lines": 196,
+        "bytes": 20280
       },
       "arabic": {
         "path": ".agents/skills/database-schema-design/SKILL.ar.md",
-        "lines": 176,
-        "bytes": 22933
+        "lines": 177,
+        "bytes": 23563
       },
       "catalogued": true,
       "catalog_use": "Table shape in the `crm` schema: tenant column, composite keys, naming, the new-table gate, seeds and upsert ownership"

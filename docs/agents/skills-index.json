@@ -4,8 +4,8 @@
   "skill_count": 33,
   "catalogued_count": 33,
   "totals": {
-    "english_lines": 3545,
-    "arabic_lines": 3420,
+    "english_lines": 3929,
+    "arabic_lines": 3823,
     "without_arabic": 0
   },
   "skills": [
@@ -80,19 +80,19 @@
     {
       "name": "backend-api",
       "dir": "backend-api",
-      "description": "Implement or review authenticated Aqar CRM APIs, shared handlers, provider callbacks, assistant tools, or background jobs.",
+      "description": "Implement or review authenticated Aqar CRM APIs, shared handlers, provider callbacks, assistant tools, or background jobs, and keep identity, authorization and SQL in the one place that owns them.",
       "english": {
         "path": ".agents/skills/backend-api/SKILL.md",
-        "lines": 30,
-        "bytes": 4683
+        "lines": 98,
+        "bytes": 9870
       },
       "arabic": {
         "path": ".agents/skills/backend-api/SKILL.ar.md",
-        "lines": 33,
-        "bytes": 6123
+        "lines": 101,
+        "bytes": 12617
       },
       "catalogued": true,
-      "catalog_use": "Shared handlers, auth, validation, provider callbacks, adapter parity"
+      "catalog_use": "The server path: adapters, shared handlers, SQL placement, retries and conflicts, and the central API when several apps call it"
     },
     {
       "name": "code-review",
@@ -182,19 +182,19 @@
     {
       "name": "database-testing",
       "dir": "database-testing",
-      "description": "Run or write Aqar CRM database tests — disposable PostgreSQL, migration replay, integration and tenant-boundary suites, negative cases.",
+      "description": "Prove a database change here - the disposable database, the suites that exist, the negative cases, the test data and the command that runs each of them.",
       "english": {
         "path": ".agents/skills/database-testing/SKILL.md",
-        "lines": 122,
-        "bytes": 8948
+        "lines": 142,
+        "bytes": 10638
       },
       "arabic": {
         "path": ".agents/skills/database-testing/SKILL.ar.md",
-        "lines": 109,
-        "bytes": 10539
+        "lines": 133,
+        "bytes": 13045
       },
       "catalogued": true,
-      "catalog_use": "Disposable PostgreSQL, migration replay, negative tenant cases"
+      "catalog_use": "The database loop: disposable database, suites, negative cases, test data and the command for each"
     },
     {
       "name": "decision-records",
@@ -216,16 +216,16 @@
     {
       "name": "devops-vercel",
       "dir": "devops-vercel",
-      "description": "Audit, design, implement, and verify repository-wide DevOps automation for GitHub Actions, Vercel, Express, releases, labels, version tags, Docker/OCI, supply chain, secrets, observability, backups, and recovery.",
+      "description": "Run the Aqar CRM delivery pipeline - CI, release and versioning, container strategy, supply chain, scheduled jobs, observability, backup and governance - against what the repository actually configures.",
       "english": {
         "path": ".agents/skills/devops-vercel/SKILL.md",
-        "lines": 126,
-        "bytes": 15500
+        "lines": 196,
+        "bytes": 19226
       },
       "arabic": {
         "path": ".agents/skills/devops-vercel/SKILL.ar.md",
-        "lines": 122,
-        "bytes": 17926
+        "lines": 192,
+        "bytes": 22480
       },
       "catalogued": true,
       "catalog_use": "CI/CD, PR automation/labels, releases/tags, Docker decision, supply chain, Vercel, observability and recovery"
@@ -318,19 +318,19 @@
     {
       "name": "issue-delivery",
       "dir": "issue-delivery",
-      "description": "Deliver work linked to an existing GitHub issue or pull request from scope verification through implementation, review, and merge.",
+      "description": "Deliver work linked to an existing GitHub issue or pull request from scope verification through implementation, review, and merge, with the evidence each step needs.",
       "english": {
         "path": ".agents/skills/issue-delivery/SKILL.md",
-        "lines": 30,
-        "bytes": 4528
+        "lines": 94,
+        "bytes": 8231
       },
       "arabic": {
         "path": ".agents/skills/issue-delivery/SKILL.ar.md",
-        "lines": 26,
-        "bytes": 6066
+        "lines": 92,
+        "bytes": 10761
       },
       "catalogued": true,
-      "catalog_use": "Issue-linked work from ticket selection through review, comments, verification and merge"
+      "catalog_use": "Issue-linked work from scope to merge, with the evidence each step needs and the phase-PR rules"
     },
     {
       "name": "neon-postgres",
@@ -437,19 +437,19 @@
     {
       "name": "security-review",
       "dir": "security-review",
-      "description": "Review a focused Aqar CRM change for exploitable application, tenant-isolation, assistant, and supply-chain risks.",
+      "description": "Review a focused Aqar CRM change for exploitable application, tenant-isolation, assistant and supply-chain risk, and keep the trust-boundary model the repository already owns.",
       "english": {
         "path": ".agents/skills/security-review/SKILL.md",
-        "lines": 60,
-        "bytes": 9132
+        "lines": 116,
+        "bytes": 12276
       },
       "arabic": {
         "path": ".agents/skills/security-review/SKILL.ar.md",
-        "lines": 60,
-        "bytes": 11618
+        "lines": 118,
+        "bytes": 15564
       },
       "catalogued": true,
-      "catalog_use": "Defensive security review"
+      "catalog_use": "Security review of a diff plus the trust-boundary map the repository owns"
     },
     {
       "name": "skill-maintenance",
@@ -488,19 +488,19 @@
     {
       "name": "testing-quality",
       "dir": "testing-quality",
-      "description": "Choose verification using the repository's pnpm workspace scripts and, after #203, per-app parity suites, with Vitest, PostgreSQL integration, Puppeteer, axe and TypeScript tooling.",
+      "description": "Match the check to the changed layer - the runner the tree carries, the suites that exist, and the evidence a change needs before it is called tested.",
       "english": {
         "path": ".agents/skills/testing-quality/SKILL.md",
-        "lines": 54,
-        "bytes": 6988
+        "lines": 112,
+        "bytes": 9550
       },
       "arabic": {
         "path": ".agents/skills/testing-quality/SKILL.ar.md",
-        "lines": 54,
-        "bytes": 8910
+        "lines": 116,
+        "bytes": 13039
       },
       "catalogued": true,
-      "catalog_use": "Vitest, PostgreSQL integration, Puppeteer, axe, TypeScript checks; pnpm scripts, per-app parity after #203"
+      "catalog_use": "Match the check to the changed layer: the pnpm runner, the suites, and what counts as evidence"
     },
     {
       "name": "typescript-engineering",
@@ -556,16 +556,16 @@
     {
       "name": "workspace-architecture",
       "dir": "workspace-architecture",
-      "description": "Place code correctly in the pnpm workspace, keep app and shared-package boundaries honest, and apply the migration stack contract that says whether this tree is the current Vite app or the target Next.js apps.",
+      "description": "Decide where code lives in the Aqar CRM workspace - app, shared package, central backend or database - and hold the current-versus-target stack contract that every other skill points at.",
       "english": {
         "path": ".agents/skills/workspace-architecture/SKILL.md",
-        "lines": 94,
-        "bytes": 10943
+        "lines": 142,
+        "bytes": 14198
       },
       "arabic": {
         "path": ".agents/skills/workspace-architecture/SKILL.ar.md",
-        "lines": 90,
-        "bytes": 14029
+        "lines": 145,
+        "bytes": 18322
       },
       "catalogued": true,
       "catalog_use": "Where code lives: app vs shared package vs backend, dependency direction, per-app deployment, and the current/target stack contract"

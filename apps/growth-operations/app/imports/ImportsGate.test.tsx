@@ -10,10 +10,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
  * re-reads that bundle, and this test drives the callback the view fires to prove the read happens
  * again rather than being swallowed.
  */
-const fetchReferenceData = vi.hoisted(() => vi.fn());
+const { fetchReferenceData, USER } = vi.hoisted(() => ({
+  fetchReferenceData: vi.fn(),
+  // One object, not a fresh literal per render: the gate's effect depends on `user`, so a new
+  // object each render re-runs the read and the count stops meaning anything.
+  USER: { uid: 'u1' },
+}));
 
 vi.mock('../providers', () => ({ Providers: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-vi.mock('@aqar/auth', () => ({ useAuth: () => ({ authReady: true, user: { uid: 'u1' } }) }));
+vi.mock('@aqar/auth', () => ({ useAuth: () => ({ authReady: true, user: USER }) }));
 vi.mock('@aqar/auth/login-screen', () => ({ LoginScreen: () => <p>sign in</p> }));
 vi.mock('@aqar/shared-utils', () => ({ formatAppError: (error: unknown) => String(error) }));
 vi.mock('@aqar/ui/primitives', () => ({

@@ -42,6 +42,10 @@ Project-local Agent Skills are under .agents/skills. Each skill has an English S
 - Working alongside another agent or lane, stacked pull requests, and handing a patch over: agent-coordination.
 - Git state, branches, staging, commits and pushes: git-workflow; durable skill adaptation: skill-maintenance.
 - Issue-linked implementation, PR review, comments, and delivery through merge: issue-delivery, paired with git-workflow, code-review, and testing-quality as applicable.
+- Work outside the request, the cron and schedule entries, claims, retries and dead-letter rows: background-jobs-and-queues.
+- Taking money, provider callbacks, the ledger, refunds, reconciliation and the card-data boundary: payments-and-billing.
+- Retention, deletion, personal data by column, the audit trail and restoring a backup after a deletion: data-lifecycle-and-privacy.
+- A flag, its owner and expiry, and the order in which workspaces see a risky change: feature-flags-and-rollout.
 
 ## Database work is routed, not remembered
 

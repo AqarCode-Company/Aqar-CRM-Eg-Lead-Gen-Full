@@ -39,7 +39,7 @@ export function AppShellHost({ children, initialLocale }: { children: React.Reac
   return (
     <I18nProvider initialLocale={initialLocale}>
       <AppShell
-        brand={ name: t('app.name'), tagline: t('app.brandTagline') }
+        brand={{ name: t('app.name'), tagline: t('app.brandTagline') }}
         navGroups={navGroups}
         activeHref={active.href}
         title={t(active.key)}

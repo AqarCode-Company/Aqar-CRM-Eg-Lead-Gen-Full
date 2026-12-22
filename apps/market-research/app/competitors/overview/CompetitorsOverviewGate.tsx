@@ -4,6 +4,7 @@ import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { LoadingState } from '@aqar/ui/primitives';
 import { CompetitorsOverviewView } from '../../../features/competitors/CompetitorsOverviewView';
+import { useDataRefresh } from '../DataRefresh';
 
 /**
  * The legacy shell renders nothing data-backed until the session is ready, and the
@@ -12,12 +13,13 @@ import { CompetitorsOverviewView } from '../../../features/competitors/Competito
  */
 export function CompetitorsOverviewGate() {
   const { authReady, user } = useAuth();
+  const { refreshTick } = useDataRefresh();
   const router = useRouter();
   if (!authReady) return <LoadingState rows={6} />;
   if (!user) return <LoginScreen />;
   return (
     <CompetitorsOverviewView
-      refreshTick={0}
+      refreshTick={refreshTick}
       onOpenCompetitor={(competitorId) => router.push(`/competitors/${encodeURIComponent(competitorId)}`)}
     />
   );

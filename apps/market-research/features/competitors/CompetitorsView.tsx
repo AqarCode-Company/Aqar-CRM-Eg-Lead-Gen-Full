@@ -39,9 +39,12 @@ import { PageHeaderActions } from '@aqar/ui/page-header-actions';
 export function CompetitorsView({
   onOpenCompetitor,
   refreshTick,
+  onDataChanged,
 }: {
   onOpenCompetitor: (competitorId: string) => void;
   refreshTick: number;
+  /** Tells the route host a write landed, so every mounted view of this data re-reads. */
+  onDataChanged?: () => void;
 }) {
   const { user } = useAuth();
   const { t, locale } = useI18n();
@@ -419,7 +422,9 @@ export function CompetitorsView({
                 await archiveCompetitor(user.uid, archiveTarget.id, user.email ?? user.uid);
                 setArchiveTarget(null);
                 showToast(t('competitors.archivedToast'), 'success');
-                setSearch((value) => `${value}`);
+                // The archived row is no longer what the server returns: re-read rather than
+                // leaving it on screen until the next navigation.
+                onDataChanged?.();
               }}
             >
               {t('competitors.archive')}

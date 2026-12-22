@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EVENT_NAME, createTelemetry, redact, type TelemetryEvent } from './index';
+import { EVENT_NAME, createTelemetry, isSensitiveKey, isSensitiveValue, redact, type TelemetryEvent } from './index';
 
 const at = new Date('2026-12-21T10:00:00.000Z');
 
@@ -87,5 +87,106 @@ describe('telemetry', () => {
     expect(EVENT_NAME.test('crm.company_saved')).toBe(true);
     expect(EVENT_NAME.test('single')).toBe(false);
     expect(EVENT_NAME.test('Crm.saved')).toBe(false);
+  });
+});
+
+describe('redaction policy', () => {
+  it('removes credential and personal-data aliases at any depth, including array entries', () => {
+    const { sink, events } = collector();
+    const telemetry = createTelemetry(sink, { now: () => at });
+    telemetry.event('auth.attempt', {
+      route: '/login',
+      durationMs: 128,
+      ok: false,
+      retries: 0,
+      password: 'pw-hunter2',
+      passwd: 'pw-passwd',
+      pwd: 'pw-pwd',
+      secret: 'shh-secret',
+      token: 'tok-canonical',
+      apiKey: 'key-camel',
+      api_key: 'key-snake',
+      access_token: 'access-token-value',
+      refreshToken: 'refresh-token-value',
+      client_secret: 'client-secret-value',
+      authorization: 'Bearer header-value',
+      cookie: 'cookie-value',
+      sessionId: 'session-value',
+      otp: 'otp-112233',
+      pin: 'pin-6543',
+      cvv: 'cvv-987',
+      ssn: 'ssn-123-45-6789',
+      nationalId: 'nid-998877',
+      phoneNumber: '+20 106 735 8073',
+      emailAddress: 'person@example.com',
+      iban: 'EG380019000500000000263180002',
+      cardNumber: '4111 1111 1111 1111',
+      nested: { list: [{ refresh_token: 'nested-refresh', email: 'nested@example.com', id: 'c1' }] },
+      // A field nobody named in a list, whose value is nonetheless a credential.
+      opaqueValue: 'Zm9vYmFyYmF6cXV4MTIzNDU2Nzg5MGFiY2RlZmdoaWo=',
+      requestId: '7f9c24e8-1b3a-4c5d-9e6f-0a1b2c3d4e5f',
+      fileHash: 'a3f1b2c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f80',
+    });
+
+    const text = JSON.stringify(events[0]);
+    for (const leaked of [
+      'pw-hunter2',
+      'pw-passwd',
+      'pw-pwd',
+      'shh-secret',
+      'tok-canonical',
+      'key-camel',
+      'key-snake',
+      'access-token-value',
+      'refresh-token-value',
+      'client-secret-value',
+      'header-value',
+      'cookie-value',
+      'session-value',
+      'otp-112233',
+      'pin-6543',
+      'cvv-987',
+      'ssn-123-45-6789',
+      'nid-998877',
+      '106 735 8073',
+      'person@example.com',
+      'EG380019000500000000263180002',
+      '4111 1111 1111 1111',
+      'nested-refresh',
+      'nested@example.com',
+      'Zm9vYmFyYmF6cXV4',
+    ]) {
+      expect(text).not.toContain(leaked);
+    }
+
+    // Ordinary diagnostics and identifier shapes survive.
+    const data = events[0].data as Record<string, unknown>;
+    expect(data.route).toBe('/login');
+    expect(data.durationMs).toBe(128);
+    expect(data.ok).toBe(false);
+    expect(data.retries).toBe(0);
+    expect(data.requestId).toBe('7f9c24e8-1b3a-4c5d-9e6f-0a1b2c3d4e5f');
+    expect(data.fileHash).toBe('a3f1b2c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f80');
+    expect(data.nested).toEqual({ list: [{ refresh_token: '[omitted]', email: '[omitted]', id: 'c1' }] });
+  });
+
+  it('redacts a key by its words however it is spelled, and a value by its shape', () => {
+    expect(isSensitiveKey('access_token')).toBe(true);
+    expect(isSensitiveKey('refreshToken')).toBe(true);
+    expect(isSensitiveKey('API-KEY')).toBe(true);
+    expect(isSensitiveKey('clientSecret')).toBe(true);
+    expect(isSensitiveKey('phoneNumber')).toBe(true);
+    expect(isSensitiveKey('emailAddress')).toBe(true);
+    expect(isSensitiveKey('X-Auth-Token')).toBe(true);
+    expect(isSensitiveKey('companyName')).toBe(false);
+    expect(isSensitiveKey('durationMs')).toBe(false);
+    expect(isSensitiveKey('monkeyCount')).toBe(false);
+
+    expect(isSensitiveValue('a@b.co')).toBe(true);
+    expect(isSensitiveValue('+201067358073')).toBe(true);
+    expect(isSensitiveValue('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0')).toBe(true);
+    expect(isSensitiveValue('sk_live_abcdefgh12345678')).toBe(true);
+    expect(isSensitiveValue('/competitors/compare')).toBe(false);
+    expect(isSensitiveValue('crm.company_saved')).toBe(false);
   });
 });

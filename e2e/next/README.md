@@ -51,6 +51,7 @@ Every one of these is a decision, not a default:
 | Viewport | 1440x900 desktop, 390x844 phone, pixel ratio 1 | `playwright.config.mjs` |
 | Locale / timezone | `ar-EG` / `Africa/Cairo` | `playwright.config.mjs` |
 | Motion | `reducedMotion: reduce`, plus Playwright's `animations: 'disabled'` and `caret: 'hide'` | `playwright.config.mjs` |
+| Text rasterisation | no hinting, no LCD sub-pixel colour, no sub-pixel positioning, sRGB | `playwright.config.mjs` |
 | Fonts | the self-hosted IBM Plex files, awaited via `document.fonts.ready` before capture | `lib/session.mjs` |
 | Chrome chrome | the dev server's floating indicator is off while the harness runs | each app's `next.config.ts` |
 | Browser | Chromium, pinned by `@playwright/test` in `pnpm-lock.yaml` | `package.json` |
@@ -93,10 +94,16 @@ git diff --stat e2e/next/baselines
 
 ## Tolerance
 
-`threshold: 0.2` and `maxDiffPixelRatio: 0.001` (`playwright.config.mjs`). A pixel may differ by up
-to 0.2 of the colour scale, which absorbs anti-aliasing on glyph edges, and up to 0.1% of the image
-may differ at all - about 1300 pixels of a 1440x900 capture. Anything larger is a change to review.
-Nothing is masked: a masked region is a region no longer under regression.
+`threshold: 0.2` and `maxDiffPixelRatio: 0.002` (`playwright.config.mjs`). A pixel may differ by up
+to 0.2 of the colour scale, which absorbs anti-aliasing on glyph edges, and up to 0.2% of the image
+may differ at all - about 2600 pixels of a 1440x900 capture. The number was measured, not guessed:
+two consecutive runs of the same head on the runner differed by 1426 pixels (0.11%), every one of
+them inside table-body text, which is sub-pixel positioning rather than a visual change. Anything
+larger than the stated tolerance is a change to review. Nothing is masked: a masked region is a
+region no longer under regression.
+
+Text rasterisation is pinned in the browser as well - no hinting, no LCD sub-pixel colour, no
+sub-pixel positioning, one colour profile - so the same page draws the same pixels on every runner.
 
 ## What this does not cover yet
 

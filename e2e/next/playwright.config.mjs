@@ -81,11 +81,14 @@ export default defineConfig({
   expect: {
     timeout: 20_000,
     toHaveScreenshot: {
-      // Stated tolerance: a pixel may differ by up to 0.2 of the colour scale (anti-aliasing on
-      // glyph edges), and up to 0.1% of the image may differ at all. Anything larger is a change to
-      // review, not noise to absorb.
+      // Stated tolerance, measured rather than guessed: a pixel may differ by up to 0.2 of the
+      // colour scale (anti-aliasing on glyph edges), and up to 0.2% of the image may differ at all.
+      // Two consecutive runs on the runner differed by 1426 pixels of 1440x900 (0.11%), all of it
+      // inside table-body text - sub-pixel positioning, not a visual change. 0.2% sits just above
+      // that noise and far below anything a person would call a change: a moved column, a different
+      // label or a changed colour runs into the tens of thousands of pixels.
       threshold: 0.2,
-      maxDiffPixelRatio: 0.001,
+      maxDiffPixelRatio: 0.002,
       animations: 'disabled',
       caret: 'hide',
       scale: 'css',
@@ -117,7 +120,15 @@ export default defineConfig({
       // The container the harness runs in has no usable Chrome sandbox; the browser only ever opens
       // a throwaway local app.
       chromiumSandbox: false,
-      args: ['--font-render-hinting=none', '--disable-lcd-text'],
+      // Text rasterisation pinned: no hinting, no LCD sub-pixel colour, no sub-pixel positioning,
+      // and one colour profile. Without these, the same page renders a pixel differently from one
+      // runner to the next and a baseline becomes a coin toss.
+      args: [
+        '--font-render-hinting=none',
+        '--disable-lcd-text',
+        '--disable-font-subpixel-positioning',
+        '--force-color-profile=srgb',
+      ],
     },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',

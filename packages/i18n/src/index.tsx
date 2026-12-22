@@ -1,4 +1,4 @@
-﻿import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+﻿import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import arMessages from './ar.json';
 import enMessages from './en.json';
 
@@ -34,22 +34,56 @@ function resolvePath(obj: unknown, path: string): string {
   return typeof cur === 'string' ? cur : path;
 }
 
-export function I18nProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved === 'en' ? 'en' : 'ar';
-    } catch {
-      return 'ar';
-    }
-  });
+function readSavedLocale(): Locale | null {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    return saved === 'en' || saved === 'ar' ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+export function I18nProvider({
+  children,
+  initialLocale,
+}: {
+  children: React.ReactNode;
+  /** Server-provided cookie locale; it wins over localStorage during App Router hydration. */
+  initialLocale?: Locale;
+}) {
+  // The first render has to be the one the server produced, or React throws the server's HTML away
+  // and re-renders the tree. The server cannot read localStorage, so reading it here made the server
+  // paint Arabic and the browser's first paint English for anyone who had saved English. The
+  // server's locale wins that first paint; the saved preference is applied once, after hydration,
+  // and only when the server had no locale of its own to give.
+  const [locale, setLocaleState] = useState<Locale>(initialLocale ?? 'ar');
+  const savedLocaleApplied = useRef(false);
 
   const dir: 'rtl' | 'ltr' = locale === 'ar' ? 'rtl' : 'ltr';
 
   useEffect(() => {
+    if (!savedLocaleApplied.current) {
+      savedLocaleApplied.current = true;
+      if (!initialLocale) {
+        const saved = readSavedLocale();
+        if (saved && saved !== locale) {
+          // The pass that applies the preference publishes it, not this one: persisting the
+          // pre-adoption locale would overwrite the very preference being applied.
+          setLocaleState(saved);
+          return;
+        }
+      }
+    }
     document.documentElement.lang = locale;
     document.documentElement.dir = dir;
-  }, [locale, dir]);
+    try {
+      localStorage.setItem(STORAGE_KEY, locale);
+    } catch {
+      // ignore storage errors
+    }
+    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `locale=${locale}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+  }, [locale, dir, initialLocale]);
 
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);

@@ -101,8 +101,8 @@ export class CollectionReference {
 
   constructor(parts: string[]) {
     this.path = parts.join('/');
-    this.collectionName = parts[parts.length - 1];
-    this.workspaceId = parts.length === 3 && parts[0] === 'workspaces' ? parts[1] : null;
+    this.collectionName = parts[parts.length - 1] ?? '';
+    this.workspaceId = parts.length === 3 && parts[0] === 'workspaces' ? (parts[1] ?? null) : null;
   }
 }
 
@@ -155,7 +155,7 @@ export function doc(
   if (dbOrCollection instanceof CollectionReference) {
     return new DocumentReference(dbOrCollection, String(path[0]));
   }
-  const id = path[path.length - 1];
+  const id = path[path.length - 1] ?? '';
   return new DocumentReference(new CollectionReference(path.slice(0, -1)), id);
 }
 
@@ -434,13 +434,36 @@ export interface WireOp {
   data?: DocumentData;
 }
 
+/**
+ * The most operations one write request can carry.
+ *
+ * `/api/db/write` applies a whole request in one database transaction and refuses more than this
+ * (`runWrite` in `api/_lib/db.ts`), so this number is the boundary of what a batch can promise: all
+ * of it lands, or none of it does. Work beyond it has to be split by the caller, in an order it can
+ * resume, saying what a partial failure leaves behind — `bulkArchiveCompanies` and
+ * `seedReferenceCollections` both split their work that way and document why.
+ */
+export const MAX_WRITE_BATCH_OPERATIONS = 500;
+
+function assertBatchFits(ops: WireOp[]): void {
+  if (ops.length <= MAX_WRITE_BATCH_OPERATIONS) return;
+  throw new RangeError(
+    `A write batch holds at most ${MAX_WRITE_BATCH_OPERATIONS} operations; this one has ${ops.length}. ` +
+      'Split the work into separate batches and order them, so a failure cannot leave a half-applied set.',
+  );
+}
+
+/**
+ * Applies every operation in one atomic write: all of them land or none does.
+ *
+ * A batch too large to apply in one request is refused here, before anything is sent, rather than
+ * split into several requests that could leave the first half committed. Nothing is written in that
+ * case; the caller decides how to divide the work.
+ */
 export async function commitOps(ops: WireOp[]): Promise<void> {
   if (!ops.length) return;
-  // One request per batch keeps a multi-document write atomic on the server.
-  const chunkSize = 400;
-  for (let index = 0; index < ops.length; index += chunkSize) {
-    await post('write', { ops: ops.slice(index, index + chunkSize) });
-  }
+  assertBatchFits(ops);
+  await post('write', { ops });
 }
 
 export async function setDoc(
@@ -496,7 +519,12 @@ export class WriteBatch {
     return this;
   }
 
+  /**
+   * Commits everything queued as one atomic write. A queue over the batch limit is refused with
+   * nothing sent and the queue left as it was, so the caller can split it instead of losing it.
+   */
   async commit(): Promise<void> {
+    assertBatchFits(this.ops);
     const pending = this.ops.splice(0, this.ops.length);
     await commitOps(pending);
   }

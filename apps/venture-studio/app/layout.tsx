@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
+import { AppProviders } from './providers';
+import type { Locale } from '@aqar/i18n';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -9,10 +11,12 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const store = await cookies();
-  const locale = store.get('locale')?.value === 'en' ? 'en' : 'ar';
+  const locale: Locale = store.get('locale')?.value === 'en' ? 'en' : 'ar';
   return (
     <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
-      <body>{children}</body>
+      <body>
+        <AppProviders initialLocale={locale}>{children}</AppProviders>
+      </body>
     </html>
   );
 }

@@ -68,11 +68,11 @@ const snake = (f, table) =>
       : 'workspace_id'
     : f.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
 
-// Same SSL rule as the other database scripts: honour sslmode, and never verify against a loopback server.
+// Keep local disposable databases usable; verify every remote server certificate.
 const parsed = new URL(url);
 const sslMode = parsed.searchParams.get('sslmode');
 const isLoopback = ['localhost', '127.0.0.1', '::1'].includes(parsed.hostname);
-const ssl = sslMode === 'disable' || (!sslMode && isLoopback) ? false : { rejectUnauthorized: false };
+const ssl = isLoopback && (sslMode === 'disable' || !sslMode) ? false : { rejectUnauthorized: true };
 
 const client = new pg.Client({ connectionString: url, ssl });
 await client.connect();

@@ -17,7 +17,7 @@
 
 نظام التصميم مفروض لا مقترح.
 
-- `src/styles/tokens.css` يحمل كل قيمة حرفية: اللون والمسافة والزوايا وسلّم الخطوط والظل. و`src/styles/primitives.css` يبني كل تخطيط من تلك الأسماء. والشاشة تجمع أسس `src/components/ui` ولا تكتب تنسيقها.
+- `packages/design-tokens/tokens.css` يحمل كل قيمة حرفية: اللون والمسافة والزوايا وسلّم الخطوط والظل. و`packages/ui/src/styles/primitives.css` يبني كل تخطيط من تلك الأسماء. والشاشة تجمع أسس `src/components/ui` ولا تكتب تنسيقها.
 - `scripts/check-style-layer.mjs` يفرض ذلك، و`style-layer-baseline.json` يسجل الاستثناءات الحالية؛ ويعمل في `pnpm build` وكـ`pnpm check:style`. وقيمة حرفية جديدة في شاشة تُفشله.
 - الهيكل `src/components/layout/AppShell.tsx`، والمسارات في `src/App.tsx`.
 - العربية مستند افتراضي (`lang="ar" dir="rtl"`)، والوجه العربي نصف العريض محمّل مسبقًا لعنوان الصفحة المشترك.

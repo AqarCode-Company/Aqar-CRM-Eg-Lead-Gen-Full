@@ -51,7 +51,32 @@ Every claim here is in the tree; re-read it before extending it.
 
 **Adding a metric.** Follow the vocabulary: `crm_<area>_<thing>_total` for a counter, `crm_<area>_<thing>_seconds` for a duration. Labels must be bounded - a route pattern, an action name, an outcome - never an id.
 
-**Adding an alert.** Add the rule to `ops/alerts.json` with its threshold, its window and what an operator should do; then verify with `node scripts/check-alerts.mjs --metrics-file <captured metrics>`. An alert nobody has evaluated is not an alert.
+**Adding an alert.** Add the rule to `ops/alerts.json` with its threshold, its window and what an operator should do, then evaluate it against real metrics before claiming it works.
+
+The four rules in the file today, with the expression and the window each one uses:
+
+| Rule | Expression | Window | For | Severity | What a person does |
+|---|---|---|---|---|---|
+| `ApiFailing` | `rate(crm_api_requests_total{status="5xx"}) > 0` | 5m | 1m | page | Check `/api/ready`; if it is ready, read the first 5xx by request and action |
+| `DatabaseUnavailable` | `rate(crm_ready_checks_total{outcome="unready"}) > 0` | 5m | 0m | page | Confirm with `/api/ready`, then the Neon project status and the pool's connection limit |
+| `ApiSlow` | `histogram_quantile(0.95, rate(crm_api_duration_seconds_bucket[5m])) > 1.5` | 5m | 5m | ticket | Find the action that dominates the histogram, then its dashboard queries |
+| `AuthFailureSpike` | `rate(crm_auth_failures_total) > 1` | 5m | 5m | ticket | Which reason dominates, `unauthenticated` against `forbidden`, and whether the traffic comes from one address |
+
+Two things about that table are easy to get wrong. The `rate` rules need two scrapes to have a delta, so the script keeps the previous scrape in `/tmp/alert-state.json` and reports `pending` - with the note "first scrape; a rate needs two" - rather than inventing a rate; `--state <file>` keeps a different one. And a counter only goes up, which is why `DatabaseUnavailable` is a rate over the window rather than `crm_ready_checks_total{outcome="unready"} > 0`: the rate returns to zero on the first clean scrape after recovery, while the raw counter would fire for ever after a single failure.
+
+**Capturing metrics to test a rule against.** Two scrapes a minute apart, so the rate rules have a delta:
+
+```bash
+curl -s -H "Authorization: Bearer $METRICS_TOKEN" http://127.0.0.1:3000/api/metrics > /tmp/metrics-1.txt
+sleep 60
+curl -s -H "Authorization: Bearer $METRICS_TOKEN" http://127.0.0.1:3000/api/metrics > /tmp/metrics-2.txt
+node scripts/check-alerts.mjs --metrics-file /tmp/metrics-1.txt --state /tmp/alert-state-1.json; echo "first exit=$?"
+node scripts/check-alerts.mjs --metrics-file /tmp/metrics-2.txt --state /tmp/alert-state-1.json; echo "second exit=$?"
+```
+
+The first call establishes the baseline and prints `pending` for the rate rules; the second decides. Exit 0 means no rule fired, exit 1 means at least one did and prints its severity, its summary and its runbook step, exit 2 means the script itself failed. An alert nobody has evaluated is not an alert.
+
+The metric names it can be written against are the `crm_` vocabulary in `api/_lib/metrics.ts`: `crm_api_requests_total`, `crm_api_duration_seconds` (histogram, so `_bucket`, `_count`, `_sum`), `crm_auth_failures_total`, `crm_db_errors_total`, `crm_ready_checks_total`, `crm_ready_duration_seconds`, `crm_email_sends_total`, `crm_webhook_events_total` and `crm_rate_limited_total`. A rule that names a metric outside that list evaluates as `unparsed`, which is a rule that can never fire.
 
 **The scheduled job.** Keep `CRON_SECRET` as the only authentication, never in a query string, and make the job idempotent with a durable claim so an overlap does not double-publish. Its failure must be visible as a metric or an alert, not only as a log line.
 

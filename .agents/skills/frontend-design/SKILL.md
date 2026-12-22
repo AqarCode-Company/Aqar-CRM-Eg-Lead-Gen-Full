@@ -19,7 +19,7 @@ Owns the visual and interaction direction of a screen: hierarchy, layout, densit
 
 The design system is enforced, not suggested.
 
-- `src/styles/tokens.css` holds every literal value: colour, spacing, radius, type scale, shadow. `src/styles/primitives.css` builds every layout from those names. A screen composes the primitives from `src/components/ui` and writes no styling of its own.
+- `packages/design-tokens/tokens.css` holds every literal value: colour, spacing, radius, type scale, shadow. `packages/ui/src/styles/primitives.css` builds every layout from those names. A screen composes the primitives from `src/components/ui` and writes no styling of its own.
 - `scripts/check-style-layer.mjs` enforces that, with `style-layer-baseline.json` recording the current exceptions; it runs in `pnpm build` and as `pnpm check:style`. A new literal in a screen fails it.
 - The shell is `src/components/layout/AppShell.tsx`; the routes are registered in `src/App.tsx`.
 - Arabic is the default document (`lang="ar" dir="rtl"`), with the Arabic semibold face preloaded for the shared page title.

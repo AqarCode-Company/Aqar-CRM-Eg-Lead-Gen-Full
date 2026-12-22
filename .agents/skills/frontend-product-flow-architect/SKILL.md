@@ -134,6 +134,54 @@ The seven-app split (#200) is an ownership boundary, not a page count. Apply the
 - **Parity precedes removal.** A screen is removed from the legacy app only after its parity record exists: route and nested states, API actions called, authorization, error and empty states, accessibility, localization and E2E coverage. Until then both exist, and the old route keeps working.
 - **A per-app journey is not a redesign.** Moving a screen is not permission to change its information architecture. If a journey genuinely needs reshaping, that is a separate, approved change with its own evidence.
 
+### The route inventory, from the tree
+
+Refresh the inventory before reading any document that describes it, and record the ref you took it at.
+
+```bash
+git log -1 --format='%h %cs'                                                 # the ref the inventory was taken at
+sed -n '/export type NavRoute =/,/;/p' src/components/layout/AppShell.tsx     # the legacy app's routes
+sed -n '/const ROUTE_PATHS/,/};/p' src/App.tsx                               # route -> path
+rg --files apps -g page.tsx | sort                                          # the seven apps' routes
+rg -n "shellNavigation" packages/ui/src                                      # the shared navigation table
+jq -r '.rewrites[].source' vercel.json                                       # public paths, API rewrite, SPA fallback
+```
+
+At `64f5087` (2026-12-22) this prints 20 `NavRoute` values, 23 `page.tsx` files and six rewrite sources. Recount; never carry the number forward.
+
+### The closed label set
+
+Six labels, one per claim. Every claim in an audit carries exactly one, written in the report as `[verified]`, `[partial]`, `[proposed]`, `[missing]`, `[blocked]` or `[decision]`.
+
+| Label | Means | Evidence it needs |
+|---|---|---|
+| `[verified]` | Observed in the current tree or an authoritative current document | a path and a symbol, at a named commit |
+| `[partial]` | The screen or domain exists; behaviour, ownership or coverage is untraced | the path, plus what was not traced |
+| `[proposed]` | Present in a target plan only | the plan path and its phase |
+| `[missing]` | Searched for and not found | the pattern and the paths searched |
+| `[blocked]` | Waits on an unresolved domain, access, infrastructure or product decision | the decision or issue that blocks it |
+| `[decision]` | Repository evidence cannot settle it | the question, framed per `grilling` |
+
+A route declaration, a feature folder, a mock or a roadmap sentence alone is `[proposed]` or `[partial]`, never `[verified]`.
+
+### The screen, journey and owning-app table
+
+One row per route. Copy it into the existing matrix rather than creating a second catalogue: `docs/architecture/frontend-screen-responsibility-matrix.md` and `frontend-navigation-architecture.md` already carry these columns, and the navigation document was last verified at `2c77acb`.
+
+| Screen | Route or path | Journey | Owning app | Label | Source |
+|---|---|---|---|---|---|
+| Companies | `/companies` | CRM core: find and open a company | legacy `src/` until #201 moves it | `[verified]` | `src/App.tsx` `ROUTE_PATHS` |
+
+- **Owning app** is one of `apps/crm-sales`, `apps/commercial-hub`, `apps/growth-operations`, `apps/market-research`, `apps/solution-studio`, `apps/venture-studio`, `apps/delivery-success`, or legacy `src/` for a route that has not moved. One row, one owner; a route claimed twice is a defect.
+- **Journey** is the business task, not the route name.
+- Every `NavRoute` value and every `page.tsx` under `apps/` appears in exactly one row.
+
+### Pass or fail
+
+Pass when the inventory commands were run at a named commit and their counts are stated in the report; every route and every page appears in exactly one row; every claim carries exactly one of the six labels; and every `[verified]` claim names a path and a symbol.
+
+Fail when a route in the tree has no row, a row's owning app is blank or doubled, a claim has no label or two, or the report states a count it did not print.
+
 ## Anti-patterns
 
 - A new page for every feature or lifecycle stage, so the product becomes a list of stages.

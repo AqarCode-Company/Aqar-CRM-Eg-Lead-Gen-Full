@@ -59,6 +59,48 @@ A version, a compatibility claim and a "current best practice" are the three fac
 
 **Recording.** If the research settles something durable, it becomes a decision record through `decision-records`, not a new document. If it establishes current state, the owning document is updated rather than a parallel note created.
 
+### The 90-day rule
+
+An external fact older than 90 days is re-verified before it is acted on. A fact is anything a source states about a version, an API, a price, a limit, a policy, a deprecation or a standard. Ninety days is a starting value set on 2026-12-22; the owner can raise or lower it.
+
+- **The date beside a claim is the date the source was opened**, not the date of the document and not the date the claim was first made.
+- **A fact with no opening date is labelled `unverified`** and cannot be the only support for a change. Say so in the report rather than relying on it quietly.
+- **A repository fact is dated by the commit it was read at**, not by a clock: cite the commit and the symbol.
+- **A provider's price, limit or deprecation that drives a purchase, a commitment or a migration** is re-read on the day it is acted on, whatever its age.
+
+### The commands
+
+Read the registers before searching blind, and date the tree you are reading:
+
+```bash
+git log -1 --format='%h %cs %s'                    # the commit and date every repository claim is made at
+cat docs/README.md                                 # the map of the documentation
+rg -n "<symbol or term>" src api packages docs     # the tree, not the document about it
+node scripts/check-docs.mjs                        # every relative link resolves
+node scripts/check-db-counts.mjs                   # the migration and table numbers the docs state, against the tree
+jq -r '.actions[].action' docs/api-contract.json   # the generated action list, read not regenerated
+```
+
+`docs/api-contract.md` and `.json` are generated from `api/_lib/db.ts` by `pnpm run contract:api`. Read them; do not regenerate them to answer a question, because the regeneration writes the tree.
+
+### The citation line
+
+One line per load-bearing claim, in this shape:
+
+```md
+- **Claim:** <one sentence>.
+  **Source:** <https://...> (opened 2026-12-22) | <path> `<symbol>` at `<commit>` | `<command>` -> `<the line it printed>`
+  **Type:** external, verified | repository observation | unverified
+```
+
+A URL without an opening date is `unverified`. A path without a commit is a hypothesis about now. A command without its output is a claim you did not run.
+
+### Pass or fail
+
+Pass when every load-bearing claim in the report carries a citation line; every external claim has an opening date within 90 days of the moment it is acted on, or is labelled `unverified`; every "no results" claim names the pattern and the paths searched; and `node scripts/check-docs.mjs` exits 0 for anything written into `docs/`.
+
+Fail when a claim carries no source, a version claim names no version, a citation points at a summary of a document, or a URL with no date is presented as verified.
+
 ## Anti-patterns
 
 - A citation to a summary of a document rather than the document.

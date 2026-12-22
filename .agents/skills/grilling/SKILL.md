@@ -49,6 +49,55 @@ Not for: a routine request with a clear outcome, or a fact you have not yet look
 
 **What happens to the answer.** When it arrives, record it in the decision log or the ADR that already exists, so it is not re-asked next week. `docs/decisions/decision-log.md` is the one authoritative log; the entry carries the ID, the status, the date and what it supersedes (`decision-records`).
 
+### The question block
+
+Copy this block, fill every line, and send one of them. A question that does not fit it is either a fact to look up or a decision that is not blocking yet.
+
+```md
+Decision needed: <one sentence naming the choice>
+
+Context: <what is already established, with the path or command that shows it>
+Options:
+  A. <option> - <what it means in this repository>
+  B. <option> - <what it means in this repository>
+Recommendation: <A or B>, because <the evidence>.
+Consequence of A: <what it costs, what it blocks, what it makes harder later>
+Consequence of B: <same>
+Default if nobody answers: <the option I will take>, <reversible by X / expensive to reverse>
+Blocks: <the part of the task that waits>
+Not blocked: <the work that continues now>
+```
+
+"Consequence" is not "which is better": it is what changes if the option is taken, including what it costs to change the answer later.
+
+### The row the answer leaves behind
+
+A question is not finished when it is answered; it is finished when `docs/decisions/decision-log.md` holds the answer. While the question is open the row is `Proposed`; when the owner answers it becomes `Approved (owner)` with the conversation as the evidence.
+
+```md
+| D-0NN | YYYY-MM-DD | <what was decided, one sentence, present tense> | Proposed / Approved (owner) | [<owning document>](<relative path>) plus what is still open |
+```
+
+`D-0NN` is the highest existing ID plus one (`rg -n "D-0" docs/decisions/decision-log.md | tail -3`), the date is the day the decision was taken, and the link is relative so `pnpm run check:docs` holds it. `decision-records` owns the row's format; this skill owns not leaving without one.
+
+### The stop rule
+
+Two rounds, then the default. Two rounds and one decision per message are starting values set on 2026-12-22; the owner can raise or lower them.
+
+- **Round 1:** the blocking decision, in the block above.
+- **Round 2:** only if the answer changed the shape of the problem. It carries the two surviving options, the new consequence and the default.
+- **After round 2:** stop asking. Take the stated default, record the row as `Proposed` with the default named in the evidence cell, and report that the work continued on a default the owner has not confirmed. A third round on the same decision means the question was badly framed, not that the owner is slow.
+
+### Pass or fail
+
+Pass when all of these hold:
+
+- `rg -n "<the subject>" docs/decisions/decision-log.md` and `gh issue list --state open --search "<the subject>" --limit 20` were both run, and their result is quoted in the context line.
+- The message carries exactly one decision, at least two options, a recommendation, a consequence per option and a default.
+- The row exists in the log before the dependent work starts, and `pnpm run check:docs` exits 0.
+
+Fail when any of these holds: a command could have answered it, two decisions share one message, or the dependent work started while the row was absent or `Proposed` and unstated.
+
 ## Anti-patterns
 
 - An interview where a search would have answered three of the five questions.

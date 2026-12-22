@@ -21,7 +21,7 @@ Owns the interface review: accessibility, usability, forms, states, responsive b
 2. Read the served HTML for the route, because a client-rendered review cannot see what the server returns.
 3. Read the audit that already exists: `scripts/a11y/audit.mjs` walks the covered routes with a required `core` subset and checks axe, horizontal overflow and transitions over 0.3 s; `pnpm audit:a11y` is the command.
 4. Read `src/lib/performance.guard.test.ts` for the structural assertions a UI change can break, including the Arabic font preload.
-5. Read `src/styles/tokens.css` and `src/styles/primitives.css` before proposing a value: a literal in a screen fails `scripts/check-style-layer.mjs`.
+5. Read `packages/design-tokens/tokens.css` and `packages/ui/src/styles/primitives.css` before proposing a value: a literal in a screen fails `scripts/check-style-layer.mjs`.
 
 ## Engineering principles
 
@@ -47,6 +47,22 @@ Owns the interface review: accessibility, usability, forms, states, responsive b
 Check RTL and LTR on the served page for each app: direction, mirrored icons and numerals are decided by the document, not only by a component.
 
 **How to report.** One finding per item: the location, what a user experiences, the standard or rule it violates, and the correction. Order by severity, and separate "fails" from "worth improving".
+
+### What fails the audit, and where it looks
+
+The line is axe's own severity and nowhere else (`scripts/a11y/gate.mjs`):
+
+| Impact | Effect |
+|---|---|
+| `serious`, `critical` | Fails the job, and the audit exits 1 |
+| `moderate`, `minor` | Reported in `docs/a11y-audit.md`, does not fail |
+| unnamed controls, targets under 24px, translation leaks, horizontal overflow | Reported, does not fail |
+
+That split is deliberate: a gate that failed on everything would keep the legacy app red for weeks over unnamed controls and undersized targets, and the job would be switched off. The exit code is the contract - 0 when every audited route is free of serious and critical findings, 1 when one is - and only routes the run actually audited count, because an app with no base URL configured is skipped before it is recorded.
+
+The viewport matrix is `WIDTHS` in `scripts/a11y/audit.mjs`: 320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1440 and 1920, at a height of 900. Every audited route is opened at each of the eleven widths for the horizontal-overflow check, screenshots are captured at 1440 and 375 in both directions, and a finding names the width it happened at. A route that breaks only at 320 is still a finding: 320 is the narrowest phone the product supports, not a rounding error.
+
+Coverage is a gate of its own. An app under `apps/` that the run neither audits nor excludes fails the coverage check, and an exclusion carries the reason it exists as `name=reason` in `A11Y_APP_EXCLUDE`, so a route nobody opened cannot quietly drop out of the report.
 
 ## Anti-patterns
 

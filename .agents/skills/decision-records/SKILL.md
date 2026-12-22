@@ -61,6 +61,42 @@ Read the log before adding to it; do not trust this paragraph over the file.
 
 **Glossary.** Terms stay in `docs/agents/domain.md`, which creates `GLOSSARY.md` lazily. Do not move vocabulary into the decision log.
 
+### The row to copy
+
+Append one row to the table in `docs/decisions/decision-log.md`. Do not create a section, a file or a directory.
+
+```md
+| D-0NN | YYYY-MM-DD | <what was decided, one sentence, present tense> | Approved (owner) / Proposed | [<Owning document>](<relative link>) plus what changed and what remains open |
+```
+
+Filled in, as an illustration rather than a row in the log:
+
+```md
+| D-0NN | 2026-12-22 | The public pricing page reads only the `website-pricing-public` action and never the authenticated surface. | Approved (owner) | [Action-level authorization matrix](../security/action-level-authorization-matrix.md). The public action's rate limit stays as it is; the read shape is open. |
+```
+
+- `D-0NN` is the highest existing ID plus one, read from the file, not from the row count.
+- The date is the day the decision was taken, not the day the row was typed.
+- The evidence cell links the owning document by relative path, so `pnpm run check:docs` holds it.
+- `Approved (owner)` is a claim about the owner's words. If the words are yours, the status is `Proposed`.
+
+### The commands
+
+```bash
+rg -n "D-0" docs/decisions/decision-log.md | tail -3      # the IDs, and where they sit in the table
+grep -c '^| D-' docs/decisions/decision-log.md            # 8 rows at 64f5087; the count is not the next ID
+gh pr list --state open --search "D-0" --limit 20         # an ID another open PR already claims
+pnpm run check:docs                                       # every relative link resolves
+```
+
+An ID another open PR claims is taken: check before writing, because two rows with one ID is the defect the log cannot absorb.
+
+### Pass or fail
+
+Pass when exactly one row was added; its ID is unique and is the highest plus one; its status matches the evidence and the evidence is named; the owning document exists and says the same thing; `pnpm run check:docs` exits 0; and any superseded row is marked `Superseded` with a pointer and its text unchanged.
+
+Fail when two rows carry one decision, an agent's recommendation is marked `Approved (owner)`, an approved row was edited, the table was renumbered, a row's link does not resolve, or a row has no owning document.
+
 ## Anti-patterns
 
 - Creating `docs/adr/` or a second decision file because the format felt wrong. The log exists; extend it.

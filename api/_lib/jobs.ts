@@ -153,57 +153,115 @@ export async function runJobStep(user: AuthUser, body: unknown): Promise<DbApiRe
   const id = text(payload.id);
   if (!id) return { status: 400, body: { code: 'no_id', error: 'Which job?' } };
   const batch = Math.max(1, Math.min(5, Math.floor(Number(payload.batch ?? 2)) || 2));
-
   const pool = getDbPool();
-  const job = (
-    await pool.query(
+
+  // Claim work in one short transaction. The job row serializes batch claims for
+  // this job; SKIP LOCKED also protects item claims if the strategy is expanded.
+  // Network/provider work happens only after commit, never while holding DB locks.
+  const client = await pool.connect();
+  let job: Record<string, any> | undefined;
+  let items: Array<{ id: string; company_id: string }> = [];
+  try {
+    await client.query('begin');
+    job = (await client.query(
       'select * from crm.jobs where id = $1 and workspace_id = $2 for update',
       [id, user.uid],
-    )
-  ).rows[0];
-  if (!job) return { status: 404, body: { code: 'not_found', error: 'No such job.' } };
-  if (job.status === 'done' || job.status === 'stopped') {
-    return { status: 200, body: { job, worked: 0, note: 'This job is finished.' } };
-  }
-  if (job.stop_requested) {
-    await pool.query(
-      `update crm.jobs set status = 'stopped', finished_at = now(), updated_at = now()
+    )).rows[0] as Record<string, any> | undefined;
+    if (!job) {
+      await client.query('rollback');
+      return { status: 404, body: { code: 'not_found', error: 'No such job.' } };
+    }
+    if (job.status === 'done' || job.status === 'stopped') {
+      await client.query('commit');
+      return { status: 200, body: { job, worked: 0, note: 'This job is finished.' } };
+    }
+    if (job.stop_requested) {
+      const stopped = (await client.query(
+        `update crm.jobs set status = 'stopped', finished_at = now(), updated_at = now()
+          where id = $1 and workspace_id = $2 returning *`,
+        [id, user.uid],
+      )).rows[0];
+      await client.query('commit');
+      return { status: 200, body: { job: stopped, worked: 0, stopped: true } };
+    }
+
+    items = (await client.query(
+      // The claim carries a lease: `started_at` is when the claim was taken, and a row whose lease
+      // has expired is claimable again by this same statement. That makes recovery self-healing -
+      // a worker that dies mid-item needs no reaper, no heartbeat and no cron; the next worker
+      // picks the item up once its lease lapses. The duration is sized from the work: a batch is at
+      // most 5 items, one item costs at most a robots fetch (6s) plus a page fetch (8s) plus a
+      // retry, so a whole batch finishes well inside 5 minutes. 15 minutes is about 3x that: long
+      // enough that a live worker never loses an item it is still processing, short enough that a
+      // dead one blocks the work for minutes rather than forever.
+      `with claimable as (
+         select i.id
+           from crm.job_items i
+           join crm.companies c on c.id = i.company_id and c.workspace_id = i.workspace_id
+          where i.job_id = $1 and i.workspace_id = $2
+            and (
+              i.status = 'pending'
+              or (
+                i.status = 'running'
+                and (i.started_at is null or i.started_at < now() - interval '15 minutes')
+              )
+            )
+          order by i.position
+          limit $3
+          for update of i skip locked
+       )
+       update crm.job_items i
+          set status = 'running', started_at = now()
+         from claimable
+        where i.id = claimable.id and i.job_id = $1 and i.workspace_id = $2
+          and (
+            i.status = 'pending'
+            or (
+              i.status = 'running'
+              and (i.started_at is null or i.started_at < now() - interval '15 minutes')
+            )
+          )
+       returning i.id, i.company_id`,
+      [id, user.uid, batch],
+    )).rows as Array<{ id: string; company_id: string }>;
+    await client.query(
+      `update crm.jobs
+          set status = 'running', started_at = coalesce(started_at, now()), updated_at = now()
         where id = $1 and workspace_id = $2`,
       [id, user.uid],
     );
-    return { status: 200, body: { job: { ...job, status: 'stopped' }, worked: 0, stopped: true } };
+    await client.query('commit');
+  } catch (err) {
+    await client.query('rollback').catch(() => undefined);
+    throw err;
+  } finally {
+    client.release();
   }
-  await pool.query(
-    `update crm.jobs set status = 'running', started_at = coalesce(started_at, now()), updated_at = now()
-      where id = $1 and workspace_id = $2`,
-    [id, user.uid],
-  );
-
-  const items = (
-    await pool.query(
-      `select i.id, i.company_id from crm.job_items i
-         join crm.companies c on c.id = i.company_id and c.workspace_id = i.workspace_id
-        where i.job_id = $1 and i.workspace_id = $2 and i.status = 'pending'
-        order by i.position limit $3`,
-      [id, user.uid, batch],
-    )
-  ).rows;
 
   const session = newSession();
   let worked = 0;
   let found = 0;
   let failed = 0;
-  for (const item of items) {
+  for (let index = 0; index < items.length; index += 1) {
+    const item = items[index];
     const stop = (await pool.query(
       'select stop_requested from crm.jobs where id = $1 and workspace_id = $2',
       [id, user.uid],
     )).rows[0];
-    if (stop?.stop_requested) break;
-    await pool.query(
-      `update crm.job_items set status = 'running', started_at = now()
-        where id = $1 and job_id = $2 and workspace_id = $3`,
-      [item.id, id, user.uid],
-    );
+    if (stop?.stop_requested) {
+      // This worker claimed the whole batch up front. Return the unstarted tail
+      // to pending so a stop request cannot strand work in the running state.
+      const unstartedIds = items.slice(index).map((claimed) => claimed.id);
+      if (unstartedIds.length) {
+        await pool.query(
+          `update crm.job_items
+              set status = 'pending', started_at = null
+            where id = any($1::text[]) and job_id = $2 and workspace_id = $3 and status = 'running'`,
+          [unstartedIds, id, user.uid],
+        );
+      }
+      break;
+    }
     try {
       const result = await enrichCompanyFromWebsite(user, { companyId: item.company_id }, session);
       const proposal = (result.body as { proposal?: { id?: string } } | null)?.proposal;
@@ -212,20 +270,20 @@ export async function runJobStep(user: AuthUser, body: unknown): Promise<DbApiRe
         found += 1;
         await pool.query(
           `update crm.job_items set status = 'done', proposals = 1, finished_at = now()
-            where id = $1 and job_id = $2 and workspace_id = $3`,
+            where id = $1 and job_id = $2 and workspace_id = $3 and status = 'running'`,
           [item.id, id, user.uid],
         );
       } else if (result.status === 200) {
         await pool.query(
           `update crm.job_items set status = 'done', error = $4, finished_at = now()
-            where id = $1 and job_id = $2 and workspace_id = $3`,
+            where id = $1 and job_id = $2 and workspace_id = $3 and status = 'running'`,
           [item.id, id, user.uid, note ?? 'nothing found'],
         );
       } else {
         failed += 1;
         await pool.query(
           `update crm.job_items set status = 'failed', error = $4, finished_at = now()
-            where id = $1 and job_id = $2 and workspace_id = $3`,
+            where id = $1 and job_id = $2 and workspace_id = $3 and status = 'running'`,
           [item.id, id, user.uid, text((result.body as { error?: string } | null)?.error) || `HTTP ${result.status}`],
         );
       }
@@ -233,7 +291,7 @@ export async function runJobStep(user: AuthUser, body: unknown): Promise<DbApiRe
       failed += 1;
       await pool.query(
         `update crm.job_items set status = 'failed', error = $4, finished_at = now()
-          where id = $1 and job_id = $2 and workspace_id = $3`,
+          where id = $1 and job_id = $2 and workspace_id = $3 and status = 'running'`,
         [item.id, id, user.uid, err instanceof Error ? err.message.slice(0, 400) : 'failed'],
       );
     }
@@ -252,11 +310,17 @@ export async function runJobStep(user: AuthUser, body: unknown): Promise<DbApiRe
       [id, user.uid],
     )
   ).rows[0];
-  const stopped = (await pool.query(
+  const state = (await pool.query(
     'select stop_requested from crm.jobs where id = $1 and workspace_id = $2',
     [id, user.uid],
-  )).rows[0]?.stop_requested;
-  const status = stopped ? 'stopped' : counts.pending === 0 ? 'done' : 'running';
+  )).rows[0];
+  // Another worker may still own running items. Do not mark the whole job done
+  // until every claimed item has reached a terminal state.
+  const running = (await pool.query(
+    "select count(*)::int n from crm.job_items where job_id = $1 and workspace_id = $2 and status = 'running'",
+    [id, user.uid],
+  )).rows[0]?.n ?? 0;
+  const status = state?.stop_requested ? 'stopped' : counts.pending === 0 && running === 0 ? 'done' : 'running';
   const updated = (
     await pool.query(
       `update crm.jobs

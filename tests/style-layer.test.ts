@@ -11,6 +11,47 @@ import { checkRepo, lintFile, rawSpacingCount } from '../scripts/check-style-lay
  */
 const rules = (file: string, source: string) => lintFile(file, source).map((p: { rule: string }) => p.rule);
 
+describe('the token scale in a screen', () => {
+  const screen = 'apps/venture-studio/features/ideas/IdeasView.tsx';
+
+  it('refuses a spacing step with no token behind it, and allows the scale', () => {
+    expect(rules(screen, '<div className="p-5" />')).toContain('off-scale-spacing');
+    expect(rules(screen, '<div className="mt-9 gap-7" />')).toContain('off-scale-spacing');
+    // The scale is 1,2,3,4,6,8 plus 0 and px, and a token reference is always a token.
+    expect(rules(screen, '<div className="p-4 gap-6 mt-0" />')).toEqual([]);
+    expect(rules(screen, '<div className="p-[var(--space-4)]" />')).toEqual([]);
+  });
+
+  it('refuses a radius that is not a token, and allows the token form', () => {
+    expect(rules(screen, '<div className="rounded-lg" />')).toContain('raw-radius');
+    expect(rules(screen, '<div className="rounded" />')).toContain('raw-radius');
+    expect(rules(screen, '<div className="rounded-[var(--radius-card)]" />')).toEqual([]);
+  });
+
+  it('refuses a literal border width', () => {
+    expect(rules(screen, '<div className="border-2" />')).toContain('raw-border');
+    expect(rules(screen, '<div className="border-t-4" />')).toContain('raw-border');
+  });
+
+  it('refuses a Tailwind palette colour, and allows the token form', () => {
+    expect(rules(screen, '<div className="bg-gray-100 text-white" />')).toContain('raw-palette');
+    expect(rules(screen, '<div className="border-slate-200" />')).toContain('raw-palette');
+    expect(rules(screen, '<div className="bg-[var(--surface)] text-[var(--foreground)]" />')).toEqual([]);
+  });
+
+  it('leaves the primitives alone, because that is where those classes are written', () => {
+    expect(rules('packages/ui/src/Primitives.tsx', '<div className="rounded-lg p-5 bg-gray-100 border-2" />')).toEqual([]);
+  });
+
+  it('refuses a screen that paints a shell region itself', () => {
+    expect(rules(screen, '<header className="crm-shell-header" />')).toContain('shell-region');
+    expect(rules(screen, '<nav aria-label="x" />')).toContain('shell-region');
+    expect(rules(screen, '<footer />')).toContain('shell-region');
+    // The printed proposal paints its own paper, which is the one documented exception.
+    expect(rules('src/features/websites/ProposalSheet.tsx', '<footer className="crm-shell-footer" />')).toEqual([]);
+  });
+});
+
 describe('the style layer guard', () => {
   it('refuses a hand-picked length in an arbitrary value', () => {
     expect(rules('src/features/x/X.tsx', '<div className="p-[13px]" />')).toContain('raw-arbitrary-value');

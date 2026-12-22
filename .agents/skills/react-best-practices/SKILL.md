@@ -50,7 +50,44 @@ The tree decides. Read it before applying a rule.
 
 **Loading and failure.** Every asynchronous region has three visible states: pending, failed with a reason and a retry, and empty with a next action. A spinner that can hang forever is not a state.
 
-**Bundle.** Keep heavy work behind a lazy boundary that the first screen does not need. The guard suite already keeps CRM service code out of the static shell; do not import it back in through a barrel.
+**Bundle budget.** What ships is a number, not an opinion. `performance-and-seo` owns the page-level budgets and the Core Web Vitals; these three are the part a component, a dependency or a lazy boundary controls. Starting values, to be replaced by the measured baseline the first time anyone runs the command:
+
+| What | Budget (gzip) | Why that number |
+|---|---|---|
+| The statically loaded shell | 250 KB | It is on every screen before any data arrives, and the guard suite already keeps CRM service code out of it |
+| Any single route or feature chunk | 180 KB | A chunk that size is usually a dependency that should be dynamic or server-side |
+| Everything one screen loads | 400 KB | Past this, a phone on a mobile network starts to feel it |
+
+`pnpm build` prints a gzip column per asset. When you need the total rather than one line, read the output directory:
+
+```bash
+node -e '
+const fs = require("fs"), zlib = require("zlib"), path = require("path");
+const dir = "dist/assets";
+const rows = fs.readdirSync(dir).filter((f) => f.endsWith(".js"))
+  .map((f) => ({ f, gzip: zlib.gzipSync(fs.readFileSync(path.join(dir, f)), { level: 9 }).length }))
+  .sort((a, b) => b.gzip - a.gzip);
+for (const r of rows) console.log((r.gzip / 1024).toFixed(1).padStart(8) + " KB  " + r.f);
+console.log("total", (rows.reduce((s, r) => s + r.gzip, 0) / 1024).toFixed(1), "KB");
+'
+```
+
+A change that crosses a budget states the before and after from that command in the PR body. Nothing enforces these numbers in CI yet: the gate that exists is structural (`src/lib/performance.guard.test.ts`), and a budget with no measurement behind it is a wish.
+
+**The re-render check.** A render count in the test is the cheapest proof that a component renders once per change rather than once per item:
+
+```tsx
+it('re-renders the list once per keystroke, not once per row', () => {
+  let renders = 0;
+  function Probe() { renders += 1; return <SearchBox />; }
+  render(<Probe />);
+  const before = renders;
+  act(() => { fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'شركة' } }); });
+  expect(renders - before).toBeLessThanOrEqual(2);
+});
+```
+
+Assert a bound rather than an exact count: React may render twice for a transition, and an exact number turns an optimisation into a broken test. If the count is higher than the bound, reach for `useDeferredValue` on the list or `useTransition` on the update before reaching for `memo` everywhere.
 
 **App Router, once `apps/**` exists.** Server components by default; `'use client'` on the smallest interactive leaf. Read data in a server component or a server function, not in `useEffect`. Make caching explicit (`cache`, `revalidate`, `no-store`) rather than inheriting a default. Mutations go through server actions or route handlers that pass the Firebase token to `authenticateRequest` in `api/_lib`; a server action never decodes the token or decides the workspace. States are files: `loading.tsx`, `error.tsx` (a client component), `not-found.tsx`, and Suspense around the section that actually streams. Confirm `params` and `searchParams` handling against the installed Next version rather than the shape you remember.
 

@@ -123,11 +123,16 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
-    /* The action row keeps its own width. A long title or subtitle used to shrink this column
-       below the buttons' intrinsic size, and the buttons then broke their own labels across two
-       lines - the ideas screen's primary action rendered as an icon above a wrapped word. The
-       header already wraps, so the action row takes its own line instead of being crushed. */
+    /* The action row sizes to its buttons, and its buttons do not wrap their own labels. Without
+       this the row's max-content width was the widest single word inside a button, because the
+       button's label span is allowed to wrap, so the row was narrower than the button wanted and
+       the button answered by breaking its label across two lines under its icon - which is what
+       the ideas screen's primary action was doing. `nowrap` makes each button's max-content its
+       full label; `flex-shrink: 0` keeps the header from squeezing the row back down when the
+       title beside it is long. The header itself still wraps, so a narrow viewport puts the
+       actions on their own line rather than crushing them. */
     flex-shrink: 0;
+    white-space: nowrap;
   }
 
   /* A stack is the vertical rhythm inside a panel or a section. */

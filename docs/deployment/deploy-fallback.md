@@ -1,8 +1,9 @@
 # Deployment fallback to Cloudflare
 
-- **Status:** Prepared, not enabled. The workflow exists in the repository; it does nothing until
+- **Status:** Prepared, not enabled. The workflow exists in the repository and does nothing until
   `VERCEL_TOKEN`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set as repository secrets
-  and `VERCEL_PROJECT_ID` (and `VERCEL_TEAM_ID`, for a team) as repository variables.
+  and `VERCEL_PROJECT_ID` (and `VERCEL_TEAM_ID`, for a team) as repository variables. Until then it
+  posts a notice and skips - it does not fail.
 - **Audience:** DevOps, Release Engineers
 
 ## What it does, and what it does not
@@ -13,6 +14,26 @@ limit? If yes, it builds and deploys the same commit to Cloudflare. If no, it do
 
 This is deployment fallback, not runtime failover. There is no DNS change, no traffic switching and
 no health check. When Vercel deploys successfully, Cloudflare is not involved at all.
+
+## Three states, not two
+
+| State | What happens |
+| --- | --- |
+| Not configured | The preflight job finds a missing setting, posts a notice naming it, and skips the rest. An unset secret is a decision nobody has made yet, not a broken pipeline. |
+| Configured, healthy | The decision runs. Usually it decides `stop`, and nothing is deployed. |
+| Configured, unreadable | The Vercel API cannot be read with the token that exists. That fails loudly: the token was working once, so this is a real breakage and must not be mistaken for "Vercel is fine". |
+
+## Ordering, and why a concurrency group is not enough
+
+The concurrency group is `deploy-fallback`, with no commit in it, so runs for the same deployment
+target serialise instead of overlapping. That alone does not stop a stale deploy: a group makes runs
+take turns, it does not stop an older run from reaching its decision after a newer commit has landed
+and then deploying the older commit over it.
+
+So the deploy job re-reads `main`'s head immediately before it builds anything and refuses when that
+head is not the commit being deployed. It says so in the log as a deliberate skip, not as a silent
+one. `cancel-in-progress` stays `false`, because cancelling would risk the run for the commit that
+actually owns the deployment; the head check is what makes that safe.
 
 ## The rule
 
@@ -52,9 +73,10 @@ fake `fetch`.
 ## Still open
 
 - The workflow triggers on every push to `main` and polls Vercel, so it spends a runner minute on
-  each push even when Vercel is healthy. A `workflow_run` trigger on the Vercel check would avoid
-  that, but it depends on the check name Vercel publishes for this repository.
-- Nothing prevents a second Cloudflare deploy of the same commit if the workflow is re-run. The
-  deploy is idempotent for the same source, but it does spend a Cloudflare build.
+  each push even when Vercel is healthy (a few seconds of it when it is not configured, for the
+  preflight alone). A `workflow_run` trigger on the Vercel check would avoid that, but it depends on
+  the check name Vercel publishes for this repository.
+- A re-run of the workflow still deploys the same commit again if it is still the head of `main`.
+  The deploy is idempotent for the same source, but it does spend a Cloudflare build.
 - The Cloudflare side needs the Worker configuration from the Cloudflare deployment change; this
   workflow assumes `npx wrangler deploy` works from the repository root.

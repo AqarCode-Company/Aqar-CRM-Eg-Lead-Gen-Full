@@ -21,7 +21,7 @@ Owns load behaviour and discoverability: what is measured today, what the guards
 Read the tree; the frontend has not migrated yet.
 
 - **The application is `noindex, nofollow`.** `index.html` sets `<meta name="robots" content="noindex, nofollow">`. That is deliberate: it is an authenticated product, not a marketing site.
-- **The indexable surface is generated.** `scripts/generate-public-seo.mjs` reads `src/legal/legalConfig.ts`, requires an `https:` `appUrl`, and writes the public pages (privacy policy, terms, data deletion and their confirmation route) into `dist/`. `vercel.json` rewrites those paths to their static files. If `LEGAL.appUrl` is unset the build fails, which is the intended behaviour.
+- **The indexable surface is generated.** `scripts/generate-public-seo.mjs` reads `packages/ui/src/legal/legalConfig.ts`, requires an `https:` `appUrl`, and writes the public pages (privacy policy, terms, data deletion and their confirmation route) into `dist/`. `vercel.json` rewrites those paths to their static files. If `LEGAL.appUrl` is unset the build fails, which is the intended behaviour.
 - **Metadata lives in one place today.** `index.html` carries the title, description, Open Graph and Twitter tags, icons, `manifest.webmanifest`, `theme-color` and the Meta domain-verification tag. There is no per-route metadata because there is one document.
 - **Performance is guarded structurally, not benchmarked.** `src/lib/performance.guard.test.ts` asserts the shape of the read path from source: workspace bootstrap in a single round trip; no provisioning inside read handlers; tenant scope kept in each read; one workspace snapshot instead of a re-read; concurrent cold token verification coalesced; aggregate DB timing exposed without caching private responses; CRM service code kept out of the statically loaded shell; the Opportunities heading rendering while reference data is pending; the Arabic semibold face preloaded; the authenticated shell mounting before API completion. These are regression guards for a known slowness, and they run in the unit suite.
 - **Browser measurement exists as an audit, not a budget.** `scripts/a11y/audit.mjs` walks 20 routes (a `core` subset is required) and checks axe violations, horizontal overflow against the viewport, and transitions or animations longer than 0.3 s. It fails on a visible reason rather than a selector timeout. There is no Lighthouse run and no size budget in CI.
@@ -50,6 +50,41 @@ Read the tree; the frontend has not migrated yet.
 **In a Next.js app (target).** Metadata per route and per locale through the framework's metadata API, with a canonical URL and the same `noindex` on the authenticated surface. A `sitemap` and `robots` that exclude the app and include the public pages. Caching and revalidation chosen explicitly, not inherited. A budget for the initial client bundle, checked against the build output rather than assumed. Images and fonts sized and preloaded only where they paint.
 
 **Public pages.** Add a page to the generator rather than hand-writing HTML. Keep `LEGAL.appUrl` HTTPS; the generator refuses anything else. Every public page keeps a stable path or ships a redirect, because a link a user published is a contract.
+
+## The budgets
+
+Starting values, set by the owner and changed by the owner with a reason. They are the number a change is measured against, not a claim about today.
+
+| What | Budget | Measured by |
+|---|---|---|
+| LCP | 2.5 s | field p75 per route, or a lab run against a preview |
+| INP | 200 ms | field p75; total blocking time is the lab proxy |
+| CLS | 0.1 | the same run |
+| API p95 | 1.5 s | `crm_api_duration_seconds`, the p95 |
+| Sign-in | 500 ms | the same histogram, on the auth action |
+| Statically loaded JS | 250 KB gzip | `pnpm build`, the gzip column |
+| One route or feature chunk | 180 KB gzip | the same build output |
+| Everything one screen loads | 400 KB gzip | the same build output |
+
+The API number is not a new decision. `ops/alerts.json` already carries `ApiSlow` as `histogram_quantile(0.95, rate(crm_api_duration_seconds_bucket[5m])) > 1.5` over a 5-minute window with a 5-minute `for`, so a budget below 1.5 s would contradict the alert this project already pages a ticket on. Sign-in gets its own 500 ms because it happens before any screen and on every cold session, where the p95 includes token verification.
+
+### What enforces each one
+
+One of these fails a change on its own today; the rest are measured on request. Saying which is which is the point of this section.
+
+- **Structure: `pnpm test`, and it does fail.** `src/lib/performance.guard.test.ts` is a real gate: ten named assertions about the read path, the static shell, the preloaded Arabic face and the shell mounting before data. A change that undoes one is red in CI.
+- **Size: `pnpm build`.** Vite prints a gzip size per asset and the total is the sum over `dist/assets/*.js`; `react-best-practices` carries the one-liner that prints both. Nothing fails a build on size yet, so a change that crosses a budget reports the before and after in the PR body and the reviewer treats it as a finding.
+- **API p95 and sign-in: `crm_api_duration_seconds`.** Read it from `/api/metrics` with `METRICS_TOKEN`, or evaluate the alert that already exists against captured metrics with `node scripts/check-alerts.mjs --metrics-file <file>`.
+- **Core Web Vitals: a lab run, recorded by hand.** No Lighthouse job exists in CI, and none of these numbers is produced by a workflow. Run it against a preview deployment and keep the number with its URL and date, because a CWV claim without a run is not a measurement:
+
+```bash
+npx lighthouse <preview-url> --preset=desktop --only-categories=performance --output=json --output-path=/tmp/lh.json
+node -e 'const r=require("/tmp/lh.json");console.log({lcp:r.audits["largest-contentful-paint"].numericValue,cls:r.audits["cumulative-layout-shift"].numericValue,tbt:r.audits["total-blocking-time"].numericValue})'
+```
+
+That is a one-off tool run, not a repository script: `lighthouse` is not in `package.json` and no workflow invokes it. LCP and CLS map straight to the table; INP has no lab equivalent, so total blocking time stands in for it and is reported as a proxy, never as INP.
+
+A budget nobody measures is a wish. When a measurement crosses one, either the change shrinks or the budget moves in its own PR with the reason written down; a budget raised inside the change it judges is not a budget.
 
 ## Anti-patterns
 

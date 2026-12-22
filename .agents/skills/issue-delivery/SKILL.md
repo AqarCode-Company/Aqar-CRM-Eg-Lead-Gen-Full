@@ -46,6 +46,38 @@ Owns the path from an issue to a merged change: what to read, what counts as evi
 
 Record a program-shaping decision in the decision log through `decision-records`, not in the PR body alone; the PR body carries the diff-level choices. Do not create duplicate issues or PRs, claim percentage completion without a source-of-truth checklist, or expand an issue into unrelated roadmap work. If no issue exists, handle the user's clear task without creating tracker artifacts unless they ask.
 
+### The commands
+
+Each step above is one or two `gh` calls, run from a checkout of this repository. Confirm the target once per session with `gh repo view --json nameWithOwner`.
+
+| Step | Command | What a pass looks like |
+|---|---|---|
+| Recover the task | `gh issue view <n> --comments`, then `gh pr list --search "<n>" --state all` | The issue, its thread and any PR already carrying the work are all read before anything is written |
+| Read the exact state | `gh pr view <n> --json headRefOid,baseRefName,mergeable,mergeStateStatus,statusCheckRollup` | `headRefOid` is the commit every later claim names |
+| Local checks | `pnpm test`, `pnpm typecheck`, `pnpm typecheck:server`, `pnpm check:style` | Each printed its own result on that commit |
+| CI on the exact head | `gh pr checks <n>` | The required names below are `pass` for that `headRefOid` |
+| A failed job | `gh run view <run-id> --log-failed` | The failing step is named from that run, not from an earlier one |
+| Review threads | `gh pr view <n> --comments`, and `gh api repos/{owner}/{repo}/pulls/<n>/comments --jq '.[] | {path, line, body}'` | Every thread is answered, and the open ones are listed |
+| Merge | `gh pr view <n> --json headRefOid,mergeStateStatus,statusCheckRollup`, then `gh pr merge <n> --merge` | The head re-read immediately before the merge still matches the head the checks passed on |
+| Close the loop | `gh pr view <n> --json state,mergeCommit`, then `gh issue close <n>` | The merge commit exists on the base branch, and the issue closes on its acceptance criteria |
+
+`--merge` is not a preference: this repository lands merge commits, and `--squash` or `--rebase` produces a history the next reader was not told to expect. A draft cannot be merged at all - `gh pr merge` refuses it - and `gh pr ready <n>` is a separate decision with its own authorization, never a step in the merge.
+
+### The required checks, and the stop rule
+
+The names come from the workflow job names in `.github/workflows`, not from a document:
+
+- `Verify application` - `.github/workflows/ci.yml`. The whole gate: both typechecks, the Firebase rules lint, the migration dry-run, the tenant-integrity audit, the tenant-boundary suite, the anti-skip check, the style layer, the package boundaries, the generated contracts, the seven app builds and the production build.
+- `Browser accessibility and responsive audit` - `.github/workflows/a11y-browser.yml`. The real-browser audit against a local rig, with the coverage gate that fails a run which neither audits nor excludes an app on disk.
+
+Which of them are *required* is a repository setting, not a file in the tree. Read the live list before relying on it, because a skill cannot know what the branch protection says today:
+
+```bash
+gh api repos/{owner}/{repo}/branches/main/protection --jq '.required_status_checks.contexts'
+```
+
+**The stop rule.** A red or pending required check stops the sequence at the step it was reached on. Do not merge, do not mark a draft ready to clear a queue, and do not re-run a red job hoping for green: a re-run is a fix only after the cause is named, and a job that goes green on the second attempt without a change is a finding to report, not a result to cite. A green run on a commit that is no longer the head is not evidence about this one. A suite that skipped is not a pass either - `node scripts/assert-db-suites.mjs /tmp/vitest.json /tmp/vitest-postgres.json` exists because a skipped database suite looks green in the report.
+
 ### Migration-phase PRs
 
 The migration (#200) adds two rules to the workflow above: a phase PR carries parity evidence, and it does not merge.

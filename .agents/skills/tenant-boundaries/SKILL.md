@@ -50,13 +50,27 @@ The generic write path keeps its own inventory in `api/_lib/db.ts` (`WRITE_RELAT
 
 ### Read-only first
 
-`scripts/audit-tenant-integrity.mjs` opens a `repeatable read, read only` transaction and reports aggregate counts only: orphans, cross-workspace rows, soft-deleted or inactive parents, cross-company rows, and the domain rules. It refuses a remote host without `sslmode=verify-full`. Run it before proposing any constraint, repair or cleanup, and record its counts as the baseline.
+`scripts/audit-tenant-integrity.mjs` opens a `repeatable read, read only` transaction and prints one JSON object of aggregate counts. The keys that matter:
+
+| Key | What it counts | Acceptable |
+|---|---|---|
+| `totals.orphanRows` | declared foreign keys whose parent row is missing | 0 |
+| `totals.crossWorkspaceRows` | declared foreign keys pointing at another workspace's parent | 0 |
+| `totals.softDeletedParentRows` | live children of a soft-deleted parent | 0 |
+| `applicationRelationshipTotals.crossWorkspaceRows` | the same, for relationships that have no declared FK | 0 |
+| `applicationConsistencyViolations` | feature consistency rules that do not hold | 0 |
+| `applicationDomainViolations` | domain rules (region hierarchy, pipeline stage) that do not hold | 0 |
+| `foreignKeysAudited`, `tablesDiscovered`, `applicationRelationshipsAudited` | how much the run actually looked at | non-zero, and only rising when the schema grows |
+
+Zero is the acceptable number for every violation key. A non-zero count is a disclosure that already happened or a write path that accepted one, not a metric to trend. The three `*Audited` keys are the coverage, and they are why a clean run is read with them: an audit that inspected nothing reports zero violations for the wrong reason, so compare the coverage with the previous run rather than reading the violation counts alone. The script refuses a remote host without `sslmode=verify-full`, because an audit over an unverified connection can report a clean result about the wrong database.
+
+Run it before proposing any constraint, repair or cleanup, and record its counts as the baseline.
 
 ### Tenant identity in a multi-app frontend
 
-**Current baseline:** one Vercel project and the central Express/Vercel API adapters serve the frontend; the tree has no `apps/`, `packages/`, or shared tenant-context package. Tenant identity is currently derived in the central server handlers from the verified token.
+**Current baseline:** the central Express/Vercel API adapters serve the frontend, and the seven apps under `apps/` share that one API and one database. `packages/tenant-context` exists and carries UI context only. Tenant identity is derived in the central server handlers from the verified token, and no app derives or supplies it.
 
-**Target after #203 and the seven-app deployment phase land:** the proposed seven independently deployed apps share the central backend and database, so the isolation question moves to each app's edge as well as remaining in the API. This target is not implemented until the app/package topology and shared tenant-context package exist in the tree.
+**Still target:** a per-app negative test for every extracted app's own entry points, and a deployment where each app answers on its own domain. Neither is true yet, and the absence of the test is the larger gap: a shared API is not the same thing as a proven boundary.
 
 - **One source of tenant identity, and it is the server's.** Workspace identity is derived by the single server-side verifier in `api/_lib` from the verified token, and it is not a value the browser supplies, stores or overrides. `packages/tenant-context` carries UI context only, which workspace the interface is showing, and never derives, establishes or vouches for identity.
 - **No client-provided scope, ever.** `workspace_id`, `owner_id` and any equivalent field from the request body, a header, a cookie or a route segment are inputs to be checked against the verified principal, not values to trust.
@@ -88,7 +102,7 @@ The generic write path keeps its own inventory in `api/_lib/db.ts` (`WRITE_RELAT
 
 ## Testing and validation
 
-- Include negative PostgreSQL cases for cross-workspace reads, updates, upserts, relationship assignment and deletes that apply.
+- Include negative PostgreSQL cases for cross-workspace reads, updates, upserts, relationship assignment and deletes that apply. They run as their own suite against their own database: `TENANT_BOUNDARY_TEST_DATABASE_URL=postgresql://postgres@localhost:5432/security_test?sslmode=disable pnpm run test:postgres`. The suite drops and re-adds the composite constraints inside the test to simulate rows written before them, so it must not share a database with the main suite; CI creates `security_test` for exactly that reason, and a run that skipped because the variable was unset is not a pass.
 - Test malformed legacy cross-workspace children explicitly, because existing rows may predate current constraints.
 - Run `scripts/audit-tenant-integrity.mjs` before and after the change, and compare the counts rather than asserting they are zero.
 - Confirm the three relationship inventories agree, and say which one you checked.

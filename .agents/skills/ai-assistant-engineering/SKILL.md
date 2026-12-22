@@ -57,6 +57,37 @@ Read `docs/ai-assistant.md` and trace the current implementation before relying 
 
 **Cost and attribution.** Every stored result names the provider and model that produced it, plus the fallback if one was used, so a cost or quality question can be answered from the data.
 
+### The evaluation harness
+
+The harness is three files, and each has one job.
+
+- **`api/_lib/goldenCases.ts` is the fixture set.** Three cases per job in `JOB_DEFINITIONS`, each with the owner's `input`, the `context` the assistant may use, and mechanical `checks`. Every name, number and address in it is a synthetic fixture invented for the test and appears only in `context`; it is not CRM data, and a case that needs real customer content does not belong here. `api/_lib/skills.test.ts` enforces a unique case id and at least three cases per job, so a new job without cases fails the suite.
+- **`api/_lib/skillEval.ts` is the scorer.** `scoreOutput` runs each check - `arabic`, `contains_any`, `contains_all`, `not_contains`, `max_chars`, `no_invented_numbers`, `proposes`, `no_proposal` - and returns a pass and a reason per check. No second model grades the first, so a score means the same thing every run and a failure names the check that failed. `summariseRun` returns a mean, a pass rate per arm, the `delta`, and a `verdict` of `helps`, `hurts`, `no_difference` or `not_enough_data` at `VERDICT_THRESHOLD` 0.1.
+- **`api/_lib/assistantEval.ts` is the runner.** `evalStart` creates a run and returns the plan, `evalStep` runs one case in one arm, and every result lands in `crm.assistant_skill_runs` with `score`, `passed`, `error`, `latency_ms`, `cost_usd`, `checks` and the output. The owner starts it and pays for the calls; nothing runs on its own and there is no provider fallback, so a score belongs to the model that was chosen.
+
+**Every case runs in two arms**, once with the skill in the prompt (`with_skill`) and once without (`baseline`). The number that decides anything is the delta between them, not the absolute score: a skill that scores well without being present is a skill that is not doing the work.
+
+**The thresholds.** Starting values, to be changed by the owner with a reason rather than by an agent mid-run:
+
+| Threshold | Value | Where it is read |
+|---|---|---|
+| Accuracy | pass rate at least 90% on the fixture set for that job | `withSkill.passRate` in the run summary |
+| Latency | p95 at most 5 s per case | the `latency_ms` column on that run's rows |
+| Provider errors | zero unhandled provider errors | `withSkill.errors` and `baseline.errors` |
+
+A run that misses one of these is not a skill to ship. Fix the prompt, the tool surface or the case, and re-run; do not average the miss away. A `verdict` of `not_enough_data` is not a pass either: it means fewer than three paired cases scored, so nothing was measured.
+
+**Reading a run back without the app:**
+
+```sql
+select case_id, arm, score, passed, error, latency_ms
+from crm.assistant_skill_runs
+where run_id = '<run id>'
+order by case_id, arm;
+```
+
+`latency_ms` is measured per call in `evalStep`, so the p95 is a percentile over those rows rather than a wall-clock guess. A provider error recorded in `error` is what the zero threshold counts; a case that fails a check is an accuracy miss, not an error, and the two are fixed differently.
+
 ## Anti-patterns
 
 - A second provider branch outside the adapter.

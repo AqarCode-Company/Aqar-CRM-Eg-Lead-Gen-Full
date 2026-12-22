@@ -19,7 +19,7 @@ Not for: a bug you already understand, a decision the repository can answer, or 
 
 ## Required investigation
 
-1. Read the nearby conventions first: `src/styles/tokens.css` and `src/styles/primitives.css` for values and layout, `src/components/ui` for the components a screen composes, and the feature folder that owns the closest screen. A prototype that ignores the design system answers a question the product cannot use.
+1. Read the nearby conventions first: `packages/design-tokens/tokens.css` and `packages/ui/src/styles/primitives.css` for values and layout, `src/components/ui` for the components a screen composes, and the feature folder that owns the closest screen. A prototype that ignores the design system answers a question the product cannot use.
 2. Read the guard you are about to bypass: `scripts/check-style-layer.mjs` enforces that screens write no styling of their own, so a prototype that adds CSS to a screen is testing something the product forbids.
 3. Decide the question in one sentence, and whether the experiment is visual or behavioural. If it needs two sentences, it is two experiments.
 4. Identify the data shape you need, and take it as synthetic fixtures rather than a live query.
@@ -42,7 +42,37 @@ Not for: a bug you already understand, a decision the repository can answer, or 
 
 **What it renders.** Real tokens and real primitives where the question is about layout; obviously fake data where the question is about density. Both directions: Arabic RTL first, then English LTR, because a layout that only works in one is not a layout.
 
-**How it ends.** Write down what it validated, what it did not, and what it would take to build for real. Then delete it, or promote the validated decision into a normal change with its own tests. Do not leave it behind for someone to discover and adopt.
+**How it ends: promote or delete, at the box.** Write down what it validated, what it did not, and what it would take to build for real. Then take one of the two exits, in the same sitting:
+
+- **Promote.** The validated decision becomes a normal change on its own branch, with its own tests, review and PR. The prototype branch is deleted as part of that change, not kept beside it.
+- **Delete.** The question was answered "not this way". The answer is written down, and the branch and its scratch files are gone.
+
+There is no third exit. When you report, `git status` shows nothing added and `git branch --list 'prototype/*'` is empty. A decision worth keeping goes into `docs/decisions/decision-log.md` through `decision-records`; the prototype is never the record.
+
+### The rig, up and down
+
+The rig is the only environment a prototype runs in. Two commands, and both are real:
+
+```bash
+scripts/rig-up.sh            # postgres on :55432, schema, auth emulator on :9099, one verified user, a seeded throwaway workspace, the app on :3000
+scripts/rig-up.sh --reset    # the same, after wiping /tmp/rig/pgdata
+```
+
+It prints what it brought up: the app URL, `rig@aqarcode.test / RigPass1234` for the email form (not the Google button), the workspace id, the log paths and `. /tmp/rig.env` for any second process that has to reach the same database. It refuses a hosted connection string unless forced.
+
+There is no `rig-down.sh`. The teardown is the three processes the up script started, and running it before a second prototype keeps the ports free:
+
+```bash
+/tmp/rig/pgembed/node_modules/@embedded-postgres/linux-x64/native/bin/pg_ctl -D /tmp/rig/pgdata stop -m fast
+pkill -f "emulators:start --only auth"
+pkill -f "tsx server.ts"
+```
+
+`rm -rf /tmp/rig` after that removes the database, the emulator package and the environment file; the next `rig-up.sh` recreates all three from scratch.
+
+### The time-box
+
+Two hours of working time in one sitting, written down when the branch is created, and the box is the point rather than an estimate. At the box the prototype reports what it observed so far and stops: a question still open after two hours is a decision someone has to make, not a prototype that needs another day. A prototype with no end is how experimental code becomes production code.
 
 ## Anti-patterns
 

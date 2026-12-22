@@ -154,6 +154,37 @@ Seven deployments mean seven environments, and the way this goes wrong is a serv
 - **One documented matrix, one owner per row.** The matrix says for each variable who sets it, where, and whether an app may read it. A variable that exists in a dashboard but not in the matrix is undocumented configuration, and it will be the one that breaks a rollout.
 - **What makes it real:** the first `apps/<app>` with its own environment file, a row in the matrix, and a preview deployment proving its callback and API base URL are the preview ones.
 
+### The required checks, by name
+
+The name a pull request shows is the workflow's job name, not its file name:
+
+| Check | Workflow | Runs on |
+|---|---|---|
+| `Verify application` | `ci.yml` | every pull request, every push to `main` and `security/**`, manual dispatch |
+| `Browser accessibility and responsive audit` | `a11y-browser.yml` | a pull request, against a local rig with Chrome |
+| `Analyze JavaScript and TypeScript` | `codeql.yml` | push, schedule, pull request |
+| `Refresh the generated skills index` | `skills-index.yml` | push to `main`, where it commits the regenerated index |
+
+Which of them are required is a repository setting, not a file in the tree. Read it before relying on it:
+
+```bash
+gh api repos/{owner}/{repo}/branches/main/protection --jq '.required_status_checks.contexts'
+```
+
+A workflow renamed without updating that setting silently stops gating: the protection list keeps waiting for a name nothing produces, or the new name is not required at all. A rename is a two-step change - the workflow, then the setting - and the second step needs the owner.
+
+### Rolling back a deployment
+
+Vercel Git deployments are rolled back by moving the alias, not by rebuilding. `vercel rollback [deployment-id or url]` points the production domain at an earlier deployment, `vercel rollback status` shows a job still in flight, and `--json` and `-y` exist for scripted use. What that means for this project:
+
+- **On the Hobby plan only the immediately previous production deployment is eligible.** Asking for an older one fails with "To rollback further than the previous production deployment, upgrade to pro." This project is on that plan, so a rollback is one step back and the recovery for a bad deploy two steps back is a forward fix.
+- **A rollback turns off auto-assignment of production domains.** New pushes to `main` stop going live until a deployment is promoted; `vercel promote <deployment-id or url>` restores normal behaviour. A rollback nobody undid looks exactly like a deploy pipeline that quietly stopped.
+- **Only deployments previously aliased to production are eligible**, so a preview that never took the production domain cannot be a rollback target.
+- **The target deployment's cron definitions come back with it**, and environment-variable changes made in the dashboard do not apply to the rolled-back build. A rollback is not a configuration change.
+- **One rollback or promotion per project at a time**; a second request is rejected with a 409 while the first is in flight, and a job still running after 3 minutes is treated as stale.
+
+Rolling back is a production mutation: it needs the authorization the safety boundaries above require, and the rollback and its incident note are recorded together.
+
 ## Anti-patterns
 
 - A gate described in a document that no workflow runs.

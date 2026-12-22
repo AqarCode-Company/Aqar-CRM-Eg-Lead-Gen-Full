@@ -4,8 +4,8 @@
   "skill_count": 33,
   "catalogued_count": 33,
   "totals": {
-    "english_lines": 4375,
-    "arabic_lines": 4265,
+    "english_lines": 4705,
+    "arabic_lines": 4597,
     "without_arabic": 0
   },
   "skills": [
@@ -32,13 +32,13 @@
       "description": "Implement or review Aqar CRM LLM providers, assistant prompts, model selection, tools, or evaluations.",
       "english": {
         "path": ".agents/skills/ai-assistant-engineering/SKILL.md",
-        "lines": 99,
-        "bytes": 7539
+        "lines": 130,
+        "bytes": 10580
       },
       "arabic": {
         "path": ".agents/skills/ai-assistant-engineering/SKILL.ar.md",
-        "lines": 97,
-        "bytes": 10006
+        "lines": 128,
+        "bytes": 13972
       },
       "catalogued": true,
       "catalog_use": "LLM providers, prompts, model selection, assistant tools and evaluations, behind the adapter and the proposal boundary"
@@ -49,13 +49,13 @@
       "description": "Decide where logic lives inside an application - the dependency rule, business rules versus adapters, and the exit criteria a module must meet before it earns its own app.",
       "english": {
         "path": ".agents/skills/application-architecture/SKILL.md",
-        "lines": 112,
-        "bytes": 9269
+        "lines": 126,
+        "bytes": 10909
       },
       "arabic": {
         "path": ".agents/skills/application-architecture/SKILL.ar.md",
-        "lines": 110,
-        "bytes": 11565
+        "lines": 124,
+        "bytes": 13629
       },
       "catalogued": true,
       "catalog_use": "Where logic lives inside an app, the dependency rule, adapters versus business rules, and the criteria for extracting an app"
@@ -66,13 +66,13 @@
       "description": "Write or review Aqar CRM UI copy, Arabic RTL/English LTR localization, or real-estate social content, against how direction, fonts and strings are actually implemented here.",
       "english": {
         "path": ".agents/skills/arabic-ux-content/SKILL.md",
-        "lines": 105,
-        "bytes": 8655
+        "lines": 153,
+        "bytes": 13150
       },
       "arabic": {
         "path": ".agents/skills/arabic-ux-content/SKILL.ar.md",
-        "lines": 103,
-        "bytes": 11456
+        "lines": 151,
+        "bytes": 17055
       },
       "catalogued": true,
       "catalog_use": "Arabic and English copy, RTL/LTR, i18n keys, self-hosted fonts and real-estate content"
@@ -100,13 +100,13 @@
       "description": "Review a diff or a pull request as a code reviewer - the purpose and principles of review, the six-axis checklist, the comment labels and examples, PR size and review timing, the stacked-PR and tenant-isolation practices, and the golden rules for the reviewer and the author - against this repository's labels, PR template and its own record of what reviews have caught.",
       "english": {
         "path": ".agents/skills/code-review/SKILL.md",
-        "lines": 189,
-        "bytes": 14156
+        "lines": 205,
+        "bytes": 15171
       },
       "arabic": {
         "path": ".agents/skills/code-review/SKILL.ar.md",
-        "lines": 187,
-        "bytes": 17842
+        "lines": 203,
+        "bytes": 19132
       },
       "catalogued": true,
       "catalog_use": "Diff review against the declared file list, the PR template and the labels: the purpose and principles of review, the six-axis checklist, the comment labels, PR size and timing, stacked PRs, and the golden rules for the reviewer and the author"
@@ -219,13 +219,13 @@
       "description": "Run the Aqar CRM delivery pipeline - CI, release and versioning, container strategy, supply chain, scheduled jobs, observability, backup and governance - against what the repository actually configures.",
       "english": {
         "path": ".agents/skills/devops-vercel/SKILL.md",
-        "lines": 196,
-        "bytes": 19257
+        "lines": 227,
+        "bytes": 22007
       },
       "arabic": {
         "path": ".agents/skills/devops-vercel/SKILL.ar.md",
-        "lines": 192,
-        "bytes": 22561
+        "lines": 223,
+        "bytes": 25952
       },
       "catalogued": true,
       "catalog_use": "CI/CD, PR automation/labels, releases/tags, Docker decision, supply chain, Vercel, observability and recovery"
@@ -254,12 +254,12 @@
       "english": {
         "path": ".agents/skills/frontend-design/SKILL.md",
         "lines": 101,
-        "bytes": 7593
+        "bytes": 7617
       },
       "arabic": {
         "path": ".agents/skills/frontend-design/SKILL.ar.md",
         "lines": 99,
-        "bytes": 9734
+        "bytes": 9758
       },
       "catalogued": true,
       "catalog_use": "Plan and implement substantial user-facing design inside the token, primitive and style-guard system"
@@ -321,13 +321,13 @@
       "description": "Deliver work linked to an existing GitHub issue or pull request from scope verification through implementation, review, and merge, with the evidence each step needs.",
       "english": {
         "path": ".agents/skills/issue-delivery/SKILL.md",
-        "lines": 94,
-        "bytes": 8231
+        "lines": 126,
+        "bytes": 11719
       },
       "arabic": {
         "path": ".agents/skills/issue-delivery/SKILL.ar.md",
-        "lines": 92,
-        "bytes": 10761
+        "lines": 124,
+        "bytes": 15196
       },
       "catalogued": true,
       "catalog_use": "Issue-linked work from scope to merge, with the evidence each step needs and the phase-PR rules"
@@ -355,13 +355,13 @@
       "description": "Record what this service already exposes - health, readiness, the Prometheus metrics endpoint, the alert rules and the cron job - and add a signal to a request path without leaking data or inventing a second scheme.",
       "english": {
         "path": ".agents/skills/observability/SKILL.md",
-        "lines": 96,
-        "bytes": 7871
+        "lines": 121,
+        "bytes": 10682
       },
       "arabic": {
         "path": ".agents/skills/observability/SKILL.ar.md",
-        "lines": 94,
-        "bytes": 9820
+        "lines": 119,
+        "bytes": 13082
       },
       "catalogued": true,
       "catalog_use": "Health, readiness, the Prometheus metrics endpoint, the alert rules, the cron job, and what to record on a request path"
@@ -372,13 +372,13 @@
       "description": "Hold performance and search behaviour to what this repository actually measures - the source-level performance guards, the browser audit rig, and the split between the noindex application and the indexable public pages.",
       "english": {
         "path": ".agents/skills/performance-and-seo/SKILL.md",
-        "lines": 89,
-        "bytes": 8336
+        "lines": 124,
+        "bytes": 11576
       },
       "arabic": {
         "path": ".agents/skills/performance-and-seo/SKILL.ar.md",
-        "lines": 87,
-        "bytes": 10725
+        "lines": 122,
+        "bytes": 14844
       },
       "catalogued": true,
       "catalog_use": "The performance guards and browser audit that exist, the noindex app versus the indexable public pages, and per-app budgets after #203"
@@ -389,13 +389,13 @@
       "description": "Build an isolated throwaway experiment to answer a specific UI or state question before production implementation.",
       "english": {
         "path": ".agents/skills/prototype/SKILL.md",
-        "lines": 81,
-        "bytes": 6112
+        "lines": 111,
+        "bytes": 8179
       },
       "arabic": {
         "path": ".agents/skills/prototype/SKILL.ar.md",
-        "lines": 79,
-        "bytes": 7700
+        "lines": 109,
+        "bytes": 10403
       },
       "catalogued": true,
       "catalog_use": "Throwaway UI or state experiments on the rig, with real tokens and synthetic data, deleted or promoted when answered"
@@ -406,13 +406,13 @@
       "description": "Build and review React in this repository - state, effects, rendering and bundle shape in the current Vite app, and the App Router rules that govern an app only once #203 creates one.",
       "english": {
         "path": ".agents/skills/react-best-practices/SKILL.md",
-        "lines": 97,
-        "bytes": 8448
+        "lines": 134,
+        "bytes": 10690
       },
       "arabic": {
         "path": ".agents/skills/react-best-practices/SKILL.ar.md",
-        "lines": 95,
-        "bytes": 10522
+        "lines": 132,
+        "bytes": 12979
       },
       "catalogued": true,
       "catalog_use": "React components, state, rendering, bundle; App Router routing, data fetching, caching, streaming and server actions after #203"
@@ -474,13 +474,13 @@
       "description": "Review or change Aqar CRM workspace isolation, record authorization, or cross-entity relationships, and prove the boundary with the schema, the write path and negative tests.",
       "english": {
         "path": ".agents/skills/tenant-boundaries/SKILL.md",
-        "lines": 108,
-        "bytes": 10755
+        "lines": 122,
+        "bytes": 12459
       },
       "arabic": {
         "path": ".agents/skills/tenant-boundaries/SKILL.ar.md",
-        "lines": 106,
-        "bytes": 13771
+        "lines": 122,
+        "bytes": 16322
       },
       "catalogued": true,
       "catalog_use": "Workspace isolation, record-level access, relationship integrity"
@@ -508,13 +508,13 @@
       "description": "Write and review TypeScript in this repository - strictness, boundary typing, type placement, error shapes - against what the compiler is actually configured to enforce today.",
       "english": {
         "path": ".agents/skills/typescript-engineering/SKILL.md",
-        "lines": 97,
-        "bytes": 9689
+        "lines": 98,
+        "bytes": 10308
       },
       "arabic": {
         "path": ".agents/skills/typescript-engineering/SKILL.ar.md",
-        "lines": 95,
-        "bytes": 11888
+        "lines": 96,
+        "bytes": 12679
       },
       "catalogued": true,
       "catalog_use": "TypeScript strictness, boundary typing, type placement, error shapes, and what the compiler actually enforces today"
@@ -542,13 +542,13 @@
       "description": "Review user interface code and the served page for accessibility, usability, forms, responsive behavior, bilingual locale issues, and the metadata and navigation a server-rendered page must ship.",
       "english": {
         "path": ".agents/skills/web-design-guidelines/SKILL.md",
-        "lines": 87,
-        "bytes": 6917
+        "lines": 103,
+        "bytes": 8501
       },
       "arabic": {
         "path": ".agents/skills/web-design-guidelines/SKILL.ar.md",
-        "lines": 85,
-        "bytes": 8679
+        "lines": 101,
+        "bytes": 10676
       },
       "catalogued": true,
       "catalog_use": "Accessibility, responsive UI, forms, served HTML, metadata and interaction review"

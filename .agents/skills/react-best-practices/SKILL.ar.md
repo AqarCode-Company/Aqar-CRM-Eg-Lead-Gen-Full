@@ -48,7 +48,44 @@
 
 **التحميل والفشل.** كل منطقة غير متزامنة لها ثلاث حالات مرئية: معلقة، وفاشلة بسبب وإعادة محاولة، وفارغة بخطوة تالية. ومؤشر يمكن أن يعلق للأبد ليس حالة.
 
-**الحزمة.** أبقِ العمل الثقيل خلف حد lazy لا تحتاجه الشاشة الأولى. ومجموعة الحراس تُبقي كود خدمة CRM خارج الهيكل الثابت؛ لا تُعده عبر barrel.
+**ميزانية الحزمة.** ما يُشحن رقم لا رأي. قيم بداية، تُستبدل بالخط الأساس المقيس أول مرة يُشغّل فيها الأمر:
+
+| ما | الميزانية (gzip) | لماذا هذا الرقم |
+|---|---|---|
+| الهيكل المحمّل ثابتًا | 250 KB | إنه على كل شاشة قبل وصول أي بيانات، ومجموعة الحراس تُبقي كود خدمة CRM خارجه |
+| أي chunk لمسار أو ميزة | 180 KB | chunk بهذا الحجم اعتمادية يجب أن تكون ديناميكية أو على الخادم |
+| كل ما تحمّله شاشة واحدة | 400 KB | بعد هذا يبدأ الهاتف على شبكة الجوال بالشعور به |
+
+`pnpm build` يطبع عمود gzip لكل أصل. وعندما تحتاج الإجمالي لا سطرًا واحدًا، اقرأ مجلد المخرجات:
+
+```bash
+node -e '
+const fs = require("fs"), zlib = require("zlib"), path = require("path");
+const dir = "dist/assets";
+const rows = fs.readdirSync(dir).filter((f) => f.endsWith(".js"))
+  .map((f) => ({ f, gzip: zlib.gzipSync(fs.readFileSync(path.join(dir, f)), { level: 9 }).length }))
+  .sort((a, b) => b.gzip - a.gzip);
+for (const r of rows) console.log((r.gzip / 1024).toFixed(1).padStart(8) + " KB  " + r.f);
+console.log("total", (rows.reduce((s, r) => s + r.gzip, 0) / 1024).toFixed(1), "KB");
+'
+```
+
+والتغيير الذي يتجاوز ميزانية يذكر قبلها وبعدها من ذلك الأمر في وصف الـPR. ولا شيء يفرض هذه الأرقام في CI بعد: البوابة الموجودة بنيوية (`src/lib/performance.guard.test.ts`)، وميزانية بلا قياس خلفها أمنية.
+
+**فحص إعادة الرسم.** عدّاد رسم في الاختبار أرخص دليل على أن المكوّن يرسم مرة لكل تغيير لا مرة لكل عنصر:
+
+```tsx
+it('re-renders the list once per keystroke, not once per row', () => {
+  let renders = 0;
+  function Probe() { renders += 1; return <SearchBox />; }
+  render(<Probe />);
+  const before = renders;
+  act(() => { fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'شركة' } }); });
+  expect(renders - before).toBeLessThanOrEqual(2);
+});
+```
+
+اثبت حدًا لا عددًا دقيقًا: React قد يرسم مرتين من أجل transition، والعدد الدقيق يحوّل تحسينًا إلى اختبار مكسور. وإذا كان العدد فوق الحد، استخدم `useDeferredValue` على القائمة أو `useTransition` على التحديث قبل أن تصل إلى `memo` في كل مكان.
 
 **App Router بعد وجود `apps/**`.** مكونات الخادم أصلًا، و`'use client'` على أصغر ورقة تفاعلية. اقرأ البيانات في مكوّن خادم أو دالة خادم لا في `useEffect`. واجعل التخزين صريحًا (`cache` و`revalidate` و`no-store`) بدل توريث افتراضي. والكتابات عبر server actions أو معالجات route تمرر Firebase token إلى `authenticateRequest` في `api/_lib`؛ وserver action لا يفك الـtoken ولا يقرر مساحة العمل. والحالات ملفات: `loading.tsx` و`error.tsx` (مكوّن عميل) و`not-found.tsx` وSuspense حول القسم المتدفق. وتحقّق من تعامل `params` و`searchParams` على إصدار Next المثبت لا على الشكل الذي تتذكره.
 

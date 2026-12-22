@@ -19,10 +19,11 @@
 اقرأ هذا قبل نقل قاعدة، وأعد قراءة الملفات بدل الثقة بالفقرة.
 
 - إعدادان يريان ملفات مختلفة. `tsconfig.json` للعميل: `target` ES2022 و`moduleResolution` bundler و`isolatedModules` و`jsx: react-jsx` و`allowJs: true` و`skipLibCheck: true` و`noEmit`، ويستثني `api`. و`tsconfig.server.json` يورثه ويستبدل `types: ["node"]` ويضم `api/**/*.ts` و`server.ts` ويستثني الاختبارات. و`pnpm typecheck` و`pnpm typecheck:server` يشغّلان برنامجين منفصلين، فالنوع الذي يحتاجه الطرفان يجب أن يراه الطرفان.
-- **`strict` غير مفعّل.** لا أحد من الإعدادين يضبط `strict` أو `noImplicitAny` أو `noUncheckedIndexedAccess` أو `exactOptionalPropertyTypes` أو `noImplicitOverride`. فنجاح typecheck أضعف مما يبدو، وليس دليلًا على معالجة مسار nullable.
+- **`strict` مفعّل، وهو كذلك منذ `7591bcc` (PR #235).** `tsconfig.json` في الجذر يضبط `strict: true` و`tsconfig.server.json` يورثه، فالبرنامجان يفحصان الـnullable و`any` الضمني. وما لا يضبطه أي منهما: `noUncheckedIndexedAccess` و`exactOptionalPropertyTypes` و`noImplicitOverride`؛ فالقراءة بالفهرس تُنمّط كنوع عنصرها وإن كان الفهرس قد يخطئ، والخاصية الاختيارية لا تُكتب `undefined`. فنجاح typecheck دليل حقيقي على الـnullability ولا دليل على الاثنين الآخرين.
+- **التطبيقات السبعة أشد من الجذر.** `packages/typescript-config/base.json` يضبط `strict` و`noUncheckedIndexedAccess`، وكل `apps/*` tsconfig يورثه، فالكود تحت `apps/` مقيّد بقاعدة `src/` القديمة ليست عليها. لا تفترض أن نمطًا ينجح typecheck في `src/` ينجح في تطبيق.
 - **TypeScript لا يُفحص بـESLint.** `eslint.config.mjs` يسجل إضافة قواعد Firebase، و`pnpm lint` يشغّل `eslint firestore.rules --max-warnings=0`. ولا يوجد `typescript-eslint` في الإعداد، فلا قاعدة تفرض تسمية أو منع `any` أو promises معلقة.
 - الانضباط موجود رغم ذلك وهو الدليل الذي يُحتذى: `: any` لا يظهر أبدًا في `api/` و`src/` و`server.ts`، و`@ts-expect-error` لا يظهر، و`zod` مستورد في ثمانية ملفات كمدقق حدود.
-- **الهدف، وليس الواقع بعد:** تفعيل strict لكل مشروع بعد قياس عدد الأخطاء وإصلاح الحدود أولًا. تعامل معه كمرحلة لها PR خاص، لا كقلب علم.
+- **ما زال أمامنا:** `noUncheckedIndexedAccess` و`exactOptionalPropertyTypes` في برنامج الجذر، كل واحد في PR خاص مع عدد الأخطاء قبل وبعد، والصرامة نفسها في `src/` التي لـ`apps/` أصلًا عبر `packages/typescript-config`.
 
 ## التحقيق المطلوب قبل تغيير نوع
 

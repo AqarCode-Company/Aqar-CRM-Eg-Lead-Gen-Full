@@ -104,6 +104,72 @@ integration('extraction jobs', () => {
     expect(job.rows[0].done).toBe(3);
   });
 
+  it('claims an item whose lease expired, and processes it exactly once', async () => {
+    const created = await mod.createExtractionJob(user, { perDomainCap: 5 });
+    const id = (created.body as { id: string }).id;
+    // A worker claimed this item and died: it is running with a lease that has long lapsed.
+    await pool.query(
+      `update crm.job_items set status = 'running', started_at = now() - interval '30 minutes'
+        where id = (select id from crm.job_items where job_id = $1 and status = 'pending' order by position limit 1)`,
+      [id],
+    );
+
+    const step = await mod.runJobStep(user, { id, batch: 5 });
+    expect(step.status).toBe(200);
+    expect((step.body as { worked: number }).worked).toBe(3);
+    const rows = await pool.query(
+      'select status, proposals from crm.job_items where job_id = $1',
+      [id],
+    );
+    expect(rows.rows.every((row) => row.status === 'done' || row.status === 'skipped')).toBe(true);
+    expect(rows.rows.every((row) => (row.proposals ?? 0) <= 1)).toBe(true);
+    const job = await pool.query('select status, done from crm.jobs where id = $1', [id]);
+    expect(job.rows[0].status).toBe('done');
+    expect(job.rows[0].done).toBe(3);
+  });
+
+  it('does not claim an item whose lease is still valid', async () => {
+    const created = await mod.createExtractionJob(user, { perDomainCap: 5 });
+    const id = (created.body as { id: string }).id;
+    const claimedAt = Date.now();
+    await pool.query(
+      `update crm.job_items set status = 'running', started_at = now()
+        where id = (select id from crm.job_items where job_id = $1 and status = 'pending' order by position limit 1)`,
+      [id],
+    );
+
+    const step = await mod.runJobStep(user, { id, batch: 5 });
+    expect((step.body as { worked: number }).worked).toBe(2);
+    const held = await pool.query(
+      `select status, started_at from crm.job_items where job_id = $1 and status = 'running'`,
+      [id],
+    );
+    expect(held.rows).toHaveLength(1);
+    expect(new Date(held.rows[0].started_at).getTime()).toBeGreaterThanOrEqual(claimedAt - 2000);
+    const job = await pool.query('select status from crm.jobs where id = $1', [id]);
+    expect(job.rows[0].status).toBe('running');
+
+    // Leave the workspace clean for the tests that follow.
+    await pool.query(`update crm.job_items set status = 'done', finished_at = now() where job_id = $1 and status = 'running'`, [id]);
+    await pool.query(`update crm.jobs set status = 'done', finished_at = now() where id = $1`, [id]);
+  });
+
+  it('recovers a whole batch from a worker that died after claiming it', async () => {
+    const created = await mod.createExtractionJob(user, { perDomainCap: 5 });
+    const id = (created.body as { id: string }).id;
+    await pool.query(
+      `update crm.job_items set status = 'running', started_at = now() - interval '30 minutes'
+        where job_id = $1 and status = 'pending'`,
+      [id],
+    );
+
+    const step = await mod.runJobStep(user, { id, batch: 5 });
+    expect((step.body as { worked: number }).worked).toBe(3);
+    const job = await pool.query('select status, done from crm.jobs where id = $1', [id]);
+    expect(job.rows[0].status).toBe('done');
+    expect(job.rows[0].done).toBe(3);
+  });
+
   it('never returns, processes, or counts a legacy cross-workspace job item', async () => {
     const created = await mod.createExtractionJob(user, { perDomainCap: 5 });
     const id = (created.body as { id: string }).id;

@@ -186,11 +186,26 @@ export async function runJobStep(user: AuthUser, body: unknown): Promise<DbApiRe
     }
 
     items = (await client.query(
+      // The claim carries a lease: `started_at` is when the claim was taken, and a row whose lease
+      // has expired is claimable again by this same statement. That makes recovery self-healing -
+      // a worker that dies mid-item needs no reaper, no heartbeat and no cron; the next worker
+      // picks the item up once its lease lapses. The duration is sized from the work: a batch is at
+      // most 5 items, one item costs at most a robots fetch (6s) plus a page fetch (8s) plus a
+      // retry, so a whole batch finishes well inside 5 minutes. 15 minutes is about 3x that: long
+      // enough that a live worker never loses an item it is still processing, short enough that a
+      // dead one blocks the work for minutes rather than forever.
       `with claimable as (
          select i.id
            from crm.job_items i
            join crm.companies c on c.id = i.company_id and c.workspace_id = i.workspace_id
-          where i.job_id = $1 and i.workspace_id = $2 and i.status = 'pending'
+          where i.job_id = $1 and i.workspace_id = $2
+            and (
+              i.status = 'pending'
+              or (
+                i.status = 'running'
+                and (i.started_at is null or i.started_at < now() - interval '15 minutes')
+              )
+            )
           order by i.position
           limit $3
           for update of i skip locked
@@ -199,7 +214,13 @@ export async function runJobStep(user: AuthUser, body: unknown): Promise<DbApiRe
           set status = 'running', started_at = now()
          from claimable
         where i.id = claimable.id and i.job_id = $1 and i.workspace_id = $2
-          and i.status = 'pending'
+          and (
+            i.status = 'pending'
+            or (
+              i.status = 'running'
+              and (i.started_at is null or i.started_at < now() - interval '15 minutes')
+            )
+          )
        returning i.id, i.company_id`,
       [id, user.uid, batch],
     )).rows as Array<{ id: string; company_id: string }>;

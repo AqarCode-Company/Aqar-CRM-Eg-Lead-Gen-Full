@@ -91,12 +91,7 @@ Hobby allows 100 deployments per 86400 seconds; Pro allows 6000 per 86400 second
 1. The old app stays live in `src/`. Nothing is removed first.
 2. The new app is built in its own directory until it covers every screen.
 3. The full gate is green on the exact commit.
-4. **Prove the API on one throwaway preview before touching the setting.** Enable a preview deployment for the
-   cutover branch for this check only, then on that preview call every existing API route, hit both cron targets
-   (`/api/cron/social`, `/api/channels/feed`), and invoke the `channel-sync-retry` path by hand - Vercel does not
-   run `schedules` on a preview on its own, so the request has to be made. Record what answered, then turn previews
-   back off. This is the one thing CI cannot prove, because it is about which functions and schedules the project
-   actually serves.
+4. **Prove the API and schedule on one throwaway Preview deployment before the production cutover.** Enable Preview for the cutover branch for this check only, with Preview-only secrets, test data and isolated downstream effects. On that deployment, make authenticated requests to every existing API route and directly request both legacy Cron Job paths (`/api/cron/social` and `/api/channels/feed`); legacy `crons` run only on Production, so these requests test the handlers, not Vercel's scheduled delivery. For `channel-sync-retry` (the `schedules` entry), open Vercel Dashboard → Observability → Schedules, select Preview and the cutover branch, open that schedule, choose **Run Schedule**, then inspect its execution history. Preview schedules start inactive and require this explicit run. Record the responses and execution result, then disable branch Preview deployments again. This is the one thing CI cannot prove: which functions and schedules the project actually serves.
 5. Change the Root Directory setting to that app's directory. The domain does not change; it is the same project.
 6. **A production deployment of the verified commit succeeds, and it is the deployment the domain now serves.**
    Changing the setting does not create a deployment, and a deployment started before the change still builds the
@@ -116,7 +111,7 @@ stays in history, so neither path needs an emergency, but the setting alone stop
 ### Division of responsibility
 
 CI is the gate and already builds everything: install, type checks, the migration replay, the
-database suites, the production build. Vercel builds and deploys. No preview deployment exists to verify what CI already verified, and no CI step deploys what Vercel is about to build. The one exception is step 4 of the switchover: it asks what CI cannot answer - which functions and schedules this project actually serves - and it is one preview on the cutover branch, switched off again afterwards.
+database suites, and the production build. Vercel builds and deploys. Do not create routine branch previews merely to repeat CI. The sole exception is the one-off cutover Preview in step 4, which verifies live API routing and manually invoked Schedule delivery; disable it immediately after recording the evidence. No CI step deploys what Vercel is about to build.
 
 ### What the tree still contradicts
 

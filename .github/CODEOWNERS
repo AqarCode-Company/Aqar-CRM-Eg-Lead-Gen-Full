@@ -1,0 +1,10 @@
+# Default owner for everything in this repository. Today this is one person; the per-path
+# entries below are here so routing already exists when the areas get their own owners.
+*                       @Mostafa-SAID7
+
+# Areas.
+/apps/                  @Mostafa-SAID7
+/packages/              @Mostafa-SAID7
+/api/                   @Mostafa-SAID7
+/.github/               @Mostafa-SAID7
+/docs/                  @Mostafa-SAID7

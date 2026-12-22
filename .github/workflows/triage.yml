@@ -1,0 +1,62 @@
+name: Triage
+
+on:
+  issues:
+    types: [opened]
+  pull_request:
+    types: [opened, ready_for_review]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  assign-issue:
+    name: Assign a new issue
+    if: github.event_name == 'issues'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
+        with:
+          script: |
+            const owner = 'Mostafa-SAID7';
+            const issue = context.payload.issue;
+            const current = (issue.assignees ?? []).map((a) => a.login);
+            if (current.length) {
+              core.info(`already assigned to ${current.join(", ")}; leaving it alone.`);
+              return;
+            }
+            await github.rest.issues.addAssignees({ ...context.repo, issue_number: issue.number, assignees: [owner] });
+            core.info(`Assigned #${issue.number} to ${owner}.`);
+
+  request-review:
+    name: Request a review
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.user.login != 'Mostafa-SAID7'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
+        with:
+          script: |
+            const reviewer = 'Mostafa-SAID7';
+            const pr = context.payload.pull_request;
+            if (pr.user.type === 'Bot') {
+              core.info(`author is a bot; not requesting a review.`);
+              return;
+            }
+            const requested = (pr.requested_reviewers ?? []).map((u) => u.login);
+            if (requested.includes(reviewer)) {
+              core.info(`${reviewer} is already requested.`);
+              return;
+            }
+            try {
+              await github.rest.pulls.requestReviewers({ ...context.repo, pull_number: pr.number, reviewers: [reviewer] });
+              core.info(`Requested a review from ${reviewer}.`);
+            } catch (error) {
+              core.info(`No review request made: ${error.message}`);
+            }

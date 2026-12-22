@@ -29,6 +29,7 @@ Not for: deciding whether a concept deserves to be an entity (`domain-modeling`)
 
 - **The database is the last line, not the first.** A rule that matters is expressed as a constraint. A handler that remembers it is a rule that survives until the next handler.
 - **Tenant scope is structural.** `workspace_id` on every tenant table, an index that begins with it, and composite foreign keys that make a cross-tenant write impossible rather than discouraged.
+- **A rule here is not retroactive.** `0001` created the competitor tables with single-column references, before `0016`, `0018` and `0025` established the composite key, so those children could name a parent in another workspace and only the write path stopped them; `0037` closed it as `NOT VALID`, and `tests/competitor-tenant-fks.test.ts` pins the family. When you state a rule, check the oldest migrations for the tables that predate it rather than assuming the convention reaches back.
 - **No triggers and no stored functions.** All behaviour is TypeScript, so a trigger is a decision that changes the conventions table below, not a local choice.
 - **Enumerations are check constraints, not PostgreSQL enum types.**
 - **Immutability is bought with construction, not convention.** See § *Immutability by construction*.

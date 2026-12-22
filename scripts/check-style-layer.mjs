@@ -638,6 +638,13 @@ export function formatReport({ problems, ratchet }) {
   return lines.join('\n');
 }
 
+export function buildBaseline(previous, counts, hard) {
+  const metadata = Object.fromEntries(
+    Object.entries(previous).filter(([key]) => key.startsWith('_')),
+  );
+  return { _note: '', ...metadata, ...counts, hard };
+}
+
 function writeBaseline() {
   const counts = {};
   const hard = {};
@@ -660,7 +667,7 @@ function writeBaseline() {
     (sum, rules) => sum + Object.values(rules).reduce((a, b) => a + b, 0),
     0,
   );
-  const out = { _note: previous._note ?? '', ...sorted, hard: sortedHard };
+  const out = buildBaseline(previous, sorted, sortedHard);
   writeFileSync(BASELINE_PATH, JSON.stringify(out, null, 2) + '\n');
   process.stdout.write(
     `style layer: recorded ${Object.keys(sorted).length} screens, ${total} hard findings in ${Object.keys(sortedHard).length} files\n`,

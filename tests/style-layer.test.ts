@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkRepo, lintFile, rawSpacingCount } from '../scripts/check-style-layer.mjs';
+import { buildBaseline, checkRepo, lintFile, rawSpacingCount } from '../scripts/check-style-layer.mjs';
 
 /**
  * The style layer guard has to be right about two things: it must refuse the value
@@ -10,6 +10,29 @@ import { checkRepo, lintFile, rawSpacingCount } from '../scripts/check-style-lay
  * sides, so the guard cannot be quietly loosened to make a screen pass.
  */
 const rules = (file: string, source: string) => lintFile(file, source).map((p: { rule: string }) => p.rule);
+
+describe('baseline metadata', () => {
+  it('preserves the debt ledger when measurements are regenerated', () => {
+    const debt = {
+      'off-scale-spacing': {
+        count: 186,
+        why: 'screens are moving onto shared primitives',
+        until: 'the screen no longer writes its own spacing',
+      },
+    };
+    const result = buildBaseline(
+      { _note: 'measured', _debt: debt, 'src/old.tsx': 9 },
+      { 'src/new.tsx': 3 },
+      { 'src/new.tsx': { 'raw-radius': 1 } },
+    );
+
+    expect(result._note).toBe('measured');
+    expect(result._debt).toEqual(debt);
+    expect(result['src/old.tsx']).toBeUndefined();
+    expect(result['src/new.tsx']).toBe(3);
+    expect(result.hard).toEqual({ 'src/new.tsx': { 'raw-radius': 1 } });
+  });
+});
 
 describe('the token scale in a screen', () => {
   const screen = 'apps/venture-studio/features/ideas/IdeasView.tsx';

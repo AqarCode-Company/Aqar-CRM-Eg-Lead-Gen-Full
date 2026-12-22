@@ -15,6 +15,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import pg from 'pg';
+import { pgConnectionOptions } from '../../../api/_lib/pgConnectionOptions.js';
 import {
   AUTH_EMULATOR,
   DATABASE_URL,
@@ -164,7 +165,7 @@ async function pinTimestamps(client, app) {
 }
 
 async function withClient(work) {
-  const client = new pg.Client({ connectionString: DATABASE_URL });
+  const client = new pg.Client(pgConnectionOptions(DATABASE_URL));
   await client.connect();
   try {
     return await work(client);

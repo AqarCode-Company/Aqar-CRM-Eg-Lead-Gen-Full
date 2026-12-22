@@ -20,6 +20,7 @@
  * Exits 0 only when every step passed; prints a JSON report either way.
  */
 import { Client } from 'pg';
+import { pgConnectionOptions } from '../api/_lib/pgConnectionOptions.js';
 import puppeteer from 'puppeteer-core';
 
 const APP_URL = process.env.APP_URL ?? 'http://127.0.0.1:3000';
@@ -37,7 +38,7 @@ const record = (name, ok, detail) => {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function main() {
-  const db = new Client({ connectionString: DATABASE_URL });
+  const db = new Client(pgConnectionOptions(DATABASE_URL));
   await db.connect();
 
   const browser = await puppeteer.launch({

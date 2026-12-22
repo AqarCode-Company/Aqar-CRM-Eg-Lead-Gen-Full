@@ -1,0 +1,24 @@
+# Ownership is split by area, not held by one account. Both owners are collaborators with write
+# access, so either can be assigned and either can be requested as a reviewer.
+#
+# Apps and packages belong to the account that authors the code.
+/apps/                          @aqarcode
+/packages/                      @aqarcode
+
+# The API, the CI and the written record belong to the repo owner.
+/api/                           @Mostafa-SAID7
+/.github/                       @Mostafa-SAID7
+/docs/                          @Mostafa-SAID7
+
+# Root configuration files: the toolchain, the lockfile, the lint and test config.
+/*.json                         @Mostafa-SAID7
+/*.yml                          @Mostafa-SAID7
+/*.yaml                         @Mostafa-SAID7
+/*.js                           @Mostafa-SAID7
+/*.mjs                          @Mostafa-SAID7
+/*.ts                           @Mostafa-SAID7
+/*.md                           @Mostafa-SAID7
+
+# Catch-all, so nothing in the tree is unowned. Anything not matched above, including a new
+# top-level directory, falls here until it earns a line of its own.
+*                               @Mostafa-SAID7

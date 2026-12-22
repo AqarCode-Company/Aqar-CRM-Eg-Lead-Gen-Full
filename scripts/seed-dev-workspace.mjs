@@ -122,6 +122,13 @@ const OPPORTUNITIES = [
   ['فندق أزور بلو الغردقة', 'إدارة سوشيال ميديا', 'contacted', 36000],
 ];
 
+// name in Arabic, name in English, competitor type, city. The audit opens a competitor detail
+// screen, so the rig needs at least one competitor to open.
+const COMPETITORS = [
+  ['وكالة منافسة للتسويق العقاري', 'Rival Realty Marketing', 'agency', 'القاهرة'],
+  ['منصة إدارة أملاك منافسة', 'Rival Property Suite', 'saas_local', 'الإسكندرية'],
+];
+
 // channel, the company the listing belongs to, the listing name at the channel, direction, url,
 // last status, last error, hours since the last sync
 const FEEDS = [
@@ -400,6 +407,34 @@ try {
     }
   }
 
+  // One competitor, so the competitor detail screen has a record to open. The audit walks
+  // /competitors/:competitorId and the rig had no competitor at all, which left that screen
+  // unaudited while the run reported a clean directory. Two more rows give the directory and the
+  // detail view something to compare against, which is what the screen is for.
+  let competitorIndex = 0;
+  for (const [nameAr, nameEn, type, city] of COMPETITORS) {
+    competitorIndex += 1;
+    await client.query(
+      `insert into crm.competitors (
+         id, workspace_id, name_ar, name_en, display_name, normalized_name, competitor_type,
+         classification, status, city, country_code, website, notes, search_text, search_tokens
+       ) values ($1, $2, $3, $4, $4, $5, $6, 'direct', 'active', $7, 'EG', $8, $9, $10, $11)`,
+      [
+        id('cpt', `${workspace}:competitor:${nameEn}`),
+        workspace,
+        nameAr,
+        nameEn,
+        normalize(nameAr),
+        type,
+        city,
+        `https://competitor-${competitorIndex}.example`,
+        'منافس تجريبي أنشأه الريج لفحص شاشة المنافسين',
+        normalize(`${nameAr} ${nameEn}`),
+        tokens(`${nameAr} ${nameEn}`),
+      ],
+    );
+  }
+
   await client.query('commit');
 
   const counts = await client.query(
@@ -409,7 +444,8 @@ try {
        (select count(*) from crm.opportunities where workspace_id = $1) opportunities,
        (select count(*) from crm.activities where workspace_id = $1) activities,
        (select count(*) from crm.channel_feeds where workspace_id = $1) feeds,
-       (select count(*) from crm.channel_feed_nights where workspace_id = $1) nights`,
+       (select count(*) from crm.channel_feed_nights where workspace_id = $1) nights,
+       (select count(*) from crm.competitors where workspace_id = $1) competitors`,
     [workspace],
   );
   console.log('Seeded workspace', workspace, JSON.stringify(counts.rows[0]));

@@ -85,6 +85,25 @@ jobs:
           RIG_AUTH_EMULATOR: http://127.0.0.1:9099
           A11Y_OUT: docs/a11y-audit.json
           A11Y_SHOTS: docs/a11y/screens
+          # None of the seven extracted apps has been deployed yet, so none has a URL for the audit
+          # to open, and the coverage gate fails a run that neither audits nor excludes an app on
+          # disk. They are excluded here by name, each with the reason it is excluded, so the run
+          # passes while saying plainly what it did not cover and why. An exclusion nobody can see is
+          # how a gate rots; this one is printed in the job log next to the apps that were audited.
+          #
+          # When an app is deployed, give it a URL here - A11Y_APP_URL_<SLUG>, where the slug is the
+          # directory name upper-cased with non-alphanumerics turned into underscores, e.g.
+          # A11Y_APP_URL_CRM_SALES for apps/crm-sales - and delete it from this list. It is then
+          # audited for real, and leaving it in the list would not help: an excluded app is reported
+          # as excluded even when a URL is set.
+          A11Y_APP_EXCLUDE: >-
+            commercial-hub=not deployed yet: no URL to audit,
+            crm-sales=not deployed yet: no URL to audit,
+            delivery-success=not deployed yet: no URL to audit,
+            growth-operations=not deployed yet: no URL to audit,
+            market-research=not deployed yet: no URL to audit,
+            solution-studio=not deployed yet: no URL to audit,
+            venture-studio=not deployed yet: no URL to audit
 
       - name: Capture local rig logs
         if: always()

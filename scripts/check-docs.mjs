@@ -26,7 +26,7 @@ export function checkDocs(root = ROOT) {
     return { mdFiles, errors };
   }
 
-  const linkRegex = /\\[[^\\]]*\\]\\(([^)]+)\\)/g;
+  const linkRegex = /\[[^\]]*\]\(([^)]+)\)/g;
 
   for (const file of mdFiles) {
     const rel = path.relative(root, file);
@@ -37,7 +37,7 @@ export function checkDocs(root = ROOT) {
     }
 
     const stripped = content
-      .replace(/```[\\s\\S]*?```/g, '')
+      .replace(/```[\s\S]*?```/g, '')
       .replace(/`[^`]*`/g, '');
 
     let match;

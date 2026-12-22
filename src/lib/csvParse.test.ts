@@ -31,10 +31,13 @@ describe('csv parsing', () => {
 
   it('rejects and terminates the worker when parsing is aborted in flight', async () => {
     const terminateWorker = vi.fn();
+    const postedMessages: unknown[] = [];
     vi.stubGlobal('Worker', class {
       onmessage: ((event: MessageEvent) => void) | null = null;
       onerror: ((event: ErrorEvent) => void) | null = null;
-      postMessage = vi.fn();
+      postMessage(message: unknown) {
+        postedMessages.push(message);
+      }
       terminate() {
         terminateWorker();
       }
@@ -46,6 +49,11 @@ describe('csv parsing', () => {
         header: true,
         skipEmptyLines: true,
       }, controller.signal);
+
+      expect(postedMessages).toEqual([{
+        text: 'a,b\\n1,2',
+        options: { header: true, skipEmptyLines: true },
+      }]);
 
       controller.abort();
 

@@ -124,7 +124,6 @@ const PINNED_TIMESTAMPS = [
   ['crm.contacts', ['created_at', 'updated_at']],
   ['crm.opportunities', ['created_at', 'updated_at', 'next_action_due_at']],
   ['crm.activities', ['created_at', 'updated_at', 'occurred_at']],
-  ['crm.workspaces', ['created_at', 'updated_at']],
 ];
 
 async function pinTimestamps(client) {
@@ -135,6 +134,11 @@ async function pinTimestamps(client) {
       WORKSPACE_ID,
     ]);
   }
+  // The workspace and its user are keyed by their own id, not by a workspace_id column.
+  await client.query('update crm.workspaces set created_at = $1, updated_at = $1 where id = $2', [
+    FIXED_INSTANT,
+    WORKSPACE_ID,
+  ]);
   await client.query('update crm.users set last_seen_at = $1 where id = $2', [
     FIXED_INSTANT,
     WORKSPACE_ID,

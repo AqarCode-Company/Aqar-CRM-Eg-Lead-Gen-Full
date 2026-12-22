@@ -43,12 +43,24 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           missing=""
           [ -n "$VERCEL_TOKEN" ] || missing="$missing VERCEL_TOKEN"
           [ -n "$VERCEL_PROJECT_ID" ] || missing="$missing VERCEL_PROJECT_ID"
+          [ -n "$VITE_FIREBASE_API_KEY" ] || missing="$missing VITE_FIREBASE_API_KEY"
+          [ -n "$VITE_FIREBASE_AUTH_DOMAIN" ] || missing="$missing VITE_FIREBASE_AUTH_DOMAIN"
+          [ -n "$VITE_FIREBASE_PROJECT_ID" ] || missing="$missing VITE_FIREBASE_PROJECT_ID"
+          [ -n "$VITE_FIREBASE_STORAGE_BUCKET" ] || missing="$missing VITE_FIREBASE_STORAGE_BUCKET"
+          [ -n "$VITE_FIREBASE_MESSAGING_SENDER_ID" ] || missing="$missing VITE_FIREBASE_MESSAGING_SENDER_ID"
+          [ -n "$VITE_FIREBASE_APP_ID" ] || missing="$missing VITE_FIREBASE_APP_ID"
           [ -n "$CLOUDFLARE_API_TOKEN" ] || missing="$missing CLOUDFLARE_API_TOKEN"
           [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing="$missing CLOUDFLARE_ACCOUNT_ID"
           if [ -n "$missing" ]; then
@@ -141,10 +153,52 @@ jobs:
 
       - name: Build
         if: steps.newest.outputs.deploy == 'true'
+        env:
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
         run: pnpm run build
 
-      - name: Deploy
+      # Build can take long enough for main to advance. Check again at the publish boundary.
+      - name: Recheck this commit still owns main before publishing
+        id: prepublish
         if: steps.newest.outputs.deploy == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+        run: |
+          head=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/commits/main" | jq -r '.sha // empty')
+          if [ -z "$head" ]; then
+            echo "::error title=Could not verify main::The newest commit on main could not be read before publish. Nothing was deployed."
+            exit 1
+          fi
+          if [ "$head" != "$SHA" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Fallback publish skipped::main is at $head and this run is $SHA. The built artifact is stale, so nothing was deployed."
+            exit 0
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+
+      # Vercel can finish a newer deployment for this same SHA during the Cloudflare build.
+      # Re-read the newest deployment at the publish boundary so a later READY result wins.
+      - name: Reconfirm the Vercel quota before publishing
+        id: confirm
+        if: steps.prepublish.outputs.publish == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+          GITHUB_SHA: ${{ github.sha }}
+          FALLBACK_MAX_WAIT: '1'
+          FALLBACK_POLL_SECONDS: '1'
+        run: node scripts/deploy/decide-fallback.mjs
+
+      - name: Deploy
+        if: steps.prepublish.outputs.publish == 'true' && steps.confirm.outputs.action == 'deploy-cloudflare'
         uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -173,6 +227,6 @@ jobs:
         env:
           REASON: ${{ needs.decide.outputs.reason }}
         run: |
-          reason="${REASON:-The decision step produced no reason. Read the Decide job's log.}"
+          reason="${REASON:-The decision step produced no reason. Read the Decide job log.}"
           echo "No fallback. $reason"
           echo "::warning title=Deployment fallback not used::$reason"

@@ -1,5 +1,5 @@
 import { handleChatbotAction } from './chatbotAdmin.js';
-import { sslFor } from './pgSsl';
+import { sslFor } from './pgSsl.js';
 /**
  * The CRM's PostgreSQL data API.
  *

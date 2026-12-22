@@ -181,6 +181,9 @@ export function formatGateFailure(findings) {
  *     output and does not fail the run - an exclusion nobody can see is how a gate rots.
  *   * An app exists, is not excluded, and was not audited: the run fails, naming the app and the
  *     reason it recorded. A required app cannot be skipped into a green run.
+ *   * Apps exist and none was audited at all: the run fails, even when every one of them is
+ *     excluded. An exclusion list that covers the whole tree reads like a clean run and proves
+ *     nothing, so it is a failure that names the list rather than a pass by omission.
  *   * Nothing was audited at all - no legacy route, no app: the run fails. An empty result is a
  *     broken run, not a clean one.
  */
@@ -219,6 +222,20 @@ export function gateCoverage({ record, appsOnDisk = [], excluded = [] }) {
     }
     const reason = skipped.find((item) => item.app === name)?.reason ?? 'not present in the audit record';
     failures.push({ app: name, reason });
+  }
+
+  // A run that opens no app is the hole this gate exists to close. An exclusion list that names
+  // every app on disk reads exactly like a clean run: the legacy routes pass, each app is
+  // "explicitly excluded", and nothing on the migrated journeys was ever rendered. So when apps
+  // exist on disk and none was audited, the run fails, whether they were excluded or simply not
+  // opened. An exclusion stays allowed; covering the whole tree with them does not.
+  if (audited.length === 0 && failures.length === 0) {
+    failures.push({
+      app: '*',
+      reason:
+        `no app was audited: every app on disk is excluded (A11Y_APP_EXCLUDE: ${appsOnDisk.join(', ')}). ` +
+        'Name at least one app to audit; an exclusion list that covers the tree protects nothing',
+    });
   }
 
   return { failures, exclusions, legacy, audited };

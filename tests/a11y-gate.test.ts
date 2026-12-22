@@ -136,21 +136,56 @@ describe('the a11y gate coverage', () => {
   });
 
   it('treats an exclusion as explicit: it passes but is named in the output', () => {
-    const coverage = gateCoverage({ record: legacyRecord, appsOnDisk: ['crm'], excluded: ['crm'] });
+    const coverage = gateCoverage({
+      record: { ...legacyRecord, apps: [{ ...route('crm /', []), app: 'crm' }] },
+      appsOnDisk: ['crm', 'hub'],
+      excluded: ['hub'],
+    });
     expect(coverage.failures).toEqual([]);
-    expect(coverage.exclusions).toEqual([{ app: 'crm', reason: '' }]);
+    expect(coverage.exclusions).toEqual([{ app: 'hub', reason: '' }]);
   });
 
   it('prints the reason an app was excluded, not only that it was', () => {
     const coverage = gateCoverage({
-      record: legacyRecord,
-      appsOnDisk: ['crm'],
-      excluded: [{ app: 'crm', reason: 'not deployed yet: no URL to audit' }],
+      record: { ...legacyRecord, apps: [{ ...route('crm /', []), app: 'crm' }] },
+      appsOnDisk: ['crm', 'hub'],
+      excluded: [{ app: 'hub', reason: 'not deployed yet: no URL to audit' }],
     });
     expect(coverage.failures).toEqual([]);
-    const text = formatCoverage(coverage, { appsOnDisk: ['crm'] });
-    expect(text).toContain('excluded app: crm');
+    const text = formatCoverage(coverage, { appsOnDisk: ['crm', 'hub'] });
+    expect(text).toContain('excluded app: hub');
     expect(text).toContain('not deployed yet: no URL to audit');
+  });
+
+  it('fails when every app on disk is excluded, and names the exclusion list', () => {
+    // The hole this pins: seven apps on disk, seven exclusions, a green run, and no migrated app
+    // ever rendered. A pass by omission is not a pass.
+    const coverage = gateCoverage({
+      record: legacyRecord,
+      appsOnDisk: ['crm', 'hub'],
+      excluded: [{ app: 'crm', reason: 'not deployed yet: no URL to audit' }, { app: 'hub', reason: 'not deployed yet: no URL to audit' }],
+    });
+    expect(coverage.audited).toEqual([]);
+    expect(coverage.failures).toHaveLength(1);
+    expect(coverage.failures[0].app).toBe('*');
+    expect(coverage.failures[0].reason).toContain('every app on disk is excluded');
+    expect(coverage.failures[0].reason).toContain('crm, hub');
+    expect(formatCoverage(coverage, { appsOnDisk: ['crm', 'hub'] })).toContain('FAILED: *');
+  });
+
+  it('fails the whole gate when every app is excluded, even on a clean legacy run', () => {
+    const gate = evaluateGate({
+      record: legacyRecord,
+      appsOnDisk: ['crm'],
+      excluded: ['crm'],
+    });
+    expect(gate.findings).toEqual([]);
+    expect(gate.ok).toBe(false);
+  });
+
+  it('still passes when no app has been extracted, so a legacy-only checkout is not a failure', () => {
+    const gate = evaluateGate({ record: legacyRecord, appsOnDisk: [], excluded: [] });
+    expect(gate.ok).toBe(true);
   });
 
   it('fails when nothing was audited at all', () => {
@@ -234,6 +269,25 @@ describe('the a11y workflow accounts for every app on disk', () => {
 
   it('gives every exclusion a reason, so the run says why the app was not audited', () => {
     for (const entry of excluded) expect(entry.reason, `${entry.app} has no reason`).not.toBe('');
+  });
+
+  it('audits at least one app, so the exclusion list cannot cover the tree', () => {
+    // The gate's own rule, checked against the file that configures the job: a URL for an app is
+    // only wiring when it is a setting, not when a comment mentions it, so comments are stripped
+    // before the match. If every app on disk is excluded, this fails with the app names, which is
+    // exactly the state that let the audit stay green over seven unaudited apps.
+    const settings = workflow
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('#'))
+      .join('\n');
+    const audited = appsOnDisk.filter((app) => {
+      const slug = app.replace(/[^a-zA-Z0-9]+/g, '_').toUpperCase();
+      return settings.includes(`A11Y_APP_URL_${slug}`) && !excluded.some((entry) => entry.app === app);
+    });
+    expect(
+      audited.length,
+      `no app is audited: ${appsOnDisk.join(', ')} are all excluded, so the job covers the legacy app only`,
+    ).toBeGreaterThan(0);
   });
 
   it('either wires a URL for each app on disk or names it in the exclusion list', () => {

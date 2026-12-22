@@ -4,8 +4,8 @@
   "skill_count": 33,
   "catalogued_count": 33,
   "totals": {
-    "english_lines": 4025,
-    "arabic_lines": 3919,
+    "english_lines": 4375,
+    "arabic_lines": 4265,
     "without_arabic": 0
   },
   "skills": [
@@ -83,13 +83,13 @@
       "description": "Implement or review authenticated Aqar CRM APIs, shared handlers, provider callbacks, assistant tools, or background jobs, and keep identity, authorization and SQL in the one place that owns them.",
       "english": {
         "path": ".agents/skills/backend-api/SKILL.md",
-        "lines": 98,
-        "bytes": 9870
+        "lines": 126,
+        "bytes": 12392
       },
       "arabic": {
         "path": ".agents/skills/backend-api/SKILL.ar.md",
-        "lines": 101,
-        "bytes": 12617
+        "lines": 129,
+        "bytes": 15789
       },
       "catalogued": true,
       "catalog_use": "The server path: adapters, shared handlers, SQL placement, retries and conflicts, and the central API when several apps call it"
@@ -202,13 +202,13 @@
       "description": "Record a program-shaping decision in this repository's decision log - the one authoritative location, its format, its statuses, and how an entry is superseded.",
       "english": {
         "path": ".agents/skills/decision-records/SKILL.md",
-        "lines": 97,
-        "bytes": 7284
+        "lines": 133,
+        "bytes": 9468
       },
       "arabic": {
         "path": ".agents/skills/decision-records/SKILL.ar.md",
-        "lines": 95,
-        "bytes": 8972
+        "lines": 131,
+        "bytes": 11693
       },
       "catalogued": true,
       "catalog_use": "Where a decision is recorded, its ID, status and supersession, and the one authoritative log"
@@ -236,13 +236,13 @@
       "description": "Define this repository's bounded contexts, the context map between them, its ubiquitous language, and the ownership, lifecycle and invariants of each aggregate before proposing a table or a screen.",
       "english": {
         "path": ".agents/skills/domain-modeling/SKILL.md",
-        "lines": 115,
-        "bytes": 9407
+        "lines": 167,
+        "bytes": 11871
       },
       "arabic": {
         "path": ".agents/skills/domain-modeling/SKILL.ar.md",
-        "lines": 113,
-        "bytes": 11604
+        "lines": 165,
+        "bytes": 14787
       },
       "catalogued": true,
       "catalog_use": "Bounded contexts, the context map, ubiquitous language, and aggregate ownership and lifecycle"
@@ -270,13 +270,13 @@
       "description": "Audit or shape Aqar CRM frontend screens around verified business journeys, information ownership, navigation and UI presentation choices, and record every claim with an evidence label.",
       "english": {
         "path": ".agents/skills/frontend-product-flow-architect/SKILL.md",
-        "lines": 175,
-        "bytes": 16533
+        "lines": 223,
+        "bytes": 19958
       },
       "arabic": {
         "path": ".agents/skills/frontend-product-flow-architect/SKILL.ar.md",
-        "lines": 176,
-        "bytes": 22340
+        "lines": 224,
+        "bytes": 26671
       },
       "catalogued": true,
       "catalog_use": "Audit and shape journeys, route responsibilities, navigation and screen presentation, with an evidence label on every claim"
@@ -304,13 +304,13 @@
       "description": "Surface unresolved product or architecture decisions with focused questions, a recommended default and the consequence of each option.",
       "english": {
         "path": ".agents/skills/grilling/SKILL.md",
-        "lines": 86,
-        "bytes": 6133
+        "lines": 135,
+        "bytes": 9117
       },
       "arabic": {
         "path": ".agents/skills/grilling/SKILL.ar.md",
-        "lines": 84,
-        "bytes": 7717
+        "lines": 129,
+        "bytes": 11431
       },
       "catalogued": true,
       "catalog_use": "Resolve decisions the repository cannot answer"
@@ -423,13 +423,13 @@
       "description": "Verify repository or current external facts using high-trust primary sources with dated citations and explicit unknowns, starting from the registers this repository already keeps.",
       "english": {
         "path": ".agents/skills/research/SKILL.md",
-        "lines": 98,
-        "bytes": 7321
+        "lines": 140,
+        "bytes": 10047
       },
       "arabic": {
         "path": ".agents/skills/research/SKILL.ar.md",
-        "lines": 96,
-        "bytes": 9088
+        "lines": 138,
+        "bytes": 12591
       },
       "catalogued": true,
       "catalog_use": "Prove a fact: repository evidence first, primary sources for versions and providers, dated citations, and what stayed unproven"
@@ -440,13 +440,13 @@
       "description": "Review a focused Aqar CRM change for exploitable application, tenant-isolation, assistant and supply-chain risk, and keep the trust-boundary model the repository already owns.",
       "english": {
         "path": ".agents/skills/security-review/SKILL.md",
-        "lines": 116,
-        "bytes": 12276
+        "lines": 164,
+        "bytes": 15387
       },
       "arabic": {
         "path": ".agents/skills/security-review/SKILL.ar.md",
-        "lines": 118,
-        "bytes": 15564
+        "lines": 166,
+        "bytes": 19428
       },
       "catalogued": true,
       "catalog_use": "Security review of a diff plus the trust-boundary map the repository owns"
@@ -525,13 +525,13 @@
       "description": "Plan a large initiative with an unclear destination or decision path before implementation, using the evidence and tracker conventions this repository already has.",
       "english": {
         "path": ".agents/skills/wayfinder/SKILL.md",
-        "lines": 96,
-        "bytes": 7638
+        "lines": 143,
+        "bytes": 11326
       },
       "arabic": {
         "path": ".agents/skills/wayfinder/SKILL.ar.md",
-        "lines": 94,
-        "bytes": 9323
+        "lines": 141,
+        "bytes": 14137
       },
       "catalogued": true,
       "catalog_use": "Plan a large initiative or a multi-phase mission: outcome, current state with evidence paths, phase gates, stop conditions and open decisions"

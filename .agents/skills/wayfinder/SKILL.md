@@ -49,6 +49,53 @@ The repository already holds the evidence a plan needs. Read it before writing o
 
 **Reporting.** After a phase, report what was inspected, what was implemented, what was preserved, what was tested and what is blocked. A percentage comes from the acceptance criteria actually met.
 
+### The phase-gate table
+
+A plan is checkable when every phase has one row. Copy this table into the plan; a phase without a row is a heading, not a phase.
+
+| Phase | Owner | Exit condition (one sentence a check can settle) | Check command | Evidence recorded | Closed on |
+|---|---|---|---|---|---|
+| 1. <name> | <issue #> | <e.g. "every legacy route has a parity record"> | `pnpm run test:e2e` | `docs/architecture/frontend-screen-consolidation-register.md` | - |
+
+- **Owner** is one issue number. Two owners is two phases.
+- **Exit condition** is evidence, not intent: "the suite passes on this phase's head", not "the suite is green".
+- **Check command** is a real script: `pnpm run <script>` from `package.json`, or a documented `node scripts/<file>.mjs`. A phase whose exit condition has no command is a phase nobody can close.
+- **Evidence recorded** is the path the result is written to, so the next reader does not rerun it.
+- **Closed on** is the date the gate was checked, with the commit it was checked on.
+
+### The tracker commands
+
+The map and its tickets are GitHub Issues (`docs/agents/issue-tracker.md`). The commands, in the order a plan uses them:
+
+```bash
+gh repo view --json nameWithOwner                        # confirm the repository before any write
+gh issue list --state open --label wayfinder:map --limit 20
+gh issue list --state open --label "wayfinder:task" --limit 50
+gh issue view <n> --json number,title,body,labels,state,assignees
+gh label list --limit 100                                # inspect the taxonomy before creating a label
+gh issue create --title "<destination>" --label wayfinder:map --body-file <path>
+```
+
+- One `wayfinder:map` issue holds Destination, Notes, Decisions so far, Not yet specified and Out of scope.
+- Each child ticket carries one `wayfinder:<type>` label - `research`, `prototype`, `grilling` or `task` - and is a native sub-issue of the map where the tracker supports it.
+- A ticket is startable only when it has no open blocker. Blocking is a native dependency; where that is unavailable the child's body carries `Blocked by: #<n>`, which is what `gh issue view <n> --json body` is read for.
+- Claim a ticket by assigning it before research or implementation, and resolve it by commenting the decision or evidence and closing it.
+- Inspect the existing labels first: a near-duplicate `wayfinder:*` label splits the map into two lists nobody reconciles.
+
+### Stop conditions with a number
+
+The qualitative stops above are the ones this repository recognises. Three numeric ones make them checkable:
+
+- **Two failed gate checks on the same criterion stop the phase.** Rerun after a change; if the same check fails twice for different reasons, the exit condition is wrong, so re-scope the phase instead of attempting a third fix. Two is a starting value set on 2026-12-22.
+- **A phase whose diff exceeds `size:L` splits.** `docs/agents/pr-labels.md` puts `size:L` at 100-499 changed lines and `code-review` asks for under 400 where possible; a phase over that is two phases.
+- **A phase with no command in its Check column is not a phase.** It is a task list, and it gets no row until the command exists.
+
+### Pass or fail, per gate
+
+A gate passes when, on the phase's head commit: the Check column's command exits 0 and its output is recorded at the Evidence path; every stop condition named for the phase was evaluated and none was hit; the next phase's row exists with an owner, or the plan says the next phase is unspecified; and `pnpm run check:docs` exits 0 for the plan document.
+
+It fails when the evidence path does not exist, when the command was not run on that head, or when "mostly done" is the exit condition.
+
 ## Multi-phase missions
 
 A mission that replaces a live system over several phases needs a plan you can stop at, not a plan that assumes the end.

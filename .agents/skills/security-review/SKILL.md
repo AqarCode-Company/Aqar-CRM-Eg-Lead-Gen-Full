@@ -60,6 +60,54 @@ When the change adds an app, a route handler, a shared package or a deployment, 
 - **Shared packages are a supply-chain surface.** One package now ships to seven apps: review its dependency additions, keep the lockfile and the vendored SheetJS tarball intact, and check that a new dependency is not a duplicate of one already trusted.
 - **Enforce authorization where the data is read.** A check in the UI, in a layout, or in one app does not protect the same records from another app or from a direct API call.
 
+### The severity gate
+
+A review ends with a merge decision, and the decision follows the severity rather than the reviewer's judgement of how bad it feels.
+
+| Severity | Blocks the merge? | Where it is recorded |
+|---|---|---|
+| Critical | Yes, always | The PR's security section, and an issue that owns the fix |
+| High | Yes, always | Same |
+| Medium | Only when it crosses a tenant boundary: one workspace can reach another workspace's row, file or provider credential | Same when it blocks; otherwise recorded and tracked, not blocking |
+| Low, informational | No | The PR's security section only |
+
+- These thresholds are the owner's, set on 2026-12-22. He can raise or lower them.
+- A blocker is cleared by a fix in the same PR, or by an owner-approved `decision-records` row that accepts the risk. It is not cleared by a comment, a follow-up issue, or a reviewer's agreement.
+- "Crosses a tenant boundary" is the only thing that makes a medium blocking, so the finding says which boundary and which path crosses it. A finding that cannot name both is not a medium; it is unverified.
+
+### The enumeration commands
+
+Entry points come from the tree, not from memory:
+
+```bash
+rg -n "app\.(post|get|all|use)\(" server.ts            # the Express mounts
+rg --files api -g '!*.test.ts' -g '!__fixtures__/**' | sort   # every Vercel handler
+jq -r '.rewrites[].source' vercel.json                  # public paths and API rewrites
+wc -l firestore.rules                                   # the second authorization surface
+gh pr diff <n> --name-only                              # the files the diff actually touches
+pnpm run audit:deps                                     # the dependency and tarball audit
+```
+
+A new mount, handler or rewrite that is not in `docs/security/non-db-api-endpoints-and-trust-boundaries.md` is itself a finding: extend the map in the same PR.
+
+### The negative test
+
+Every confirmed isolation finding names a test that fails before the fix:
+
+```bash
+DATABASE_URL="..." pnpm run test:postgres              # tests/integration/dbTenantBoundary.postgres.test.ts
+DATABASE_URL="..." pnpm run audit:tenant-integrity     # counts only; no value is printed
+node scripts/assert-db-suites.mjs                       # a skipped suite is not a pass
+```
+
+The case is a foreign workspace's identifier reaching the handler and being refused. Report the command, the head it ran on and the result; a suite that skipped because `DATABASE_URL` was unset is a fail, not a pass.
+
+### Pass or fail
+
+Pass when every finding carries a severity from the table, a location, the attacker capability, the impact, the evidence and the fix; no Critical or High is open; every Medium that crosses a tenant boundary is fixed or carries an owner-approved decision row; every boundary in the map was checked or listed as unchecked; and the named negative test was watched to fail before the fix.
+
+Fail when a finding has no severity or a severity with no path; a Critical or High is deferred to a follow-up; a Medium is dismissed without naming the boundary it crosses; or a pass is claimed on a suite that skipped.
+
 ## Anti-patterns
 
 - A generic framework applied to a boundary this system does not have.

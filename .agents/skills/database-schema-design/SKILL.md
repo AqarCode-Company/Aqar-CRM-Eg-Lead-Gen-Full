@@ -1,19 +1,39 @@
 ---
 name: database-schema-design
-description: Design or change Aqar CRM tables, columns, constraints, ids, indexes and ownership in the crm schema.
+description: Design or change Aqar CRM tables, columns, constraints, ids, indexes and ownership in the crm schema, from the conventions the replayed chain actually enforces.
 ---
 
 # Database schema design
 
-How a table is written in this repository. `domain-modeling` decides whether an entity should exist; this skill decides what it looks like and what makes it safe.
+## Purpose and scope
 
-## When to use
+How a table is written in this repository. `domain-modeling` decides whether an entity should exist; this skill decides what it looks like and what makes it safe. It owns the shape - columns, keys, constraints, indexes, names - and the rules that hold at the database rather than in a handler. It does not own the migration file or its replay (`database-migrations`), the index for a query that already exists (`database-performance`), the tenant model itself (`tenant-boundaries`), or whether the concept deserves to be an entity at all (`domain-modeling`).
+
+## When to activate
 
 A new table, a new column, a new constraint or index, a change to an id strategy, a lookup/reference table, a JSONB or array column, or a review of any of those.
 
-## When not to use
+Not for: deciding whether a concept deserves to be an entity (`domain-modeling`), writing the migration file (`database-migrations`), or choosing an index for a query that already exists (`database-performance`).
 
-Deciding whether a concept deserves to be an entity (that is `domain-modeling`), writing the migration file (that is `database-migrations`), or choosing an index for a query that already exists (that is `database-performance`).
+## Required investigation
+
+1. Read `docs/database/architecture-map.md` §4 and confirm no existing table already owns the concept.
+2. Read the two nearest existing tables in `db/migrations` and copy their shape, not a generic template.
+3. Re-measure any count you intend to quote. Every number below is a snapshot at the version named beside it; replay the chain and read the catalog before quoting one as current.
+4. Check `docs/architecture/domain-ownership-matrix.md` for the domain that owns the entity, and `docs/database/documentation-register.md` for which schema document is current.
+5. Search `WRITE_RELATIONSHIPS` in `api/_lib/db.ts` and `scripts/audit-tenant-integrity.mjs`. A relationship is declared in three places and all three are consulted.
+6. Find every seed that writes to the table you are changing (`src/services/seed*.ts` and its test). A seed is a write path that runs during first sign-in, so a constraint change is a seed change.
+7. Read the constraint's own lock and validation behaviour before choosing how to add it (`database-migrations`).
+
+## Engineering principles
+
+- **The database is the last line, not the first.** A rule that matters is expressed as a constraint. A handler that remembers it is a rule that survives until the next handler.
+- **Tenant scope is structural.** `workspace_id` on every tenant table, an index that begins with it, and composite foreign keys that make a cross-tenant write impossible rather than discouraged.
+- **No triggers and no stored functions.** All behaviour is TypeScript, so a trigger is a decision that changes the conventions table below, not a local choice.
+- **Enumerations are check constraints, not PostgreSQL enum types.**
+- **Immutability is bought with construction, not convention.** See § *Immutability by construction*.
+- **Every index has a named query.** An index nobody can point at is write cost with no read benefit.
+- **A count is a fact about the tree.** Quote it with the version it was measured at, or do not quote it.
 
 ## Verified conventions
 
@@ -39,20 +59,18 @@ Read from the live catalog of the replayed migration chain, not from memory. A c
 | Triggers and functions | None. All behaviour is in TypeScript. Do not add a trigger. A requirement that seems to need one is a decision that changes this row: update it, the counts in `docs/database/discovery.md`, and the note in `database-performance` in the same commit, because every skill and document that says zero becomes wrong the moment the trigger lands. | source review through `0036`: 0 triggers, 0 `crm` functions; current chain replay remains pending |
 | Global tables | `crm.website_pricing_*` are intentionally not workspace-scoped and only dedicated admin handlers write them | migration `0017`, `0022`; `websitePricing.ts` |
 
-## Immutability by construction
+## Implementation guidelines
 
-For append-only or versioned tables, the cheapest guarantee is that no code path can write the row
-at all. `crm.workflow_*` is the worked example: published versions have no update action, revision
-always inserts a new draft, and the definition tables are absent from the generic write allowlist, so
-there is no statement to write. A source-shape test pins it
-(`tests/integration/workflows.integration.test.ts`, "workflow definition immutability by
-construction": the only write to a version is the `status = 'published'` flip). That test is what
-replaced the trigger the first design carried, and it is the trade this repository made: a trigger
-enforces a rule against every writer including future ones, while a test enforces it against the
-writers that exist and is visible in the code review of the next one. Choose the test only when the
-tables are also unreachable from the generic write path; otherwise the rule needs the database.
+### Workflow
 
-## Naming the objects
+1. Read `docs/database/architecture-map.md` §4 and confirm no existing table already owns the concept.
+2. Read the two nearest existing tables in `db/migrations` and copy their shape, not a generic template.
+3. Write the six answers above.
+4. Draft the DDL: table, tenant column, composite unique, indexes, checks, foreign keys.
+5. Hand the DDL to `database-migrations` for the file and the replay.
+6. Add the negative test in `database-testing` if the table has relationships or a tenant boundary.
+
+### Naming the objects
 
 | Object | Pattern | Example |
 | --- | --- | --- |
@@ -62,7 +80,7 @@ tables are also unreachable from the generic write path; otherwise the rule need
 | Check | `<table>_<col>_check` | `campaign_sends_channel_check` |
 | Index | `<table>_ws_<purpose>_idx` | `companies_ws_updated_idx` |
 
-## The new-table gate
+### The new-table gate
 
 `AGENTS.md` forbids adding product entities before domain ownership, lifecycle, authorization and migration review. In practice, a new table needs all six of these written down before the migration is drafted:
 
@@ -75,7 +93,7 @@ tables are also unreachable from the generic write path; otherwise the rule need
 
 If any of the six is missing, the answer is a design question for the user, not a migration.
 
-## Seeds and reference data
+### Seeds and reference data
 
 A seed is a write path with the same constraints as any handler, and it fails louder: it runs inside first sign-in for a brand-new workspace, so one rejected row leaves the user on the error screen with no workspace at all.
 
@@ -85,7 +103,7 @@ A seed is a write path with the same constraints as any handler, and it fails lo
 - **The seed carries its own test.** `tests/seed-regions.test.ts` asserts the level, the parent's level, the shared country and the insert order without touching a database, so a bad row fails in CI instead of in a signup.
 - **The mechanism, when you need to convince someone:** `docs/database/worked-failures.md` records this failure end to end, including why one bad row rejected the whole batch and why the symptom appeared in the browser audit.
 
-## Upsert conflict clauses
+### Upsert conflict clauses
 
 `on conflict ... do update` decides which columns a second write is allowed to change. The tenant column is never changed by accident: when a conflict branch writes it, that is an ownership repair, and it has to be deliberate, constrained and tested.
 
@@ -95,23 +113,47 @@ A seed is a write path with the same constraints as any handler, and it fails lo
 - **The constraint is part of the argument, not an accident.** Drop `channel_feed_nights_workspace_feed_fk` and the same clause moves rows between tenants. A migration that adds such a clause ships with the constraint that bounds it.
 - **The rule needs a guard.** A test that fails when the assignment appears, or when the repair stops happening, is what keeps the distinction alive; a comment does not survive the next refactor.
 
-## Rows that reference the tenant root
+### Rows that reference the tenant root
 
 A table whose `workspace_id` references `crm.workspaces` cannot be written before the tenant row exists, and the write that trips over this is rarely the handler: it is the pre-handler write, the limiter row, the audit row, the metric row.
 
 - **Provision first, then write.** `crm.api_rate_limits` gained `api_rate_limits_workspace_fk` in `0031`, and the `/api/db/*` limiter wrote its first row before the tenant existed; the `23503` surfaced as a 503, not as a schema error. The email and Sheets callers already called `ensureWorkspaceFor(auth)` first. See `database-operations` § *Rate limiting and static analysis*.
 - **A pre-handler write is part of the schema contract.** If it inserts into a table with a tenant foreign key, it inherits that table's ordering rule, and the guard belongs in a test that fails when a new call site skips the provisioning step.
 
-## Workflow
+### Immutability by construction
 
-1. Read `docs/database/architecture-map.md` §4 and confirm no existing table already owns the concept.
-2. Read the two nearest existing tables in `db/migrations` and copy their shape, not a generic template.
-3. Write the six answers above.
-4. Draft the DDL: table, tenant column, composite unique, indexes, checks, foreign keys.
-5. Hand the DDL to `database-migrations` for the file and the replay.
-6. Add the negative test in `database-testing` if the table has relationships or a tenant boundary.
+For append-only or versioned tables, the cheapest guarantee is that no code path can write the row
+at all. `crm.workflow_*` is the worked example: published versions have no update action, revision
+always inserts a new draft, and the definition tables are absent from the generic write allowlist, so
+there is no statement to write. A source-shape test pins it
+(`tests/integration/workflows.integration.test.ts`, "workflow definition immutability by
+construction": the only write to a version is the `status = 'published'` flip). That test is what
+replaced the trigger the first design carried, and it is the trade this repository made: a trigger
+enforces a rule against every writer including future ones, while a test enforces it against the
+writers that exist and is visible in the code review of the next one. Choose the test only when the
+tables are also unreachable from the generic write path; otherwise the rule needs the database.
 
-## Validation
+## Anti-patterns
+
+- A table without `workspace_id`, with isolation left to the screen.
+- A composite FK pointing at a table that has no `unique (workspace_id, id)`.
+- Adding a relationship to the database but not to `WRITE_RELATIONSHIPS` (or the reverse). Both are consulted; `scripts/audit-tenant-integrity.mjs` keeps a third copy.
+- A JSONB column used as the only filter for a hot path, with no index that can serve it.
+- A PostgreSQL enum type where every other enumeration in this schema is a check constraint.
+- Copying a table shape from another product instead of from the neighbouring migration.
+- Adding a hierarchy or level constraint and leaving the seed that writes that table untouched, so a new workspace fails on its first sign-in.
+- A conflict branch that writes `workspace_id` without saying which verified parent the value comes from, so the next reader cannot tell a repair from an adoption.
+
+## Security considerations
+
+- The tenant boundary is the security boundary. A table without `workspace_id` pushes isolation into the screen, and a missing composite foreign key turns an ordinary bug into a cross-tenant read.
+- A global table has no tenant boundary to fall back on. `crm.website_pricing_*` are global by design and only dedicated admin handlers write them; a new global table needs the same written justification and the same admin-only writer named before the migration is drafted.
+- JSONB payloads (`assistant_proposals.payload`, `campaigns.settings`, `saved_views.filters`, `audit_logs.previous_values`) hold customer content. A new JSONB column states what validates it and what its retention is, because a payload column is where data that nobody classified accumulates.
+- Never place a secret, a token, a connection string or a credential in a column outside the table that owns it. `ASSISTANT_ENCRYPTION_KEY` seals provider keys at rest and the sealed value never appears in a log, a snapshot or an audit row.
+- A soft-deleted row is still a row. `is_deleted` keeps data out of the product's queries; it does not remove it from a backup, an export or a support lookup.
+- A schema that cannot express a rule invites a screen that tries to enforce it, which is how a missing constraint becomes an authorization bug.
+
+## Testing and validation
 
 | Claim | Evidence |
 | --- | --- |
@@ -120,7 +162,13 @@ A table whose `workspace_id` references `crm.workspaces` cannot be written befor
 | The index serves something | The query it serves, named |
 | Nothing else broke | Migration replay on a fresh database |
 
-## Review checklist
+- The negative case exists for every relationship and every tenant boundary: a write that should be refused, asserted to be refused (`database-testing`).
+- `node scripts/check-db-counts.mjs` passes, because the counts stated in this skill and in the database documents are checked against `db/migrations/`.
+- A seed that writes to the table has a database-free test that fails on a bad row (`tests/seed-regions.test.ts` is the pattern).
+
+## Definition of done
+
+The table is done when every box below is true, and the migration that creates it has been replayed on a fresh database.
 
 - [ ] The concept has no existing owner in the ownership matrix.
 - [ ] `workspace_id` present, or the global exception justified with its admin-only writer.
@@ -134,17 +182,6 @@ A table whose `workspace_id` references `crm.workspaces` cannot be written befor
 - [ ] The down migration exists and is honest about what it destroys.
 - [ ] Every `on conflict ... do update` names only mutable columns, or the ownership write it makes is a repair bounded by a composite foreign key and covered by a test.
 - [ ] Every seed that writes to this table satisfies its hierarchy and is written parent-first, with a test that says so.
-
-## Common failure modes
-
-- A table without `workspace_id`, with isolation left to the screen.
-- A composite FK pointing at a table that has no `unique (workspace_id, id)`.
-- Adding a relationship to the database but not to `WRITE_RELATIONSHIPS` (or the reverse). Both are consulted; `scripts/audit-tenant-integrity.mjs` keeps a third copy.
-- A JSONB column used as the only filter for a hot path, with no index that can serve it.
-- A PostgreSQL enum type where every other enumeration in this schema is a check constraint.
-- Copying a table shape from another product instead of from the neighbouring migration.
-- Adding a hierarchy or level constraint and leaving the seed that writes that table untouched, so a new workspace fails on its first sign-in.
-- A conflict branch that writes `workspace_id` without saying which verified parent the value comes from, so the next reader cannot tell a repair from an adoption.
 
 ## External references
 

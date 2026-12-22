@@ -1,23 +1,23 @@
 ---
 name: neon-postgres
-description: Entry point for every Aqar CRM database task — schema, SQL, migrations, queries, constraints, indexes, transactions, data access, integrity, database tests, performance, recovery.
+description: Entry point for every Aqar CRM database task - schema, SQL, migrations, queries, constraints, indexes, transactions, data access, integrity, database tests, performance and recovery - routing to the specialist that owns the procedure.
 ---
 
 # PostgreSQL on Neon — primary database skill
 
-This is the entry point for database work. It routes to a specialist skill, states the invariants that are not negotiable, and gates the review. The procedures live in the specialists; do not restate them here.
+## Purpose and scope
 
-## When to use
+This is the entry point for database work. It routes to a specialist skill, states the invariants that are not negotiable, and gates the review. The procedures live in the specialists; do not restate them here. It owns the routing decision and the invariant list, and it owns nothing that a specialist already owns in detail: `database-schema-design` owns the shape, `database-migrations` the file and the replay, `database-performance` the access path, `database-operations` the recovery and retention, `database-testing` the suites, `tenant-boundaries` the isolation model.
+
+## When to activate
 
 Any task that touches: a table or column, SQL, a migration, a query, a constraint, an index, a transaction, a data-access module, workspace isolation, a database test, query performance, data cleanup, backup or restore.
 
 Read this skill even when the task only reads the database and looks trivial. Most defects this repository has had were in a write path that looked trivial.
 
-## When not to use
+Not for: Pure UI work with no persistence change, a provider integration that stores nothing, and documentation edits that make no claim about the schema. If you are unsure whether the task touches the database, it does.
 
-Pure UI work with no persistence change, a provider integration that stores nothing, and documentation edits that make no claim about the schema. If you are unsure whether the task touches the database, it does.
-
-## Step 0 — discovery before planning (mandatory)
+## Required investigation (Step 0, before planning)
 
 1. Read `docs/database/architecture-map.md`: the layers, the action surface, the table-ownership map, and where each kind of answer lives.
 2. Read `docs/database/discovery.md` for the verified profile: text ids, `workspace_id` on every owned table, one pool of four connections, a custom migration runner. Its counts (79 tables plus one view at `0030`, 80 plus the view after `0034`) are a replay snapshot, and the file says where the replay stops: treat every number in it, in this skill and in `database-schema-design` as a snapshot with a version attached, and re-measure with a replay before you quote one as current.
@@ -26,7 +26,9 @@ Pure UI work with no persistence change, a provider integration that stores noth
 5. Check whether the generic write path already enforces what the task needs: `api/_lib/db.ts` `WRITE_RELATIONSHIPS` and `validateWriteRelationships`.
 6. Check the documentation register (`docs/database/documentation-register.md`) before trusting a document; several carry stale counts.
 
-## Invariants
+## Engineering principles
+
+The invariants below are not negotiable, and they are the reason this skill exists as an entry point rather than as a table of contents.
 
 1. **Tenant identity is derived, never supplied.** `workspace_id` comes from the verified Firebase UID or the `aqc_` token's workspace. A client-supplied workspace or owner field is refused, not honoured.
 2. **Every owned table carries `workspace_id`.** A table without it can only be justified as a global table with an admin-only writer, the way `crm.website_pricing_*` is.
@@ -54,7 +56,9 @@ Pure UI work with no persistence change, a provider integration that stores noth
 | A new product entity or a new table for an idea | `domain-modeling` first, then `database-schema-design` |
 | Data cleanup, retention, PII, a deletion request | `database-operations`, plus `security-review` |
 
-## Workflow
+## Implementation guidelines
+
+### Workflow
 
 1. **Discover.** Run Step 0. Name the tables, the module and the existing enforcement.
 2. **Design or route.** Load the specialists the matrix names. Do not design from memory.
@@ -63,40 +67,14 @@ Pure UI work with no persistence change, a provider integration that stores noth
 5. **Review.** Run the checklist. Then hand the diff to a reviewer who did not write it.
 6. **Report.** State what changed, what ran, what the result was, and what remains unverified.
 
-## Migration safety
+### Migration safety
 
 - `--dry-run` is strictly read-only, including when the ledger table does not exist. CI proves this on a fresh database.
 - Runners serialise on `pg_advisory_xact_lock(811194, 1)` and re-check the version after acquiring it; that is what makes concurrent runs safe behind a Neon transaction pooler.
 - Production migrations run only from the manual `main` workflow with a rotated `DATABASE_URL` secret, after reviewing the exact pending list and confirming a usable backup or forward-recovery plan.
 - Down migrations are never applied by the runner. Treat every one as destructive.
 
-## Validation requirements
-
-| Change | Minimum evidence |
-| --- | --- |
-| A migration | Replay the chain on a fresh disposable database; `node scripts/apply-migrations.mjs --dry-run` shows the pending list and writes nothing; record the object counts |
-| A query or index | The plan for the real filter and sort shape, not a guess; the index that serves it named |
-| A tenant boundary | A negative case that fails the way it should, in the PostgreSQL suite |
-| Any database test | The suite ran, not skipped: `node scripts/assert-db-suites.mjs <vitest-report>` |
-| A restore or backup claim | `node scripts/backup-restore-drill.mjs`, and the numbers it printed |
-| A schema claim in documentation | The catalog query or the migration file that proves it |
-
-Never write "tests pass" without the command and its output. Never describe a check you did not run.
-
-## Review checklist
-
-- [ ] The change reads the real schema from `db/migrations`, not from a snapshot or a document.
-- [ ] Every new table has `workspace_id`, a composite unique `(workspace_id, id)` when it is referenced, and a documented owner.
-- [ ] Every new relationship is either a workspace-qualified foreign key or an entry in `WRITE_RELATIONSHIPS` **and** `scripts/audit-tenant-integrity.mjs`.
-- [ ] No SQL is built from request-supplied identifiers; values are bound.
-- [ ] The write path cannot change ownership, adopt a foreign row, or resurrect a soft-deleted parent.
-- [ ] Deletion follows the lifecycle policy; the audit row is written.
-- [ ] The migration is additive or explicitly staged, has a down file, and its replay was executed.
-- [ ] Indexes exist for the filters and the sort that the query actually uses.
-- [ ] The database suites ran, and the evidence is recorded.
-- [ ] No credential, connection string, or customer data appears in code, tests, logs or the report.
-
-## Common failure modes
+## Anti-patterns
 
 - Editing `db/schema.sql` and believing the schema changed. CI applies migrations only.
 - Adding a table without `workspace_id`, then relying on the screen to filter.
@@ -109,9 +87,42 @@ Never write "tests pass" without the command and its output. Never describe a ch
 - Choosing a migration number from the branch instead of the target database's `crm.schema_migrations` ledger, so two migrations share a version and one is already applied in production.
 - A seed that writes a child before its parent, or re-parents a row across a level, so first sign-in for a new workspace fails on a constraint the seed never satisfied.
 
-## Deliverables
+## Security considerations
+
+- The tenant boundary is the security boundary, and it is enforced in the database as well as in the handler: a workspace-qualified foreign key, a `workspace_id` predicate and a write validator that refuses a foreign owner. A task that weakens one of the three is a security change even when it looks like a schema cleanup.
+- One verifier decides identity. `api/_lib/db.ts` keeps `verifyIdToken` private and exposes `authenticateRequest` and `ensureWorkspaceFor`; a database task never introduces a second place that decides who the caller is or which workspace they act in.
+- A connection string, a password or a `DATABASE_URL` value never appears in a file, a log, a report or a skill. The production credential lives in an Actions secret and is rotated after any exposure.
+- Customer rows are not test fixtures. A negative test uses synthetic ids and a disposable database (`scripts/rig-up.sh`), never a copy of production data.
+- A destructive statement (`drop`, `truncate`, an unqualified `delete`, a down file) is reviewed as a destructive statement, and its blast radius is named before it runs.
+- `explain` output, an audit row and a backup export all carry customer data. Share the shape, not the contents.
+
+## Testing and validation
+
+| Change | Minimum evidence |
+| --- | --- |
+| A migration | Replay the chain on a fresh disposable database; `node scripts/apply-migrations.mjs --dry-run` shows the pending list and writes nothing; record the object counts |
+| A query or index | The plan for the real filter and sort shape, not a guess; the index that serves it named |
+| A tenant boundary | A negative case that fails the way it should, in the PostgreSQL suite |
+| Any database test | The suite ran, not skipped: `node scripts/assert-db-suites.mjs <vitest-report>` |
+| A restore or backup claim | `node scripts/backup-restore-drill.mjs`, and the numbers it printed |
+| A schema claim in documentation | The catalog query or the migration file that proves it |
+
+Never write "tests pass" without the command and its output. Never describe a check you did not run.
+
+## Definition of done
 
 A database change is not finished until it has: the migration (or the query), the enforcement that makes it safe, the negative test that proves the enforcement, the validation evidence, and a note of what remains unverified.
+
+- [ ] The change reads the real schema from `db/migrations`, not from a snapshot or a document.
+- [ ] Every new table has `workspace_id`, a composite unique `(workspace_id, id)` when it is referenced, and a documented owner.
+- [ ] Every new relationship is either a workspace-qualified foreign key or an entry in `WRITE_RELATIONSHIPS` **and** `scripts/audit-tenant-integrity.mjs`.
+- [ ] No SQL is built from request-supplied identifiers; values are bound.
+- [ ] The write path cannot change ownership, adopt a foreign row, or resurrect a soft-deleted parent.
+- [ ] Deletion follows the lifecycle policy; the audit row is written.
+- [ ] The migration is additive or explicitly staged, has a down file, and its replay was executed.
+- [ ] Indexes exist for the filters and the sort that the query actually uses.
+- [ ] The database suites ran, and the evidence is recorded.
+- [ ] No credential, connection string, or customer data appears in code, tests, logs or the report.
 
 ## Canonical references
 

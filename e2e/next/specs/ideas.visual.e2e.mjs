@@ -25,40 +25,6 @@ test.describe('ideas list', () => {
     await expect(page.locator('.crm-panel').filter({ hasText: SEEDED_IDEA.title })).toBeVisible();
     await settle(page);
 
-    console.log('[debug]', JSON.stringify(await page.evaluate(() => {
-      const button = document.querySelector('.crm-page-actions button');
-      const box = (el) => {
-        if (!el) return null;
-        const r = el.getBoundingClientRect();
-        const s = getComputedStyle(el);
-        return { w: Math.round(r.width), h: Math.round(r.height), display: s.display, padding: s.padding, fontSize: s.fontSize, whiteSpace: s.whiteSpace, overflow: s.overflow, minWidth: s.minWidth, flex: s.flex, text: (el.textContent || '').slice(0, 24) };
-      };
-      const rules = [];
-      let sheets = 0;
-      let blocked = 0;
-      for (const sheet of Array.from(document.styleSheets)) {
-        sheets += 1;
-        try {
-          for (const rule of Array.from(sheet.cssRules)) rules.push(rule.cssText);
-        } catch {
-          blocked += 1;
-        }
-      }
-      const css = rules.join('\n');
-      return {
-        button: box(button),
-        children: button ? Array.from(button.children).map(box) : null,
-        sheets, blocked,
-        has: {
-          inlineFlex: css.includes('.inline-flex'),
-          h9: /\.h-9\b/.test(css),
-          px35: css.includes('.px-3\\.5'),
-          pageActions: css.includes('.crm-page-actions'),
-        },
-        ruleCount: rules.length,
-      };
-    })));
-
     await expect(page).toHaveScreenshot('ideas-list-ar-desktop.png');
   });
 

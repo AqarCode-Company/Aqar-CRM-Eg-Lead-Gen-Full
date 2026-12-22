@@ -94,7 +94,7 @@ describe('an add-on form under a newer row', () => {
     rerender(<AddonForm addon={row(2, 1800)} timezone="Africa/Cairo" saved={saved} reload={vi.fn()} />);
     expect((saveButton() as HTMLButtonElement).disabled).toBe(true);
     await waitFor(() => expect(priceInput().value).toBe('1800'));
-    expect(saveButton()).toBeDisabled();
+    expect((saveButton() as HTMLButtonElement).disabled).toBe(true);
 
     fireEvent.click(saveButton());
     fireEvent.submit(saveButton().closest('form')!);

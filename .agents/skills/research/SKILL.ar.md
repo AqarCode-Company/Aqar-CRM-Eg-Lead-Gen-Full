@@ -20,7 +20,7 @@
 - `docs/README.md` يخطّط التوثيق، و`docs/database/documentation-register.md` يقول أي مستند قاعدة بيانات هو الحالي.
 - `docs/architecture/current-state-assessment.md` للحالة الحالية الموثقة، و`architecture-gap-analysis.md` للفجوات المعروفة، و`conflict-duplication-register.md` للوثائق المتناقضة.
 - `docs/decisions/decision-log.md` لما حُسم، حتى لا يُعاد فتح السؤال نفسه.
-- `docs/api-contract.md` و`docs/api-contract.json` مولّدان من `api/_lib/db.ts`؛ والمولد هو المرجع لا النثر بجانبه.
+- `docs/architecture/api-contract.md` و`docs/architecture/api-contract.json` مولّدان من `api/_lib/db.ts`؛ والمولد هو المرجع لا النثر بجانبه.
 - `docs/agents/skills-catalog.md` لمعرفة إن كانت مهارة تجيب السؤال أصلًا.
 - ثم الشجرة نفسها: `rg` عن الرمز، واقرأ الملف، وشغّل الأمر. المستند دليل عن الماضي، والشجرة دليل عن الآن.
 
@@ -76,10 +76,10 @@ cat docs/README.md                                 # خريطة المستندا
 rg -n "<الرمز أو المصطلح>" src api packages docs     # الشجرة، لا المستند الذي يصفها
 node scripts/check-docs.mjs                        # كل رابط نسبي يُحل
 node scripts/check-db-counts.mjs                   # أرقام الترحيلات والجداول التي تذكرها المستندات، مقابل الشجرة
-jq -r '.actions[].action' docs/api-contract.json    # قائمة الأكشنات المولّدة، تُقرأ ولا تُعاد ولادتها
+jq -r '.actions[].action' docs/architecture/api-contract.json    # قائمة الأكشنات المولّدة، تُقرأ ولا تُعاد ولادتها
 ```
 
-`docs/api-contract.md` و`.json` مولّدان من `api/_lib/db.ts` بأمر `pnpm run contract:api`. اقرأهما؛ ولا تعد توليدهما للإجابة عن سؤال، لأن التوليد يكتب في الشجرة.
+`docs/architecture/api-contract.md` و`.json` مولّدان من `api/_lib/db.ts` بأمر `pnpm run contract:api`. اقرأهما؛ ولا تعد توليدهما للإجابة عن سؤال، لأن التوليد يكتب في الشجرة.
 
 ### سطر الاستشهاد
 

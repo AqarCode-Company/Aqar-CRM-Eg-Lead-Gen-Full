@@ -98,7 +98,7 @@ A column that changes type, or a table that moves, is a different problem from a
 ### Applying to production
 
 1. Review the exact pending list from the dry run — not "the migrations", the named versions.
-2. Confirm a usable backup or a written forward-recovery plan. `docs/backup-restore.md` says the policy is not the proof; the restore is.
+2. Confirm a usable backup or a written forward-recovery plan. `docs/database/backup-restore.md` says the policy is not the proof; the restore is.
 3. Run the manual workflow on `main`, mode `apply`, with the `APPLY` confirmation.
 4. Verify the ledger and the object counts afterwards; the runner prints `crmTables`.
 5. Record what ran and when in the change's report.

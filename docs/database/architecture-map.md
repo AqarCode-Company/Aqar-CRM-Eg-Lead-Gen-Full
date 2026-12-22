@@ -129,7 +129,7 @@ A suite that skips itself because the database variables are missing is the fail
 | Metrics | `api/_lib/metrics.ts` → `crm_api_requests_total`, `crm_api_duration_seconds`, `crm_db_errors_total`; alert definitions in `ops/alerts.json`, checked by `scripts/check-alerts.mjs` |
 | Pool behaviour | `max: 4`, idle 30s, connect timeout 10s, `error` listener counts and logs; a dead idle client is replaced, the process does not die |
 | Rate limiting | `crm.api_rate_limits`, fixed window, fails closed when the table is missing |
-| Backup | `docs/backup-restore.md`; the proof is `scripts/backup-restore-drill.mjs`, which restores into an empty database on another server and compares counts and rows |
+| Backup | `docs/database/backup-restore.md`; the proof is `scripts/backup-restore-drill.mjs`, which restores into an empty database on another server and compares counts and rows |
 | Audit | `crm.audit_logs`, written by the generic lifecycle paths |
 | Local stack | `scripts/rig-up.sh` (embedded PostgreSQL, auth emulator, seeded workspace) |
 
@@ -144,9 +144,9 @@ A suite that skips itself because the database variables are missing is the fail
 | What may the generic write path delete? | `docs/security/generic-delete-lifecycle-policy.md`; `GENERIC_HARD_DELETE_TABLES` |
 | Which action needs which authorization? | `docs/security/action-level-authorization-matrix.md`; `api/_lib/tokenAuth.ts` |
 | How is a migration applied in production? | `.github/workflows/db-migrations.yml`; `scripts/apply-migrations.mjs` |
-| How is the database restored? | `docs/backup-restore.md`; `scripts/backup-restore-drill.mjs` |
-| What is measured? | `docs/observability.md`; `ops/alerts.json` |
-| How do I run the database locally? | `docs/dev-rig.md`; `scripts/rig-up.sh` |
+| How is the database restored? | `docs/database/backup-restore.md`; `scripts/backup-restore-drill.mjs` |
+| What is measured? | `docs/deployment/observability.md`; `ops/alerts.json` |
+| How do I run the database locally? | `docs/development/dev-rig.md`; `scripts/rig-up.sh` |
 
 ## 10. What the architecture does **not** have
 

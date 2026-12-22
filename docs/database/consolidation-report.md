@@ -45,4 +45,4 @@
 
 - `docs/security/*`: ten documents that each record a specific remediation with its evidence. They overlap in subject, not in content, and merging them would lose the audit trail.
 - `docs/database/relational-ownership-and-integrity-map.md` beyond the scope note. A full refresh means re-deriving every relationship claim against `0030`, which is a review of the schema rather than a documentation edit; `schema-inventory.md` and the audit script now carry the current numbers, so the risk of a stale claim leading an agent astray is contained.
-- The feature documents (`ai-assistant.md`, `channel-sync.md`, `social-media-service.md`, `website-pricing.md`, `competitor-*.md`). They describe behaviour, not schema, and each is the only source for its module.
+- The feature documents (`docs/modules/ai-assistant.md`, `docs/modules/channel-sync.md`, `docs/modules/social-media-service.md`, `docs/domain/website-pricing.md`, `docs/domain/competitor-*.md`). They describe behaviour, not schema, and each is the only source for its module.

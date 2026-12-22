@@ -18,7 +18,7 @@
 
 1. تتبّع الطلب: الـmount في `server.ts`، والمحول في `api/`، والمعالج المشترك في `api/_lib`، ثم PostgreSQL أو المزود. سمِّ كل خطوة قبل تغيير واحدة.
 2. اقرأ المعالج الذي تغيّره والمسار العام الذي يجب أن يستخدمه (`api/_lib/db.ts`): جداول وأعمدة من قائمة مسموحة، وحقول ملكية يملكها الخادم، وupsert مقيّد بالمساحة، والتحقق من العلاقات، وحذف يتبع دورة الحياة، وتدقيق.
-3. اقرأ `docs/api-contract.md` و`docs/api-contract.json` المولّدين من `api/_lib/db.ts`؛ فـaction جديد غير موجود في العقد تغيير عقد لا تفصيل تنفيذ.
+3. اقرأ `docs/architecture/api-contract.md` و`docs/architecture/api-contract.json` المولّدين من `api/_lib/db.ts`؛ فـaction جديد غير موجود في العقد تغيير عقد لا تفصيل تنفيذ.
 4. اقرأ الاختبارات التي تغطي المعالج، والحالات السلبية التي تثبت شرط مساحة العمل.
 5. لمسار مزود أو webhook، اقرأ معالجة التوقيع والحالة الموجودة قبل إضافة أخرى.
 6. لأي شيء يمس المخطط أو استعلامًا، حمّل `neon-postgres` والمهارة المتخصصة التي توجّه إليها.
@@ -70,9 +70,9 @@ SQL يعيش في وحدات `api/_lib`، لا في محوّلات المسار�
 6. **أعد توليد العقد، وأثبت عدم الانحراف.**
 
    ```bash
-   pnpm run contract:api        # يكتب docs/api-contract.md و docs/api-contract.json
+   pnpm run contract:api        # يكتب docs/architecture/api-contract.md و docs/architecture/api-contract.json
    pnpm run contracts:generate  # يكتب packages/contracts/src/db-actions.ts
-   git diff --exit-code docs/api-contract.md docs/api-contract.json packages/contracts/src/db-actions.ts
+   git diff --exit-code docs/architecture/api-contract.md docs/architecture/api-contract.json packages/contracts/src/db-actions.ts
    ```
 
 7. **افحص النوعين.** `pnpm run typecheck:server` للسيرفر، و`pnpm run typecheck` للعميل.
@@ -93,7 +93,7 @@ SQL يعيش في وحدات `api/_lib`، لا في محوّلات المسار�
 - معرّف مساحة عمل يُقرأ من الجسم أو ترويسة أو cookie أو مقطع مسار.
 - إعادة محاولة تقرأ نتيجة بلا شرطي مساحة العمل والتشغيل.
 - مهلة في استدعاء ذي أثر جانبي تُعامل كدليل فشل.
-- action جديد لا يصل إلى `docs/api-contract.json`.
+- action جديد لا يصل إلى `docs/architecture/api-contract.json`.
 - وسم مقياس أو سطر سجل يحمل معرّف مستخدم أو مساحة عمل أو قيمة عميل.
 - معالج webhook يثق بالحمولة لأن المزود موثوق.
 

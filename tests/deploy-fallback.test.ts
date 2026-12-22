@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { decideFallback, readFailureMessages } from '../scripts/deploy/fallback-decision.mjs';
 import { listDeploymentsForCommit, newestDeployment } from '../scripts/deploy/vercel-deployment.mjs';
+import { latestVercelCommitStatus, vercelStatusAsDeployment } from '../scripts/deploy/github-vercel-status.mjs';
 
 /**
  * The three cases the fallback must get right, plus the edges that make it safe.
@@ -136,6 +137,121 @@ describe('listDeploymentsForCommit', () => {
     const fetchImpl = vi.fn(async (_url: URL, _init?: RequestInit) => ({ ok: false, status: 403, json: async () => ({}) }));
     await expect(
       listDeploymentsForCommit({ token: 'token', sha: 'abc', fetchImpl: fetchImpl as unknown as typeof fetch }),
+    ).rejects.toThrow(/403/);
+  });
+});
+
+describe('Vercel GitHub commit status fallback', () => {
+  it('reads only the newest status posted by the Vercel app', async () => {
+    const fetchImpl = vi.fn(async (_url: string, _init?: RequestInit) => ({
+      ok: true,
+      status: 200,
+      json: async () => [
+        {
+          context: 'Vercel',
+          state: 'failure',
+          description: 'Deployment rate limited — retry in 24 hours.',
+          target_url: 'https://vercel.com/mostafa-said7s-projects?upgradeToPro=build-rate-limit',
+          created_at: '2026-12-22T18:28:20Z',
+          creator: { login: 'vercel[bot]' },
+        },
+        {
+          context: 'Vercel',
+          state: 'success',
+          description: 'Old deployment succeeded',
+          target_url: 'https://vercel.com/',
+          created_at: '2026-12-22T17:00:00Z',
+          creator: { login: 'vercel[bot]' },
+        },
+        {
+          context: 'Vercel',
+          state: 'failure',
+          description: 'A different integration',
+          target_url: '',
+          created_at: '2026-12-22T19:00:00Z',
+          creator: { login: 'someone-else[bot]' },
+        },
+        {
+          context: 'CI',
+          state: 'failure',
+          description: 'Tests failed',
+          target_url: '',
+          created_at: '2026-12-22T20:00:00Z',
+          creator: { login: 'vercel[bot]' },
+        },
+      ],
+    }));
+
+    const status = await latestVercelCommitStatus({
+      token: 'github-token',
+      repository: 'Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full',
+      sha: 'abc123',
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    expect(String(fetchImpl.mock.calls[0][0])).toContain('/commits/abc123/statuses?per_page=100');
+    expect(status).toEqual({
+      state: 'failure',
+      description: 'Deployment rate limited — retry in 24 hours.',
+      targetUrl: 'https://vercel.com/mostafa-said7s-projects?upgradeToPro=build-rate-limit',
+      createdAt: Date.parse('2026-12-22T18:28:20Z'),
+    });
+  });
+
+  it('maps the Vercel quota status into the shared fail-closed classifier input', () => {
+    const deployment = vercelStatusAsDeployment({
+      state: 'failure',
+      description: 'Deployment rate limited — retry in 24 hours.',
+      targetUrl: 'https://vercel.com/project',
+      createdAt: 100,
+    });
+    expect(deployment).toEqual({
+      uid: 'github-vercel-status',
+      url: 'https://vercel.com/project',
+      status: 'ERROR',
+      createdAt: 100,
+      messages: ['Deployment rate limited — retry in 24 hours.'],
+    });
+    expect(decideFallback(deployment)).toMatchObject({ action: 'deploy-cloudflare', notify: false });
+  });
+
+  it('does not use another provider or context as Vercel evidence', async () => {
+    const fetchImpl = vi.fn(async (_url: string, _init?: RequestInit) => ({
+      ok: true,
+      status: 200,
+      json: async () => [
+        {
+          context: 'Vercel',
+          state: 'failure',
+          description: 'Deployment rate limited — retry in 24 hours.',
+          created_at: '2026-12-22T18:28:20Z',
+          creator: { login: 'untrusted-app[bot]' },
+        },
+      ],
+    }));
+    await expect(
+      latestVercelCommitStatus({
+        token: 'github-token',
+        repository: 'Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full',
+        sha: 'abc123',
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+      }),
+    ).resolves.toBeNull();
+  });
+
+  it('fails closed when GitHub cannot provide commit statuses', async () => {
+    const fetchImpl = vi.fn(async (_url: string, _init?: RequestInit) => ({
+      ok: false,
+      status: 403,
+      json: async () => [],
+    }));
+    await expect(
+      latestVercelCommitStatus({
+        token: 'github-token',
+        repository: 'Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full',
+        sha: 'abc123',
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+      }),
     ).rejects.toThrow(/403/);
   });
 });

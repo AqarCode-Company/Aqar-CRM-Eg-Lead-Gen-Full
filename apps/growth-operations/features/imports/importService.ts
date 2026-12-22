@@ -1236,6 +1236,20 @@ export async function undoImportBatch(
         };
       });
 
+      // Validate the entire page before mutating any company. Unknown or incomplete row records
+      // must stop the rollback rather than allowing the parent batch to be marked undone.
+      for (const row of rows) {
+        if (!['created', 'updated', 'skipped', 'error', 'undone'].includes(row.status)) {
+          throw new Error(`Cannot safely undo import row ${row.id}: unsupported status ${String(row.status)}.`);
+        }
+        if (row.status === 'created' && !row.companyId) {
+          throw new Error(`Cannot safely undo import row ${row.id}: created company id is missing.`);
+        }
+        if (row.status === 'updated' && !row.previousSnapshot) {
+          throw new Error(`Cannot safely undo import row ${row.id}: previous company snapshot is missing.`);
+        }
+      }
+
       for (let i = 0; i < rows.length; i += 100) {
         const chunk = rows.slice(i, i + 100);
         const batch = writeBatch(db);

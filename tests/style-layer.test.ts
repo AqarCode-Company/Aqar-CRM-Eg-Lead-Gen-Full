@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkRepo, lintFile, rawSpacingCount } from '../scripts/check-style-layer.mjs';
 
@@ -56,6 +58,33 @@ describe('the style layer guard', () => {
     const page = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
     expect(page).not.toMatch(/className/);
     expect(page).not.toMatch(/style=\{\{/);
+  });
+
+  it('fails when a scope matches no files', () => {
+    // A guard that matches nothing is worse than no guard: the gate stays green and protects
+    // nothing. The scope list is what every rule reads, so an empty one has to be loud, by name.
+    const root = mkdtempSync(join(tmpdir(), 'style-layer-scope-'));
+    const write = (rel: string, body = '') => {
+      mkdirSync(join(root, rel, '..'), { recursive: true });
+      writeFileSync(join(root, rel), body);
+    };
+    write('packages/design-tokens/tokens.css');
+    write('src/App.tsx', 'export const App = () => null;\n');
+    write('packages/ui/src/Thing.tsx', 'export const Thing = () => null;\n');
+
+    // No apps/ directory at all: the app scope matches nothing and says so.
+    const missing = checkRepo(root).problems.filter((p: { rule: string }) => p.rule === 'empty-scope');
+    expect(missing).toHaveLength(1);
+    expect(missing[0].message).toContain('the extracted apps under apps/');
+
+    // An app directory with neither app/ nor features/ is the same failure, named for the app scope.
+    mkdirSync(join(root, 'apps', 'empty-one'), { recursive: true });
+    expect(checkRepo(root).problems.map((p: { rule: string }) => p.rule)).toContain('empty-scope');
+
+    // With one real app file, the app scope is satisfied and no empty-scope problem is left.
+    write('apps/empty-one/app/page.tsx', 'export default function Page() { return null; }\n');
+    const rules = checkRepo(root).problems.map((p: { rule: string }) => p.rule);
+    expect(rules).not.toContain('empty-scope');
   });
 
   it('leaves the repository itself clean', () => {

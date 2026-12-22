@@ -274,6 +274,9 @@ export function IdeasView() {
           icon={Lightbulb}
           title={t('ideas.empty')}
           description={t('ideas.emptyBody')}
+          // The page's only content when there are no ideas, so this is the h2 under the
+          // header's h1 rather than an h3 with nothing above it.
+          headingLevel={2}
           action={
             <Button size="sm" onClick={openCreate}>
               <Plus className="w-4 h-4" />

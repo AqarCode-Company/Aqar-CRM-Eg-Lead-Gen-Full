@@ -97,7 +97,20 @@ describe('the a11y gate', () => {
 });
 
 describe('the a11y gate coverage', () => {
-  const legacyRecord = record({ routes: [route('Dashboard', [])] });
+  // A clean run now includes the spacing measurement: the gate fails a record with none, because
+  // a record with no measurements is a run that did not measure, not a clean one.
+  const spacing = {
+    scale: [0, 4, 8, 12, 16, 24, 32],
+    legacy: {
+      found: [
+        { region: 'header', selector: '.crm-shell-header', values: { 'padding-top': 8 }, offScale: [] },
+        { region: 'card', selector: '.crm-card', values: { 'padding-top': 16 }, offScale: [] },
+      ],
+      missing: [],
+    },
+    apps: [],
+  };
+  const legacyRecord = record({ routes: [route('Dashboard', [])], spacing });
 
   it('passes when no app has been extracted and says so', () => {
     const coverage = gateCoverage({ record: legacyRecord, appsOnDisk: [] });

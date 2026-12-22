@@ -4,7 +4,15 @@ on:
   # Every pull request runs the gate, whatever its base branch. A stacked PR targets another
   # lane branch, and filtering on `main` left those unverified until someone dispatched a run
   # by hand. One event, one run: a PR into main still produces exactly one.
+  #
+  # `edited` is in the list for one reason: retargeting a stacked pull request at `main` is an
+  # `edited` event, and the default types (opened, synchronize, reopened) do not include it. Without
+  # it, the last run on that head is the cheap one, its green "Verify application" stands for the
+  # same commit, and the full gate - migrations, tenant-boundary suites, the anti-skip gate - never
+  # runs before the merge. A title or body edit re-runs the gate too; the concurrency group cancels
+  # the superseded run, so the cost is one wasted start rather than a merge with no database proof.
   pull_request:
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main, 'security/**']
   workflow_dispatch:
@@ -13,8 +21,16 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Two needs, one setting. On a pull request a newer push supersedes the older run: the old run can
+  # never be the verdict for the current head, so cancelling it costs nothing.
+  #
+  # On a push to main it is the opposite. Merges land in batches, each one starts a run, and a run
+  # cancelled by the next merge leaves that head with no verdict of its own - "main is green" then
+  # depends on someone noticing the cancellation and re-running it by hand. So the event name is
+  # part of the group (a push gets its own group instead of sharing the pull request's) and
+  # cancelling is limited to pull requests, which makes main's runs queue behind each other.
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:

@@ -41,6 +41,9 @@ packages/shared-utils/    @aqar/shared-utils - cross-app helpers (cn, error form
 packages/telemetry/       @aqar/telemetry - redacting, sink-agnostic client telemetry
 packages/testing/         @aqar/testing - renderWithProviders and the test workspace
 packages/contracts/       @aqar/contracts - generated DbAction list and union (from the server)
+packages/ui/src/shell/     the app shell: ShellFrame, ShellBrand, ShellFooter, AppShell,
+                          shellLabels and ShellLocaleSwitch, rendered by all seven
+                          applications and by the legacy app (see app-shell-audit.md)
 packages/ui/              @aqar/ui - the design system: Primitives, Controls, DataWorkspace,
                           Layout, Choice, fields, PageHeader, Form, TabNav, Tooltip, motion,
                           Toast, WebsiteLink, formatting and focus management

@@ -68,6 +68,8 @@ export interface KitExport {
   }>;
   disciplines: Array<{
     id: string;
+    /** The identifier the export uses for this discipline, and the one the scope lines name. */
+    slug?: string;
     name_ar?: string;
     name_en?: string;
     applies_to_stack_ids?: string[];
@@ -362,17 +364,39 @@ export function disciplineList(): Array<{ id: string; name: string }> {
  * writes these as sentences, so the owner is read from the sentence rather than guessed: no match means
  * no owner, and the line still reads as a boundary instead of a parenthetical.
  */
+/**
+ * The identifier a discipline is named by inside a scope line: `discipline:backend` -> `backend`.
+ *
+ * The lines say "(تخصص database)", so the identifier is what they carry. Matching display names instead
+ * is how the owner links resolved nothing: the display name is prose a rename can change, and the
+ * export's own identifier never appears in it.
+ */
+function disciplineSlug(entry: { id: string; slug?: string }): string {
+  return entry.slug ?? entry.id.replace(/^[a-z-]+:/i, '');
+}
+
+/** A slug matched as a whole word, so `frontend` does not match inside `frontend-tools`. */
+function namesSlug(line: string, slug: string): boolean {
+  if (slug.length < 3) return false;
+  const escaped = slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|[^\\p{L}\\p{N}_-])${escaped}([^\\p{L}\\p{N}_-]|$)`, 'iu').test(line);
+}
+
 export function outOfScopeWithOwners(disciplineId: string): Array<{ text: string; ownerId: string | null; ownerName: string | null }> {
   const discipline = KIT.disciplines.find((entry) => entry.id === disciplineId);
   const lines = discipline?.scope_out_ar ?? [];
   return lines.map((line) => {
     const owner = KIT.disciplines.find((entry) => {
       if (entry.id === disciplineId) return false;
-      const names = [entry.name_ar, entry.name_en].filter(Boolean) as string[];
-      return names.some((name) => name.length > 2 && line.includes(name));
+      return namesSlug(line, disciplineSlug(entry));
     });
     return { text: line, ownerId: owner?.id ?? null, ownerName: owner ? owner.name_ar ?? owner.name_en ?? owner.id : null };
   });
+}
+
+/** Every builder in the export, for the prompt selector: the error filter is a different list. */
+export function buildersCatalogue(): Array<{ id: string; name: string }> {
+  return KIT.builders.map((builder) => ({ id: builder.id, name: builder.name_ar ?? builder.name }));
 }
 
 /** One clean boundary line for the prompt: who owns what is not in this discipline. */

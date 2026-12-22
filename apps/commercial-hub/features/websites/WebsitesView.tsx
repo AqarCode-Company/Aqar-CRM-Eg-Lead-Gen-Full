@@ -20,6 +20,7 @@ import { PageHeader } from '@aqar/ui/layout';
 import {
   KIT,
   boundaryLine,
+  buildersCatalogue,
   buildersForDiscipline,
   buildPrompt,
   builderName,
@@ -70,7 +71,11 @@ export function WebsitesView() {
 
   const discipline = KIT.disciplines.find((entry) => entry.id === disciplineId);
   const disciplineErrors = errorsForDiscipline(disciplineId);
+  // Two lists, for two jobs. The error filter shows the builders that carry an error in this discipline;
+  // the prompt selector shows every builder the export supports, because a prompt is a thing you write for
+  // a tool, not a thing you filter errors with.
   const builders = buildersForDiscipline(disciplineId);
+  const promptBuilders = buildersCatalogue();
   const scopedErrors = disciplineErrors.filter((error) => {
     // A discipline-level error applies whatever tool is used, so the builder filter never hides it.
     if (builderId && error.origin === 'builder' && error.builderId !== builderId) return false;
@@ -84,7 +89,7 @@ export function WebsitesView() {
   const stackAllowed = Boolean(tier?.stack_id !== null && tier !== undefined);
   const promptStackId = stackAllowed ? stackId : '';
   const prompt = buildPrompt({
-    builderId: builderId || builders[0]?.id || KIT.builders[0]?.id || '',
+    builderId: builderId || promptBuilders[0]?.id || '',
     tierId,
     stackId: promptStackId,
     disciplineId,
@@ -301,7 +306,7 @@ export function WebsitesView() {
               </FormField>
               <FormField label={t('websites.prompt.builder')}>
                 <Select value={builderId} onValueChange={setBuilderId}>
-                  {builders.map((builder) => (
+                  {promptBuilders.map((builder) => (
                     <option key={builder.id} value={builder.id}>
                       {builder.name}
                     </option>

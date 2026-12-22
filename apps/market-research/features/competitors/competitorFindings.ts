@@ -64,7 +64,9 @@ export function detectFindings(input: {
         .filter(Boolean)
         .join('\n'),
       confidence: explicit ? 'high' : 'medium',
-      evidenceSourceIds: [],
+      // The need records the source it came from, so the finding can point at it. A need typed in by hand
+      // has none, and an empty list is the honest answer there.
+      evidenceSourceIds: need.sourceId ? [need.sourceId] : [],
       signature: `gap:${normalizeArabicText(need.need)}`,
     });
   }
@@ -104,7 +106,7 @@ export function detectFindings(input: {
         .filter(Boolean)
         .join('\n'),
       confidence: pain.occurrences >= 3 ? 'high' : 'medium',
-      evidenceSourceIds: [],
+      evidenceSourceIds: pain.sourceId ? [pain.sourceId] : [],
       signature: `pain:${normalizeArabicText(pain.pain)}`,
     });
   }

@@ -11,7 +11,7 @@ overflow at 320/375/768/1024/1280/1440, the first 30 Tab stops per screen with w
 focus ring, interactive nodes with no accessible name from the accessibility tree, touch targets under
 24x24, a dialog pass (focus in, trap holds, Escape returns focus), the Kanban board without a drag,
 reduced motion, and any text that is still a translation key. The record and 40 screenshots are in
-`docs/a11y-audit.json`, `docs/a11y-audit.md` and `docs/a11y/screens`.
+`docs/a11y/a11y-audit.json`, `docs/a11y/a11y-audit.md` and `docs/a11y/screens`.
 
 **What it found, before → after:** 114 → 0 `label-content-name-mismatch`, 105 → 0 `color-contrast`,
 40 → 0 `button-name` (critical), 9 → 0 `aria-progressbar-name`, 3 → 0 `nested-interactive`,

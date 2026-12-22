@@ -54,6 +54,6 @@ The same script needs no change for the dump and the verification when the key a
 create replaces the "create the scratch database" step, and point-in-time recovery becomes a
 timestamp argument instead of "now".
 
-`docs/backup-restore.md` carries the procedure, the numbers, the client note, and the operating
+`docs/database/backup-restore.md` carries the procedure, the numbers, the client note, and the operating
 decisions that belong to the owner: retention and the recovery-point objective that follows from it,
 who holds the credential, and the fact that a restore is not a rollback.

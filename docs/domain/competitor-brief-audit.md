@@ -17,7 +17,7 @@ A requirement is only منفذ where something proves it: a file, a test, a comm
 | --- | --- | --- |
 | Read every worksheet | منفذ | All 8 tabs read (الملخص، المنافسون، الخدمات، احتياجات السوق، الآلام والمشاكل، موقع AqarCode، خطة 14 يوم، المصادر). |
 | Document columns, counts, names, duplicates, inconsistent naming, missing fields | منفذ | Audit message 08:52; duplicate names across tabs handled by `matchNamesAcrossTabs` and the review queue. |
-| Source-to-database mapping document before implementing the import | جزئي | The mapping lives in `src/lib/competitorImport.ts` (`HEADER_HINTS`, `suggestCompetitorColumnMapping`) and in `docs/competitor-intelligence.md`; there is no standalone mapping document. |
+| Source-to-database mapping document before implementing the import | جزئي | The mapping lives in `src/lib/competitorImport.ts` (`HEADER_HINTS`, `suggestCompetitorColumnMapping`) and in `docs/domain/competitor-intelligence.md`; there is no standalone mapping document. |
 | Preserve source and verification context per record | جزئي | `evidence_sources` + `competitor_evidence_links` exist (68 / 26 rows), but the 26 imported competitors carry no `last_verified_at` and the import does not write a verification date. |
 
 ## Phase 3 — product architecture
@@ -101,7 +101,7 @@ A requirement is only منفذ where something proves it: a file, a test, a comm
 | PKs, FKs, indexes, workspace isolation, timestamps, soft delete, unique constraints | منفذ | 34 indexes; FKs to workspaces/competitors/companies/evidence; partial unique index on `(workspace_id, normalized_name)`; `is_deleted`/`deleted_at`. |
 | Register collections in `api/_lib/db.ts` allowlist | منفذ | 13 collections registered with `scope: 'workspace_id'`. |
 | Versioned SQL migrations | منفذ | `db/migrations/0001_competitor_intelligence.sql` + `.down.sql`, `scripts/apply-migrations.mjs`. |
-| Document migration and rollback | جزئي | Migration documented in `docs/competitor-intelligence.md` and the final report §14; rollback is one line in the final report, not its own documented procedure. Production itself was migrated by running the DDL directly (reported at the time), not through the runner. |
+| Document migration and rollback | جزئي | Migration documented in `docs/domain/competitor-intelligence.md` and the final report §14; rollback is one line in the final report, not its own documented procedure. Production itself was migrated by running the DDL directly (reported at the time), not through the runner. |
 
 ## Phase 6 — backend & API
 
@@ -185,7 +185,7 @@ A requirement is only منفذ where something proves it: a file, a test, a comm
 
 | Requirement | Status | Evidence |
 | --- | --- | --- |
-| Module architecture, data model, migration guide, API docs, import mapping, security notes, testing guide, setup | جزئي | `docs/competitor-intelligence.md`, `docs/competitor-acceptance.md`, `docs/competitor-final-report.md`; API in OpenAPI; no separate testing guide or security note. |
+| Module architecture, data model, migration guide, API docs, import mapping, security notes, testing guide, setup | جزئي | `docs/domain/competitor-intelligence.md`, `docs/domain/competitor-acceptance.md`, `docs/domain/competitor-final-report.md`; API in OpenAPI; no separate testing guide or security note. |
 | Database ERD | ناقص | The data model is a table list, not an ERD; no diagram exists. |
 | Update the main README with a description of the module | ناقص | `README.md` has no mention of the competitor module. |
 
@@ -200,7 +200,7 @@ A requirement is only منفذ where something proves it: a file, a test, a comm
 
 | Requirement | Status | Evidence |
 | --- | --- | --- |
-| 18 lines | 17 منفذ, 1 جزئي (production build wrapper needs bun) | `docs/competitor-acceptance.md` |
+| 18 lines | 17 منفذ, 1 جزئي (production build wrapper needs bun) | `docs/domain/competitor-acceptance.md` |
 | Deployed and live | ناقص | Vercel build-rate limit; production serves a pre-module bundle. |
 
 ## The five gaps that matter, ranked

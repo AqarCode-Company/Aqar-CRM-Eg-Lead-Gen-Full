@@ -127,5 +127,5 @@ pnpm run contract:verify
 `scripts/verify-api-contract.mjs` calls the running app and asserts what this file says: the 401s, the
 404 for an unknown action, the 405 for the wrong method, the envelope of a real read, the rejection of
 an unknown collection, and that the served OpenAPI document describes `POST /api/db/{action}`. It
-reads the generated `docs/api-contract.json` for the action names, so it fails when the code and the
+reads the generated `docs/architecture/api-contract.json` for the action names, so it fails when the code and the
 document disagree.

@@ -18,7 +18,7 @@ Dev-Studio-Full is a React + Vite + Tailwind v4 app. Its design system lives in 
 
 License: MIT, copyright darkpyramid 2026. Nothing was copied file for file. Components were
 re-implemented against the same tokens, measurements and spacing contract; the attribution note is in
-`docs/design-migration.md`.
+`docs/archive/design-migration.md`.
 
 ## 2. Modified files
 
@@ -41,8 +41,8 @@ src/features/activities/ActivitiesView.tsx        filters, rows, pagination
 src/features/settings/SettingsView.tsx            tablist, form card, owner-name normalisation
 src/features/auth/LoginScreen.tsx                 footer moved to i18n
 src/i18n/ar.json, src/i18n/en.json                footer key, shorter search placeholder
-docs/design-migration.md                          stage log, inventories, open work
-docs/design-migration-final-report.md             this report
+docs/archive/design-migration.md                          stage log, inventories, open work
+docs/archive/design-migration-final-report.md             this report
 ```
 
 20 files changed, 1,030 insertions, 242 deletions across the migration commits.

@@ -4,7 +4,7 @@ description: Implement or review Aqar CRM LLM providers, assistant prompts, mode
 ---
 # AI Assistant Engineering
 
-Read `docs/ai-assistant.md` and trace the current implementation before relying on status claims in documentation. Keep provider behavior behind the shared server-side adapter; never expose provider keys or let untrusted model output bypass authenticated server authorization.
+Read `docs/architecture/ai-assistant.md` and trace the current implementation before relying on status claims in documentation. Keep provider behavior behind the shared server-side adapter; never expose provider keys or let untrusted model output bypass authenticated server authorization.
 
 Treat prompts, imported CRM content, retrieved records, and provider responses as untrusted. Scope every lookup and tool to the authenticated workspace, validate model/tool input with existing schemas, and preserve the proposal-and-human-approval boundary for changes. Keep tools narrowly allow-listed and default to no side effects.
 

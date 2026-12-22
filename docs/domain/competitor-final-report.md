@@ -27,7 +27,7 @@ Database: `db/migrations/0001_competitor_intelligence.sql` and `.down.sql`; `scr
 
 Tests: `src/lib/competitorValidation.test.ts`, `competitorImport.test.ts`, `competitorFindings.test.ts`, `competitorFlow.test.ts`; `src/services/competitorAudit.test.ts`; `api/_lib/dbCompetitor.test.ts`.
 
-Docs: `docs/competitor-intelligence.md`, `docs/competitor-acceptance.md`, this report.
+Docs: `docs/domain/competitor-intelligence.md`, `docs/domain/competitor-acceptance.md`, this report.
 
 ## 3. Files modified
 

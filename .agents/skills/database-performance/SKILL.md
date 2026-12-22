@@ -48,7 +48,7 @@ Two filters in the companies page deserve their own warning. The region filters 
 4. Compare against the index list for that table from the catalog.
 5. Only then propose an index, and name the query it serves.
 
-The API already records `crm_api_duration_seconds{action}` (`docs/observability.md`). If a screen is slow in production, that histogram says whether the database is the slow part before you guess.
+The API already records `crm_api_duration_seconds{action}` (`docs/engineering/observability.md`). If a screen is slow in production, that histogram says whether the database is the slow part before you guess.
 
 ## Index rules
 

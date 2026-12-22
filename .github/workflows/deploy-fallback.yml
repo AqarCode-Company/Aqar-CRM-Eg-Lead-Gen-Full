@@ -198,6 +198,7 @@ jobs:
         run: node scripts/deploy/decide-fallback.mjs
 
       - name: Deploy
+        id: deploy
         if: steps.prepublish.outputs.publish == 'true' && steps.confirm.outputs.action == 'deploy-cloudflare'
         uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
         with:
@@ -205,12 +206,23 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
 
-      - name: Say why this ran
+      - name: Report the publish result
         if: always() && needs.decide.outputs.action == 'deploy-cloudflare'
         env:
-          REASON: ${{ needs.decide.outputs.reason }}
+          MAIN_IS_CURRENT: ${{ steps.prepublish.outputs.publish }}
+          ACTION: ${{ steps.confirm.outputs.action }}
+          REASON: ${{ steps.confirm.outputs.reason }}
+          DEPLOY_OUTCOME: ${{ steps.deploy.outcome }}
         run: |
-          echo "Cloudflare deploy used because: ${REASON:-the decision step gave no reason}"
+          if [ "$MAIN_IS_CURRENT" != "true" ]; then
+            echo "Cloudflare publish skipped because this commit no longer owns main."
+          elif [ "$ACTION" != "deploy-cloudflare" ]; then
+            echo "Cloudflare publish skipped after the final Vercel check: ${REASON:-no reason was returned}"
+          elif [ "$DEPLOY_OUTCOME" = "success" ]; then
+            echo "Cloudflare publish completed after a confirmed Vercel deployment-limit failure."
+          else
+            echo "::warning title=Cloudflare publish did not complete::The publish step did not succeed. Check the Deploy job."
+          fi
 
   stopped:
     name: Report a failure that is not the deployment limit

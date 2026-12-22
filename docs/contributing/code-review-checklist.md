@@ -93,6 +93,6 @@ Deliberately deferred, with reasons:
 - **ESLint/typescript-eslint for TS** - blocked by the TS 7 toolchain until typescript-eslint supports it; the existing style and boundary scripts cover the architecture rules meanwhile.
 - **Danger / reviewdog** - the PR labeler already covers the routine comments, and CI annotations surface linter output.
 - **Graphite** - stacked-PR tooling is an external service decision; the stack order is tracked in the PR descriptions.
-- **Knip** - each app intentionally carries its own copy of the CRM layer, so a monorepo dead-code pass would mostly report false positives until the boundary policy changes.
+- **Knip** - attempted on this branch: knip 5.88 crashes against the TS 7 toolchain (`TypeError` in its TypeScript module resolution, the same TS 7 blocker as typescript-eslint). Revisit when Knip declares TS 7 support; the conservative config (files and dependencies only, exports off because each app intentionally carries its own CRM layer) is recorded in this checklist's history.
 - **SonarQube / SonarCloud** - cost and setup outweigh the current team size; CodeQL plus Semgrep cover the security checks.
 

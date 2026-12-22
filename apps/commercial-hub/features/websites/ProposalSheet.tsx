@@ -138,7 +138,7 @@ export function ProposalSheet({
         addonIds,
         extraPages,
         issuedOn: new Date(),
-        clientKey: clientName.trim() || 'unknown-client',
+        clientKey: clientName,
         ...(workspaceId ? { workspaceId } : {}),
       }),
     // Number is stable for the same client + quote shape on the same day, inside this workspace.

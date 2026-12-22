@@ -54,10 +54,22 @@ and [static configuration reference](https://vercel.com/docs/project-configurati
 place project configuration at the project root, so the app-root configuration must carry the
 required `buildCommand`, `outputDirectory` (or framework default), `rewrites`, `headers` and `crons`.
 
-Environment variables are set once, at project level. One project serves both the app and the
-`api/` functions, so public values and server-only values live in the same place; only
-`NEXT_PUBLIC_*` is compiled into the browser bundle. A value copied by hand into a second project
+Environment variables are set once, at project level: public values and server-only values live in the same
+place, and only `NEXT_PUBLIC_*` is compiled into the browser bundle. A value copied by hand into a second project
 is the drift this shape exists to remove.
+
+**The API functions are not inside the selected app yet.** Every handler the product uses today lives in the
+repository-root `api/` directory - `api/v1`, `api/cron`, `api/channels`, `api/webhooks`, `api/db`, `api/social`,
+`api/sheets`, `api/email`, `api/health.ts` and the shared `api/_lib` - and `apps/crm-sales` has no `api/` or
+`app/api/` directory. Vercel builds the functions inside the configured Root Directory, so pointing Root Directory
+at `apps/crm-sales` today would build the app without them.
+
+Making them available under the project root is a **prerequisite of the switchover, not a consequence of it**:
+either move the handlers into `apps/crm-sales` (as `app/api` route handlers or an `api/` directory), or keep them at
+the root and confirm Vercel serves them for this project. Before the production Root Directory changes, prove on a
+preview that every existing API route answers, that both cron targets (`/api/cron/social`, `/api/channels/feed`)
+resolve, and that the `channel-sync-retry` schedule fires. Until that is proved this document says the project
+*will* serve the app and the API; it does not serve both today.
 
 ### Quota discipline
 
@@ -79,13 +91,20 @@ Hobby allows 100 deployments per 86400 seconds; Pro allows 6000 per 86400 second
 1. The old app stays live in `src/`. Nothing is removed first.
 2. The new app is built in its own directory until it covers every screen.
 3. The full gate is green on the exact commit.
-4. Change the Root Directory setting to that app's directory. The domain does not change; it is the
-   same project.
-5. Verify on the domain, not on a preview URL.
-6. Delete `src/` in a commit that names what it removed and why.
+4. A production deployment of that exact commit succeeds, and the deployment promoted to production is that
+   commit - compare the deployed commit sha with the verified one before going further. A green check is not a
+   successful deployment, and the Vercel status on a commit can be a quota refusal rather than a build.
+5. Change the Root Directory setting to that app's directory. The domain does not change; it is the same project.
+6. On the new deployment, before any domain smoke test: every existing API route answers, both cron targets
+   resolve, and the `channel-sync-retry` schedule fires. This is the prerequisite above, verified rather than assumed.
+7. Verify on the domain, not on a preview URL.
+8. Delete `src/` in a commit that names what it removed and why.
 
-**Rollback** is a Vercel instant rollback to the previous production deployment, or reverting the
-Root Directory setting. The deleted code stays in history, so nothing is unrecoverable.
+**Rollback** before step 8 is a Vercel instant rollback to the previous production deployment, or reverting the
+Root Directory setting. After step 8 it is only the first of those: once `src/` is gone from `main`, reverting the
+setting cannot rebuild the old client from the current commit. The recovery paths then are a prior production
+deployment, or restoring the legacy source and its build settings from a known-good revision. The deleted code
+stays in history, so neither path needs an emergency, but the setting alone stops being a rollback.
 
 ### Division of responsibility
 
@@ -96,10 +115,13 @@ verify what CI already verified, and no CI step deploys what Vercel is about to 
 ### What the tree still contradicts
 
 `vercel.json` is the pre-switchover configuration: `buildCommand` is `pnpm run build`,
-`outputDirectory` is `dist`, and the `rewrites`, `headers` and `crons` the app needs are declared
-there. With a Root Directory set, Vercel reads `vercel.json` from that directory, so the switchover
-commit has to carry every block into `apps/crm-sales/vercel.json`: filtered monorepo-root `buildCommand` (`cd ../.. && pnpm --filter @aqar/crm-sales build`), `outputDirectory` set to `.next` (never legacy Vite `dist`), and the existing `rewrites`, `headers` and `crons`, or
-the deployment loses its schedules and its `/api` routing. Moving them is part of the switchover,
+`outputDirectory` is `dist`, and the `rewrites`, `headers`, `crons`, `schedules` and
+`git.deploymentEnabled` the app needs are declared there. With a Root Directory set, Vercel reads `vercel.json` from that directory, so the switchover
+commit has to carry every block into `apps/crm-sales/vercel.json`: filtered monorepo-root `buildCommand` (`cd ../.. && pnpm --filter @aqar/crm-sales build`), `outputDirectory` set to `.next` (never legacy Vite `dist`), and the existing `rewrites`, `headers`, `crons`, `schedules` and `git.deploymentEnabled`, or the deployment
+loses its schedules, its `/api` routing and its deployment gate. Two of those are easy to miss because they do not
+look like routing: `schedules` carries the fifteen-minute `channel-sync-retry` invocation of `/api/channels/feed`
+(the daily cron is only the floor), and `git.deploymentEnabled` (`"*": false, "main": true`) is what keeps
+deployments to `main` alone. Dropping either removes the retry loop or opens every branch to a deployment. Moving them is part of the switchover,
 not a later cleanup.
 
 ### One trap worth writing down

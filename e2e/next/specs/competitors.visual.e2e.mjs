@@ -7,18 +7,21 @@
  * self-hosted fonts loaded, and data whose timestamps the harness pins.
  */
 import { expect, test } from '@playwright/test';
-import { SEEDED_COMPETITOR } from '../lib/config.mjs';
+import { appFor, SEEDED_COMPETITOR } from '../lib/config.mjs';
 import { signIn, settle } from '../lib/session.mjs';
 import { seedWorkspace } from '../lib/workspace.mjs';
 
+const APP = appFor('market-research');
+test.use({ baseURL: APP.origin });
+
 test.describe('competitor directory', () => {
   test.beforeAll(async () => {
-    await seedWorkspace();
+    await seedWorkspace(APP);
   });
 
   test('renders the seeded directory in Arabic RTL at desktop size', async ({ page }) => {
     await page.goto('/competitors');
-    await signIn(page);
+    await signIn(page, APP);
     await expect(page.getByRole('button', { name: SEEDED_COMPETITOR.displayName })).toBeVisible();
     await settle(page);
 
@@ -28,7 +31,7 @@ test.describe('competitor directory', () => {
   test('renders the seeded directory in Arabic RTL at phone size', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/competitors');
-    await signIn(page);
+    await signIn(page, APP);
     await expect(page.getByRole('button', { name: SEEDED_COMPETITOR.displayName })).toBeVisible();
     await settle(page);
 
@@ -38,12 +41,12 @@ test.describe('competitor directory', () => {
 
 test.describe('competitor record', () => {
   test.beforeAll(async () => {
-    await seedWorkspace();
+    await seedWorkspace(APP);
   });
 
   test('renders a seeded competitor record in Arabic RTL at desktop size', async ({ page }) => {
     await page.goto('/competitors');
-    await signIn(page);
+    await signIn(page, APP);
     await page.getByRole('button', { name: SEEDED_COMPETITOR.displayName }).click();
     await expect(page.getByRole('heading', { name: SEEDED_COMPETITOR.displayName })).toBeVisible();
     await settle(page);

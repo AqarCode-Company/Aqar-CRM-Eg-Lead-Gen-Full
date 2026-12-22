@@ -3,7 +3,8 @@
  * Seed a disposable local workspace so the app can be opened and screenshotted without touching a
  * real database. It writes one workspace (the Firebase Auth emulator uid you pass in), the
  * reference lists that workspace needs, a dozen Egyptian property prospects with contacts,
- * opportunities and activities, and a few channel feeds with the nights they hold.
+ * opportunities and activities, a few channel feeds with the nights they hold, two competitors, and
+ * four ideas across the lifecycle.
  *
  *   DATABASE_URL=postgres://postgres@localhost:55432/aqar_dev?sslmode=disable \
  *     node scripts/seed-dev-workspace.mjs --workspace <firebase-uid> [--email owner@example.test]
@@ -160,6 +161,7 @@ try {
 
   // Start from an empty workspace so the script can be run again and again.
   for (const table of [
+    'ideas',
     'channel_feed_nights',
     'channel_feeds',
     'activities',
@@ -433,6 +435,32 @@ try {
         tokens(`${nameAr} ${nameEn}`),
       ],
     );
+  }
+
+  // Four ideas across the lifecycle, so the ideas screen has something to read and something to
+  // move. The venture-studio browser journey creates its own and submits it; these are the rows it
+  // reads first. Guarded like the channel feeds: the table arrives with migration 0034.
+  const hasIdeasTable = await client.query("select to_regclass('crm.ideas') as ideas");
+  if (hasIdeasTable.rows[0]?.ideas) {
+    const IDEAS = [
+      ['متابعة أسعار المنافسين أسبوعيًا', 'قائمة أسعار المنافسين تتغير ولا نراها إلا بعد فوات الأوان.', 'customer_feedback', 70, 'validated'],
+      ['تنبيه تلقائي عند نزول سعر منافس', 'لوحة الأسعار لا ترسل تنبيهًا حين يتغير سعر منافس.', 'research_finding', 45, 'under_review'],
+      ['تقرير أسبوعي جاهز للإدارة', 'الإدارة تطلب ملخصًا كل أسبوع ويُجمع يدويًا من عدة شاشات.', 'user', 60, 'submitted'],
+      ['حفظ بحث المنافسين في ملف واحد', 'ملاحظات البحث مبعثرة بين ملفات ولا يعرف أحد أيها الأحدث.', 'other', 20, 'draft'],
+    ];
+    let ideaIndex = 0;
+    for (const [title, summary, origin, priority, status] of IDEAS) {
+      ideaIndex += 1;
+      await client.query(
+        `insert into crm.ideas (
+           id, workspace_id, title, summary, origin, priority, status, created_at, updated_at
+         ) values ($1, $2, $3, $4, $5, $6, $7, now() - ($8 || ' days')::interval, now() - ($8 || ' days')::interval)`,
+        [id('idea', `${workspace}:${title}`), workspace, title, summary, origin, priority, status, String(ideaIndex)],
+      );
+    }
+    console.log(`Seeded ${IDEAS.length} ideas.`);
+  } else {
+    console.log('crm.ideas is not in this database yet (migration 0034); skipping the ideas.');
   }
 
   await client.query('commit');

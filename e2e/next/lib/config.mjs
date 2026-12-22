@@ -11,13 +11,40 @@ import { fileURLToPath } from 'node:url';
 export const HARNESS_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const REPOSITORY_ROOT = resolve(HARNESS_ROOT, '..', '..');
 
-/** The application under test. `market-research` carries the most complete journeys (see README). */
-export const APP_DIRECTORY = 'apps/market-research';
-export const APP_PACKAGE = '@aqar/market-research';
-export const APP_PORT = 3100;
-export const APP_ORIGIN = `http://127.0.0.1:${APP_PORT}`;
+/**
+ * The applications under test, each with its own workspace.
+ *
+ * One workspace per app, not one shared between them: a spec that seeds, writes and screenshots must
+ * not be able to change what another app's spec sees, and the seed script scopes every row it writes
+ * to the workspace it is given.
+ */
+export const APPS = {
+  'market-research': {
+    directory: 'apps/market-research',
+    packageName: '@aqar/market-research',
+    port: 3100,
+    workspaceId: 'e2e-next-market-research',
+    email: 'e2e-market-research@aqarcode.test',
+  },
+  'venture-studio': {
+    directory: 'apps/venture-studio',
+    packageName: '@aqar/venture-studio',
+    port: 3200,
+    workspaceId: 'e2e-next-venture-studio',
+    email: 'e2e-venture-studio@aqarcode.test',
+  },
+};
 
-/** The platform API, served by the Express adapter the deployed app also talks to. */
+/** Resolve one app's settings, and fail loudly on a name the harness does not cover. */
+export function appFor(name) {
+  const app = APPS[name];
+  if (!app) {
+    throw new Error(`Unknown app "${name}". The harness covers: ${Object.keys(APPS).join(', ')}.`);
+  }
+  return { ...app, name, origin: `http://127.0.0.1:${app.port}` };
+}
+
+/** The platform API, served by the Express adapter the deployed apps also talk to. */
 export const API_ORIGIN = process.env.NEXT_E2E_API_ORIGIN ?? 'http://127.0.0.1:3000';
 
 export const AUTH_EMULATOR_HOST = process.env.NEXT_E2E_AUTH_EMULATOR_HOST ?? '127.0.0.1:9099';
@@ -28,13 +55,8 @@ export const FIREBASE_API_KEY = process.env.FIREBASE_API_KEY ?? 'fake-api-key';
 export const DATABASE_URL =
   process.env.DATABASE_URL ?? 'postgres://postgres@127.0.0.1:55432/aqar_dev?sslmode=disable';
 
-/**
- * One workspace for every run. The seed derives every row id from it, so a competitor id is the
- * same string on every run and a baseline that captures a URL keeps matching.
- */
-export const WORKSPACE_ID = 'e2e-next-workspace';
+/** The owner account every app's workspace is seeded for. The uid is the workspace id. */
 export const OWNER = {
-  email: 'e2e-next@aqarcode.test',
   password: 'NextE2ePass1234',
   displayName: 'مالك مساحة العمل',
 };
@@ -53,8 +75,18 @@ export const SEEDED_COMPETITOR = {
   city: 'القاهرة',
 };
 
-/** The row the journey creates. Fixed, because the workspace is reseeded before every spec. */
+export const SEEDED_IDEA = {
+  title: 'متابعة أسعار المنافسين أسبوعيًا',
+  status: 'مُتحقَّق منها',
+};
+
+/** The rows the journeys create. Fixed, because each workspace is reseeded before every spec. */
 export const JOURNEY_COMPETITOR = {
   nameAr: 'منافس اختبار الرحلة',
   city: 'طنطا',
+};
+
+export const JOURNEY_IDEA = {
+  title: 'فكرة اختبار الرحلة',
+  summary: 'فرضية أنشأها اختبار المتصفح للتأكد من أن الكتابة تصل إلى قاعدة البيانات.',
 };

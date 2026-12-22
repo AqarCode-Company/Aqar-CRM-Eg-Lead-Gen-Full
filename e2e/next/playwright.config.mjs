@@ -1,13 +1,12 @@
 /**
  * The Next.js runtime harness.
  *
- * Two servers, both started by this config so a local run and a CI run are the same run:
- *   * the platform API (`tsx server.ts`, port 3000) - the same Express adapter the deployed app
- *     talks to, verifying real Firebase ID tokens against the Auth emulator;
- *   * the application under test (`next dev`, port 3100) - the real Next runtime, App Router and
- *     all, pointed at that API.
+ * The servers are started by this config, so a local run and a CI run are the same run: the platform
+ * API (`tsx server.ts`, port 3000), the same Express adapter the deployed apps talk to, verifying
+ * real Firebase ID tokens against the Auth emulator; and one `next dev` per app under test, pointed
+ * at that API.
  *
- * The app runs in development mode on purpose. `packages/auth` and `api/_lib/authEmulator.ts` both
+ * The apps run in development mode on purpose. `packages/auth` and `api/_lib/authEmulator.ts` both
  * refuse to point a production build at a local emulator, which is a guard worth keeping: the
  * harness must not be the reason a deployable build learns to trust 127.0.0.1. The repository's
  * existing journey (`e2e/journey.mjs`) runs the Vite app the same way, and the production build of
@@ -16,23 +15,51 @@
 import { defineConfig } from '@playwright/test';
 import {
   API_ORIGIN,
-  APP_DIRECTORY,
-  APP_ORIGIN,
-  APP_PORT,
+  APPS,
   AUTH_EMULATOR_HOST,
   DATABASE_URL,
   FIREBASE_API_KEY,
   FIREBASE_PROJECT_ID,
   REPOSITORY_ROOT,
+  appFor,
 } from './lib/config.mjs';
 
-/** What both Node servers need to reach the throwaway stack. */
+/** What every Node server needs to reach the throwaway stack. */
 const stackEnv = {
   DATABASE_URL,
   FIREBASE_AUTH_EMULATOR_HOST: AUTH_EMULATOR_HOST,
   FIREBASE_API_KEY,
   FIREBASE_PROJECT_ID,
 };
+
+/** One webServer per app under test, each on its own port and its own Firebase identity. */
+const appServers = Object.keys(APPS).map((name) => {
+  const app = appFor(name);
+  return {
+    // Next's own CLI, not `pnpm run dev -- ...`: pnpm forwards the `--` to the script and Next reads
+    // it as a project directory. `scripts/verify-next-locale-smoke.mjs` starts the apps the same way.
+    command: `node ./node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port ${app.port}`,
+    cwd: `${REPOSITORY_ROOT}/${app.directory}`,
+    // `/`, not a route: not every app has a /login page, and each app decides where an
+    // unauthenticated visitor lands.
+    url: `${app.origin}/`,
+    env: {
+      ...stackEnv,
+      // Read at boot by the app's next.config: the app calls /api/db on its own origin, and the
+      // harness proxies that to the API so the browser never makes a cross-origin request.
+      NEXT_E2E_API_ORIGIN: API_ORIGIN,
+      NEXT_PUBLIC_FIREBASE_API_KEY: FIREBASE_API_KEY,
+      NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: `${FIREBASE_PROJECT_ID}.firebaseapp.com`,
+      NEXT_PUBLIC_FIREBASE_PROJECT_ID: FIREBASE_PROJECT_ID,
+      NEXT_PUBLIC_FIREBASE_APP_ID: 'fake-app-id',
+      NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST: AUTH_EMULATOR_HOST,
+    },
+    reuseExistingServer: !process.env.CI,
+    timeout: 180_000,
+    stdout: 'ignore',
+    stderr: 'pipe',
+  };
+});
 
 export default defineConfig({
   testDir: './specs',
@@ -42,7 +69,7 @@ export default defineConfig({
   outputDir: './test-results',
   globalSetup: './global-setup.mjs',
 
-  // One workspace, one database: two specs writing to it at once is a race, not coverage.
+  // One workspace per app, one database: two specs writing to it at once is a race, not coverage.
   fullyParallel: false,
   workers: 1,
   // A retry hides flakiness behind a green tick, and this harness exists to be believed. Fix the
@@ -55,8 +82,8 @@ export default defineConfig({
     timeout: 20_000,
     toHaveScreenshot: {
       // Stated tolerance: a pixel may differ by up to 0.2 of the colour scale (anti-aliasing on
-      // glyph edges), and up to 0.1% of the image may differ at all. Anything larger is a change
-      // to review, not noise to absorb.
+      // glyph edges), and up to 0.1% of the image may differ at all. Anything larger is a change to
+      // review, not noise to absorb.
       threshold: 0.2,
       maxDiffPixelRatio: 0.001,
       animations: 'disabled',
@@ -66,23 +93,19 @@ export default defineConfig({
   },
 
   // Baselines live next to the harness, in one directory, named by hand - no platform or project
-  // suffix. They are rendered on Linux in the pinned Chromium below, and that is the only place
-  // they are allowed to be produced.
+  // suffix. They are rendered on Linux in the pinned Chromium below, and that is the only place they
+  // are allowed to be produced.
   snapshotPathTemplate: '{testDir}/../baselines/{arg}{ext}',
   // A missing baseline fails the run instead of quietly becoming the new truth.
   updateSnapshots: 'none',
 
-  reporter: [
-    ['list'],
-    ['html', { outputFolder: './playwright-report', open: 'never' }],
-  ],
+  reporter: [['list'], ['html', { outputFolder: './playwright-report', open: 'never' }]],
 
   use: {
-    baseURL: APP_ORIGIN,
     browserName: 'chromium',
-    // Determinism, value by value: one window size, one pixel ratio, one colour scheme, one
-    // locale, one timezone, no animation, no caret, and a browser that will not fill a text field
-    // with an autofill suggestion.
+    // Determinism, value by value: one window size, one pixel ratio, one colour scheme, one locale,
+    // one timezone, no animation, no caret, and a browser that will not fill a text field with an
+    // autofill suggestion. Each spec sets its own baseURL to the app it covers.
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
     colorScheme: 'light',
@@ -91,8 +114,8 @@ export default defineConfig({
     reducedMotion: 'reduce',
     serviceWorkers: 'block',
     launchOptions: {
-      // The container the harness runs in has no usable Chrome sandbox; the browser only ever
-      // opens a throwaway local app.
+      // The container the harness runs in has no usable Chrome sandbox; the browser only ever opens
+      // a throwaway local app.
       chromiumSandbox: false,
       args: ['--font-render-hinting=none', '--disable-lcd-text'],
     },
@@ -113,28 +136,6 @@ export default defineConfig({
       stdout: 'ignore',
       stderr: 'pipe',
     },
-    {
-      // Next's own CLI, not `pnpm run dev -- ...`: pnpm forwards the `--` to the script and Next
-      // reads it as a project directory. `scripts/verify-next-locale-smoke.mjs` starts the apps the
-      // same way.
-      command: `node ./node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port ${APP_PORT}`,
-      cwd: `${REPOSITORY_ROOT}/${APP_DIRECTORY}`,
-      url: `${APP_ORIGIN}/login`,
-      env: {
-        ...stackEnv,
-        // Read at boot by next.config.ts: the app calls /api/db on its own origin, and the harness
-        // proxies that to the API so the browser never makes a cross-origin request.
-        NEXT_E2E_API_ORIGIN: API_ORIGIN,
-        NEXT_PUBLIC_FIREBASE_API_KEY: FIREBASE_API_KEY,
-        NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: `${FIREBASE_PROJECT_ID}.firebaseapp.com`,
-        NEXT_PUBLIC_FIREBASE_PROJECT_ID: FIREBASE_PROJECT_ID,
-        NEXT_PUBLIC_FIREBASE_APP_ID: 'fake-app-id',
-        NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST: AUTH_EMULATOR_HOST,
-      },
-      reuseExistingServer: !process.env.CI,
-      timeout: 180_000,
-      stdout: 'ignore',
-      stderr: 'pipe',
-    },
+    ...appServers,
   ],
 });

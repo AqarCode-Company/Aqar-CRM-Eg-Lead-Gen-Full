@@ -1,7 +1,7 @@
 # The Next.js runtime harness
 
-A real browser, against the real Next.js runtime, in CI: one journey through the market-research
-app, and visual baselines for the screens that journey touches.
+A real browser, against the real Next.js runtime, in CI: one journey per app through the migrated
+screens, and visual baselines for the screens those journeys touch.
 
 ```bash
 # CI: the `next-runtime` job in .github/workflows/e2e.yml - nightly and on demand.
@@ -10,29 +10,34 @@ scripts/rig-up.sh                    # Postgres, schema, Auth emulator, seeded w
 pnpm exec playwright test --config e2e/next/playwright.config.mjs
 ```
 
-Playwright starts the API (`tsx server.ts`, port 3000) and the app (`next dev`, port 3100) itself,
-seeds the fixed workspace in `global-setup.mjs`, and closes both when the run ends. The one thing
-it does not start is the Auth emulator, which needs its own session; `scripts/rig-up.sh` starts it
-locally and the workflow starts it in CI.
+Playwright starts the API (`tsx server.ts`, port 3000) and one `next dev` per app under test itself,
+seeds each app's fixed workspace in `global-setup.mjs`, and closes everything when the run ends. The
+one thing it does not start is the Auth emulator, which needs its own session; `scripts/rig-up.sh`
+starts it locally and the workflow starts it in CI.
 
-## Which app, and why
+## Which apps, and why
 
-`apps/market-research`. It carries the most complete journeys of the seven: eight competitor routes
-(directory, record, import, compare, insights, intelligence, overview, settings) behind one shared
-gate, a real write path (create a competitor, archive it, convert a finding), and a data layer that
-goes through the same authenticated API every other app uses. A harness proved on the widest app is
-the one worth extending; the four apps that are still single shells would have proved much less.
+| App | Port | Why this one |
+| --- | --- | --- |
+| `apps/market-research` | 3100 | The most complete journeys of the seven: eight competitor routes behind one auth gate, real write paths, and the same token-scoped API every other app uses. |
+| `apps/venture-studio` | 3200 | The only app whose screen is a lifecycle rather than a list: ideas move through server-enforced transitions, so a journey here proves a state change reaches the database, not just an insert. |
+
+Two apps is the scope of this slice. `crm-sales` and the rest follow once this is merged; the harness
+is built so that adding one is a config entry, a spec and a baseline, not a new harness.
 
 ## What it covers
 
 | Spec | What it proves |
 | --- | --- |
-| `specs/competitors.journey.e2e.mjs` | Signed out, `/competitors` shows the sign-in form. Signing in through the form lands on the seeded directory. Adding a competitor through the dialog commits, opens the record's own route, and the row is read back out of PostgreSQL under the id the browser navigated to. The directory the user returns to shows that row. |
-| `specs/competitors.visual.e2e.mjs` | The seeded directory at 1440x900 and at 390x844, and one seeded competitor record at 1440x900, compared against the committed baselines in `baselines/`. |
+| `specs/competitors.journey.e2e.mjs` | Signed out, `/competitors` shows the sign-in form. Signing in lands on the seeded directory. Adding a competitor through the dialog commits, opens the record's own route, and the row is read back out of PostgreSQL under the id the browser navigated to. The directory the user returns to shows that row. |
+| `specs/competitors.visual.e2e.mjs` | The seeded directory at 1440x900 and at 390x844, and one seeded competitor record at 1440x900. |
+| `specs/ideas.journey.e2e.mjs` | Signed out, `/ideas` shows the sign-in form. Signing in lands on the seeded ideas. Creating an idea through the dialog writes a draft row; submitting it with the screen's own button moves that row to `submitted` in PostgreSQL, and a reload shows what the row holds. |
+| `specs/ideas.visual.e2e.mjs` | The seeded ideas list at 1440x900 and at 390x844. |
 
-The journey deliberately ends in the database. A test that stops at "the screen shows the new
-value" proves the optimistic update, not the product: the write can be rejected, the proxy can drop
-it, and the screen still looks right. This reads the row the API wrote.
+Both journeys end in the database. A test that stops at "the screen shows the new value" proves the
+optimistic update, not the product: the write can be rejected, the proxy can drop it, and the screen
+still looks right. The ideas journey goes one step further than the competitor one, because a
+transition is the part of that screen that can be wrong while every row still exists.
 
 ## Determinism
 
@@ -40,19 +45,19 @@ Every one of these is a decision, not a default:
 
 | Input | Fixed to | Where |
 | --- | --- | --- |
-| Workspace | `e2e-next-workspace`, created in the Auth emulator with that `localId` | `lib/config.mjs`, `lib/workspace.mjs` |
+| Workspaces | one per app: `e2e-next-market-research`, `e2e-next-venture-studio`, created in the Auth emulator with that `localId` | `lib/config.mjs`, `lib/workspace.mjs` |
 | Seed data | `scripts/seed-dev-workspace.mjs` against that workspace, run before every spec | `lib/workspace.mjs` |
-| Timestamps | every timestamp the seed writes, pinned to `2026-01-15T09:00:00Z` | `lib/workspace.mjs` |
+| Timestamps | every timestamp the seed writes, pinned to `2026-01-15T09:00:00Z`; ideas one hour apart so the list order is fixed too | `lib/workspace.mjs` |
 | Viewport | 1440x900 desktop, 390x844 phone, pixel ratio 1 | `playwright.config.mjs` |
 | Locale / timezone | `ar-EG` / `Africa/Cairo` | `playwright.config.mjs` |
 | Motion | `reducedMotion: reduce`, plus Playwright's `animations: 'disabled'` and `caret: 'hide'` | `playwright.config.mjs` |
 | Fonts | the self-hosted IBM Plex files, awaited via `document.fonts.ready` before capture | `lib/session.mjs` |
-| Chrome chrome | the dev server's floating indicator is off while the harness runs | `apps/market-research/next.config.ts` |
+| Chrome chrome | the dev server's floating indicator is off while the harness runs | each app's `next.config.ts` |
 | Browser | Chromium, pinned by `@playwright/test` in `pnpm-lock.yaml` | `package.json` |
 
-The seed writes `now() - n days`; a date that moves is a baseline that fails tomorrow, so the
-harness pins the timestamps of the tables these screens read. `last_verified_at` is left null on
-purpose - "never verified" is the state the seeded directory is meant to show.
+The seed writes `now() - n days`; a date that moves is a baseline that fails tomorrow, so the harness
+pins the timestamps of the tables these screens read. `last_verified_at` is left null on purpose -
+"never verified" is the state the seeded directory is meant to show.
 
 ## The baseline rule
 
@@ -68,8 +73,8 @@ two things, and both are work:
 becoming the truth. `retries` is `0`, for the same reason: a retry turns a flake into a green tick
 and hides the thing this harness exists to catch.
 
-The only sanctioned way to write a baseline is the deliberate one, and because a baseline rendered
-on a developer's machine is a baseline that fails in CI, the canonical way is the workflow's
+The only sanctioned way to write a baseline is the deliberate one, and because a baseline rendered on
+a developer's machine is a baseline that fails in CI, the canonical way is the workflow's
 `update_baselines` input:
 
 ```bash
@@ -95,11 +100,12 @@ Nothing is masked: a masked region is a region no longer under regression.
 
 ## What this does not cover yet
 
-* The other six apps. This is one vertical slice, and the next one is `venture-studio` (ideas and
-  competitor journeys), then `crm-sales`.
-* English LTR baselines. Issue #262 asks for both directions; the migrated app renders Arabic
+* The other five apps. `crm-sales` is next: it needs its own workspace entry in `lib/config.mjs`, a
+  journey spec, a visual spec, and the two app-side hooks the two covered apps already have (a
+  `public/fonts` directory and the harness-only `/api` rewrite).
+* English LTR baselines. Issue #262 asks for both directions; the migrated apps render Arabic
   regardless of the `locale` cookie today (`app/layout.tsx` reads the cookie for `<html lang/dir>`,
-  but `Providers` never passes it to `I18nProvider`, so the client falls back to `ar`), and a
+  but `providers.tsx` never passes it to `I18nProvider`, so the client falls back to `ar`), and a
   baseline of a screen whose direction depends on an unresolved defect would lock the defect in.
 * Route-level error and empty states, mobile gestures, and the import journey's file upload.
 * A required check. The job is nightly and on demand until it has been green on the exact head a few

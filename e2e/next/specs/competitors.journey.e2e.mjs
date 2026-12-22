@@ -1,5 +1,5 @@
 /**
- * One real journey, end to end, in the Next.js runtime.
+ * One real journey, end to end, in the market-research app on the Next.js runtime.
  *
  *   sign in through the login form -> read the seeded directory -> add a competitor through the
  *   dialog -> land on its detail route -> find the row in PostgreSQL -> see it in the directory.
@@ -10,13 +10,16 @@
  * writes to, and then checks that the list the user goes back to agrees with it.
  */
 import { expect, test } from '@playwright/test';
-import { JOURNEY_COMPETITOR, SEEDED_COMPETITOR, WORKSPACE_ID } from '../lib/config.mjs';
+import { appFor, JOURNEY_COMPETITOR, SEEDED_COMPETITOR } from '../lib/config.mjs';
 import { signIn, settle } from '../lib/session.mjs';
 import { findCompetitorByDisplayName, seedWorkspace } from '../lib/workspace.mjs';
 
+const APP = appFor('market-research');
+test.use({ baseURL: APP.origin });
+
 test.describe('market-research competitor journey', () => {
   test.beforeAll(async () => {
-    await seedWorkspace();
+    await seedWorkspace(APP);
   });
 
   test('signs in, adds a competitor, and the row is in PostgreSQL', async ({ page }) => {
@@ -25,7 +28,7 @@ test.describe('market-research competitor journey', () => {
     await expect(page.locator('input[type=email]')).toBeVisible();
 
     // 2. Sign in through the form the product shows.
-    await signIn(page);
+    await signIn(page, APP);
 
     // 3. The seeded workspace is on screen: a read through the Next runtime and the real API.
     await expect(page.getByRole('button', { name: SEEDED_COMPETITOR.displayName })).toBeVisible();
@@ -44,11 +47,11 @@ test.describe('market-research competitor journey', () => {
     await expect(page.getByRole('heading', { name: JOURNEY_COMPETITOR.nameAr })).toBeVisible();
     await settle(page);
 
-    // 6. The row is in PostgreSQL, in the harness workspace, under the id the browser navigated to.
-    const row = await findCompetitorByDisplayName(JOURNEY_COMPETITOR.nameAr);
+    // 6. The row is in PostgreSQL, in this app's workspace, under the id the browser navigated to.
+    const row = await findCompetitorByDisplayName(APP, JOURNEY_COMPETITOR.nameAr);
     expect(row, `crm.competitors holds no row named "${JOURNEY_COMPETITOR.nameAr}"`).not.toBeNull();
     expect(row.id).toBe(createdId);
-    expect(row.workspace_id).toBe(WORKSPACE_ID);
+    expect(row.workspace_id).toBe(APP.workspaceId);
     expect(row.city).toBe(JOURNEY_COMPETITOR.city);
     expect(row.status).toBe('active');
 

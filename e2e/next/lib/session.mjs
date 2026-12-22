@@ -7,16 +7,15 @@
  */
 import { OWNER } from './config.mjs';
 
-/** A stable, language-independent landmark: the directory's own navigation. */
-export const APP_NAV = 'nav a[href="/competitors/overview"]';
-
-export async function signIn(page) {
+export async function signIn(page, app) {
   const email = page.locator('input[type=email]');
   await email.waitFor({ state: 'visible', timeout: 60_000 });
-  await email.fill(OWNER.email);
+  await email.fill(app.email);
   await page.locator('input[type=password]').fill(OWNER.password);
   await page.locator('button[type=submit]').click();
-  await page.locator(APP_NAV).waitFor({ state: 'visible', timeout: 60_000 });
+  // Signed in once the app has left the sign-in screen: the form is gone and the business route is
+  // rendering. The caller asserts the content it came for.
+  await email.waitFor({ state: 'detached', timeout: 60_000 });
 }
 
 /**

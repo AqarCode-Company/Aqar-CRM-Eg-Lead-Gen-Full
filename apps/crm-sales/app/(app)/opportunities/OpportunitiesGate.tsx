@@ -1,30 +1,26 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
 import { fetchReferenceData } from '../../../features/crm/crmService';
 import type { ReferenceDataBundle } from '../../../features/crm/types';
-import { CompanyDetailView } from '../../../features/companies/CompanyDetailView';
+import { OpportunitiesView } from '../../../features/opportunities/OpportunitiesView';
 
 /**
- * The legacy shell serves /companies/:id after sign-in and loads the workspace
- * reference data first. The back action returns to the directory, as the
- * legacy shell's state does.
+ * The legacy shell loads the workspace reference data before rendering the
+ * opportunities board, and renders the board only after sign-in. This gate
+ * keeps that order: session, reference data, then the view.
  */
-const WORKSPACE_TIMEZONE = 'Africa/Cairo';
-
-export function CompanyDetailGate() {
-  return <CompanyDetailSession />;
+export function OpportunitiesGate() {
+  return <OpportunitiesSession />;
 }
 
-function CompanyDetailSession() {
+function OpportunitiesSession() {
   const { authReady, user } = useAuth();
   const router = useRouter();
-  const params = useParams<{ id: string }>();
-  const companyId = typeof params?.id === 'string' ? decodeURIComponent(params.id) : '';
   const [refs, setRefs] = useState<ReferenceDataBundle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
@@ -51,13 +47,11 @@ function CompanyDetailSession() {
   if (error) return <ErrorState message={error} onRetry={() => setReload((n) => n + 1)} />;
   if (!refs) return <LoadingState rows={6} />;
   return (
-    <CompanyDetailView
-      companyId={companyId}
+    <OpportunitiesView
       refs={refs}
-      timezone={WORKSPACE_TIMEZONE}
       refreshTick={refreshTick}
       onDataChanged={() => setRefreshTick((current) => current + 1)}
-      onBack={() => router.push('/companies')}
+      onSelectCompany={(companyId) => router.push(`/companies/${encodeURIComponent(companyId)}`)}
     />
   );
 }

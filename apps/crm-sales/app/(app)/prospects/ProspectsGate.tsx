@@ -2,7 +2,7 @@
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { LoadingState } from '@aqar/ui/primitives';
-import { ProspectsView } from '../../features/prospects/ProspectsView';
+import { ProspectsView } from '../../../features/prospects/ProspectsView';
 
 /**
  * The legacy shell renders /prospects after sign-in. This route keeps the same rule:

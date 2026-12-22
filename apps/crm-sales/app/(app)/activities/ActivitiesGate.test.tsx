@@ -17,12 +17,12 @@ vi.mock('@aqar/ui/primitives', () => ({
   ),
   LoadingState: () => <p>Loading</p>,
 }));
-vi.mock('../../features/activities/ActivitiesView', () => ({
+vi.mock('../../../features/activities/ActivitiesView', () => ({
   ActivitiesView: ({ timezone, mode }: { timezone: string; mode: string }) => (
     <p>{mode}:{timezone}</p>
   ),
 }));
-vi.mock('../../features/crm/workspaceService', () => ({
+vi.mock('../../../features/crm/workspaceService', () => ({
   fetchWorkspaceTimezone: mocks.fetchWorkspaceTimezone,
 }));
 

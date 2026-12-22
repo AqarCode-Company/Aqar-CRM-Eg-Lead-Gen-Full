@@ -5,20 +5,23 @@ import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
-import { fetchReferenceData } from '../../features/crm/crmService';
-import type { ReferenceDataBundle } from '../../features/crm/types';
-import { OpportunitiesView } from '../../features/opportunities/OpportunitiesView';
+import { fetchReferenceData } from '../../../features/crm/crmService';
+import type { ReferenceDataBundle } from '../../../features/crm/types';
+import { CompaniesView } from '../../../features/companies/CompaniesView';
 
 /**
- * The legacy shell loads the workspace reference data before rendering the
- * opportunities board, and renders the board only after sign-in. This gate
- * keeps that order: session, reference data, then the view.
+ * The legacy shell renders /companies after sign-in and loads the workspace
+ * reference data before the directory. This gate keeps that order: session,
+ * reference data, then the view. The company detail route arrives in the next
+ * slice; the navigation target is already the canonical URL.
  */
-export function OpportunitiesGate() {
-  return <OpportunitiesSession />;
+const WORKSPACE_TIMEZONE = 'Africa/Cairo';
+
+export function CompaniesGate() {
+  return <CompaniesSession />;
 }
 
-function OpportunitiesSession() {
+function CompaniesSession() {
   const { authReady, user } = useAuth();
   const router = useRouter();
   const [refs, setRefs] = useState<ReferenceDataBundle | null>(null);
@@ -47,8 +50,11 @@ function OpportunitiesSession() {
   if (error) return <ErrorState message={error} onRetry={() => setReload((n) => n + 1)} />;
   if (!refs) return <LoadingState rows={6} />;
   return (
-    <OpportunitiesView
+    <CompaniesView
       refs={refs}
+      pageSize={25}
+      timezone={WORKSPACE_TIMEZONE}
+      initialFilters={{}}
       refreshTick={refreshTick}
       onDataChanged={() => setRefreshTick((current) => current + 1)}
       onSelectCompany={(companyId) => router.push(`/companies/${encodeURIComponent(companyId)}`)}

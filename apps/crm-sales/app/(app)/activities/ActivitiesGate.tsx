@@ -5,8 +5,8 @@ import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
-import { ActivitiesView } from '../../features/activities/ActivitiesView';
-import { fetchWorkspaceTimezone } from '../../features/crm/workspaceService';
+import { ActivitiesView } from '../../../features/activities/ActivitiesView';
+import { fetchWorkspaceTimezone } from '../../../features/crm/workspaceService';
 
 /**
  * The legacy shell renders /activities after sign-in and opens the company detail

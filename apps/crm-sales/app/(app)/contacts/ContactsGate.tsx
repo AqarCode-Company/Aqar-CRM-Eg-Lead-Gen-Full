@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { LoadingState } from '@aqar/ui/primitives';
-import { ContactsView } from '../../features/contacts/ContactsView';
+import { ContactsView } from '../../../features/contacts/ContactsView';
 
 /**
  * The legacy shell renders /contacts after sign-in and opens the company detail

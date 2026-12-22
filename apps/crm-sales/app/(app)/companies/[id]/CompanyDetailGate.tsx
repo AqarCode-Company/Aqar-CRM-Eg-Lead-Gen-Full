@@ -1,29 +1,30 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
-import { fetchReferenceData } from '../../features/crm/crmService';
-import type { ReferenceDataBundle } from '../../features/crm/types';
-import { CompaniesView } from '../../features/companies/CompaniesView';
+import { fetchReferenceData } from '../../../../features/crm/crmService';
+import type { ReferenceDataBundle } from '../../../../features/crm/types';
+import { CompanyDetailView } from '../../../../features/companies/CompanyDetailView';
 
 /**
- * The legacy shell renders /companies after sign-in and loads the workspace
- * reference data before the directory. This gate keeps that order: session,
- * reference data, then the view. The company detail route arrives in the next
- * slice; the navigation target is already the canonical URL.
+ * The legacy shell serves /companies/:id after sign-in and loads the workspace
+ * reference data first. The back action returns to the directory, as the
+ * legacy shell's state does.
  */
 const WORKSPACE_TIMEZONE = 'Africa/Cairo';
 
-export function CompaniesGate() {
-  return <CompaniesSession />;
+export function CompanyDetailGate() {
+  return <CompanyDetailSession />;
 }
 
-function CompaniesSession() {
+function CompanyDetailSession() {
   const { authReady, user } = useAuth();
   const router = useRouter();
+  const params = useParams<{ id: string }>();
+  const companyId = typeof params?.id === 'string' ? decodeURIComponent(params.id) : '';
   const [refs, setRefs] = useState<ReferenceDataBundle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
@@ -50,14 +51,13 @@ function CompaniesSession() {
   if (error) return <ErrorState message={error} onRetry={() => setReload((n) => n + 1)} />;
   if (!refs) return <LoadingState rows={6} />;
   return (
-    <CompaniesView
+    <CompanyDetailView
+      companyId={companyId}
       refs={refs}
-      pageSize={25}
       timezone={WORKSPACE_TIMEZONE}
-      initialFilters={{}}
       refreshTick={refreshTick}
       onDataChanged={() => setRefreshTick((current) => current + 1)}
-      onSelectCompany={(companyId) => router.push(`/companies/${encodeURIComponent(companyId)}`)}
+      onBack={() => router.push('/companies')}
     />
   );
 }

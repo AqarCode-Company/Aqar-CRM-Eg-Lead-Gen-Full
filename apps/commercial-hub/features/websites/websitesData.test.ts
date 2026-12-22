@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KIT, allErrors, errorCountByDiscipline, errorsForDiscipline } from './websitesData';
+import { KIT, allErrors, builderName, buildersCatalogue, buildersForDiscipline, disciplineList, disciplineName, errorCountByDiscipline, errorsForDiscipline } from './websitesData';
 
 /**
  * The rail, the per-discipline view and the error library are three readers of one file. A count the
@@ -50,5 +50,27 @@ describe('websites error counts', () => {
     const frontendOnly = errorsForDiscipline('discipline:frontend').filter((error) => error.origin === 'discipline');
     expect(frontendOnly).toHaveLength(7);
     for (const error of frontendOnly) expect(error.builderId).toBe('');
+  });
+});
+
+
+describe('website catalogue locale labels', () => {
+  it('uses English names in English selectors and Arabic names in Arabic selectors', () => {
+    expect(disciplineList('en')).toEqual(KIT.disciplines.map((entry) => ({ id: entry.id, name: entry.name_en ?? entry.name_ar ?? entry.id })));
+    expect(disciplineList('ar')).toEqual(KIT.disciplines.map((entry) => ({ id: entry.id, name: entry.name_ar ?? entry.name_en ?? entry.id })));
+    expect(buildersCatalogue('en')).toEqual(KIT.builders.map((entry) => ({ id: entry.id, name: entry.name })));
+    expect(buildersCatalogue('ar')).toEqual(KIT.builders.map((entry) => ({ id: entry.id, name: entry.name_ar ?? entry.name })));
+  });
+
+  it('uses locale-aware names for discipline error filters and owner labels', () => {
+    const discipline = KIT.disciplines.find((entry) => entry.name_en);
+    const builder = KIT.builders.find((entry) => entry.name_ar && entry.name);
+    expect(discipline).toBeDefined();
+    expect(builder).toBeDefined();
+    expect(disciplineName(discipline!.id, 'en')).toBe(discipline!.name_en ?? discipline!.name_ar);
+    expect(builderName(builder!.id, 'en')).toBe(builder!.name);
+    expect(buildersForDiscipline('discipline:backend', 'en')).toEqual(
+      buildersForDiscipline('discipline:backend').map(({ id }) => ({ id, name: KIT.builders.find((entry) => entry.id === id)!.name })),
+    );
   });
 });

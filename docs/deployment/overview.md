@@ -98,7 +98,7 @@ verify what CI already verified, and no CI step deploys what Vercel is about to 
 `vercel.json` is the pre-switchover configuration: `buildCommand` is `pnpm run build`,
 `outputDirectory` is `dist`, and the `rewrites`, `headers` and `crons` the app needs are declared
 there. With a Root Directory set, Vercel reads `vercel.json` from that directory, so the switchover
-commit has to carry those blocks into the app's own configuration, crons and rewrites included, or
+commit has to carry every block into `apps/crm-sales/vercel.json`: filtered monorepo-root `buildCommand` (`cd ../.. && pnpm --filter @aqar/crm-sales build`), `outputDirectory` set to `.next` (never legacy Vite `dist`), and the existing `rewrites`, `headers` and `crons`, or
 the deployment loses its schedules and its `/api` routing. Moving them is part of the switchover,
 not a later cleanup.
 

@@ -120,3 +120,27 @@ describe('competitor import workspace lookups', () => {
     }));
   });
 });
+
+describe('evidence links written by an import', () => {
+  it('links the row source to the service that recorded its capability, not only to the competitor', async () => {
+    mocks.getDocs.mockResolvedValue({ docs: [] });
+
+    const result = await commitCompetitorImport('workspace-1', [
+      {
+        displayName: 'Imported builder',
+        nameAr: 'Imported builder',
+        competitorType: 'agency',
+        sourceUrl: 'https://example.com/imported-builder',
+        onlinePayment: 'no',
+      },
+    ] as never, 'tester');
+
+    expect(result.created).toBe(1);
+    const service = mocks.writes.find((write) => write.collectionName === 'competitorServices');
+    expect(service).toBeTruthy();
+    expect(mocks.writes).toContainEqual(expect.objectContaining({
+      collectionName: 'competitorEvidenceLinks',
+      data: expect.objectContaining({ entityType: 'service', entityId: service?.id }),
+    }));
+  });
+});

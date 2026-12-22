@@ -58,3 +58,16 @@ describe('the capability coverage endpoint', () => {
     expect(mapCoverageRow({ capability: 'x' }).evidenceSourceIds).toEqual([]);
   });
 });
+
+describe('the coverage query and the links an import writes', () => {
+  it('counts the competitor-level link an import leaves, as well as the service-level one', async () => {
+    const { pool, queries } = fakePool([]);
+    await runCompetitorCoverage(admin, pool);
+    const coverage = queries.find((entry) => entry.text.includes('crm.competitor_services'));
+
+    // The import links the row's source to the competitor; without the competitor branch of this
+    // join, every imported capability comes back untraceable and its finding is dropped.
+    expect(coverage?.text).toContain("e.entity_type = 'service'");
+    expect(coverage?.text).toContain("e.entity_type = 'competitor'");
+  });
+});

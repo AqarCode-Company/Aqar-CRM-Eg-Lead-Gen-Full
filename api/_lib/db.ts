@@ -2005,8 +2005,12 @@ export const COMPETITOR_SQL = {
               and coalesce(f.value->>'state', 'unknown') <> 'unknown'), '{}'::text[]) as evidence_ids
        from crm.competitor_services s
        cross join lateral jsonb_each(s.capability_flags) f
-       left join crm.competitor_evidence_links l
-         on l.workspace_id = s.workspace_id and l.entity_type = 'service' and l.entity_id = s.id
+       left join lateral (
+         select e.source_id from crm.competitor_evidence_links e
+          where e.workspace_id = s.workspace_id
+            and ((e.entity_type = 'service' and e.entity_id = s.id)
+              or (e.entity_type = 'competitor' and e.entity_id = s.competitor_id))
+       ) l on true
       where s.workspace_id = $1
       group by f.key
       order by f.key`,

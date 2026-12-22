@@ -281,6 +281,20 @@ export async function commitCompetitorImport(
             updatedAt: serverTimestamp(),
           },
         );
+        // The same source also belongs to the service it was read from: the capability flags and the
+        // published price live on that row, so a capability count traced back to this competitor's
+        // page has to point at the row that recorded it, not only at the competitor.
+        batch.set(
+          doc(collection(db, 'workspaces', ownerId, 'competitorEvidenceLinks'), makeId()),
+          {
+            ownerId,
+            sourceId,
+            entityType: 'service',
+            entityId: serviceId,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          },
+        );
       }
 
       enqueueCompetitorAudit(batch, ownerId, {

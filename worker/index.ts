@@ -217,10 +217,22 @@ export default {
     const url = new URL(request.url);
 
     if (!url.pathname.startsWith('/api/')) {
-      // Static asset, or the SPA fallback for a client route. Cloudflare serves
-      // this without running the Worker at all for cached paths; this branch is
-      // the run_worker_first miss.
-      return env.ASSETS.fetch(request);
+      // An asset, or the document for a client route. Three outcomes, and the middle
+      // one is the reason this branch exists:
+      const asset = await env.ASSETS.fetch(request);
+      if (asset.status !== 404) return asset;
+      // A missing file under /assets/ stays a 404. Answering it with the document is
+      // what makes a stale chunk look like "Failed to fetch dynamically imported
+      // module" in the browser, and it hides a real deploy problem behind a page that
+      // half-loads. Anything that is not asking for a document gets the 404 too.
+      const wantsDocument = (request.headers.get('accept') ?? '').includes('text/html');
+      if (url.pathname.startsWith('/assets/') || !wantsDocument) return asset;
+      // A navigation to a client route: serve the SPA document. It is fetched at the root
+      // rather than at /index.html, because the asset layer redirects /index.html to / - the
+      // visitor would land on the root and lose the route they asked for. If even the document
+      // is missing, the original 404 is the honest answer.
+      const document = await env.ASSETS.fetch(new Request(new URL('/', url), request));
+      return document.status === 404 ? asset : document;
     }
 
     const route = match(request.method, url.pathname);

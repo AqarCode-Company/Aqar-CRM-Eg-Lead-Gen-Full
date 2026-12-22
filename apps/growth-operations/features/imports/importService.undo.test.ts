@@ -24,16 +24,22 @@ vi.mock('@aqar/api-client', () => {
       readonly seconds: number,
       readonly nanoseconds: number,
     ) {}
+    static now() {
+      return Timestamp.fromDate(new Date());
+    }
     static fromDate(date: Date) {
       return new Timestamp(Math.floor(date.getTime() / 1000), (date.getTime() % 1000) * 1e6);
+    }
+    static fromMillis(millis: number) {
+      return Timestamp.fromDate(new Date(millis));
     }
     toDate() {
       return new Date(this.seconds * 1000 + this.nanoseconds / 1e6);
     }
   }
 
-  const constraint = (kind: string, extra: Record<string, unknown> = {}) => ({ kind, ...extra });
-  type C = ReturnType<typeof constraint>;
+  type C = { kind: string; field?: string; op?: string; value?: unknown; direction?: string; snapshot?: { id: string } };
+  const constraint = (kind: string, extra: Partial<C> = {}): C => ({ kind, ...extra });
   type Ref = { path: string };
   type Queryish = { ref: Ref; constraints: C[] };
 

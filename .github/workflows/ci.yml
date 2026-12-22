@@ -1,8 +1,10 @@
 name: CI
 
 on:
+  # Every pull request runs the gate, whatever its base branch. A stacked PR targets another
+  # lane branch, and filtering on `main` left those unverified until someone dispatched a run
+  # by hand. One event, one run: a PR into main still produces exactly one.
   pull_request:
-    branches: [main]
   push:
     branches: [main, 'security/**']
   workflow_dispatch:

@@ -13,7 +13,7 @@ The migration tracked by #200 replaces the stack in place, phase by phase. Two s
 | | Current, governs today | Target, governs after its phase lands |
 |---|---|---|
 | Frontend | React 19 + Vite SPA: `src/App.tsx` route registry, `index.html`, `vite.config.ts` | Next.js App Router, one app per business journey under `apps/` (#203) |
-| Package manager | Bun: `bun.lock`, `bun run <script>` | pnpm: `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `pnpm <script>` (#202) |
+| Package manager | pnpm: `packageManager` `pnpm@12.23.0`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `pnpm <script>` (flipped from Bun in #202, `87a963a`) | pnpm, unchanged; the workspace file grows one entry per app as apps land |
 | Backend | Express `server.ts` plus `api/` adapters over shared `api/_lib` handlers | the same central backend; Next apps reach it through contracts |
 | Layout | one root application | `apps/<journey>/`, `packages/<capability>/`, `backend/`, `database/`, `infrastructure/` |
 | Deploy | one Vercel project (`vercel.json`) | one deployment per app, central API preserved (#200 P8) |
@@ -25,7 +25,9 @@ Rules that follow from having two states:
 - **Never present the target as implemented.** A Next.js app that does not exist is proposed. A pnpm command no lockfile supports does not run.
 - **One phase per PR.** #201 inventory, #202 pnpm, #203 Next foundation, then per-app extraction. A PR that mixes phases cannot be reviewed for feature parity.
 
-Phase evidence at 2026-12-21, main `2c77acb`: no `pnpm-workspace.yaml`, no `apps/`, no `packages/`, `bun.lock` present, `src/App.tsx` is the route registry, `vercel.json` deploys a single app. Re-record this evidence when a phase lands instead of carrying the paragraph forward unverified.
+Phase evidence, re-recorded at 2026-12-21, main `87a963a` (the #202 squash): pnpm, with `pnpm-lock.yaml` and `pnpm-workspace.yaml` as the only lockfile and workspace file, `packageManager` `pnpm@12.23.0`, `engines` `^24.15.0 || ^26.0.0`, no `bun.lock`, four workflows on Node 26 through `pnpm/action-setup`, and Dependabot on the npm ecosystem. The frontend has not moved: `src/App.tsx` is still the route registry, `vercel.json` still deploys a single project, and there is no `apps/` or `packages/`.
+
+This entry supersedes the first one, taken at `2c77acb`, where the same tree ran on Bun (`bun.lock`, `bun run`). The package manager flipped at `87a963a`; the frontend is due at #203. Keep the earlier entry when you re-record rather than overwriting it, so the flip stays dated, and never carry a paragraph forward without re-reading the tree.
 
 ## Placement rules
 
@@ -60,7 +62,7 @@ Two questions place anything ambiguous: if you cannot name the second app that n
 - Every route, screen, service, API action, integration and test has exactly one destination: an app, a package, the central backend, or the documented public/legal surface. #201 owns the inventory; this skill owns the rule that nothing ends up without a destination.
 - One owner per aggregate. `Company` stays canonical and no app grows a second client or customer organization table.
 - Cross-app reads go through contracts; cross-app writes go through the owning domain's command. No app writes another domain's tables.
-- Workspace identity is derived on the server in every app from the verified token, never from a client field, a header or a URL segment.
+- Workspace identity is derived on the server by the single verifier from the verified token, never from a client field, a header or a URL segment, and never by `packages/tenant-context`.
 
 ## Anti-patterns
 

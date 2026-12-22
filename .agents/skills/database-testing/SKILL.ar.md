@@ -33,15 +33,15 @@
 ## الأوامر
 
 ```bash
-bun run test
-bun run test:postgres
-bun run audit:tenant-integrity
+pnpm test
+pnpm test:postgres
+pnpm audit:tenant-integrity
 node scripts/assert-db-suites.mjs /tmp/vitest.json /tmp/vitest-postgres.json
 node scripts/verify-migrations-dry-run.mjs
-bun run db:migrate
+pnpm db:migrate
 ```
 
-المشغّل هو ما تحمله الشجرة: `bun run` ما دام `bun.lock` موجودًا، و`pnpm` بعد #202. وأسماء الأوامر أعلاه لا تتغير، وعقد الحزمة التقنية في `workspace-architecture`.
+المشغّل هو pnpm: `packageManager` يثبت `pnpm@12.23.0` في `package.json`، و`pnpm-lock.yaml` هو الـlock الوحيد منذ أن أزال #202 (`87a963a`) ملف `bun.lock`. وأسماء الأوامر أعلاه هي الموجودة في `package.json`، وعقد الحزمة التقنية في `workspace-architecture`.
 
 مهمة CI في `.github/workflows/ci.yml` تشغّل هذا التسلسل نفسه على خدمة `postgres:16-alpine` وقاعدة `security_test` ثانية. اقرأها قبل إضافة مجموعة: هي تعريف تغيير قاعدة بيانات ناجح.
 

@@ -1,11 +1,11 @@
 ---
 name: testing-quality
-description: Choose verification using the repository's current Bun scripts and, after #202 and #203, pnpm workspace commands, with Vitest, PostgreSQL integration, Puppeteer, axe and TypeScript tooling.
+description: Choose verification using the repository's pnpm workspace scripts and, after #203, per-app parity suites, with Vitest, PostgreSQL integration, Puppeteer, axe and TypeScript tooling.
 ---
 # Testing and Quality
-Match checks to the changed layer. Use the runner the tree carries: `bun.lock` and `bun run` today, pnpm scripts after #202, with the script names unchanged. Then use Vitest, isolated PostgreSQL integration, Puppeteer E2E, axe accessibility and TypeScript checks. Do not add Playwright without an approved migration. Keep tests and test fixtures under `tests/`, `src/`, `api/_lib/`, `e2e/`, or an appropriate fixture directory; keep scratch and one-off captures out of the repository root.
+Match checks to the changed layer. Use the runner the tree carries: pnpm, pinned as `packageManager` in `package.json` with `pnpm-lock.yaml` as the only lockfile since #202 (`87a963a`), running the script names in `package.json` unchanged. Then use Vitest, isolated PostgreSQL integration, Puppeteer E2E, axe accessibility and TypeScript checks. Do not add Playwright without an approved migration. Keep tests and test fixtures under `tests/`, `src/`, `api/_lib/`, `e2e/`, or an appropriate fixture directory; keep scratch and one-off captures out of the repository root.
 
-Prefer the narrowest meaningful existing check. Use synthetic data and isolated databases. Tenant/security changes need applicable negative PostgreSQL cases; UI changes should cover loading, empty/error states, keyboard, RTL/LTR and responsive behavior. Common commands: `bun run test`, `bun run test:postgres`, `bun run test:e2e`, `bun run audit:a11y`, `bun run typecheck`, `bun run typecheck:server`, `bun run check:docs`, `bun run build`. Report exact checks run and blockers; never use production credentials or data.
+Prefer the narrowest meaningful existing check. Use synthetic data and isolated databases. Tenant/security changes need applicable negative PostgreSQL cases; UI changes should cover loading, empty/error states, keyboard, RTL/LTR and responsive behavior. Common commands: `pnpm test`, `pnpm test:postgres`, `pnpm test:e2e`, `pnpm audit:a11y`, `pnpm typecheck`, `pnpm typecheck:server`, `pnpm check:docs`, `pnpm build`. Report exact checks run and blockers; never use production credentials or data.
 
 For stateful outbound workflows, cover due-list rows that change before claim, lost conditional claims, stale row versions, manual-versus-scheduled races, and provider timeouts with ambiguous outcomes. Verify that a single claim wins, edits/transitions cannot overwrite an active publish, and retries are protected by idempotency or reconciliation. Keep these tests isolated from live providers.
 
@@ -19,11 +19,11 @@ Use isolated PostgreSQL tests for (1) an owned evaluation/job parent with a lega
 
 ## Database work
 
-For anything touching schema, SQL, migrations or a data-access path, load `database-testing` and follow its loop: a disposable PostgreSQL, a migration replay from empty, negative tenant cases, and `node scripts/assert-db-suites.mjs <vitest-report>` so a green run whose database suites skipped is treated as a failure. `bun run test:postgres` runs the tenant-boundary suite against its own database.
+For anything touching schema, SQL, migrations or a data-access path, load `database-testing` and follow its loop: a disposable PostgreSQL, a migration replay from empty, negative tenant cases, and `node scripts/assert-db-suites.mjs <vitest-report>` so a green run whose database suites skipped is treated as a failure. `pnpm test:postgres` runs the tenant-boundary suite against its own database.
 
-## Workspace and per-app verification (target, after #202 and #203)
+## Workspace and per-app verification (workspace current, per-app after #203)
 
-Once the workspace exists, verification becomes selective and per-app, and the parity requirement is the point of the migration.
+The workspace exists since #202; the apps do not. The install and filtered-command rules below are current, and the per-app and parity rules are target until an `apps/<app>` exists.
 
 - **Install is the first gate.** `pnpm install --frozen-lockfile` on a clean checkout. A lockfile that had to be rewritten to install is a failed gate, not a fix.
 - **Run the app that changed.** `pnpm --filter <app> test`, `pnpm --filter <app> build`, and the shared package's own tests. A shared-package change runs every dependent app's checks; an app-local change does not rebuild the other six.

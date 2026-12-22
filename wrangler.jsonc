@@ -16,6 +16,8 @@
   // A Worker has no raw TCP socket, and the WebSocket driver keeps the session that the
   // transactions and advisory locks in api/ need.
   "alias": { "pg": "./worker/pgDriver.ts" },
+  // Empty on purpose: `wrangler preview` refuses to run without it, and previews need no settings of their own.
+  "previews": {},
   "assets": {
     // The Vite client. `vite build` writes here, and scripts/verify-build-assets.mjs
     // already fails the build if index.html or the hashed assets are missing.

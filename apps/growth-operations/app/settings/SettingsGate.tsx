@@ -33,6 +33,7 @@ function SettingsSession() {
     if (!user) return;
     let cancelled = false;
     setError(null);
+    setLoaded(null);
     void Promise.all([
       ensureWorkspaceAndSeed(user.uid, user.email ?? '', ''),
       fetchReferenceData(user.uid),

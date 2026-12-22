@@ -12,12 +12,15 @@
  *   VERCEL_PROJECT_ID     required by the workflow; narrows the lookup to this project
  *   VERCEL_TEAM_ID        optional, for a team-owned project
  *   GITHUB_SHA            the commit to judge
+ *   GITHUB_REPOSITORY     owner/name for the Vercel commit-status fallback
+ *   GITHUB_TOKEN          read-only token for GitHub commit statuses
  *   FALLBACK_MAX_WAIT     seconds to wait for a terminal state (default 900)
  *   FALLBACK_POLL_SECONDS seconds between reads (default 20)
  *   GITHUB_OUTPUT         where the outputs are written, when running in Actions
  */
 import { appendFileSync } from 'node:fs';
 import { decideFallback } from './fallback-decision.mjs';
+import { latestVercelCommitStatus, vercelStatusAsDeployment } from './github-vercel-status.mjs';
 import { listDeploymentsForCommit, newestDeployment } from './vercel-deployment.mjs';
 
 const TERMINAL = new Set(['READY', 'ERROR', 'CANCELED']);
@@ -44,7 +47,20 @@ async function main() {
       apiBase: process.env.VERCEL_API_BASE || undefined,
       teamId: process.env.VERCEL_TEAM_ID,
     });
-    deployment = newestDeployment(deployments);
+    const apiDeployment = newestDeployment(deployments);
+    const commitStatus = await latestVercelCommitStatus({
+      token: process.env.GITHUB_TOKEN ?? '',
+      repository: process.env.GITHUB_REPOSITORY ?? '',
+      sha,
+    });
+    const statusDeployment = vercelStatusAsDeployment(commitStatus);
+
+    // Both sources describe the same commit. Prefer the newest provider event so a
+    // later successful Vercel status can supersede an older failed deployment record.
+    deployment =
+      statusDeployment && (!apiDeployment || statusDeployment.createdAt >= apiDeployment.createdAt)
+        ? statusDeployment
+        : apiDeployment;
     if (deployment && TERMINAL.has(deployment.status.toUpperCase())) break;
     await new Promise((resolve) => setTimeout(resolve, pollSeconds * 1000));
   }

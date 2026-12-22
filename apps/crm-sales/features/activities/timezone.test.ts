@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { startOfDayInTimezone } from './timezone';
+import { dateTimeInTimezoneToUtc, startOfDayInTimezone } from './timezone';
 
 describe('startOfDayInTimezone', () => {
   it('uses the workspace calendar day rather than the browser calendar day', () => {
@@ -18,5 +18,12 @@ describe('startOfDayInTimezone', () => {
 
     expect(today.toISOString()).toBe('2026-03-07T05:00:00.000Z');
     expect(tomorrow.toISOString()).toBe('2026-03-08T05:00:00.000Z');
+  });
+});
+
+describe('dateTimeInTimezoneToUtc', () => {
+  it('interprets a follow-up time in the workspace timezone', () => {
+    expect(dateTimeInTimezoneToUtc('2026-12-23', '10:00', 'Asia/Dubai').toISOString())
+      .toBe('2026-12-23T06:00:00.000Z');
   });
 });

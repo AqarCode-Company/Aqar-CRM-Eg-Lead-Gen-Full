@@ -44,6 +44,7 @@ export function AddonForm({ addon, timezone, saved, reload }: { addon: EditableW
   const historyGeneration = useRef(0);
   const [status, setStatus] = useState<'success' | 'conflict' | 'invalid' | 'denied' | 'error' | null>(null);
   const suffix = addonUnitSuffix(addon.unit, locale);
+  const draftIsCurrent = draftVersion === addon.version;
   const dirty = fields.some((field) => toDraft(addon)[field] !== draft[field]);
 
   // The same rule as the plan form: a save that landed while this form was open brings a newer row
@@ -94,13 +95,15 @@ export function AddonForm({ addon, timezone, saved, reload }: { addon: EditableW
   const change = (field: Field, value: string) => { setDraft((current) => ({ ...current, [field]: value })); if (status !== 'conflict') setStatus(null); };
   const save = async (event: FormEvent) => {
     event.preventDefault();
-    if (!dirty || busy || status === 'conflict') return;
+    // Never pair values from an older draft with the current row version. The effect below
+    // rebases the form after a row update; until then, keep submission blocked.
+    if (!dirty || busy || status === 'conflict' || draftVersion !== addon.version) return;
     const priceEgp = draft.priceEgp.trim() === '' ? null : Number(draft.priceEgp);
     if (priceEgp !== null && (!Number.isInteger(priceEgp) || priceEgp < (addon.floorEgp ?? 1))) { setStatus('invalid'); return; }
     setBusy(true);
     try {
       const { addon: item } = await callApi<{ addon: EditableWebsiteAddon }>('website-addons-save', {
-        id: addon.id, version: addon.version, nameAr: draft.nameAr, nameEn: draft.nameEn,
+        id: addon.id, version: draftVersion, nameAr: draft.nameAr, nameEn: draft.nameEn,
         priceEgp, includesAr: lines(draft.includesAr), includesEn: lines(draft.includesEn),
       });
       saved(item);
@@ -119,7 +122,7 @@ export function AddonForm({ addon, timezone, saved, reload }: { addon: EditableW
       {addon.floorEgp !== null && <p className="text-xs text-[var(--muted-foreground)]">{copy.floor}: <bdi>{formatNumber(addon.floorEgp)} EGP</bdi> {suffix}</p>}
       {(['includesAr', 'includesEn'] as const).map((field) => <FormField key={field} label={copy[field]}><Textarea dir={field === 'includesAr' ? 'rtl' : 'ltr'} rows={5} disabled={busy} value={draft[field]} onChange={(event) => change(field, event.target.value)} /></FormField>)}
       <p className="text-xs text-[var(--muted-foreground)]">{copy.blank}</p>
-      <Button type="submit" disabled={!dirty || status === 'conflict'} loading={busy}>{copy.save}</Button>
+      <Button type="submit" disabled={!dirty || !draftIsCurrent || status === 'conflict'} loading={busy}>{copy.save}</Button>
       {status && <p role={status === 'success' ? 'status' : 'alert'} className="text-sm">{copy[status]}</p>}
       {status === 'conflict' && <Button type="button" variant="outline" onClick={reload}>{copy.retry}</Button>}
     </Form>

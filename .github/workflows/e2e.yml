@@ -144,7 +144,7 @@ jobs:
       - name: Run the journey and the visual comparison
         run: >-
           pnpm exec playwright test --config e2e/next/playwright.config.mjs
-          ${{ inputs.update_baselines && '--update-snapshots' || '' }}
+          ${{ inputs.update_baselines && '--update-snapshots=all' || '' }}
 
       - name: Upload the baselines this run wrote
         # `always()`: the images are the point of this run even when a spec after them fails.

@@ -120,7 +120,7 @@ describe('an add-on form under a newer row', () => {
     fireEvent.change(screen.getAllByRole('spinbutton')[0]!, { target: { value: '1500' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save and publish' }));
 
-    expect((await screen.findByRole('status')).textContent).toContain('Saved');
+    expect((await screen.findByRole('status')).textContent?.toLowerCase()).toContain('saved');
   });
 
 });

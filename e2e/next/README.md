@@ -4,7 +4,7 @@ A real browser, against the real Next.js runtime, in CI: one journey through the
 app, and visual baselines for the screens that journey touches.
 
 ```bash
-# CI: .github/workflows/next-e2e.yml - nightly and on demand.
+# CI: the `next-runtime` job in .github/workflows/e2e.yml - nightly and on demand.
 # Locally, against a throwaway stack:
 scripts/rig-up.sh                    # Postgres, schema, Auth emulator, seeded workspace, API
 pnpm exec playwright test --config e2e/next/playwright.config.mjs
@@ -75,7 +75,7 @@ on a developer's machine is a baseline that fails in CI, the canonical way is th
 ```bash
 # Runs on the runner, in the same Chromium that will compare next time, and uploads the images.
 # Committing them is a separate commit that says which visual change it accepts.
-gh workflow run next-e2e.yml --ref <branch> -f update_baselines=true
+gh workflow run e2e.yml --ref <branch> -f update_baselines=true
 ```
 
 A local run can do the same thing, and the rule is the same - every changed image is explained in

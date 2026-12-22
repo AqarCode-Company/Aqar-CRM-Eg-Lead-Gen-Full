@@ -193,16 +193,16 @@ export function stackName(id: string | null | undefined): string {
   return stack?.name_ar ?? stack?.name ?? id;
 }
 
-export function disciplineName(id: string | null | undefined): string {
+export function disciplineName(id: string | null | undefined, locale: 'ar' | 'en' = 'ar'): string {
   if (!id) return '—';
   const discipline = KIT.disciplines.find((entry) => entry.id === id);
-  return discipline?.name_ar ?? discipline?.name_en ?? id;
+  return locale === 'en' ? discipline?.name_en ?? discipline?.name_ar ?? id : discipline?.name_ar ?? discipline?.name_en ?? id;
 }
 
-export function builderName(id: string | null | undefined): string {
+export function builderName(id: string | null | undefined, locale: 'ar' | 'en' = 'ar'): string {
   if (!id) return '—';
   const builder = KIT.builders.find((entry) => entry.id === id);
-  return builder?.name_ar ?? builder?.name ?? id;
+  return locale === 'en' ? builder?.name ?? builder?.name_ar ?? id : builder?.name_ar ?? builder?.name ?? id;
 }
 
 export interface FlatError {
@@ -267,13 +267,13 @@ export function errorCountByDiscipline(): Record<string, number> {
 }
 
 /** The builders that carry an error in this discipline; a discipline-only error has no builder. */
-export function buildersForDiscipline(disciplineId: string): Array<{ id: string; name: string }> {
+export function buildersForDiscipline(disciplineId: string, locale: 'ar' | 'en' = 'ar'): Array<{ id: string; name: string }> {
   const ids = new Set(
     errorsForDiscipline(disciplineId)
       .map((error) => error.builderId)
       .filter((id) => id.startsWith('builder:')),
   );
-  return KIT.builders.filter((builder) => ids.has(builder.id)).map((builder) => ({ id: builder.id, name: builder.name_ar ?? builder.name }));
+  return KIT.builders.filter((builder) => ids.has(builder.id)).map((builder) => ({ id: builder.id, name: locale === 'en' ? builder.name : builder.name_ar ?? builder.name }));
 }
 
 /**
@@ -355,8 +355,8 @@ export function promptLines(prompt: string): string[] {
 }
 
 /** The disciplines in the export, in a stable order, for the rail at the top of the module. */
-export function disciplineList(): Array<{ id: string; name: string }> {
-  return KIT.disciplines.map((entry) => ({ id: entry.id, name: entry.name_ar ?? entry.name_en ?? entry.id }));
+export function disciplineList(locale: 'ar' | 'en' = 'ar'): Array<{ id: string; name: string }> {
+  return KIT.disciplines.map((entry) => ({ id: entry.id, name: locale === 'en' ? entry.name_en ?? entry.name_ar ?? entry.id : entry.name_ar ?? entry.name_en ?? entry.id }));
 }
 
 /**
@@ -382,7 +382,7 @@ function namesSlug(line: string, slug: string): boolean {
   return new RegExp(`(^|[^\\p{L}\\p{N}_-])${escaped}([^\\p{L}\\p{N}_-]|$)`, 'iu').test(line);
 }
 
-export function outOfScopeWithOwners(disciplineId: string): Array<{ text: string; ownerId: string | null; ownerName: string | null }> {
+export function outOfScopeWithOwners(disciplineId: string, locale: 'ar' | 'en' = 'ar'): Array<{ text: string; ownerId: string | null; ownerName: string | null }> {
   const discipline = KIT.disciplines.find((entry) => entry.id === disciplineId);
   const lines = discipline?.scope_out_ar ?? [];
   return lines.map((line) => {
@@ -390,13 +390,13 @@ export function outOfScopeWithOwners(disciplineId: string): Array<{ text: string
       if (entry.id === disciplineId) return false;
       return namesSlug(line, disciplineSlug(entry));
     });
-    return { text: line, ownerId: owner?.id ?? null, ownerName: owner ? owner.name_ar ?? owner.name_en ?? owner.id : null };
+    return { text: line, ownerId: owner?.id ?? null, ownerName: owner ? locale === 'en' ? owner.name_en ?? owner.name_ar ?? owner.id : owner.name_ar ?? owner.name_en ?? owner.id : null };
   });
 }
 
 /** Every builder in the export, for the prompt selector: the error filter is a different list. */
-export function buildersCatalogue(): Array<{ id: string; name: string }> {
-  return KIT.builders.map((builder) => ({ id: builder.id, name: builder.name_ar ?? builder.name }));
+export function buildersCatalogue(locale: 'ar' | 'en' = 'ar'): Array<{ id: string; name: string }> {
+  return KIT.builders.map((builder) => ({ id: builder.id, name: locale === 'en' ? builder.name : builder.name_ar ?? builder.name }));
 }
 
 /** One clean boundary line for the prompt: who owns what is not in this discipline. */

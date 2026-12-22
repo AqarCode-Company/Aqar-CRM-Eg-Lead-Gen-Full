@@ -1,4 +1,4 @@
--- Rollback for 0037_capability_evidence_links.sql.
+-- Rollback for 0038_capability_evidence_links.sql.
 delete from crm.competitor_evidence_links where capability_key is not null;
 
 drop index if exists crm.competitor_evidence_ws_capability_uidx;

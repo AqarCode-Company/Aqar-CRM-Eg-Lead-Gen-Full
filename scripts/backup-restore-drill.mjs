@@ -28,6 +28,7 @@ import { existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from 'pg';
+import { pgConnectionOptions } from '../api/_lib/pgConnectionOptions.js';
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
@@ -39,7 +40,7 @@ const value = (name, fallback) => {
 const SOURCE = value('source');
 const TARGET = value('target');
 const SCRATCH = value('scratch', 'aqar_restore_drill');
-const OUT = value('out', 'docs/backup-restore-drill.json');
+const OUT = value('out', 'docs/database/backup-restore-drill.json');
 const KEEP = flag('keep');
 const KEEP_DUMP = flag('keep-dump');
 
@@ -103,9 +104,9 @@ async function main() {
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ms !== undefined ? ` (${ms}ms)` : ''}${detail ? ` — ${detail}` : ''}`);
   };
 
-  const source = new Client({ connectionString: SOURCE });
+  const source = new Client(pgConnectionOptions(SOURCE));
   await source.connect();
-  const target = new Client({ connectionString: TARGET });
+  const target = new Client(pgConnectionOptions(TARGET));
   await target.connect();
 
   const facts = await source.query(
@@ -180,7 +181,7 @@ async function main() {
   const tables = await source.query(
     "select table_name from information_schema.tables where table_schema = 'crm' and table_type = 'BASE TABLE' order by table_name",
   );
-  const scratch = new Client({ connectionString: scratchUrl.toString() });
+  const scratch = new Client(pgConnectionOptions(scratchUrl.toString()));
   await scratch.connect();
   const mismatches = [];
   const counts = [];

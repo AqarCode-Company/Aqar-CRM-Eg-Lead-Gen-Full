@@ -23,7 +23,7 @@ on the local server:
 | Recovery point | `2026-12-18T20:25:11.754Z` — the instant the dump was taken |
 
 The scratch database was dropped and the dump deleted at the end. The committed report
-(`docs/backup-restore-drill.json`) carries counts, timings and row ids, with company names redacted:
+(`docs/database/backup-restore-drill.json`) carries counts, timings and row ids, with company names redacted:
 the drill compares them, the repository does not need them.
 
 A restore of the production data, verified against the original, takes **under 15 seconds** end to
@@ -54,6 +54,6 @@ The same script needs no change for the dump and the verification when the key a
 create replaces the "create the scratch database" step, and point-in-time recovery becomes a
 timestamp argument instead of "now".
 
-`docs/backup-restore.md` carries the procedure, the numbers, the client note, and the operating
+`docs/database/backup-restore.md` carries the procedure, the numbers, the client note, and the operating
 decisions that belong to the owner: retention and the recovery-point objective that follows from it,
 who holds the credential, and the fact that a restore is not a rollback.

@@ -214,7 +214,7 @@ Integration guardrail: PR #100 is merged. The PR #93 branch is 22 commits ahead 
 
 ## Browser evidence imported — 2026-12-18
 
-Reviewed the merged `main` artifact `docs/a11y-audit.md` (generated 2026-12-18T19:54:17.995Z, 39 screens) and its RTL/LTR 375px/1440px screenshots. The report identifies confirmed page-level overflow in Contacts, Opportunities board, Websites, Companies table, and English/LTR Dashboard, Company detail, Follow-ups, Imports, Reports and Settings. Exact widths and route/direction groupings are recorded in `layout-audit-matrix.md` as LAY-010 through LAY-014.
+Reviewed the merged `main` artifact `docs/a11y/a11y-audit.md` (generated 2026-12-18T19:54:17.995Z, 39 screens) and its RTL/LTR 375px/1440px screenshots. The report identifies confirmed page-level overflow in Contacts, Opportunities board, Websites, Companies table, and English/LTR Dashboard, Company detail, Follow-ups, Imports, Reports and Settings. Exact widths and route/direction groupings are recorded in `layout-audit-matrix.md` as LAY-010 through LAY-014.
 
 These are imported measurements from the merged accessibility-audit workstream, not a fresh test run on PR #93's branch. The report's measured widths do not cover 360, 390, 430, 820 or 1920px. A follow-up inspection found that the audit's `widest` element list does not account for clipping ancestors: many LTR/small-width samples point to the translated closed sidebar, while table/Kanban samples point to descendants inside intended overflow containers. Treat LAY-010–LAY-014 as triage candidates, not confirmed content defects. Verify actual horizontal document drag/scroll and clipping ancestors before making page-specific fixes; do not mask defects with body-level overflow clipping.
 

@@ -38,7 +38,7 @@ The migration tracked by #200 replaces the stack in place, phase by phase. Two s
 | Package manager | pnpm: `packageManager` `pnpm@12.23.0`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `pnpm <script>` (flipped from Bun in #202, `87a963a`) | pnpm, unchanged; the workspace file grows one entry per app as apps land |
 | Backend | Express `server.ts` plus `api/` adapters over shared `api/_lib` handlers | the same central backend; Next apps reach it through contracts |
 | Layout | one root application | `apps/<journey>/`, `packages/<capability>/`, `backend/`, `database/`, `infrastructure/` |
-| Deploy | one Vercel project (`vercel.json`) | one deployment per app, central API preserved (#200 P8) |
+| Deploy | one Vercel project (`vercel.json`) | one app, one Vercel project, central API preserved (D-009, 2026-12-22) |
 
 Rules that follow from having two states:
 
@@ -74,12 +74,15 @@ Two questions place anything ambiguous: if you cannot name the second app that n
 - Each package states its owner, its public API, its tests and its versioning stance (internal-only or published).
 - Config packages (`eslint-config`, `typescript-config`) export configuration, never runtime code.
 
-### Independent deployment consequences
+### Deployment consequences (one project, D-009)
 
-- Each app has its own build command, environment, auth callback and API base URL. Never assume two apps share a cookie domain, a session storage key or a token format.
-- Cross-app navigation uses validated return URLs: an allow-list of hosts, no open redirect, no token in a query string.
-- A shared-package change invalidates every app that depends on it; a change inside one app must not rebuild the other six.
+The seven journeys ship as one app in one Vercel project, so the consequences are the opposite of seven deployments:
+
+- One build command, one environment set, one auth callback and one origin. There is no second origin to share a cookie domain with, and no app may assume one exists.
+- A change inside one app rebuilds the whole app, because there is one build. The selective-invalidation question does not arise at the deployment level.
+- Cross-app navigation stays in-origin, still with validated return URLs: no open redirect, no token in a query string.
 - Preview and production stay separate. A preview host is never registered as a production auth callback.
+- The topology, its reasons and the switchover belong to `devops-vercel`; this skill only states what placement has to respect.
 
 ### Parity and ownership
 
@@ -90,9 +93,9 @@ Two questions place anything ambiguous: if you cannot name the second app that n
 
 ### The contracts package (target, after #203)
 
-**Current baseline:** `scripts/generate-api-contract.mjs` reads `api/_lib/db.ts` and writes `docs/api-contract.json` and `docs/api-contract.md`. The existing `contract:verify` runs `scripts/verify-api-contract.mjs` against a live app and auth emulator to check API behavior; it does not regenerate or diff generated artifacts, and no workflow under `.github` invokes it. Do not treat it as a CI drift gate. The target gap is both a typed contract package for apps to compile against and a deterministic source-drift check wired into CI.
+**Current baseline:** `scripts/generate-api-contract.mjs` reads `api/_lib/db.ts` and writes `docs/architecture/api-contract.json` and `docs/architecture/api-contract.md`. The existing `contract:verify` runs `scripts/verify-api-contract.mjs` against a live app and auth emulator to check API behavior; it does not regenerate or diff generated artifacts, and no workflow under `.github` invokes it. Do not treat it as a CI drift gate. The target gap is both a typed contract package for apps to compile against and a deterministic source-drift check wired into CI.
 
-- **Generate, never hand-write.** `packages/contracts` is produced from the same source as `docs/api-contract.json`, so there is one description of the API and two consumers of it. A hand-maintained interface in the package reintroduces exactly the drift `generate-api-contract.mjs` was written to end.
+- **Generate, never hand-write.** `packages/contracts` is produced from the same source as `docs/architecture/api-contract.json`, so there is one description of the API and two consumers of it. A hand-maintained interface in the package reintroduces exactly the drift `generate-api-contract.mjs` was written to end.
 - **Types only, no runtime.** The package exports action names, input types and status unions. It imports no React, no Express, no database client and no app code, so any consumer can import it without pulling in a runtime.
 - **Add a deterministic drift check.** After `packages/contracts` exists, add or explicitly rework a check that regenerates/compares both the documentation and package outputs against `api/_lib/db.ts`, then wire that check into CI. Keep the current live API behavior probe distinct unless its implementation is deliberately changed and verified to cover source drift too.
 - **Publish before consuming.** A contract change ships in the package first, and an app moves to it in its own change. A breaking shape keeps the old one alongside until every consumer has moved, and a contract change and seven app rewrites are never one unreviewable step.

@@ -5,6 +5,7 @@
  */
 import fs from 'node:fs';
 import pg from 'pg';
+import { pgConnectionOptions } from '../api/_lib/pgConnectionOptions.js';
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -12,12 +13,7 @@ if (!url) {
   process.exit(1);
 }
 const sql = fs.readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8');
-const parsedUrl = new URL(url);
-const sslMode = parsedUrl.searchParams.get('sslmode');
-const isLoopback = ['localhost', '127.0.0.1', '::1'].includes(parsedUrl.hostname);
-// Remote PostgreSQL connections must validate the server certificate.
-const ssl = isLoopback && (sslMode === 'disable' || !sslMode) ? false : { rejectUnauthorized: true };
-const client = new pg.Client({ connectionString: url, ssl });
+const client = new pg.Client(pgConnectionOptions(url));
 await client.connect();
 const host = new URL(url).hostname;
 await client.query(sql);

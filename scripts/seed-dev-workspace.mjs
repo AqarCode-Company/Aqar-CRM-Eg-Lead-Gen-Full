@@ -19,6 +19,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { pgConnectionOptions } from '../api/_lib/pgConnectionOptions.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -140,10 +141,7 @@ const FEEDS = [
   ['booking', 'فندق كليوباترا ريزيدنس', 'كليوباترا ريزيدنس — الفيد الكامل', 'out', null, 'ok', null, 2],
 ];
 
-const client = new pg.Client({
-  connectionString,
-  ssl: connectionString.includes('sslmode=disable') ? undefined : { rejectUnauthorized: false },
-});
+const client = new pg.Client(pgConnectionOptions(connectionString));
 
 await client.connect();
 await client.query('begin');

@@ -1,4 +1,4 @@
--- 0037_capability_evidence_links.sql
+-- 0038_capability_evidence_links.sql
 -- Evidence now says which capability it supports.
 --
 -- A service records several capability flags and one source may not substantiate all of them, so a

@@ -18,11 +18,17 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 const ROOT = process.cwd();
 const GROUP_DIRS = ['apps', 'packages'];
 
+const scopeErrors = [];
+
 function readPackages() {
   const found = [];
   for (const group of GROUP_DIRS) {
     const groupDir = join(ROOT, group);
-    if (!existsSync(groupDir)) continue;
+    if (!existsSync(groupDir)) {
+      scopeErrors.push(`${group}/: required workspace scope does not exist`);
+      continue;
+    }
+    let groupCount = 0;
     for (const name of readdirSync(groupDir)) {
       const dir = join(groupDir, name);
       if (!statSync(dir).isDirectory()) continue;
@@ -30,7 +36,9 @@ function readPackages() {
       if (!existsSync(manifestPath)) continue;
       const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
       found.push({ dir, group, name: manifest.name, manifest });
+      groupCount += 1;
     }
+    if (groupCount === 0) scopeErrors.push(`${group}/: workspace scope matched no package manifests`);
   }
   return found;
 }
@@ -47,7 +55,7 @@ function walk(dir, out = []) {
 
 const packages = readPackages();
 const byName = new Map(packages.map((entry) => [entry.name, entry]));
-const violations = [];
+const violations = [...scopeErrors];
 
 function allowedEntries(target) {
   const exported = target.manifest.exports;

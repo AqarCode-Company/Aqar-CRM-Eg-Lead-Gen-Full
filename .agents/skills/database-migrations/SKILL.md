@@ -41,7 +41,7 @@ Not for: deciding what the schema should be (`database-schema-design`), or a dat
 | Fact | Value |
 | --- | --- |
 | Files | `db/migrations/NNNN_description.sql` plus a paired `NNNN_description.down.sql` |
-| Current range | `0000`–`0037`, 38 up files, every one paired. Recount `main` and every open branch before choosing a number: a number held by an unmerged branch leaves a gap that closes on merge, and a gap on `main` itself is a mistake |
+| Current range | `0000`–`0038`, 39 up files, every one paired. Recount `main` and every open branch before choosing a number: a number held by an unmerged branch leaves a gap that closes on merge, and a gap on `main` itself is a mistake |
 | Ordering | Lexical by file name. The runner sorts; there is no manifest |
 | Runner | `scripts/apply-migrations.mjs` |
 | Ledger | `crm.schema_migrations(version, applied_at, note)`; the ledger row commits in the same transaction as the migration |
@@ -80,7 +80,7 @@ Renumbering is a rename plus a sweep, not a rewrite. When a number is already ap
 
 1. Rename both files of each affected migration, keeping the pairing and the description.
 2. Point each header comment at its own number; the header is the first thing the next reader trusts (`645a5ff`).
-3. Update every statement that names a range or a specific version: `README.md`, `docs/README.md`, `docs/database/overview.md`, `docs/architecture/migration-compatibility-strategy.md`, `docs/database/current-state-assessment.md`, `docs/database/migration-object-inventory.md`, and code comments that cite a number.
+3. Update every statement that names a range or a specific version: `README.md`, `docs/README.md`, `docs/database/overview.md`, `docs/architecture/migration-compatibility-strategy.md`, `docs/architecture/current-state-assessment.md`, `docs/database/migration-object-inventory.md`, and code comments that cite a number.
 4. Grep the repository for both the old numbers and the old range before pushing. A stale range in a document is how the next branch picks the wrong number again.
 5. Re-run the replay and the dry run after the rename, because the runner orders by file name.
 
@@ -98,7 +98,7 @@ A column that changes type, or a table that moves, is a different problem from a
 ### Applying to production
 
 1. Review the exact pending list from the dry run — not "the migrations", the named versions.
-2. Confirm a usable backup or a written forward-recovery plan. `docs/backup-restore.md` says the policy is not the proof; the restore is.
+2. Confirm a usable backup or a written forward-recovery plan. `docs/database/backup-restore.md` says the policy is not the proof; the restore is.
 3. Run the manual workflow on `main`, mode `apply`, with the `APPLY` confirmation.
 4. Verify the ledger and the object counts afterwards; the runner prints `crmTables`.
 5. Record what ran and when in the change's report.

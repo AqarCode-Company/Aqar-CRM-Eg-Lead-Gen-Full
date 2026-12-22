@@ -17,7 +17,7 @@ Not for: deploying or configuring the pipeline (`devops-vercel`), or changing th
 
 ## Required investigation
 
-1. Read `docs/backup-restore.md`. It states the policy; the policy is not the proof. Find the record of the last restore that was actually performed, and if there is none, say so before answering any recovery question.
+1. Read `docs/database/backup-restore.md`. It states the policy; the policy is not the proof. Find the record of the last restore that was actually performed, and if there is none, say so before answering any recovery question.
 2. Read `api/_lib/db.ts` for the pool configuration and the failure behaviour, and `server.ts` for `/api/health`, `/api/ready` and `/api/metrics`.
 3. Read `ops/alerts.json` and `scripts/check-alerts.mjs`: alerts are data evaluated by a script, and the exit code is the signal.
 4. Read the rate limiter that is actually in the path (`express-rate-limit` behind `api/_lib/rateLimit.ts`, with `consumeApiRateLimit` and `crm.api_rate_limits`), not the one you expect.
@@ -37,7 +37,7 @@ Not for: deploying or configuring the pipeline (`devops-vercel`), or changing th
 
 > The policy is not the proof. The restore is.
 
-`docs/backup-restore.md` states it and `scripts/backup-restore-drill.mjs` enforces it: the drill dumps the database, restores into an **empty** database on a **different server**, then compares a row count for every table in `crm` plus a column-by-column spot check of real rows, and prints the wall-clock time of each step and the recovery point.
+`docs/database/backup-restore.md` states it and `scripts/backup-restore-drill.mjs` enforces it: the drill dumps the database, restores into an **empty** database on a **different server**, then compares a row count for every table in `crm` plus a column-by-column spot check of real rows, and prints the wall-clock time of each step and the recovery point.
 
 A Neon branch is created from its parent and starts with the parent's data, so restoring into a branch can report matching counts without a restore ever happening. That is why the drill refuses a target on the source's server. Never present a branch as restore evidence.
 
@@ -65,6 +65,15 @@ When asked whether the database is backed up, answer with what the drill proved 
 | Rate limiter refusing | `crm.api_rate_limits` missing or the window exhausted | The limiter fails closed by design; a missing table is an error, not a free pass |
 
 A pool `error` event is counted and logged and the client is replaced on the next request. That is degradation, not recovery: the request that hit the dead client still failed.
+
+#### Logging a database failure
+
+`logDbError(context, error)` in `api/_lib/db.ts` is the only way a database error reaches the log, and it emits one line: the context, the redacted fields (`code`, `severity`, `detail`, `hint`, `schema`, `table`, `column`, `constraint`, `routine`, `position`) and the first frames of the stack.
+
+- Never pass the error object itself to `console.error`. `console.error('db api error', action, error)` serialises `message`, `detail` and `hint`, so it writes the failing row's values past the redaction that sits right above it. The stack travels as strings inside the one line instead.
+- Redaction covers every string field, including the `String(error)` field, every parenthesised group, every quoted string and every `password=`/`secret=`/`token=` pair. A field added to `dbErrorFields` goes through `redactValues` before it is logged.
+- A test that pins the raw object - `toHaveBeenCalledWith('db api error', 'query', error)` - pins the leak. Change the assertion to the redacted shape and say so in the pull request, so nobody reads it as a weakened test.
+- One failure, one line. Two lines for one failure means the second one is the leak.
 
 #### Pooling on the host
 
@@ -96,7 +105,7 @@ Two limiters exist, and the code says why each one is shaped the way it is:
 
 | Signal | Where |
 | --- | --- |
-| Request rate, status class, duration per action | `crm_api_requests_total`, `crm_api_duration_seconds` (`api/_lib/metrics.ts`, `docs/observability.md`) |
+| Request rate, status class, duration per action | `crm_api_requests_total`, `crm_api_duration_seconds` (`api/_lib/metrics.ts`, `docs/deployment/observability.md`) |
 | Database errors | `crm_db_errors_total` |
 | Alert definitions | `ops/alerts.json`, evaluated by `scripts/check-alerts.mjs` |
 | Audit trail of writes and deletes | `crm.audit_logs` |
@@ -116,7 +125,7 @@ What the schema actually holds:
 | Business records | CRM, competitor, campaign tables | Not secret, still not for public logs |
 | Deletion requests | `crm.social_data_deletion_requests` | Handle as a compliance record, not as a row to tidy |
 
-There is **no written retention policy** in this repository. Do not invent one, and do not delete rows on a guess. A retention decision is the user's; a deletion that is already required by a platform (the social data-deletion table) follows its own handler.
+There is **no written retention policy** in this repository. Do not invent one, and do not delete rows on a guess. A retention decision is the user's; a deletion that is already required by a platform (the social data-deletion table) follows its own handler. The register that records a proposed period per table, the personal-data inventory by column and the deletion and restore procedures is [`docs/security/data-lifecycle-register.md`](../../../docs/security/data-lifecycle-register.md), owned by `data-lifecycle-and-privacy`; this skill still owns the restore that makes the register's backup rule necessary.
 
 ### Deletion and cleanup
 

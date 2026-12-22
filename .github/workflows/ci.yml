@@ -77,6 +77,11 @@ jobs:
       # documents are held to them, here, before anything is installed.
       - name: Check the stated migration counts against the chain
         run: node scripts/check-db-counts.mjs
+
+      # A skill is read as instruction, so a path it names has to resolve. `check-docs.mjs` resolves
+      # markdown links; a path in backticks is not a link, and four of them had drifted at once.
+      - name: Check the repository paths the skills name
+        run: node scripts/check-skill-references.mjs
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:

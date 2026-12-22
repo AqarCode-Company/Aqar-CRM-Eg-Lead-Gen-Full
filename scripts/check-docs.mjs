@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const ROOT = process.cwd();
 const IGNORE_DIRS = new Set(['node_modules', '.git', 'dist']);
@@ -17,47 +18,62 @@ function walk(dir, files = []) {
   return files;
 }
 
-const mdFiles = walk(ROOT);
-const errors = [];
-const linkRegex = /\[[^\]]*\]\(([^)]+)\)/g;
-
-for (const file of mdFiles) {
-  const rel = path.relative(ROOT, file);
-  const content = fs.readFileSync(file, 'utf8');
-  if (!content.trim()) {
-    errors.push(`${rel}: empty markdown file`);
-    continue;
+export function checkDocs(root = ROOT) {
+  const mdFiles = walk(root);
+  const errors = [];
+  if (mdFiles.length === 0) {
+    errors.push('documentation scope matched no Markdown files');
+    return { mdFiles, errors };
   }
 
-  const stripped = content
-    .replace(/```[\s\S]*?```/g, '')
-    .replace(/`[^`]*`/g, '');
+  const linkRegex = /\[[^\]]*\]\(([^)]+)\)/g;
 
-  let match;
-  while ((match = linkRegex.exec(stripped)) !== null) {
-    const rawTarget = match[1].trim();
-    if (
-      !rawTarget ||
-      rawTarget.startsWith('http://') ||
-      rawTarget.startsWith('https://') ||
-      rawTarget.startsWith('mailto:') ||
-      rawTarget.startsWith('#')
-    ) {
+  for (const file of mdFiles) {
+    const rel = path.relative(root, file);
+    const content = fs.readFileSync(file, 'utf8');
+    if (!content.trim()) {
+      errors.push(`${rel}: empty markdown file`);
       continue;
     }
-    const [targetPath] = rawTarget.split('#');
-    if (!targetPath) continue;
-    const resolved = path.resolve(path.dirname(file), targetPath);
-    if (!fs.existsSync(resolved)) {
-      errors.push(`${rel}: broken link -> ${rawTarget}`);
+
+    const stripped = content
+      .replace(/```[\s\S]*?```/g, '')
+      .replace(/`[^`]*`/g, '');
+
+    let match;
+    while ((match = linkRegex.exec(stripped)) !== null) {
+      const rawTarget = match[1].trim();
+      if (
+        !rawTarget ||
+        rawTarget.startsWith('http://') ||
+        rawTarget.startsWith('https://') ||
+        rawTarget.startsWith('mailto:') ||
+        rawTarget.startsWith('#')
+      ) {
+        continue;
+      }
+      const [targetPath] = rawTarget.split('#');
+      if (!targetPath) continue;
+      const resolved = path.resolve(path.dirname(file), targetPath);
+      if (!fs.existsSync(resolved)) {
+        errors.push(`${rel}: broken link -> ${rawTarget}`);
+      }
     }
   }
+
+  return { mdFiles, errors };
 }
 
-if (errors.length > 0) {
-  console.error(`Documentation check failed (${errors.length} issue(s)):`);
-  for (const err of errors) console.error(`  - ${err}`);
-  process.exit(1);
+function main() {
+  const { mdFiles, errors } = checkDocs();
+  if (errors.length > 0) {
+    console.error(`Documentation check failed (${errors.length} issue(s)):`);
+    for (const err of errors) console.error(`  - ${err}`);
+    process.exit(1);
+  }
+  console.log(`docs: clean (${mdFiles.length} markdown files checked)`);
 }
 
-console.log(`docs: clean (${mdFiles.length} markdown files checked)`);
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main();
+}

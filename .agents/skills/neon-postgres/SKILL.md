@@ -139,9 +139,9 @@ A database change is not finished until it has: the migration (or the query), th
 | Migration policy | `docs/architecture/migration-compatibility-strategy.md` |
 | Runner and ledger | `scripts/apply-migrations.mjs` |
 | Production migration | `.github/workflows/db-migrations.yml` |
-| Backup and restore | `docs/backup-restore.md`; `scripts/backup-restore-drill.mjs` |
-| Metrics and alerts | `docs/observability.md`; `ops/alerts.json` |
-| Local database | `docs/dev-rig.md`; `scripts/rig-up.sh` |
+| Backup and restore | `docs/database/backup-restore.md`; `scripts/backup-restore-drill.mjs` |
+| Metrics and alerts | `docs/deployment/observability.md`; `ops/alerts.json` |
+| Local database | `docs/development/dev-rig.md`; `scripts/rig-up.sh` |
 
 ## Related skills
 
@@ -159,6 +159,7 @@ Primary sources, all checked against what this repository actually runs: Postgre
 | Why row-level security is not the isolation control here: the table owner bypasses policies unless `FORCE ROW LEVEL SECURITY`, and referential integrity checks bypass policies entirely | [PostgreSQL 16, row security policies](https://www.postgresql.org/docs/16/ddl-rowsecurity.html) |
 | Branch and restore semantics on the host | [Neon branching](https://neon.com/docs/introduction/branching) |
 | What a transaction-mode pooler does not support | [Neon connection pooling](https://neon.com/docs/connect/connection-pooling) |
+| Pool topology differs by host | A long-lived Node host keeps one pool of four (`api/_lib/db.ts`, `max: 4`). A Worker cannot: a socket belongs to the request that opened it, so `runWithRequestDbPool` gives each request its own pool and closes it when the handler returns (`worker/index.ts`, #304). That multiplies connections by concurrency, so the Worker's `DATABASE_URL` must be the pooled endpoint; a direct endpoint opens up to four sessions per in-flight request | `api/_lib/db.ts`; `worker/index.ts`; `wrangler.jsonc` |
 | Expand and contract for a shape change that must ship in steps | [Parallel change](https://martinfowler.com/bliki/ParallelChange.html) |
 
 ## Changing this skill

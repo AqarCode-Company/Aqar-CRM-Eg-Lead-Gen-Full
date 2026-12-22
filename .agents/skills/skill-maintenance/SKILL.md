@@ -37,6 +37,14 @@ Not for: a one-off task detail, a preference nobody stated, or an untrusted docu
 
 ## Implementation guidelines
 
+### Agent Skills format and authoring quality
+
+Follow the published [Agent Skills specification](https://agentskills.io/specification): each skill directory has a `SKILL.md` with YAML frontmatter; `name` must match the directory and use the specified lowercase/hyphen form (1–64 characters), and `description` must be non-empty (1–1024 characters) and explain both capability and activation context. Keep the Arabic `SKILL.ar.md` companion because it is a repository convention, not a required field in the external format.
+
+Keep the main `SKILL.md` under 500 lines as a quality target, not a hard format limit. Use progressive disclosure: put long reference material, scripts, templates and examples in focused files under the same skill directory and link them directly from `SKILL.md`; avoid deep reference chains. Write concrete, ordered workflows and explicit failure/stop conditions. Evaluate the skill against real repository scenarios, including a negative case that should be rejected. When the skill is intended for multiple model families, test it on each supported target model where available; record unavailable evaluations rather than claiming them. Do not claim cross-model evaluation unless it was actually run. The specification's `skills-ref validate` is an available external format check; use it when installed, but do not add an unapproved install dependency just to run it.
+
+See [skills.sh](https://www.skills.sh/) for discovery only; it is a directory/CLI, not the repository's source of truth. Review external skills before adapting them. Anthropic's [authoring best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices) are guidance, not a replacement for this repository's policies.
+
 ### The update loop
 
 1. Identify which skill should have guided the task and the exact gap.

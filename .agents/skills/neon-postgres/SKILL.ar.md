@@ -121,7 +121,7 @@
 
 ## المراجع الأساسية
 
-`docs/database/architecture-map.md` — `docs/database/discovery.md` — `docs/database/documentation-register.md` — `docs/architecture/domain-ownership-matrix.md` — `docs/database/relational-ownership-and-integrity-map.md` (أرقامه قديمة عند `0024`) — `docs/security/generic-write-relationship-integrity.md` — `docs/security/generic-delete-lifecycle-policy.md` — `docs/security/action-level-authorization-matrix.md` — `docs/architecture/migration-compatibility-strategy.md` — `scripts/apply-migrations.mjs` — `.github/workflows/db-migrations.yml` — `docs/backup-restore.md` — `docs/observability.md` — `docs/dev-rig.md`.
+`docs/database/architecture-map.md` — `docs/database/discovery.md` — `docs/database/documentation-register.md` — `docs/architecture/domain-ownership-matrix.md` — `docs/database/relational-ownership-and-integrity-map.md` (أرقامه قديمة عند `0024`) — `docs/security/generic-write-relationship-integrity.md` — `docs/security/generic-delete-lifecycle-policy.md` — `docs/security/action-level-authorization-matrix.md` — `docs/architecture/migration-compatibility-strategy.md` — `scripts/apply-migrations.mjs` — `.github/workflows/db-migrations.yml` — `docs/database/backup-restore.md` — `docs/deployment/observability.md` — `docs/development/dev-rig.md`.
 
 ## مهارات مرتبطة
 
@@ -139,6 +139,7 @@
 | لماذا أمن الصفوف ليس ضابط العزل هنا: مالك الجدول يتجاوز السياسات إلا بـ`FORCE ROW LEVEL SECURITY`، وفحوص السلامة المرجعية تتجاوز السياسات كلها | [PostgreSQL 16, row security policies](https://www.postgresql.org/docs/16/ddl-rowsecurity.html) |
 | دلالات التفريع والاستعادة على المستضيف | [Neon branching](https://neon.com/docs/introduction/branching) |
 | ما لا يدعمه pooler بوضع transaction | [Neon connection pooling](https://neon.com/docs/connect/connection-pooling) |
+| شكل التجميع يختلف بحسب المضيف | مضيف Node طويل العمر يحتفظ بمجمّع واحد بأربعة اتصالات (`api/_lib/db.ts`، `max: 4`). الـWorker لا يستطيع: المقبس ملك الطلب الذي فتحه، لذا يمنح `runWithRequestDbPool` كل طلب مجمّعه الخاص ويغلقه عند انتهاء المعالج (`worker/index.ts`، #304). هذا يضاعف الاتصالات بعدد الطلبات المتزامنة، فيجب أن يكون `DATABASE_URL` للـWorker هو عنوان التجميع؛ والعنوان المباشر يفتح حتى أربع جلسات لكل طلب جارٍ | `api/_lib/db.ts`؛ `worker/index.ts`؛ `wrangler.jsonc` |
 | expand and contract لتغيير شكل يجب أن يصدر على خطوات | [Parallel change](https://martinfowler.com/bliki/ParallelChange.html) |
 
 ## تعديل هذه المهارة

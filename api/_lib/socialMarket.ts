@@ -107,7 +107,7 @@ export const MARKET_PAINS: MarketEntry[] = [
     quote: 'بعض محركات الحجز بتشتغل مع Stripe اللي مش بيدعم مصر، فاسأل ازاي بيتربط ببوابة مصرية قبل ما تتعاقد',
     source: 'https://sharmsites.com/hotel-booking-engine-channel-manager/',
     audience: 'owner',
-    answer: 'Paymob أو كاشير من أول يوم، بالجنيه، بعربون ونسبة قابلة للتعديل.',
+    answer: 'Paymob أو كاشير أو فوري من أول يوم، بالجنيه، بعربون ونسبة قابلة للتعديل.',
   },
   {
     key: 'tax_invoice',

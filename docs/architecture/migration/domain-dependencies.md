@@ -66,7 +66,7 @@ These names are sourced from the current server modules and repository integrati
 | Google Sheets | Sheet data fetch for import workflows | Growth & Operations import UX via `/api/sheets/fetch` |
 | OpenAI-compatible AI providers (including OpenRouter and configured endpoints) | Assistant chat, content generation, proposals, skills/evaluations and related operations | Growth & Operations user journey; Shared Platform provider adapters and secret storage |
 
-`docs/ai-assistant.md`, `api/_lib/providers.ts`, `socialGraph.ts`, `telegramChatbot.ts`, `apiHandlers.ts`, `webhooks.ts`, and the route files are the implementation evidence. Provider availability, account entitlements, and external callback registration are deployment/runtime questions and are not proved by static source.
+`docs/modules/ai-assistant.md`, `api/_lib/providers.ts`, `socialGraph.ts`, `telegramChatbot.ts`, `apiHandlers.ts`, `webhooks.ts`, and the route files are the implementation evidence. Provider availability, account entitlements, and external callback registration are deployment/runtime questions and are not proved by static source.
 
 The declared `@google/genai` dependency and `GEMINI_API_KEY` setting have no verified import/use in `src/`, `api/`, or `scripts/` at this baseline. Record them as an unused declaration, not as a live Gemini adapter; do not delete them during a UI migration without a separate dependency decision.
 
@@ -102,7 +102,7 @@ Telegram routing is implemented in both runtimes: `server.ts` mounts `/api/webho
 
 ## Open dependency decisions
 
-1. Should each business app be a route group in one Next.js deployment or an independently deployed frontend? The recommendation above favors route groups; pnpm/workspace configuration is outside this task.
+1. Should each business app be a route group in one Next.js deployment or an independently deployed frontend? Answered on 2026-12-22: route groups in one app, one Vercel project (D-009 in `docs/decisions/decision-log.md`; the topology and the switchover are in `docs/deployment/overview.md`). The seven directories under `apps/` are ownership boundaries, not deployments. What remains open is each app's build and environment configuration, which `devops-vercel` states.
 2. What record-level access model will govern confidential client research? Current workspace authorization is not proof of client/team-level authorization.
 3. Is the website quote a transient calculation only, or must it become a persisted, versioned CommercialProposal linked to a Company/Opportunity? Source does not prove the latter.
 4. Which domain will own actual solution design and delivery/support work? The current source has no dedicated app/domain; do not invent one during migration.

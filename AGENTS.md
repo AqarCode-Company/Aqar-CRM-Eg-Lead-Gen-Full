@@ -12,7 +12,7 @@
 The migration tracked by #200 replaces the stack in place, phase by phase. Two states exist at once and nothing here, in a skill or in a task brief may present one as the other:
 
 - **Current, governs today:** React 19 + Vite SPA (`src/App.tsx` route registry, `index.html`, `vite.config.ts`), pnpm (`packageManager` `pnpm@12.23.0`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `pnpm <script>`; flipped from Bun in #202 at `87a963a`), one Vercel project, Express `server.ts` plus `api/` adapters over shared `api/_lib` handlers.
-- **Target, governs after its phase lands:** Next.js App Router, seven independently deployed apps under `apps/` over shared `packages/`, with the same central backend and database.
+- **Target, governs after its phase lands:** Next.js App Router with seven app directories under `apps/` as product/domain ownership boundaries, not seven deployables. There is one deployable application and one Vercel project, using shared `packages/`, the same central backend and database. The Vercel project's Root Directory selects the app entry point; the other app directories do not become separate projects.
 
 Read the tree before saying which state you are in: `package.json`, the lockfile, `pnpm-workspace.yaml`, `apps/`, `packages/`, `src/`, `vercel.json`. The tree wins over any skill or document; when they disagree, correct the skill through `skill-maintenance` and say so in the task summary. Date every stack claim with the phase it belongs to, and never describe a proposed app, package or command as implemented. `workspace-architecture` owns the detail.
 
@@ -23,6 +23,8 @@ Read the tree before saying which state you are in: `package.json`, the lockfile
 - State transitions must be conditional, concurrency-safe, and tested at the database boundary.
 - Do not add new product entities/tables before domain ownership, lifecycle, authorization, and migration review.
 - Keep current and proposed behavior distinct. Preserve Arabic RTL / English LTR, responsive behavior, accessibility, and existing design-system conventions.
+- **One token layer:** `packages/design-tokens` owns spacing, colour, radius, border and typography tokens; `packages/ui` owns reusable primitives. Screens use tokens/primitives and never literal design values. If a primitive is missing, add it to the shared package rather than hand-rolling it in a screen.
+- **One shared shell:** screens do not paint the global header, navigation or footer. The shared shell owns those surfaces. Auth screens render outside the authenticated shell through the `(app)` route-group boundary; do not wrap login or other auth routes in that shell.
 - Never claim checks passed unless they ran on the exact commit. Never use production data or credentials for validation.
 
 ## Agent skills
@@ -32,15 +34,20 @@ Project-local Agent Skills are under .agents/skills. Each skill has an English S
 - UI: frontend-design and react-best-practices; journey, route and screen architecture: frontend-product-flow-architect; UI review/accessibility: web-design-guidelines; localization/copy: arabic-ux-content.
 - Server/API: backend-api; SQL/migrations: neon-postgres; security: security-review; tenant access/relationships: tenant-boundaries.
 - Diff review: code-review; checks: testing-quality; CI/deployment/operations: devops-vercel.
-- Workspace placement, app/package boundaries, dependency direction, per-app deployment and the phase gate: workspace-architecture.
+- Workspace placement, app/package boundaries, dependency direction, the one-deployable-app/one-Vercel-project topology, and the phase gate: workspace-architecture.
 - TypeScript strictness, boundary typing, type placement and error shapes: typescript-engineering.
 - Recording a decision that shapes the program, and superseding one: decision-records.
 - Where logic lives inside an app, adapter versus handler responsibility, and whether a piece earns its own app: application-architecture.
-- Performance measurement, the source-level guards, and what is indexable: performance-and-seo.
+- Browser-side performance measurement, the source-level guards, and what is indexable: performance-and-seo.
+- Server-side latency budgets, the pool and platform limits, the cache register, and the capacity and cost-per-user model: performance-and-capacity; proving them with a run against the seeded rig: load-testing.
 - Health, readiness, metrics, alerts and the scheduled job: observability.
 - Working alongside another agent or lane, stacked pull requests, and handing a patch over: agent-coordination.
-- Git state, branches, staging, commits and pushes: git-workflow; durable skill adaptation: skill-maintenance.
+- Git state, branches, staging, commits and pushes: git-workflow; for squash-merged work verify `merge_commit_sha` and the target tree rather than branch-head ancestry; durable skill adaptation: skill-maintenance.
 - Issue-linked implementation, PR review, comments, and delivery through merge: issue-delivery, paired with git-workflow, code-review, and testing-quality as applicable.
+- Work outside the request, the cron and schedule entries, claims, retries and dead-letter rows: background-jobs-and-queues.
+- Taking money, provider callbacks, the ledger, refunds, reconciliation and the card-data boundary: payments-and-billing.
+- Retention, deletion, personal data by column, the audit trail and restoring a backup after a deletion: data-lifecycle-and-privacy.
+- A flag, its owner and expiry, and the order in which workspaces see a risky change: feature-flags-and-rollout.
 
 ## Database work is routed, not remembered
 

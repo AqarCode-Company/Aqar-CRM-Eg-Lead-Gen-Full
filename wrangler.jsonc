@@ -1,0 +1,39 @@
+{
+  // Cloudflare Workers configuration for the AqarCode CRM.
+  //
+  // One Worker serves the whole product: the Vite client from dist/ as static
+  // assets, and the existing Node handlers under api/ through the fetch entry in
+  // worker/index.ts. This file is additive - it does not change the Vercel build,
+  // which still runs `pnpm run build` and publishes dist/.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "aqar-crm",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-22",
+  // node:crypto, Buffer and the pg/Neon socket paths the api/ handlers rely on.
+  "compatibility_flags": ["nodejs_compat"],
+  // The Worker build swaps node-postgres for the Neon serverless driver. `api/_lib/db.ts` keeps
+  // importing `pg` and stays identical to the Node hosts; only this bundle resolves it elsewhere.
+  // A Worker has no raw TCP socket, and the WebSocket driver keeps the session that the
+  // transactions and advisory locks in api/ need.
+  "alias": { "pg": "./worker/pgDriver.ts" },
+  // Empty on purpose: `wrangler preview` refuses to run without it, and previews need no settings of their own.
+  "previews": {},
+  "assets": {
+    // The Vite client. `vite build` writes here, and scripts/verify-build-assets.mjs
+    // already fails the build if index.html or the hashed assets are missing.
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Deep links such as /companies/<id> are client routes, not files.
+    // "none" on purpose: with single-page-application, a missing file under
+    // /assets/ answers 200 with index.html, and a browser that asked for a module
+    // gets HTML instead - "Failed to fetch dynamically imported module". The
+    // document is served for navigations by worker/index.ts instead.
+    "not_found_handling": "none",
+    // Every request reaches the Worker, because the Worker is what decides between
+    // an asset, a 404 for a missing asset, and the document for a client route.
+    "run_worker_first": ["/*"]
+  },
+  "observability": {
+    "enabled": true
+  }
+}

@@ -157,7 +157,7 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     );
     await pool.query(socialChannelMigration);
     const capabilityEvidenceMigration = await readFile(
-      new URL('../../db/migrations/0037_capability_evidence_links.sql', import.meta.url),
+      new URL('../../db/migrations/0038_capability_evidence_links.sql', import.meta.url),
       'utf8',
     );
     await pool.query(capabilityEvidenceMigration);
@@ -442,14 +442,14 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
         [workspaceA.uid],
       );
 
-      // Recreate the pre-0037 uniqueness rule. Applying 0037 must replace it before
+      // Recreate the pre-0038 uniqueness rule. Applying 0038 must replace it before
       // backfilling two capabilities from the same source onto the same service.
       await client.query(
         'create unique index competitor_evidence_ws_unique on crm.competitor_evidence_links (workspace_id, source_id, entity_type, entity_id)',
       );
 
       const migration = await readFile(
-        new URL('../../db/migrations/0037_capability_evidence_links.sql', import.meta.url),
+        new URL('../../db/migrations/0038_capability_evidence_links.sql', import.meta.url),
         'utf8',
       );
       await client.query(migration);

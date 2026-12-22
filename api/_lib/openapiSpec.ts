@@ -10,7 +10,7 @@ import { DB_ACTIONS } from './dbActions.js';
  *
  * The action list comes from dbActions.ts, which dbActions.test.ts holds against the switch in db.ts.
  * The conventions that are not in the types (the envelope, the error codes, pagination, the write
- * transaction) are written in docs/api-contract-conventions.md and asserted by
+ * transaction) are written in docs/architecture/api-contract-conventions.md and asserted by
  * scripts/verify-api-contract.mjs against the running app.
  */
 const ERROR_SCHEMA = {
@@ -39,7 +39,7 @@ export const OPENAPI_SPEC = {
     title: 'AqarCode CRM API',
     version: '1.0.0',
     description:
-      'One authenticated action endpoint over a PostgreSQL database. Sign in with Firebase Authentication to obtain an ID token, then POST /api/db/<action> with it as a bearer token. Actions, inputs and statuses: docs/api-contract.md. Conventions: docs/api-contract-conventions.md.',
+      'One authenticated action endpoint over a PostgreSQL database. Sign in with Firebase Authentication to obtain an ID token, then POST /api/db/<action> with it as a bearer token. Actions, inputs and statuses: docs/architecture/api-contract.md. Conventions: docs/architecture/api-contract-conventions.md.',
   },
   servers: [{ url: '/' }],
   components: {
@@ -60,7 +60,7 @@ export const OPENAPI_SPEC = {
       QueryRequest: {
         type: 'object',
         properties: {
-          collection: { type: 'string', description: 'A collection name from docs/api-contract.md; anything else is refused.' },
+          collection: { type: 'string', description: 'A collection name from docs/architecture/api-contract.md; anything else is refused.' },
           where: { type: 'array', items: { type: 'object' } },
           orderBy: { type: 'array', items: { type: 'object' } },
           limit: { type: 'integer', maximum: 5000 },
@@ -94,7 +94,7 @@ export const OPENAPI_SPEC = {
     '/api/db/{action}': {
       post: {
         summary: 'Run one action',
-        description: `One of ${DB_ACTIONS.length} actions. The full list, with each action's inputs and statuses, is in docs/api-contract.md.`,
+        description: `One of ${DB_ACTIONS.length} actions. The full list, with each action's inputs and statuses, is in docs/architecture/api-contract.md.`,
         operationId: 'runDbAction',
         parameters: [
           {
@@ -108,7 +108,7 @@ export const OPENAPI_SPEC = {
           required: true,
           content: {
             'application/json': {
-              schema: { type: 'object', description: 'The action\'s own body; see docs/api-contract.md.' },
+              schema: { type: 'object', description: 'The action\'s own body; see docs/architecture/api-contract.md.' },
             },
           },
         },

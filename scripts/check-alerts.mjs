@@ -103,6 +103,9 @@ async function readMetrics() {
 
 async function main() {
   const rules = JSON.parse(readFileSync(RULES_FILE, 'utf8')).rules;
+  if (!Array.isArray(rules) || rules.length === 0) {
+    throw new Error(`alert rules scope is empty: ${RULES_FILE} contains no rules`);
+  }
   const text = await readMetrics();
   const series = parseMetrics(text);
   const now = Date.now();

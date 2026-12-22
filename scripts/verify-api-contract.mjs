@@ -3,7 +3,7 @@
  * Verify the API contract against the running app.
  *
  * A contract document that nobody tests is a wish. This calls the app and asserts what
- * docs/api-contract-conventions.md and docs/api-contract.md say: the unauthenticated statuses, the
+ * docs/architecture/api-contract-conventions.md and docs/architecture/api-contract.md say: the unauthenticated statuses, the
  * unknown action, the wrong method, the envelope of a real read, the rejection of an unknown
  * collection, and that the served OpenAPI document describes the endpoint that actually exists.
  *
@@ -20,7 +20,7 @@ const AUTH_EMULATOR = process.env.RIG_AUTH_EMULATOR ?? 'http://127.0.0.1:9099';
 const EMAIL = process.env.RIG_EMAIL ?? 'rig@aqarcode.test';
 const PASSWORD = process.env.RIG_PASSWORD ?? 'RigPass1234';
 
-const contract = JSON.parse(readFileSync('docs/api-contract.json', 'utf8'));
+const contract = JSON.parse(readFileSync('docs/architecture/api-contract.json', 'utf8'));
 const results = [];
 
 function check(name, ok, detail) {

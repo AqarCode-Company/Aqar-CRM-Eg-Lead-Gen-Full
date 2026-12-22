@@ -1,5 +1,5 @@
 import { handleChatbotAction } from './chatbotAdmin.js';
-import { sslFor } from './pgSsl.js';
+import { pgConnectionOptions } from './pgSsl.js';
 /**
  * The CRM's PostgreSQL data API.
  *
@@ -18,6 +18,7 @@ import { sslFor } from './pgSsl.js';
  * text so links, reference-data ids and governorate grouping survive the move.
  */
 import { randomUUID } from 'node:crypto';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { Pool, type PoolClient } from 'pg';
 import { identityToolkitLookupUrl } from './authEmulator.js';
 import { firebaseTokenCacheExpiry } from './firebaseTokenCache.js';
@@ -216,30 +217,70 @@ async function recordGenericLifecycleAudit(
 
 let pool: Pool | null = null;
 
-function getPool(): Pool {
-  if (pool) return pool;
+/**
+ * One isolate answers several requests, and a database client belongs to the request that opened
+ * it: the next request to reuse one is told "Cannot perform I/O on behalf of a different request",
+ * or waits on a socket that will never answer until the runtime cancels the invocation. The Worker
+ * therefore runs each request inside its own scope, and that scope gets its own pool. The Express
+ * host, the Vercel functions and the test suites run outside any scope and keep the one shared pool
+ * they always had, so nothing about them changes.
+ */
+const requestDbScope = new AsyncLocalStorage<{ pool: Pool | null }>();
+
+export interface RequestDbPool {
+  /** Ends the pool this request opened. Safe to call more than once. */
+  close(): Promise<void>;
+}
+
+/** Runs one request in its own database scope, and ends the pool it opened when the call returns. */
+export function runWithRequestDbPool<T>(run: (db: RequestDbPool) => Promise<T>): Promise<T> {
+  return requestDbScope.run({ pool: null }, async () => {
+    const scope = requestDbScope.getStore() as { pool: Pool | null };
+    const close = async () => {
+      const opened = scope.pool;
+      scope.pool = null;
+      if (opened) await opened.end().catch(() => undefined);
+    };
+    try {
+      return await run({ close });
+    } finally {
+      await close();
+    }
+  });
+}
+
+function createPool(): Pool {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error('DATABASE_URL is not set');
   }
   // Remote PostgreSQL connections must validate the server certificate.
   // Explicit sslmode=disable is reserved for local disposable databases.
-  const ssl = sslFor(connectionString);
-  pool = new Pool({
-    connectionString,
+  const connectionOptions = pgConnectionOptions(connectionString);
+  const created = new Pool({
+    ...connectionOptions,
     max: 4,
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 10_000,
-    ssl,
   });
   // A pool with no error listener turns any idle-client failure into an unhandled 'error' event, and
   // an unhandled event ends the process. A database restart or failover therefore took the whole API
   // down instead of degrading it: the caller got a dead socket rather than a 503 it could retry.
   // Counted, logged once per kind, and the pool replaces the client on the next request.
-  pool.on('error', (error) => {
+  created.on('error', (error) => {
     increment('crm_db_errors_total', { action: 'pool' });
-    console.error('database pool error', error instanceof Error ? error.message : String(error));
+    logDbError('pool', error);
   });
+  return created;
+}
+
+function getPool(): Pool {
+  const scope = requestDbScope.getStore();
+  if (scope) {
+    scope.pool ??= createPool();
+    return scope.pool;
+  }
+  pool ??= createPool();
   return pool;
 }
 
@@ -301,6 +342,12 @@ export async function consumeApiRateLimit(
 }
 
 export async function closeDbPool(): Promise<void> {
+  const scope = requestDbScope.getStore();
+  if (scope?.pool) {
+    const scoped = scope.pool;
+    scope.pool = null;
+    await scoped.end();
+  }
   if (pool) {
     await pool.end();
     pool = null;
@@ -758,6 +805,14 @@ async function runWrite(user: AuthUser, body: { ops?: WriteOp[] }): Promise<DbAp
     return { status: 200, body: { ok: true, count: ops.length } };
   } catch (err) {
     await client.query('rollback').catch(() => undefined);
+    // One failed operation aborts the whole transaction, so the batch is what identifies it. This
+    // names the collections next to the database's own words from safeDbApiError.
+    console.error(
+      `db write failed ${JSON.stringify({
+        ops: ops.length,
+        collections: [...new Set(ops.map((op) => String(op.collection ?? '')))],
+      })}`,
+    );
     throw err;
   } finally {
     client.release();
@@ -2466,8 +2521,79 @@ async function runMarketInsights(user: AuthUser): Promise<DbApiResult> {
 // Entry point
 // ---------------------------------------------------------------------------
 
+/**
+ * The database's own words, as one line a log query can match on.
+ *
+ * Postgres puts the statement's code, severity and the exact schema, table and constraint in the
+ * error object, and every one of those fields was being thrown away: the error went to the log as
+ * an object, and what survives that is the stack. A 500 whose cause is a constraint nobody can name
+ * costs a debugging cycle every time.
+ */
+/**
+ * Postgres puts the failing row's values in some of these fields. A unique violation reads
+ * `Key (email)=(someone@example.com) already exists.`, and `internalQuery` is the server-side
+ * statement, which can carry literals. Structured logs must not carry personal data
+ * (`docs/security/data-lifecycle-register.md`), so the identifiers stay and the values go: the
+ * column name is what names the constraint, the value is somebody's email address.
+ */
+function redactValues(text: string): string {
+  // Every parenthesised group and every quoted string, not only the `(column)=(value)` shape: a hint
+  // repeats the value without the column in front of it, and a message quotes identifiers and
+  // literals alike. What names the failure is in `schema`, `table`, `column` and `constraint`, which
+  // are separate fields and stay.
+  return text
+    .replace(/\([^)]*\)/g, '(redacted)')
+    .replace(/"[^"]*"/g, '"..."')
+    .replace(/\b(password|passwd|secret|token|apikey|api_key|authorization)\s*=\s*\S+/gi, '$1=redacted');
+}
+
+function dbErrorFields(error: unknown): Record<string, unknown> {
+  // `String(error)` is the message with the detail spliced in, so it goes through the same filter
+  // as every other field: it was the one string here that reached the log unfiltered.
+  const fields: Record<string, unknown> = { error: redactValues(String(error)) };
+  if (error instanceof Error) {
+    fields.name = error.name;
+    fields.message = redactValues(error.message);
+  }
+  if (error && typeof error === 'object') {
+    for (const key of [
+      'code',
+      'severity',
+      'detail',
+      'hint',
+      'schema',
+      'table',
+      'column',
+      'constraint',
+      'routine',
+      'position',
+    ]) {
+      const value = (error as Record<string, unknown>)[key];
+      if (value === undefined || value === null || value === '') continue;
+      fields[key] = typeof value === 'string' ? redactValues(value) : value;
+    }
+    // `internalQuery` is deliberately absent: it is the statement text, and it can hold the values
+    // this function exists to keep out of the log.
+  }
+  return fields;
+}
+
+/**
+ * The only way a database error reaches the log: one line, redacted, with the head of the stack.
+ *
+ * It used to be two calls - a redacted line and then the raw error object - and the second one
+ * serialises `message`, `detail` and `hint` straight past the redaction. A stack is not personal
+ * data, so its first frames come along; the error object itself never does.
+ */
+export function logDbError(context: string, error: unknown): void {
+  const stack = error instanceof Error && error.stack
+    ? error.stack.split('\n').slice(1, 6).map((line) => line.trim())
+    : undefined;
+  console.error(`db api error ${context} ${JSON.stringify({ ...dbErrorFields(error), stack })}`);
+}
+
 export function safeDbApiError(action: string, error: unknown): DbApiResult {
-  console.error('db api error', action, error);
+  logDbError(action, error);
   return {
     status: 500,
     // A code the screen translates, and an English sentence only for the log. The owner must never be
@@ -2482,7 +2608,7 @@ export async function handlePublicWebsitePricing(): Promise<DbApiResult> {
     const [plans, addons] = await Promise.all([publicWebsitePricing(getPool()), listWebsiteAddons(getPool())]);
     return plans.status === 200 ? { status: 200, body: { ...(plans.body as object), addons } } : plans;
   } catch (error) {
-    console.error('Website pricing could not be loaded:', error);
+    logDbError('website-pricing', error);
     return { status: 503, body: { code: 'unavailable', error: 'Website pricing is temporarily unavailable.' } };
   }
 }

@@ -8,11 +8,11 @@
  * exist (PATCH /opportunities/{id}, "backed by Firebase Firestore"). So the action list, the inputs,
  * the auth rule and the statuses are read out of api/_lib/db.ts here, and only the conventions that
  * are not in the types - the envelope, the error codes, pagination, the write transaction - are
- * written by hand, in docs/api-contract-conventions.md.
+ * written by hand, in docs/architecture/api-contract-conventions.md.
  *
  *   node scripts/generate-api-contract.mjs
  *
- * Output: docs/api-contract.json (machine) and docs/api-contract.md (readable).
+ * Output: docs/architecture/api-contract.json (machine) and docs/architecture/api-contract.md (readable).
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -117,8 +117,8 @@ const contract = {
   collections: collections(),
 };
 
-mkdirSync(dirname('docs/api-contract.json'), { recursive: true });
-writeFileSync('docs/api-contract.json', JSON.stringify(contract, null, 2));
+mkdirSync(dirname('docs/architecture/api-contract.json'), { recursive: true });
+writeFileSync('docs/architecture/api-contract.json', JSON.stringify(contract, null, 2));
 
 const byAuth = contract.actions.reduce((acc, action) => {
   acc[action.auth] = (acc[action.auth] ?? 0) + 1;
@@ -172,7 +172,7 @@ for (const collection of contract.collections) {
 }
 lines.push('');
 
-writeFileSync('docs/api-contract.md', lines.join('\n'));
+writeFileSync('docs/architecture/api-contract.md', lines.join('\n'));
 console.log(
   JSON.stringify(
     { actions: contract.actions.length, routes: contract.routes.length, collections: contract.collections.length, byAuth },

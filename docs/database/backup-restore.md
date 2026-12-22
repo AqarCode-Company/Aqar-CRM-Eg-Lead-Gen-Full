@@ -43,7 +43,7 @@ a scratch database on an empty local PostgreSQL 19.0 cluster:
 An independent read-only pass over both schemas confirmed the same result: 87 tables on both sides,
 7 869 rows each (`crm` 7 868 and `neon_auth` 1), every row compared by content with no count, content
 or column differences, and the same 25-row migration ledger on both sides, newest
-`0024_channel_feed_retries`. `docs/backup-restore-drill.json` is the run's per-table record, with row
+`0024_channel_feed_retries`. `docs/database/backup-restore-drill.json` is the run's per-table record, with row
 values redacted.
 
 The scratch database was dropped, the dump was deleted, and the cluster the scratch database lived on

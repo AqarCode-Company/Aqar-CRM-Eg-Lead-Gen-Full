@@ -76,3 +76,33 @@ describe('the quote draft across an account change', () => {
     expect(value.value).toBe(String(promo!.percent));
   });
 });
+
+/**
+ * The refusal sentence names the add-on a promotion still needs. Once the owner adds it, the sentence
+ * is no longer true: leaving it on screen tells them the promotion is refused while it is in fact
+ * available, and the only way to find out is to pick it again.
+ */
+describe('a promotion refusal after the add-ons change', () => {
+  it('drops the refusal sentence once the add-on it names is on the quote', async () => {
+    const clickOption = (text: string) => {
+      for (const box of screen.getAllByRole('listbox')) {
+        const option = within(box).queryByText(text);
+        if (option) { fireEvent.click(option); return; }
+      }
+      throw new Error(`option not found: ${text}`);
+    };
+
+    render(<QuoteBuilder />);
+    await screen.findByRole('checkbox', { name: /Maintenance/ });
+    fireEvent.click(screen.getByRole('combobox', { name: 'websites.quote.catalogue' }));
+    const promo = promos().find((entry) => entry.requiresAnyAddon?.length);
+    expect(promo).toBeDefined();
+    clickOption(`${promo!.name_ar} · ${promo!.percent}%`);
+
+    expect(screen.queryByText(/promotion needs/)).not.toBeNull();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Maintenance/ }));
+
+    expect(screen.queryByText(/promotion needs/)).toBeNull();
+  });
+});

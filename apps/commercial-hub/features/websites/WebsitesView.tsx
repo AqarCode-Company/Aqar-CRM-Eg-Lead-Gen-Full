@@ -191,6 +191,9 @@ export function WebsitesView() {
                           onClick={() => {
                             if (!line.ownerId) return;
                             setDisciplineId(line.ownerId);
+                            // The error filter names a builder from the discipline that was on screen;
+                            // carried into the owner's discipline it filters every error out.
+                            setBuilderId('');
                             setSection('overview');
                           }}
                         >

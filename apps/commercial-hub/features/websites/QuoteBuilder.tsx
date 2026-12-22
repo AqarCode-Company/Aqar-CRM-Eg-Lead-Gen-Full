@@ -78,6 +78,9 @@ export function QuoteBuilder() {
   // and the sentence explaining why a promotion was refused or withdrawn.
   const [appliedPromoId, setAppliedPromoId] = useState<string | null>(null);
   const [promoNotice, setPromoNotice] = useState<string | null>(null);
+  // Which promotion the sentence is about. Without it a refusal outlives the reason for it: the
+  // owner adds the add-on the promotion asks for and the screen still says it is missing.
+  const [noticePromoId, setNoticePromoId] = useState<string | null>(null);
   const [clientName, setClientName] = useState('');
   const [proposalLang, setProposalLang] = useState<'ar' | 'en'>('ar');
   // A quote draft is a client's details: a name, the scope they were quoted, a negotiated discount. If the
@@ -123,7 +126,16 @@ export function QuoteBuilder() {
   // A promotion that was eligible when it was picked stops being eligible when its add-on leaves the
   // quote. The discount goes with it: an ineligible promotion must not survive in the total.
   useEffect(() => {
-    if (!appliedPromoId) return;
+    if (!appliedPromoId) {
+      if (!noticePromoId) return;
+      const refused = catalogue.find((entry) => entry.id === noticePromoId);
+      // Still refused: the sentence is true and stays. Satisfied: the reason is gone, so the
+      // sentence goes with it.
+      if (refused && !promoEligible(refused, addonIds)) return;
+      setPromoNotice(null);
+      setNoticePromoId(null);
+      return;
+    }
     const promo = catalogue.find((entry) => entry.id === appliedPromoId);
     if (promo && promoEligible(promo, addonIds)) return;
     setAppliedPromoId(null);
@@ -132,7 +144,8 @@ export function QuoteBuilder() {
     setDiscountReason('');
     setDiscountActor('');
     setPromoNotice(promo ? promoRequirement(promo, locale, availableAddons) : null);
-  }, [appliedPromoId, addonIds, catalogue, locale, availableAddons]);
+    setNoticePromoId(promo ? promo.id : null);
+  }, [appliedPromoId, noticePromoId, addonIds, catalogue, locale, availableAddons]);
 
   const quote = useMemo(() => {
     if (!published) return { value: null, error: null };
@@ -247,9 +260,11 @@ export function QuoteBuilder() {
                   // no such memory, so an ineligible one would price exactly like an eligible one.
                   if (!promoEligible(promo, addonIds)) {
                     setPromoNotice(promoRequirement(promo, locale, availableAddons));
+                    setNoticePromoId(promo.id);
                     return;
                   }
                   setPromoNotice(null);
+                  setNoticePromoId(null);
                   setAppliedPromoId(promo.id);
                   setDiscountKind('percent');
                   setDiscountValue(String(promo.percent));
@@ -267,7 +282,7 @@ export function QuoteBuilder() {
             </FormField>
             {promoNotice && <StatusText tone="error">{promoNotice}</StatusText>}
             <FormField label={t('websites.quote.discountKind')}>
-              <Select value={discountKind} onValueChange={(next) => { setAppliedPromoId(null); setPromoNotice(null); setDiscountKind(next as 'none' | 'percent' | 'amount'); }}>
+              <Select value={discountKind} onValueChange={(next) => { setAppliedPromoId(null); setPromoNotice(null); setNoticePromoId(null); setDiscountKind(next as 'none' | 'percent' | 'amount'); }}>
                 <option value="none">{t('websites.quote.noDiscount')}</option>
                 <option value="percent">{t('websites.quote.percent')}</option>
                 <option value="amount">{t('websites.quote.amount')}</option>

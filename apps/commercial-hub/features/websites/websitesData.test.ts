@@ -74,3 +74,34 @@ describe('website catalogue locale labels', () => {
     );
   });
 });
+
+/**
+ * The locale switch and the fallback chain are two different promises. The first: a reader asking for
+ * Arabic gets the Arabic the export carries, not the English. The second: an identifier the export
+ * does not carry is still a usable label, and a missing identifier is a dash rather than an empty cell.
+ */
+describe('website catalogue name fallbacks', () => {
+  it('keeps Arabic and English apart, entry by entry', () => {
+    for (const entry of KIT.disciplines) {
+      if (!entry.name_ar || !entry.name_en) continue;
+      expect(disciplineName(entry.id, 'ar')).toBe(entry.name_ar);
+      expect(disciplineName(entry.id, 'en')).toBe(entry.name_en);
+    }
+    expect(disciplineList('ar').map(({ name }) => name)).not.toEqual(disciplineList('en').map(({ name }) => name));
+    expect(buildersCatalogue('ar').map(({ name }) => name)).not.toEqual(buildersCatalogue('en').map(({ name }) => name));
+  });
+
+  it('falls back to the identifier when the export does not carry the entry', () => {
+    expect(disciplineName('discipline:not-in-the-export')).toBe('discipline:not-in-the-export');
+    expect(disciplineName('discipline:not-in-the-export', 'en')).toBe('discipline:not-in-the-export');
+    expect(builderName('builder:not-in-the-export')).toBe('builder:not-in-the-export');
+    expect(builderName('builder:not-in-the-export', 'en')).toBe('builder:not-in-the-export');
+  });
+
+  it('shows a dash rather than an empty label when there is no identifier at all', () => {
+    expect(disciplineName(null)).toBe('—');
+    expect(disciplineName(undefined, 'en')).toBe('—');
+    expect(builderName(null)).toBe('—');
+    expect(builderName(undefined, 'en')).toBe('—');
+  });
+});

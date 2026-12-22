@@ -24,7 +24,8 @@
   الحدود، والطباعة لكل لغة (`--font-arabic`، `--font-latin`)، والظل، وطبقات z، ورموز مناطق الهيكل
   (`--shell-gutter`، `--shell-footer-block`، `--sidebar-width`).
 - **المكوّنات الأساسية.** `packages/ui/src/styles/primitives.css` يبني كل تخطيط من هذه الأسماء،
-  ويُصدّر `@aqar/ui` المكوّنات: `Card`، `Button`، `IconButton`، `Input`، `Textarea`، `Select`،
+  ويُصدّر `@aqar/ui` المكوّنات عبر مسارات فرعية صريحة (الخريطة الكاملة في `packages/ui/package.json`؛
+  ومعظمها تحت `@aqar/ui/primitives` و`@aqar/ui/controls` و`@aqar/ui/layout`): `Card`، `Button`، `IconButton`، `Input`، `Textarea`، `Select`،
   `DatePicker`، `SearchInput`، `Checkbox`، `Switch`، `SegmentedControl`، `DropdownMenu`، `Dialog`،
   `ConfirmationDialog`، `Table`، `Pagination`، `Badge`، `StatusPill`، `Progress`، `Separator`،
   `EmptyState`، `LoadingState`، `ErrorState`، `FormField`، `FileInput`، `PageHeader` مع
@@ -51,8 +52,9 @@
 
 1. اقرأ `packages/design-tokens/tokens.css` و`packages/ui/src/styles/primitives.css` قبل التصميم:
    الجواب غالبًا اسم موجود.
-2. اقرأ `packages/ui/src/index.ts` بحثًا عن مكوّن يفعل هذا؛ توسيع مكوّن يحفظ مسؤوليته، وتكراره يقسم
-   النظام.
+2. اقرأ الوحدة تحت `packages/ui/src` المطابقة لخريطة المسارات في `packages/ui/package.json`
+   (`Primitives.tsx`، `Controls.tsx`، `Layout.tsx`، و`index.ts` لصادرات الجذر) بحثًا عن مكوّن يفعل هذا؛
+   توسيع مكوّن يحفظ مسؤوليته، وتكراره يقسم النظام.
 3. اقرأ `packages/ui/src/shell` ومجلد الميزة الذي يملك أقرب شاشة، لتَرِث الشاشة الجديدة الهيكل بدل
    اختراع هيكل جديد.
 4. اقرأ `scripts/style-layer-baseline.json`: إن كانت شاشتك مذكورة فيه فهذا سبب اختلافها، وعددها لا
@@ -118,10 +120,11 @@
 - `style` سطري يضبط أي شيء غير خاصية `--custom-property`. والملف الوحيد المستثنى
   `packages/ui/src/Tooltip.tsx`، وهو عنصر عائم يُقاس موضعه وقت التشغيل؛
 - `<input>` أو `<select>` أو `<textarea>` أو `<form>` أو `<table>` خام خارج المكوّنات الأساسية؛
-- شبكة أعمدة خامة (`grid-cols-*`) داخل شاشة ميزة - استخدم `<Grid columns={n}>` لتنهار الشاشة مثل
-  البقية؛
+- شبكة أعمدة خامة (`grid-cols-*`) داخل شاشة في `src/features/` - استخدم `<Grid columns={n}>` لتنهار
+  الشاشة مثل البقية (القاعدة محصورة في `src/features/`؛ شاشات `apps/<app>` غير مغطاة بعد)؛
 - طباعة تُكتب حيث تُستخدم: `font-sans`/`font-serif`، أو وزن خارج 400/500/600/700، أو مقاس خارج
-  `3xs`..`2xl`، أو `leading-*` رقمي، أو تباعد سطري خارج الخطوات المسماة، أو
+  `3xs`..`2xl`، أو `leading-*` رقمي (محصور في ملفات الميزات أو الواجهة تحت `src/` أو
+  `packages/ui/src`)، أو تباعد سطري خارج الخطوات المسماة، أو
   `leading-[…]`/`tracking-[…]`/`font-[…]` لا يقرأ رمزًا؛
 - تاريخ أو رقم منسّق بلغة لا تُثبّت الأرقام اللاتينية (`-u-nu-latn`)؛
 - خط معرَّف في `tokens.css` بلا ملف في `public/fonts`، أو مضيف Google Fonts في `index.html`؛

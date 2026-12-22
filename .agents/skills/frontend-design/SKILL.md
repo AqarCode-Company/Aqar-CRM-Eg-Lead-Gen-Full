@@ -27,7 +27,9 @@ The design system is enforced, not suggested. These are the paths that exist tod
   size, leading, weight and tracking, plus `--font-arabic` and `--font-latin`), shadow, z-index, and
   the shell region tokens (`--shell-gutter`, `--shell-footer-block`, `--sidebar-width`).
 - **Primitives.** `packages/ui/src/styles/primitives.css` builds every layout from those names, and
-  `@aqar/ui` exposes the components: `Card`/`CardHeader`/`CardContent`/`CardFooter`, `Button`,
+  `@aqar/ui` exposes the components through explicit subpaths (the full map is in
+  `packages/ui/package.json`; most live under `@aqar/ui/primitives`, `@aqar/ui/controls` and
+  `@aqar/ui/layout`): `Card`/`CardHeader`/`CardContent`/`CardFooter`, `Button`,
   `IconButton`, `Input`, `Textarea`, `Select`, `DatePicker`, `SearchInput`, `Checkbox`, `Switch`,
   `SegmentedControl`, `DropdownMenu`, `Dialog`, `ConfirmationDialog`, `Table`, `Pagination`,
   `Badge`, `StatusPill`, `Progress`, `Separator`, `EmptyState`, `LoadingState`, `ErrorState`,
@@ -56,8 +58,10 @@ The design system is enforced, not suggested. These are the paths that exist tod
 
 1. Read `packages/design-tokens/tokens.css` and `packages/ui/src/styles/primitives.css` before
    designing: the answer is usually an existing name.
-2. Read `packages/ui/src/index.ts` for a component that already does this; extending one preserves
-   its responsibility, duplicating it splits the system.
+2. Read the module under `packages/ui/src` that matches the subpath map in `packages/ui/package.json`
+   (`Primitives.tsx`, `Controls.tsx`, `Layout.tsx`, and `index.ts` for the root exports) for a
+   component that already does this; extending one preserves its responsibility, duplicating it
+   splits the system.
 3. Read `packages/ui/src/shell` and the feature folder that owns the closest screen, so the new
    screen inherits the shell rather than inventing one.
 4. Read `scripts/style-layer-baseline.json`: if the screen you are changing is listed, that is why
@@ -126,10 +130,12 @@ Two guards, and both are part of the deliverable rather than an obstacle to it.
 - an inline `style` that sets anything other than a `--custom-property`. The one exempt file is
   `packages/ui/src/Tooltip.tsx`, a floating element whose position is measured at runtime;
 - a raw `<input>`, `<select>`, `<textarea>`, `<form>` or `<table>` outside the primitives;
-- a raw column grid (`grid-cols-*`) in a feature screen - use `<Grid columns={n}>` so the screen
-  collapses like the rest;
+- a raw column grid (`grid-cols-*`) in a `src/features/` screen - use `<Grid columns={n}>` so the
+  screen collapses like the rest (the rule is gated to `src/features/`; `apps/<app>` screens are
+  not covered yet);
 - type written where it is used: `font-sans`/`font-serif`, a weight outside 400/500/600/700, a size
-  outside `3xs`..`2xl`, a numeric `leading-*`, a leading outside the named steps, or a
+  outside `3xs`..`2xl`, a numeric `leading-*` (gated to feature/UI files under `src/` or
+  `packages/ui/src`), a leading outside the named steps, or a
   `leading-[…]`/`tracking-[…]`/`font-[…]` that is not a token read;
 - a date or a figure formatted in a locale that does not pin Latin digits (`-u-nu-latn`);
 - a face declared in `tokens.css` with no file in `public/fonts`, or a Google Fonts host in

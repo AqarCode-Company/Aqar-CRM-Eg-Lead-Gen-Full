@@ -4,6 +4,16 @@
 - **Scope:** every Markdown file in the repository that states something about the database, its schema, its migrations, tenant isolation, persistence, backup or recovery. Files with no database content are listed once at the end as out of scope.
 - **Method:** each file was opened and read; claims that could be checked against the code were checked against `db/migrations/**`, `db/schema.sql`, `api/_lib/db.ts`, `scripts/**`, `.github/workflows/**` and a disposable replay of the migration chain. `node scripts/check-docs.mjs` reports `docs: clean (122 markdown files checked)` at this baseline, so no link in the set below is broken.
 
+## Later corrections (2026-12-22)
+
+The body below is the Phase 0 record at `f2ceb19` and is left as written, because it is the evidence of what the documentation looked like then. These rows are false today, and the current truth lives in the canonical documents named here rather than in this register:
+
+- **Migration range.** The chain runs `0000`-`0036` with 37 up files and a paired down file each. Rows describing `0000`-`0030`, `0000`-`0027` or "31 migrations" (the overview row, the inventory row, the `docs/README.md` and `README.md` rows, and the duplicate pair at the end) are historical. `docs/database/overview.md` and `docs/database/migration-object-inventory.md` carry the current range.
+- **Object inventory.** It is no longer OUTDATED: it covers `0000`-`0036` and 89 tables. Its range and table count, and the same numbers in the README, `CONTRIBUTING.md`, the canonical entity registry and both languages of the `database-migrations` skill, are checked against the tree by `scripts/check-db-counts.mjs`, which CI runs before install.
+- **Package manager.** pnpm, not Bun: `packageManager` pins `pnpm@12.23.0`, `pnpm-lock.yaml` and `pnpm-workspace.yaml` are the workspace files, and every script runs as `pnpm run <script>`.
+- **Triggers and functions.** Still none in `crm`. Migration `0036` adds nine workflow tables and no trigger, and the immutability those tables need is held by a source-shape test rather than by the database.
+- **Still accurate.** The ownership and integrity analysis, the migration policy, the domain ownership matrix and the conflict register are unchanged in substance; their Phase 4 scope notes already say which migration range they were written against.
+
 ## Status vocabulary
 
 | Status | Meaning |

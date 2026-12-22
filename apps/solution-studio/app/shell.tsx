@@ -1,9 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { I18nProvider } from '@aqar/i18n';
+import { I18nProvider, useI18n } from '@aqar/i18n';
 import type { Locale } from '@aqar/i18n';
-import { useI18n } from '@aqar/i18n';
 import { AppShell, ShellLocaleSwitch, shellLabels } from '@aqar/ui/shell';
 import type { ShellNavGroup } from '@aqar/ui/shell';
 
@@ -29,7 +28,19 @@ function activeItem(pathname: string) {
   return matches.sort((a, b) => b.href.length - a.href.length)[0] ?? NAV[0];
 }
 
+/**
+ * This application mounts no provider of its own, so the shell brings the locale provider it reads
+ * from. The body is a child of that provider: a component cannot read the context it renders in.
+ */
 export function AppShellHost({ children, initialLocale }: { children: React.ReactNode; initialLocale: Locale }) {
+  return (
+    <I18nProvider initialLocale={initialLocale}>
+      <Shell>{children}</Shell>
+    </I18nProvider>
+  );
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? '/';
   const active = activeItem(pathname);
   const { t } = useI18n();
@@ -40,18 +51,16 @@ export function AppShellHost({ children, initialLocale }: { children: React.Reac
     },
   ];
   return (
-    <I18nProvider initialLocale={initialLocale}>
-      <AppShell
-        brand={{ name: t('app.name'), tagline: t('app.brandTagline') }}
-        navGroups={navGroups}
-        activeHref={active.href}
-        title={t(active.key)}
-        labels={shellLabels(t)}
-        sidebarActions={<ShellLocaleSwitch />}
-        linkComponent={Link}
-      >
-        {children}
-      </AppShell>
-    </I18nProvider>
+    <AppShell
+      brand={{ name: t('app.name'), tagline: t('app.brandTagline') }}
+      navGroups={navGroups}
+      activeHref={active.href}
+      title={t(active.key)}
+      labels={shellLabels(t)}
+      sidebarActions={<ShellLocaleSwitch />}
+      linkComponent={Link}
+    >
+      {children}
+    </AppShell>
   );
 }

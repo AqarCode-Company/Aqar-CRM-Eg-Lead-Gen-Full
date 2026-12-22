@@ -39,7 +39,7 @@ const record = (overrides: Record<string, unknown> = {}) => ({
 
 describe('extracted app route render readiness', () => {
   const request = {
-    requestedUrl: 'http://127.0.0.1:3102/competitors',
+    requestedUrl: 'http://127.0.0.1:3102/',
     expectedPath: '/competitors',
     finalUrl: 'http://127.0.0.1:3102/competitors',
     status: 200,

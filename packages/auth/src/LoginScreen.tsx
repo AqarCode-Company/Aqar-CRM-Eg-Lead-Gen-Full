@@ -35,9 +35,9 @@ export function LoginScreen() {
 
       <main className="max-w-md w-full min-w-0 mx-auto crm-card p-7 space-y-6">
         <div className="crm-stack">
-          <div className="crm-row text-xs text-[var(--muted-foreground)]">
-            <Lock className="w-3.5 h-3.5 text-[var(--accent-text)]" />
-            <span>{t('app.privateWorkspace')}</span>
+          <div className="crm-row min-w-0 text-xs text-[var(--muted-foreground)]" data-wrap="false">
+            <Lock className="w-3.5 h-3.5 shrink-0 text-[var(--accent-text)]" />
+            <span className="min-w-0 break-words">{t('app.privateWorkspace')}</span>
           </div>
           <h1 className="text-xl font-semibold tracking-tight text-[var(--foreground)] text-balance">
             {t('app.signInTitle')}

@@ -4,7 +4,7 @@
   "skill_count": 39,
   "catalogued_count": 39,
   "totals": {
-    "english_lines": 6414,
+    "english_lines": 6416,
     "arabic_lines": 6107,
     "without_arabic": 0
   },
@@ -576,13 +576,13 @@
       "description": "Review or change Aqar CRM workspace isolation, record authorization, or cross-entity relationships, and prove the boundary with the schema, the write path and negative tests.",
       "english": {
         "path": ".agents/skills/tenant-boundaries/SKILL.md",
-        "lines": 122,
-        "bytes": 12459
+        "lines": 124,
+        "bytes": 13083
       },
       "arabic": {
         "path": ".agents/skills/tenant-boundaries/SKILL.ar.md",
         "lines": 122,
-        "bytes": 16495
+        "bytes": 16632
       },
       "catalogued": true,
       "catalog_use": "Workspace isolation, record-level access, relationship integrity"

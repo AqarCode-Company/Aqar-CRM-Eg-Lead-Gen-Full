@@ -23,24 +23,30 @@
   24، 32)، والانحناءات (`--radius`، `--radius-card`، `--radius-input`، `--radius-shell`)، وسُمك
   الحدود، والطباعة لكل لغة (`--font-arabic`، `--font-latin`)، والظل، وطبقات z، ورموز مناطق الهيكل
   (`--shell-gutter`، `--shell-footer-block`، `--sidebar-width`).
-- **المكوّنات الأساسية.** `packages/ui/src/styles/primitives.css` يبني كل تخطيط من هذه الأسماء،
-  ويُصدّر `@aqar/ui` المكوّنات عبر مسارات فرعية صريحة (الخريطة الكاملة في `packages/ui/package.json`؛
-  ومعظمها تحت `@aqar/ui/primitives` و`@aqar/ui/controls` و`@aqar/ui/layout`): `Card`، `Button`، `IconButton`، `Input`، `Textarea`، `Select`،
-  `DatePicker`، `SearchInput`، `Checkbox`، `Switch`، `SegmentedControl`، `DropdownMenu`، `Dialog`،
-  `ConfirmationDialog`، `Table`، `Pagination`، `Badge`، `StatusPill`، `Progress`، `Separator`،
-  `EmptyState`، `LoadingState`، `ErrorState`، `FormField`، `FileInput`، `PageHeader` مع
-  `PageHeaderActions` و`PageHeaderBadge`، و`TabNav`، و`Tooltip`، و`WebsiteLink`، و`ToastProvider`،
-  وأصناف عدة الصفحة: `crm-page-stack`، `crm-page-header`، `crm-panel`، `crm-card`،
-  `crm-grid-2`..`crm-grid-6`، `crm-form-rows`، `crm-fact-list`، `crm-uniform-table`.
+- **المكوّنات ومسارات الاستيراد.** `packages/ui/src/styles/primitives.css` يبني التخطيطات من
+  الرموز. استورد كل مكوّن من مسار الحزمة الذي يملكه؛ ولا تفترض أن كل الرموز مُصدّرة من المدخل الجذري
+  `@aqar/ui`. الخريطة العامة في `packages/ui/package.json`:
+  `@aqar/ui/primitives` (Button وCard وأجزاءها Header/Title/Description/Content/Footer وInput
+  وTextarea وSelect وDatePicker وSearchInput وCheckbox وSwitch وDropdownMenu وProgress وSeparator
+  وSegmentedControl وDialog وConfirmationDialog وEmptyState وLoadingState وErrorState وFormField)؛
+  `@aqar/ui/controls` (IconButton وBadge وStatusPill وPagination وTable وأجزاؤه وSkeleton)؛
+  `@aqar/ui/layout` (Page وSection وPanel وPanelCard وGrid وInset وStack وRow وToolbar وFilterBar
+  وAlert وMeter وStat وMeta وFormRows وFactList)؛ `@aqar/ui/choice` (Checkbox وRadio وRadioGroup
+  وSwitch وDateField)؛ `@aqar/ui/form` (Form)؛ `@aqar/ui/file-picker` (FilePicker)؛
+  وتُصدّر المسارات `@aqar/ui/page-header` و`@aqar/ui/page-header-actions` و
+  `@aqar/ui/page-header-badge` و`@aqar/ui/tab-nav` و`@aqar/ui/toast` و`@aqar/ui/shell`
+  وحداتها المسمّاة. أما المدخل الجذري `@aqar/ui` فيصدّر مكونات الهيكل وPageHeader وForm وTabNav
+  وToastProvider وTooltip وWebsiteLink.
 - **الهيكل.** `packages/ui/src/shell`: `ShellFrame` (الإطار والتذييل وعلامة العلامة التجارية)،
   و`AppShell` (الترويسة والشريط الجانبي والتذييل والدرج على الهاتف ورابط التخطي، كلها معاملات)،
-  و`ShellLocaleSwitch`، و`nav.ts` جدول التنقل الواحد: ثلاث مجموعات وتسعة عشر عنصرًا بترتيب التطبيق
+  و`ShellLocaleSwitch`، و`nav.ts` جدول التنقل الواحد: ثلاث مجموعات و بترتيب التطبيق
   القديم، وكل عنصر يسمّي التطبيق المالك لشاشته (`docs/architecture/migration/feature-inventory.md`)،
   وجدول `SERVED` يحدّد أي مستضيف يخدمه اليوم. و`docs/migration/app-shell-audit.md` هو الجرد خلفه.
-- **الحدّ الفاصل.** كل تطبيق يضع مزوّداته في `layout.tsx` الجذري ويضع الهيكل في مجموعة مسار `(app)`.
-  تسجيل الدخول والخروج ومسارات التمهيد والصفحات القانونية العامة تبقى خارج المجموعة وتُعرض بلا ترويسة
-  ولا شريط جانبي ولا تذييل. وأي مسار يُضاف في `app/` يكون عاريًا افتراضيًا، ونقله إلى `(app)` هو
-  الفعل المقصود الذي يمنحه الهيكل.
+- **الحدّ الفاصل.** يضع كل تطبيق مزوّداته في `layout.tsx` الجذري؛ وتضيف مجموعة المسار `(app)`
+  هيكل مساحة العمل للمسارات الموثّقة. تبقى صفحات تسجيل الدخول والتمهيد خارجها. والصفحات القانونية
+  العامة خارج `(app)` أيضًا، لكنها ليست عارية: تستخدم `LegalShell` / `PublicShell` بواجهة عامة
+  وتذييلها. لا تفترض أن أي مسار مباشر تحت `app/` بلا غلاف؛ افحص الغلاف العام أو غلاف مساحة العمل
+  المقصود.
 - **الحرّاس.** `scripts/check-style-layer.mjs` (يُشغَّل بـ`pnpm check:style` وداخل `pnpm build`)،
   وقياس المسافات من DOM في `scripts/a11y/audit.mjs` مع بوابته في `scripts/a11y/gate.mjs`.
 - العربية هي اللغة الافتراضية (`lang="ar" dir="rtl"`)، ويُحمَّل الخط العربي نصف العريض مسبقًا لعنوان
@@ -52,9 +58,10 @@
 
 1. اقرأ `packages/design-tokens/tokens.css` و`packages/ui/src/styles/primitives.css` قبل التصميم:
    الجواب غالبًا اسم موجود.
-2. اقرأ الوحدة تحت `packages/ui/src` المطابقة لخريطة المسارات في `packages/ui/package.json`
-   (`Primitives.tsx`، `Controls.tsx`، `Layout.tsx`، و`index.ts` لصادرات الجذر) بحثًا عن مكوّن يفعل هذا؛
-   توسيع مكوّن يحفظ مسؤوليته، وتكراره يقسم النظام.
+2. اقرأ الوحدة ومدخل التصدير المطابقين لمسار الحزمة في `packages/ui/package.json`. افحص
+   `Primitives.tsx` و`Controls.tsx` و`Layout.tsx` و`Choice.tsx` و`Form.tsx` و`FilePicker.tsx`
+   ووحدات ترويسة الصفحة والتنقل والتوست والهيكل عند الحاجة؛ ولا تستخدم `index.ts` إلا لصادرات
+   المدخل الجذري. وسّع المكوّن المالك بدل تكراره.
 3. اقرأ `packages/ui/src/shell` ومجلد الميزة الذي يملك أقرب شاشة، لتَرِث الشاشة الجديدة الهيكل بدل
    اختراع هيكل جديد.
 4. اقرأ `scripts/style-layer-baseline.json`: إن كانت شاشتك مذكورة فيه فهذا سبب اختلافها، وعددها لا
@@ -86,12 +93,12 @@
 
 ## الهيكل، والقاعدة التي تُبقيه هيكلًا واحدًا
 
-- **المناطق.** `ShellFrame` يكتب الهيكل مرة واحدة: عمود شريط جانبي وعمود محتوى من ثلاثة صفوف -
-  الترويسة، وعنصر `<main id="crm-main">` الوحيد القابل للتمرير، والتذييل. والتذييل صفٌّ في الشبكة لا
-  آخر عنصر داخل منطقة التمرير، وهذا ما يُبقيه على حافة النافذة السفلية في الصفحة القصيرة وخارج
-  المحتوى في الطويلة.
-- **تنقل واحد.** `packages/ui/src/shell/nav.ts` يحمل شريط التطبيق القديم - ثلاث مجموعات وتسعة عشر
-  عنصرًا بالترتيب القديم - وكل مستضيف يعرض هذا الجدول الواحد. كل عنصر يسمّي التطبيق المالك ومساره،
+- **المناطق.** يكتب `ShellFrame` بنية المعالم الخارجية مرة واحدة: عمود الشريط الجانبي وعمود محتوى
+  يحوي الترويسة وعنصر `<main id="crm-main">` واحدًا للتمرير وصفّ التذييل عند تفعيله. تعرض شاشات
+  مساحة العمل محتواها داخل هذا العنصر، ولا يجوز لها إنشاء `<main>` آخر متداخل؛ استخدم `<div>` أو
+  عناصر دلالية مثل `<section>` لمحتوى الصفحة. ويستخدم الغلاف القانوني العام `ShellFrame` أيضًا،
+  مع تنقله العام وتذييله.
+- **تنقل واحد.** `packages/ui/src/shell/nav.ts` يحمل شريط التطبيق القديم - ثلاث مجموعات و بالترتيب القديم - وكل مستضيف يعرض هذا الجدول الواحد. كل عنصر يسمّي التطبيق المالك ومساره،
   وجدول `SERVED` هو الجواب الواحد عن من يخدمه اليوم، فالمسار غير المُهاجَر يبقى رابطًا إلى التطبيق
   القديم ولا يصبح أي عنصر رابطًا ميتًا. وإضافة مسار إلى `SERVED` هي ما ينقل العنصر؛ لا تُفرّع الجدول
   لكل تطبيق.
@@ -100,8 +107,9 @@
   ومنافذ التطوير المحلية كبديل.
 - **`aria-current` حيث يكون صحيحًا فقط.** يُعلَّم العنصر كصفحة حالية داخل التطبيق الذي يخدمها فقط،
   وفي غير ذلك يكون رابطًا عاديًا إلى تطبيق آخر.
-- **حدّ `(app)`.** الهيكل يلفّ الشاشات الموثَّقة فقط. تسجيل الدخول ومسارات التمهيد والصفحات القانونية
-  العامة خارج المجموعة، لأن هيكلًا حول نموذج دخول هو زخرفة لم يستحقها الزائر بعد.
+- **حدّ `(app)`.** تضيف المجموعة `(app)` هيكل مساحة العمل للمستخدمين المسجّلين. تبقى صفحات الدخول
+  والتمهيد خارجها. وتبقى الصفحات القانونية العامة خارج `(app)` أيضًا، لكنها تستخدم `LegalShell` /
+  `PublicShell` بواجهة عامة؛ فهي ليست صفحات بلا غلاف.
 - **لا ترسم شاشة `<header>` أو `<nav>` أو `<footer>` خاصًا بها.** الإطار يملكها، وثانيها منتج ثانٍ.
   وأدوات الترويسة التي تعتمد على بيانات (البحث، التنبيهات، السمة، الإضافة السريعة) فتحات يملؤها
   المستضيف: `headerSearch` و`headerActions` و`sidebarActions`، لا ترويسة ثانية.
@@ -113,7 +121,10 @@
 حارسان، وكلاهما جزء من التسليم لا عقبة أمامه.
 
 **`scripts/check-style-layer.mjs`** - يُشغَّل بـ`pnpm check:style`، ويعمل أيضًا داخل `pnpm build`
-وفي CI. يقرأ `src/` و`packages/ui/src` وكل `apps/<app>/app` و`apps/<app>/features`، ويفشل على:
+وفي CI. يشمل جرد ملفات المصدر `src/` و`packages/ui/src` وأشجار المسارات والميزات في التطبيقات.
+لكن تغطية القواعد أضيق من الجرد: فقاعدة `raw-grid` محصورة في `src/features/`، بينما فحص
+`leading-*` الرقمي يطبق على ملفات الميزات والواجهة المشتركة تحت `src/` أو `packages/ui/src`.
+لا تفترض أن كل قاعدة تفحص كل مجلد تطبيق.
 
 - قيمة يدوية بين قوسين - `[14px]` أو `[#fff]` - أو نداء `rgb()/oklch()` أو لون سادس عشري، خارج
   `tokens.css`؛

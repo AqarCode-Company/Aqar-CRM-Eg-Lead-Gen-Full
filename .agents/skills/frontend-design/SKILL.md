@@ -26,27 +26,32 @@ The design system is enforced, not suggested. These are the paths that exist tod
   (`--radius`, `--radius-card`, `--radius-input`, `--radius-shell`), border width, type (per-script
   size, leading, weight and tracking, plus `--font-arabic` and `--font-latin`), shadow, z-index, and
   the shell region tokens (`--shell-gutter`, `--shell-footer-block`, `--sidebar-width`).
-- **Primitives.** `packages/ui/src/styles/primitives.css` builds every layout from those names, and
-  `@aqar/ui` exposes the components through explicit subpaths (the full map is in
-  `packages/ui/package.json`; most live under `@aqar/ui/primitives`, `@aqar/ui/controls` and
-  `@aqar/ui/layout`): `Card`/`CardHeader`/`CardContent`/`CardFooter`, `Button`,
-  `IconButton`, `Input`, `Textarea`, `Select`, `DatePicker`, `SearchInput`, `Checkbox`, `Switch`,
-  `SegmentedControl`, `DropdownMenu`, `Dialog`, `ConfirmationDialog`, `Table`, `Pagination`,
-  `Badge`, `StatusPill`, `Progress`, `Separator`, `EmptyState`, `LoadingState`, `ErrorState`,
-  `FormField`, `FileInput`, `PageHeader` with `PageHeaderActions` and `PageHeaderBadge`, `TabNav`,
-  `Tooltip`, `WebsiteLink`, `ToastProvider`, and the page kit classes `crm-page-stack`,
-  `crm-page-header`, `crm-panel`, `crm-card`, `crm-grid-2`..`crm-grid-6`, `crm-form-rows`,
-  `crm-fact-list`, `crm-uniform-table`.
+- **Primitives and import surface.** `packages/ui/src/styles/primitives.css` builds layouts from
+  the tokens. Import from the package export that owns the component; do not assume every symbol is
+  exported by the root `@aqar/ui` entrypoint. The public map is `packages/ui/package.json`:
+  `@aqar/ui/primitives` (Button, Card and its Header/Title/Description/Content/Footer parts, Input,
+  Textarea, Select, DatePicker, SearchInput, Checkbox, Switch, DropdownMenu, Progress, Separator,
+  SegmentedControl, Dialog, ConfirmationDialog, EmptyState, LoadingState, ErrorState, FormField);
+  `@aqar/ui/controls` (IconButton, Badge, StatusPill, Pagination, Table and table parts, Skeleton);
+  `@aqar/ui/layout` (Page, Section, Panel, PanelCard, Grid, Inset, Stack, Row, Toolbar, FilterBar,
+  Alert, Meter, Stat, Meta, FormRows, FactList); `@aqar/ui/choice` (Checkbox, Radio, RadioGroup,
+  Switch, DateField); `@aqar/ui/form` (Form); `@aqar/ui/file-picker` (FilePicker);
+  `@aqar/ui/page-header`, `@aqar/ui/page-header-actions`, `@aqar/ui/page-header-badge`,
+  `@aqar/ui/tab-nav`, `@aqar/ui/toast`, and `@aqar/ui/shell` expose their named modules.
+  The root `@aqar/ui` entrypoint exports the shell components, PageHeader, Form, TabNav,
+  ToastProvider, Tooltip and WebsiteLink.
 - **The shell.** `packages/ui/src/shell`: `ShellFrame` (the frame, `ShellFooter`, `ShellBrand`),
   `AppShell` (header, sidebar, footer, mobile drawer, skip link - all parameterised),
   `ShellLocaleSwitch`, and `nav.ts`, the single navigation table: three groups and 19 items in
   legacy order, where each item names the application that owns its screen
   (`docs/architecture/migration/feature-inventory.md`) and `SERVED` decides which host answers it
   today. `docs/migration/app-shell-audit.md` is the inventory behind it.
-- **The boundary.** Each app keeps its providers in the root `layout.tsx` and puts the shell in an
-  `(app)` route group. Sign-in, sign-out, the bootstrap routes and the public legal pages live
-  outside that group and render with no header, no sidebar and no footer. A route added at `app/`
-  is bare by default; moving it into `(app)` is the deliberate act that gives it the shell.
+- **The boundary.** Each app keeps providers in its root `layout.tsx`; the authenticated workspace
+  shell is added by the `(app)` route-group layout. Sign-in and bootstrap routes stay outside it.
+  Public legal routes also stay outside `(app)`, but they are not bare: they use `LegalShell` /
+  `PublicShell` and their public header, navigation and footer. A route added directly under
+  `app/` receives no workspace shell unless it is placed in `(app)`; inspect its intended public
+  or authenticated wrapper rather than assuming it should be unwrapped.
 - **The guards.** `scripts/check-style-layer.mjs` (`pnpm check:style`, and inside `pnpm build`), and
   the rendered-DOM spacing pass in `scripts/a11y/audit.mjs` with its gate in `scripts/a11y/gate.mjs`.
 - Arabic is the default document (`lang="ar" dir="rtl"`), with the Arabic semibold face preloaded
@@ -58,10 +63,10 @@ The design system is enforced, not suggested. These are the paths that exist tod
 
 1. Read `packages/design-tokens/tokens.css` and `packages/ui/src/styles/primitives.css` before
    designing: the answer is usually an existing name.
-2. Read the module under `packages/ui/src` that matches the subpath map in `packages/ui/package.json`
-   (`Primitives.tsx`, `Controls.tsx`, `Layout.tsx`, and `index.ts` for the root exports) for a
-   component that already does this; extending one preserves its responsibility, duplicating it
-   splits the system.
+2. Read the matching module and entrypoint named by `packages/ui/package.json` exports. Check
+   `Primitives.tsx`, `Controls.tsx`, `Layout.tsx`, `Choice.tsx`, `Form.tsx`, `FilePicker.tsx`,
+   and the dedicated page-header, tab-nav, toast and shell exports as appropriate; consult
+   `index.ts` only for the root entrypoint. Extend the owning component rather than duplicating it.
 3. Read `packages/ui/src/shell` and the feature folder that owns the closest screen, so the new
    screen inherits the shell rather than inventing one.
 4. Read `scripts/style-layer-baseline.json`: if the screen you are changing is listed, that is why
@@ -93,12 +98,13 @@ The design system is enforced, not suggested. These are the paths that exist tod
 
 ## The shell, and the rule that keeps it one shell
 
-- **Regions.** `ShellFrame` writes the skeleton once: a sidebar column and a content column of three
-  rows - the header, the one scrolling `<main id="crm-main">`, and the footer. The footer is a row
-  of the grid, not the last child of the scroller, which is what keeps it on the window's bottom
-  edge on a short page and out of the content on a long one.
-- **One navigation.** `packages/ui/src/shell/nav.ts` holds the legacy sidebar - three groups, 19
-  items, legacy order - and every host renders that one table. Each item names its owning
+- **Regions.** `ShellFrame` writes the outer landmark structure once: a sidebar column and a content
+  column with a header, one scrolling `<main id="crm-main">`, and (when enabled) a footer row.
+  Workspace screens render content inside that main landmark and must not add another `<main>`;
+  use a `<div>` or semantic sectioning elements such as `<section>` for page content. The public
+  legal shell also uses `ShellFrame`, with its public navigation and footer.
+- **One navigation.** `packages/ui/src/shell/nav.ts` holds the legacy sidebar - three groups in
+  legacy order - and every host renders that one table. Each item names its owning
   application and its path; `SERVED` is the single answer to who answers it today, so a route that
   has not migrated still links to the legacy app and no item is ever a dead link. Adding a route to
   `SERVED` is what moves an item; do not fork the table per app.
@@ -107,9 +113,9 @@ The design system is enforced, not suggested. These are the paths that exist tod
   `NEXT_PUBLIC_APP_URL_<SLUG>` and the local development ports as the fallback.
 - **`aria-current` only where it is true.** An item is marked as the current page only inside the
   application that serves it; everywhere else it is an ordinary link to another application.
-- **The `(app)` boundary.** The shell wraps authenticated screens only. Sign-in, the bootstrap
-  routes and the public legal pages sit outside the group, because a shell around a sign-in form is
-  chrome the visitor has not earned.
+- **The `(app)` boundary.** `(app)` adds the authenticated workspace shell. Sign-in and bootstrap
+  routes stay outside it. Public legal pages also stay outside `(app)`, but use `LegalShell` /
+  `PublicShell` with their own public chrome; they are not bare pages.
 - **A screen never paints a `<header>`, `<nav>` or `<footer>` of its own.** The frame owns them, and
   a second one is a second product. Header controls that depend on data (search, notifications,
   theme, quick-add) are slots the host fills - `headerSearch`, `headerActions`, `sidebarActions` -
@@ -122,8 +128,11 @@ The design system is enforced, not suggested. These are the paths that exist tod
 Two guards, and both are part of the deliverable rather than an obstacle to it.
 
 **`scripts/check-style-layer.mjs`** - run it with `pnpm check:style`; it also runs inside
-`pnpm build` and in CI. It reads `src/`, `packages/ui/src` and every `apps/<app>/app` and
-`apps/<app>/features` directory, and it fails on:
+`pnpm build` and in CI. Its source-file inventory includes `src/`, `packages/ui/src`, and app route/feature trees. Rule
+coverage is narrower than that inventory: in particular, `raw-grid` is gated only to
+`src/features/`, while numeric `leading-*` checks apply to feature files and shared UI files
+under `src/` or `packages/ui/src`. Do not infer that every rule covers every app directory.
+It fails on:
 
 - a hand-picked value in brackets - `[14px]`, `[#fff]` - a `rgb()`/`oklch()` call, or a hex colour,
   anywhere outside `tokens.css`;

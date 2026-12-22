@@ -40,6 +40,7 @@ import {
 } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
 import { PageHeaderActions } from '@aqar/ui/page-header-actions';
+import { startOfDayInTimezone } from './timezone';
 import { PageHeaderBadge } from '@aqar/ui/page-header-badge';
 
 interface ActivitiesViewProps {
@@ -138,20 +139,23 @@ export function ActivitiesView({
 
   const followUpsByBucket = useMemo(() => {
     const now = new Date();
-    const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const endToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-    const endTomorrow = new Date(endToday.getTime() + 24 * 60 * 60 * 1000);
-    const endWeek = new Date(endToday.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const startToday = startOfDayInTimezone(now, timezone);
+    const startTomorrow = startOfDayInTimezone(now, timezone, 1);
+    const startAfterTomorrow = startOfDayInTimezone(now, timezone, 2);
+    const startNextWeek = startOfDayInTimezone(now, timezone, 7);
+    const endToday = new Date(startTomorrow.getTime() - 1);
+    const endTomorrow = new Date(startAfterTomorrow.getTime() - 1);
+    const endWeek = new Date(startNextWeek.getTime() - 1);
 
     const pending = activities.filter((a) => !a.isCompleted && a.dueAt !== null);
 
     return {
       overdue: pending.filter((a) => a.dueAt! < startToday),
       today: pending.filter((a) => a.dueAt! >= startToday && a.dueAt! <= endToday),
-      tomorrow: pending.filter((a) => a.dueAt! > endToday && a.dueAt! <= endTomorrow),
+      tomorrow: pending.filter((a) => a.dueAt! >= startTomorrow && a.dueAt! <= endTomorrow),
       week: pending.filter((a) => a.dueAt! >= startToday && a.dueAt! <= endWeek),
     };
-  }, [activities]);
+  }, [activities, timezone]);
 
   const baseList = mode === 'follow-ups' ? followUpsByBucket[bucket] : activities;
 

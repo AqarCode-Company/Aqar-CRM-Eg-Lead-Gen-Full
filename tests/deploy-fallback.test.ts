@@ -230,7 +230,7 @@ describe('Vercel GitHub commit status fallback', () => {
 
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(String(fetchImpl.mock.calls[1]?.[0])).toContain('page=2');
-    expect(status?.creator).toBeUndefined();
+    expect(status?.state).toBe('failure');
     expect(status?.description).toBe('Deployment rate limited — retry in 24 hours.');
   });
 

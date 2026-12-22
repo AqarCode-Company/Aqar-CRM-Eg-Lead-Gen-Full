@@ -187,7 +187,7 @@ export function CalendarPanel() {
           <FormField label={t('social.calendar.notes')}>
             <Textarea rows={2} value={notes} onChange={(event) => setNotes(event.target.value)} />
           </FormField>
-          <div className="md:col-span-3 flex items-center gap-3">
+          <div className="md:col-span-3 flex items-center gap-[var(--space-3)]">
             <Button onClick={() => void create()} loading={busy} disabled={!accountId || !month}>
               {t('social.calendar.create')}
             </Button>
@@ -201,7 +201,7 @@ export function CalendarPanel() {
           <CardHeader>
             <CardTitle>{t('social.calendar.existing')}</CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
+          <CardContent className="flex flex-wrap gap-[var(--space-2)]">
             {calendars.map((calendar) => (
               <Button
                 key={calendar.id}
@@ -245,29 +245,29 @@ export function CalendarPanel() {
 
             <div className="crm-grid-3">
               {detail.posts.map((post) => (
-                <div key={post.id} className="rounded-lg border border-[var(--border)] p-3">
+                <div key={post.id} className="rounded-lg border border-[var(--border)] p-[var(--space-3)]">
                   <div className="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
                     <span>{post.date} · {post.time}</span>
                     <span>{t(`social.formats.${post.format}`)}</span>
                   </div>
-                  <div className="mt-1 text-sm font-medium text-[var(--foreground)]">
+                  <div className="mt-[var(--space-1)] text-sm font-medium text-[var(--foreground)]">
                     {post.headline || post.pain?.title || t('social.calendar.unwritten')}
                   </div>
-                  <div className="mt-1 text-xs text-[var(--muted-foreground)]">
+                  <div className="mt-[var(--space-1)] text-xs text-[var(--muted-foreground)]">
                     {t(`social.pillars.${post.pillar}`)} · {t(`social.status.${post.status}`)}
                   </div>
-                  {post.caption && <p className="mt-2 line-clamp-3 text-xs leading-normal text-[var(--muted-foreground)]">{post.caption}</p>}
+                  {post.caption && <p className="mt-[var(--space-2)] line-clamp-3 text-xs leading-normal text-[var(--muted-foreground)]">{post.caption}</p>}
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="mt-2"
+                    className="mt-[var(--space-2)]"
                     onClick={() => setOpenPost(openPost === post.id ? null : post.id)}
                   >
                     <PenLine className="w-3.5 h-3.5" />
                     {t('social.post.edit')}
                   </Button>
                   {openPost === post.id && (
-                    <div className="mt-2 border-t border-[var(--border)] pt-3">
+                    <div className="mt-[var(--space-2)] border-t border-[var(--border)] pt-[var(--space-3)]">
                       <PostEditor post={post} onSaved={onSaved} />
                     </div>
                   )}

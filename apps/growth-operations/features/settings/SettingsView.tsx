@@ -261,7 +261,7 @@ export function SettingsView({
               </Select>
             </FormField>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--border)]">
+            <div className="flex flex-wrap items-center justify-between gap-[var(--space-3)] pt-[var(--space-2)] border-t border-[var(--border)]">
               <Button
                 variant="secondary"
                 size="sm"
@@ -287,7 +287,7 @@ export function SettingsView({
             <CardTitle>{t('settings.tabs.sectors')}</CardTitle>
             <div className="divide-y divide-[var(--border)] text-xs">
               {refs.sectors.map((s) => (
-                <div key={s.id} className="py-2.5 flex items-center justify-between">
+                <div key={s.id} className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] flex items-center justify-between">
                   <div>
                     <span className="font-medium text-[var(--foreground)]">{s.nameAr}</span>
                     <span className="text-[var(--muted-foreground)]"> · {s.nameEn}</span>
@@ -323,7 +323,7 @@ export function SettingsView({
                   setBusy(false);
                 }
               }}
-              className="space-y-3"
+              className="space-y-[var(--space-3)]"
             >
               <FormField label="Code (a-z)" required>
                 <Input dir="ltr" value={secCode} onChange={(e) => setSecCode(e.target.value)} required />
@@ -350,7 +350,7 @@ export function SettingsView({
             <CardTitle>{t('companies.country')}</CardTitle>
             <div className="divide-y divide-[var(--border)] text-xs">
               {refs.countries.map((c) => (
-                <div key={c.id} className="py-2 flex items-center justify-between">
+                <div key={c.id} className="py-[var(--space-2)] flex items-center justify-between">
                   <span>
                     {c.nameAr} · {c.nameEn}
                   </span>
@@ -386,7 +386,7 @@ export function SettingsView({
                   setBusy(false);
                 }
               }}
-              className="space-y-3 pt-3 border-t border-[var(--border)]"
+              className="space-y-[var(--space-3)] pt-[var(--space-3)] border-t border-[var(--border)]"
             >
               <div className="crm-grid-2">
                 <FormField label="ISO (EG, AE)" required>
@@ -425,7 +425,7 @@ export function SettingsView({
               {refs.regions
                 .filter((r) => !regCountryId || r.countryId === regCountryId)
                 .map((r) => (
-                  <div key={r.id} className="py-2 flex items-center justify-between">
+                  <div key={r.id} className="py-[var(--space-2)] flex items-center justify-between">
                     <span>
                       {r.nameAr} · {r.nameEn}
                     </span>
@@ -457,7 +457,7 @@ export function SettingsView({
                   setBusy(false);
                 }
               }}
-              className="space-y-3 pt-3 border-t border-[var(--border)]"
+              className="space-y-[var(--space-3)] pt-[var(--space-3)] border-t border-[var(--border)]"
             >
               <div className="crm-grid-2">
                 <FormField label={t('companies.country')}>
@@ -528,9 +528,9 @@ export function SettingsView({
               {refs.pipelineStages
                 .filter((st) => st.sectorId === stageSectorId)
                 .map((st) => (
-                  <div key={st.id} className="py-2 flex items-center justify-between">
+                  <div key={st.id} className="py-[var(--space-2)] flex items-center justify-between">
                     <span>
-                      <span className="font-mono-tech text-[var(--muted-foreground)] me-2">
+                      <span className="font-mono-tech text-[var(--muted-foreground)] me-[var(--space-2)]">
                         #{st.position}
                       </span>
                       {st.nameAr} · {st.nameEn}
@@ -568,7 +568,7 @@ export function SettingsView({
                   setBusy(false);
                 }
               }}
-              className="space-y-3"
+              className="space-y-[var(--space-3)]"
             >
               <div className="crm-grid-2">
                 <FormField label="Code" required>
@@ -611,7 +611,7 @@ export function SettingsView({
             <CardTitle>{t('companies.source')}</CardTitle>
             <div className="divide-y divide-[var(--border)] text-xs">
               {refs.sources.map((s) => (
-                <div key={s.id} className="py-2 flex justify-between">
+                <div key={s.id} className="py-[var(--space-2)] flex justify-between">
                   <span>{s.nameAr} · {s.nameEn}</span>
                   <span className="font-mono-tech text-[var(--muted-foreground)]">{s.code}</span>
                 </div>
@@ -633,7 +633,7 @@ export function SettingsView({
                   setBusy(false);
                 }
               }}
-              className="space-y-2.5 pt-3 border-t border-[var(--border)]"
+              className="space-y-[calc(var(--space-2)+var(--space-px)+var(--space-px))] pt-[var(--space-3)] border-t border-[var(--border)]"
             >
               <Input dir="ltr" aria-label="code" placeholder="code" value={srcCode} onChange={(e) => setSrcCode(e.target.value)} required />
               <Input aria-label={t('companies.nameAr')} placeholder={t('companies.nameAr')} value={srcAr} onChange={(e) => setSrcAr(e.target.value)} required />
@@ -646,7 +646,7 @@ export function SettingsView({
             <CardTitle>{t('companies.tags')}</CardTitle>
             <div className="divide-y divide-[var(--border)] text-xs">
               {refs.tags.map((tg) => (
-                <div key={tg.id} className="py-2 flex justify-between">
+                <div key={tg.id} className="py-[var(--space-2)] flex justify-between">
                   <span>{tg.nameAr} · {tg.nameEn}</span>
                 </div>
               ))}
@@ -666,7 +666,7 @@ export function SettingsView({
                   setBusy(false);
                 }
               }}
-              className="space-y-2.5 pt-3 border-t border-[var(--border)]"
+              className="space-y-[calc(var(--space-2)+var(--space-px)+var(--space-px))] pt-[var(--space-3)] border-t border-[var(--border)]"
             >
               <Input aria-label={t('companies.nameAr')} placeholder={t('companies.nameAr')} value={tagAr} onChange={(e) => setTagAr(e.target.value)} required />
               <Input dir="ltr" placeholder={t('companies.nameEn')} value={tagEn} onChange={(e) => setTagEn(e.target.value)} required />
@@ -690,8 +690,8 @@ export function SettingsView({
             ) : (
               <div className="divide-y divide-[var(--border)] text-xs">
                 {tokens.map((tk) => (
-                  <div key={tk.id} className="py-3 flex items-center justify-between gap-3">
-                    <div className="space-y-0.5 min-w-0">
+                  <div key={tk.id} className="py-[var(--space-3)] flex items-center justify-between gap-[var(--space-3)]">
+                    <div className="space-y-[calc(var(--space-1)/2)] min-w-0">
                       <div className="font-medium text-[var(--foreground)]">{tk.label}</div>
                       <div className="font-mono-tech text-[var(--muted-foreground)]">
                         {tk.prefix}... · {tk.scopes.join(', ')} ·{' '}
@@ -759,7 +759,7 @@ export function SettingsView({
               <FormField label={t('settings.tokenScopes')}>
                 <div className="crm-row text-xs" data-space="relaxed">
                   {API_TOKEN_SCOPES.map((sc) => (
-                    <label key={sc} className="inline-flex items-center gap-2 cursor-pointer">
+                    <label key={sc} className="inline-flex items-center gap-[var(--space-2)] cursor-pointer">
                       <Checkbox
                         checked={tokenScopes.includes(sc)}
                         onCheckedChange={() => toggleScope(sc)}

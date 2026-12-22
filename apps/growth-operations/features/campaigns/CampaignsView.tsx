@@ -240,7 +240,7 @@ export function CampaignsView() {
     }
   };
 
-  if (loading) return <Card className="p-6 text-sm text-[var(--muted-foreground)]">{t('common.loading')}</Card>;
+  if (loading) return <Card className="p-[var(--space-6)] text-sm text-[var(--muted-foreground)]">{t('common.loading')}</Card>;
 
   return (
     <div className="crm-page-stack">
@@ -250,11 +250,11 @@ export function CampaignsView() {
         <div className="crm-grid-3">
           <label className="text-xs text-[var(--muted-foreground)]">
             {t('campaigns.name')}
-            <Input className="mt-1 w-full" value={name} onChange={(event) => setName(event.target.value)} />
+            <Input className="mt-[var(--space-1)] w-full" value={name} onChange={(event) => setName(event.target.value)} />
           </label>
           <label className="text-xs text-[var(--muted-foreground)]">
             {t('campaigns.country')}
-            <Select className="mt-1 w-full" value={countryCode} onChange={(event) => setCountryCode(event.target.value)}>
+            <Select className="mt-[var(--space-1)] w-full" value={countryCode} onChange={(event) => setCountryCode(event.target.value)}>
               {COUNTRIES.map((country) => (
                 <option key={country.code} value={country.code}>{t(country.labelKey)}</option>
               ))}
@@ -263,7 +263,7 @@ export function CampaignsView() {
           <label className="text-xs text-[var(--muted-foreground)]">
             {t('campaigns.savedProfile')}
             <Select
-              className="mt-1 w-full"
+              className="mt-[var(--space-1)] w-full"
               value=""
               onChange={(event) => {
                 const chosen = profiles.find((entry) => entry.id === event.target.value);
@@ -277,16 +277,16 @@ export function CampaignsView() {
             </Select>
           </label>
         </div>
-        <div className="flex flex-wrap items-end gap-2">
+        <div className="flex flex-wrap items-end gap-[var(--space-2)]">
           <label className="flex-1 text-xs text-[var(--muted-foreground)]">
             {t('campaigns.profileName')}
-            <Input className="mt-1 w-full" value={profileName} onChange={(event) => setProfileName(event.target.value)} />
+            <Input className="mt-[var(--space-1)] w-full" value={profileName} onChange={(event) => setProfileName(event.target.value)} />
           </label>
           <Button size="sm" variant="outline" onClick={() => void saveProfile()} disabled={!profileName.trim()}>
             {t('campaigns.saveProfile')}
           </Button>
         </div>
-        <div className="flex flex-wrap gap-2 text-2xs text-[var(--muted-foreground)]">
+        <div className="flex flex-wrap gap-[var(--space-2)] text-2xs text-[var(--muted-foreground)]">
           <span>{`${t('campaigns.tierA')}: ${tierCounts.A}`}</span>
           <span>{`${t('campaigns.tierB')}: ${tierCounts.B}`}</span>
           <span>{`${t('campaigns.tierC')}: ${tierCounts.C}`}</span>
@@ -295,7 +295,7 @@ export function CampaignsView() {
       </Card>
 
       <Card className="crm-panel">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-[var(--space-3)] gap-y-[var(--space-1)]">
           <h2 className="text-sm font-semibold">{t('campaigns.targets')}</h2>
           <span className="text-2xs text-[var(--muted-foreground)]">{t('campaigns.targetsHint')}</span>
         </div>
@@ -313,7 +313,7 @@ export function CampaignsView() {
               <button
                 key={entry.row.id}
                 type="button"
-                className="flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-xs hover:bg-[var(--muted)]"
+                className="flex w-full items-center justify-between gap-[var(--space-2)] px-[var(--space-3)] py-[var(--space-2)] text-start text-xs hover:bg-[var(--muted)]"
                 onClick={() => {
                   setAdded((current) => new Set(current).add(entry.row.id));
                   setRemoved((current) => {
@@ -332,7 +332,7 @@ export function CampaignsView() {
         )}
         <div className="max-h-72 overflow-auto divide-y divide-[var(--border)]">
           {targetList.slice(0, 60).map((entry) => (
-            <div key={entry.row.id} className="flex items-center justify-between gap-2 py-2 text-xs">
+            <div key={entry.row.id} className="flex items-center justify-between gap-[var(--space-2)] py-[var(--space-2)] text-xs">
               <div className="min-w-0">
                 <div className="truncate font-medium">{entry.row.name_ar}</div>
                 <div className="text-2xs text-[var(--muted-foreground)]">
@@ -340,11 +340,11 @@ export function CampaignsView() {
                 </div>
               </div>
               <div className="crm-row" data-wrap="false">
-                <span className="rounded-full bg-[var(--muted)] px-2 py-0.5 text-2xs">{`${entry.verdict.tier} · ${entry.verdict.score}`}</span>
+                <span className="rounded-full bg-[var(--muted)] px-[var(--space-2)] py-[calc(var(--space-1)/2)] text-2xs">{`${entry.verdict.tier} · ${entry.verdict.score}`}</span>
                 <button
                   type="button"
                   aria-label={t('campaigns.remove')}
-                  className="rounded p-1 text-[var(--muted-foreground)] hover:text-[var(--error-text)]"
+                  className="rounded p-[var(--space-1)] text-[var(--muted-foreground)] hover:text-[var(--error-text)]"
                   onClick={() =>
                     setRemoved((current) => {
                       const next = new Set(current);
@@ -398,7 +398,7 @@ export function CampaignsView() {
                 <option value="casual">{t('campaigns.registerCasual')}</option>
                 <option value="formal">{t('campaigns.registerFormal')}</option>
               </Select>
-              <label className="flex items-center gap-1 text-2xs text-[var(--muted-foreground)]">
+              <label className="flex items-center gap-[var(--space-1)] text-2xs text-[var(--muted-foreground)]">
                 {t('campaigns.waitDays')}
                 <Input
                   className="w-16"
@@ -412,7 +412,7 @@ export function CampaignsView() {
                 <button
                   type="button"
                   aria-label={t('common.delete')}
-                  className="ms-auto rounded p-1 text-[var(--muted-foreground)] hover:text-[var(--error-text)]"
+                  className="ms-auto rounded p-[var(--space-1)] text-[var(--muted-foreground)] hover:text-[var(--error-text)]"
                   onClick={() => setSteps((current) => current.filter((_, position) => position !== index))}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -436,11 +436,11 @@ export function CampaignsView() {
 
       <Card className="crm-panel">
         <h2 className="text-sm font-semibold">{t('campaigns.offer')}</h2>
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-wrap items-end gap-[var(--space-3)]">
           <label className="text-xs text-[var(--muted-foreground)]">
             {t('campaigns.offerPercent')}
             <Input
-              className="mt-1 w-24"
+              className="mt-[var(--space-1)] w-24"
               type="number"
               min={0}
               max={100}
@@ -451,7 +451,7 @@ export function CampaignsView() {
           <label className="flex-1 text-xs text-[var(--muted-foreground)]">
             {t('campaigns.offerRationale')}
             <Textarea
-              className="mt-1"
+              className="mt-[var(--space-1)]"
               rows={2}
               value={offerRationale}
               onChange={(event) => setOfferRationale(event.target.value)}
@@ -470,7 +470,7 @@ export function CampaignsView() {
               type="button"
               aria-pressed={offerSourceIds.has(source.id)}
               disabled={!citable}
-              className={`flex w-full items-start gap-2 rounded-lg border p-2 text-start text-xs ${
+              className={`flex w-full items-start gap-[var(--space-2)] rounded-lg border p-[var(--space-2)] text-start text-xs ${
                 offerSourceIds.has(source.id)
                   ? 'border-[var(--accent)] bg-[var(--accent)]/10'
                   : 'border-[var(--border)]'
@@ -484,7 +484,7 @@ export function CampaignsView() {
                 })
               }
             >
-              <span className="mt-0.5 inline-flex h-4 w-4 items-center justify-center rounded border border-[var(--border)]">
+              <span className="mt-[calc(var(--space-1)/2)] inline-flex h-4 w-4 items-center justify-center rounded border border-[var(--border)]">
                 {offerSourceIds.has(source.id) ? <Check className="h-3 w-3 text-[var(--accent-text)]" /> : null}
               </span>
               <span className="min-w-0">
@@ -508,7 +508,7 @@ export function CampaignsView() {
           <label className="text-2xs text-[var(--muted-foreground)]">
             {t('campaigns.windowStart')}
             <Input
-              className="mt-1 w-full"
+              className="mt-[var(--space-1)] w-full"
               value={settings.windowStart}
               onChange={(event) => setSettings((current) => ({ ...current, windowStart: event.target.value }))}
             />
@@ -516,7 +516,7 @@ export function CampaignsView() {
           <label className="text-2xs text-[var(--muted-foreground)]">
             {t('campaigns.windowEnd')}
             <Input
-              className="mt-1 w-full"
+              className="mt-[var(--space-1)] w-full"
               value={settings.windowEnd}
               onChange={(event) => setSettings((current) => ({ ...current, windowEnd: event.target.value }))}
             />
@@ -524,7 +524,7 @@ export function CampaignsView() {
           <label className="text-2xs text-[var(--muted-foreground)]">
             {t('campaigns.dailyCap')}
             <Input
-              className="mt-1 w-full"
+              className="mt-[var(--space-1)] w-full"
               type="number"
               value={settings.steadyDailyCap}
               onChange={(event) =>
@@ -535,7 +535,7 @@ export function CampaignsView() {
           <label className="text-2xs text-[var(--muted-foreground)]">
             {t('campaigns.followUpDays')}
             <Input
-              className="mt-1 w-full"
+              className="mt-[var(--space-1)] w-full"
               type="number"
               value={settings.followUpMinDays}
               onChange={(event) =>

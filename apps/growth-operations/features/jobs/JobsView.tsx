@@ -119,17 +119,17 @@ export function JobsView() {
     return job.total > 0 ? Math.min(100, Math.round((finished / job.total) * 100)) : 0;
   };
 
-  if (loading) return <Card className="p-6 text-sm text-[var(--muted-foreground)]">{t('common.loading')}</Card>;
+  if (loading) return <Card className="p-[var(--space-6)] text-sm text-[var(--muted-foreground)]">{t('common.loading')}</Card>;
 
   return (
     <div className="crm-page-stack">
       <PageHeader title={t('jobs.title')} subtitle={t('jobs.subtitle')} />
 
       <Card className="crm-panel">
-        <div className="flex flex-wrap items-end gap-2">
+        <div className="flex flex-wrap items-end gap-[var(--space-2)]">
           <label className="text-2xs text-[var(--muted-foreground)]">
             {t('jobs.perDomainCap')}
-            <Select className="mt-1 w-40" value={cap} onChange={(event) => setCap(Number(event.target.value))}>
+            <Select className="mt-[var(--space-1)] w-40" value={cap} onChange={(event) => setCap(Number(event.target.value))}>
               {[1, 2, 3, 4, 5].map((value) => (
                 <option key={value} value={value}>{`${value}`}</option>
               ))}
@@ -150,7 +150,7 @@ export function JobsView() {
             <button
               type="button"
               aria-label={t('jobs.refresh')}
-              className="rounded p-1 text-[var(--muted-foreground)] hover:text-[var(--accent-text)]"
+              className="rounded p-[var(--space-1)] text-[var(--muted-foreground)] hover:text-[var(--accent-text)]"
               onClick={() => void load()}
             >
               <RefreshCw className="h-3.5 w-3.5" />
@@ -162,7 +162,7 @@ export function JobsView() {
               key={job.id}
               type="button"
               onClick={() => void open(job.id)}
-              className={`w-full rounded-lg border p-2 text-start text-xs ${
+              className={`w-full rounded-lg border p-[var(--space-2)] text-start text-xs ${
                 selected?.job.id === job.id ? 'border-[var(--accent)]' : 'border-[var(--border)]'
               }`}
             >
@@ -170,10 +170,10 @@ export function JobsView() {
                 <span className="font-medium">{t(STATUS_KEY[job.status])}</span>
                 <span className="tabular-nums text-[var(--muted-foreground)]">{`${job.done + job.failed}/${job.total}`}</span>
               </div>
-              <div className="mt-1 h-1.5 w-full rounded bg-[var(--muted)]">
+              <div className="mt-[var(--space-1)] h-1.5 w-full rounded bg-[var(--muted)]">
                 <div className="crm-progress-fill h-1.5 rounded bg-[var(--accent)]" style={{ '--meter-value': `${progress(job)}%` } as React.CSSProperties} />
               </div>
-              <div className="mt-1 text-2xs text-[var(--muted-foreground)]">
+              <div className="mt-[var(--space-1)] text-2xs text-[var(--muted-foreground)]">
                 {`${job.proposals} ${t('jobs.proposals')} · ${formatDateTime(new Date(job.created_at), locale)}`}
               </div>
             </button>
@@ -188,7 +188,7 @@ export function JobsView() {
               <div className="crm-row" data-justify="between">
                 <div>
                   <h2 className="text-sm font-semibold">{t(STATUS_KEY[selected.job.status])}</h2>
-                  <p className="mt-0.5 text-2xs text-[var(--muted-foreground)]">
+                  <p className="mt-[calc(var(--space-1)/2)] text-2xs text-[var(--muted-foreground)]">
                     {`${selected.job.done} ${t('jobs.doneWord')} · ${selected.job.failed} ${t('jobs.failedWord')} · ${selected.job.skipped} ${t('jobs.skippedWord')} · ${selected.job.proposals} ${t('jobs.proposals')} · ${t('jobs.perDomainCap')}: ${selected.job.per_domain_cap}`}
                   </p>
                 </div>
@@ -218,14 +218,14 @@ export function JobsView() {
               <p className="text-2xs text-[var(--muted-foreground)]">{t('jobs.nothingWritten')}</p>
               <div className="max-h-96 overflow-auto divide-y divide-[var(--border)]">
                 {selected.items.map((item) => (
-                  <div key={item.id} className="flex items-start justify-between gap-2 py-2 text-xs">
+                  <div key={item.id} className="flex items-start justify-between gap-[var(--space-2)] py-[var(--space-2)] text-xs">
                     <div className="min-w-0">
                       <div className="truncate font-medium">{item.name_ar ?? item.company_id}</div>
                       <div className="text-2xs text-[var(--muted-foreground)]" dir="ltr">
                         {`${item.domain ?? '—'}${item.error ? ` · ${item.error}` : ''}`}
                       </div>
                     </div>
-                    <span className="shrink-0 rounded-full bg-[var(--muted)] px-2 py-0.5 text-2xs">
+                    <span className="shrink-0 rounded-full bg-[var(--muted)] px-[var(--space-2)] py-[calc(var(--space-1)/2)] text-2xs">
                       {t(`jobs.item.${item.status}`)}
                     </span>
                   </div>

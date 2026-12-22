@@ -237,7 +237,7 @@ export function ReportPanel() {
                 <span className="font-medium">{report.ads.results}</span>
               </div>
               {!adsEnabled && (
-                <p className="pt-1 text-xs text-[var(--muted-foreground)]">{t('social.report.adsNotEnabled')}</p>
+                <p className="pt-[var(--space-1)] text-xs text-[var(--muted-foreground)]">{t('social.report.adsNotEnabled')}</p>
               )}
             </CardContent>
           </Card>
@@ -247,7 +247,7 @@ export function ReportPanel() {
               <CardTitle>{t('social.report.gapsTitle')}</CardTitle>
             </CardHeader>
             <CardContent>
-              <ul className="list-disc space-y-1 ps-5 text-sm text-[var(--muted-foreground)]">
+              <ul className="list-disc space-y-[var(--space-1)] ps-[calc(var(--space-4)+var(--space-1))] text-sm text-[var(--muted-foreground)]">
                 {report.gaps.map((gap) => (
                   <li key={gap}>{gap}</li>
                 ))}

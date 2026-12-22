@@ -400,10 +400,10 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       />
 
       {analysisController && busy && (
-        <div className="flex flex-wrap items-center gap-3 crm-card px-3 py-2"
+        <div className="flex flex-wrap items-center gap-[var(--space-3)] crm-card px-[var(--space-3)] py-[var(--space-2)]"
           data-surface="secondary">
           <div className="min-w-0 flex-1">
-            <div className="mb-1 flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+            <div className="mb-[var(--space-1)] flex items-center justify-between gap-[var(--space-2)] text-xs text-[var(--muted-foreground)]">
               <span>{locale === 'ar' ? 'تحليل التكرارات' : 'Analyzing duplicates'}</span>
               <span className="font-mono-tech tabular-nums">{Math.round(analysisProgress * 100)}%</span>
             </div>
@@ -418,10 +418,10 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       )}
 
       {parseController && busy && (
-        <div className="flex flex-wrap items-center gap-3 crm-card px-3 py-2"
+        <div className="flex flex-wrap items-center gap-[var(--space-3)] crm-card px-[var(--space-3)] py-[var(--space-2)]"
           data-surface="secondary">
           <div className="min-w-0 flex-1">
-            <div className="mb-1 flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+            <div className="mb-[var(--space-1)] flex items-center justify-between gap-[var(--space-2)] text-xs text-[var(--muted-foreground)]">
               <span>{t('common.loading')}</span>
               <span className="font-mono-tech tabular-nums">{Math.round(parseProgress * 100)}%</span>
             </div>
@@ -458,7 +458,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
           return (
             <div
               key={num}
-              className={`rounded-lg border px-3 py-2 text-xs font-medium truncate ${
+              className={`rounded-lg border px-[var(--space-3)] py-[var(--space-2)] text-xs font-medium truncate ${
                 active
                   ? 'border-[var(--accent)] bg-[var(--surface-secondary)] text-[var(--foreground)]'
                   : completed
@@ -474,10 +474,10 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
 
       {/* Step 1: Source */}
       {step === 1 && (
-        <div className="space-y-4">
+        <div className="space-y-[var(--space-4)]">
           <div className="crm-grid-2">
             <Card className="crm-panel">
-              <div className="flex items-center gap-2 text-sm font-semibold">
+              <div className="flex items-center gap-[var(--space-2)] text-sm font-semibold">
                 <Upload className="w-4 h-4 text-[var(--accent-text)]" />
                 <span>{t('imports.uploadFile')}</span>
               </div>
@@ -499,11 +499,11 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
             </Card>
 
             <Card className="crm-panel">
-              <div className="flex items-center gap-2 text-sm font-semibold">
+              <div className="flex items-center gap-[var(--space-2)] text-sm font-semibold">
                 <Link2 className="w-4 h-4 text-[var(--accent-text)]" />
                 <span>{t('imports.googleSheetsUrl')}</span>
               </div>
-              <Form onSubmit={(e) => void handleGoogleSheetFetch(e)} className="grid gap-3">
+              <Form onSubmit={(e) => void handleGoogleSheetFetch(e)} className="grid gap-[var(--space-3)]">
                 <FormField label={locale === 'ar' ? 'رابط الجدول' : 'Spreadsheet URL'}>
                   <Input
                     dir="ltr"
@@ -527,7 +527,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
 
           <Card className="crm-panel">
             <div className="crm-page-header items-center">
-              <div className="flex items-center gap-2 text-sm font-semibold">
+              <div className="flex items-center gap-[var(--space-2)] text-sm font-semibold">
                 <ClipboardPaste className="w-4 h-4 text-[var(--accent-text)]" />
                 <span>{t('imports.pasteTable')}</span>
               </div>
@@ -572,7 +572,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
               <p className="text-xs text-[var(--muted-foreground)]">{t('imports.previewRows')}</p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-[var(--space-2)]">
               {parsed.sheetNames.length > 1 && (
                 <Select
                   className="w-48"
@@ -623,11 +623,11 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
 
       {/* Step 3: Column Mapping + Templates + Defaults */}
       {step === 3 && parsed && (
-        <div className="space-y-4">
+        <div className="space-y-[var(--space-4)]">
           <Card className="crm-panel">
             <div className="crm-page-header items-center">
               <CardTitle>{t('imports.step3')}</CardTitle>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-[var(--space-2)]">
                 {templates.length > 0 && (
                   <Select
                     className="w-44"
@@ -730,7 +730,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
               </FormField>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex justify-end gap-[var(--space-2)] pt-[var(--space-2)]">
               <Button variant="secondary" size="sm" onClick={() => setStep(2)}>
                 {t('common.back')}
               </Button>
@@ -745,8 +745,8 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       {/* Step 4: Duplicate Resolution Preview */}
       {step === 4 && (
         <Card className="crm-panel">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-4 text-xs font-mono-tech tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-[var(--space-4)]">
+            <div className="flex flex-wrap items-center gap-[var(--space-4)] text-xs font-mono-tech tabular-nums">
               <span className="text-[var(--accent-text)]">
                 {t('imports.newRecords')}: {counts.newCount}
               </span>
@@ -758,7 +758,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-[var(--space-2)]">
               <Button variant="secondary" size="sm" onClick={() => setStep(3)}>
                 {t('common.back')}
               </Button>
@@ -799,7 +799,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                         </div>
                       )}
                       {row.warnings.map((w, idx) => (
-                        <div key={idx} className="text-2xs text-[var(--warning-text)] flex items-center gap-1">
+                        <div key={idx} className="text-2xs text-[var(--warning-text)] flex items-center gap-[var(--space-1)]">
                           <AlertCircle className="w-3 h-3 shrink-0" />
                           <span>{w}</span>
                         </div>
@@ -861,7 +861,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 ))}
               </tbody>
           </Table>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+          <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)] text-xs text-[var(--muted-foreground)]">
             <span className="font-mono-tech tabular-nums">
               {analyzed.length === 0 ? 0 : (analyzedPage - 1) * analyzedPageSize + 1}
               {'–'}
@@ -869,7 +869,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
               {' / '}
               {analyzed.length}
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-[var(--space-2)]">
               <Button
                 type="button"
                 size="sm"
@@ -898,7 +898,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       {step === 5 && (
         <Card className="crm-panel">
           {busy ? (
-            <div className="space-y-3">
+            <div className="space-y-[var(--space-3)]">
               <div className="crm-page-header items-center">
                 <div className="text-sm font-medium">{t('imports.importing')}</div>
                 <Button variant="secondary" size="sm" onClick={handleCancelImport}>
@@ -928,12 +928,12 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
               </p>
             </div>
           ) : lastBatch ? (
-            <div className="space-y-4">
+            <div className="space-y-[var(--space-4)]">
               <div className="crm-page-header items-center">
                 <h2 className="text-base font-semibold text-[var(--accent-text)]">
                   {lastBatch.fileName} · {t(`imports.statuses.${lastBatch.status}`)}
                 </h2>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-[var(--space-2)]">
                   <Button variant="secondary" size="sm" onClick={handleDownloadErrorReport}>
                     <Download className="w-4 h-4" />
                     <span>{t('imports.downloadErrors')}</span>
@@ -956,25 +956,25 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
               <div className="text-xs crm-grid-4">
                 <div className="crm-inset" data-surface="canvas">
                   <div className="text-[var(--muted-foreground)]">{t('imports.newRecords')}</div>
-                  <div className="mt-1 text-lg font-mono-tech tabular-nums text-[var(--accent-text)]">
+                  <div className="mt-[var(--space-1)] text-lg font-mono-tech tabular-nums text-[var(--accent-text)]">
                     {lastBatch.createdCount}
                   </div>
                 </div>
                 <div className="crm-inset" data-surface="canvas">
                   <div className="text-[var(--muted-foreground)]">{t('imports.actions.update')}</div>
-                  <div className="mt-1 text-lg font-mono-tech tabular-nums">
+                  <div className="mt-[var(--space-1)] text-lg font-mono-tech tabular-nums">
                     {lastBatch.updatedCount}
                   </div>
                 </div>
                 <div className="crm-inset" data-surface="canvas">
                   <div className="text-[var(--muted-foreground)]">{t('imports.actions.skip')}</div>
-                  <div className="mt-1 text-lg font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                  <div className="mt-[var(--space-1)] text-lg font-mono-tech tabular-nums text-[var(--muted-foreground)]">
                     {lastBatch.skippedCount}
                   </div>
                 </div>
                 <div className="crm-inset" data-surface="canvas">
                   <div className="text-[var(--muted-foreground)]">{t('imports.invalidRows')}</div>
-                  <div className="mt-1 text-lg font-mono-tech tabular-nums text-[var(--error-text)]">
+                  <div className="mt-[var(--space-1)] text-lg font-mono-tech tabular-nums text-[var(--error-text)]">
                     {lastBatch.errorCount}
                   </div>
                 </div>
@@ -998,9 +998,9 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
             {history.map((batch) => (
               <div
                 key={batch.id}
-                className="py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+                className="py-[var(--space-3)] flex flex-wrap items-center justify-between gap-[var(--space-3)] text-xs"
               >
-                <div className="space-y-0.5">
+                <div className="space-y-[calc(var(--space-1)/2)]">
                   <div className="font-medium text-[var(--foreground)]">
                     {batch.fileName} · {batch.sourceType}
                   </div>
@@ -1009,7 +1009,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                     {batch.errorCount} · {formatDateTime(batch.createdAt, locale, timezone)}
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-[var(--space-3)]">
                   <StatusText
                     tone={
                       batch.status === 'completed'
@@ -1044,11 +1044,11 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
         title={t('imports.saveTemplate')}
         maxWidthClass="max-w-sm"
       >
-        <div className="space-y-4">
+        <div className="space-y-[var(--space-4)]">
           <FormField label={t('imports.templateName')} required>
             <Input value={tplName} onChange={(e) => setTplName(e.target.value)} autoFocus />
           </FormField>
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-[var(--space-2)]">
             <Button variant="secondary" size="sm" onClick={() => setSaveTplOpen(false)}>
               {t('common.cancel')}
             </Button>

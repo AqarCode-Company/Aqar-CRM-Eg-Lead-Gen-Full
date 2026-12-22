@@ -156,7 +156,7 @@ export function InboxPanel({ onOpenTemplates }: { onOpenTemplates?: () => void }
         <CardHeader>
           <CardTitle>{t('social.inbox.title')}</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-wrap items-end gap-3">
+        <CardContent className="flex flex-wrap items-end gap-[var(--space-3)]">
           <FormField label={t('social.calendar.account')}>
             <Select value={accountId} onValueChange={setAccountId}>
               <option value="">{t('common.none')}</option>
@@ -171,7 +171,7 @@ export function InboxPanel({ onOpenTemplates }: { onOpenTemplates?: () => void }
             <RefreshCw className="w-4 h-4" />
             {t('social.inbox.sync')}
           </Button>
-          <div className="flex flex-wrap gap-3 text-xs text-[var(--muted-foreground)]">
+          <div className="flex flex-wrap gap-[var(--space-3)] text-xs text-[var(--muted-foreground)]">
             {counts.map((entry) => (
               <span key={entry.status}>
                 {t(`social.status.${entry.status}`)}: {entry.count}
@@ -183,11 +183,11 @@ export function InboxPanel({ onOpenTemplates }: { onOpenTemplates?: () => void }
 
       {accountsLoaded && !hasConnectedAccount ? (
         <Card className="crm-panel">
-          <CardContent className="p-6 text-sm text-[var(--muted-foreground)]">{t('social.inbox.noAccount')}</CardContent>
+          <CardContent className="p-[var(--space-6)] text-sm text-[var(--muted-foreground)]">{t('social.inbox.noAccount')}</CardContent>
         </Card>
       ) : replies.length === 0 ? (
         <Card className="crm-panel">
-          <CardContent className="p-6 text-sm text-[var(--muted-foreground)]">{t('social.inbox.empty')}</CardContent>
+          <CardContent className="p-[var(--space-6)] text-sm text-[var(--muted-foreground)]">{t('social.inbox.empty')}</CardContent>
         </Card>
       ) : (
         replies.map((reply) => (
@@ -207,7 +207,7 @@ export function InboxPanel({ onOpenTemplates }: { onOpenTemplates?: () => void }
                 {formatDateTime(new Date(reply.received_at), locale)} · {t(`social.status.${reply.status}`)}
                 {reply.display_name ? ` · ${reply.display_name}` : ''}
               </div>
-              <p className="rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-3 text-sm leading-relaxed">
+              <p className="rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-[var(--space-3)] text-sm leading-relaxed">
                 {reply.body}
               </p>
               {reply.permalink && (
@@ -243,7 +243,7 @@ export function InboxPanel({ onOpenTemplates }: { onOpenTemplates?: () => void }
                       onChange={(event) => setDrafts((current) => ({ ...current, [reply.id]: event.target.value }))}
                     />
                   </FormField>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-[var(--space-2)]">
                     <Button size="sm" variant="secondary" loading={busy === reply.id} onClick={() => void draft(reply.id)}>
                       <Sparkles className="w-4 h-4" />
                       {t('social.inbox.draft')}

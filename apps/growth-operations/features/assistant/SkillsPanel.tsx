@@ -157,10 +157,10 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
         <BookOpen className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
         <h2 className="text-sm font-semibold">{t('assistant.skillsTitle')}</h2>
       </div>
-      <p className="mt-1 text-xs text-[var(--muted-foreground)]">{t('assistant.skillsBody')}</p>
-      {error && <p className="mt-2 text-xs text-[var(--error-text)]">{error}</p>}
+      <p className="mt-[var(--space-1)] text-xs text-[var(--muted-foreground)]">{t('assistant.skillsBody')}</p>
+      {error && <p className="mt-[var(--space-2)] text-xs text-[var(--error-text)]">{error}</p>}
 
-      <div className="mt-3 flex flex-wrap items-end gap-2">
+      <div className="mt-[var(--space-3)] flex flex-wrap items-end gap-[var(--space-2)]">
         <FormField label={t('assistant.skillImportUrl')} className="min-w-[var(--control-min-width)] flex-1">
           <Input value={importUrl} onChange={(event) => setImportUrl(event.target.value)} dir="ltr" placeholder="https://" />
         </FormField>
@@ -176,7 +176,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
         </Button>
       </div>
 
-      <ul className="mt-3 flex flex-col gap-2">
+      <ul className="mt-[var(--space-3)] flex flex-col gap-[var(--space-2)]">
         {skills.map((skill) => (
           <li key={skill.id} className="crm-inset">
             <div className="crm-row">
@@ -186,7 +186,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
               <span className="text-2xs text-[var(--muted-foreground)]">
                 {`${t('assistant.skillVersion')} ${skill.version} · ${skill.tokens} ${t('assistant.skillTokens')}`}
               </span>
-              <span className="ms-auto flex items-center gap-2">
+              <span className="ms-auto flex items-center gap-[var(--space-2)]">
                 <Switch
                   checked={skill.enabled}
                   onCheckedChange={(next) => void run(() => setAssistantSkillEnabled(skill.id, next))}
@@ -196,11 +196,11 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
               </span>
             </div>
             {skill.sourceUrl && (
-              <p className="mt-1 break-all text-2xs text-[var(--muted-foreground)]" dir="ltr">
+              <p className="mt-[var(--space-1)] break-all text-2xs text-[var(--muted-foreground)]" dir="ltr">
                 {`${t('assistant.skillSource')}: ${skill.sourceUrl}${skill.sourceFetchedAt ? ` · ${t('assistant.skillFetched')} ${skill.sourceFetchedAt.slice(0, 10)}` : ''}`}
               </p>
             )}
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-[var(--space-2)] flex flex-wrap gap-[var(--space-2)]">
               <Button size="sm" variant="secondary" onClick={() => void edit(skill)}>{t('assistant.skillEdit')}</Button>
               <Button size="sm" variant="secondary" onClick={() => void openEval(skill.id)}>
                 <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
@@ -210,9 +210,9 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
             </div>
 
             {evalFor === skill.id && (
-              <div className="mt-3 border-t border-[var(--border)] pt-3">
+              <div className="mt-[var(--space-3)] border-t border-[var(--border)] pt-[var(--space-3)]">
                 <p className="text-xs text-[var(--muted-foreground)]">{t('assistant.evalBody')}</p>
-                <div className="mt-2 flex flex-wrap items-end gap-2">
+                <div className="mt-[var(--space-2)] flex flex-wrap items-end gap-[var(--space-2)]">
                   <FormField label={t('assistant.evalModel')} className="min-w-[var(--control-min-width)]">
                     <Select value={model} onChange={(event) => setModel(String(event.target.value))} placeholder={t('assistant.evalPickModel')}>
                       <option value="">{t('assistant.evalPickModel')}</option>
@@ -228,19 +228,19 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
                   </Button>
                 </div>
                 {progress && (
-                  <div className="mt-2">
+                  <div className="mt-[var(--space-2)]">
                     <Progress value={progress.done} max={progress.total} label={t('assistant.evalProgress')} />
-                    <p className="mt-1 text-2xs text-[var(--muted-foreground)]">{`${t('assistant.evalProgress')} ${progress.done} / ${progress.total}`}</p>
+                    <p className="mt-[var(--space-1)] text-2xs text-[var(--muted-foreground)]">{`${t('assistant.evalProgress')} ${progress.done} / ${progress.total}`}</p>
                   </div>
                 )}
-                {runs.length === 0 && !progress && <p className="mt-2 text-xs text-[var(--muted-foreground)]">{t('assistant.evalNone')}</p>}
+                {runs.length === 0 && !progress && <p className="mt-[var(--space-2)] text-xs text-[var(--muted-foreground)]">{t('assistant.evalNone')}</p>}
                 {runs.map((entry) => (
-                  <div key={entry.id} className="mt-3 rounded-md bg-[var(--muted)]/40 p-2">
+                  <div key={entry.id} className="mt-[var(--space-3)] rounded-md bg-[var(--muted)]/40 p-[var(--space-2)]">
                     <div className="crm-row text-xs">
                       <Badge tone={VERDICT_TONE[entry.summary.verdict]}>{t(VERDICT_KEY[entry.summary.verdict])}</Badge>
                       <span>{`${t('assistant.skillVersion')} ${entry.version} · ${entry.modelId} · ${entry.at.slice(0, 16).replace('T', ' ')}`}</span>
                     </div>
-                    <p className="mt-1 text-xs">
+                    <p className="mt-[var(--space-1)] text-xs">
                       {`${t('assistant.evalWith')}: ${pct(entry.summary.withSkill.mean)} · ${t('assistant.evalWithout')}: ${pct(entry.summary.baseline.mean)} · ${t('assistant.evalDelta')}: ${entry.summary.delta === null ? '—' : `${entry.summary.delta > 0 ? '+' : ''}${Math.round(entry.summary.delta * 100)}٪`}`}
                       {entry.summary.withSkill.errors + entry.summary.baseline.errors > 0
                         ? ` · ${entry.summary.withSkill.errors + entry.summary.baseline.errors} ${t('assistant.evalErrors')}`
@@ -248,9 +248,9 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
                       {` · ${t('assistant.evalCost')}: $${entry.totalCostUsd.toFixed(4)}`}
                     </p>
                     {entry.problems.length > 0 && (
-                      <details className="mt-1">
+                      <details className="mt-[var(--space-1)]">
                         <summary className="cursor-pointer text-xs">{`${t('assistant.evalProblems')} (${entry.problems.length})`}</summary>
-                        <ul className="mt-1 flex flex-col gap-1 text-2xs">
+                        <ul className="mt-[var(--space-1)] flex flex-col gap-[var(--space-1)] text-2xs">
                           {entry.problems.map((problem) => (
                             <li key={`${problem.caseId}-${problem.arm}`}>
                               <strong>{problem.caseLabel}</strong>
@@ -270,7 +270,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
       </ul>
 
       {draft && (
-        <Inset tone="accent" className="mt-3">
+        <Inset tone="accent" className="mt-[var(--space-3)]">
           <div className="crm-grid-2">
             <FormField label={t('assistant.skillTitle')}>
               <Input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} />

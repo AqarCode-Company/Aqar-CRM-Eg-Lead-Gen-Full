@@ -106,17 +106,17 @@ export function ProviderCard({
         <Plug className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
         <h2 className="text-sm font-semibold">{t('assistant.providersTitle')}</h2>
       </div>
-      <p className="mt-1 text-xs text-[var(--muted-foreground)]">{t('assistant.providersBody')}</p>
-      <p className="mt-2 text-xs leading-relaxed text-[var(--foreground)]">{t('assistant.privacyNote')}</p>
+      <p className="mt-[var(--space-1)] text-xs text-[var(--muted-foreground)]">{t('assistant.providersBody')}</p>
+      <p className="mt-[var(--space-2)] text-xs leading-relaxed text-[var(--foreground)]">{t('assistant.privacyNote')}</p>
 
-      <div className="crm-stack mt-3">
+      <div className="crm-stack mt-[var(--space-3)]">
         {providers.length === 0 && (
           <p className="text-xs text-[var(--muted-foreground)]">{t('assistant.noProviders')}</p>
         )}
         {providers.map((provider) => (
           <div
             key={provider.id}
-            className="rounded-lg border border-[var(--border)] px-3 py-2"
+            className="rounded-lg border border-[var(--border)] px-[var(--space-3)] py-[var(--space-2)]"
           >
             <div className="crm-row" data-justify="between">
               <div>
@@ -165,7 +165,7 @@ export function ProviderCard({
                 </Button>
               </div>
             </div>
-            <div className="mt-1 flex gap-3">
+            <div className="mt-[var(--space-1)] flex gap-[var(--space-3)]">
               <button
                 type="button"
                 className="text-2xs text-[var(--accent-text)] hover:underline"
@@ -198,13 +198,13 @@ export function ProviderCard({
         ))}
       </div>
 
-      <div className="mt-4 crm-grid-2">
+      <div className="mt-[var(--space-4)] crm-grid-2">
         <label className="text-xs">
           <span className="text-[var(--muted-foreground)]">{t('assistant.providerKind')}</span>
           <Select
             value={kind}
             onChange={(event) => setKind(event.target.value as Kind)}
-            className="mt-1 w-full"
+            className="mt-[var(--space-1)] w-full"
           >
             <option value="openai_compatible">{t('assistant.kindCompatible')}</option>
             <option value="openrouter">{t('assistant.kindOpenRouter')}</option>
@@ -235,7 +235,7 @@ export function ProviderCard({
         </FormField>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-3">
+      <div className="mt-[var(--space-2)] flex flex-wrap items-center gap-[var(--space-3)]">
         <Button variant="outline" onClick={() => void runTest()} loading={busy} disabled={!key.trim()}>
           {t('assistant.providerTest')}
         </Button>
@@ -250,7 +250,7 @@ export function ProviderCard({
       </div>
 
       {test && (
-        <div className="mt-2 text-xs">
+        <div className="mt-[var(--space-2)] text-xs">
           {test.ok ? (
             <StatusText tone="success">
               {`${t('assistant.testOk')} ${test.models} ${t('assistant.modelsWord')} · ${test.modelId ?? ''} · ${test.latencyMs}ms${test.reply ? ` · ${test.reply}` : ''}`}
@@ -260,7 +260,7 @@ export function ProviderCard({
           )}
         </div>
       )}
-      {error && <p className="mt-2 text-xs text-[var(--error-text)]">{error}</p>}
+      {error && <p className="mt-[var(--space-2)] text-xs text-[var(--error-text)]">{error}</p>}
     </Card>
   );
 }

@@ -167,9 +167,9 @@ export function AccountsPanel() {
           {accounts.map((account) => (
             <div
               key={account.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border)] p-3"
+              className="flex flex-wrap items-center justify-between gap-[var(--space-3)] rounded-lg border border-[var(--border)] p-[var(--space-3)]"
             >
-              <div className="space-y-1">
+              <div className="space-y-[var(--space-1)]">
                 <div className="crm-row text-sm font-medium text-[var(--foreground)]">
                   <span>{account.displayName || account.externalId || t('social.accounts.untitled')}</span>
                   <span className="text-xs text-[var(--muted-foreground)]">

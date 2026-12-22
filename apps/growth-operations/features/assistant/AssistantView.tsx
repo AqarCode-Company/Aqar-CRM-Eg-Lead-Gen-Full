@@ -127,13 +127,13 @@ export function AssistantView() {
           <ShieldCheck className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
           <h2 className="text-sm font-semibold">{t('assistant.permissionsTitle')}</h2>
         </div>
-        <p className="mt-1 text-xs text-[var(--muted-foreground)]">{t('assistant.permissionsBody')}</p>
-        <div className="mt-2 flex flex-wrap gap-1.5">
+        <p className="mt-[var(--space-1)] text-xs text-[var(--muted-foreground)]">{t('assistant.permissionsBody')}</p>
+        <div className="mt-[var(--space-2)] flex flex-wrap gap-[calc(var(--space-1)+var(--space-px)+var(--space-px))]">
           {(settings?.permissions.tools ?? []).map((tool) => (
             <Badge key={tool}>{tool}</Badge>
           ))}
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-4">
+        <div className="mt-[var(--space-4)] flex flex-wrap items-center gap-[var(--space-4)]">
           <div className="crm-row" data-wrap="false">
             <Switch
               checked={settings?.enabled ?? false}
@@ -179,17 +179,17 @@ export function AssistantView() {
             </Select>
           </label>
         </div>
-        <p className="mt-3 text-2xs text-[var(--muted-foreground)]">
+        <p className="mt-[var(--space-3)] text-2xs text-[var(--muted-foreground)]">
           {`${t('assistant.freeTierNote')} ${settings?.freeTier.perDayNew ?? 50} ${t('assistant.requestsPerDay')} · ${settings?.freeTier.perMinute ?? 20} ${t('assistant.requestsPerMinute')}`}
           {settings?.account?.freeModelDaily.limit
             ? ` · ${t('assistant.quotaUsed')} ${settings.account.freeModelDaily.used ?? 0} / ${settings.account.freeModelDaily.limit}`
             : ''}
         </p>
         {!settings?.encryptionConfigured && (
-          <p className="mt-1 text-xs text-[var(--warning-text)]">{t('assistant.noEncryption')}</p>
+          <p className="mt-[var(--space-1)] text-xs text-[var(--warning-text)]">{t('assistant.noEncryption')}</p>
         )}
         {models.length > 0 && (
-          <p className="mt-1 text-2xs text-[var(--muted-foreground)]">
+          <p className="mt-[var(--space-1)] text-2xs text-[var(--muted-foreground)]">
             {`${t('assistant.catalogueLine')} ${catalogue?.counts.total ?? 0} · ${catalogue?.counts.free ?? 0} ${t('assistant.free')} · ${catalogue?.counts.paid ?? 0} ${t('assistant.paid')} · ${catalogue?.counts.unpriced ?? 0} ${t('assistant.priceUnknown')}`}
           </p>
         )}
@@ -202,8 +202,8 @@ export function AssistantView() {
           <Terminal className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
           <h2 className="text-sm font-semibold">{t('assistant.tokensTitle')}</h2>
         </div>
-        <p className="mt-1 text-xs text-[var(--muted-foreground)]">{t('assistant.tokensBody')}</p>
-        <div className="mt-3 flex flex-wrap items-end gap-2">
+        <p className="mt-[var(--space-1)] text-xs text-[var(--muted-foreground)]">{t('assistant.tokensBody')}</p>
+        <div className="mt-[var(--space-3)] flex flex-wrap items-end gap-[var(--space-2)]">
           <FormField label={t('assistant.tokenLabel')} className="min-w-[var(--control-min-width)] flex-1">
             <Input
               value={tokenLabel}
@@ -219,7 +219,7 @@ export function AssistantView() {
             {t('assistant.tokenMint')}
           </Button>
         </div>
-        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+        <div className="mt-[var(--space-2)] flex flex-wrap gap-x-[var(--space-4)] gap-y-[var(--space-1)]">
           {API_TOKEN_SCOPES.map((scope) => (
             <LabelledCheckbox
               key={scope}
@@ -234,21 +234,21 @@ export function AssistantView() {
           ))}
         </div>
         {minted && (
-          <Inset tone="accent" className="mt-3">
+          <Inset tone="accent" className="mt-[var(--space-3)]">
             <p className="text-xs">{t('assistant.tokenOnce')}</p>
-            <code className="mt-1 block break-all text-xs" dir="ltr">
+            <code className="mt-[var(--space-1)] block break-all text-xs" dir="ltr">
               {minted}
             </code>
           </Inset>
         )}
-        <div className="crm-stack mt-3">
+        <div className="crm-stack mt-[var(--space-3)]">
           {tokens.length === 0 && (
             <p className="text-xs text-[var(--muted-foreground)]">{t('assistant.noTokens')}</p>
           )}
           {tokens.map((token) => (
             <div
               key={token.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border)] px-2 py-1.5"
+              className="flex flex-wrap items-center justify-between gap-[var(--space-2)] rounded-lg border border-[var(--border)] px-[var(--space-2)] py-[calc(var(--space-1)+var(--space-px)+var(--space-px))]"
             >
               <div>
                 <p className="text-xs font-semibold">{token.label}</p>

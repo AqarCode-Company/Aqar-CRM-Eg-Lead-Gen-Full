@@ -92,32 +92,32 @@ export function ReportsView({ timezone }: { timezone: string }) {
           <EmptyState icon={Shield} headingLevel={2} title={t('common.noData')} />
         ) : (
           <div className="crm-table-workspace">
-          <Card className="crm-table-frame overflow-hidden p-0">
+          <Card className="crm-table-frame overflow-hidden p-[var(--space-0)]">
             <Table
               className="text-start text-xs"
               scroll="compact" containerClassName="rounded-none border-0 shadow-none"
             >
               <thead>
                 <tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                  <th scope="col" className="py-2.5 px-3 text-start font-medium">{t('common.createdAt')}</th>
-                  <th scope="col" className="py-2.5 px-3 text-start font-medium">{t('reports.actor')}</th>
-                  <th scope="col" className="py-2.5 px-3 text-start font-medium">{t('reports.action')}</th>
-                  <th scope="col" className="py-2.5 px-3 text-start font-medium">{t('reports.entity')}</th>
-                  <th scope="col" className="py-2.5 px-3 text-start font-medium">{t('reports.changedFields')}</th>
+                  <th scope="col" className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] text-start font-medium">{t('common.createdAt')}</th>
+                  <th scope="col" className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] text-start font-medium">{t('reports.actor')}</th>
+                  <th scope="col" className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] text-start font-medium">{t('reports.action')}</th>
+                  <th scope="col" className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] text-start font-medium">{t('reports.entity')}</th>
+                  <th scope="col" className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] text-start font-medium">{t('reports.changedFields')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
                 {logs.map((log) => (
                   <tr key={log.id} className="hover:bg-[var(--surface-muted)]">
-                    <td className="py-2.5 px-3 font-mono-tech tabular-nums whitespace-nowrap text-[var(--muted-foreground)]">
+                    <td className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] font-mono-tech tabular-nums whitespace-nowrap text-[var(--muted-foreground)]">
                       {formatDateTime(log.createdAt, locale, timezone)}
                     </td>
-                    <td className="py-2.5 px-3 font-mono-tech">{log.actorLabel}</td>
-                    <td className="py-2.5 px-3 text-[var(--accent-text)] font-medium">{log.action}</td>
-                    <td className="py-2.5 px-3">
+                    <td className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] font-mono-tech">{log.actorLabel}</td>
+                    <td className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] text-[var(--accent-text)] font-medium">{log.action}</td>
+                    <td className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)]">
                       {log.entity} · <span className="font-mono-tech text-[var(--muted-foreground)]">{log.entityId.slice(0, 8)}</span>
                     </td>
-                    <td className="py-2.5 px-3 font-mono-tech text-[var(--muted-foreground)]">
+                    <td className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] font-mono-tech text-[var(--muted-foreground)]">
                       {log.changedFields.join(', ') || '—'}
                     </td>
                   </tr>
@@ -145,7 +145,7 @@ export function ReportsView({ timezone }: { timezone: string }) {
           </div>
           <pre
             dir="ltr"
-            className="max-h-[var(--dialog-max-block-compact)] crm-code-surface p-4 text-xs font-mono-tech"
+            className="max-h-[var(--dialog-max-block-compact)] crm-code-surface p-[var(--space-4)] text-xs font-mono-tech"
           >
             {openApiJson || 'OpenAPI spec unavailable'}
           </pre>

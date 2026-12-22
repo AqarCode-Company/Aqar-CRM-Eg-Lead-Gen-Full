@@ -111,7 +111,7 @@ export function ApprovalPanel() {
         <CardHeader>
           <CardTitle>{t('social.approval.months')}</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
+        <CardContent className="flex flex-wrap gap-[var(--space-2)]">
           {calendars.length === 0 && <p className="text-sm text-[var(--muted-foreground)]">{t('social.approval.empty')}</p>}
           {calendars.map((calendar) => (
             <Button
@@ -129,7 +129,7 @@ export function ApprovalPanel() {
 
       {posts.length === 0 ? (
         <Card className="crm-panel">
-          <CardContent className="p-6 text-sm text-[var(--muted-foreground)]">{t('social.approval.nothing')}</CardContent>
+          <CardContent className="p-[var(--space-6)] text-sm text-[var(--muted-foreground)]">{t('social.approval.nothing')}</CardContent>
         </Card>
       ) : (
         posts.map((post) => (
@@ -141,7 +141,7 @@ export function ApprovalPanel() {
             </CardHeader>
             <CardContent className="card-rows">
               <PostEditor post={post} onSaved={onSaved} />
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-[var(--space-2)]">
                 <Button size="sm" loading={busy === post.id} onClick={() => void approve(post.id)}>
                   <Check className="w-4 h-4" />
                   {t('social.post.approve')}

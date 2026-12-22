@@ -1,0 +1,25 @@
+name: Dependency review
+
+# Fails a pull request that introduces a dependency with a known
+# vulnerability, so the problem is caught at the PR that adds it instead of
+# waiting for the next Dependabot sweep.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high

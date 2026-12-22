@@ -1,0 +1,89 @@
+# Tenant-isolation rules for this repository.
+#
+# These rules are conservative on purpose: they flag only patterns that take
+# workspace identity from the request, which the server must always derive from
+# the verified Firebase token instead. Run with:
+#   semgrep scan --config semgrep --error
+
+rules:
+  - id: tenant-id-from-request-body
+    languages: [typescript, javascript]
+    message: >-
+      Workspace identity is read from the request body. The server derives the
+      workspace from the verified Firebase token; a client-supplied id must
+      never scope a query or a write.
+    severity: ERROR
+    paths:
+      include:
+        - api/**
+    patterns:
+      - pattern-either:
+          - pattern: $OBJ.workspaceId
+          - pattern: $OBJ.workspace_id
+          - pattern: $OBJ.ownerId
+          - pattern: $OBJ.owner_id
+      # Only the request's own objects count. The handler here parses the body into `payload`
+      # (`handleDbAction(action, body, headers)` in api/_lib/db.ts), so a rule that matched only
+      # `req.body` would match the shape this repository never writes and miss the one it does.
+      - metavariable-regex:
+          metavariable: $OBJ
+          regex: ^(payload|body|req\.body|request\.body)$
+
+  - id: tenant-id-from-request-query
+    languages: [typescript, javascript]
+    message: >-
+      Workspace identity is read from the query string. The server derives the
+      workspace from the verified Firebase token; a client-supplied id must
+      never scope a query or a write.
+    severity: ERROR
+    paths:
+      include:
+        - api/**
+    patterns:
+      - pattern-either:
+          - pattern: $OBJ.query.workspaceId
+          - pattern: $OBJ.query.workspace_id
+          - pattern: $OBJ.query.ownerId
+          - pattern: $OBJ.query.owner_id
+      - metavariable-regex:
+          metavariable: $OBJ
+          regex: ^(req|request|event)$
+
+  - id: workspace-path-from-untrusted-value
+    languages: [typescript, javascript]
+    message: >-
+      A workspace collection path is built from a request value. Use the
+      workspace id the server derived from the verified token.
+    severity: ERROR
+    paths:
+      include:
+        - api/**
+    patterns:
+      - pattern-either:
+          - pattern: collection($DB, "workspaces", $VALUE, ...)
+          - pattern: doc($DB, "workspaces", $VALUE, ...)
+      # The value has to come off the request. `user.uid`, a column of the verified token, is the
+      # correct source and must not be flagged.
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: ^(payload|body|req|request|event)\.(workspaceId|workspace_id|ownerId|owner_id)$
+
+  - id: hardcoded-credential
+    languages: [typescript, javascript]
+    message: >-
+      A credential-looking literal is committed in source. Secrets belong in
+      environment configuration, never in the tree.
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $KEY = "$VALUE"
+          - pattern: |
+              $KEY: "$VALUE"
+      - metavariable-regex:
+          metavariable: $KEY
+          regex: (?i)(api[_-]?key|secret|password|token)
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: ^(?!.*\$)[A-Za-z0-9_\-]{32,}$
+      - focus-metavariable: $VALUE

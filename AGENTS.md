@@ -23,6 +23,8 @@ Read the tree before saying which state you are in: `package.json`, the lockfile
 - State transitions must be conditional, concurrency-safe, and tested at the database boundary.
 - Do not add new product entities/tables before domain ownership, lifecycle, authorization, and migration review.
 - Keep current and proposed behavior distinct. Preserve Arabic RTL / English LTR, responsive behavior, accessibility, and existing design-system conventions.
+- **One token layer:** `packages/design-tokens` owns spacing, colour, radius, border and typography tokens; `packages/ui` owns reusable primitives. Screens use tokens/primitives and never literal design values. If a primitive is missing, add it to the shared package rather than hand-rolling it in a screen.
+- **One shared shell:** screens do not paint the global header, navigation or footer. The shared shell owns those surfaces. Auth screens render outside the authenticated shell through the `(app)` route-group boundary; do not wrap login or other auth routes in that shell.
 - Never claim checks passed unless they ran on the exact commit. Never use production data or credentials for validation.
 
 ## Agent skills
@@ -40,7 +42,7 @@ Project-local Agent Skills are under .agents/skills. Each skill has an English S
 - Server-side latency budgets, the pool and platform limits, the cache register, and the capacity and cost-per-user model: performance-and-capacity; proving them with a run against the seeded rig: load-testing.
 - Health, readiness, metrics, alerts and the scheduled job: observability.
 - Working alongside another agent or lane, stacked pull requests, and handing a patch over: agent-coordination.
-- Git state, branches, staging, commits and pushes: git-workflow; durable skill adaptation: skill-maintenance.
+- Git state, branches, staging, commits and pushes: git-workflow; for squash-merged work verify `merge_commit_sha` and the target tree rather than branch-head ancestry; durable skill adaptation: skill-maintenance.
 - Issue-linked implementation, PR review, comments, and delivery through merge: issue-delivery, paired with git-workflow, code-review, and testing-quality as applicable.
 - Work outside the request, the cron and schedule entries, claims, retries and dead-letter rows: background-jobs-and-queues.
 - Taking money, provider callbacks, the ledger, refunds, reconciliation and the card-data boundary: payments-and-billing.

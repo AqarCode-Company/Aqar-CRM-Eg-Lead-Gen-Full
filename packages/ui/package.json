@@ -30,9 +30,7 @@
     "./legal/legal-config": "./src/legal/legalConfig.ts",
     "./legal/public-shell": "./src/legal/PublicShell.tsx",
     "./legal/shell-frame": "./src/legal/ShellFrame.tsx",
-    "./shell": "./src/shell/AppShell.tsx",
-    "./shell/frame": "./src/shell/ShellFrame.tsx",
-    "./shell/locale-switch": "./src/shell/ShellLocaleSwitch.tsx"
+    "./shell": "./src/shell/index.ts"
   },
   "dependencies": {
     "@aqar/i18n": "workspace:*",

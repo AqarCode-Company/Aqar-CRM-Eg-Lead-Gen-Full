@@ -12,7 +12,7 @@ import type { ShellNavGroup } from '@aqar/ui/shell';
  * here is the only part that belongs to this application - the routes it serves today - plus the
  * wiring the App Router needs: the current path decides which item is marked as the page.
  */
-const NAV = [
+const NAV: Array<{ href: string; key: string }> = [
   { href: '/competitors', key: 'competitors.viewDirectory' },
   { href: '/competitors/overview', key: 'competitors.viewOverview' },
   { href: '/competitors/import', key: 'competitors.viewImport' },
@@ -20,7 +20,7 @@ const NAV = [
   { href: '/competitors/intelligence', key: 'competitors.viewIntel' },
   { href: '/competitors/insights', key: 'competitors.viewInsights' },
   { href: '/competitors/settings', key: 'competitors.viewSettings' },
-] as const;
+];
 
 /** The most specific route wins, so a sub-route does not also light up the section above it. */
 function activeItem(pathname: string) {

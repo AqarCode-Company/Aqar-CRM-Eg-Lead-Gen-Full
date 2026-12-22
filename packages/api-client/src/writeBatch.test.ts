@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   MAX_WRITE_BATCH_OPERATIONS,
@@ -31,6 +32,19 @@ function createWriteOps(count: number): WireOp[] {
     id: `company-${index}`,
     data: { name: `Company ${index}` },
   }));
+}
+
+/** The write endpoint's own file, found by walking up from wherever the runner was started. */
+function endpointSource(): string {
+  let dir = process.cwd();
+  for (let depth = 0; depth < 6; depth += 1) {
+    const candidate = resolve(dir, 'api/_lib/db.ts');
+    if (existsSync(candidate)) return candidate;
+    const parent = dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  throw new Error('api/_lib/db.ts was not found from the test runner working directory');
 }
 
 function sentOps(call: number): WireOp[] {
@@ -115,7 +129,7 @@ describe('WriteBatch', () => {
 
 describe('write batch contract', () => {
   it('enforces the same ceiling the write endpoint applies in its transaction', () => {
-    const server = readFileSync(new URL('../../../api/_lib/db.ts', import.meta.url), 'utf8');
+    const server = readFileSync(endpointSource(), 'utf8');
     const refusal = /if \(ops\.length > (\d+)\) throw new DbError\(400, 'Too many operations in one batch'\)/;
     const match = refusal.exec(server);
 

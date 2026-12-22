@@ -1040,6 +1040,7 @@ async function main() {
         const renderFailure = appRouteRenderFailure({
           status: response?.status() ?? null,
           requestedUrl,
+          expectedPath: route.path,
           ...renderedState,
         });
         if (renderFailure) {

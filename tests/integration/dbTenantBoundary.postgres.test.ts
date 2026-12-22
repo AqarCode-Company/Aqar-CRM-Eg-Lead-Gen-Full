@@ -433,13 +433,19 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       await client.query(
         "insert into crm.competitor_services (id, workspace_id, competitor_id, name_en, source_url, capability_flags) values " +
         "('backfill-service', $1, 'backfill-competitor', 'Imported before links carried a capability', 'https://a.example/backfill', " +
-        "'{\"onlinePayment\": {\"state\": \"no\"}, \"mobileApp\": {\"state\": \"unknown\"}}'::jsonb)",
+        "'{\"onlinePayment\": {\"state\": \"no\"}, \"mobileApp\": {\"state\": \"no\"}, \"guestPortal\": {\"state\": \"unknown\"}}'::jsonb)",
         [workspaceA.uid],
       );
       await client.query(
         "insert into crm.competitor_evidence_links (id, workspace_id, source_id, entity_type, entity_id) values " +
         "('backfill-competitor-link', $1, 'backfill-source', 'competitor', 'backfill-competitor')",
         [workspaceA.uid],
+      );
+
+      // Recreate the pre-0037 uniqueness rule. Applying 0037 must replace it before
+      // backfilling two capabilities from the same source onto the same service.
+      await client.query(
+        'create unique index competitor_evidence_ws_unique on crm.competitor_evidence_links (workspace_id, source_id, entity_type, entity_id)',
       );
 
       const migration = await readFile(
@@ -453,8 +459,11 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
         "where workspace_id = $1 and entity_type = 'service' order by capability_key",
         [workspaceA.uid],
       )).rows;
-      // One link for the capability that was recorded, none for the one that was not.
-      expect(await links()).toEqual([{ source_id: 'backfill-source', entity_type: 'service', entity_id: 'backfill-service', capability_key: 'onlinePayment' }]);
+      // One link for each non-unknown capability, none for the unknown one.
+      expect(await links()).toEqual([
+        { source_id: 'backfill-source', entity_type: 'service', entity_id: 'backfill-service', capability_key: 'mobileApp' },
+        { source_id: 'backfill-source', entity_type: 'service', entity_id: 'backfill-service', capability_key: 'onlinePayment' },
+      ]);
 
       // Running it again changes nothing: the row already has its link.
       await client.query(migration);

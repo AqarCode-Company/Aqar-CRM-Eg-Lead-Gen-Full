@@ -326,14 +326,14 @@ export function EmailComposerDialog({
       subtitle={`${companyName}${locationText ? ` · ${locationText}` : ''}`}
       maxWidthClass="max-w-2xl"
     >
-      <Form onSubmit={(e) => void handleSendAndLog(e)} className="space-y-4">
+      <Form onSubmit={(e) => void handleSendAndLog(e)} className="space-y-[var(--space-4)]">
         {errorMsg && (
           <div className="crm-alert" data-tone="error">
             {errorMsg}
           </div>
         )}
 
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-[var(--space-3)]">
           {knownRecipients.length > 0 && (
             <FormField label={t('email.savedRecipients')} className="flex-1 min-w-[var(--control-min-width)]">
               <Select
@@ -411,8 +411,8 @@ export function EmailComposerDialog({
           />
         </FormField>
 
-        <div className="crm-stack crm-card p-3.5" data-space="loose" data-surface="canvas">
-          <label className="flex items-center gap-2.5 text-xs font-medium text-[var(--foreground)] cursor-pointer">
+        <div className="crm-stack crm-card p-[var(--space-4)]" data-space="loose" data-surface="canvas">
+          <label className="flex items-center gap-[var(--space-3)] text-xs font-medium text-[var(--foreground)] cursor-pointer">
             <Checkbox
               checked={scheduleFollowUp}
               onCheckedChange={setScheduleFollowUp}
@@ -421,7 +421,7 @@ export function EmailComposerDialog({
           </label>
 
           {scheduleFollowUp && (
-            <div className="pt-1 crm-grid-2">
+            <div className="pt-[var(--space-1)] crm-grid-2">
               <FormField label={t('activities.nextStep')}>
                 <Input
                   value={nextStep}
@@ -438,11 +438,11 @@ export function EmailComposerDialog({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border)]">
+        <div className="flex flex-wrap items-center justify-between gap-[var(--space-3)] pt-[var(--space-3)] border-t border-[var(--border)]">
           {toEmail.trim() ? (
             <a
               href={mailtoHref}
-              className="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] hover:text-[var(--accent-text)]"
+              className="inline-flex items-center gap-[var(--space-2)] text-xs text-[var(--muted-foreground)] hover:text-[var(--accent-text)]"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span>{t('email.openInMailApp')}</span>

@@ -98,19 +98,19 @@ export function WebsiteBuilderField({
   };
 
   return (
-    <div className="crm-card p-4">
+    <div className="crm-card p-[var(--space-4)]">
       <div className="crm-row" data-justify="between">
         <div className="min-w-0">
           <p className="text-xs text-[var(--muted-foreground)]">
             {t('competitors.builderLabel')}
           </p>
-          <p className="mt-1 text-sm font-medium">
+          <p className="mt-[var(--space-1)] text-sm font-medium">
             {link ? link.competitorName : t('competitors.builderNone')}
           </p>
         </div>
         <div className="crm-row" data-wrap="false">
           <Button variant="outline" size="sm" onClick={openPicker}>
-            <Building2 className="me-1 h-3.5 w-3.5" />
+            <Building2 className="me-[var(--space-1)] h-3.5 w-3.5" />
             {link ? t('competitors.builderChange') : t('competitors.builderPick')}
           </Button>
           {link && (
@@ -137,7 +137,7 @@ export function WebsiteBuilderField({
           )}
         </div>
       </div>
-      {error && <p className="mt-2 text-xs text-[var(--error-text)]">{error}</p>}
+      {error && <p className="mt-[var(--space-2)] text-xs text-[var(--error-text)]">{error}</p>}
 
       <Dialog
         open={open}
@@ -165,9 +165,9 @@ export function WebsiteBuilderField({
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t('competitors.builderSearch')}
           />
-          <ul className="max-h-64 space-y-1 overflow-y-auto">
+          <ul className="max-h-64 space-y-[var(--space-1)] overflow-y-auto">
             {filtered.length === 0 && (
-              <li className="px-2 py-3 text-xs text-[var(--muted-foreground)]">
+              <li className="px-[var(--space-2)] py-[var(--space-3)] text-xs text-[var(--muted-foreground)]">
                 {t('competitors.builderNoMatch')}
               </li>
             )}
@@ -177,14 +177,14 @@ export function WebsiteBuilderField({
                   type="button"
                   disabled={busy}
                   onClick={() => void choose(competitor.id)}
-                  className="w-full rounded-lg px-2 py-2 text-start text-sm hover:bg-[var(--surface-muted)]"
+                  className="w-full rounded-[var(--radius-card)] px-[var(--space-2)] py-[var(--space-2)] text-start text-sm hover:bg-[var(--surface-muted)]"
                 >
                   {competitor.displayName}
                   {/* The second name is a translation, not a repeat: skip it when it says the same thing. */}
                   {competitor.nameEn &&
                     normalizeArabicText(competitor.nameEn) !==
                       normalizeArabicText(competitor.displayName) && (
-                      <span className="ms-2 text-2xs text-[var(--muted-foreground)]">
+                      <span className="ms-[var(--space-2)] text-2xs text-[var(--muted-foreground)]">
                         {competitor.nameEn}
                       </span>
                     )}

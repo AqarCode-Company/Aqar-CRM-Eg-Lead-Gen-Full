@@ -70,7 +70,7 @@ export function CompanyTimeline({ companyId }: { companyId: string }) {
       <div className="crm-row" data-wrap="false" data-justify="between">
         <div>
           <h3 className="text-sm font-semibold">{t('comms.title')}</h3>
-          <p className="mt-0.5 text-2xs text-[var(--muted-foreground)]">{t('comms.subtitle')}</p>
+          <p className="mt-[var(--space-1)] text-2xs text-[var(--muted-foreground)]">{t('comms.subtitle')}</p>
         </div>
         <Button size="sm" variant="outline" onClick={() => setOpen((value) => !value)}>
           <Plus className="h-3.5 w-3.5" />
@@ -84,7 +84,7 @@ export function CompanyTimeline({ companyId }: { companyId: string }) {
             <label className="text-2xs text-[var(--muted-foreground)]">
               {t('comms.channel')}
               <Select
-                className="mt-1 w-full"
+                className="mt-[var(--space-1)] w-full"
                 value={channel}
                 onChange={(event) => setChannel(event.target.value as CommsChannel)}
               >
@@ -97,7 +97,7 @@ export function CompanyTimeline({ companyId }: { companyId: string }) {
             <label className="text-2xs text-[var(--muted-foreground)]">
               {t('comms.direction')}
               <Select
-                className="mt-1 w-full"
+                className="mt-[var(--space-1)] w-full"
                 value={direction}
                 onChange={(event) => setDirection(event.target.value as CommsDirection)}
               >
@@ -134,11 +134,11 @@ export function CompanyTimeline({ companyId }: { companyId: string }) {
           {events.map((event) => {
             const inward = event.direction === 'in';
             return (
-              <div key={event.id} className="py-3 first:pt-0 last:pb-0">
+              <div key={event.id} className="py-[var(--space-3)] first:pt-[var(--space-0)] last:pb-[var(--space-0)]">
                 <div className="crm-row" data-wrap="false" data-justify="between">
                   <div className="crm-row" data-wrap="false">
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-medium ${
+                      className={`inline-flex items-center gap-[var(--space-1)] rounded-[var(--radius-pill)] px-[var(--space-2)] py-[var(--space-1)] text-2xs font-medium ${
                         inward
                           ? 'bg-[var(--accent)]/15 text-[var(--accent-text)]'
                           : 'bg-[var(--muted)] text-[var(--muted-foreground)]'
@@ -156,8 +156,8 @@ export function CompanyTimeline({ companyId }: { companyId: string }) {
                   </div>
                   <span className="text-2xs tabular-nums text-[var(--muted-foreground)]">{when(event.occurred_at)}</span>
                 </div>
-                {event.subject && <p className="mt-1 text-sm font-medium">{event.subject}</p>}
-                <p className="mt-1 whitespace-pre-wrap text-sm text-[var(--foreground)]">{event.body}</p>
+                {event.subject && <p className="mt-[var(--space-1)] text-sm font-medium">{event.subject}</p>}
+                <p className="mt-[var(--space-1)] whitespace-pre-wrap text-sm text-[var(--foreground)]">{event.body}</p>
               </div>
             );
           })}

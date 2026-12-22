@@ -635,7 +635,7 @@ export function CompaniesView({
 
       {/* Search, Sort, Saved Views & Filter Toolbar */}
       <Card className="crm-panel">
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-[var(--space-3)]">
           <SearchInput
             value={searchInput}
             onChange={setSearchInput}
@@ -643,7 +643,7 @@ export function CompaniesView({
             className="w-full min-w-0 sm:w-auto sm:flex-1 sm:min-w-[var(--control-min-width)]"
           />
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-[var(--space-2)]">
             <Select
               className="w-40 text-xs"
               value={sortBy}
@@ -707,7 +707,7 @@ export function CompaniesView({
         </div>
 
         {showFilters && (
-          <div className="pt-3 border-t border-[var(--border)] crm-grid-4">
+          <div className="pt-[var(--space-3)] border-t border-[var(--border)] crm-grid-4">
             <FormField label={t('companies.sector')}>
               <Select
                 value={filters.sectorId ?? ''}
@@ -867,7 +867,7 @@ export function CompaniesView({
               />
             </FormField>
 
-            <div className="flex flex-wrap items-center gap-4 sm:col-span-2 pt-4">
+            <div className="flex flex-wrap items-center gap-[var(--space-4)] sm:col-span-2 pt-[var(--space-4)]">
               <label className="crm-row text-xs text-[var(--foreground)] cursor-pointer" data-wrap="false">
                 <Checkbox
                   checked={Boolean(filters.missingWebsite)}
@@ -899,11 +899,11 @@ export function CompaniesView({
 
         {/* Saved view quick buttons */}
         {savedViews.length > 0 && (
-          <div className="crm-row pt-1 text-xs">
+          <div className="crm-row pt-[var(--space-1)] text-xs">
             {savedViews.map((sv) => (
               <div
                 key={sv.id}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--canvas)] px-2.5 py-1"
+                className="inline-flex items-center gap-[var(--space-2)] rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--canvas)] px-[var(--space-3)] py-[var(--space-1)]"
               >
                 <button
                   type="button"
@@ -938,7 +938,7 @@ export function CompaniesView({
 
       {/* Bulk Action Bar */}
       {selectedIds.length > 0 && (
-        <div className="rounded-xl border border-[var(--accent)]/40 bg-[var(--surface-secondary)] px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-[var(--radius-card)] border border-[var(--accent)]/40 bg-[var(--surface-secondary)] px-[var(--space-4)] py-[var(--space-3)] shadow-xs flex flex-wrap items-center justify-between gap-[var(--space-3)]">
           <div className="crm-row text-xs" data-space="loose">
             <span className="font-medium font-mono-tech tabular-nums text-[var(--foreground)]">
               {formatNumber(selectedIds.length)} {t('common.selected')}
@@ -1020,7 +1020,7 @@ export function CompaniesView({
         />
       ) : viewMode === 'kanban' ? (
         /* Kanban Board grouped by Company Pipeline Stage */
-        <div className="flex gap-3 overflow-x-auto pb-3">
+        <div className="flex gap-[var(--space-3)] overflow-x-auto pb-[var(--space-3)]">
           {uniqueStageOptions.map((stage) => {
             const stageCompanies = filteredSortedCompanies.filter(
               (c) => (c.currentStageCode || 'new') === stage.code,
@@ -1045,13 +1045,13 @@ export function CompaniesView({
                   setDraggedCompanyId(null);
                   if (target) void handleKanbanStageChange(target, stage.code);
                 }}
-                className={`w-76 shrink-0 rounded-xl border bg-[var(--surface)] shadow-[var(--shadow-card)] flex flex-col max-h-[var(--dialog-max-block)] transition-colors duration-150 ${
+                className={`w-76 shrink-0 rounded-[var(--radius-card)] border bg-[var(--surface)] shadow-[var(--shadow-card)] flex flex-col max-h-[var(--dialog-max-block)] transition-colors duration-150 ${
                   isDropTarget
                     ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]/25 bg-[var(--accent)]/5'
                     : 'border-[var(--border)]'
                 }`}
               >
-                <div className="crm-row border-b border-[var(--border)] px-3.5 py-2.5" data-wrap="false" data-justify="between">
+                <div className="crm-row border-b border-[var(--border)] px-[var(--space-4)] py-[var(--space-3)]" data-wrap="false" data-justify="between">
                   <span className="text-xs font-semibold text-[var(--foreground)] truncate">
                     {stage.label}
                   </span>
@@ -1067,9 +1067,9 @@ export function CompaniesView({
                   </div>
                 </div>
 
-                <div className="crm-stack p-2.5 overflow-y-auto flex-1">
+                <div className="crm-stack p-[var(--space-3)] overflow-y-auto flex-1">
                   {stageCompanies.length === 0 ? (
-                    <div className="py-8 text-center text-2xs text-[var(--muted-foreground)]">
+                    <div className="py-[var(--space-8)] text-center text-2xs text-[var(--muted-foreground)]">
                       {t('common.noData')}
                     </div>
                   ) : (
@@ -1088,7 +1088,7 @@ export function CompaniesView({
                             setDraggedCompanyId(null);
                             setDragOverStage(null);
                           }}
-                          className="crm-stack rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-3 cursor-grab active:cursor-grabbing hover:border-[var(--accent)]/50 transition-colors duration-150"
+                          className="crm-stack rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--canvas)] p-[var(--space-3)] cursor-grab active:cursor-grabbing hover:border-[var(--accent)]/50 transition-colors duration-150"
                         >
                           <button
                             type="button"
@@ -1098,7 +1098,7 @@ export function CompaniesView({
                             {c.nameAr || c.nameEn}
                           </button>
 
-                          <div className="text-2xs text-[var(--muted-foreground)] flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                          <div className="text-2xs text-[var(--muted-foreground)] flex flex-wrap items-center gap-x-[var(--space-2)] gap-y-[var(--space-1)]">
                             <span>{sector ? (locale === 'ar' ? sector.nameAr : sector.nameEn) : ''}</span>
                             <span>·</span>
                             <span className="truncate max-w-[var(--fact-value-width)]">{loc.hierarchyLabel}</span>
@@ -1112,7 +1112,7 @@ export function CompaniesView({
                             )}
                           </div>
 
-                          <div className="crm-row pt-1 border-t border-[var(--border)]/70" data-wrap="false" data-justify="between">
+                          <div className="crm-row pt-[var(--space-1)] border-t border-[var(--border)]/70" data-wrap="false" data-justify="between">
                             <div className="crm-row text-2xs" data-wrap="false">
                               {telUrl && (
                                 <a
@@ -1154,7 +1154,7 @@ export function CompaniesView({
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={(e) => e.stopPropagation()}
-                                  className="inline-flex items-center gap-1 font-medium text-[var(--accent-text)] hover:underline"
+                                  className="inline-flex items-center gap-[var(--space-1)] font-medium text-[var(--accent-text)] hover:underline"
                                 >
                                   <span>{t('companies.openDemo')}</span>
                                   <ExternalLink className="w-3 h-3" />
@@ -1193,7 +1193,7 @@ export function CompaniesView({
             >
               <thead>
                 <tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                  <th scope="col" className="p-3 w-10 text-center">
+                  <th scope="col" className="p-[var(--space-3)] w-10 text-center">
                     <Checkbox
                       checked={allPageSelected}
                       onCheckedChange={toggleSelectAllPage}
@@ -1260,7 +1260,7 @@ export function CompaniesView({
                       key={c.id}
                       className="hover:bg-[var(--surface-muted)]/70 transition-colors duration-150"
                     >
-                      <td className="p-3 text-center">
+                      <td className="p-[var(--space-3)] text-center">
                         <Checkbox
                           checked={selectedIds.includes(c.id)}
                           onCheckedChange={() => toggleSelectOne(c.id)}
@@ -1304,8 +1304,8 @@ export function CompaniesView({
                         {c.phoneE164 || c.phone || '—'}
                       </td>
                       <td>
-                        <div className="flex flex-col gap-0.5">
-                          <div className="flex items-center gap-1.5">
+                        <div className="flex flex-col gap-[var(--space-1)]">
+                          <div className="flex items-center gap-[var(--space-2)]">
                             <StatusText
                               tone={
                                 c.websiteStatus === 'active'
@@ -1336,7 +1336,7 @@ export function CompaniesView({
                               target="_blank"
                               rel="noopener noreferrer"
                               onClick={(e) => e.stopPropagation()}
-                              className="inline-flex items-center gap-1 text-2xs font-medium text-[var(--accent-text)] hover:underline whitespace-nowrap"
+                              className="inline-flex items-center gap-[var(--space-1)] text-2xs font-medium text-[var(--accent-text)] hover:underline whitespace-nowrap"
                             >
                               <span>{t('companies.openDemo')}</span>
                               <ExternalLink className="w-3 h-3" />
@@ -1366,8 +1366,8 @@ export function CompaniesView({
               const sector = sectorMap.get(c.sectorId);
               const loc = resolveCompanyLocation(c, refs, locale);
               return (
-                <Card key={c.id} className="crm-stack p-4">
-                  <div className="flex items-start justify-between gap-2">
+                <Card key={c.id} className="crm-stack p-[var(--space-4)]">
+                  <div className="flex items-start justify-between gap-[var(--space-2)]">
                     <button
                       type="button"
                       onClick={() => onSelectCompany(c.id)}
@@ -1379,10 +1379,10 @@ export function CompaniesView({
                       checked={selectedIds.includes(c.id)}
                       onCheckedChange={() => toggleSelectOne(c.id)}
                       aria-label={c.nameAr || c.nameEn || c.id}
-                      className="mt-0.5"
+                      className="mt-[var(--space-1)]"
                     />
                   </div>
-                  <div className="text-xs text-[var(--muted-foreground)] flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <div className="text-xs text-[var(--muted-foreground)] flex flex-wrap items-center gap-x-[var(--space-2)] gap-y-[var(--space-1)]">
                     <span>{sector ? (locale === 'ar' ? sector.nameAr : sector.nameEn) : ''}</span>
                     <span>·</span>
                     <span>{loc.fullLabel}</span>
@@ -1406,7 +1406,7 @@ export function CompaniesView({
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 font-medium text-[var(--accent-text)] hover:underline"
+                          className="inline-flex items-center gap-[var(--space-1)] font-medium text-[var(--accent-text)] hover:underline"
                         >
                           <span>{t('companies.openDemo')}</span>
                           <ExternalLink className="w-3 h-3" />
@@ -1414,7 +1414,7 @@ export function CompaniesView({
                       </>
                     )}
                   </div>
-                  <div className="flex items-center justify-between text-xs pt-1 border-t border-[var(--border)]">
+                  <div className="flex items-center justify-between text-xs pt-[var(--space-1)] border-t border-[var(--border)]">
                     <span className="font-mono-tech tabular-nums text-[var(--muted-foreground)]" dir="ltr">
                       {c.phoneE164 || c.phone || '—'}
                     </span>

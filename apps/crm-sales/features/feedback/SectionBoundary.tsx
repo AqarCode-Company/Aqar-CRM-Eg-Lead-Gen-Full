@@ -54,7 +54,7 @@ export class SectionBoundary extends React.Component<SectionBoundaryProps, Secti
         <button
           type="button"
           onClick={this.retry}
-          className="h-8 w-fit rounded-lg border border-[var(--border)] bg-[var(--surface)] px-[var(--space-3)] text-xs font-medium text-[var(--foreground)] hover:bg-[var(--surface-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+          className="h-8 w-fit rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] px-[var(--space-3)] text-xs font-medium text-[var(--foreground)] hover:bg-[var(--surface-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
         >
           جرّب تاني
         </button>

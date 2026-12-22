@@ -11,7 +11,7 @@
 
 ## Migrations (`db/migrations/`)
 
-The repository uses versioned SQL migrations (`0000` through `0036`), each paired with a `.down.sql` rollback script. Migration `0034` adds the Ideas domain, `0035` validates the API rate-limit workspace FK, and draft PR #190 adds workflow foundation `0036`:
+The repository uses versioned SQL migrations (`0000` through `0037`), each paired with a `.down.sql` rollback script. Migration `0034` adds the Ideas domain, `0035` validates the API rate-limit workspace FK, and draft PR #190 adds workflow foundation `0037`:
 
 - `0000_base_schema.sql` — Core CRM tables
 - `0001_competitor_intelligence.sql` — Competitor intelligence module
@@ -26,7 +26,7 @@ The repository uses versioned SQL migrations (`0000` through `0036`), each paire
 - `0033` — Adds the `publishing` state the publisher already writes to the `social_posts` status CHECK
 - `0034` — Adds the Ideas aggregate and workspace-scoped idea relations
 - `0035` — Validates the `api_rate_limits` workspace foreign key `0031` staged as `NOT VALID`, refusing to run while an orphan row exists
-- `0036` — Adds the tenant-qualified workflow definitions and runtime in a separate domain from CRM pipeline stages
+- `0037` — Adds the tenant-qualified workflow definitions and runtime in a separate domain from CRM pipeline stages
 
 
 ### Migration Commands

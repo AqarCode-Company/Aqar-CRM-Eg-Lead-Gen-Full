@@ -1,13 +1,13 @@
 # Canonical Entity Registry
 
 - **Purpose:** One row per persisted concept, with its canonical storage, owning bounded context and tenant scope, so no future domain duplicates an existing one.
-- **Source baseline:** Repository snapshot, verified 2026-12-20. Extracted from the up migrations `0000`–`0036` by source inspection; not yet validated against a live PostgreSQL catalog (no database is available in this environment).
+- **Source baseline:** Repository snapshot, verified 2026-12-20. Extracted from the up migrations `0000`–`0037` by source inspection; not yet validated against a live PostgreSQL catalog (no database is available in this environment).
 - **Evidence:** `db/migrations/*.sql`, `api/_lib/db.ts` collection map, `docs/database/relational-ownership-and-integrity-map.md`, `docs/architecture/domain-ownership-matrix.md`.
 - **Status:** Current-state registry. Proposed domains that have no storage yet are listed separately in §3 and must not be treated as implemented.
 
 ## 1. Scope summary
 
-- **89 distinct tables** in schema `crm` across migrations `0000`–`0036` (independently counted at 79 through `0029`, plus `ideas` in `0034` and the nine workflow tables in `0036`).
+- **89 distinct tables** in schema `crm` across migrations `0000`–`0037` (independently counted at 79 through `0029`, plus `ideas` in `0034` and the nine workflow tables in `0037`).
 - **72 tables carry `workspace_id`**; 8 do not: `users`, `workspaces`, `schema_migrations`, `social_data_deletion_requests`, `website_pricing_plans`, `website_pricing_history`, `website_pricing_addons`, `website_pricing_addon_history`.
 - `workspace_id` is the verified Firebase UID. There is no membership, team or role table.
 - Soft delete (`is_deleted`) exists on `companies`, `contacts`, `opportunities` and `competitors` only.
@@ -180,11 +180,11 @@ All entries are **current canonical storage** unless marked otherwise.
 
 | Concept | Storage | Migration | Tenant scope | Notes |
 |---|---|---|---|---|
-| Workflow template | `crm.workflow_templates` | 0036 | Workspace | Stable template identity; one key per workspace. |
-| Workflow template version | `crm.workflow_template_versions` | 0036 | Workspace | Draft/published/retired lifecycle; API revision creates a new draft. |
-| Stage definition / transition rule | `crm.workflow_stage_definitions`, `crm.workflow_transition_rules` | 0036 | Workspace + version | Normalized graph with required input keys and approval flags. |
-| Workflow instance / stage run | `crm.workflow_instances`, `crm.workflow_stage_runs` | 0036 | Workspace + instance | Instance pins a published version and tracks execution separately from domain status. |
-| Assignment / approval / event | `crm.workflow_assignments`, `crm.workflow_approvals`, `crm.workflow_events` | 0036 | Workspace + run/instance | Owner-only assignments until workspace membership exists; events are append-only through APIs. |
+| Workflow template | `crm.workflow_templates` | 0037 | Workspace | Stable template identity; one key per workspace. |
+| Workflow template version | `crm.workflow_template_versions` | 0037 | Workspace | Draft/published/retired lifecycle; API revision creates a new draft. |
+| Stage definition / transition rule | `crm.workflow_stage_definitions`, `crm.workflow_transition_rules` | 0037 | Workspace + version | Normalized graph with required input keys and approval flags. |
+| Workflow instance / stage run | `crm.workflow_instances`, `crm.workflow_stage_runs` | 0037 | Workspace + instance | Instance pins a published version and tracks execution separately from domain status. |
+| Assignment / approval / event | `crm.workflow_assignments`, `crm.workflow_approvals`, `crm.workflow_events` | 0037 | Workspace + run/instance | Owner-only assignments until workspace membership exists; events are append-only through APIs. |
 
 ## 3. Proposed domains without storage (not implemented)
 

@@ -37,8 +37,9 @@ vi.mock('@aqar/shared-utils', () => ({
 }));
 vi.mock('./competitorAudit', () => ({ enqueueCompetitorAudit: () => {} }));
 vi.mock('./firestoreHelpers', () => ({ makeId: () => `generated-${++mocks.nextId}` }));
+const parseCell = vi.hoisted(() => vi.fn(() => ({ state: 'unknown', note: null })));
 vi.mock('./competitorImport', () => ({
-  parseCapabilityCell: () => ({ state: 'unknown', note: null }),
+  parseCapabilityCell: parseCell,
   parsePublishedPrice: () => ({ rawText: null, amountMin: null, amountMax: null, currency: 'EGP', billingPeriod: null }),
 }));
 
@@ -52,6 +53,8 @@ afterEach(() => {
   mocks.getDocs.mockReset();
   mocks.writes.length = 0;
   mocks.nextId = 0;
+  parseCell.mockReset();
+  parseCell.mockReturnValue({ state: 'unknown', note: null });
 });
 
 describe('competitor import workspace lookups', () => {
@@ -122,8 +125,9 @@ describe('competitor import workspace lookups', () => {
 });
 
 describe('evidence links written by an import', () => {
-  it('links the row source to the service that recorded its capability, not only to the competitor', async () => {
+  it('links the row source to the capability it recorded, not only to the competitor', async () => {
     mocks.getDocs.mockResolvedValue({ docs: [] });
+    parseCell.mockReturnValue({ state: 'no', note: null });
 
     const result = await commitCompetitorImport('workspace-1', [
       {
@@ -140,7 +144,7 @@ describe('evidence links written by an import', () => {
     expect(service).toBeTruthy();
     expect(mocks.writes).toContainEqual(expect.objectContaining({
       collectionName: 'competitorEvidenceLinks',
-      data: expect.objectContaining({ entityType: 'service', entityId: service?.id }),
+      data: expect.objectContaining({ entityType: 'service', entityId: service?.id, capabilityKey: 'onlinePayment' }),
     }));
   });
 });

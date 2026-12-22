@@ -2026,10 +2026,17 @@ export const COMPETITOR_SQL = {
             on src.id = e.source_id
            and src.workspace_id = e.workspace_id
           where e.workspace_id = s.workspace_id
-            and ((e.entity_type = 'service' and e.entity_id = s.id)
-              or (e.entity_type = 'competitor' and e.entity_id = s.competitor_id
+            and (
+              -- A link that names the capability supports that capability and no other.
+              (e.entity_type = 'service' and e.entity_id = s.id and e.capability_key = f.key)
+              -- A link written before links carried a capability is accepted only when it is the
+              -- source the row itself recorded, which is the page its flags were read from.
+              or (e.capability_key is null
                   and s.source_url is not null
-                  and src.url = s.source_url))
+                  and src.url = s.source_url
+                  and ((e.entity_type = 'service' and e.entity_id = s.id)
+                    or (e.entity_type = 'competitor' and e.entity_id = s.competitor_id)))
+            )
        ) l on true
       where s.workspace_id = $1
       group by f.key

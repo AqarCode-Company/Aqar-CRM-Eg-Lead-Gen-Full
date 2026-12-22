@@ -75,5 +75,7 @@ describe('the coverage query and the links an import writes', () => {
     expect(coverage?.text).toContain('src.workspace_id = e.workspace_id');
     // Legacy competitor links only support the service row when the URL is the one it recorded.
     expect(coverage?.text).toContain('src.url = s.source_url');
+    // A link that names a capability supports that capability only.
+    expect(coverage?.text).toContain('e.capability_key = f.key');
   });
 });

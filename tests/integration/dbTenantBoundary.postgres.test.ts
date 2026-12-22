@@ -156,6 +156,11 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       'utf8',
     );
     await pool.query(socialChannelMigration);
+    const capabilityEvidenceMigration = await readFile(
+      new URL('../../db/migrations/0037_capability_evidence_links.sql', import.meta.url),
+      'utf8',
+    );
+    await pool.query(capabilityEvidenceMigration);
   });
 
   afterAll(async () => {
@@ -333,8 +338,8 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
   it('counts only the evidence that supports the capability it is attached to', async () => {
     await withTransaction(async (client) => {
       await client.query(
-        'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false), ($2, $2, false)',
-        [workspaceA.uid, workspaceB.uid],
+        'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)',
+        [workspaceA.uid],
       );
       await client.query(
         "insert into crm.competitors (id, workspace_id, is_deleted) values ('capability-competitor', $1, false)",
@@ -342,39 +347,118 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       );
       await client.query(
         "insert into crm.evidence_sources (id, workspace_id, url) values " +
-        "('source-row', $1, 'https://a.example/row'), ('source-other', $1, 'https://a.example/other'), ('source-foreign', $2, 'https://b.example/page')",
+        "('source-row', $1, 'https://a.example/row'), ('source-other', $1, 'https://a.example/other')",
+        [workspaceA.uid],
+      );
+      // One row recording two capabilities, both read from the page it names.
+      await client.query(
+        "insert into crm.competitor_services (id, workspace_id, competitor_id, name_en, source_url, capability_flags) values " +
+        "('capability-service', $1, 'capability-competitor', 'Imported row', 'https://a.example/row', " +
+        "'{\"onlinePayment\": {\"state\": \"no\"}, \"mobileApp\": {\"state\": \"no\"}}'::jsonb)",
+        [workspaceA.uid],
+      );
+      await client.query(
+        "insert into crm.competitor_evidence_links (id, workspace_id, source_id, entity_type, entity_id) values " +
+        "('link-row', $1, 'source-row', 'competitor', 'capability-competitor')",
+        [workspaceA.uid],
+      );
+      // A second source that documents the mobile app and says nothing about payments.
+      await client.query(
+        "insert into crm.competitor_evidence_links (id, workspace_id, source_id, entity_type, entity_id, capability_key) values " +
+        "('link-mobile', $1, 'source-other', 'service', 'capability-service', 'mobileApp')",
+        [workspaceA.uid],
+      );
+
+      const result = await runCompetitorCoverage(workspaceA, client as unknown as Pool);
+      const rows = (result.body as { capabilities: Array<{ capability: string; evidenceSourceIds: string[] }> }).capabilities;
+      const evidenceFor = (capability: string) => [...(rows.find((row) => row.capability === capability)?.evidenceSourceIds ?? [])].sort();
+
+      // The row's own source substantiates both flags; the mobile-app page substantiates only its own.
+      expect(evidenceFor('onlinePayment')).toEqual(['source-row']);
+      expect(evidenceFor('mobileApp')).toEqual(['source-other', 'source-row']);
+    });
+  });
+
+  it('returns nothing that belongs to another workspace', async () => {
+    await withTransaction(async (client) => {
+      await client.query(
+        'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false), ($2, $2, false)',
+        [workspaceA.uid, workspaceB.uid],
+      );
+      await client.query(
+        "insert into crm.competitors (id, workspace_id, is_deleted) values ('own-competitor', $1, false), ('foreign-competitor', $2, false)",
+        [workspaceA.uid, workspaceB.uid],
+      );
+      await client.query(
+        "insert into crm.evidence_sources (id, workspace_id, url) values ('own-source', $1, 'https://a.example/page'), ('foreign-source', $2, 'https://b.example/page')",
         [workspaceA.uid, workspaceB.uid],
       );
       await client.query(
         "insert into crm.competitor_services (id, workspace_id, competitor_id, name_en, source_url, capability_flags) values " +
-        "('capability-service', $1, 'capability-competitor', 'Imported row', 'https://a.example/row', '{\"onlinePayment\": {\"state\": \"no\"}}'::jsonb)",
+        "('own-service', $1, 'own-competitor', 'Own row', 'https://a.example/page', '{\"onlinePayment\": {\"state\": \"no\"}}'::jsonb), " +
+        "('foreign-service', $2, 'foreign-competitor', 'Foreign row', 'https://b.example/page', '{\"onlinePayment\": {\"state\": \"no\"}}'::jsonb)",
+        [workspaceA.uid, workspaceB.uid],
+      );
+      await client.query(
+        "insert into crm.competitor_evidence_links (id, workspace_id, source_id, entity_type, entity_id, capability_key) values " +
+        "('own-link', $1, 'own-source', 'service', 'own-service', 'onlinePayment'), " +
+        "('foreign-link', $2, 'foreign-source', 'service', 'foreign-service', 'onlinePayment')",
+        [workspaceA.uid, workspaceB.uid],
+      );
+
+      const result = await runCompetitorCoverage(workspaceA, client as unknown as Pool);
+      const row = (result.body as { capabilities: Array<{ capability: string; total: number; evidenceSourceIds: string[] }> }).capabilities[0];
+
+      // One service in this workspace, one source, and nothing of the other workspace's in either.
+      expect(row?.capability).toBe('onlinePayment');
+      expect(row?.total).toBe(1);
+      expect(row?.evidenceSourceIds).toEqual(['own-source']);
+    });
+  });
+
+  it('backfills capability links for imported rows and leaves a linked row alone', async () => {
+    await withTransaction(async (client) => {
+      await client.query(
+        'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)',
         [workspaceA.uid],
       );
-      // Two competitor-level links and one foreign one: only the row's own source supports the
-      // capability it recorded, and the foreign link is not this workspace's at all.
+      await client.query(
+        "insert into crm.competitors (id, workspace_id, is_deleted) values ('backfill-competitor', $1, false)",
+        [workspaceA.uid],
+      );
+      await client.query(
+        "insert into crm.evidence_sources (id, workspace_id, url) values ('backfill-source', $1, 'https://a.example/backfill')",
+        [workspaceA.uid],
+      );
+      await client.query(
+        "insert into crm.competitor_services (id, workspace_id, competitor_id, name_en, source_url, capability_flags) values " +
+        "('backfill-service', $1, 'backfill-competitor', 'Imported before links carried a capability', 'https://a.example/backfill', " +
+        "'{\"onlinePayment\": {\"state\": \"no\"}, \"mobileApp\": {\"state\": \"unknown\"}}'::jsonb)",
+        [workspaceA.uid],
+      );
       await client.query(
         "insert into crm.competitor_evidence_links (id, workspace_id, source_id, entity_type, entity_id) values " +
-        "('link-row', $1, 'source-row', 'competitor', 'capability-competitor'), " +
-        "('link-other', $1, 'source-other', 'competitor', 'capability-competitor'), " +
-        "('link-foreign', $1, 'source-foreign', 'competitor', 'capability-competitor'), " +
-        "('link-service-foreign', $1, 'source-foreign', 'service', 'capability-service')",
+        "('backfill-competitor-link', $1, 'backfill-source', 'competitor', 'backfill-competitor')",
         [workspaceA.uid],
       );
 
-      const first = await runCompetitorCoverage(workspaceA, client as unknown as Pool);
-      const firstRow = (first.body as { capabilities: Array<{ capability: string; evidenceSourceIds: string[] }> }).capabilities[0];
-      expect(firstRow?.capability).toBe('onlinePayment');
-      expect([...(firstRow?.evidenceSourceIds ?? [])].sort()).toEqual(['source-row']);
-
-      // A link on the service itself is the writer saying "this source evidences this row", so it
-      // counts even when the url is not the row's own.
-      await client.query(
-        "insert into crm.competitor_evidence_links (id, workspace_id, source_id, entity_type, entity_id) values ('link-service', $1, 'source-other', 'service', 'capability-service')",
-        [workspaceA.uid],
+      const migration = await readFile(
+        new URL('../../db/migrations/0037_capability_evidence_links.sql', import.meta.url),
+        'utf8',
       );
-      const second = await runCompetitorCoverage(workspaceA, client as unknown as Pool);
-      const secondRow = (second.body as { capabilities: Array<{ capability: string; evidenceSourceIds: string[] }> }).capabilities[0];
-      expect([...(secondRow?.evidenceSourceIds ?? [])].sort()).toEqual(['source-other', 'source-row']);
+      await client.query(migration);
+
+      const links = async () => (await client.query(
+        "select source_id, entity_type, entity_id, capability_key from crm.competitor_evidence_links " +
+        "where workspace_id = $1 and entity_type = 'service' order by capability_key",
+        [workspaceA.uid],
+      )).rows;
+      // One link for the capability that was recorded, none for the one that was not.
+      expect(await links()).toEqual([{ source_id: 'backfill-source', entity_type: 'service', entity_id: 'backfill-service', capability_key: 'onlinePayment' }]);
+
+      // Running it again changes nothing: the row already has its link.
+      await client.query(migration);
+      expect(await links()).toHaveLength(1);
     });
   });
 

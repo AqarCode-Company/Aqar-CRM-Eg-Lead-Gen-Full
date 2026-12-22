@@ -49,7 +49,10 @@ Concretely, for the app in `apps/crm-sales`:
 
 The filter is the `name` in that app's `package.json`, and the app builds with its own `next build`.
 Do not set `outputDirectory` to `dist`: that is the old Vite client's output, and `vercel.json`
-still describes the pre-switchover shape.
+still describes the pre-switchover shape. Vercel's [Root Directory build guidance](https://vercel.com/docs/builds/configure-a-build#root-directory)
+and [static configuration reference](https://vercel.com/docs/project-configuration/vercel-json)
+place project configuration at the project root, so the app-root configuration must carry the
+required `buildCommand`, `outputDirectory` (or framework default), `rewrites`, `headers` and `crons`.
 
 Environment variables are set once, at project level. One project serves both the app and the
 `api/` functions, so public values and server-only values live in the same place; only
@@ -58,15 +61,16 @@ is the drift this shape exists to remove.
 
 ### Quota discipline
 
-Hobby allows 100 deployments per 86400 seconds on a rolling window, not a fixed daily reset; Pro
-allows 6000. The rules that follow:
+Hobby allows 100 deployments per 86400 seconds; Pro allows 6000 per 86400 seconds. These are Vercel's published daily deployment limits, checked 2026-12-22 ([Vercel Limits](https://vercel.com/docs/limits)). The 86400-second duration is the enforced window, not a calendar-day reset. The rules that follow:
 
 - Production deployments come from `main` only. `vercel.json` already carries
   `git.deploymentEnabled` with `"*": false, "main": true`, which is this rule in configuration.
 - Preview deployments stay off for branches. A preview is worth a slot only when it is the thing
   being reviewed, and CI already builds and verifies the change.
-- A push that touches no code is skipped by an ignored build step rather than spent on rebuilding
-  identical input.
+- A push that touches no code uses an Ignored Build Step to avoid running the build for identical
+  input. Important: Vercel documents that deployments canceled by the Ignored Build Step still count
+  toward deployment and concurrent-build limits; this suppresses build work, not the deployment
+  quota charge ([Monorepos](https://vercel.com/docs/monorepos)). Do not describe it as a quota-free skip.
 - The seven are never connected as separate projects: each connected project spends a slot on every
   push.
 

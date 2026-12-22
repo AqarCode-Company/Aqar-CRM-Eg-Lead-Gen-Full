@@ -45,7 +45,7 @@ SQL belongs in `api/_lib` modules, not in route adapters and not in the browser.
 
 ### The central API when several apps call it
 
-The frontend becomes seven deployments; the API does not become seven backends. The central Express/Vercel API keeps identity, authorization, validation, SQL and provider calls, and every app reaches it through the same contract.
+The frontend becomes one app with several journeys, deployed as one Vercel project (D-009); the API does not become seven backends. The central Express/Vercel API keeps identity, authorization, validation, SQL and provider calls, and every app reaches it through the same contract.
 
 - **A Next.js route handler is an adapter.** It validates transport input and forwards the credential to the central API; `api/_lib` verifies identity, derives workspace identity, and authorizes the request before dispatch. An adapter may not accept a client workspace ID or make a second authorization decision. Business logic and SQL stay central. A handler that re-implements a shared behaviour with fewer checks is a defect.
 - **Identity is verified at every entry point by one server-side owner.** Each app sends its Firebase ID token to the central API; the single server-side verifier in `api/_lib` verifies it on every request and derives workspace identity from the verified principal, never from a body field, header or route segment. `packages/auth` manages client-side Firebase session state only; `packages/tenant-context` carries UI context only. Neither package verifies tokens or grants authorization. An app must not reimplement verification or permission checks.

@@ -1,8 +1,8 @@
 # Aqar CRM Agent Skills
 
-Review date: 2026-12-21. Project-specific instructions are under .agents/skills. Each skill has an English SKILL.md (canonical agent entry point) and a SKILL.ar.md Arabic companion. For Arabic tasks, read both. For every task, agents MUST read and apply each skill that materially matches the work, even if automatic discovery does not surface it; root AGENTS.md provides the fallback router.
+Review date: 2026-12-22. The repository contains 39 skills; each has an English `SKILL.md` and an Arabic `SKILL.ar.md`. The scope column below preserves the stated scope.
 
-| Skill | Use | English | العربية |
+| Skill | Stated scope | English | العربية |
 |---|---|---|---|
 | wayfinder | Plan a large initiative or a multi-phase mission: outcome, current state with evidence paths, phase gates, stop conditions and open decisions  | [SKILL.md](../../.agents/skills/wayfinder/SKILL.md) | [SKILL.ar.md](../../.agents/skills/wayfinder/SKILL.ar.md) |
 | research | Prove a fact: repository evidence first, primary sources for versions and providers, dated citations, and what stayed unproven  | [SKILL.md](../../.agents/skills/research/SKILL.md) | [SKILL.ar.md](../../.agents/skills/research/SKILL.ar.md) |
@@ -16,7 +16,7 @@ Review date: 2026-12-21. Project-specific instructions are under .agents/skills.
 | typescript-engineering | TypeScript strictness, boundary typing, type placement, error shapes, and what the compiler actually enforces today  | [SKILL.md](../../.agents/skills/typescript-engineering/SKILL.md) | [SKILL.ar.md](../../.agents/skills/typescript-engineering/SKILL.ar.md) |
 | decision-records | Where a decision is recorded, its ID, status and supersession, and the one authoritative log  | [SKILL.md](../../.agents/skills/decision-records/SKILL.md) | [SKILL.ar.md](../../.agents/skills/decision-records/SKILL.ar.md) |
 | agent-coordination | Claiming work, file ownership, stacked pull requests, the handoff format, duplicate detection and verifying a landing against the tree  | [SKILL.md](../../.agents/skills/agent-coordination/SKILL.md) | [SKILL.ar.md](../../.agents/skills/agent-coordination/SKILL.ar.md) |
-| workspace-architecture | Where code lives: app vs shared package vs backend, dependency direction, per-app deployment, and the current/target stack contract  | [SKILL.md](../../.agents/skills/workspace-architecture/SKILL.md) | [SKILL.ar.md](../../.agents/skills/workspace-architecture/SKILL.ar.md) |
+| workspace-architecture | Where code lives: app vs shared package vs backend, dependency direction, one deployable app / one Vercel project with seven ownership directories, and the current/target stack contract  | [SKILL.md](../../.agents/skills/workspace-architecture/SKILL.md) | [SKILL.ar.md](../../.agents/skills/workspace-architecture/SKILL.ar.md) |
 | prototype | Throwaway UI or state experiments on the rig, with real tokens and synthetic data, deleted or promoted when answered  | [SKILL.md](../../.agents/skills/prototype/SKILL.md) | [SKILL.ar.md](../../.agents/skills/prototype/SKILL.ar.md) |
 | frontend-design | Plan and implement substantial user-facing design inside the token, primitive and style-guard system  | [SKILL.md](../../.agents/skills/frontend-design/SKILL.md) | [SKILL.ar.md](../../.agents/skills/frontend-design/SKILL.ar.md) |
 | frontend-product-flow-architect | Audit and shape journeys, route responsibilities, navigation and screen presentation, with an evidence label on every claim  | [SKILL.md](../../.agents/skills/frontend-product-flow-architect/SKILL.md) | [SKILL.ar.md](../../.agents/skills/frontend-product-flow-architect/SKILL.ar.md) |

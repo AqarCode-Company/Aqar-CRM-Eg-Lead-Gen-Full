@@ -194,10 +194,15 @@ export function gateCoverage({ record, appsOnDisk = [], excluded = [] }) {
   const audited = (record.apps ?? []).map((entry) => entry.app);
   const auditedSet = new Set(audited);
   const skipped = record.appsSkipped ?? [];
+  const routeFailures = record.appsRouteFailures ?? [];
+  const routeFailureApps = new Set(routeFailures.map((item) => item.app));
   const exclusionEntries = normalizeExclusions(excluded);
   const excludedNames = exclusionEntries.map((entry) => entry.app);
   /** @type {{ app: string, reason: string }[]} */
-  const failures = [];
+  const failures = routeFailures.map((item) => ({
+    app: `${item.app} ${item.path}`,
+    reason: `${item.reason}${item.finalUrl ? ` (final URL: ${item.finalUrl})` : ''}`,
+  }));
   /** @type {{ app: string, reason: string }[]} */
   const exclusions = [];
 
@@ -215,7 +220,7 @@ export function gateCoverage({ record, appsOnDisk = [], excluded = [] }) {
   }
 
   for (const name of appsOnDisk) {
-    if (auditedSet.has(name)) continue;
+    if (auditedSet.has(name) || routeFailureApps.has(name)) continue;
     if (excludedNames.includes(name)) {
       exclusions.push(exclusionEntries.find((entry) => entry.app === name) ?? { app: name, reason: '' });
       continue;

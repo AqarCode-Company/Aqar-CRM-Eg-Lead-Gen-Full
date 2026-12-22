@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, Select, StatusText } from '@aqar/ui/primitives';
 import { Checkbox } from '@aqar/ui/choice';
 import { useAuth } from '@aqar/auth';
@@ -80,6 +80,25 @@ export function QuoteBuilder() {
   const [promoNotice, setPromoNotice] = useState<string | null>(null);
   const [clientName, setClientName] = useState('');
   const [proposalLang, setProposalLang] = useState<'ar' | 'en'>('ar');
+  // A quote draft is a client's details: a name, the scope they were quoted, a negotiated discount. If the
+  // signed-in account is replaced under a mounted route, none of that belongs to the next person, so the
+  // draft goes rather than following the session. The pricing catalogue is not client data and stays.
+  const draftOwner = useRef(user?.uid);
+  useEffect(() => {
+    if (draftOwner.current === user?.uid) return;
+    draftOwner.current = user?.uid;
+    setClientName('');
+    setTierId(tiers[0]?.id ?? '');
+    setAddonIds([]);
+    setExtraPages('0');
+    setDiscountKind('none');
+    setDiscountValue('');
+    setDiscountReason('');
+    setDiscountActor('');
+    setAppliedPromoId(null);
+    setPromoNotice(null);
+  }, [user?.uid, tiers]);
+
   const catalogue = useMemo(() => promos(), []);
   const floor = tierFloor(tierId);
 

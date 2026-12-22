@@ -17,19 +17,60 @@ Owns the visual and interaction direction of a screen: hierarchy, layout, densit
 
 ## Current state
 
-The design system is enforced, not suggested.
+The design system is enforced, not suggested. These are the paths that exist today; the older
+`src/styles` and `src/components/ui` locations are transitional re-exports and must not be extended.
 
-- `packages/design-tokens/tokens.css` holds every literal value: colour, spacing, radius, type scale, shadow. `packages/ui/src/styles/primitives.css` builds every layout from those names. A screen composes the primitives from `src/components/ui` and writes no styling of its own.
-- `scripts/check-style-layer.mjs` enforces that, with `style-layer-baseline.json` recording the current exceptions; it runs in `pnpm build` and as `pnpm check:style`. A new literal in a screen fails it.
-- The shell is `src/components/layout/AppShell.tsx`; the routes are registered in `src/App.tsx`.
-- Arabic is the default document (`lang="ar" dir="rtl"`), with the Arabic semibold face preloaded for the shared page title.
+- **Tokens.** `packages/design-tokens/tokens.css` is the only file allowed to hold a literal value.
+  Its groups: colour (surface, foreground, muted, border, accent/primary with their `-text`
+  variants, semantic tones), spacing `--space-1`..`--space-8` (4, 8, 12, 16, 24, 32), radius
+  (`--radius`, `--radius-card`, `--radius-input`, `--radius-shell`), border width, type (per-script
+  size, leading, weight and tracking, plus `--font-arabic` and `--font-latin`), shadow, z-index, and
+  the shell region tokens (`--shell-gutter`, `--shell-footer-block`, `--sidebar-width`).
+- **Primitives and import surface.** `packages/ui/src/styles/primitives.css` builds layouts from
+  the tokens. Import from the package export that owns the component; do not assume every symbol is
+  exported by the root `@aqar/ui` entrypoint. The public map is `packages/ui/package.json`:
+  `@aqar/ui/primitives` (Button, Card and its Header/Title/Description/Content/Footer parts, Input,
+  Textarea, Select, DatePicker, SearchInput, Checkbox, Switch, DropdownMenu, Progress, Separator,
+  SegmentedControl, Dialog, ConfirmationDialog, EmptyState, LoadingState, ErrorState, FormField);
+  `@aqar/ui/controls` (IconButton, Badge, StatusPill, Pagination, Table and table parts, Skeleton);
+  `@aqar/ui/layout` (Page, Section, Panel, PanelCard, Grid, Inset, Stack, Row, Toolbar, FilterBar,
+  Alert, Meter, Stat, Meta, FormRows, FactList); `@aqar/ui/choice` (Checkbox, Radio, RadioGroup,
+  Switch, DateField); `@aqar/ui/form` (Form); `@aqar/ui/file-picker` (FilePicker);
+  `@aqar/ui/page-header`, `@aqar/ui/page-header-actions`, `@aqar/ui/page-header-badge`,
+  `@aqar/ui/tab-nav`, `@aqar/ui/toast`, and `@aqar/ui/shell` expose their named modules.
+  The root `@aqar/ui` entrypoint exports the shell components, PageHeader, Form, TabNav,
+  ToastProvider, Tooltip and WebsiteLink.
+- **The shell.** `packages/ui/src/shell`: `ShellFrame` (the frame, `ShellFooter`, `ShellBrand`),
+  `AppShell` (header, sidebar, footer, mobile drawer, skip link - all parameterised),
+  `ShellLocaleSwitch`, and `nav.ts`, the single navigation table: three groups in
+  legacy order, where each item names the application that owns its screen
+  (`docs/architecture/migration/feature-inventory.md`) and `SERVED` decides which host answers it
+  today. `docs/migration/app-shell-audit.md` is the inventory behind it.
+- **The boundary.** Each app keeps providers in its root `layout.tsx`; the authenticated workspace
+  shell is added by the `(app)` route-group layout. Sign-in and bootstrap routes stay outside it.
+  Public legal routes also stay outside `(app)`, but they are not bare: they use `LegalShell` /
+  `PublicShell` and their public header, navigation and footer. A route added directly under
+  `app/` receives no workspace shell unless it is placed in `(app)`; inspect its intended public
+  or authenticated wrapper rather than assuming it should be unwrapped.
+- **The guards.** `scripts/check-style-layer.mjs` (`pnpm check:style`, and inside `pnpm build`), and
+  the rendered-DOM spacing pass in `scripts/a11y/audit.mjs` with its gate in `scripts/a11y/gate.mjs`.
+- Arabic is the default document (`lang="ar" dir="rtl"`), with the Arabic semibold face preloaded
+  for the shared page title.
+- `docs/engineering/spacing.md` is the lookup page for the scale, the page kit, the shell regions and both
+  guards. This skill is the workflow that uses them; that page is the reference you quote from.
 
 ## Required investigation
 
-1. Read `tokens.css` and `primitives.css` before designing: the answer is usually an existing name.
-2. Read `src/components/ui` for a component that already does this; extending one preserves its responsibility, duplicating it splits the system.
-3. Read `AppShell` and the feature folder that owns the closest screen, so the new screen inherits the shell rather than inventing one.
-4. Read the style-layer baseline: if the screen you are changing is an exception, that is why it looks different.
+1. Read `packages/design-tokens/tokens.css` and `packages/ui/src/styles/primitives.css` before
+   designing: the answer is usually an existing name.
+2. Read the matching module and entrypoint named by `packages/ui/package.json` exports. Check
+   `Primitives.tsx`, `Controls.tsx`, `Layout.tsx`, `Choice.tsx`, `Form.tsx`, `FilePicker.tsx`,
+   and the dedicated page-header, tab-nav, toast and shell exports as appropriate; consult
+   `index.ts` only for the root entrypoint. Extend the owning component rather than duplicating it.
+3. Read `packages/ui/src/shell` and the feature folder that owns the closest screen, so the new
+   screen inherits the shell rather than inventing one.
+4. Read `scripts/style-layer-baseline.json`: if the screen you are changing is listed, that is why
+   it looks different, and its count may only go down.
 5. Check the guard suite for what it already asserts about this area's rendering.
 
 ## Engineering principles
@@ -55,13 +96,91 @@ The design system is enforced, not suggested.
 
 **Verification.** When a browser is available, inspect desktop and mobile, keyboard focus, contrast, reduced motion, RTL and LTR; only claim checks actually performed.
 
-## App shell and shared design surface
+## The shell, and the rule that keeps it one shell
 
-- A journey that becomes its own app keeps one shell: one navigation model, one token set, one component library. Read `packages/design-tokens` and the shared UI package once they exist and take values from there; a per-app copy of a token, a button or a table is the duplication #200 forbids.
-- Decide the layout at the shell level, not per page: what is persistent (header, nav, workspace switcher), what streams, and where an error boundary belongs. In an App Router app that is `layout.tsx` plus `loading.tsx`, `error.tsx` and `not-found.tsx` per segment.
-- Keep Arabic first. Arabic RTL is the default reading direction and English LTR is supported, so a layout is designed in RTL and then verified in LTR, not the reverse.
-- Design the states a streamed page actually produces: a skeleton that matches final dimensions, a partial page when one section fails while others load, and an empty state that names the next action. A full-page spinner is a state, not a plan.
-- Per-app differences belong to the app's information architecture, not to its visual language. Two apps may show different information; they may not look like two products.
+- **Regions.** `ShellFrame` writes the outer landmark structure once: a sidebar column and a content
+  column with a header, one scrolling `<main id="crm-main">`, and (when enabled) a footer row.
+  Workspace screens render content inside that main landmark and must not add another `<main>`;
+  use a `<div>` or semantic sectioning elements such as `<section>` for page content. The public
+  legal shell also uses `ShellFrame`, with its public navigation and footer.
+- **One navigation.** `packages/ui/src/shell/nav.ts` holds the legacy sidebar - three groups in
+  legacy order - and every host renders that one table. Each item names its owning
+  application and its path; `SERVED` is the single answer to who answers it today, so a route that
+  has not migrated still links to the legacy app and no item is ever a dead link. Adding a route to
+  `SERVED` is what moves an item; do not fork the table per app.
+- **One item per screen.** Nothing appears twice. The legacy host renders the table as callbacks
+  (its routes are state); the Next apps render it as links, with cross-app targets resolved through
+  `NEXT_PUBLIC_APP_URL_<SLUG>` and the local development ports as the fallback.
+- **`aria-current` only where it is true.** An item is marked as the current page only inside the
+  application that serves it; everywhere else it is an ordinary link to another application.
+- **The `(app)` boundary.** `(app)` adds the authenticated workspace shell. Sign-in and bootstrap
+  routes stay outside it. Public legal pages also stay outside `(app)`, but use `LegalShell` /
+  `PublicShell` with their own public chrome; they are not bare pages.
+- **A screen never paints a `<header>`, `<nav>` or `<footer>` of its own.** The frame owns them, and
+  a second one is a second product. Header controls that depend on data (search, notifications,
+  theme, quick-add) are slots the host fills - `headerSearch`, `headerActions`, `sidebarActions` -
+  not a second header.
+- Per-app differences belong to the information architecture, not the visual language: two apps may
+  show different information; they may not look like two products.
+
+## The guards, and what to do when one fails
+
+Two guards, and both are part of the deliverable rather than an obstacle to it.
+
+**`scripts/check-style-layer.mjs`** - run it with `pnpm check:style`; it also runs inside
+`pnpm build` and in CI. Its source-file inventory includes `src/`, `packages/ui/src`, and app route/feature trees. Rule
+coverage is narrower than that inventory: in particular, `raw-grid` is gated only to
+`src/features/`, while numeric `leading-*` checks apply to feature files and shared UI files
+under `src/` or `packages/ui/src`. Do not infer that every rule covers every app directory.
+It fails on:
+
+- a hand-picked value in brackets - `[14px]`, `[#fff]` - a `rgb()`/`oklch()` call, or a hex colour,
+  anywhere outside `tokens.css`;
+- an inline `style` that sets anything other than a `--custom-property`. The one exempt file is
+  `packages/ui/src/Tooltip.tsx`, a floating element whose position is measured at runtime;
+- a raw `<input>`, `<select>`, `<textarea>`, `<form>` or `<table>` outside the primitives;
+- a raw column grid (`grid-cols-*`) in a `src/features/` screen - use `<Grid columns={n}>` so the
+  screen collapses like the rest (the rule is gated to `src/features/`; `apps/<app>` screens are
+  not covered yet);
+- type written where it is used: `font-sans`/`font-serif`, a weight outside 400/500/600/700, a size
+  outside `3xs`..`2xl`, a numeric `leading-*` (gated to feature/UI files under `src/` or
+  `packages/ui/src`), a leading outside the named steps, or a
+  `leading-[…]`/`tracking-[…]`/`font-[…]` that is not a token read;
+- a date or a figure formatted in a locale that does not pin Latin digits (`-u-nu-latn`);
+- a face declared in `tokens.css` with no file in `public/fonts`, or a Google Fonts host in
+  `index.html`;
+- a spacing utility in a screen above the count recorded for that file in
+  `scripts/style-layer-baseline.json` - the ratchet, which may only go down;
+- a scope that matches no file at all, because a guard over an empty set is green about nothing.
+
+**The rendered spacing guard** - `scripts/a11y/audit.mjs` measures the computed padding and margin
+of every shell region, the card and the action row in a real browser, on the legacy app and on each
+audited app, and `scripts/a11y/gate.mjs` fails any value outside `--space-1`..`--space-8` and any
+required region it did not find. A region marked optional may be absent from a page, but a run that
+never finds it anywhere fails: that is a selector matching nothing. The scale is parsed out of
+`tokens.css`, so there is one scale and the guard cannot drift from it.
+
+**When a guard fails, fix the screen, not the guard.** The only way to record an exception is a
+line in `scripts/style-layer-baseline.json` carrying the reason and an exit condition, and the
+number may only go down; a new exception is a decision to argue in review, not a way to land.
+
+## Adding a screen, in the order the work actually happens
+
+1. Find the owning application and its route in `docs/architecture/migration/feature-inventory.md`,
+   and the path the migration keeps - the legacy URL, not an app-prefixed one.
+2. Put the route inside the app's `(app)` group so it renders in the shell, and add it to `SERVED`
+   in `packages/ui/src/shell/nav.ts` if it is one of the navigation's screens.
+3. Compose the page from the page kit and the primitives: `crm-page-stack` for sections,
+   `PageHeader` when the title shares a row with actions, `crm-panel` or `Card` for insets,
+   `crm-grid-*` for columns. Every value you need should already have a name in `tokens.css`.
+4. If a component or a value is missing, add it to `packages/ui` or to `tokens.css` first, with its
+   states and its RTL behaviour, then use it. A component that exists only inside one screen is a
+   screen detail, not a system component.
+5. Design the states the screen actually produces: a loading skeleton at final dimensions, an empty
+   state that names the next action, an error that says what failed, a disabled control that
+   explains why, and visible focus.
+6. Run `pnpm check:style` and the audit; when a browser is available, inspect desktop and phone,
+   RTL and LTR, keyboard focus, contrast and reduced motion. Claim only the checks you ran.
 
 ## Anti-patterns
 

@@ -10,14 +10,19 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@aqar/api-client": "workspace:*",
     "@aqar/auth": "workspace:*",
     "@aqar/design-tokens": "workspace:*",
     "@aqar/i18n": "workspace:*",
+    "@aqar/shared-utils": "workspace:*",
+    "@aqar/tenant-context": "workspace:*",
     "@aqar/ui": "workspace:*",
     "lucide-react": "^1.93.0",
+    "motion": "^15.0.3",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "recharts": "^3.11.3"
   },
   "devDependencies": {
     "@aqar/typescript-config": "workspace:*",

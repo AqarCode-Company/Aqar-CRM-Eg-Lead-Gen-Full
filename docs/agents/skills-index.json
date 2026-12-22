@@ -310,7 +310,7 @@
       "arabic": {
         "path": ".agents/skills/frontend-design/SKILL.ar.md",
         "lines": 207,
-        "bytes": 20512
+        "bytes": 20503
       },
       "catalogued": true,
       "catalog_use": "Plan and implement substantial user-facing design inside the token, primitive and style-guard system"

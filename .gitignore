@@ -21,3 +21,6 @@ node_modules
 # Next.js runtime harness output
 e2e/next/test-results/
 e2e/next/playwright-report/
+
+# TypeScript incremental build output (written by `tsc` in the workspace apps)
+*.tsbuildinfo

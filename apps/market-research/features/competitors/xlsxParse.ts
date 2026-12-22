@@ -7,6 +7,14 @@ export interface XlsxParseResult {
   rows: Array<Record<string, string>>;
 }
 
+/**
+ * Workbook parsing for the import screens, on the same terms as `csvParse`: the parse runs in a
+ * module worker when the platform has one, and on the main thread only when no worker can be
+ * created at all. A worker that was created and then failed rejects with the worker's error
+ * instead of being retried on the main thread, so the caller never mistakes a dead worker for a
+ * successful import.
+ */
+
 function extractSheet(workbook: WorkBook, sheetName: string, xlsx: typeof import('xlsx')): XlsxParseResult {
   const sheet = workbook.Sheets[sheetName];
   if (!sheet) throw new Error('The selected worksheet could not be found.');
@@ -35,6 +43,16 @@ async function parseOnMainThread(buffer: ArrayBuffer, requestedSheet?: string): 
   return extractSheet(workbook, activeSheet, xlsx);
 }
 
+/** The worker, or null when this environment has none at all - the case the main thread is for. */
+function createWorker(): Worker | null {
+  if (typeof Worker === 'undefined') return null;
+  try {
+    return new Worker(new URL('./xlsxParse.worker.ts', import.meta.url), { type: 'module' });
+  } catch {
+    return null;
+  }
+}
+
 /** Parse workbook data in a module worker with best-effort cancellation and progress. */
 export async function parseXlsxOffMainThread(
   buffer: ArrayBuffer,
@@ -44,7 +62,8 @@ export async function parseXlsxOffMainThread(
 ): Promise<XlsxParseResult> {
   const abortError = () => new DOMException('The operation was aborted.', 'AbortError');
   if (signal?.aborted) throw abortError();
-  if (typeof Worker === 'undefined') {
+  const worker = createWorker();
+  if (!worker) {
     const result = await parseOnMainThread(buffer, requestedSheet);
     if (signal?.aborted) throw abortError();
     onProgress?.(1);
@@ -52,7 +71,6 @@ export async function parseXlsxOffMainThread(
   }
   try {
     return await new Promise<XlsxParseResult>((resolve, reject) => {
-      const worker = new Worker(new URL('./xlsxParse.worker.ts', import.meta.url), { type: 'module' });
       let settled = false;
       const finish = (callback: () => void) => {
         if (settled) return;
@@ -85,18 +103,17 @@ export async function parseXlsxOffMainThread(
           }
         }
       };
-      worker.onerror = () => finish(() => reject(new Error('XLSX worker failed')));
+      worker.onerror = (event: ErrorEvent) => {
+        const cause = event?.error;
+        finish(() => reject(cause instanceof Error ? cause : new Error('XLSX worker failed')));
+      };
       const transferable = buffer.slice(0);
       worker.postMessage({ buffer: transferable, requestedSheet }, [transferable]);
       if (signal?.aborted) onAbort();
     });
   } catch (error) {
-    if (signal?.aborted || (error instanceof DOMException && error.name === 'AbortError')) {
-      throw abortError();
-    }
-    const result = await parseOnMainThread(buffer, requestedSheet);
+    // A cancelled parse is the abort, whatever the worker reported on its way out.
     if (signal?.aborted) throw abortError();
-    onProgress?.(1);
-    return result;
+    throw error;
   }
 }

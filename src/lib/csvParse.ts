@@ -5,8 +5,17 @@ import Papa from 'papaparse';
  *
  * A large sheet parsed on the main thread freezes the page while it runs: no spinner, no
  * scroll, no cancel. This runs the same Papa.parse call inside a module worker when the
- * platform has one, and falls back to the main thread where it does not - the tests, and any
- * environment without `Worker` - so the caller always gets the same shape back.
+ * platform has one, and parses on the main thread only when no worker can be created at all.
+ *
+ * The two situations are not the same, and the caller sees them differently:
+ *
+ * - No worker available - the tests, a browser without module workers, a page whose content
+ *   security policy blocks the script. The parse happens on the main thread and the caller gets
+ *   the rows. A slower import is still an import.
+ * - A worker that was created and then failed. The promise rejects with the worker's error. It
+ *   is never retried on the main thread, because the caller would be told the parse succeeded
+ *   while the work silently moved onto the UI thread - the one place the worker exists to keep
+ *   it off - and a real failure would reach the screen as a successful import.
  */
 export interface CsvParseOptions {
   header: true;
@@ -19,9 +28,37 @@ export interface CsvParseResult {
   rows: Array<Record<string, string>>;
 }
 
+const abortError = () => new DOMException('The operation was aborted.', 'AbortError');
+
 function parseOnMainThread(text: string, options: CsvParseOptions): CsvParseResult {
   const parsed = Papa.parse<Record<string, string>>(text, options);
   return { fields: parsed.meta.fields ?? [], rows: parsed.data };
+}
+
+function parseOnMainThreadWithProgress(
+  text: string,
+  options: CsvParseOptions,
+  signal?: AbortSignal,
+  onProgress?: (progress: number) => void,
+): CsvParseResult {
+  const result = parseOnMainThread(text, options);
+  if (signal?.aborted) throw abortError();
+  onProgress?.(1);
+  return result;
+}
+
+/**
+ * The worker, or null when this environment has none at all. A construction failure - no module
+ * worker support, a policy that blocks the script - means there is no worker to fail later, so it
+ * belongs to the fallback case rather than the error case.
+ */
+function createWorker(): Worker | null {
+  if (typeof Worker === 'undefined') return null;
+  try {
+    return new Worker(new URL('./csvParse.worker.ts', import.meta.url), { type: 'module' });
+  } catch {
+    return null;
+  }
 }
 
 export async function parseCsvOffMainThread(
@@ -30,18 +67,12 @@ export async function parseCsvOffMainThread(
   signal?: AbortSignal,
   onProgress?: (progress: number) => void,
 ): Promise<CsvParseResult> {
-  const abortError = () => new DOMException('The operation was aborted.', 'AbortError');
   if (signal?.aborted) throw abortError();
-  if (typeof Worker === 'undefined') {
-    const result = parseOnMainThread(text, options);
-    if (signal?.aborted) throw abortError();
-    onProgress?.(1);
-    return result;
-  }
+  const worker = createWorker();
+  if (!worker) return parseOnMainThreadWithProgress(text, options, signal, onProgress);
 
   try {
     return await new Promise<CsvParseResult>((resolve, reject) => {
-      const worker = new Worker(new URL('./csvParse.worker.ts', import.meta.url), { type: 'module' });
       let settled = false;
       const finish = (callback: () => void) => {
         if (settled) return;
@@ -74,17 +105,16 @@ export async function parseCsvOffMainThread(
           }
         }
       };
-      worker.onerror = () => finish(() => reject(new Error('CSV worker failed')));
+      worker.onerror = (event: ErrorEvent) => {
+        const cause = event?.error;
+        finish(() => reject(cause instanceof Error ? cause : new Error('CSV worker failed')));
+      };
       worker.postMessage({ text, options });
       if (signal?.aborted) onAbort();
     });
   } catch (error) {
-    if (signal?.aborted || (error instanceof DOMException && error.name === 'AbortError')) {
-      throw abortError();
-    }
-    const result = parseOnMainThread(text, options);
+    // A cancelled parse is the abort, whatever the worker reported on its way out.
     if (signal?.aborted) throw abortError();
-    onProgress?.(1);
-    return result;
+    throw error;
   }
 }

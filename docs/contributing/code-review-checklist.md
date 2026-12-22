@@ -87,6 +87,7 @@ Already wired in the repository:
 Added with this checklist:
 
 - **Semgrep** (`semgrep/tenant-isolation.yml` + `.github/workflows/semgrep.yml`): custom rules that flag workspace identity taken from the request body or query, workspace paths built from request values, and committed credential-looking literals.
+- **Stack retargeting** (`.github/workflows/retarget-stack.yml`): when a stacked parent merges, every open PR based on it is moved onto the parent's base automatically and gets a comment asking for exact-head CI. Descriptions stay human-owned - update the PR body when a slice changes.
 
 Deliberately deferred, with reasons:
 

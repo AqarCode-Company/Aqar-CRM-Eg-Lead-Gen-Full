@@ -71,6 +71,7 @@ This sequence follows Epic #200. Each route group remains an independently verif
 ## Current blockers and next decisions
 
 - The seven independently deployable Next.js apps are the target required by Epic #200 and established by the P2 foundation; preserve that topology in all route work.
+- **P6 decision (recorded):** the domain ownership matrix finds no current Delivery & Success route, delivery workspace, support-case feature or customer-success aggregate. No existing feature is reassigned and the `apps/delivery-success` boundary stays empty; any future capability there needs its own approved domain, access and acceptance contract before implementation.
 - Complete review and merge of P2 PR #210 before moving business routes. Its foundation checks pass on the current head; reviewer approval is still pending, and the Vercel preview is currently rate limited.
 - P1 implementation PR #208 is merged. Keep #202 open until a Vercel project owner verifies and records preview install behavior, as required by the PR's remaining deployment evidence.
 - Verify the SSR/session approach while preserving Firebase verification and server-derived workspace identity before moving authenticated routes.

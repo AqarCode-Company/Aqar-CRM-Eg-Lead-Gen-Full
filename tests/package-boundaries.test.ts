@@ -31,6 +31,11 @@ describe('package boundary guard', () => {
     const result = run(root);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('apps/: workspace scope matched no package manifests');
+
+    const noPackages = fixture({ 'apps/web/package.json': manifest('@aqar/web') });
+    const missingPackages = run(noPackages);
+    expect(missingPackages.status).toBe(1);
+    expect(missingPackages.stderr).toContain('packages/: workspace scope matched no package manifests');
   });
 
   it('accepts declared imports through a package export', () => {

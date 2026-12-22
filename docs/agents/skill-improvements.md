@@ -1,5 +1,13 @@
 # Skill Improvement Log
 
+## 2026-12-22
+
+- **The redaction was defeated one line below itself, and a test was holding it there.** #308 gave `safeDbApiError` a redacted log line; the original `console.error('db api error', action, error)` stayed beneath it "for the stack", and serialising that object writes `message`, `detail` and `hint` straight past the filter. `dbSecurity.test.ts` pinned it with `toHaveBeenCalledWith('db api error', 'query', error)` - correct when the log carried no fields, wrong once it did. The assertion now pins the redacted shape, and the pull request says in its body that it was changed for that reason rather than to get green.
+- **One function now owns the log line.** `logDbError(context, error)` emits one line: context, the redacted fields, and the first frames of the stack as strings. `safeDbApiError`, the website-pricing catch and the pool `error` handler all go through it, so there is no second call left to reintroduce the leak. `database-operations` states the rule in both languages, with the assertion anti-pattern named.
+- **The `String(error)` field was unfiltered too.** `dbErrorFields` built `{ error: String(error) }` before redaction; a connection failure's message carried `secret=private` into the log through it. Every string field now passes `redactValues`, and that function also redacts `password=`/`secret=`/`token=`/`authorization=` pairs, which it previously left alone.
+- **What is deliberately still in the log.** The role name in a connection failure (`db_admin`) and the identifiers in `schema`, `table`, `column` and `constraint` stay: they name the failure and are not a customer's data. The row's values, `internalQuery`, and the raw error object do not.
+- The index was regenerated with `node scripts/generate-skills-index.mjs`; `--check`, `check-docs.mjs` and `check-db-counts.mjs` pass.
+
 This log records durable, evidence-backed changes to project-local Agent Skills.
 
 ## 2026-12-22 (four operational skills: background jobs, payments, data lifecycle, feature flags)

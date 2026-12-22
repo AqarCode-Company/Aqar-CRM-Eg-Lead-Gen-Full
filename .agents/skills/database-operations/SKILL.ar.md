@@ -63,6 +63,15 @@
 
 حدث `error` في الـpool يُحسب ويُسجَّل ويُستبدل العميل في الطلب التالي. هذا تدهور لا استعادة: الطلب الذي صادف العميل الميت فشل فعلًا.
 
+#### تسجيل فشل قاعدة البيانات
+
+`logDbError(context, error)` في `api/_lib/db.ts` هو الطريق الوحيد لوصول خطأ قاعدة البيانات إلى السجل، ويكتب سطرًا واحدًا: السياق والحقول المنقّاة (`code` و`severity` و`detail` و`hint` و`schema` و`table` و`column` و`constraint` و`routine` و`position`) وأول إطارات الـstack.
+
+- لا تمرّر كائن الخطأ نفسه إلى `console.error`. السطر `console.error('db api error', action, error)` يُسلسل `message` و`detail` و`hint`، فيكتب قيم الصف الفاشل متجاوزًا التنقية التي فوقه مباشرة. والـstack ينتقل كنصوص داخل السطر الواحد بدلًا من ذلك.
+- التنقية تشمل كل حقل نصي، ومنه حقل `String(error)`، وكل مجموعة بين قوسين، وكل نص بين علامتَي تنصيص، وكل زوج `password=`/`secret=`/`token=`. وأي حقل يُضاف إلى `dbErrorFields` يمر على `redactValues` قبل تسجيله.
+- الاختبار الذي يثبّت الكائن الخام - `toHaveBeenCalledWith('db api error', 'query', error)` - يثبّت التسريب. غيّر التأكيد إلى الشكل المنقّى واذكر ذلك في الـpull request، حتى لا يُقرأ كتضعيف للاختبار.
+- فشل واحد، سطر واحد. سطران لفشل واحد يعني أن الثاني هو التسريب.
+
 #### التجميع على المستضيف
 
 `DATABASE_URL` يشير إلى pooler الخاص بـNeon، وهو PgBouncer بوضع transaction: يعود اتصال الخادم إلى الحوض بانتهاء المعاملة، فما يحتاج جلسة متصلة لا ينجو. عمليًا: أقفال advisory على مستوى الجلسة، و`SET`/`RESET`، و`PREPARE`/`DEALLOCATE`، و`CREATE INDEX CONCURRENTLY` غير متاحة على اتصال مجمّع. ولهذا يأخذ الـrunner `pg_advisory_xact_lock` (على مستوى المعاملة) ويعيد فحص الإصدار في المعاملة نفسها، ولهذا لا يجوز لمعالج أن يعتمد على إعداد جلسة ضبطه سابقًا. والترحيل والنسخ و`pg_dump` تستخدم اتصالًا مباشرًا لا الـpooler. [Neon connection pooling](https://neon.com/docs/connect/connection-pooling)

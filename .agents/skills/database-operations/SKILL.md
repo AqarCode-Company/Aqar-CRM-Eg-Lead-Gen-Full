@@ -66,6 +66,15 @@ When asked whether the database is backed up, answer with what the drill proved 
 
 A pool `error` event is counted and logged and the client is replaced on the next request. That is degradation, not recovery: the request that hit the dead client still failed.
 
+#### Logging a database failure
+
+`logDbError(context, error)` in `api/_lib/db.ts` is the only way a database error reaches the log, and it emits one line: the context, the redacted fields (`code`, `severity`, `detail`, `hint`, `schema`, `table`, `column`, `constraint`, `routine`, `position`) and the first frames of the stack.
+
+- Never pass the error object itself to `console.error`. `console.error('db api error', action, error)` serialises `message`, `detail` and `hint`, so it writes the failing row's values past the redaction that sits right above it. The stack travels as strings inside the one line instead.
+- Redaction covers every string field, including the `String(error)` field, every parenthesised group, every quoted string and every `password=`/`secret=`/`token=` pair. A field added to `dbErrorFields` goes through `redactValues` before it is logged.
+- A test that pins the raw object - `toHaveBeenCalledWith('db api error', 'query', error)` - pins the leak. Change the assertion to the redacted shape and say so in the pull request, so nobody reads it as a weakened test.
+- One failure, one line. Two lines for one failure means the second one is the leak.
+
 #### Pooling on the host
 
 `DATABASE_URL` points at Neon's pooler, which runs PgBouncer in transaction mode: a server connection goes back to the pool when the transaction ends, so anything that needs one continuous session does not survive. Concretely, session-level advisory locks, `SET`/`RESET`, `PREPARE`/`DEALLOCATE` and `CREATE INDEX CONCURRENTLY` are not available on a pooled connection. That is why the migration runner takes `pg_advisory_xact_lock` (transaction-scoped) and re-checks the version inside the same transaction, and why a handler must not depend on session settings it set earlier. A migration, a backup or a `pg_dump` uses a direct connection, not the pooler. [Neon connection pooling](https://neon.com/docs/connect/connection-pooling)

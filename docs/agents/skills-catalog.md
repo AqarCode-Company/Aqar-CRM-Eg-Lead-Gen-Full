@@ -39,6 +39,10 @@ Review date: 2026-12-21. Project-specific instructions are under .agents/skills.
 | issue-delivery | Issue-linked work from scope to merge, with the evidence each step needs and the phase-PR rules  | [SKILL.md](../../.agents/skills/issue-delivery/SKILL.md) | [SKILL.ar.md](../../.agents/skills/issue-delivery/SKILL.ar.md) |
 | git-workflow | Safe repository state, branches, staging, commits and pushes  | [SKILL.md](../../.agents/skills/git-workflow/SKILL.md) | [SKILL.ar.md](../../.agents/skills/git-workflow/SKILL.ar.md) |
 | skill-maintenance | Improve skills from explicit corrections and verified project changes  | [SKILL.md](../../.agents/skills/skill-maintenance/SKILL.md) | [SKILL.ar.md](../../.agents/skills/skill-maintenance/SKILL.ar.md) |
+| background-jobs-and-queues | Crons, schedules, claims, idempotency keys, retry numbers and dead-letter rows for work that leaves the request | [SKILL.md](../../.agents/skills/background-jobs-and-queues/SKILL.md) | [SKILL.ar.md](../../.agents/skills/background-jobs-and-queues/SKILL.ar.md) |
+| payments-and-billing | Paymob/Kashier callbacks, signature verification, the ledger and its reconciliation, refunds, test/live separation, the card-data boundary, and Fawry as a supported gateway whose six blocking questions are recorded | [SKILL.md](../../.agents/skills/payments-and-billing/SKILL.md) | [SKILL.ar.md](../../.agents/skills/payments-and-billing/SKILL.ar.md) |
+| data-lifecycle-and-privacy | Retention per table, deletion that reaches every copy, the column-level personal-data inventory, the audit trail, and backup reconciliation | [SKILL.md](../../.agents/skills/data-lifecycle-and-privacy/SKILL.md) | [SKILL.ar.md](../../.agents/skills/data-lifecycle-and-privacy/SKILL.ar.md) |
+| feature-flags-and-rollout | The flag mechanism, owner and expiry on the flag, server-side evaluation with a safe default, one-workspace-first rollout, and the month rule | [SKILL.md](../../.agents/skills/feature-flags-and-rollout/SKILL.md) | [SKILL.ar.md](../../.agents/skills/feature-flags-and-rollout/SKILL.ar.md) |
 
 ## Selection rules
 1. Read root AGENTS.md and map the task to applicable skills.

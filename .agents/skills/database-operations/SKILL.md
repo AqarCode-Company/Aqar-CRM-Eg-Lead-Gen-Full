@@ -116,7 +116,7 @@ What the schema actually holds:
 | Business records | CRM, competitor, campaign tables | Not secret, still not for public logs |
 | Deletion requests | `crm.social_data_deletion_requests` | Handle as a compliance record, not as a row to tidy |
 
-There is **no written retention policy** in this repository. Do not invent one, and do not delete rows on a guess. A retention decision is the user's; a deletion that is already required by a platform (the social data-deletion table) follows its own handler.
+There is **no written retention policy** in this repository. Do not invent one, and do not delete rows on a guess. A retention decision is the user's; a deletion that is already required by a platform (the social data-deletion table) follows its own handler. The register that records a proposed period per table, the personal-data inventory by column and the deletion and restore procedures is [`docs/security/data-lifecycle-register.md`](../../../docs/security/data-lifecycle-register.md), owned by `data-lifecycle-and-privacy`; this skill still owns the restore that makes the register's backup rule necessary.
 
 ### Deletion and cleanup
 

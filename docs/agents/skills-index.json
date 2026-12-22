@@ -4,8 +4,8 @@
   "skill_count": 33,
   "catalogued_count": 33,
   "totals": {
-    "english_lines": 3929,
-    "arabic_lines": 3823,
+    "english_lines": 4025,
+    "arabic_lines": 3919,
     "without_arabic": 0
   },
   "skills": [
@@ -97,19 +97,19 @@
     {
       "name": "code-review",
       "dir": "code-review",
-      "description": "Review a focused diff for correctness, regressions, security, accessibility, data integrity, and verification gaps, using this repository's labels, PR template and its own record of what reviews have caught.",
+      "description": "Review a diff or a pull request as a code reviewer - the purpose and principles of review, the six-axis checklist, the comment labels and examples, PR size and review timing, the stacked-PR and tenant-isolation practices, and the golden rules for the reviewer and the author - against this repository's labels, PR template and its own record of what reviews have caught.",
       "english": {
         "path": ".agents/skills/code-review/SKILL.md",
-        "lines": 93,
-        "bytes": 6973
+        "lines": 189,
+        "bytes": 14156
       },
       "arabic": {
         "path": ".agents/skills/code-review/SKILL.ar.md",
-        "lines": 91,
-        "bytes": 9028
+        "lines": 187,
+        "bytes": 17842
       },
       "catalogued": true,
-      "catalog_use": "Diff review against the declared file list, the PR template and the labels, with findings ordered by severity and evidence"
+      "catalog_use": "Diff review against the declared file list, the PR template and the labels: the purpose and principles of review, the six-axis checklist, the comment labels, PR size and timing, stacked PRs, and the golden rules for the reviewer and the author"
     },
     {
       "name": "database-migrations",

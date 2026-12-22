@@ -244,7 +244,7 @@ export function CompetitorDetailView({
               <Card key={service.id} className="p-4">
                 <h2 className="text-sm font-semibold">
                   {service.nameAr ?? service.nameEn ?? t('competitors.unnamedService')}
-                </h3>
+                </h2>
                 <dl className="mt-2 text-xs crm-grid-2">
                   <dt className="text-[var(--muted-foreground)]">{t('competitors.servicePricingModel')}</dt>
                   <dd>{competitorLabel('pricing', service.pricingModel, t)}</dd>

@@ -22,6 +22,17 @@ const manifest = (name: string, extra: Record<string, unknown> = {}) =>
 const run = (root: string) => spawnSync('node', [script], { cwd: root, encoding: 'utf8' });
 
 describe('package boundary guard', () => {
+  it('fails when either workspace scope matches no package manifests', () => {
+    const root = fixture({
+      'apps/.keep': '',
+      'packages/ui/package.json': manifest('@aqar/ui'),
+      'packages/ui/index.ts': 'export const x = 1;\\n',
+    });
+    const result = run(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('apps/: workspace scope matched no package manifests');
+  });
+
   it('accepts declared imports through a package export', () => {
     const root = fixture({
       'packages/ui/package.json': manifest('@aqar/ui', { exports: { './index.ts': './index.ts' } }),

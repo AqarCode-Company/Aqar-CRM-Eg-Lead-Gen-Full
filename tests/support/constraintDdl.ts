@@ -62,7 +62,14 @@ export async function withConstraintRetry<T>(
       const code = (error as { code?: string }).code;
       if (!code || !RETRYABLE.has(code)) throw error;
       lastError = error;
-      if (attempt < attempts) await sleep(Math.min(50 * 2 ** (attempt - 1), 400));
+      // Say so, once per retry: a silent retry turns a real contention problem into a suite that is
+      // merely slow, and the next person to read a CI log should be able to see it happened.
+      if (attempt < attempts) {
+        console.warn(
+          `withConstraintRetry: attempt ${attempt} of ${attempts} hit ${code}; retrying after a rollback`,
+        );
+        await sleep(Math.min(50 * 2 ** (attempt - 1), 400));
+      }
     } finally {
       client.release();
     }

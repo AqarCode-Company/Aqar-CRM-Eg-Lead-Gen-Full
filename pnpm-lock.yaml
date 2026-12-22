@@ -367,9 +367,6 @@ importers:
       '@aqar/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
-      '@aqar/shared-utils':
-        specifier: workspace:*
-        version: link:../../packages/shared-utils
       '@aqar/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -585,6 +582,9 @@ importers:
       '@aqar/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@aqar/shared-utils':
+        specifier: workspace:*
+        version: link:../../packages/shared-utils
       '@aqar/tenant-context':
         specifier: workspace:*
         version: link:../../packages/tenant-context

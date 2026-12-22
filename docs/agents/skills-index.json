@@ -4,8 +4,8 @@
   "skill_count": 39,
   "catalogued_count": 39,
   "totals": {
-    "english_lines": 6422,
-    "arabic_lines": 6115,
+    "english_lines": 6414,
+    "arabic_lines": 6107,
     "without_arabic": 0
   },
   "skills": [
@@ -50,12 +50,12 @@
       "english": {
         "path": ".agents/skills/application-architecture/SKILL.md",
         "lines": 126,
-        "bytes": 11113
+        "bytes": 11156
       },
       "arabic": {
         "path": ".agents/skills/application-architecture/SKILL.ar.md",
         "lines": 124,
-        "bytes": 13897
+        "bytes": 13962
       },
       "catalogued": true,
       "catalog_use": "Where logic lives inside an app, the dependency rule, adapters versus business rules, and the criteria for extracting an app"
@@ -253,13 +253,13 @@
       "description": "Run the Aqar CRM delivery pipeline - CI, release and versioning, container strategy, supply chain, scheduled jobs, observability, backup and governance - against what the repository actually configures.",
       "english": {
         "path": ".agents/skills/devops-vercel/SKILL.md",
-        "lines": 259,
-        "bytes": 28257
+        "lines": 251,
+        "bytes": 28048
       },
       "arabic": {
         "path": ".agents/skills/devops-vercel/SKILL.ar.md",
-        "lines": 255,
-        "bytes": 34781
+        "lines": 247,
+        "bytes": 34359
       },
       "catalogued": true,
       "catalog_use": "CI/CD, PR automation/labels, releases/tags, Docker decision, supply chain, Vercel, observability and recovery"
@@ -339,7 +339,7 @@
       "english": {
         "path": ".agents/skills/git-workflow/SKILL.md",
         "lines": 120,
-        "bytes": 8822
+        "bytes": 8823
       },
       "arabic": {
         "path": ".agents/skills/git-workflow/SKILL.ar.md",

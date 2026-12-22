@@ -16,8 +16,8 @@
 import { defineConfig } from '@playwright/test';
 import {
   API_ORIGIN,
+  APP_DIRECTORY,
   APP_ORIGIN,
-  APP_PACKAGE,
   APP_PORT,
   AUTH_EMULATOR_HOST,
   DATABASE_URL,
@@ -111,8 +111,11 @@ export default defineConfig({
       stderr: 'pipe',
     },
     {
-      command: `pnpm --filter ${APP_PACKAGE} run dev -- --hostname 127.0.0.1 --port ${APP_PORT}`,
-      cwd: REPOSITORY_ROOT,
+      // Next's own CLI, not `pnpm run dev -- ...`: pnpm forwards the `--` to the script and Next
+      // reads it as a project directory. `scripts/verify-next-locale-smoke.mjs` starts the apps the
+      // same way.
+      command: `node ./node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port ${APP_PORT}`,
+      cwd: `${REPOSITORY_ROOT}/${APP_DIRECTORY}`,
       url: `${APP_ORIGIN}/login`,
       env: {
         ...stackEnv,

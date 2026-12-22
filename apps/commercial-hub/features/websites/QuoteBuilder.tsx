@@ -141,20 +141,16 @@ export function QuoteBuilder() {
     setNoticePromoId(promo ? promo.id : null);
   }, [appliedPromoId, addonIds, catalogue, locale, published]);
 
-  // Validate the refused-promotion notice separately. A different eligible applied promotion remains
-  // selected, while a now-satisfied refusal or any valid applied promotion clears the stale notice.
+  // Validate the refused-promotion notice independently from the applied discount. Choosing an
+  // eligible promotion clears it in the selection handler; add-on changes clear it once its condition
+  // is satisfied, without disturbing another promotion that remains eligible.
   useEffect(() => {
     if (!noticePromoId) return;
     const refused = catalogue.find((entry) => entry.id === noticePromoId);
-    const applied = appliedPromoId ? catalogue.find((entry) => entry.id === appliedPromoId) : null;
-    if (
-      refused &&
-      !promoEligible(refused, addonIds) &&
-      !(applied && promoEligible(applied, addonIds))
-    ) return;
+    if (refused && !promoEligible(refused, addonIds)) return;
     setPromoNotice(null);
     setNoticePromoId(null);
-  }, [noticePromoId, appliedPromoId, addonIds, catalogue]);
+  }, [noticePromoId, addonIds, catalogue]);
 
   const quote = useMemo(() => {
     if (!published) return { value: null, error: null };

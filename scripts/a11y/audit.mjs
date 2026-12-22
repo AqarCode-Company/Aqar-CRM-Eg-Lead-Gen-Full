@@ -23,11 +23,17 @@
  *   node scripts/a11y/audit.mjs           # or: pnpm run audit:a11y
  *
  * Environment: APP_URL, RIG_EMAIL, RIG_PASSWORD, CHROME_PATH, A11Y_OUT, A11Y_SHOTS.
+ *
+ * Exit code: 0 when every audited route is free of serious and critical axe findings, 1 when one is
+ * present. Moderate and minor findings, unnamed controls, small targets and translation leaks are
+ * reported in the artifact and do not fail the run. scripts/a11y/gate.mjs says why the line sits
+ * there, and tests/a11y-gate.test.ts pins it.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
+import { formatGateFailure, gateFindings } from './gate.mjs';
 
 const require = createRequire(import.meta.url);
 const AXE_PATH = require.resolve('axe-core/axe.min.js');
@@ -868,6 +874,14 @@ async function main() {
   const summary = summarize(record);
   await writeFile(OUT_JSON.replace(/\.json$/, '.md'), renderMarkdown(record, summary));
   console.log(JSON.stringify(summary, null, 2));
+
+  // The artifact is written before the gate decides, so a failing run still leaves the evidence that
+  // explains it. The threshold lives in gate.mjs and is pinned by tests/a11y-gate.test.ts.
+  const findings = gateFindings(record);
+  if (findings.length) {
+    console.error(formatGateFailure(findings));
+    process.exitCode = 1;
+  }
 }
 
 function summarize(record) {

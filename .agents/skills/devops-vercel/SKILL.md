@@ -166,7 +166,7 @@ Docker is conditional, not a checkbox:
 
 **One trap worth writing down.** A squash-merged branch head is never an ancestor of `main`, so `git branch --contains`, an "is this branch merged" check, and a search for the commit message under its original SHA all report "not merged" about work that is on `main`. Read the pull request's `merge_commit_sha` instead.
 
-**What the tree still contradicts.** The root `vercel.json` is the pre-switchover configuration: `buildCommand` is `pnpm run build`, `outputDirectory` is `dist`, and the `rewrites`, `headers` and `crons` the app needs are declared there. With a Root Directory set, Vercel reads `vercel.json` from that directory, so the switchover commit has to carry those blocks into the app's own configuration - crons and rewrites included - or the deployment loses its schedules and its `/api` routing. Moving them is part of the switchover, not a later cleanup.
+**What the tree still contradicts.** The root `vercel.json` is the pre-switchover configuration: `buildCommand` is `pnpm run build`, `outputDirectory` is `dist`, and the `rewrites`, `headers` and `crons` the app needs are declared there. With a Root Directory set, Vercel reads `vercel.json` from that directory, so the switchover commit must carry every block into `apps/crm-sales/vercel.json`: filtered monorepo-root `buildCommand` (`cd ../.. && pnpm --filter @aqar/crm-sales build`), `outputDirectory` set to `.next` (not legacy Vite `dist`), and the existing `rewrites`, `headers` and `crons`. Otherwise the deployment loses its schedules and `/api` routing. Moving them is part of the switchover, not a later cleanup.
 
 ### Environment matrix, one project (decided 2026-12-22)
 

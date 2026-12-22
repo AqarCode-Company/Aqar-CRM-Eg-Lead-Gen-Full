@@ -2,7 +2,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { configureApiClient, markDataLayerRejection } from '@aqar/api-client';
 import { AuthProvider, createAuthRuntime } from '@aqar/auth';
-import { I18nProvider } from '@aqar/i18n';
+import { I18nProvider, type Locale } from '@aqar/i18n';
 import { ToastProvider } from '@aqar/ui/toast';
 
 /**
@@ -11,7 +11,14 @@ import { ToastProvider } from '@aqar/ui/toast';
  * API client, locale, and toasts. The API verifies the ID token and scopes every statement
  * to the caller's workspace; nothing here derives tenant scope on the client.
  */
-export function Providers({ children }: { children: ReactNode }) {
+export function Providers({
+  children,
+  initialLocale,
+}: {
+  children: ReactNode;
+  /** The locale the server rendered this document with, read from the `locale` cookie. */
+  initialLocale: Locale;
+}) {
   const runtime = useMemo(() => {
     const created = createAuthRuntime({
       config: {
@@ -44,7 +51,7 @@ export function Providers({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <I18nProvider>
+    <I18nProvider initialLocale={initialLocale}>
       <AuthProvider auth={runtime.auth} googleProvider={runtime.googleProvider} configured={runtime.isConfigured}>
         <ToastProvider>{children}</ToastProvider>
       </AuthProvider>

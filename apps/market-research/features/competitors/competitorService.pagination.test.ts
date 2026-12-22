@@ -1,21 +1,22 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const callApi = vi.hoisted(() => vi.fn());
+const batch = vi.hoisted(() => ({ set: vi.fn(), update: vi.fn(), delete: vi.fn(), commit: vi.fn().mockResolvedValue(undefined) }));
 
 vi.mock('@aqar/api-client', () => ({
   callApi: (...args: unknown[]) => callApi(...args),
-  collection: vi.fn(),
-  doc: vi.fn(),
+  collection: (...args: unknown[]) => args,
+  doc: (...args: unknown[]) => args,
   getDoc: vi.fn(),
   getDocs: vi.fn(),
   limit: vi.fn(),
   orderBy: vi.fn(),
   query: vi.fn(),
-  serverTimestamp: vi.fn(),
+  serverTimestamp: () => 'server-time',
   setDoc: vi.fn(),
   updateDoc: vi.fn(),
   where: vi.fn(),
-  writeBatch: vi.fn(),
+  writeBatch: () => batch,
 }));
 vi.mock('./competitorAudit', () => ({ enqueueCompetitorAudit: () => {} }));
 vi.mock('./firestoreHelpers', () => ({ makeId: () => 'generated-id', toDate: () => null }));
@@ -23,7 +24,7 @@ vi.mock('@aqar/shared-utils', () => ({
   normalizeArabicText: (value: string) => value.normalize('NFKC').trim().toLowerCase(),
 }));
 
-const { listCompetitors } = await import('./competitorService');
+const { listCompetitors, createFindings } = await import('./competitorService');
 
 function wireCompetitor(id: string) {
   return {
@@ -40,7 +41,12 @@ function wireCompetitor(id: string) {
   };
 }
 
-afterEach(() => callApi.mockReset());
+afterEach(() => {
+  callApi.mockReset();
+  batch.set.mockReset();
+  batch.commit.mockReset();
+  batch.commit.mockResolvedValue(undefined);
+});
 
 describe('listCompetitors compatibility pagination', () => {
   it('passes filters to PostgreSQL and walks every matching page', async () => {
@@ -79,5 +85,26 @@ describe('listCompetitors compatibility pagination', () => {
       page: 2,
       pageSize: 100,
     }));
+  });
+});
+
+
+describe('createFindings evidence persistence', () => {
+  it('writes detected source IDs into the persisted finding record', async () => {
+    await createFindings('workspace-1', [{
+      kind: 'gap',
+      title: 'Online payment need',
+      detail: 'Recorded from a customer interview.',
+      confidence: 'high',
+      evidenceSourceIds: ['evidence-42', 'evidence-43'],
+    }], 'reviewer');
+
+    expect(batch.set).toHaveBeenCalledTimes(1);
+    expect(batch.set.mock.calls[0]?.[1]).toEqual(expect.objectContaining({
+      ownerId: 'workspace-1',
+      evidenceSourceIds: ['evidence-42', 'evidence-43'],
+      status: 'new',
+    }));
+    expect(batch.commit).toHaveBeenCalledOnce();
   });
 });

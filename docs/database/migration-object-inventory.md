@@ -2,8 +2,8 @@
 
 # Database Migration Inventory (DDL Object-Level)
 
-**Inspected baseline:** Repository snapshot verified 2026-12-20; migration range `0000`–`0036`
-**Scope:** Migration files `0000`–`0036`, up migrations. The range and the table count on this page are checked against the tree by `npm run check:db-counts`.
+**Inspected baseline:** Repository snapshot verified 2026-12-22; migration range `0000`–`0038`
+**Scope:** Migration files `0000`–`0038`, up migrations. The range and the table count on this page are checked against the tree by `npm run check:db-counts`.
 **Extraction:** `CREATE TABLE`, `ALTER TABLE`, and `CREATE INDEX` object names.  
 **Not a substitute for:** a live PostgreSQL catalog dump or production data-integrity checks. Detailed relationship and tenant-integrity findings are in [Relational Ownership and Integrity Map](relational-ownership-and-integrity-map.md).
 
@@ -47,6 +47,8 @@
 | 0034 ideas | ideas | — |
 | 0035 validate api_rate_limits workspace FK | — | api_rate_limits (constraint validated) |
 | 0036 workflow foundation | workflow_templates, workflow_template_versions, workflow_stage_definitions, workflow_transition_rules, workflow_instances, workflow_stage_runs, workflow_assignments, workflow_approvals, workflow_events | — |
+| 0037 workspace-qualified competitor FKs | — | competitors, competitor_services, evidence_sources, competitor_evidence_links |
+| 0038 capability evidence links | — | competitor_evidence_links |
 
 
 ## 2. Verified core foreign-key relationships
@@ -66,7 +68,7 @@ The base schema and competitor migration establish the following important links
 
 ## 3. High-value table groups
 
-The migration chain defines 89 tables across migrations 0000–0036 (0028–0033 and 0035 add constraints/indexes only; 0034 adds `ideas` and 0036 adds nine workflow tables). The checked-in db/schema.sql is a 34-table snapshot and is not a substitute for applying the full migration chain; see the relational ownership map.
+The migration chain defines 89 tables across migrations 0000–0038 (0028–0033, 0035, 0037 and 0038 add constraints/indexes only; 0034 adds `ideas` and 0036 adds nine workflow tables). The checked-in db/schema.sql is a 34-table snapshot and is not a substitute for applying the full migration chain; see the relational ownership map.
 
 ### CRM and reference data
 `workspaces`, `users`, `companies`, `contacts`, `opportunities`, `pipeline_stages`, `activities`, `attachments`, `sectors`, `countries`, `regions`, `sources`, `tags`, `saved_views`, `audit_logs`, `api_tokens`.

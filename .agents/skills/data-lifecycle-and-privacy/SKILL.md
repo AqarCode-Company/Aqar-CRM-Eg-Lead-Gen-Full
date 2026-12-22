@@ -37,8 +37,8 @@ Not for: the authorization model (`tenant-boundaries`), or proving a restore wor
 4. Read the handler that writes the row. A derived column (`crm.companies.search_text`,
    `search_tokens`, `normalized_name`) is written by code, so a deletion that clears the source column
    and not the derived one leaves the data searchable.
-5. For anything touching backups, read `docs/backup-restore.md` and the last drill record in
-   `docs/backup-restore-drill.json`.
+5. For anything touching backups, read `docs/database/backup-restore.md` and the last drill record in
+   `docs/database/backup-restore-drill.json`.
 6. Check `docs/decisions/decision-log.md` for the current status of D-010 before quoting any period.
 
 ## Engineering principles
@@ -153,7 +153,7 @@ context and a policy number belongs in one place the owner edits.
 4. After any restore, and **before the restored database serves traffic**, replay every request whose
    `requested_at` is later than that recovery point: steps 1 to 4 against the restored database, then
    the object, identity and provider actions.
-5. Record the replay beside the drill in `docs/backup-restore.md`.
+5. Record the replay beside the drill in `docs/database/backup-restore.md`.
 
 A restore is not complete until step 4 is done. A database that came back with a deleted person's
 phone number in it is a disclosure, and "we restored from backup" is not a defence.

@@ -63,3 +63,9 @@ body {
      token that exists for exactly this. */
   color: var(--accent-text);
 }
+
+/* The proposal sheet is a page: it sits centred in the column it is printed in. Centring is a
+   layout fact, not a spacing step, so it lives here rather than as a margin utility on the sheet. */
+.proposal-paper {
+  margin-inline: auto;
+}

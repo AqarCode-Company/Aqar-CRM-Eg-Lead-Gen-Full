@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import './globals.css';
+import { Providers } from './providers';
 
 export const metadata: Metadata = {
   title: 'AqarCode CRM',
@@ -12,7 +13,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const locale = store.get('locale')?.value === 'en' ? 'en' : 'ar';
   return (
     <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
-      <body>{children}</body>
+      <body><Providers initialLocale={locale}>{children}</Providers></body>
     </html>
   );
 }

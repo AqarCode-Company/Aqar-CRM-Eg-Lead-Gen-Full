@@ -58,6 +58,10 @@ const applicationRelationships = [
   { child: 'regions', column: 'country_id', parent: 'countries', activeLookup: true },
   { child: 'regions', column: 'parent_id', parent: 'regions', activeLookup: true },
   { child: 'import_rows', column: 'batch_id', parent: 'import_batches' },
+  { child: 'competitor_evidence_links', column: 'source_id', parent: 'evidence_sources' },
+  { child: 'competitor_services', column: 'competitor_id', parent: 'competitors', activeParent: true },
+  { child: 'competitor_findings', column: 'competitor_id', parent: 'competitors', activeParent: true },
+  { child: 'competitor_findings', column: 'evidence_source_ids', parent: 'evidence_sources', array: true },
   { child: 'company_field_sources', column: 'company_id', parent: 'companies' },
 ];
 

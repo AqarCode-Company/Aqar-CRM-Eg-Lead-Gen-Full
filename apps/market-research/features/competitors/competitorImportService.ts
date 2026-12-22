@@ -281,6 +281,25 @@ export async function commitCompetitorImport(
             updatedAt: serverTimestamp(),
           },
         );
+        // The same source also belongs to the capability it substantiates: the flags on this row were
+        // read from this page, and a link that named only the service would let one page stand as
+        // evidence for every capability on it. One link per recorded capability, none for 'unknown',
+        // because nothing was recorded there to substantiate.
+        for (const [capabilityKey, flag] of Object.entries(capabilityFlags)) {
+          if (flag.state === 'unknown') continue;
+          batch.set(
+            doc(collection(db, 'workspaces', ownerId, 'competitorEvidenceLinks'), makeId()),
+            {
+              ownerId,
+              sourceId,
+              entityType: 'service',
+              entityId: serviceId,
+              capabilityKey,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            },
+          );
+        }
       }
 
       enqueueCompetitorAudit(batch, ownerId, {

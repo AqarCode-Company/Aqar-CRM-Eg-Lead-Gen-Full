@@ -27,6 +27,7 @@
     "contracts:generate": "node scripts/generate-contracts.mjs",
     "check:docs": "node scripts/check-docs.mjs",
     "check:db-counts": "node scripts/check-db-counts.mjs",
+    "check:skill-refs": "node scripts/check-skill-references.mjs",
     "check:db-schema": "node scripts/check-schema.mjs",
     "check:skills-index": "node scripts/generate-skills-index.mjs --check",
     "audit:a11y": "node scripts/a11y/audit.mjs",

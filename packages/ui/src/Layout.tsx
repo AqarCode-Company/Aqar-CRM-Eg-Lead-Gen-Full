@@ -1,6 +1,7 @@
 import React from 'react';
 import { cn } from '@aqar/shared-utils';
 import { PageHeader } from './PageHeader';
+import { Card } from './Primitives';
 import type { PageHeaderProps } from './PageHeader';
 
 /**
@@ -32,13 +33,15 @@ export { PageHeader } from './PageHeader';
 export type { PageHeaderProps, PageHeaderBack } from './PageHeader';
 
 /** The props of a page: the header's props, which is what a page is written from. */
-export type PageProps = PageHeaderProps;
+export type PageProps = Omit<PageHeaderProps, 'title'> & {
+  title?: PageHeaderProps['title'];
+  children?: React.ReactNode;
+};
 
-export function Page({ title, subtitle, description, actions, children }: PageHeaderProps) {
-  const hasHeader = Boolean(title || subtitle || description || actions);
+export function Page({ title, subtitle, description, actions, children }: PageProps) {
   return (
     <div className="crm-page-stack">
-      {hasHeader && (
+      {title && (
         <PageHeader
           title={title}
           subtitle={subtitle}
@@ -54,10 +57,11 @@ export function Page({ title, subtitle, description, actions, children }: PageHe
 /** A block of a page: the same vertical rhythm the page stack uses. */
 export function Section({
   children,
+  className,
   ...rest
 }: { children: React.ReactNode } & React.HTMLAttributes<HTMLElement>) {
   return (
-    <section className="crm-stack" data-space="section" {...rest}>
+    <section {...rest} className={cn('crm-stack', className)} data-space="section">
       {children}
     </section>
   );
@@ -97,6 +101,25 @@ export function Panel({ flush, children, className, onClick, pressed, ...rest }:
   );
 }
 
+/** A surface card with the shared panel padding and inner rhythm. */
+export function PanelCard(props: React.ComponentProps<typeof Card>) {
+  const { className, ...rest } = props;
+  return <Card {...rest} className={cn('crm-panel', className)} />;
+}
+
+/** A compact record row for activity and history lists. */
+export function RecordRow({
+  className,
+  children,
+  ...rest
+}: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div {...rest} className={cn('crm-record-row', className)}>
+      {children}
+    </div>
+  );
+}
+
 /** The heading row of a panel: a title, optional trailing content. */
 export function PanelHeader({ children }: { children: React.ReactNode }) {
   return <div className="crm-toolbar">{children}</div>;
@@ -122,11 +145,24 @@ export type GridColumns = 1 | 2 | 3 | 4 | 5 | 6;
  */
 export function Grid({
   columns = 2,
+  density = 'comfortable',
+  divider,
+  className,
   children,
   ...rest
-}: { columns?: GridColumns; children: React.ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
+}: {
+  columns?: GridColumns;
+  density?: 'compact' | 'comfortable';
+  divider?: 'top' | 'bottom';
+  children: React.ReactNode;
+} & React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={`crm-grid-${columns}`} {...rest}>
+    <div
+      {...rest}
+      className={cn(`crm-grid-${columns}`, className)}
+      data-density={density === 'comfortable' ? undefined : density}
+      data-divider={divider}
+    >
       {children}
     </div>
   );
@@ -136,6 +172,7 @@ export function Grid({
 export function Inset({
   surface,
   tone,
+  className,
   children,
   ...rest
 }: {
@@ -144,7 +181,7 @@ export function Inset({
   children: React.ReactNode;
 } & React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className="crm-inset" data-surface={surface} data-tone={tone} {...rest}>
+    <div {...rest} className={cn('crm-inset', className)} data-surface={surface} data-tone={tone}>
       {children}
     </div>
   );
@@ -153,14 +190,22 @@ export function Inset({
 /** The vertical rhythm between the blocks inside a panel. */
 export function Stack({
   space = 'default',
+  divider,
+  className,
   children,
   ...rest
 }: {
   space?: 'tight' | 'default' | 'loose' | 'section';
+  divider?: 'top' | 'bottom';
   children: React.ReactNode;
 } & React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className="crm-stack" data-space={space === 'default' ? undefined : space} {...rest}>
+    <div
+      {...rest}
+      className={cn('crm-stack', className)}
+      data-space={space === 'default' ? undefined : space}
+      data-divider={divider}
+    >
       {children}
     </div>
   );
@@ -174,6 +219,8 @@ export function Row({
   wrap = true,
   align = 'center',
   justify,
+  divider,
+  className,
   children,
   ...rest
 }: {
@@ -181,16 +228,18 @@ export function Row({
   wrap?: boolean;
   align?: 'start' | 'center' | 'end' | 'stretch';
   justify?: 'start' | 'between' | 'end';
+  divider?: 'top' | 'bottom';
   children: React.ReactNode;
 } & React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className="crm-row"
+      {...rest}
+      className={cn('crm-row', className)}
       data-space={space === 'default' ? undefined : space}
       data-wrap={wrap ? undefined : 'false'}
       data-align={align === 'center' ? undefined : align}
       data-justify={justify === 'start' ? undefined : justify}
-      {...rest}
+      data-divider={divider}
     >
       {children}
     </div>
@@ -201,10 +250,11 @@ export function Row({
 export function Toolbar({
   children,
   end,
+  className,
   ...rest
 }: { children: React.ReactNode; end?: React.ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className="crm-toolbar" {...rest}>
+    <div {...rest} className={cn('crm-toolbar', className)}>
       {children}
       {end && <div data-toolbar-end>{end}</div>}
     </div>
@@ -351,8 +401,8 @@ export function MetaItem({ label, value }: { label: React.ReactNode; value: Reac
  * `data-field-label`; this owns the tracks they sit on, so a form and a fact list line
  * up with every other form in the app.
  */
-export function FormRows({ children }: { children: React.ReactNode }) {
-  return <div className="crm-form-rows">{children}</div>;
+export function FormRows({ children, divided = false }: { children: React.ReactNode; divided?: boolean }) {
+  return <div className="crm-form-rows" data-divider={divided ? 'top' : undefined}>{children}</div>;
 }
 
 /** A label and its value, one per row, in the shared fact tracks. */

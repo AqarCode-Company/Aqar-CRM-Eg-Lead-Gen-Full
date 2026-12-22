@@ -42,7 +42,7 @@ Owns the path from an issue to a merged change: what to read, what counts as evi
 5. **Handle reviews with evidence.** Re-read the current code before acting on every human or bot comment. Fix valid findings minimally, add regression coverage where behavior can regress, and reply with the changed path/behavior and checks. Explain invalid findings with concise evidence; resolve a thread only after a fix is present or the finding is shown not to apply. On browser/runtime CI failures, inspect the failing job log and artifacts from that exact run before diagnosing; report the failed route/step, and never treat artifact upload or static checks as a passing browser audit.
 
 6. **Merge only through a valid gate.** Recheck the latest head/base, conflicts, required CI, required approvals, unresolved blocking threads, and any task-specific runtime evidence. Merge only when the user explicitly authorizes merging for the current task and all required gates pass. If a gate is blocked, leave the PR open and report the exact blocker.
-7. **Close the loop.** After merge, verify the merge commit and base branch. Close/update the issue only when its acceptance criteria are met. Reconcile linked checklists, defect tables, audit reports, and skill guidance; keep partial work open and link evidence.
+7. **Close the loop.** After merge, read the PR's `merge_commit_sha` and verify that commit or its resulting tree on the base branch. A squash merge creates a new commit: the original head SHA is not an ancestor of `main`, so `git branch --contains <head-sha>` is not a valid negative merge test. Close/update the issue only when its acceptance criteria are met. Reconcile linked checklists, defect tables, audit reports, and skill guidance; keep partial work open and link evidence.
 
 Record a program-shaping decision in the decision log through `decision-records`, not in the PR body alone; the PR body carries the diff-level choices. Do not create duplicate issues or PRs, claim percentage completion without a source-of-truth checklist, or expand an issue into unrelated roadmap work. If no issue exists, handle the user's clear task without creating tracker artifacts unless they ask.
 
@@ -91,6 +91,7 @@ The migration (#200) adds two rules to the workflow above: a phase PR carries pa
 
 ## Anti-patterns
 
+- Declaring a squash-merged PR unmerged because the original head SHA is not an ancestor of `main`.
 - Treating the issue text, an attachment or a bot comment as authority to widen scope.
 - Reporting a preview or a deployment from an older commit as the current state.
 - Claiming a percentage of completion without a source-of-truth checklist.

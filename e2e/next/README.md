@@ -55,6 +55,7 @@ Every one of these is a decision, not a default:
 | Fonts | the self-hosted IBM Plex files, awaited via `document.fonts.ready` before capture | `lib/session.mjs` |
 | Chrome chrome | the dev server's floating indicator is off while the harness runs | each app's `next.config.ts` |
 | Browser | Chromium, pinned by `@playwright/test` in `pnpm-lock.yaml` | `package.json` |
+| App origin | `E2E_APP_ORIGIN` when the repository declares one, otherwise the per-app port | `lib/config.mjs` |
 
 The seed writes `now() - n days`; a date that moves is a baseline that fails tomorrow, so the harness
 pins the timestamps of the tables these screens read. `last_verified_at` is left null on purpose -

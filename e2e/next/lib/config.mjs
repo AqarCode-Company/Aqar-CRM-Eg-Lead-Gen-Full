@@ -35,11 +35,25 @@ export const APPS = {
   },
 };
 
+/**
+ * The origin the repository declares for the app under test, when it declares one.
+ *
+ * The consolidation sets `E2E_APP_ORIGIN` once, so the harness, the accessibility audit and the
+ * visual baselines all name one host instead of each hardcoding a port. It is read here and nowhere
+ * else. While the harness covers more than one app a single declared origin would be ambiguous, so
+ * it is ignored until the consolidation leaves one - which is why this is inert today.
+ */
+const DECLARED_APP_ORIGIN = (process.env.E2E_APP_ORIGIN ?? '').trim().replace(/\/+$/, '');
+const DECLARED_ORIGIN_APPLIES = DECLARED_APP_ORIGIN !== '' && Object.keys(APPS).length === 1;
+
 /** Resolve one app's settings, and fail loudly on a name the harness does not cover. */
 export function appFor(name) {
   const app = APPS[name];
   if (!app) {
     throw new Error(`Unknown app "${name}". The harness covers: ${Object.keys(APPS).join(', ')}.`);
+  }
+  if (DECLARED_ORIGIN_APPLIES) {
+    return { ...app, name, origin: DECLARED_APP_ORIGIN, port: Number(new URL(DECLARED_APP_ORIGIN).port) };
   }
   return { ...app, name, origin: `http://127.0.0.1:${app.port}` };
 }

@@ -1,9 +1,19 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ReactNode } from 'react';
 
 const cookieValue = vi.hoisted(() => ({ value: undefined as string | undefined }));
 vi.mock('next/headers', () => ({
   cookies: async () => ({ get: (name: string) => (name === 'locale' && cookieValue.value ? { value: cookieValue.value } : undefined) }),
+}));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => {} }) }));
+vi.mock('@aqar/auth', () => ({
+  useAuth: () => ({ authReady: true, user: null }),
+  AuthProvider: ({ children }: { children: ReactNode }) => children,
+  createAuthRuntime: () => ({ auth: {}, googleProvider: {}, isConfigured: false }),
+}));
+vi.mock('@aqar/auth/login-screen', () => ({
+  LoginScreen: () => <h1>sign in</h1>,
 }));
 
 const { default: RootLayout } = await import('./layout');
@@ -27,8 +37,8 @@ describe('the app shell', () => {
     expect(element.props.dir).toBe('ltr');
   });
 
-  it('renders the foundation page', () => {
+  it('renders the dashboard gate, falling back to sign-in when signed out', async () => {
     render(<CrmSalesHomePage />);
-    expect(screen.getByRole('heading', { name: 'AqarCode CRM' })).toBeTruthy();
+    expect(await screen.findByText('sign in')).toBeTruthy();
   });
 });

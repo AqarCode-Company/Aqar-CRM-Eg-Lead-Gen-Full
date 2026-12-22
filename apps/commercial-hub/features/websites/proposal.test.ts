@@ -65,6 +65,35 @@ describe('buildProposal', () => {
     expect(a.number).toBe(b.number);
   });
 
+  it('falls back to unknown-client when the key is empty or whitespace', () => {
+    const base = {
+      quote,
+      tierId: 'tier:t1-start',
+      addonIds: [] as string[],
+      extraPages: 0,
+      issuedOn,
+    };
+    const empty = buildProposal({ ...base, clientKey: '' });
+    const spaces = buildProposal({ ...base, clientKey: '   ' });
+    const explicit = buildProposal({ ...base, clientKey: 'unknown-client' });
+    expect(empty.number).toBe(spaces.number);
+    expect(empty.number).toBe(explicit.number);
+  });
+
+  it('scopes the number by workspace when provided', () => {
+    const base = {
+      quote,
+      tierId: 'tier:t1-start',
+      addonIds: [] as string[],
+      extraPages: 0,
+      issuedOn,
+      clientKey: 'Acme',
+    };
+    const a = buildProposal({ ...base, workspaceId: 'ws-1' });
+    const b = buildProposal({ ...base, workspaceId: 'ws-2' });
+    expect(a.number).not.toBe(b.number);
+  });
+
   it('dates the proposal the day it is issued and expires it with the quote window', () => {
     const doc = buildProposal({
       quote,
@@ -77,6 +106,22 @@ describe('buildProposal', () => {
     expect(doc.issuedOn).toBe('2026-12-17');
     expect(doc.validUntil).toBe('2026-12-31');
     expect(doc.validUntil > doc.issuedOn).toBe(true);
+  });
+
+  it('keeps validity as a pure civil-date offset even near UTC midnight', () => {
+    // 2026-12-17 01:30 UTC is still 2026-12-17 in Africa/Cairo (UTC+2).
+    const nearMidnightUtc = new Date('2026-12-17T01:30:00.000Z');
+    const doc = buildProposal({
+      quote,
+      tierId: 'tier:t1-start',
+      addonIds: [],
+      extraPages: 0,
+      issuedOn: nearMidnightUtc,
+      clientKey: 'Acme',
+      timeZone: 'Africa/Cairo',
+    });
+    expect(doc.issuedOn).toBe('2026-12-17');
+    expect(doc.validUntil).toBe('2026-12-31');
   });
 
   it('prints the payment stages the tier actually asks for', () => {

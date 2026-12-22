@@ -1,0 +1,57 @@
+/**
+ * One real journey, end to end, in the Next.js runtime.
+ *
+ *   sign in through the login form -> read the seeded directory -> add a competitor through the
+ *   dialog -> land on its detail route -> find the row in PostgreSQL -> see it in the directory.
+ *
+ * The database step is the point. A test that stops at "the detail page shows the new name" proves
+ * the screen re-rendered, not that the write landed: the API can reject it, the proxy can drop it,
+ * and the optimistic navigation still looks right. This reads the row out of the database the API
+ * writes to, and then checks that the list the user goes back to agrees with it.
+ */
+import { expect, test } from '@playwright/test';
+import { JOURNEY_COMPETITOR, SEEDED_COMPETITOR, WORKSPACE_ID } from '../lib/config.mjs';
+import { signIn, settle } from '../lib/session.mjs';
+import { findCompetitorByDisplayName, seedWorkspace } from '../lib/workspace.mjs';
+
+test.describe('market-research competitor journey', () => {
+  test.beforeAll(async () => {
+    await seedWorkspace();
+  });
+
+  test('signs in, adds a competitor, and the row is in PostgreSQL', async ({ page }) => {
+    // 1. Signed out, the route shows the sign-in form - not an empty directory.
+    await page.goto('/competitors');
+    await expect(page.locator('input[type=email]')).toBeVisible();
+
+    // 2. Sign in through the form the product shows.
+    await signIn(page);
+
+    // 3. The seeded workspace is on screen: a read through the Next runtime and the real API.
+    await expect(page.getByRole('button', { name: SEEDED_COMPETITOR.displayName })).toBeVisible();
+
+    // 4. Add a competitor through the dialog.
+    await page.getByRole('button', { name: 'إضافة منافس' }).click();
+    await page.getByLabel('الاسم بالعربية').fill(JOURNEY_COMPETITOR.nameAr);
+    await page.getByLabel('المدينة').fill(JOURNEY_COMPETITOR.city);
+    await page.getByRole('button', { name: 'حفظ' }).click();
+
+    // 5. The dialog commits and the app opens the record it created.
+    await expect(page).toHaveURL(/\/competitors\/[0-9a-f-]{36}$/, { timeout: 60_000 });
+    const createdId = new URL(page.url()).pathname.split('/').pop();
+    await expect(page.getByRole('heading', { name: JOURNEY_COMPETITOR.nameAr })).toBeVisible();
+    await settle(page);
+
+    // 6. The row is in PostgreSQL, in the harness workspace, under the id the browser navigated to.
+    const row = await findCompetitorByDisplayName(JOURNEY_COMPETITOR.nameAr);
+    expect(row, `crm.competitors holds no row named "${JOURNEY_COMPETITOR.nameAr}"`).not.toBeNull();
+    expect(row.id).toBe(createdId);
+    expect(row.workspace_id).toBe(WORKSPACE_ID);
+    expect(row.city).toBe(JOURNEY_COMPETITOR.city);
+    expect(row.status).toBe('active');
+
+    // 7. The directory the user goes back to shows the row the database holds.
+    await page.goto('/competitors');
+    await expect(page.getByRole('button', { name: JOURNEY_COMPETITOR.nameAr })).toBeVisible();
+  });
+});

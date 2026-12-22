@@ -1,0 +1,127 @@
+name: Next.js runtime E2E and visual regression
+
+# Not on every pull request, and not a required check - on purpose. This job boots Postgres, the
+# Firebase Auth emulator, the platform API and one Next.js app, then drives a real Chromium through
+# a journey and compares screenshots against committed baselines. That is minutes and a browser,
+# not seconds and a test runner. It runs nightly and on demand until it has been green on the exact
+# head a few times in a row; a flaky gate teaches people to ignore red, which is worse than no gate.
+on:
+  workflow_dispatch:
+    inputs:
+      # The only sanctioned way to produce a baseline in CI's own rendering environment. It writes
+      # the images and uploads them as an artifact; committing them is a separate, reviewed commit
+      # that explains the visual change. It is never used to make a red run green.
+      update_baselines:
+        description: 'Write baseline images from this run and upload them (review before committing).'
+        type: boolean
+        default: false
+  schedule:
+    - cron: '0 3 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: next-e2e-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  journey-and-visual:
+    name: Market Research journey and visual baselines
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: aqar_e2e
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d aqar_e2e"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      # A throwaway database that lives and dies with the job, and an Auth emulator on loopback.
+      # Nothing here can reach a real workspace.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aqar_e2e?sslmode=disable
+      FIREBASE_PROJECT_ID: demo-aqarcode
+      FIREBASE_API_KEY: fake-api-key
+      FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
+      NEXT_E2E_AUTH_EMULATOR_HOST: 127.0.0.1:9099
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.23.0
+          run_install: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          cache: 'pnpm'
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      # One browser, pinned by the lockfile. The same Chromium build renders the committed
+      # baselines and the run that compares against them.
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Apply the schema and the migrations
+        run: |
+          node scripts/apply-schema.mjs
+          node scripts/apply-migrations.mjs
+
+      # The harness signs in for real, so it needs an identity provider. The emulator only honours
+      # a verified address when the call carries `Bearer owner`, which the harness does.
+      - name: Start the Auth emulator
+        run: |
+          setsid npx --yes firebase-tools@13 emulators:start --only auth \
+            --project "$FIREBASE_PROJECT_ID" > /tmp/auth-emulator.log 2>&1 < /dev/null &
+          for _ in $(seq 1 60); do
+            if curl -sf -m 2 http://127.0.0.1:9099/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          echo "The Auth emulator did not answer on 127.0.0.1:9099." >&2
+          tail -50 /tmp/auth-emulator.log
+          exit 1
+
+      # Playwright starts both servers itself (playwright.config.mjs), seeds the fixed workspace in
+      # globalSetup, then runs the journey and the visual comparison. A baseline that does not match
+      # fails here; nothing rewrites one.
+      - name: Run the journey and the visual comparison
+        run: >-
+          pnpm exec playwright test --config e2e/next/playwright.config.mjs
+          ${{ inputs.update_baselines && '--update-snapshots' || '' }}
+
+      - name: Upload the baselines this run wrote
+        if: inputs.update_baselines
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: next-e2e-baselines
+          path: e2e/next/baselines/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload traces, actual/expected/diff images and the report on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: next-e2e-results
+          path: |
+            e2e/next/test-results/
+            e2e/next/playwright-report/
+            /tmp/auth-emulator.log
+          if-no-files-found: warn
+          retention-days: 14

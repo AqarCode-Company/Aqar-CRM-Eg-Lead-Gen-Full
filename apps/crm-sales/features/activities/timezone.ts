@@ -59,8 +59,10 @@ export function startOfDayInTimezone(
 
 /** Converts a workspace-local date/time input into its UTC instant. */
 export function dateTimeInTimezoneToUtc(date: string, time: string, timezone: string): Date {
-  const [year, month, day] = date.split('-').map(Number);
-  const [hour, minute] = time.split(':').map(Number);
+  // A missing component becomes NaN rather than undefined, which the guard below already rejects;
+  // the defaults are here so the values are numbers for `Date.UTC`, not `number | undefined`.
+  const [year = NaN, month = NaN, day = NaN] = date.split('-').map(Number);
+  const [hour = NaN, minute = NaN] = time.split(':').map(Number);
   if (![year, month, day, hour, minute].every(Number.isFinite)) {
     throw new RangeError('Invalid local date/time');
   }

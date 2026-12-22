@@ -269,7 +269,7 @@ function createPool(): Pool {
   // Counted, logged once per kind, and the pool replaces the client on the next request.
   created.on('error', (error) => {
     increment('crm_db_errors_total', { action: 'pool' });
-    console.error('database pool error', error instanceof Error ? error.message : String(error));
+    logDbError('pool', error);
   });
   return created;
 }
@@ -2489,11 +2489,16 @@ function redactValues(text: string): string {
   // repeats the value without the column in front of it, and a message quotes identifiers and
   // literals alike. What names the failure is in `schema`, `table`, `column` and `constraint`, which
   // are separate fields and stay.
-  return text.replace(/\([^)]*\)/g, '(redacted)').replace(/"[^"]*"/g, '"..."');
+  return text
+    .replace(/\([^)]*\)/g, '(redacted)')
+    .replace(/"[^"]*"/g, '"..."')
+    .replace(/\b(password|passwd|secret|token|apikey|api_key|authorization)\s*=\s*\S+/gi, '$1=redacted');
 }
 
 function dbErrorFields(error: unknown): Record<string, unknown> {
-  const fields: Record<string, unknown> = { error: String(error) };
+  // `String(error)` is the message with the detail spliced in, so it goes through the same filter
+  // as every other field: it was the one string here that reached the log unfiltered.
+  const fields: Record<string, unknown> = { error: redactValues(String(error)) };
   if (error instanceof Error) {
     fields.name = error.name;
     fields.message = redactValues(error.message);
@@ -2521,11 +2526,22 @@ function dbErrorFields(error: unknown): Record<string, unknown> {
   return fields;
 }
 
+/**
+ * The only way a database error reaches the log: one line, redacted, with the head of the stack.
+ *
+ * It used to be two calls - a redacted line and then the raw error object - and the second one
+ * serialises `message`, `detail` and `hint` straight past the redaction. A stack is not personal
+ * data, so its first frames come along; the error object itself never does.
+ */
+export function logDbError(context: string, error: unknown): void {
+  const stack = error instanceof Error && error.stack
+    ? error.stack.split('\n').slice(1, 6).map((line) => line.trim())
+    : undefined;
+  console.error(`db api error ${context} ${JSON.stringify({ ...dbErrorFields(error), stack })}`);
+}
+
 export function safeDbApiError(action: string, error: unknown): DbApiResult {
-  // The log gets the truth first, as one greppable line: the action, the SQLSTATE and the fields.
-  console.error(`db api error ${action} ${JSON.stringify(dbErrorFields(error))}`);
-  // Kept exactly as it was, for the stack.
-  console.error('db api error', action, error);
+  logDbError(action, error);
   return {
     status: 500,
     // A code the screen translates, and an English sentence only for the log. The owner must never be
@@ -2540,7 +2556,7 @@ export async function handlePublicWebsitePricing(): Promise<DbApiResult> {
     const [plans, addons] = await Promise.all([publicWebsitePricing(getPool()), listWebsiteAddons(getPool())]);
     return plans.status === 200 ? { status: 200, body: { ...(plans.body as object), addons } } : plans;
   } catch (error) {
-    console.error('Website pricing could not be loaded:', error);
+    logDbError('website-pricing', error);
     return { status: 503, body: { code: 'unavailable', error: 'Website pricing is temporarily unavailable.' } };
   }
 }

@@ -27,8 +27,8 @@ the one worth extending; the four apps that are still single shells would have p
 
 | Spec | What it proves |
 | --- | --- |
-| `specs/competitors.journey.spec.mjs` | Signed out, `/competitors` shows the sign-in form. Signing in through the form lands on the seeded directory. Adding a competitor through the dialog commits, opens the record's own route, and the row is read back out of PostgreSQL under the id the browser navigated to. The directory the user returns to shows that row. |
-| `specs/competitors.visual.spec.mjs` | The seeded directory at 1440x900 and at 390x844, and one seeded competitor record at 1440x900, compared against the committed baselines in `baselines/`. |
+| `specs/competitors.journey.e2e.mjs` | Signed out, `/competitors` shows the sign-in form. Signing in through the form lands on the seeded directory. Adding a competitor through the dialog commits, opens the record's own route, and the row is read back out of PostgreSQL under the id the browser navigated to. The directory the user returns to shows that row. |
+| `specs/competitors.visual.e2e.mjs` | The seeded directory at 1440x900 and at 390x844, and one seeded competitor record at 1440x900, compared against the committed baselines in `baselines/`. |
 
 The journey deliberately ends in the database. A test that stops at "the screen shows the new
 value" proves the optimistic update, not the product: the write can be rejected, the proxy can drop

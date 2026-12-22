@@ -36,6 +36,9 @@ const stackEnv = {
 
 export default defineConfig({
   testDir: './specs',
+  // Not `*.spec.mjs`: the root Vitest config claims every `*.spec.*` file in the repository, so
+  // `pnpm test` tried to run these through Vitest, where `@playwright/test` has no runner.
+  testMatch: '**/*.e2e.mjs',
   outputDir: './test-results',
   globalSetup: './global-setup.mjs',
 

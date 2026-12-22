@@ -805,6 +805,14 @@ async function runWrite(user: AuthUser, body: { ops?: WriteOp[] }): Promise<DbAp
     return { status: 200, body: { ok: true, count: ops.length } };
   } catch (err) {
     await client.query('rollback').catch(() => undefined);
+    // One failed operation aborts the whole transaction, so the batch is what identifies it. This
+    // names the collections next to the database's own words from safeDbApiError.
+    console.error(
+      `db write failed ${JSON.stringify({
+        ops: ops.length,
+        collections: [...new Set(ops.map((op) => String(op.collection ?? '')))],
+      })}`,
+    );
     throw err;
   } finally {
     client.release();
@@ -2461,7 +2469,45 @@ async function runMarketInsights(user: AuthUser): Promise<DbApiResult> {
 // Entry point
 // ---------------------------------------------------------------------------
 
+/**
+ * The database's own words, as one line a log query can match on.
+ *
+ * Postgres puts the statement's code, severity and the exact schema, table and constraint in the
+ * error object, and every one of those fields was being thrown away: the error went to the log as
+ * an object, and what survives that is the stack. A 500 whose cause is a constraint nobody can name
+ * costs a debugging cycle every time.
+ */
+function dbErrorFields(error: unknown): Record<string, unknown> {
+  const fields: Record<string, unknown> = { error: String(error) };
+  if (error instanceof Error) {
+    fields.name = error.name;
+    fields.message = error.message;
+  }
+  if (error && typeof error === 'object') {
+    for (const key of [
+      'code',
+      'severity',
+      'detail',
+      'hint',
+      'schema',
+      'table',
+      'column',
+      'constraint',
+      'routine',
+      'position',
+      'internalQuery',
+    ]) {
+      const value = (error as Record<string, unknown>)[key];
+      if (value !== undefined && value !== null && value !== '') fields[key] = value;
+    }
+  }
+  return fields;
+}
+
 export function safeDbApiError(action: string, error: unknown): DbApiResult {
+  // The log gets the truth first, as one greppable line: the action, the SQLSTATE and the fields.
+  console.error(`db api error ${action} ${JSON.stringify(dbErrorFields(error))}`);
+  // Kept exactly as it was, for the stack.
   console.error('db api error', action, error);
   return {
     status: 500,

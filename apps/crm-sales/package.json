@@ -15,6 +15,7 @@
     "@aqar/design-tokens": "workspace:*",
     "@aqar/i18n": "workspace:*",
     "@aqar/shared-utils": "workspace:*",
+    "@aqar/tenant-context": "workspace:*",
     "@aqar/ui": "workspace:*",
     "lucide-react": "^1.93.0",
     "motion": "^15.0.3",

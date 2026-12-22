@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { callApi, configureApiClient } from './index';
+import { callApi, commitOps, configureApiClient, type WireOp } from './index';
 
 const fetchMock = vi.fn(async () => ({
   ok: true,
@@ -35,5 +35,40 @@ describe('callApi', () => {
       return callApi('totally-fake-action', {});
     };
     expect(typeof attempt).toBe('function');
+  });
+});
+
+
+function createWriteOps(count: number): WireOp[] {
+  return Array.from({ length: count }, (_, index) => ({
+    op: 'set',
+    collection: 'companies',
+    id: `company-${index}`,
+    data: { name: `Company ${index}` },
+  }));
+}
+
+describe('commitOps', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    fetchMock.mockClear();
+  });
+
+  it('sends a supported 500-operation batch in one atomic request', async () => {
+    vi.stubGlobal('fetch', fetchMock);
+
+    await commitOps(createWriteOps(500));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body)).ops).toHaveLength(500);
+  });
+
+  it('rejects an oversized batch before making any request', async () => {
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(commitOps(createWriteOps(501))).rejects.toThrow(/500 operations/);
+
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

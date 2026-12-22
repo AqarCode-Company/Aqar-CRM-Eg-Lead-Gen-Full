@@ -60,15 +60,23 @@ bottom clearance, not a one-off screen margin.
 
 ## The shell regions
 
-`packages/ui/src/shell/ShellFrame.tsx` writes the skeleton once: a sidebar column and a content
-column of three rows - header, the one scrolling `<main>`, footer. Measured in the browser, every
-region lands on the scale: header `8/12` padding with an `8` gap, content frame `16` padding and
-`16` gap, sidebar `8` all round, a nav item `8/12` with a `12` gap, the footer `4/12` with a `16`
-gap, a card `16` or `24`.
+The `(app)` route-group layout adds the authenticated workspace shell to signed-in screens.
+Public legal routes remain outside `(app)` and use `LegalShell` / `PublicShell`; they are not
+bare pages. Both shell variants share `ShellFrame`, while the public variant supplies its own
+public navigation and footer.
 
-A screen never paints a header, a nav or a footer of its own. Those belong to the frame, and the
-`(app)` route group is what decides whether a route gets the shell at all: sign-in, the bootstrap
-routes and the public legal pages sit outside it.
+`packages/ui/src/shell/ShellFrame.tsx` writes the outer landmark structure once: a sidebar column
+and a content column with a header, one scrolling `<main>`, and (when enabled) a footer row.
+Workspace screens render inside that main landmark and must not add another nested `<main>`;
+use a `<div>` or semantic sectioning elements such as `<section>` for page content. Measured in
+the browser, every region lands on the scale: header `8/12` padding with an `8` gap, content
+frame `16` padding and `16` gap, sidebar `8` all round, a nav item `8/12` with a `12` gap,
+the footer `4/12` with a `16` gap, a card `16` or `24`.
+
+A screen never paints a header, a nav or a footer of its own. Those belong to its wrapper; the
+`(app)` route group adds the authenticated workspace shell. Sign-in and bootstrap routes stay
+outside it. Public legal pages also stay outside `(app)`, but use `LegalShell` / `PublicShell`
+rather than rendering bare.
 
 ## The guards
 

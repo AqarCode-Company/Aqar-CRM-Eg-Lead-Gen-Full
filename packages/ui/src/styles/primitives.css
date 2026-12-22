@@ -123,6 +123,11 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
+    /* The action row keeps its own width. A long title or subtitle used to shrink this column
+       below the buttons' intrinsic size, and the buttons then broke their own labels across two
+       lines - the ideas screen's primary action rendered as an icon above a wrapped word. The
+       header already wraps, so the action row takes its own line instead of being crushed. */
+    flex-shrink: 0;
   }
 
   /* A stack is the vertical rhythm inside a panel or a section. */

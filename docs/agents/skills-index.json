@@ -4,8 +4,8 @@
   "skill_count": 39,
   "catalogued_count": 39,
   "totals": {
-    "english_lines": 6364,
-    "arabic_lines": 6064,
+    "english_lines": 6418,
+    "arabic_lines": 6112,
     "without_arabic": 0
   },
   "skills": [
@@ -15,13 +15,13 @@
       "description": "Coordinate with other agents and lanes on this repository - claim work before starting, avoid duplicate and conflicting changes, stack pull requests correctly, and hand work over in a form that applies.",
       "english": {
         "path": ".agents/skills/agent-coordination/SKILL.md",
-        "lines": 99,
-        "bytes": 8883
+        "lines": 101,
+        "bytes": 9332
       },
       "arabic": {
         "path": ".agents/skills/agent-coordination/SKILL.ar.md",
         "lines": 97,
-        "bytes": 11077
+        "bytes": 11713
       },
       "catalogued": true,
       "catalog_use": "Claiming work, file ownership, stacked pull requests, the handoff format, duplicate detection and verifying a landing against the tree"
@@ -50,12 +50,12 @@
       "english": {
         "path": ".agents/skills/application-architecture/SKILL.md",
         "lines": 126,
-        "bytes": 10909
+        "bytes": 11113
       },
       "arabic": {
         "path": ".agents/skills/application-architecture/SKILL.ar.md",
         "lines": 124,
-        "bytes": 13629
+        "bytes": 13897
       },
       "catalogued": true,
       "catalog_use": "Where logic lives inside an app, the dependency rule, adapters versus business rules, and the criteria for extracting an app"
@@ -84,12 +84,12 @@
       "english": {
         "path": ".agents/skills/backend-api/SKILL.md",
         "lines": 126,
-        "bytes": 12483
+        "bytes": 12535
       },
       "arabic": {
         "path": ".agents/skills/backend-api/SKILL.ar.md",
         "lines": 129,
-        "bytes": 15880
+        "bytes": 15949
       },
       "catalogued": true,
       "catalog_use": "The server path: adapters, shared handlers, SQL placement, retries and conflicts, and the central API when several apps call it"
@@ -253,13 +253,13 @@
       "description": "Run the Aqar CRM delivery pipeline - CI, release and versioning, container strategy, supply chain, scheduled jobs, observability, backup and governance - against what the repository actually configures.",
       "english": {
         "path": ".agents/skills/devops-vercel/SKILL.md",
-        "lines": 227,
-        "bytes": 22007
+        "lines": 256,
+        "bytes": 25580
       },
       "arabic": {
         "path": ".agents/skills/devops-vercel/SKILL.ar.md",
-        "lines": 223,
-        "bytes": 25952
+        "lines": 252,
+        "bytes": 31225
       },
       "catalogued": true,
       "catalog_use": "CI/CD, PR automation/labels, releases/tags, Docker decision, supply chain, Vercel, observability and recovery"
@@ -338,13 +338,13 @@
       "description": "Check repository state and guide safe branches, staging, commits and pushes for Aqar CRM, including the branch and commit discipline a phased migration needs.",
       "english": {
         "path": ".agents/skills/git-workflow/SKILL.md",
-        "lines": 117,
-        "bytes": 8130
+        "lines": 120,
+        "bytes": 8822
       },
       "arabic": {
         "path": ".agents/skills/git-workflow/SKILL.ar.md",
-        "lines": 112,
-        "bytes": 10207
+        "lines": 115,
+        "bytes": 11110
       },
       "catalogued": true,
       "catalog_use": "Safe repository state, branches, staging, commits and pushes"
@@ -372,13 +372,13 @@
       "description": "Deliver work linked to an existing GitHub issue or pull request from scope verification through implementation, review, and merge, with the evidence each step needs.",
       "english": {
         "path": ".agents/skills/issue-delivery/SKILL.md",
-        "lines": 126,
-        "bytes": 11719
+        "lines": 127,
+        "bytes": 12039
       },
       "arabic": {
         "path": ".agents/skills/issue-delivery/SKILL.ar.md",
-        "lines": 124,
-        "bytes": 15196
+        "lines": 125,
+        "bytes": 15611
       },
       "catalogued": true,
       "catalog_use": "Issue-linked work from scope to merge, with the evidence each step needs and the phase-PR rules"
@@ -559,13 +559,13 @@
       "description": "Improve Aqar CRM skills when explicit user corrections or verified project changes reveal a durable instruction gap, and keep every skill honest as the tree moves.",
       "english": {
         "path": ".agents/skills/skill-maintenance/SKILL.md",
-        "lines": 109,
-        "bytes": 9960
+        "lines": 117,
+        "bytes": 11714
       },
       "arabic": {
         "path": ".agents/skills/skill-maintenance/SKILL.ar.md",
-        "lines": 107,
-        "bytes": 13181
+        "lines": 115,
+        "bytes": 15510
       },
       "catalogued": true,
       "catalog_use": "Improve skills from explicit corrections and verified project changes"
@@ -582,7 +582,7 @@
       "arabic": {
         "path": ".agents/skills/tenant-boundaries/SKILL.ar.md",
         "lines": 122,
-        "bytes": 16322
+        "bytes": 16495
       },
       "catalogued": true,
       "catalog_use": "Workspace isolation, record-level access, relationship integrity"
@@ -593,13 +593,13 @@
       "description": "Match the check to the changed layer - the runner the tree carries, the suites that exist, and the evidence a change needs before it is called tested.",
       "english": {
         "path": ".agents/skills/testing-quality/SKILL.md",
-        "lines": 112,
-        "bytes": 9833
+        "lines": 120,
+        "bytes": 11486
       },
       "arabic": {
         "path": ".agents/skills/testing-quality/SKILL.ar.md",
-        "lines": 116,
-        "bytes": 13533
+        "lines": 120,
+        "bytes": 15441
       },
       "catalogued": true,
       "catalog_use": "Match the check to the changed layer: the pnpm runner, the suites, and what counts as evidence"
@@ -661,13 +661,13 @@
       "description": "Decide where code lives in the Aqar CRM workspace - app, shared package, central backend or database - and hold the current-versus-target stack contract that every other skill points at.",
       "english": {
         "path": ".agents/skills/workspace-architecture/SKILL.md",
-        "lines": 142,
-        "bytes": 14237
+        "lines": 145,
+        "bytes": 14534
       },
       "arabic": {
         "path": ".agents/skills/workspace-architecture/SKILL.ar.md",
-        "lines": 145,
-        "bytes": 18361
+        "lines": 148,
+        "bytes": 18797
       },
       "catalogued": true,
       "catalog_use": "Where code lives: app vs shared package vs backend, dependency direction, per-app deployment, and the current/target stack contract"

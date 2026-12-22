@@ -31,10 +31,11 @@ const toDraft = (values: WebsiteAddonFields): Draft => ({ ...values, priceEgp: v
 const lines = (text: string) => text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
 const statusOf = (error: unknown) => typeof error === 'object' && error !== null && 'status' in error ? error.status : undefined;
 
-function AddonForm({ addon, timezone, saved, reload }: { addon: EditableWebsiteAddon; timezone: string; saved: (data: EditableWebsiteAddon) => void; reload: () => void }) {
+export function AddonForm({ addon, timezone, saved, reload }: { addon: EditableWebsiteAddon; timezone: string; saved: (data: EditableWebsiteAddon) => void; reload: () => void }) {
   const { locale } = useI18n();
   const copy = copyFor[locale];
   const [draft, setDraft] = useState(() => toDraft(addon));
+  const [draftVersion, setDraftVersion] = useState(addon.version);
   const [history, setHistory] = useState<History | null>(null);
   const [busy, setBusy] = useState(false);
   const [historyBusy, setHistoryBusy] = useState(false);
@@ -44,6 +45,16 @@ function AddonForm({ addon, timezone, saved, reload }: { addon: EditableWebsiteA
   const [status, setStatus] = useState<'success' | 'conflict' | 'invalid' | 'denied' | 'error' | null>(null);
   const suffix = addonUnitSuffix(addon.unit, locale);
   const dirty = fields.some((field) => toDraft(addon)[field] !== draft[field]);
+
+  // The same rule as the plan form: a save that landed while this form was open brings a newer row
+  // with it, and keeping a draft built from the older one would republish it under the current
+  // version, because the request carries the version it read and the draft's own figures.
+  useEffect(() => {
+    if (addon.version === draftVersion) return;
+    setDraftVersion(addon.version);
+    setDraft(toDraft(addon));
+    setStatus(null);
+  }, [addon, draftVersion]);
 
   useEffect(() => {
     const generation = ++historyGeneration.current;

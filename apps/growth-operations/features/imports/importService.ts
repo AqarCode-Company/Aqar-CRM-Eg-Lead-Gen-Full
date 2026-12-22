@@ -579,25 +579,37 @@ export async function analyzeImportRows(
   onProgress?: (processed: number, total: number) => void,
 ): Promise<AnalyzedImportRow[]> {
   throwIfImportAborted(signal);
-  // Fetch existing non-deleted companies (bounded to 1000 for duplicate comparison)
-  const existingSnap = await getDocs(
-    query(collection(db, 'workspaces', ownerId, 'companies'), limit(1000)),
-    { signal },
-  );
-  throwIfImportAborted(signal);
+  // Walk the complete workspace company collection in stable, bounded pages. Import accepts
+  // up to 50,000 rows, so comparing against an arbitrary first page can create duplicates.
+  const companiesRef = collection(db, 'workspaces', ownerId, 'companies');
   const byNormName = new Map<string, { id: string; name: string; countryId: string }>();
   const byPhone = new Map<string, { id: string; name: string }>();
-
-  for (const docSnap of existingSnap.docs) {
-    const d = docSnap.data();
-    if (d.isDeleted) continue;
-    const displayName = String(d.nameAr || d.nameEn || '');
-    const key = `${d.countryId}::${String(d.normalizedName)}`;
-    byNormName.set(key, { id: docSnap.id, name: displayName, countryId: String(d.countryId) });
-    if (d.phoneE164) {
-      byPhone.set(String(d.phoneE164), { id: docSnap.id, name: displayName });
+  const DUPLICATE_SCAN_PAGE_SIZE = 500;
+  let companyCursor: QueryDocumentSnapshot | null = null;
+  for (;;) {
+    throwIfImportAborted(signal);
+    const page = await getDocs(
+      companyCursor
+        ? query(companiesRef, orderBy('id', 'asc'), startAfter(companyCursor), limit(DUPLICATE_SCAN_PAGE_SIZE))
+        : query(companiesRef, orderBy('id', 'asc'), limit(DUPLICATE_SCAN_PAGE_SIZE)),
+      { signal },
+    );
+    for (const docSnap of page.docs) {
+      const d = docSnap.data();
+      if (d.isDeleted) continue;
+      const displayName = String(d.nameAr || d.nameEn || '');
+      const key = `${d.countryId}::${String(d.normalizedName)}`;
+      byNormName.set(key, { id: docSnap.id, name: displayName, countryId: String(d.countryId) });
+      if (d.phoneE164) byPhone.set(String(d.phoneE164), { id: docSnap.id, name: displayName });
     }
+    if (page.docs.length < DUPLICATE_SCAN_PAGE_SIZE) break;
+    const nextCursor = page.docs[page.docs.length - 1] ?? null;
+    if (!nextCursor || (companyCursor && nextCursor.id === companyCursor.id)) {
+      throw new Error('Duplicate detection pagination did not advance; refusing to continue with incomplete matching.');
+    }
+    companyCursor = nextCursor;
   }
+  throwIfImportAborted(signal);
 
   const country = refs.countries.find((c) => c.id === defaults.countryId);
   const callingCode = country?.callingCode ?? '+20';

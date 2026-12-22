@@ -25,6 +25,10 @@ Owns which check a change needs and how it is run: the runner, the suite, the la
 
 ## Engineering principles
 
+**A guard must prove it is watching something.** Every path/glob/source-root scope used by a guard must fail loudly when it matches zero files; report the empty scope by name. Add a test for the empty-scope case. A guard that passes because its input set is empty is a broken guard.
+
+**Prove each test can catch the wrong change.** For every new or materially changed test, add a negative control: feed the guard/test a deliberately invalid fixture or mutation and assert that it fails, then assert the valid fixture passes. Do not trust a test merely because the correct code makes it green. For a structural guard, the negative control must exercise the actual predicate/guard path, not a copied approximation.
+
 Match checks to the changed layer. Use the runner the tree carries: pnpm, pinned as `packageManager` in `package.json` with `pnpm-lock.yaml` as the only lockfile since #202 (`87a963a`), running the script names in `package.json` unchanged. Then use Vitest, isolated PostgreSQL integration, Puppeteer E2E, axe accessibility and TypeScript checks. Do not add Playwright without an approved migration. Keep tests and test fixtures under `tests/`, `src/`, `apps/<app>/`, `api/_lib/`, `e2e/`, or an appropriate fixture directory; keep scratch and one-off captures out of the repository root.
 
 Prefer the narrowest meaningful existing check. Use synthetic data and isolated databases. Tenant/security changes need applicable negative PostgreSQL cases; UI changes should cover loading, empty/error states, keyboard, RTL/LTR and responsive behavior. Common commands: `pnpm test`, `pnpm test:postgres`, `pnpm test:e2e`, `pnpm audit:a11y`, `pnpm typecheck`, `pnpm typecheck:server`, `pnpm check:docs`, `pnpm build`. Report exact checks run and blockers; never use production credentials or data.
@@ -43,17 +47,17 @@ Use isolated PostgreSQL tests for (1) an owned evaluation/job parent with a lega
 
 For anything touching schema, SQL, migrations or a data-access path, load `database-testing` and follow its loop: a disposable PostgreSQL, a migration replay from empty, negative tenant cases, and `node scripts/assert-db-suites.mjs <vitest-report>` so a green run whose database suites skipped is treated as a failure. `pnpm test:postgres` runs the tenant-boundary suite against its own database.
 
-### Workspace and per-app verification (current)
+### Workspace verification (current)
 
-The workspace landed in #202 and the seven apps under `apps/` in #203 and the extraction PRs that followed, so every rule below is current. Three apps carry their own Vitest project today (`crm-sales`, `market-research`, `venture-studio`); CI runs each app's `test` script with `pnpm --filter "./apps/*" --if-present run test`, so an app that has no test project is skipped rather than failed.
+The workspace and seven `apps/` directories exist. Those directories are ownership boundaries, not seven deployable applications: there is one deployable app and one Vercel project. Three ownership directories carry their own Vitest project today (`crm-sales`, `market-research`, `venture-studio`); CI runs each existing app test script with `pnpm --filter "./apps/*" --if-present run test`, so a directory with no test project is skipped rather than failed. Do not infer a separate deployment or production build from a directory or test project.
 
 - **Install is the first gate.** `pnpm install --frozen-lockfile` on a clean checkout. A lockfile that had to be rewritten to install is a failed gate, not a fix.
-- **Run the app that changed.** `pnpm --filter <app> test`, `pnpm --filter <app> build`, and the shared package's own tests. A shared-package change runs every dependent app's checks; an app-local change does not rebuild the other six.
-- **Every app proves its own production build.** A route that only works in dev, or a build that needs an unstated environment variable, is not migrated.
+- **Run the ownership slice that changed.** Use `pnpm --filter <app> test` only where that directory declares a test script, plus the shared package's own tests. A shared-package change runs the dependent test projects. Production build verification is for the single deployable app: `pnpm --filter @aqar/crm-sales build`; do not create a seven-app build/deployment matrix.
+- **One deployable app proves the production build.** The seven directories do not each need a deployable build. A route that only works in dev, or a build that needs an unstated environment variable, is not migrated.
 - **The parity suite is per route, not per app.** For each moved route: the same API calls with the same payloads, the same authorization outcome, the same error, empty and loading states, the same accessibility result, the same locale and direction, and the same SEO metadata. A route counts as migrated when its parity record passes, not when the file exists.
 - **Server and client are tested where they run.** Client components in unit tests; server components, route handlers and server actions through contract or E2E tests, because shallow-rendering them proves nothing about production.
 - **Package boundaries are checked, not assumed.** A check that fails on a cross-app import, a deep import into another package's internals, or a dependency cycle belongs in CI next to typecheck.
-- **Accessibility and SEO per app.** axe on each app's key routes, and a metadata check that every public route ships a title, description and canonical URL in both languages.
+- **Accessibility and SEO per owned route.** axe on the routes that exist, and a metadata check that every public route ships a title, description and canonical URL in both languages; do not equate route ownership with a separate Vercel project.
 - **One isolated database per run, still.** Seven apps do not mean seven test databases; the database suites stay central and keep the anti-skip gate.
 
 ### App Router test layout (current)
@@ -94,6 +98,7 @@ Where a test lives follows what it tests, and the layout below keeps the central
 
 ## Testing and validation
 
+- For every new or changed guard, prove both directions: a valid fixture passes and a deliberately wrong fixture fails through the real guard. Prove every configured scope has at least one matched file; empty scopes fail by name.
 - Run the narrowest meaningful check first, then the broader suite the change can affect.
 - Record the command and its result, and say which checks were not run.
 - A green run is evidence only for the commit it ran on.

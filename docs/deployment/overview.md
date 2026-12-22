@@ -86,6 +86,22 @@ Hobby allows 100 deployments per 86400 seconds; Pro allows 6000 per 86400 second
 - The seven are never connected as separate projects: each connected project spends a slot on every
   push.
 
+### Environment variables, one project
+
+One project means one environment set, not seven. `.env.example` is the inventory of names; this is the classification and the rules that go with it.
+
+| Kind | Examples today | Where it is set |
+| --- | --- | --- |
+| Public client configuration | `VITE_FIREBASE_*`, and `NEXT_PUBLIC_*` after the cutover | The one project, compiled into the browser bundle |
+| Address and callback | `APP_URL`, the auth callback, the API base URL | The one project, different per environment |
+| Server-only credentials | `DATABASE_URL`, `FIREBASE_API_KEY`, `ASSISTANT_ENCRYPTION_KEY`, `META_APP_SECRET`, `META_VERIFY_TOKEN`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `CRON_SECRET`, `GEMINI_API_KEY` | The same project, because the same project serves the `api/` functions |
+
+- **Public means public.** A browser-prefixed value is compiled into the bundle, so treat every one as published. The `VITE_` to `NEXT_PUBLIC_` rename is a rename, not a change of exposure.
+- **Per-environment values are per environment.** `APP_URL`, the auth callback and the API base URL differ between production and any preview. A preview deployment that points at the production API is a preview that writes production data.
+- **One documented matrix, one owner per row.** A variable that exists in the dashboard but not in the inventory is undocumented configuration, and it will be the one that breaks a rollout.
+- **`ASSISTANT_ENCRYPTION_KEY` stays stable across deploys** and is not rotated casually: it seals provider keys at rest, so rotating it makes the stored keys unreadable by design.
+- **A secret is server-only, not merely project-level.** The project holds it because the project is the API; it must never reach a `NEXT_PUBLIC_*` name, a client import or a build argument.
+
 ### The switchover, in order
 
 1. The old app stays live in `src/`. Nothing is removed first.

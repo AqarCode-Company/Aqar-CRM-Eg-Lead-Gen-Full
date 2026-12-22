@@ -126,9 +126,14 @@ Docker is conditional, not a checkbox:
 
 ### Deployment topology: one app, one Vercel project (decided 2026-12-22)
 
-**The decision: one app, one Vercel project.** The seven directories under `apps/` are the source of one product, not seven deployables. The detail lives in [Deployment Overview](../../../docs/deployment/overview.md); this section is the rule any change to the topology follows, and the reasons are recorded so the shape is not re-litigated.
+**The rule:** one app, one Vercel project. The seven directories under `apps/` are ownership boundaries, not deployables. The decision, the reasons it was taken, the project settings, the quota numbers, the switchover order and the environment classification live in [Deployment Overview](../../../docs/deployment/overview.md); this section is only what a change has to respect.
 
-**Why seven separate deployments was rejected:**
+- **Root Directory is the app.** Install and build run from the monorepo root with a filter, so the lockfile and the workspace are reachable, and the app builds with its own `next build`.
+- **Environment variables are set once, at project level.** Only `NEXT_PUBLIC_*` is compiled into the browser bundle, and `ASSISTANT_ENCRYPTION_KEY` stays stable because it seals the stored provider keys.
+- **Production deploys from `main` only, and preview deployments stay off for branches.** A push that touches no code uses an Ignored Build Step rather than rebuilding identical input.
+- **Never connect the seven as separate projects.** Each connected project spends a deployment slot on every push, which is how the daily allowance disappears.
+- **The switchover is: change the Root Directory, verify on the domain, then delete `src/`.** Rollback is a Vercel instant rollback or reverting the Root Directory.
+- **The switchover commit moves the root `vercel.json` blocks.** With a Root Directory set, Vercel reads `vercel.json` from that directory, so `buildCommand`, `outputDirectory`, `rewrites`, `headers` and `crons` have to move into the app's own configuration or the deployment loses its schedules and its `/api` routing.
 
 - **The session does not share across origins.** Seven projects mean seven origins, and a Firebase session established on one does not authenticate on another - so either seven sign-ins or real SSO work that nobody has scoped or costed.
 - **The shell would have to be kept identical in seven places.** Navigation, layout and the style layer are the same for every app; keeping seven copies in step is precisely what kept breaking here.
@@ -171,20 +176,7 @@ Docker is conditional, not a checkbox:
 
 **What the tree still contradicts.** The root `vercel.json` is the pre-switchover configuration: `buildCommand` is `pnpm run build`, `outputDirectory` is `dist`, and the blocks the app needs - `rewrites`, `headers`, `crons`, `schedules` and `git.deploymentEnabled` - are declared there. With a Root Directory set, Vercel reads `vercel.json` from that directory, so the switchover commit must carry every block into `apps/crm-sales/vercel.json`: filtered monorepo-root `buildCommand` (`cd ../.. && pnpm --filter @aqar/crm-sales build`), `outputDirectory` set to `.next` (not legacy Vite `dist`), and all five existing blocks. Two of them do not look like routing and are the easy ones to drop: `schedules` carries the fifteen-minute `channel-sync-retry` invocation of `/api/channels/feed`, and `git.deploymentEnabled` (`{"*": false, "main": true}`) is what keeps deployments to `main` only. Losing either removes the retry loop or opens every branch to a deployment, and losing the rest costs the `/api` routing. Moving them is part of the switchover, not a later cleanup. [Deployment Overview](../../../docs/deployment/overview.md) holds the complete transfer list and is the authority if the two disagree.
 
-### Environment matrix, one project (decided 2026-12-22)
-
-One project means one environment set, not seven. `.env.example` is the inventory; the matrix says who sets each kind of value.
-
-| Variable kind | Examples today | Where it is set |
-|---|---|---|
-| Public client configuration | `VITE_FIREBASE_*`, and `NEXT_PUBLIC_*` after the cutover | The one project, compiled into the browser bundle |
-| Address and callback | `APP_URL`, auth callback, API base URL | The one project, different per environment (production and any preview) |
-| Server-only credentials | `DATABASE_URL`, `FIREBASE_API_KEY`, `ASSISTANT_ENCRYPTION_KEY`, `META_APP_SECRET`, `META_VERIFY_TOKEN`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `CRON_SECRET`, `GEMINI_API_KEY` | The same project, because the same project serves the `api/` functions |
-
-- **Public means public.** A browser-prefixed value is compiled into the bundle; treat every one as published. The `VITE_` to `NEXT_PUBLIC_` rename is a rename, not a change of exposure.
-- **A secret is server-only, not merely project-level.** The project holds it because the project is the API; it must never reach a `NEXT_PUBLIC_*` name, a client import or a build argument.
-- **`ASSISTANT_ENCRYPTION_KEY` stays stable across deploys** and is not rotated casually: it seals provider keys at rest, so rotating it makes stored keys unreadable by design.
-- **One matrix, one owner per row.** A variable that exists in the dashboard but not here is undocumented configuration, and it will be the one that breaks a rollout.
+`.env.example` is the variable inventory; the classification of what may reach the browser is in the deployment overview.
 
 ### The required checks, by name
 

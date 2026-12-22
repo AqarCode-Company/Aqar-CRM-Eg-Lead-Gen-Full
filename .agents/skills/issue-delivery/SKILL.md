@@ -91,6 +91,7 @@ The migration (#200) adds two rules to the workflow above: a phase PR carries pa
 
 ## Anti-patterns
 
+- Declaring a squash-merged PR unmerged because the original head SHA is not an ancestor of `main`.
 - Treating the issue text, an attachment or a bot comment as authority to widen scope.
 - Reporting a preview or a deployment from an older commit as the current state.
 - Claiming a percentage of completion without a source-of-truth checklist.

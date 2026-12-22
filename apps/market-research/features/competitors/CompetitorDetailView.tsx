@@ -236,12 +236,13 @@ export function CompetitorDetailView({
             icon={ExternalLink}
             title={t('competitors.noServicesTitle')}
             description={t('competitors.noServicesBody')}
+            headingLevel={2}
           />
         ) : (
           <div className="crm-grid-2">
             {detail.services.map((service) => (
               <Card key={service.id} className="p-4">
-                <h3 className="text-sm font-semibold">
+                <h2 className="text-sm font-semibold">
                   {service.nameAr ?? service.nameEn ?? t('competitors.unnamedService')}
                 </h3>
                 <dl className="mt-2 text-xs crm-grid-2">
@@ -282,6 +283,7 @@ export function CompetitorDetailView({
             icon={ExternalLink}
             title={t('competitors.noPresenceTitle')}
             description={t('competitors.noPresenceBody')}
+            headingLevel={2}
           />
         ) : (
           <Card>
@@ -316,6 +318,7 @@ export function CompetitorDetailView({
             icon={ExternalLink}
             title={t('competitors.noDigitalTitle')}
             description={t('competitors.noDigitalBody')}
+            headingLevel={2}
           />
         ) : (
           <Card className="crm-panel">
@@ -362,7 +365,7 @@ export function CompetitorDetailView({
             )}
             {detail.techClaims.length > 0 && (
               <div className="mt-4">
-                <h4 className="text-xs font-semibold">{t('competitors.techClaims')}</h4>
+                <h2 className="text-xs font-semibold">{t('competitors.techClaims')}</h2>
                 <ul className="mt-1.5 space-y-1 text-xs text-[var(--muted-foreground)]">
                   {detail.techClaims.map((claim) => (
                     <li key={claim.id}>
@@ -391,6 +394,7 @@ export function CompetitorDetailView({
             icon={ExternalLink}
             title={t('competitors.noEvidenceTitle')}
             description={t('competitors.noEvidenceBody')}
+            headingLevel={2}
           />
         ) : (
           <Card>
@@ -434,13 +438,14 @@ export function CompetitorDetailView({
             icon={ExternalLink}
             title={t('competitors.noFindingsTitle')}
             description={t('competitors.noFindingsBody')}
+            headingLevel={2}
           />
         ) : (
           <div className="crm-stack">
             {detail.findings.map((finding) => (
               <Card key={finding.id} className="p-4">
                 <div className="crm-row" data-justify="between">
-                  <h3 className="text-sm font-semibold">{finding.title}</h3>
+                  <h2 className="text-sm font-semibold">{finding.title}</h2>
                   <StatusText
                     tone={
                       finding.status === 'approved'
@@ -467,11 +472,12 @@ export function CompetitorDetailView({
             icon={ExternalLink}
             title={t('competitors.noLinksTitle')}
             description={t('competitors.noLinksBody')}
+            headingLevel={2}
           />
         ) : (
           <Card>
             <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-2">
-              <h3 className="text-sm font-semibold">{t('competitors.builderCompanies')}</h3>
+              <h2 className="text-sm font-semibold">{t('competitors.builderCompanies')}</h2>
               <span className="text-xs text-[var(--muted-foreground)]">
                 {t('competitors.builderCompaniesCount')}: {formatNumber(detail.companyLinks.length)}
               </span>
@@ -526,7 +532,7 @@ export function CompetitorDetailView({
 
       {detail.pricingObservations.length > 0 && tab === 'services' && (
         <Card className="crm-panel">
-          <h3 className="text-sm font-semibold">{t('competitors.pricingObservations')}</h3>
+          <h2 className="text-sm font-semibold">{t('competitors.pricingObservations')}</h2>
           <Table className="crm-cell-pad mt-2 text-xs">
             <thead>
               <tr className="text-[var(--muted-foreground)]">

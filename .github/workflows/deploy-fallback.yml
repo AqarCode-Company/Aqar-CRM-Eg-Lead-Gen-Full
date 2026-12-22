@@ -1,0 +1,94 @@
+# The deployment fallback: Vercel stays primary, Cloudflare is used only when
+# Vercel refuses the deployment because of its deployment limit.
+#
+# Not runtime failover. No DNS, no traffic switching, no health checks - if
+# Vercel deployed, this workflow does nothing at all.
+name: Deploy fallback (Cloudflare)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-fallback-${{ github.sha }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  decide:
+    name: Decide whether the fallback applies
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      action: ${{ steps.decision.outputs.action }}
+      notify: ${{ steps.decision.outputs.notify }}
+      reason: ${{ steps.decision.outputs.reason }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      - name: Read the Vercel deployment and decide
+        id: decision
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+          GITHUB_SHA: ${{ github.sha }}
+          FALLBACK_MAX_WAIT: '900'
+        run: node scripts/deploy/decide-fallback.mjs
+
+      - name: Report the decision
+        run: |
+          echo "action: ${{ steps.decision.outputs.action }}"
+          echo "reason: ${{ steps.decision.outputs.reason }}"
+
+  cloudflare:
+    name: Deploy to Cloudflare
+    needs: decide
+    if: needs.decide.outputs.action == 'deploy-cloudflare'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Deploy
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+
+      - name: Say why this ran
+        if: always()
+        run: |
+          echo "Cloudflare deploy used because: ${{ needs.decide.outputs.reason }}"
+
+  stopped:
+    name: Report a failure that is not the deployment limit
+    needs: decide
+    if: needs.decide.outputs.notify == 'true' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report
+        run: |
+          echo "No fallback. ${{ needs.decide.outputs.reason }}"
+          echo "::warning title=Deployment fallback not used::${{ needs.decide.outputs.reason }}"

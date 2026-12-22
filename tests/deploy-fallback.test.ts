@@ -1,0 +1,157 @@
+import { describe, expect, it, vi } from 'vitest';
+import { decideFallback, readFailureMessages } from '../scripts/deploy/fallback-decision.mjs';
+import { listDeploymentsForCommit, newestDeployment } from '../scripts/deploy/vercel-deployment.mjs';
+
+/**
+ * The three cases the fallback must get right, plus the edges that make it safe.
+ * The one that matters most is the third: a broken build must never be covered
+ * by a green deploy on the other host.
+ */
+describe('decideFallback', () => {
+  it('does nothing when the Vercel deployment succeeded', () => {
+    const decision = decideFallback({ status: 'READY', messages: [] });
+    expect(decision.action).toBe('stop');
+    // A green deploy says nothing to anyone: no warning on every push.
+    expect(decision.notify).toBe(false);
+    expect(decision.reason).toMatch(/succeeded/i);
+  });
+
+  it('deploys to Cloudflare when Vercel failed on its deployment limit', () => {
+    const decision = decideFallback({
+      status: 'ERROR',
+      messages: ['Deployment rate limited — retry in 24 hours'],
+    });
+    expect(decision.action).toBe('deploy-cloudflare');
+    expect(decision.matchedOn).toBeTruthy();
+    expect(decision.notify).toBe(false);
+  });
+
+  it('stops and reports when the build itself failed', () => {
+    const decision = decideFallback({
+      status: 'ERROR',
+      messages: ['Command "pnpm run build" exited with 1'],
+    });
+    expect(decision.action).toBe('stop');
+    expect(decision.notify).toBe(true);
+    expect(decision.reason).toMatch(/real defect/i);
+  });
+
+  it('refuses the fallback when a build failure and a limit phrase appear together', () => {
+    const decision = decideFallback({
+      status: 'ERROR',
+      messages: ['Deployment rate limited — retry in 24 hours', 'Build failed: module not found: @aqar/ui'],
+    });
+    expect(decision.action).toBe('stop');
+    expect(decision.blockedBy).toBeTruthy();
+  });
+
+  it('does not fall back on a failure with no text', () => {
+    const decision = decideFallback({ status: 'ERROR', messages: [] });
+    expect(decision.action).toBe('stop');
+    expect(decision.reason).toMatch(/no failure text/i);
+  });
+
+  it('does not fall back on a cancelled deployment', () => {
+    const decision = decideFallback({ status: 'CANCELED', messages: [] });
+    expect(decision.action).toBe('stop');
+  });
+
+  it('does not decide while the deployment is still running', () => {
+    const decision = decideFallback({ status: 'BUILDING', messages: [] });
+    expect(decision.action).toBe('stop');
+    expect(decision.reason).toMatch(/not a failure/i);
+  });
+
+  it('does not fall back on an unrelated failure', () => {
+    const decision = decideFallback({ status: 'ERROR', messages: ['Invalid vercel.json configuration'] });
+    expect(decision.action).toBe('stop');
+    expect(decision.reason).toMatch(/not the deployment limit/i);
+  });
+
+  it('matches the limit wording without depending on the dash or the number of hours', () => {
+    for (const message of [
+      'Deployment rate limited - retry in 24 hours',
+      'Deployment rate limited — retry in 24 hours',
+      'Deployment rate limited. Retry in 6 hours',
+      'Too many deployments created recently',
+    ]) {
+      expect(decideFallback({ status: 'ERROR', messages: [message] }).action).toBe('deploy-cloudflare');
+    }
+  });
+});
+
+describe('readFailureMessages', () => {
+  it('collects every field that can carry the reason, and ignores empty ones', () => {
+    expect(
+      readFailureMessages({
+        errorMessage: 'Deployment rate limited — retry in 24 hours',
+        readyStateReason: '',
+        errorCode: 'DEPLOYMENT_QUOTA_EXCEEDED',
+        errorStep: undefined,
+      }),
+    ).toEqual(['Deployment rate limited — retry in 24 hours', 'DEPLOYMENT_QUOTA_EXCEEDED']);
+  });
+});
+
+describe('listDeploymentsForCommit', () => {
+  it('asks Vercel for this commit and normalises the answer', async () => {
+    const fetchImpl = vi.fn(async (_url: URL, _init?: RequestInit) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        deployments: [
+          {
+            uid: 'dpl_1',
+            url: 'aqar-crm-abc.vercel.app',
+            readyState: 'ERROR',
+            createdAt: 100,
+            errorMessage: 'Deployment rate limited — retry in 24 hours',
+          },
+        ],
+      }),
+    }));
+
+    const result = await listDeploymentsForCommit({
+      token: 'token',
+      projectId: 'prj_1',
+      sha: '79f8a27',
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    const requested = String(fetchImpl.mock.calls[0][0]);
+    expect(requested).toContain('meta-githubCommitSha=79f8a27');
+    expect(requested).toContain('projectId=prj_1');
+    expect(result).toEqual([
+      {
+        uid: 'dpl_1',
+        url: 'aqar-crm-abc.vercel.app',
+        status: 'ERROR',
+        createdAt: 100,
+        messages: ['Deployment rate limited — retry in 24 hours'],
+      },
+    ]);
+  });
+
+  it('throws instead of guessing when Vercel answers with an error', async () => {
+    const fetchImpl = vi.fn(async (_url: URL, _init?: RequestInit) => ({ ok: false, status: 403, json: async () => ({}) }));
+    await expect(
+      listDeploymentsForCommit({ token: 'token', sha: 'abc', fetchImpl: fetchImpl as unknown as typeof fetch }),
+    ).rejects.toThrow(/403/);
+  });
+});
+
+describe('newestDeployment', () => {
+  it('picks the newest deployment for the commit', () => {
+    expect(
+      newestDeployment([
+        { uid: 'old', createdAt: 1 },
+        { uid: 'new', createdAt: 5 },
+      ])?.uid,
+    ).toBe('new');
+  });
+
+  it('returns null when there is nothing to judge', () => {
+    expect(newestDeployment([])).toBeNull();
+    expect(newestDeployment(undefined as never)).toBeNull();
+  });
+});

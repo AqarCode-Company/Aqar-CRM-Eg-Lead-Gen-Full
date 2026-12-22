@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { requireMigrationScope } from './migration-scope.mjs';
 import { pgConnectionOptions } from '../api/_lib/pgConnectionOptions.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');

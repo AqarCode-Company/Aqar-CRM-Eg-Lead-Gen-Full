@@ -50,5 +50,14 @@ function ImportsSession() {
   if (!user) return <LoginScreen />;
   if (error) return <ErrorState message={error} onRetry={() => setReload((n) => n + 1)} />;
   if (!refs) return <LoadingState rows={6} />;
-  return <ImportsView refs={refs} timezone={WORKSPACE_TIMEZONE} onDataChanged={() => {}} />;
+  // An import and an undo both change what the rest of the app reads, so the bundle this gate
+  // owns is re-read rather than left stale behind a no-op. The list of companies is not held here;
+  // the screens that show it read it themselves.
+  return (
+    <ImportsView
+      refs={refs}
+      timezone={WORKSPACE_TIMEZONE}
+      onDataChanged={() => setReload((n) => n + 1)}
+    />
+  );
 }

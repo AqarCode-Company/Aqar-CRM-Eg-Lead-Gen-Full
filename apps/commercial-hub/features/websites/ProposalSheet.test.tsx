@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ProposalSheet, formatProposalDate } from './ProposalSheet';
 import type { Quote } from './pricing';
 
@@ -94,7 +94,8 @@ describe('proposal spacing', () => {
   it('spaces the notes list with the scale rather than a half step', () => {
     const { container } = renderSheet('en', { ...publishedQuote, notes: ['First', 'Second'] });
 
-    const list = container.querySelector('ul.list-disc');
+    const list = Array.from(container.querySelectorAll<HTMLUListElement>('ul.list-disc'))
+      .find((candidate) => candidate.textContent?.includes('First'));
     expect(list?.className).toContain('space-y-[var(--space-1)]');
     expect(list?.className).not.toMatch(/space-y-0\.5/);
     // No class anywhere in the document ends up with a suffix outside its brackets.
@@ -105,17 +106,23 @@ describe('proposal spacing', () => {
 });
 
 describe('proposal dates', () => {
-  it('prints the civil date in every browser timezone', () => {
-    const original = process.env.TZ;
+  it('formats the proposal civil date using an explicit UTC timezone', () => {
+    const OriginalDateTimeFormat = Intl.DateTimeFormat;
+    const observedOptions: Intl.DateTimeFormatOptions[] = [];
+    vi.stubGlobal('Intl', {
+      DateTimeFormat: class extends OriginalDateTimeFormat {
+        constructor(locales?: Intl.LocalesArgument, options?: Intl.DateTimeFormatOptions) {
+          observedOptions.push(options ?? {});
+          super(locales, options);
+        }
+      },
+    });
     try {
-      // A browser far enough west that local noon is already the next day in Cairo.
-      for (const zone of ['Pacific/Honolulu', 'Pacific/Kiritimati', 'UTC', 'Africa/Cairo']) {
-        process.env.TZ = zone;
-        expect(formatProposalDate('2026-12-22', 'en')).toBe('22 December 2026');
-        expect(formatProposalDate('2026-01-01', 'en')).toBe('1 January 2026');
-      }
+      expect(formatProposalDate('2026-12-22', 'en')).toBe('22 December 2026');
+      expect(formatProposalDate('2026-01-01', 'en')).toBe('1 January 2026');
+      expect(observedOptions.every((options) => options.timeZone === 'UTC')).toBe(true);
     } finally {
-      process.env.TZ = original;
+      vi.unstubAllGlobals();
     }
   });
 

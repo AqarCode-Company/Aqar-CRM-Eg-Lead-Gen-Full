@@ -56,3 +56,37 @@ export function startOfDayInTimezone(
   }
   return new Date(instant);
 }
+
+/** Converts a workspace-local date/time input into its UTC instant. */
+export function dateTimeInTimezoneToUtc(date: string, time: string, timezone: string): Date {
+  const [year, month, day] = date.split('-').map(Number);
+  const [hour, minute] = time.split(':').map(Number);
+  if (![year, month, day, hour, minute].every(Number.isFinite)) {
+    throw new RangeError('Invalid local date/time');
+  }
+  const targetUtc = Date.UTC(year, month - 1, day, hour, minute);
+  let instant = targetUtc;
+  for (let pass = 0; pass < 2; pass += 1) {
+    const parts = new Intl.DateTimeFormat('en', {
+      timeZone: timezone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(new Date(instant));
+    const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+    const representedUtc = Date.UTC(
+      Number(values.year),
+      Number(values.month) - 1,
+      Number(values.day),
+      Number(values.hour),
+      Number(values.minute),
+      Number(values.second),
+    );
+    instant = targetUtc - (representedUtc - instant);
+  }
+  return new Date(instant);
+}

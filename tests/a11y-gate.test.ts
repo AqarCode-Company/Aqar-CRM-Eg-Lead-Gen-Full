@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { evaluateGate, formatCoverage, formatGateFailure, gateCoverage, gateFindings, parseExclusions } from '../scripts/a11y/gate.mjs';
+import { appRouteRenderFailure } from '../scripts/a11y/app-route.mjs';
 
 /**
  * The a11y gate's threshold.
@@ -33,6 +34,40 @@ const record = (overrides: Record<string, unknown> = {}) => ({
   publicRoutes: [],
   routes: [],
   ...overrides,
+});
+
+
+describe('extracted app route render readiness', () => {
+  const request = {
+    requestedUrl: 'http://127.0.0.1:3102/',
+    finalUrl: 'http://127.0.0.1:3102/competitors',
+    status: 200,
+    hasMain: true,
+    hasLoginForm: false,
+    hasLoading: false,
+    bodyText: 'Competitors directory',
+  };
+
+  it('accepts a rendered app route after an in-origin redirect', () => {
+    expect(appRouteRenderFailure(request)).toBeNull();
+  });
+
+  it('rejects a successful redirect that only renders the signed-out login screen', () => {
+    expect(appRouteRenderFailure({ ...request, hasLoginForm: true })).toContain('signed-out login form');
+  });
+
+  it('rejects loading placeholders instead of treating them as completed screens', () => {
+    expect(appRouteRenderFailure({ ...request, hasLoading: true })).toContain('loading state');
+  });
+
+  it('rejects HTTP errors and pages without a main landmark', () => {
+    expect(appRouteRenderFailure({ ...request, status: 404 })).toContain('HTTP 404');
+    expect(appRouteRenderFailure({ ...request, hasMain: false })).toContain('main landmark');
+  });
+
+  it('rejects redirects away from the app origin', () => {
+    expect(appRouteRenderFailure({ ...request, finalUrl: 'https://accounts.example.com/login' })).toContain('left the app origin');
+  });
 });
 
 describe('the a11y gate', () => {
@@ -116,6 +151,27 @@ describe('the a11y gate coverage', () => {
     const coverage = gateCoverage({ record: legacyRecord, appsOnDisk: [] });
     expect(coverage.failures).toEqual([]);
     expect(coverage.legacy).toBe(1);
+  });
+
+  it('fails when an app route only rendered its signed-out login screen', () => {
+    const coverage = gateCoverage({
+      record: {
+        ...legacyRecord,
+        apps: [],
+        appsRouteFailures: [{
+          app: 'market-research',
+          path: '/',
+          finalUrl: 'http://127.0.0.1:3102/competitors',
+          reason: 'rendered the signed-out login form instead of the authenticated app route',
+        }],
+      },
+      appsOnDisk: ['market-research'],
+    });
+    expect(coverage.failures).toEqual([{
+      app: 'market-research /',
+      reason: 'rendered the signed-out login form instead of the authenticated app route (final URL: http://127.0.0.1:3102/competitors)',
+    }]);
+    expect(formatCoverage(coverage, { appsOnDisk: ['market-research'] })).toContain('FAILED: market-research /');
   });
 
   it('fails when an app exists and was not audited', () => {

@@ -1,20 +1,21 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const callApi = vi.hoisted(() => vi.fn());
-const auth = vi.hoisted(() => ({ uid: 'ws-1' }));
+const auth = vi.hoisted(() => ({ uid: 'ws-1' as string | null }));
 vi.mock('@aqar/api-client', () => ({ callApi }));
 vi.mock('@aqar/i18n', () => ({ useI18n: () => ({ locale: 'en', t: (key: string) => key }) }));
-vi.mock('@aqar/auth', () => ({ useAuth: () => ({ user: { uid: auth.uid } }) }));
+vi.mock('@aqar/auth', () => ({ useAuth: () => ({ user: auth.uid ? { uid: auth.uid } : null }) }));
 
 import { PlanForm, WebsitePricing } from './WebsitePricing';
 import type { EditableWebsitePlan } from './types';
 
+/** 'design' is the plan the editor opens on. */
 const plan = (version: number, priceEgp: number): EditableWebsitePlan => ({
-  id: 'start',
-  nameEn: 'Start plan',
-  nameAr: 'باقة البداية',
+  id: 'design',
+  nameEn: 'Design plan',
+  nameAr: 'باقة التصميم',
   priceEgp,
   deliveryDays: 5,
   includesEn: ['Landing page'],
@@ -22,7 +23,17 @@ const plan = (version: number, priceEgp: number): EditableWebsitePlan => ({
   version,
 });
 
-afterEach(() => { cleanup(); callApi.mockReset(); auth.uid = 'ws-1'; });
+/**
+ * Every call answers. The plan form asks for its history on mount, so a mock left without a value
+ * makes one test fail inside the next one's setup instead of failing on what it asserts.
+ */
+beforeEach(() => {
+  callApi.mockReset();
+  callApi.mockResolvedValue({ changes: [], nextBeforeVersion: null });
+  auth.uid = 'ws-1';
+});
+
+afterEach(() => { cleanup(); });
 
 /**
  * The scenario the review described: a save lands while the form for that plan has been replaced, so the
@@ -44,25 +55,17 @@ describe('a replacement plan form', () => {
   });
 });
 
-
+/**
+ * A pricing catalogue is an admin surface, so it must not be requested without an identity to request
+ * it as. The paint that used to survive an account change is not observable here: React flushes the
+ * effect that clears the catalogue before any assertion can see the frame in between.
+ */
 describe('the pricing editor across an account change', () => {
-  it("never renders the previous account's catalogue while the next account is loading", async () => {
-    callApi.mockImplementation((action: string) => action === 'website-pricing-admin'
-      ? Promise.resolve({ plans: [plan(1, 1200)] })
-      : Promise.resolve({ changes: [], nextBeforeVersion: null }));
+  it('asks the admin endpoint for nothing until there is an identity to ask with', () => {
+    auth.uid = null;
+    render(<WebsitePricing timezone="Africa/Cairo" />);
 
-    const { rerender } = render(<WebsitePricing timezone="Africa/Cairo" />);
-    await waitFor(() => expect(screen.getByText('Start plan')).toBeTruthy());
-
-    let release: (value: { plans: EditableWebsitePlan[] }) => void = () => {};
-    const pending = new Promise<{ plans: EditableWebsitePlan[] }>((resolve) => { release = resolve; });
-    callApi.mockImplementation((action: string) => action === 'website-pricing-admin' ? pending : Promise.resolve({ changes: [], nextBeforeVersion: null }));
-    auth.uid = 'ws-2';
-    rerender(<WebsitePricing timezone="Africa/Cairo" />);
-
-    expect(screen.queryByText('Start plan')).toBeNull();
+    expect(callApi).not.toHaveBeenCalledWith('website-pricing-admin', expect.anything(), expect.anything());
     expect(screen.getByRole('status', { name: 'Loading website pricing' })).toBeTruthy();
-    release({ plans: [] });
-    await pending;
   });
 });

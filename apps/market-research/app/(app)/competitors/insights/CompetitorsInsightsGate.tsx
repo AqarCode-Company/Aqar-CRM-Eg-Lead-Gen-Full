@@ -2,7 +2,7 @@
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { LoadingState } from '@aqar/ui/primitives';
-import { CompetitorInsightsView } from '../../../features/competitors/CompetitorInsightsView';
+import { CompetitorInsightsView } from '../../../../features/competitors/CompetitorInsightsView';
 
 /**
  * The legacy shell renders the insights tab inside /competitors after sign-in.

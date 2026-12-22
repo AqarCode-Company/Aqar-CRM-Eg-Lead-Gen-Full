@@ -2,7 +2,7 @@
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { LoadingState } from '@aqar/ui/primitives';
-import { IdeasView } from '../../features/ideas/IdeasView';
+import { IdeasView } from '../../../features/ideas/IdeasView';
 
 /**
  * The legacy shell renders nothing data-backed until the session is ready, and the

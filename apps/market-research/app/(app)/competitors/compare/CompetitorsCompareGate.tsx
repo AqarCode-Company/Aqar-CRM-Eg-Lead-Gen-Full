@@ -2,7 +2,7 @@
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { LoadingState } from '@aqar/ui/primitives';
-import { CompetitorCompareView } from '../../../features/competitors/CompetitorCompareView';
+import { CompetitorCompareView } from '../../../../features/competitors/CompetitorCompareView';
 
 /**
  * The legacy shell renders the compare tab inside /competitors after sign-in.

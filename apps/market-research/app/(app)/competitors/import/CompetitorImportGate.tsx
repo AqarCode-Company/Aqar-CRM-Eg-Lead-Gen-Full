@@ -2,7 +2,7 @@
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { LoadingState } from '@aqar/ui/primitives';
-import { CompetitorImportView } from '../../../features/competitors/CompetitorImportView';
+import { CompetitorImportView } from '../../../../features/competitors/CompetitorImportView';
 
 export function CompetitorImportGate() {
   const { authReady, user } = useAuth();

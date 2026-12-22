@@ -2,7 +2,7 @@
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { LoadingState } from '@aqar/ui/primitives';
-import { MarketIntelligenceView } from '../../../features/competitors/MarketIntelligenceView';
+import { MarketIntelligenceView } from '../../../../features/competitors/MarketIntelligenceView';
 
 /**
  * The legacy shell renders the market-intelligence tab inside /competitors after sign-in.

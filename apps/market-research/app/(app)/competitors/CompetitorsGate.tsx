@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { LoadingState } from '@aqar/ui/primitives';
-import { CompetitorsView } from '../../features/competitors/CompetitorsView';
+import { CompetitorsView } from '../../../features/competitors/CompetitorsView';
 
 /**
  * The legacy shell renders nothing data-backed until the session is ready, and the

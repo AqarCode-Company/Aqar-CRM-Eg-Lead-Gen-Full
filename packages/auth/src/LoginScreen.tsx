@@ -15,8 +15,8 @@ export function LoginScreen() {
   const authMessage = authError?.startsWith('authError.') ? t(authError) : authError;
 
   return (
-    <div className="flex min-h-dvh flex-col justify-between bg-[var(--canvas)] p-6 text-[var(--foreground)]">
-      <header className="flex items-center justify-between max-w-5xl w-full mx-auto">
+    <div className="flex min-h-dvh w-full min-w-0 flex-col justify-between bg-[var(--canvas)] p-6 text-[var(--foreground)]">
+      <header className="flex items-center justify-between max-w-5xl w-full min-w-0 mx-auto">
         <div className="flex items-center gap-2.5">
           <div className="crm-card h-9 w-9 flex items-center justify-center text-[var(--accent-text)] font-mono-tech text-sm font-semibold">
             AC
@@ -33,9 +33,9 @@ export function LoginScreen() {
         </button>
       </header>
 
-      <main className="max-w-md w-full mx-auto crm-card p-7 space-y-6">
+      <main className="max-w-md w-full min-w-0 mx-auto crm-card p-7 space-y-6">
         <div className="crm-stack">
-          <div className="crm-row text-xs text-[var(--muted-foreground)]" data-wrap="false">
+          <div className="crm-row text-xs text-[var(--muted-foreground)]">
             <Lock className="w-3.5 h-3.5 text-[var(--accent-text)]" />
             <span>{t('app.privateWorkspace')}</span>
           </div>

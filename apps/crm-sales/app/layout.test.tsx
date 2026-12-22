@@ -7,7 +7,7 @@ vi.mock('next/headers', () => ({
 }));
 
 const { default: RootLayout } = await import('./layout');
-const { default: CrmSalesHomePage } = await import('./page');
+const { default: CrmSalesHomePage } = await import('./(workspace)/page');
 
 describe('the app shell', () => {
   beforeEach(() => {

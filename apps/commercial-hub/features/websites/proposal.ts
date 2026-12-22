@@ -30,8 +30,8 @@ export interface ProposalDoc {
   issuedOn: string;
   /** issuedOn plus the quote's own validity window, same timezone. */
   validUntil: string;
-  /** Internal identity of the quote's configuration. Never printed; used to spot a re-issue. */
-  configurationKey: string;
+  /** Internal configuration key, available only when workspace and client identity are known. Never printed. */
+  configurationKey: string | null;
   paymentStages: { percent: number; stage: PaymentStage }[];
   vatApplies: boolean;
   vatRatePercent: number;
@@ -141,12 +141,13 @@ export function buildProposal(input: {
 
   const issuedOnIso = isoDateInZone(issuedOn, timeZone);
   const day = issuedOnIso.replace(/-/g, '');
-  const normalizedClient = clientKey.trim().toLowerCase() || 'unknown-client';
+  const normalizedClient = clientKey.trim().toLowerCase();
+  const normalizedWorkspace = workspaceId?.trim() ?? '';
 
-  // Signature includes client (and optional workspace) so identical quote shapes for different
-  // clients never share a reference number. Lines are included so amount/unit changes are visible.
+  // The internal key is useful only when both identities are known. A display name alone and an
+  // anonymous draft cannot safely identify a workspace/client pair.
   const signature = [
-    workspaceId ?? '',
+    normalizedWorkspace,
     normalizedClient,
     tierId,
     [...addonIds].sort().join(','),
@@ -165,7 +166,7 @@ export function buildProposal(input: {
   return {
     // A draft has no reference. The number is issued by the proposal store, not computed here.
     number: null,
-    configurationKey: `${day}-${hash16(signature)}`,
+    configurationKey: normalizedClient && normalizedWorkspace ? `${day}-${hash16(signature)}` : null,
     issuedOn: issuedOnIso,
     validUntil: validUntilIso,
     paymentStages: split.map((percent, index) => ({ percent, stage: stages[index] ?? 'launch' })),

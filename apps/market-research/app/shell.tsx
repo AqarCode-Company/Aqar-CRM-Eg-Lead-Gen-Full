@@ -12,7 +12,10 @@ import type { ShellNavGroup } from '@aqar/ui/shell';
  * here is the only part that belongs to this application - the routes it serves today - plus the
  * wiring the App Router needs: the current path decides which item is marked as the page.
  */
-const NAV: Array<{ href: string; key: string }> = [
+type Route = { href: string; key: string };
+
+/** At least one route: every application serves something, and the first is the fallback. */
+const NAV: readonly [Route, ...Route[]] = [
   { href: '/competitors', key: 'competitors.viewDirectory' },
   { href: '/competitors/overview', key: 'competitors.viewOverview' },
   { href: '/competitors/import', key: 'competitors.viewImport' },

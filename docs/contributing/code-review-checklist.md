@@ -88,6 +88,13 @@ Added with this checklist:
 
 - **Semgrep** (`semgrep/tenant-isolation.yml` + `.github/workflows/semgrep.yml`): custom rules that flag workspace identity taken from the request body or query, workspace paths built from request values, and committed credential-looking literals.
 - **Stack retargeting** (`.github/workflows/retarget-stack.yml`): when a stacked parent merges, every open PR based on it is moved onto the parent's base automatically and gets a comment asking for exact-head CI. Descriptions stay human-owned - update the PR body when a slice changes.
+- **Dependency review** (`.github/workflows/dependency-review.yml`): fails a PR that introduces a dependency with a high-severity advisory.
+- **Dependency audit** (`.github/workflows/dependency-audit.yml`): weekly scheduled `audit:deps` sweep for advisories published after a package was added.
+
+Still missing, and why it is not automated here:
+
+- **Branch protection / merge queue** - repository settings, not code: an admin must add a ruleset on `main` with the required checks and a required review. Until then auto-merge is deliberately not enabled, because it would merge without the review the policy requires.
+- **Next-runtime e2e and visual regression** - the existing journey runs against the legacy Vite app; the Next journey needs seeded workspace data and a browser harness, which is its own slice.
 
 Deliberately deferred, with reasons:
 

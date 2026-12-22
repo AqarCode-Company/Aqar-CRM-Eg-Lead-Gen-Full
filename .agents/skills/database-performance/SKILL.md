@@ -1,19 +1,37 @@
 ---
 name: database-performance
-description: Diagnose or prevent slow Aqar CRM database work — query plans, indexes, pagination, pool limits and the known hot paths.
+description: Diagnose or prevent slow Aqar CRM database work - query plans, indexes, pagination, pool limits and the known hot paths - and prove the result with a plan rather than an opinion.
 ---
 
 # Database performance
 
-How to make a query fast here, and how to prove it. Measure first; the repository has real evidence tools and a small pool, so guesses cost more than they usually do.
+## Purpose and scope
 
-## When to use
+How to make a query fast here, and how to prove it. Measure first; the repository has real evidence tools and a small pool, so guesses cost more than they usually do. This skill owns the access path: the plan, the index, the page boundary and the connection budget. It does not own the table shape (`database-schema-design`), a schema change that is not about access paths (`database-migrations`), or the metric that would show the regression (`observability`).
+
+## When to activate
 
 A slow screen or action, a new read path, a new filter or sort, a large table, pagination, a missing or unjustified index, or a query you cannot explain the plan of.
 
-## When not to use
+Not for: choosing a table shape (`database-schema-design`), or a schema change that is not about access paths (`database-migrations`).
 
-Choosing a table shape (`database-schema-design`), or a schema change that is not about access paths (`database-migrations`).
+## Required investigation
+
+1. Read the query as written, not as described. A filter applied in TypeScript after the fetch is a full scan the plan will not show.
+2. Run `explain (analyze, buffers)` on a disposable database with realistic row counts. A plan on an empty table proves nothing.
+3. Read the pool: `max: 4` per process. A query that holds a connection while it waits on something else is a system-wide risk, not a local slow spot.
+4. Read the current index list for the table from the catalog, and check whether an existing index already begins with the columns you are about to add.
+5. Check the known hot paths below before inventing a new one, and check the region filters that are known to be non-sargable.
+6. Measure the end-to-end path: `src/lib/performance.guard.test.ts` holds ten structural assertions, and a query change that breaks one of them fails the unit suite.
+
+## Engineering principles
+
+- **Measure before you change.** A plan, a row count and a duration, or the change is a guess.
+- **An index serves a named query.** If you cannot name the query, you are adding write cost to every insert.
+- **Predicates must be sargable.** A function or a cast on the column side of a comparison cannot use the index; the rewrite moves the function to the value side.
+- **The pool is the budget.** Four connections per process means concurrency is a correctness concern, not a tuning knob.
+- **Paginate at the boundary.** Every list endpoint has a bound; an unbounded list is a scan waiting for its first large workspace.
+- **A hot path is a contract.** The paths listed below are the ones the product depends on; a change to their shape is a change to the product's latency budget.
 
 ## What constrains performance here
 
@@ -40,7 +58,9 @@ Choosing a table shape (`database-schema-design`), or a schema change that is no
 
 Two filters in the companies page deserve their own warning. The region filters and the property-type filter apply `lower(regexp_replace(translate(...)))` to the column, which makes the predicate non-sargable: no index on the raw column can serve it. If one of those becomes slow, the fix is a stored normalized column with its own index, added through `database-schema-design` — not another expression index guessed at.
 
-## Measuring
+## Implementation guidelines
+
+### Measuring
 
 1. Get the statement the handler actually sends. Read the handler, do not reconstruct the SQL from the screen.
 2. Run it on a disposable database with a realistic row count. An empty schema gives a plan that means nothing.
@@ -50,7 +70,7 @@ Two filters in the companies page deserve their own warning. The region filters 
 
 The API already records `crm_api_duration_seconds{action}` (`docs/observability.md`). If a screen is slow in production, that histogram says whether the database is the slow part before you guess.
 
-## Index rules
+### Index rules
 
 - Every index starts with `workspace_id` when the query is tenant-scoped. A leading column that is not the tenant cannot serve a tenant-scoped scan.
 - Column order follows the query: equality columns first, then the range or sort column.
@@ -60,19 +80,36 @@ The API already records `crm_api_duration_seconds{action}` (`docs/observability.
 - Every index costs writes. A new index on a write-heavy table needs a reason beyond "this column is filtered on".
 - Do not add a GIN index speculatively for JSONB; nothing in this schema has one, and a plan should justify the first.
 
-## Pagination
+### Pagination
 
 - New list paths use keyset pagination, the way `buildKeysetCursorPredicate` and the companies/contacts cursors do, with `id` as the tie-breaker.
 - OFFSET paging stays where it already is, but its cost grows with the page number. If a screen needs deep pages, say so and propose keyset rather than tuning the OFFSET.
 - The generic `query` action takes `startAfter`; prefer it over `offset` in new code.
 
-## Connection and pool
+### Connection and pool
 
 - Four connections per instance is a hard ceiling. A handler that opens several statements in parallel per request can exhaust it under concurrency; measure with `crm_db_errors_total` and connection timeouts.
 - Long transactions hold a connection. Keep a transaction to the statements that must be atomic.
 - A pool `error` is counted and logged, and the client is replaced; that is degradation, not recovery. Treat a rising `crm_db_errors_total` as an incident signal.
 
-## Validation
+## Anti-patterns
+
+- Adding an index for `like '%term%'`.
+- Wrapping a column in a function inside the predicate and expecting an index to help.
+- Measuring on an empty database and reporting the plan as proof.
+- Parallelising subqueries per row of a page, then hitting the four-connection pool.
+- Sorting on a column with no index whose leading column is the tenant.
+- Treating a rising `crm_db_errors_total` as noise.
+
+## Security considerations
+
+- A query without a tenant predicate is both a leak and a scan. Every read path scopes by `workspace_id`, and a plan that shows a sequential scan on a tenant table is worth reading as a possible missing predicate before it is read as a missing index.
+- An unbounded query is an availability risk: one caller can exhaust the four-connection pool and take the API down for every workspace. The bound is a security control, not a nicety.
+- `explain (analyze)` output can contain literal values from customer rows. Do not paste it into a PR, an issue or a skill; share the shape of the plan, not the data.
+- Analysis runs against a disposable database (`scripts/rig-up.sh`), never production. A load test against the live database is an outage with a stopwatch.
+- An index added to a table with customer data is a copy of that data on disk. It inherits the table's retention and access rules, and it is never the place to store a value the table itself does not hold.
+
+## Testing and validation
 
 | Claim | Evidence |
 | --- | --- |
@@ -83,7 +120,13 @@ The API already records `crm_api_duration_seconds{action}` (`docs/observability.
 
 Never report a performance improvement from reading the SQL. Report the plan.
 
-## Review checklist
+- The plan was captured before and after, on a database with realistic row counts, and both are recorded.
+- The structural guards still pass: `src/lib/performance.guard.test.ts` (ten assertions, including single-round-trip bootstrap and the coalesced token verification).
+- Any new index is covered by the migration that creates it and by `check:db-counts` if a count changed.
+
+## Definition of done
+
+The change is done when the plan is recorded, the query is bounded, the index (if any) names its query, and every box below is true.
 
 - [ ] The statement comes from the handler, not from a reconstruction.
 - [ ] The plan was read on a database with rows.
@@ -92,15 +135,6 @@ Never report a performance improvement from reading the SQL. Report the plan.
 - [ ] The page size and depth are bounded in the handler.
 - [ ] The change does not multiply statements per request against a pool of four.
 - [ ] The metric that would show a regression is named.
-
-## Common failure modes
-
-- Adding an index for `like '%term%'`.
-- Wrapping a column in a function inside the predicate and expecting an index to help.
-- Measuring on an empty database and reporting the plan as proof.
-- Parallelising subqueries per row of a page, then hitting the four-connection pool.
-- Sorting on a column with no index whose leading column is the tenant.
-- Treating a rising `crm_db_errors_total` as noise.
 
 ## External references
 

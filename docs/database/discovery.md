@@ -23,7 +23,7 @@
 | Production migration path | Manual `workflow_dispatch` on `main` only, host-pinned, `APPLY` confirmation input for apply mode, `concurrency: production-postgres-migrations` | `.github/workflows/db-migrations.yml` |
 | Local database | `scripts/rig-up.sh` fetches a PostgreSQL server from the `embedded-postgres` npm package into `/tmp/rig/pgembed`, applies `db/schema.sql` then the migrations, seeds one workspace, starts the auth emulator and the app | `scripts/rig-up.sh`; `docs/dev-rig.md` |
 | Test database | CI creates `aqar_test` (service container) for migrations and integration suites, plus a separate `security_test` database for the tenant-boundary suite | `.github/workflows/ci.yml` |
-| Package manager | Bun 1.4.5 in CI with `bun install --frozen-lockfile`; `bun.lock` committed; `npm run …` appears in docs and `package.json` scripts remain npm-compatible | `.github/workflows/*.yml`; `bun.lock`; `package.json` |
+| Package manager | pnpm 12.23.0 (`packageManager` in `package.json`), installed in CI through `pnpm/action-setup` with `pnpm install --frozen-lockfile`; `pnpm-lock.yaml` committed and `pnpm-workspace.yaml` is the workspace file; every script runs as `pnpm run <script>` | `.github/workflows/*.yml`; `pnpm-lock.yaml`; `pnpm-workspace.yaml`; `package.json` |
 | CI gates that touch the database | typecheck, server typecheck, dry-run no-write check, `db:migrate`, `audit:tenant-integrity`, `test:postgres` on an isolated database, full vitest, `assert-db-suites.mjs` (fails a green run whose DB suites skipped), style, build | `.github/workflows/ci.yml`; `scripts/assert-db-suites.mjs` |
 | Legacy persistence | Firestore is legacy. `firestore.rules` and `firebase.json` remain and are linted, `scripts/migrate-firestore.mjs` and `scripts/dump-firestore.py` exist, and `docs/archive/firestore-security-spec-phase-0.md` is archived. No `firebase/firestore` SDK import remains in `src/` or `api/`. | `firestore.rules`; `grep -rn "firebase/firestore" src api server.ts` returns nothing |
 | Encryption at rest for assistant provider keys | `ASSISTANT_ENCRYPTION_KEY`, base64 of 32 random bytes, seals provider keys; changing it makes stored keys unreadable | `.env.example`; `api/_lib/secretBox.ts` |
@@ -62,7 +62,7 @@ Tables with no `workspace_id`, and why:
 
 ### `db/schema.sql` is a partial snapshot, not the schema
 
-`npm run db:apply` applies `db/schema.sql`; `npm run db:migrate` applies the chain. Replaying `db/schema.sql` into an empty database yields **34 tables and 90 indexes**, a strict subset of the 79 tables the chain produces, with no table that the chain lacks. CI runs `db:migrate` only. Treat the snapshot as a convenience for the base CRM tables and the migration chain as the source of truth.
+`pnpm run db:apply` applies `db/schema.sql`; `pnpm run db:migrate` applies the chain. Replaying `db/schema.sql` into an empty database yields **34 tables and 90 indexes**, a strict subset of the 79 tables the chain produced at the replayed version, with no table that the chain lacks. CI runs `db:migrate` only. Treat the snapshot as a convenience for the base CRM tables and the migration chain as the source of truth.
 
 ## 3. Data-access architecture
 
@@ -89,7 +89,7 @@ Verified patterns that any new database work has to match:
 | --- | --- |
 | `db/migrations/0000_base_schema.sql` | Base schema reconstructed with `pg_dump` from production before `0001`, wrapped in a `DO` block that is a no-op when `crm.companies` exists. 19 tables. |
 | `db/migrations/0001`–`0030` (up + down) | Feature migrations: competitor intelligence, assistant (4 files), field sources, campaigns, comms, ICP, jobs, social (2), channels, template screen, demo flag/workspace, chatbot (2), website pricing (2), channel feeds (2), work matching, API rate limits, workspace-qualified FKs (`0025`–`0029`) and their validation (`0030`). |
-| `db/schema.sql` | Partial snapshot (34 tables), applied by `npm run db:apply` |
+| `db/schema.sql` | Partial snapshot (34 tables), applied by `pnpm run db:apply` |
 
 ### Server data layer (`api/`)
 
@@ -145,7 +145,7 @@ Run on a disposable PostgreSQL server started from the `embedded-postgres` npm p
 | `node scripts/audit-tenant-integrity.mjs` against the migrated database | 138 foreign keys, 21 application relationships, 6 consistency rules, 3 domain rules audited; 0 findings on an empty schema; read-only |
 | `node scripts/check-docs.mjs` | `docs: clean (122 markdown files checked)` — the documentation link gate passes at this baseline |
 
-Not executed here, and why: the vitest suites and the tenant-boundary suite need the repository's own dependency tree (`bun install` / `npm install`), and the backup/restore drill needs a second PostgreSQL server. Both are CI-executed and remain to be reproduced in Phase 5 on a disposable database.
+Not executed here, and why: the vitest suites and the tenant-boundary suite need the repository's own dependency tree (`pnpm install`), and the backup/restore drill needs a second PostgreSQL server. Both are CI-executed and remain to be reproduced in Phase 5 on a disposable database.
 
 ## 6. Local version caveat
 

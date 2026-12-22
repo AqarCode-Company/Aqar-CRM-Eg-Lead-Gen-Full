@@ -1,25 +1,25 @@
 ---
 name: frontend-product-flow-architect
-description: Audit or shape Aqar CRM frontend screens around verified business journeys, information ownership, navigation, and UI presentation choices.
+description: Audit or shape Aqar CRM frontend screens around verified business journeys, information ownership, navigation and UI presentation choices, and record every claim with an evidence label.
 ---
 
 # Frontend Product Flow Architect
 
+## Purpose and scope
+
+Owns the journey a screen belongs to: which business task it serves, what information it must show, where it sits in navigation, and which presentation pattern it earns. It does not own the visual system (`frontend-design`), the accessibility review (`web-design-guidelines`), the copy and direction (`arabic-ux-content`), or where a route lives in the target workspace (`workspace-architecture`).
+
 Use this skill when planning or changing frontend navigation, page responsibilities, cross-feature journeys, screen consolidation, or major user flows. For a small isolated component edit with no journey or information-architecture impact, use the narrower frontend skills.
 
-## Product boundary
+## When to activate
 
-Model the user's business task across the existing product instead of turning every feature or lifecycle stage into a new page. A screen needs a clear user goal, canonical data owner, useful context, and a logical next action. Fewer routes alone is not a success measure.
+- A new screen, a moved screen, or a merged screen.
+- A navigation change, a cross-feature journey, or a flow that crosses domains.
+- A question of whether a route should be a page, a section, a tab, a drawer or a modal.
+- An audit of route responsibility, discoverability or screen consolidation.
+- A journey that crosses the app boundary after #200.
 
-Treat these as established repository boundaries:
-- Company is the canonical organization/prospect/client record; Contact belongs to the CRM relationship model.
-- Opportunity is a commercial pipeline record, not an Idea.
-- Competitor remains distinct from Company.
-- MarketNeed, MarketPain, CompetitorFinding, and EvidenceSource retain their current meanings and provenance.
-- AssistantProposal is not a client-facing CommercialProposal.
-- PipelineStage is not a reusable WorkflowStage.
-- A proposed workflow engine coordinates domain records; it does not replace or duplicate them.
-- The Universal Business Lifecycle in the roadmap is proposed, not proof of implemented product capability.
+## Required investigation
 
 Read the current route/service map, domain ownership matrix, workflow catalogue, current-state assessment, roadmap, implementation backlog, and relevant feature code before proposing a new screen. Start with:
 - [Frontend-to-Backend Dependency Map](../../../docs/architecture/frontend-to-backend-dependency-map.md)
@@ -37,7 +37,35 @@ Read the current route/service map, domain ownership matrix, workflow catalogue,
 - [Frontend Component Reuse Inventory](../../../docs/architecture/frontend-component-reuse-inventory.md)
 - [Frontend Interaction and State Matrix](../../../docs/architecture/frontend-interaction-state-matrix.md)
 
-## Evidence and capability labels
+Refresh the route and service inventory from the tree rather than from the documents alone, and record the branch and commit you inspected. A document that describes a route the tree no longer has is a finding, not a source.
+
+## Engineering principles
+
+Model the user's business task across the existing product instead of turning every feature or lifecycle stage into a new page. A screen needs a clear user goal, canonical data owner, useful context, and a logical next action. Fewer routes alone is not a success measure.
+
+Treat these as established repository boundaries:
+- Company is the canonical organization/prospect/client record; Contact belongs to the CRM relationship model.
+- Opportunity is a commercial pipeline record, not an Idea.
+- Competitor remains distinct from Company.
+- MarketNeed, MarketPain, CompetitorFinding, and EvidenceSource retain their current meanings and provenance.
+- AssistantProposal is not a client-facing CommercialProposal.
+- PipelineStage is not a reusable WorkflowStage.
+- A proposed workflow engine coordinates domain records; it does not replace or duplicate them.
+- The Universal Business Lifecycle in the roadmap is proposed, not proof of implemented product capability.
+
+### Safety and design-system rules
+
+- Before adding a component, search current primitives and consumers; extend an existing component when that preserves its responsibility.
+- Before changing a route, inspect direct links, deep links, history behavior, navigation, feature callers and tests. Preserve compatibility when needed.
+- Do not remove functionality or merge unrelated business concepts to reduce page count.
+- Keep server state, page state, drawer/modal state, and global state from becoming competing sources of truth.
+- Preserve React/Vite conventions, the current design system, accessibility, responsive behavior, Arabic RTL and English LTR.
+- Keep business/domain types in their owning feature and component props colocated, following the domain-modeling and react-best-practices skills.
+- UI work does not authorize schema, permission, production-data, or external-system changes.
+
+## Implementation guidelines
+
+### Evidence and capability labels
 
 For every route, feature, entity, and journey claim, cite source paths and distinguish:
 - **Existing and verified** — directly observed in current code or an authoritative current document.
@@ -49,7 +77,7 @@ For every route, feature, entity, and journey claim, cite source paths and disti
 
 A route declaration, feature folder, mock, or roadmap statement alone does not prove a complete user journey. Do not invent usage, telemetry, research findings, or product behavior.
 
-## Execution phases
+### Execution phases
 
 Follow the phases that fit the request. Do not begin by creating routes or components.
 
@@ -61,7 +89,7 @@ Follow the phases that fit the request. Do not begin by creating routes or compo
 6. **Design and implement:** Implement one coherent journey at a time after architecture is reviewed. Reuse canonical entities, APIs, design-system components, forms, state and localization patterns. Do not create a frontend-only source of business truth or expose a proposed domain as implemented.
 7. **Verify and review:** For changed journeys, update relevant tests and verify loading, empty, success, validation, API error, forbidden, partial data, unsaved change, concurrent update, keyboard, mobile/tablet, RTL and LTR behavior. Use an independent review focused on preserved business behavior, ownership and discoverability. Report only checks that actually ran.
 
-## Presentation choices
+### Presentation choices
 
 - **Full page:** independent objective, substantial information/workspace, deep link, or long-lived task.
 - **Section:** related information that improves understanding or action in the current entity context.
@@ -76,7 +104,7 @@ Follow the phases that fit the request. Do not begin by creating routes or compo
 
 Apply progressive disclosure: show essential information first, related context next, advanced fields when needed, and history when it supports decisions. Never hide cost, risk, validation, permission, or approval requirements.
 
-## Required records and deliverables
+### Required records and deliverables
 
 Maintain evidence-backed records using existing docs where they already cover the subject; do not create duplicate catalogs. The full initiative should account for:
 1. Route/feature/component inventory.
@@ -94,17 +122,7 @@ Maintain evidence-backed records using existing docs where they already cover th
 
 For Phase 0, the exit gate is a verified current route, feature, component, and domain inventory with evidence and explicit unknowns. Later deliverables remain planned until their phase is authorized and completed. Record high-impact gaps in the existing roadmap/backlog instead of presenting a partial audit as complete.
 
-## Safety and design-system rules
-
-- Before adding a component, search current primitives and consumers; extend an existing component when that preserves its responsibility.
-- Before changing a route, inspect direct links, deep links, history behavior, navigation, feature callers and tests. Preserve compatibility when needed.
-- Do not remove functionality or merge unrelated business concepts to reduce page count.
-- Keep server state, page state, drawer/modal state, and global state from becoming competing sources of truth.
-- Preserve React/Vite conventions, the current design system, accessibility, responsive behavior, Arabic RTL and English LTR.
-- Keep business/domain types in their owning feature and component props colocated, following the domain-modeling and react-best-practices skills.
-- UI work does not authorize schema, permission, production-data, or external-system changes.
-
-## Application split and route ownership
+### Application split and route ownership
 
 The seven-app split (#200) is an ownership boundary, not a page count. Apply these rules when a journey is assigned to an app or a screen moves between them.
 
@@ -115,3 +133,43 @@ The seven-app split (#200) is an ownership boundary, not a page count. Apply the
 - **One navigation model per app, plus a switcher.** Each app owns the navigation of its own journey and exposes the same way back to the others. Duplicating the full global navigation inside every app makes six sources of truth for one menu.
 - **Parity precedes removal.** A screen is removed from the legacy app only after its parity record exists: route and nested states, API actions called, authorization, error and empty states, accessibility, localization and E2E coverage. Until then both exist, and the old route keeps working.
 - **A per-app journey is not a redesign.** Moving a screen is not permission to change its information architecture. If a journey genuinely needs reshaping, that is a separate, approved change with its own evidence.
+
+## Anti-patterns
+
+- A new page for every feature or lifecycle stage, so the product becomes a list of stages.
+- Marking a route redundant by size or by name, without verifying its links, callers and permissions.
+- A journey map drawn from a roadmap statement rather than from the code.
+- A screen presented as verified when its authorization or error paths were never traced.
+- Duplicating a screen in two apps so the user stays "inside" one of them.
+- Merging two apps to avoid naming a handoff.
+- Carrying a token, a session or a workspace id in a query string to make a handoff work.
+- Removing the legacy route before its parity record exists.
+- Using a route move as permission to redesign the information architecture.
+- Inventing usage, telemetry, research findings or product behavior.
+
+## Security considerations
+
+- A screen does not grant access. Every action a screen offers is enforced by the handler behind it, and a journey that assumes otherwise is a defect in the design (`tenant-boundaries`, `security-review`).
+- A cross-app handoff carries only the identifier and the intent. A token, a session or a workspace identifier in the URL is a leak with a browser history attached.
+- A return URL is validated against the allow-list of app hosts before the redirect is followed.
+- The public routes (`/privacy-policy`, `/terms`, `/data-deletion`, `/data-deletion/confirmed`) are a legal surface: their address, their content and their indexability are not changed as a side effect of a navigation refactor.
+- An audit reads code and documents; it does not open production screens with customer rows, and it does not publish a screenshot that shows one.
+
+## Testing and validation
+
+- For changed journeys, verify loading, empty, success, validation, API error, forbidden, partial data, unsaved change, concurrent update, keyboard, mobile and tablet, RTL and LTR behavior.
+- Use an independent review focused on preserved business behavior, ownership and discoverability, and report only checks that actually ran.
+- A moved route is verified through its deep links, its callers and its browser history behaviour, not only through the new page rendering.
+- A consolidated screen is verified against the parity record before the old one is removed.
+
+## Definition of done
+
+- Phase 0's exit gate is met: a verified current route, feature, component and domain inventory with evidence and explicit unknowns.
+- Every claim in the audit carries an evidence label, and every route, feature and journey cites its source path.
+- Later deliverables remain planned until their phase is authorized and completed, and the report says which phase it covers.
+- High-impact gaps are recorded in the existing roadmap or backlog rather than presented as a partial audit that is complete.
+- No route was removed, no domain concept merged and no public URL changed without its compatibility and migration sequence.
+
+## Related skills
+
+`frontend-design` for the visual direction, `web-design-guidelines` for accessibility, `arabic-ux-content` for copy and direction, `workspace-architecture` for app and package placement, `wayfinder` for the multi-phase plan this audit feeds.

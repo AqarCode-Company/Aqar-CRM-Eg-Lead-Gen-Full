@@ -1,19 +1,37 @@
 ---
 name: database-operations
-description: Operate the Aqar CRM database — backup and restore proof, connection and pool failures, monitoring signals, retention, PII and incident steps.
+description: Operate the Aqar CRM database - backup and restore proof, connection and pool failures, monitoring signals, retention, PII and incident steps - and say what is proven rather than assumed.
 ---
 
 # Database operations
 
-What to do when the database is unhealthy, and what to prove before claiming it can be recovered.
+## Purpose and scope
 
-## When to use
+What to do when the database is unhealthy, and what to prove before claiming it can be recovered. It owns the operational truth: the restore, the pool, the audit row, the metric, the retention decision and the incident. It does not own deploying or configuring the pipeline (`devops-vercel`), changing the schema (`database-migrations`), or the code that emits a metric (`observability`).
+
+## When to activate
 
 A backup or restore claim, a connection or pool failure, a rising error rate, a health or readiness question, a data deletion request, a retention or classification question, or an incident that touches persistence.
 
-## When not to use
+Not for: deploying or configuring the pipeline (`devops-vercel`), or changing the schema (`database-migrations`).
 
-Deploying or configuring the pipeline (`devops-vercel`), or changing the schema (`database-migrations`).
+## Required investigation
+
+1. Read `docs/backup-restore.md`. It states the policy; the policy is not the proof. Find the record of the last restore that was actually performed, and if there is none, say so before answering any recovery question.
+2. Read `api/_lib/db.ts` for the pool configuration and the failure behaviour, and `server.ts` for `/api/health`, `/api/ready` and `/api/metrics`.
+3. Read `ops/alerts.json` and `scripts/check-alerts.mjs`: alerts are data evaluated by a script, and the exit code is the signal.
+4. Read the rate limiter that is actually in the path (`express-rate-limit` behind `api/_lib/rateLimit.ts`, with `consumeApiRateLimit` and `crm.api_rate_limits`), not the one you expect.
+5. Read `docs/database/discovery.md` and `docs/database/documentation-register.md` for the current object inventory and which document is authoritative.
+6. For a retention or deletion question, read `firestore.rules` and the classification section below before deciding what may be deleted, because a deletion that reaches a table with a foreign key is a schema decision too.
+
+## Engineering principles
+
+- **A restore is the only proof of recovery.** A backup that has never been restored is a hope with a schedule.
+- **The pool is the first suspect.** With `max: 4`, an exhausted pool looks like a slow database, a hung request and a 503 at once.
+- **An audit row commits with the change it records.** A handler that bypasses the generic write path writes its own row, in the same transaction.
+- **Retention is a decision with an owner.** A column that holds customer content has a stated retention, and the skill says who decided it rather than inferring one.
+- **A metric nobody reads is not monitoring.** The signal exists when an alert rule reads it and someone is expected to act.
+- **Say what is proven.** The difference between "backups are configured" and "a restore succeeded on this date" is the whole value of this skill.
 
 ## The one claim this skill protects
 
@@ -35,7 +53,9 @@ A Neon branch is created from its parent and starts with the parent's data, so r
 
 When asked whether the database is backed up, answer with what the drill proved and when it last ran. Not with the existence of the script.
 
-## Connection and pool behaviour
+## Implementation guidelines
+
+### Connection and pool behaviour
 
 | Signal | Cause | What to do |
 | --- | --- | --- |
@@ -46,11 +66,11 @@ When asked whether the database is backed up, answer with what the drill proved 
 
 A pool `error` event is counted and logged and the client is replaced on the next request. That is degradation, not recovery: the request that hit the dead client still failed.
 
-### Pooling on the host
+#### Pooling on the host
 
 `DATABASE_URL` points at Neon's pooler, which runs PgBouncer in transaction mode: a server connection goes back to the pool when the transaction ends, so anything that needs one continuous session does not survive. Concretely, session-level advisory locks, `SET`/`RESET`, `PREPARE`/`DEALLOCATE` and `CREATE INDEX CONCURRENTLY` are not available on a pooled connection. That is why the migration runner takes `pg_advisory_xact_lock` (transaction-scoped) and re-checks the version inside the same transaction, and why a handler must not depend on session settings it set earlier. A migration, a backup or a `pg_dump` uses a direct connection, not the pooler. [Neon connection pooling](https://neon.com/docs/connect/connection-pooling)
 
-## Audit rows
+### Audit rows
 
 `crm.audit_logs` answers who changed what. A row that can go missing is worse than no trail at all, because its absence reads as "nothing happened".
 
@@ -59,7 +79,7 @@ A pool `error` event is counted and logged and the client is replaced on the nex
 - **Never put the secret in the row.** The token value and its hash are excluded by name in `changed_fields`.
 - **Prove the pairing, not the happy path.** A test that mints a token and then reads the audit row is what makes the transaction rule real; a rollback path that leaves neither row is the other half.
 
-## Rate limiting and static analysis
+### Rate limiting and static analysis
 
 Two limiters exist, and the code says why each one is shaped the way it is:
 
@@ -72,7 +92,7 @@ Two limiters exist, and the code says why each one is shaped the way it is:
 - **Use a library rather than a hand-rolled store.** The in-process limiter is `express-rate-limit` on purpose: a home-made `Map` is invisible to CodeQL's missing-rate-limiting query, so routes that really are limited keep getting flagged, and the store, the window arithmetic and IPv6 handling are the parts people get wrong. If a limiter is ever hand-rolled again, record the route, the limiter and its window beside the finding instead of dismissing it.
 - **A limiter that fails closed is correct.** A missing `crm.api_rate_limits` table is an error to fix, not a reason to serve the request.
 
-## Monitoring signals
+### Monitoring signals
 
 | Signal | Where |
 | --- | --- |
@@ -84,7 +104,7 @@ Two limiters exist, and the code says why each one is shaped the way it is:
 
 Labels are bounded on purpose: action name and status class, never a user, a workspace or a path parameter. Keep it that way when adding a metric.
 
-## Data classification and retention
+### Data classification and retention
 
 What the schema actually holds:
 
@@ -98,13 +118,13 @@ What the schema actually holds:
 
 There is **no written retention policy** in this repository. Do not invent one, and do not delete rows on a guess. A retention decision is the user's; a deletion that is already required by a platform (the social data-deletion table) follows its own handler.
 
-## Deletion and cleanup
+### Deletion and cleanup
 
 - Generic hard delete is limited to disposable configuration (`saved_views`); everything else soft-deletes or requires its domain handler. Do not work around that with raw SQL.
 - Before any cleanup of historical rows, run the read-only audit (`scripts/audit-tenant-integrity.mjs`) and record its counts. It emits aggregates only, never customer values.
 - A cleanup that changes rows is an approved operation with a backup, a dry run, row-count reconciliation and a forward-recovery plan. Not a migration, not a quick `update`.
 
-## Incident steps
+### Incident steps
 
 1. **Establish scope.** Is it one action, one workspace, or the whole API? `crm_api_requests_total` by action and status answers that.
 2. **Check the pool signal.** Rising `crm_db_errors_total{action="pool"}` points at connection loss or exhaustion.
@@ -113,7 +133,27 @@ There is **no written retention policy** in this repository. Do not invent one, 
 5. **Protect the data before you fix it.** No repair statements until a backup exists and the audit has run.
 6. **Record what you saw** with the numbers, not adjectives, and hand the decision to the user when it involves deleting, restoring over, or repairing live rows.
 
-## Validation
+## Anti-patterns
+
+- Calling a Neon branch a restore.
+- Quoting the backup policy as if it were the recovery test.
+- Raising the pool to "fix" exhaustion when the real cause is per-request fan-out.
+- Repairing historical rows to make an audit clean, without approval.
+- Adding a workspace id to a metric label and multiplying cardinality.
+- Deleting rows to satisfy a "tidy up" request that was never a retention decision.
+- A token or credential change committed before its audit row, so the trail has a hole exactly where it matters most.
+- Dismissing a rate-limiting finding as a false positive without recording which limiter covers the route.
+
+## Security considerations
+
+- The database holds customer records. A log line, a metric label or an alert message that carries a name, a phone number, an email or a deal value is a disclosure with a retention period nobody chose.
+- `/api/metrics` is not public: it answers behind `METRICS_TOKEN` or a loopback caller and returns 401 otherwise. Widening that is a security change.
+- The restore path is the highest-privilege operation in the repository. A restore performed against the production database destroys what it overwrites, so a drill runs against a disposable target and the target is named before it starts.
+- A deletion request is executed through the product's delete path, not with ad-hoc SQL against production. A hard delete that skips the audit row removes the record and the evidence that it was removed.
+- Never paste a connection string, a credential or a customer row into an incident note, a PR or a chat message. The incident record cites the object and the time, not the data.
+- An alert that pages on a threshold nobody agreed to is worse than no alert: it trains the responder to ignore the channel.
+
+## Testing and validation
 
 | Claim | Evidence |
 | --- | --- |
@@ -123,7 +163,13 @@ There is **no written retention policy** in this repository. Do not invent one, 
 | A cleanup is safe | Audit counts before and after, plus the backup reference |
 | A deletion request was handled | The handler that processed it and the audit row |
 
-## Review checklist
+- The restore drill is recorded with its date, its target and what was verified afterwards; without that record the recovery answer is "not proven".
+- `node scripts/check-alerts.mjs` evaluates the rules against the current data and its exit code is the result.
+- `/api/ready` returns 200 or 503 and records `crm_ready_duration_seconds` and `crm_ready_checks_total{outcome}`; a readiness change is verified against both outcomes.
+
+## Definition of done
+
+The operation is done when the evidence exists and is recorded, and every box below is true.
 
 - [ ] No restore claim without a drill run.
 - [ ] No backup claim that rests on a Neon branch.
@@ -134,17 +180,6 @@ There is **no written retention policy** in this repository. Do not invent one, 
 - [ ] No write made before the handler (limiter, audit, metric) runs before the tenant row exists.
 - [ ] No retention policy invented.
 - [ ] No credentials in output, and `DATABASE_URL` never printed.
-
-## Common failure modes
-
-- Calling a Neon branch a restore.
-- Quoting the backup policy as if it were the recovery test.
-- Raising the pool to "fix" exhaustion when the real cause is per-request fan-out.
-- Repairing historical rows to make an audit clean, without approval.
-- Adding a workspace id to a metric label and multiplying cardinality.
-- Deleting rows to satisfy a "tidy up" request that was never a retention decision.
-- A token or credential change committed before its audit row, so the trail has a hole exactly where it matters most.
-- Dismissing a rate-limiting finding as a false positive without recording which limiter covers the route.
 
 ## External references
 

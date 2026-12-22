@@ -38,6 +38,8 @@ export interface ShellNavItem {
   onSelect?: () => void;
   /** Set by the navigation table when this item is the screen the reader is on. */
   active?: boolean;
+  /** The application this item links to, when it is not the one rendering it. */
+  externalApp?: string;
 }
 
 export interface ShellNavGroup {

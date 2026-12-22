@@ -35,9 +35,50 @@ export function readAppsOnDisk(root = process.cwd()) {
   }
 }
 
-/** The audited routes. `appsSkipped` is deliberately absent: a skipped app is not evidence. */
+/**
+ * The audited routes. `appsSkipped` is deliberately absent: a skipped app is not evidence.
+ *
+ * The sign-in screen is in here on purpose. It is audited signed out, before a session exists, and
+ * `summarize()` in the audit has always counted it; leaving it out of the gate meant a serious
+ * finding on the one screen every user has to pass through was reported and could never fail the
+ * job.
+ */
 function auditedRoutes(record) {
-  return [...(record.publicRoutes ?? []), ...(record.routes ?? []), ...(record.apps ?? [])];
+  return [
+    ...(record.publicRoutes ?? []),
+    ...(record.routes ?? []),
+    ...(record.apps ?? []),
+    ...(record.login ? [{ name: 'Login', path: '/', ...record.login }] : []),
+  ];
+}
+
+/**
+ * Parse A11Y_APP_EXCLUDE into app names with the reason each one is excluded.
+ *
+ * The value is a comma-separated list; an entry is either `name` or `name=reason`. The reason is
+ * what a reader sees in the run output, so an exclusion says why it exists instead of only that it
+ * does. A bare name still parses, so an exclusion without a reason stays possible; it just prints
+ * without one.
+ *
+ * @param {string | undefined} raw
+ * @returns {{ app: string, reason: string }[]}
+ */
+export function parseExclusions(raw) {
+  return (raw ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map((entry) => {
+      const at = entry.indexOf('=');
+      if (at === -1) return { app: entry, reason: '' };
+      return { app: entry.slice(0, at).trim(), reason: entry.slice(at + 1).trim() };
+    })
+    .filter((entry) => entry.app);
+}
+
+/** Accept either a bare name or a `{ app, reason }` entry, so callers can pass what they have. */
+function normalizeExclusions(excluded) {
+  return excluded.map((entry) => (typeof entry === 'string' ? { app: entry, reason: '' } : entry));
 }
 
 /** Every serious or critical axe finding, with the route and the rule that carries it. */
@@ -89,15 +130,17 @@ export function formatGateFailure(findings) {
  *     broken run, not a clean one.
  */
 /**
- * @param {{ record: any, appsOnDisk?: string[], excluded?: string[] }} input
+ * @param {{ record: any, appsOnDisk?: string[], excluded?: (string | { app: string, reason: string })[] }} input
  */
 export function gateCoverage({ record, appsOnDisk = [], excluded = [] }) {
   const audited = (record.apps ?? []).map((entry) => entry.app);
   const auditedSet = new Set(audited);
   const skipped = record.appsSkipped ?? [];
+  const exclusionEntries = normalizeExclusions(excluded);
+  const excludedNames = exclusionEntries.map((entry) => entry.app);
   /** @type {{ app: string, reason: string }[]} */
   const failures = [];
-  /** @type {string[]} */
+  /** @type {{ app: string, reason: string }[]} */
   const exclusions = [];
 
   const legacy = (record.publicRoutes ?? []).length + (record.routes ?? []).length;
@@ -115,8 +158,8 @@ export function gateCoverage({ record, appsOnDisk = [], excluded = [] }) {
 
   for (const name of appsOnDisk) {
     if (auditedSet.has(name)) continue;
-    if (excluded.includes(name)) {
-      exclusions.push(name);
+    if (excludedNames.includes(name)) {
+      exclusions.push(exclusionEntries.find((entry) => entry.app === name) ?? { app: name, reason: '' });
       continue;
     }
     const reason = skipped.find((item) => item.app === name)?.reason ?? 'not present in the audit record';
@@ -126,7 +169,12 @@ export function gateCoverage({ record, appsOnDisk = [], excluded = [] }) {
   return { failures, exclusions, legacy, audited };
 }
 
-/** The coverage text: what was covered, what was excluded on purpose, and what failed. */
+/**
+ * The coverage text: what was covered, what was excluded on purpose, and what failed.
+ *
+ * @param {{ failures: { app: string, reason: string }[], exclusions: { app: string, reason: string }[], legacy: number, audited: string[] }} coverage
+ * @param {{ appsOnDisk?: string[] }} [options]
+ */
 export function formatCoverage({ failures, exclusions, legacy, audited }, { appsOnDisk = [] } = {}) {
   const lines = [];
   lines.push(
@@ -134,12 +182,18 @@ export function formatCoverage({ failures, exclusions, legacy, audited }, { apps
       (appsOnDisk.length ? ` of ${appsOnDisk.length} app(s) on disk` : '; no app has been extracted'),
   );
   for (const name of [...new Set(audited)]) lines.push(`  audited app: ${name}`);
-  for (const name of exclusions) lines.push(`  excluded app: ${name} (A11Y_APP_EXCLUDE)`);
+  for (const entry of exclusions) {
+    lines.push(`  excluded app: ${entry.app}${entry.reason ? ` - ${entry.reason}` : ''} (A11Y_APP_EXCLUDE)`);
+  }
   for (const failure of failures) lines.push(`  FAILED: ${failure.app} - ${failure.reason}`);
   return lines.join('\n');
 }
 
-/** One call for the script: the findings gate plus the coverage gate. */
+/**
+ * One call for the script: the findings gate plus the coverage gate.
+ *
+ * @param {{ record: any, appsOnDisk?: string[], excluded?: (string | { app: string, reason: string })[] }} input
+ */
 export function evaluateGate({ record, appsOnDisk, excluded = [] }) {
   const apps = appsOnDisk ?? readAppsOnDisk();
   const findings = gateFindings(record);

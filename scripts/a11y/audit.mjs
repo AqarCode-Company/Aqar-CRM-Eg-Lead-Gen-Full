@@ -28,6 +28,10 @@
  *
  *   A11Y_APP_URL_<SLUG>      base URL of the running app, e.g. A11Y_APP_URL_CRM=http://127.0.0.1:3100
  *   A11Y_APP_ROUTES_<SLUG>   comma-separated paths to audit, default "/"
+ *   A11Y_APP_EXCLUDE        comma-separated app names this run deliberately does not audit, each
+ *                            optionally `name=reason`, e.g. `crm-sales=not deployed yet`. The reason
+ *                            is printed with the exclusion, so the output says what is not covered
+ *                            and why instead of leaving it to be inferred from a missing line.
  *
  * An app with no base URL is recorded as skipped, and a skipped app fails the run unless it is
  * named in A11Y_APP_EXCLUDE. Coverage is a gate of its own: a required app cannot be skipped into a
@@ -35,7 +39,7 @@
  * fails because an empty result is a broken run rather than a clean one. With no `apps/` directory
  * the legacy routes are the whole coverage and the output says so in one line.
  *
- * Environment: APP_URL, RIG_EMAIL, RIG_PASSWORD, CHROME_PATH, A11Y_OUT, A11Y_SHOTS, and the two
+ * Environment: APP_URL, RIG_EMAIL, RIG_PASSWORD, CHROME_PATH, A11Y_OUT, A11Y_SHOTS, and the
  * per-app variables above.
  *
  * Exit code: 0 when every audited route is free of serious and critical axe findings, 1 when one is
@@ -48,7 +52,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
-import { evaluateGate } from './gate.mjs';
+import { evaluateGate, parseExclusions } from './gate.mjs';
 
 const require = createRequire(import.meta.url);
 const AXE_PATH = require.resolve('axe-core/axe.min.js');
@@ -101,12 +105,15 @@ const ROUTES = [
   { name: 'Reports', path: '/reports', core: true },
   { name: 'Settings', path: '/settings', core: true },
   { name: 'Prospects', path: '/prospects' },
+  { name: 'Ideas', path: '/ideas' },
   { name: 'Competitors', path: '/competitors' },
+  { name: 'Competitor detail', path: '/competitors/:competitorId' },
   { name: 'Assistant', path: '/assistant' },
   { name: 'Campaigns', path: '/campaigns' },
   { name: 'Jobs', path: '/jobs' },
   { name: 'Social', path: '/social' },
   { name: 'Websites', path: '/websites' },
+  { name: 'Website pricing', path: '/websites/pricing' },
   { name: 'Channels', path: '/channels' },
   { name: 'Work matching', path: '/matching' },
   { name: 'Style guide', path: '/style' },
@@ -150,32 +157,10 @@ function configuredApps() {
 }
 
 /**
- * Coverage: which apps this run was supposed to cover, and whether it did.
- *
- * A findings list is not evidence that anything was checked. The failure this prevents is a green
- * run in which every extracted app was skipped - the gate would be reporting on the legacy app and
- * calling the whole product covered.
+ * Coverage used to be decided here as well as in gate.mjs. The two checks disagreed about shape and
+ * printed the coverage twice, so the audit now asks gate.mjs once: gateCoverage/evaluateGate own
+ * what coverage means, and this file only supplies the record.
  */
-function coverageFailures(record, apps, excluded) {
-  const audited = new Set((record.apps ?? []).map((entry) => entry.app));
-  const legacy = (record.publicRoutes ?? []).length + (record.routes ?? []).length;
-  if (legacy === 0 && audited.size === 0) {
-    return { failures: ['*: no route was audited, which is a broken run, not a clean one'], exclusions: [] };
-  }
-  const failures = [];
-  const exclusions = [];
-  for (const app of apps) {
-    if (audited.has(app.name)) continue;
-    if (excluded.includes(app.name)) {
-      exclusions.push(app.name);
-      continue;
-    }
-    const reason = (record.appsSkipped ?? []).find((item) => item.app === app.name)?.reason ?? 'not present in the audit record';
-    failures.push(`${app.name}: ${reason}`);
-  }
-  return { failures, exclusions };
-}
-
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function signInThroughTheForm(page) {
@@ -239,6 +224,28 @@ async function firstCompanyId(token) {
   const id = payload?.items?.[0]?.id ?? payload?.companies?.[0]?.id ?? payload?.rows?.[0]?.id;
   if (!id) throw new Error(`no company in the rig workspace: ${JSON.stringify(payload).slice(0, 200)}`);
   return id;
+}
+
+/**
+ * One competitor id from the rig workspace, for the competitor detail screen.
+ *
+ * A competitor is not something the rig guarantees: the seed writes one so the detail screen is
+ * audited for real, but a workspace that has none returns null and the screen is recorded as
+ * skipped with that reason rather than failing the whole run over missing demo data.
+ */
+async function firstCompetitorId(token) {
+  const response = await fetch(`${APP_URL}/api/db/competitors-page`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ limit: 1 }),
+  });
+  const payload = await response.json();
+  return payload?.items?.[0]?.id ?? payload?.competitors?.[0]?.id ?? payload?.rows?.[0]?.id ?? null;
+}
+
+/** A route path with the ids it needs filled in. */
+function routeUrl(routePath, { companyId, competitorId }) {
+  return routePath.replace(':companyId', companyId).replace(':competitorId', competitorId);
 }
 
 /** Load a route and wait for its screen to settle. */
@@ -795,7 +802,7 @@ async function main() {
   page.on('pageerror', (error) => consoleErrors.push(String(error).slice(0, 200)));
 
   // The login screen is audited signed out, so it gets its own page.
-  const record = { generatedAt: new Date().toISOString(), appUrl: APP_URL, publicRoutes: [], routes: [], apps: [], appsSkipped: [], login: null, dialogs: [], kanban: null, reducedMotion: null };
+  const record = { generatedAt: new Date().toISOString(), appUrl: APP_URL, publicRoutes: [], routes: [], routesSkipped: [], apps: [], appsSkipped: [], login: null, dialogs: [], kanban: null, reducedMotion: null };
 
   const loginPage = await browser.newPage();
   await loginPage.setViewport({ width: 1440, height: 900 });
@@ -859,10 +866,16 @@ async function main() {
 
   const token = await emulatorToken();
   const companyId = await firstCompanyId(token);
+  const competitorId = await firstCompetitorId(token);
   await signInThroughTheForm(page);
 
   for (const route of ROUTES) {
-    const url = route.path.replace(':companyId', companyId);
+    if (route.path.includes(':competitorId') && !competitorId) {
+      record.routesSkipped.push({ name: route.name, path: route.path, reason: 'no competitor in the rig workspace' });
+      process.stdout.write(`skipped ${route.name}: no competitor in the rig workspace\n`);
+      continue;
+    }
+    const url = routeUrl(route.path, { companyId, competitorId });
     await page.setViewport({ width: 1440, height: 900 });
     await openRoute(page, url);
     const axe = await runAxe(page);
@@ -883,7 +896,7 @@ async function main() {
   for (const route of ROUTES.filter((item) => item.core)) {
     await setLocale(page, 'en');
     await page.setViewport({ width: 1440, height: 900 });
-    await openRoute(page, route.path.replace(':companyId', companyId));
+    await openRoute(page, routeUrl(route.path, { companyId, competitorId }));
     const axe = await runAxe(page);
     const overflow = [];
     for (const width of WIDTHS) overflow.push(await overflowAt(page, width));
@@ -908,7 +921,7 @@ async function main() {
   await setTheme(page, 'light');
   for (const route of ROUTES.filter((item) => item.core)) {
     await page.setViewport({ width: 1440, height: 900 });
-    await openRoute(page, route.path.replace(':companyId', companyId));
+    await openRoute(page, routeUrl(route.path, { companyId, competitorId }));
     const axe = await runAxe(page);
     const overflow = [];
     for (const width of WIDTHS) overflow.push(await overflowAt(page, width));
@@ -992,31 +1005,13 @@ async function main() {
   console.log(JSON.stringify(summary, null, 2));
 
   // The artifact is written before the gate decides, so a failing run still leaves the evidence that
-  // explains it. The threshold lives in gate.mjs and is pinned by tests/a11y-gate.test.ts.
-  const excluded = (process.env.A11Y_APP_EXCLUDE ?? '')
-    .split(',')
-    .map((name) => name.trim())
-    .filter(Boolean);
-  const gate = evaluateGate({ record, excluded });
+  // explains it. One gate decides, in gate.mjs: the findings threshold and the coverage question
+  // together, so a run cannot be green because it opened nothing. tests/a11y-gate.test.ts pins both.
+  // This used to run twice - evaluateGate here and a second, differently shaped coverage check
+  // below it - which printed the coverage twice and let the two disagree.
+  const gate = evaluateGate({ record, excluded: parseExclusions(process.env.A11Y_APP_EXCLUDE) });
   console.log(gate.lines.join('\n'));
   if (!gate.ok) {
-    console.error('a11y gate: FAILED');
-    process.exitCode = 1;
-  }
-
-  // App coverage, after the legacy routes: a required app cannot be skipped into a green run. The
-  // artifact is written before this decides, so a failing run still leaves the evidence.
-  const apps = configuredApps();
-  const coverage = coverageFailures(record, apps, excluded);
-  const auditedApps = new Set((record.apps ?? []).map((entry) => entry.app)).size;
-  console.log(
-    `a11y coverage: ${(record.publicRoutes ?? []).length + (record.routes ?? []).length} legacy route(s), ` +
-      `${(record.apps ?? []).length} app route(s) across ${auditedApps} app(s)` +
-      (apps.length ? ` of ${apps.length} on disk` : '; no app has been extracted'),
-  );
-  for (const name of coverage.exclusions) console.log(`  excluded app: ${name} (A11Y_APP_EXCLUDE)`);
-  for (const failure of coverage.failures) console.error(`  FAILED: ${failure}`);
-  if (coverage.failures.length) {
     console.error('a11y gate: FAILED');
     process.exitCode = 1;
   }
@@ -1042,6 +1037,7 @@ function summarize(record) {
     dottedIdentifiers: all.reduce((total, route) => total + (route.leaks ?? []).filter((leak) => leak.kind === 'dotted-identifier').length, 0),
     appsAudited: (record.apps ?? []).length,
     appsSkipped: (record.appsSkipped ?? []).map((item) => item.app),
+    routesSkipped: (record.routesSkipped ?? []).map((item) => item.name),
   };
 }
 
@@ -1058,6 +1054,9 @@ function renderMarkdown(record, summary) {
   lines.push(`- Targets under 24x24: ${summary.smallTargets}`);
   lines.push(`- Rendered translation keys: ${summary.translationLeaks}`);
   lines.push(`- Dotted identifiers that are not keys: ${summary.dottedIdentifiers}`);
+  lines.push(
+    `- Screens skipped: ${(summary.routesSkipped ?? []).length ? summary.routesSkipped.join(', ') : 'none'}`,
+  );
   lines.push('', '## Per screen', '');
   lines.push('| Screen | axe serious/critical | axe total | overflow | no focus ring | unnamed | small targets |');
   lines.push('| --- | --- | --- | --- | --- | --- | --- |');

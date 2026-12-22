@@ -37,8 +37,8 @@
   `@aqar/ui/page-header-badge` و`@aqar/ui/tab-nav` و`@aqar/ui/toast` و`@aqar/ui/shell`
   وحداتها المسمّاة. أما المدخل الجذري `@aqar/ui` فيصدّر مكونات الهيكل وPageHeader وForm وTabNav
   وToastProvider وTooltip وWebsiteLink.
-- **الهيكل.** `packages/ui/src/shell`: `ShellFrame` (الإطار والتذييل وعلامة العلامة التجارية)،
-  و`AppShell` (الترويسة والشريط الجانبي والتذييل والدرج على الهاتف ورابط التخطي، كلها معاملات)،
+- **الهيكل.** `packages/ui/src/shell`: `ShellFrame`، و`ShellFooter` (صفّ التذييل)، و`ShellBrand`
+  (علامة المنتج)، و`AppShell` (الترويسة والشريط الجانبي والدرج على الهاتف ورابط التخطي، كلها معاملات)،
   و`ShellLocaleSwitch`، و`nav.ts` جدول التنقل الواحد: ثلاث مجموعات و بترتيب التطبيق
   القديم، وكل عنصر يسمّي التطبيق المالك لشاشته (`docs/architecture/migration/feature-inventory.md`)،
   وجدول `SERVED` يحدّد أي مستضيف يخدمه اليوم. و`docs/migration/app-shell-audit.md` هو الجرد خلفه.

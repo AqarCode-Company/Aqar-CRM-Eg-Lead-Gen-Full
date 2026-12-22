@@ -87,12 +87,12 @@ describe('an add-on form under a newer row', () => {
     expect(priceInput().value).toBe('1200');
     fireEvent.change(priceInput(), { target: { value: '1500' } });
     expect(priceInput().value).toBe('1500');
-    expect(saveButton()).not.toBeDisabled();
+    expect((saveButton() as HTMLButtonElement).disabled).toBe(false);
 
     // A newer published row arrives while version-1 values are still in the local draft.
     // The render immediately blocks submission; the effect then explicitly rebases the draft.
     rerender(<AddonForm addon={row(2, 1800)} timezone="Africa/Cairo" saved={saved} reload={vi.fn()} />);
-    expect(saveButton()).toBeDisabled();
+    expect((saveButton() as HTMLButtonElement).disabled).toBe(true);
     await waitFor(() => expect(priceInput().value).toBe('1800'));
     expect(saveButton()).toBeDisabled();
 

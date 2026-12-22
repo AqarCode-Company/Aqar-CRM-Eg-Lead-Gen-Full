@@ -39,7 +39,8 @@ const record = (overrides: Record<string, unknown> = {}) => ({
 
 describe('extracted app route render readiness', () => {
   const request = {
-    requestedUrl: 'http://127.0.0.1:3102/',
+    requestedUrl: 'http://127.0.0.1:3102/competitors',
+    expectedPath: '/competitors',
     finalUrl: 'http://127.0.0.1:3102/competitors',
     status: 200,
     hasMain: true,
@@ -50,6 +51,14 @@ describe('extracted app route render readiness', () => {
 
   it('accepts a rendered app route after an in-origin redirect', () => {
     expect(appRouteRenderFailure(request)).toBeNull();
+  });
+
+  it('rejects a redirect that renders a different in-origin route', () => {
+    expect(appRouteRenderFailure({
+      ...request,
+      requestedUrl: 'http://127.0.0.1:3102/',
+      expectedPath: '/',
+    })).toContain('instead of the expected route');
   });
 
   it('rejects a successful redirect that only renders the signed-out login screen', () => {

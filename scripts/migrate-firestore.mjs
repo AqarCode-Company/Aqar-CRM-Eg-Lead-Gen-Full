@@ -13,6 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import pg from 'pg';
+import { pgConnectionOptions } from '../api/_lib/pgConnectionOptions.js';
 
 const COLLECTIONS = {
   workspaces: { table: 'workspaces', scope: 'id' },
@@ -60,10 +61,7 @@ function normalizeValue(value) {
 }
 
 const dburl = process.env.DATABASE_URL || fs.readFileSync('/home/sandbox/.neon/dburl', 'utf8').trim();
-const client = new pg.Client({
-  connectionString: dburl,
-  ssl: { rejectUnauthorized: false },
-});
+const client = new pg.Client(pgConnectionOptions(dburl));
 
 const dump = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
 await client.connect();

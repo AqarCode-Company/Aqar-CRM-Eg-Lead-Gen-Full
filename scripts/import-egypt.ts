@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import pg from 'pg';
+import { pgConnectionOptions } from '../api/_lib/pgConnectionOptions.js';
 import { normalizeArabicText, buildSearchText, buildSearchTokens } from '../src/lib/normalization';
 import { normalizePhoneNumber } from '../src/lib/phone';
 
@@ -25,7 +26,7 @@ if (!WORKSPACE || !DIR) {
 }
 
 const dburl = process.env.DATABASE_URL || fs.readFileSync('/home/sandbox/.neon/dburl', 'utf8').trim();
-const client = new pg.Client({ connectionString: dburl, ssl: { rejectUnauthorized: false } });
+const client = new pg.Client(pgConnectionOptions(dburl));
 
 const NAMESPACE = '8f0c1a52-2f4a-4a1e-9d5f-aqarcodecrm0';
 function stableId(key: string): string {

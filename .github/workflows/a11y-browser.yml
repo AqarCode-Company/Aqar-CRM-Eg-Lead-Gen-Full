@@ -78,8 +78,8 @@ jobs:
 
       - name: Start the applications the audit opens
         run: |
-          (cd apps/commercial-hub && setsid nohup pnpm start -- -p 3104 > /tmp/app-commercial-hub.log 2>&1 &)
-          (cd apps/market-research && setsid nohup pnpm start -- -p 3102 > /tmp/app-market-research.log 2>&1 &)
+          (cd apps/commercial-hub && setsid nohup pnpm exec next start -p 3104 > /tmp/app-commercial-hub.log 2>&1 &)
+          (cd apps/market-research && setsid nohup pnpm exec next start -p 3102 > /tmp/app-market-research.log 2>&1 &)
           for attempt in $(seq 1 60); do
             if curl -fsS -o /dev/null http://127.0.0.1:3104/ && curl -fsS -o /dev/null http://127.0.0.1:3102/competitors; then
               echo "both applications are answering"
@@ -88,7 +88,7 @@ jobs:
             sleep 2
           done
           echo "an application did not become ready; its log follows" >&2
-          tail -60 /tmp/app-commercial-hub.log /tmp/app-market-research.log >&2
+          tail -n 60 /tmp/app-commercial-hub.log /tmp/app-market-research.log >&2
           exit 1
 
       - name: Remove stale audit output

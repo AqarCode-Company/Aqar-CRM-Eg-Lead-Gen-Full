@@ -251,7 +251,7 @@ export function ProposalSheet({
         <h3 className="text-sm font-semibold text-neutral-900">{copy.price}</h3>
         <dl className="crm-fact-list mt-[var(--space-2)] text-sm">
           {quote.lines.map((line) => (
-            <div key={line.id} className="crm-fact-row border-b border-neutral-100 py-[var(--space-1)].5">
+            <div key={line.id} className="crm-fact-row border-b border-neutral-100 py-[var(--space-1)]">
               <dt className="text-neutral-700">{lineLabel(line, lang)}</dt>
               <dd className="font-mono tabular-nums text-neutral-900">{`${money(line.amount)} ${currency} ${addonUnitSuffix(line.unit, lang)}`}</dd>
             </div>
@@ -303,7 +303,7 @@ export function ProposalSheet({
         {quote.notes.length ? (
           <div className="mt-[var(--space-2)]">
             <div className="font-medium text-neutral-700">{copy.notes}</div>
-            <ul className="mt-[var(--space-1)] list-disc space-y-0.5 ps-[var(--space-6)]">
+            <ul className="mt-[var(--space-1)] list-disc space-y-[var(--space-1)] ps-[var(--space-6)]">
               {quote.notes.map((note) => (
                 <li key={note}>{note}</li>
               ))}

@@ -73,6 +73,37 @@ describe('proposal reference', () => {
   });
 });
 
+describe('proposal spacing', () => {
+  it('pads a rendered price row with a token class Tailwind can emit', () => {
+    const { container } = renderSheet('en', { ...publishedQuote, notes: ['A note'] });
+
+    const rows = container.querySelectorAll('.crm-fact-row');
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      // Every spacing utility on a row reads the scale.
+      for (const token of (row.getAttribute('class') ?? '').split(/\s+/)) {
+        if (!/^(?:p|px|py|pt|pb|ps|pe)-/.test(token)) continue;
+        expect(token).toMatch(/^(?:p|px|py|pt|pb|ps|pe)-\[(?:var\(--space-[1-8]\)|[1-8])\]$/);
+      }
+    }
+    // The price row carries the token padding, not the bracket-suffixed class that emits nothing.
+    expect(rows[0]?.className).toContain('py-[var(--space-1)]');
+    expect(rows[0]?.className).not.toMatch(/\]\./);
+  });
+
+  it('spaces the notes list with the scale rather than a half step', () => {
+    const { container } = renderSheet('en', { ...publishedQuote, notes: ['First', 'Second'] });
+
+    const list = container.querySelector('ul.list-disc');
+    expect(list?.className).toContain('space-y-[var(--space-1)]');
+    expect(list?.className).not.toMatch(/space-y-0\.5/);
+    // No class anywhere in the document ends up with a suffix outside its brackets.
+    for (const element of Array.from(container.querySelectorAll('[class]'))) {
+      expect(element.getAttribute('class')).not.toMatch(/\]\.[0-9]/);
+    }
+  });
+});
+
 describe('proposal dates', () => {
   it('prints the civil date in every browser timezone', () => {
     const original = process.env.TZ;

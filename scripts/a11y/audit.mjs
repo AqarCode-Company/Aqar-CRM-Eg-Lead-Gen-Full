@@ -29,9 +29,11 @@
  *   A11Y_APP_URL_<SLUG>      base URL of the running app, e.g. A11Y_APP_URL_CRM=http://127.0.0.1:3100
  *   A11Y_APP_ROUTES_<SLUG>   comma-separated paths to audit, default "/"
  *
- * With no `apps/` directory, or with no URL for a given app, nothing is audited and nothing fails:
- * an unconfigured or not-yet-deployed app is reported as skipped, never as a pass. A run that
- * configures no app is the same run this script made before it knew about apps.
+ * An app with no base URL is recorded as skipped, and a skipped app fails the run unless it is
+ * named in A11Y_APP_EXCLUDE. Coverage is a gate of its own: a required app cannot be skipped into a
+ * green run, an exclusion has to be explicit and is printed, and a run that audited nothing at all
+ * fails because an empty result is a broken run rather than a clean one. With no `apps/` directory
+ * the legacy routes are the whole coverage and the output says so in one line.
  *
  * Environment: APP_URL, RIG_EMAIL, RIG_PASSWORD, CHROME_PATH, A11Y_OUT, A11Y_SHOTS, and the two
  * per-app variables above.
@@ -139,6 +141,33 @@ function configuredApps() {
       routes: paths.map((routePath) => ({ name: `${name} ${routePath}`, path: routePath, core: true })),
     };
   });
+}
+
+/**
+ * Coverage: which apps this run was supposed to cover, and whether it did.
+ *
+ * A findings list is not evidence that anything was checked. The failure this prevents is a green
+ * run in which every extracted app was skipped - the gate would be reporting on the legacy app and
+ * calling the whole product covered.
+ */
+function coverageFailures(record, apps, excluded) {
+  const audited = new Set((record.apps ?? []).map((entry) => entry.app));
+  const legacy = (record.publicRoutes ?? []).length + (record.routes ?? []).length;
+  if (legacy === 0 && audited.size === 0) {
+    return { failures: ['*: no route was audited, which is a broken run, not a clean one'], exclusions: [] };
+  }
+  const failures = [];
+  const exclusions = [];
+  for (const app of apps) {
+    if (audited.has(app.name)) continue;
+    if (excluded.includes(app.name)) {
+      exclusions.push(app.name);
+      continue;
+    }
+    const reason = (record.appsSkipped ?? []).find((item) => item.app === app.name)?.reason ?? 'not present in the audit record';
+    failures.push(`${app.name}: ${reason}`);
+  }
+  return { failures, exclusions };
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -955,6 +984,26 @@ async function main() {
   const summary = summarize(record);
   await writeFile(OUT_JSON.replace(/\.json$/, '.md'), renderMarkdown(record, summary));
   console.log(JSON.stringify(summary, null, 2));
+
+  // The artifact is written before the gate decides, so a failing run still leaves the evidence.
+  const apps = configuredApps();
+  const excluded = (process.env.A11Y_APP_EXCLUDE ?? '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
+  const coverage = coverageFailures(record, apps, excluded);
+  const auditedApps = new Set((record.apps ?? []).map((entry) => entry.app)).size;
+  console.log(
+    `a11y coverage: ${(record.publicRoutes ?? []).length + (record.routes ?? []).length} legacy route(s), ` +
+      `${(record.apps ?? []).length} app route(s) across ${auditedApps} app(s)` +
+      (apps.length ? ` of ${apps.length} on disk` : '; no app has been extracted'),
+  );
+  for (const name of coverage.exclusions) console.log(`  excluded app: ${name} (A11Y_APP_EXCLUDE)`);
+  for (const failure of coverage.failures) console.error(`  FAILED: ${failure}`);
+  if (coverage.failures.length) {
+    console.error('a11y gate: FAILED');
+    process.exitCode = 1;
+  }
 }
 
 function summarize(record) {

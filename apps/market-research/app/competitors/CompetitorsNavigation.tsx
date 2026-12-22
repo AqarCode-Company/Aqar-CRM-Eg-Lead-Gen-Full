@@ -23,7 +23,7 @@ export function CompetitorsNavigation() {
           key={href}
           href={href}
           aria-current={pathname === href ? 'page' : undefined}
-          className={`rounded-md border px-3 py-2 text-sm ${pathname === href ? 'border-[var(--accent)] text-[var(--accent)]' : 'border-[var(--border)]'}`}
+          className={`rounded-md border px-3 py-2 text-sm ${pathname === href ? 'border-[var(--accent)] text-[var(--accent-text)]' : 'border-[var(--border)]'}`}
         >
           {t(label)}
         </Link>

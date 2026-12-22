@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 /**
@@ -13,9 +13,41 @@ import { join, relative } from 'node:path';
  * `a11y-ok: <reason>` on the same line, so an exception has to argue for itself in review.
  */
 
+/** The legacy app: every screen lived here before the journeys moved into apps/. */
 const ROOT = join(process.cwd(), 'src');
+/** The shared UI package: the primitives the screens are built from. */
+const SHARED_UI_DIR = join(process.cwd(), 'packages', 'ui', 'src');
+/** Where the apps live. Read from disk, so an eighth app is covered the day it lands. */
+const APPS_DIR = join(process.cwd(), 'apps');
+const APP_SUBDIRS = ['app', 'features'];
+
+function appNames(): string[] {
+  if (!existsSync(APPS_DIR)) return [];
+  return readdirSync(APPS_DIR, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+}
+
+/**
+ * Every scope these rules read, named so an empty one fails by name.
+ *
+ * The rules were written when every screen sat under `src/`. The journeys are in
+ * `apps/<app>/app` and `apps/<app>/features` now, so a scan of `src/` alone would pass while
+ * covering none of the screens it exists to protect.
+ */
+const SCOPES: Record<string, string[]> = {
+  'the legacy app under src/': [ROOT],
+  'the shared UI package': [SHARED_UI_DIR],
+  'the extracted apps under apps/': appNames().flatMap((app) =>
+    APP_SUBDIRS.map((sub) => join(APPS_DIR, app, sub)),
+  ),
+};
 
 function sourceFiles(dir: string): string[] {
+  // A directory that does not exist is an empty set, not a crash: the zero-match suite below
+  // reports it as the regression it is, naming the scope.
+  if (!existsSync(dir)) return [];
   return readdirSync(dir).flatMap((entry) => {
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) return sourceFiles(full);
@@ -32,7 +64,7 @@ function lines(path: string): Array<{ number: number; text: string }> {
     .map((text, index) => ({ number: index + 1, text }));
 }
 
-const FILES = sourceFiles(ROOT);
+const FILES = Object.values(SCOPES).flat().flatMap((dir) => sourceFiles(dir));
 
 function offenders(rule: (text: string) => boolean): string[] {
   const found: string[] = [];
@@ -133,5 +165,31 @@ describe('accessibility, in the source', () => {
   it('the audit harness is wired into the package scripts', () => {
     const pkg = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8'));
     expect(pkg.scripts['audit:a11y']).toBe('node scripts/a11y/audit.mjs');
+  });
+});
+
+/**
+ * A guard that matches nothing is worse than no guard: the gate stays green and protects
+ * nothing. Every scope is held to at least one source file, and every app on disk to at least
+ * one file of its own, so a path that moves again fails here by name.
+ */
+describe('every static a11y scope matches files', () => {
+  for (const [label, dirs] of Object.entries(SCOPES)) {
+    it(`matches source files in ${label}`, () => {
+      const files = dirs.flatMap((dir) => sourceFiles(dir));
+      expect(
+        files.length,
+        `${label} matched no source file. Every rule that reads this scope would pass over an empty set; point it at where the code lives.`,
+      ).toBeGreaterThan(0);
+    });
+  }
+
+  it('matches source files in every app under apps/', () => {
+    const apps = appNames();
+    expect(apps.length, 'no app directory under apps/').toBeGreaterThan(0);
+    for (const app of apps) {
+      const files = APP_SUBDIRS.flatMap((sub) => sourceFiles(join(APPS_DIR, app, sub)));
+      expect(files.length, `apps/${app} matched no source file under app/ or features/`).toBeGreaterThan(0);
+    }
   });
 });

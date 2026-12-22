@@ -59,7 +59,9 @@ body {
 }
 
 .crm-foundation-accent {
-  color: var(--accent);
+  /* The accent is a fill; as text on the canvas it measures 3.27:1. The text variant is the
+     token that exists for exactly this. */
+  color: var(--accent-text);
 }
 
 .crm-runtime-actions {

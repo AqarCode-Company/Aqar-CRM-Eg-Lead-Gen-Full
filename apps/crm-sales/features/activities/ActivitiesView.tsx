@@ -40,7 +40,7 @@ import {
 } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
 import { PageHeaderActions } from '@aqar/ui/page-header-actions';
-import { startOfDayInTimezone } from './timezone';
+import { dateTimeInTimezoneToUtc, startOfDayInTimezone } from './timezone';
 import { PageHeaderBadge } from '@aqar/ui/page-header-badge';
 
 interface ActivitiesViewProps {
@@ -252,7 +252,7 @@ export function ActivitiesView({
         nextSummary.trim() && nextDue
           ? {
               summary: nextSummary.trim(),
-              dueAt: new Date(`${nextDue}T10:00:00`),
+              dueAt: dateTimeInTimezoneToUtc(nextDue, '10:00', timezone),
               type: nextType,
             }
           : null;

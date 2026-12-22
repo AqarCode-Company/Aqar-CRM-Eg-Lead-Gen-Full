@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { pgConnectionOptions } from '../api/_lib/pgConnectionOptions.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const migrationsDir = path.join(root, 'db', 'migrations');
@@ -15,16 +16,7 @@ const connectionString = process.env.DATABASE_URL;
 
 assert.ok(connectionString, 'DATABASE_URL is required for this disposable-database check');
 
-const parsedUrl = new URL(connectionString);
-const isLoopback = ['localhost', '127.0.0.1', '::1'].includes(parsedUrl.hostname);
-const sslMode = parsedUrl.searchParams.get('sslmode');
-const client = new pg.Client({
-  connectionString,
-  // Keep local disposable databases usable; verify every remote server certificate.
-  ssl: isLoopback && (sslMode === 'disable' || !sslMode)
-    ? false
-    : { rejectUnauthorized: true },
-});
+const client = new pg.Client(pgConnectionOptions(connectionString));
 
 await client.connect();
 try {

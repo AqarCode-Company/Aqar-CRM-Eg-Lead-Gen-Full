@@ -1,5 +1,5 @@
 import { handleChatbotAction } from './chatbotAdmin.js';
-import { sslFor } from './pgSsl.js';
+import { pgConnectionOptions } from './pgSsl.js';
 /**
  * The CRM's PostgreSQL data API.
  *
@@ -224,13 +224,12 @@ function getPool(): Pool {
   }
   // Remote PostgreSQL connections must validate the server certificate.
   // Explicit sslmode=disable is reserved for local disposable databases.
-  const ssl = sslFor(connectionString);
+  const connectionOptions = pgConnectionOptions(connectionString);
   pool = new Pool({
-    connectionString,
+    ...connectionOptions,
     max: 4,
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 10_000,
-    ssl,
   });
   // A pool with no error listener turns any idle-client failure into an unhandled 'error' event, and
   // an unhandled event ends the process. A database restart or failover therefore took the whole API

@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { pgConnectionOptions } from '../api/_lib/pgConnectionOptions.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const migrationsDir = path.resolve(here, '..', 'db', 'migrations');
@@ -34,16 +35,8 @@ if (!files.length) {
   process.exit(1);
 }
 
-const parsedUrl = new URL(url);
-const isLoopback = ['localhost', '127.0.0.1', '::1'].includes(parsedUrl.hostname);
-const sslMode = parsedUrl.searchParams.get('sslmode');
-const client = new pg.Client({
-  connectionString: url,
-  // Keep local disposable databases usable; verify every remote server certificate.
-  ssl: isLoopback && (sslMode === 'disable' || !sslMode)
-    ? false
-    : { rejectUnauthorized: true },
-});
+const connectionOptions = pgConnectionOptions(url);
+const client = new pg.Client(connectionOptions);
 await client.connect();
 
 try {

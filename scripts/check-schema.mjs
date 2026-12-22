@@ -13,6 +13,7 @@
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { pgConnectionOptions } from '../api/_lib/pgConnectionOptions.js';
 
 const typesPath = fileURLToPath(new URL('../src/types/crm.ts', import.meta.url));
 const types = fs.readFileSync(typesPath, 'utf8');
@@ -68,13 +69,7 @@ const snake = (f, table) =>
       : 'workspace_id'
     : f.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
 
-// Keep local disposable databases usable; verify every remote server certificate.
-const parsed = new URL(url);
-const sslMode = parsed.searchParams.get('sslmode');
-const isLoopback = ['localhost', '127.0.0.1', '::1'].includes(parsed.hostname);
-const ssl = isLoopback && (sslMode === 'disable' || !sslMode) ? false : { rejectUnauthorized: true };
-
-const client = new pg.Client({ connectionString: url, ssl });
+const client = new pg.Client(pgConnectionOptions(url));
 await client.connect();
 
 let problems = 0;

@@ -26,7 +26,7 @@ export function ImportsGate() {
 function ImportsSession() {
   const { authReady, user } = useAuth();
   const timezone = useWorkspaceTimezone();
-  const [refs, setRefs] = useState<ReferenceDataBundle | null>(null);
+  const [loadedRefs, setLoadedRefs] = useState<{ uid: string; data: ReferenceDataBundle } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
 
@@ -36,7 +36,7 @@ function ImportsSession() {
     setError(null);
     void fetchReferenceData(user.uid)
       .then((next) => {
-        if (!cancelled) setRefs(next);
+        if (!cancelled) setLoadedRefs({ uid: user.uid, data: next });
       })
       .catch((err) => {
         if (!cancelled) setError(formatAppError(err, 'ar'));
@@ -49,6 +49,7 @@ function ImportsSession() {
   if (!authReady) return <LoadingState rows={6} />;
   if (!user) return <LoginScreen />;
   if (error) return <ErrorState message={error} onRetry={() => setReload((n) => n + 1)} />;
+  const refs = loadedRefs?.uid === user.uid ? loadedRefs.data : null;
   if (!refs) return <LoadingState rows={6} />;
   // An import and an undo both change what the rest of the app reads, so the bundle this gate
   // owns is re-read rather than left stale behind a no-op. The list of companies is not held here;

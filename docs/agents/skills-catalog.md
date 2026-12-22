@@ -1,8 +1,8 @@
 # Aqar CRM Agent Skills
 
-Review date: 2026-12-21. Project-specific instructions are under .agents/skills. Each skill has an English SKILL.md (canonical agent entry point) and a SKILL.ar.md Arabic companion. For Arabic tasks, read both. For every task, agents MUST read and apply each skill that materially matches the work, even if automatic discovery does not surface it; root AGENTS.md provides the fallback router.
+Review date: 2026-12-22. The repository contains 33 skills; each has an English `SKILL.md` and an Arabic `SKILL.ar.md`. The scope column below preserves the stated scope. The topic-owner column identifies the canonical skill procedure and its supporting source-of-truth document or code where one exists. The skill owns the procedure; linked references own the underlying product facts or policy.
 
-| Skill | Use | English | العربية |
+| Skill | Stated scope | Topic owner / canonical reference | English | العربية |
 |---|---|---|---|
 | wayfinder | Plan a large initiative or a multi-phase mission: outcome, current state with evidence paths, phase gates, stop conditions and open decisions  | [SKILL.md](../../.agents/skills/wayfinder/SKILL.md) | [SKILL.ar.md](../../.agents/skills/wayfinder/SKILL.ar.md) |
 | research | Prove a fact: repository evidence first, primary sources for versions and providers, dated citations, and what stayed unproven  | [SKILL.md](../../.agents/skills/research/SKILL.md) | [SKILL.ar.md](../../.agents/skills/research/SKILL.ar.md) |

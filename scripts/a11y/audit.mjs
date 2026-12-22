@@ -70,7 +70,7 @@ const WIDTHS = [320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1440, 1920];
  */
 const CATALOGUE = {};
 for (const locale of ['ar', 'en']) {
-  CATALOGUE[locale] = JSON.parse(await readFile(new URL(`../../src/i18n/${locale}.json`, import.meta.url), 'utf8'));
+  CATALOGUE[locale] = JSON.parse(await readFile(new URL(`../../packages/i18n/src/${locale}.json`, import.meta.url), 'utf8'));
 }
 const NAMESPACES = Object.keys(CATALOGUE.ar);
 

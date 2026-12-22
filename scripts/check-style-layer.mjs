@@ -2,8 +2,8 @@
 /**
  * The style layer guard.
  *
- * The app has one style layer: `src/styles/tokens.css` holds every literal value, and
- * `src/styles/primitives.css` builds every layout from those names. A screen composes
+ * The app has one style layer: `packages/design-tokens/tokens.css` holds every literal value, and
+ * `packages/ui/src/styles/primitives.css` builds every layout from those names. A screen composes
  * the primitives from `components/ui` and writes no styling of its own.
  *
  * This script is what keeps that true. It runs before the production build, so a page
@@ -37,13 +37,15 @@ export const REPO_ROOT = resolve(HERE, '..');
 export const BASELINE_PATH = join(HERE, 'style-layer-baseline.json');
 
 /** The one file allowed to hold a literal colour, length, radius or duration. */
-export const TOKEN_FILE = 'src/styles/tokens.css';
+export const TOKEN_FILE = 'packages/design-tokens/tokens.css';
 /** Element defaults and print: allowed to read tokens, not to invent values. */
-const BASE_CSS = 'src/styles/base.css';
+const BASE_CSS = 'packages/ui/src/styles/base.css';
 /** The primitives: built from tokens only, and the only place a layout class lives. */
-const PRIMITIVES_CSS = 'src/styles/primitives.css';
+const PRIMITIVES_CSS = 'packages/ui/src/styles/primitives.css';
 /** Where the shared controls and the page kit live; they own the class strings. */
 const UI_DIR = 'src/components/ui/';
+/** Shared UI code that follows the same rules as components/ui. */
+const UI_PACKAGE_DIR = 'packages/ui/src/';
 
 const LENGTH = /\b\d+(?:\.\d+)?(?:px|rem|em|ch|vh|vw|vmin|vmax|pt|mm|cm|in|ex|q)\b/gi;
 const TIME = /\b\d+(?:\.\d+)?m?s\b/g;
@@ -136,7 +138,7 @@ function walk(dir, out = []) {
 const toPosix = (p) => p.split('\\').join('/');
 
 /** The files whose inline style is runtime geometry rather than styling. */
-const ALLOW_INLINE_STYLE = new Set(['src/components/ui/Tooltip.tsx']);
+const ALLOW_INLINE_STYLE = new Set(['packages/ui/src/Tooltip.tsx']);
 
 /** Every style={{ ... }} block, brace-aware so a nested object does not end it early. */
 function styleBlocks(source) {
@@ -197,7 +199,10 @@ export function checkFonts(root = REPO_ROOT) {
 
 /** Every source file the guard reads, relative to the repo root. */
 export function sourceFiles(root = REPO_ROOT) {
-  return walk(join(root, 'src'))
+  // The shared UI package keeps class strings too, so the same rules have to read it.
+  const roots = [join(root, 'src'), join(root, 'packages', 'ui', 'src')];
+  return roots
+    .flatMap((dir) => walk(dir))
     .filter((file) => /\.(?:tsx?|css)$/.test(file))
     .filter((file) => !/\.test\.tsx?$/.test(file))
     .map((file) => toPosix(relative(root, file)))
@@ -221,7 +226,7 @@ export function lintFile(relPath, source) {
   const problems = [];
   const push = (index, rule, message) => problems.push({ file: relPath, line: lineOf(source, index), rule, message });
   const isCss = relPath.endsWith('.css');
-  const isUi = relPath.startsWith(UI_DIR);
+  const isUi = relPath.startsWith(UI_DIR) || relPath.startsWith(UI_PACKAGE_DIR);
   const isFeature = relPath.startsWith('src/features/');
   // A screen or a shared control is where new type gets written, so the numeric-leading
   // rule covers those. The shell's own class strings move with PR #92, and its one
@@ -484,7 +489,7 @@ export function formatReport({ problems, ratchet }) {
   }
   if (lines.length > 0) {
     lines.push('');
-    lines.push('Every screen is built from src/styles/tokens.css, src/styles/primitives.css and');
+    lines.push('Every screen is built from packages/design-tokens/tokens.css, packages/ui/src/styles/primitives.css and');
     lines.push('the page kit in src/components/ui. If something is missing there, add it there —');
     lines.push('not in the screen. That is the point of the layer: one place to change, and a new');
     lines.push('screen that looks like the rest without anyone styling it.');

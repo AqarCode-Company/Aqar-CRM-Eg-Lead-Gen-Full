@@ -16,7 +16,7 @@ import { PageHeaderBadge } from './PageHeaderBadge';
  * class the components write. The CSS assertions read the real stylesheet, so a rule that
  * stops wrapping fails here rather than in a phone screenshot.
  */
-const PRIMITIVES = readFileSync(join(process.cwd(), 'src/styles/primitives.css'), 'utf8');
+const PRIMITIVES = readFileSync(join(process.cwd(), 'packages/ui/src/styles/primitives.css'), 'utf8');
 
 function ruleFor(selector: string): string {
   const start = PRIMITIVES.indexOf(`${selector} {`);

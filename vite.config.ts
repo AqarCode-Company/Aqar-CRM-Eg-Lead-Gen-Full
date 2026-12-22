@@ -1,7 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig} from 'vitest/config';
 
 export default defineConfig(() => {
   return {
@@ -19,6 +19,10 @@ export default defineConfig(() => {
       alias: {
         '@': path.resolve(__dirname, '.'),
       },
+    },
+    test: {
+      // Every workspace application owns its runner and its environment (see apps/*/vitest.config.ts).
+      exclude: ['**/node_modules/**', '**/dist/**', 'apps/**'],
     },
     server: {
       allowedHosts: ['sb-18n9bcvm7yjf.vercel.run', '.vercel.run', '.vercel.app'],

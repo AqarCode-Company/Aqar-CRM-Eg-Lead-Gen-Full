@@ -1,0 +1,48 @@
+{
+  "name": "@aqar/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./choice": "./src/Choice.tsx",
+    "./controls": "./src/Controls.tsx",
+    "./data-workspace": "./src/DataWorkspace.tsx",
+    "./form": "./src/Form.tsx",
+    "./file-picker": "./src/FilePicker.tsx",
+    "./formatting": "./src/formatting.ts",
+    "./layout": "./src/Layout.tsx",
+    "./month-field": "./src/MonthField.tsx",
+    "./page-header-badge": "./src/PageHeaderBadge.tsx",
+    "./primitives": "./src/Primitives.tsx",
+    "./time-field": "./src/TimeField.tsx",
+    "./styles/base.css": "./src/styles/base.css",
+    "./styles/primitives.css": "./src/styles/primitives.css",
+    "./legal/privacy-policy": "./src/legal/PrivacyPolicy.tsx",
+    "./legal/terms": "./src/legal/Terms.tsx",
+    "./legal/data-deletion": "./src/legal/DataDeletion.tsx",
+    "./legal/data-deletion-confirmed": "./src/legal/DataDeletionConfirmed.tsx",
+    "./legal/legal-shell": "./src/legal/LegalShell.tsx",
+    "./legal/legal-config": "./src/legal/legalConfig.ts",
+    "./legal/public-shell": "./src/legal/PublicShell.tsx",
+    "./legal/shell-frame": "./src/legal/ShellFrame.tsx"
+  },
+  "dependencies": {
+    "@aqar/i18n": "workspace:*",
+    "@aqar/shared-utils": "workspace:*"
+  },
+  "peerDependencies": {
+    "lucide-react": "^1.93.0",
+    "motion": "^15.0.3",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "lucide-react": "^1.93.0",
+    "motion": "^15.0.3",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1"
+  }
+}

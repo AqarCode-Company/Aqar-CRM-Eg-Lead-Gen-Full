@@ -112,7 +112,7 @@ describe('accessibility, in the source', () => {
   });
 
   it('public mobile navigation is removed from the closed tab order and traps focus when open', () => {
-    const source = readFileSync(join(ROOT, 'components/layout/PublicShell.tsx'), 'utf8');
+    const source = readFileSync(join(process.cwd(), 'packages', 'ui', 'src', 'legal', 'PublicShell.tsx'), 'utf8');
     expect(source).toContain('useFocusTrap<HTMLElement>(menuOpen, menuButtonRef)');
     expect(source).toContain('crm-shell-sidebar-closed');
     expect(source).toContain("role={menuOpen ? 'dialog' : undefined}");

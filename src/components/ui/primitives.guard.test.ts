@@ -21,11 +21,23 @@ function relPath(file: string): string {
 }
 /** The whole stylesheet: the entry and the three files it imports. */
 function readStyles(): string {
-  return ['index.css', 'styles/tokens.css', 'styles/base.css', 'styles/primitives.css']
+  return [
+    'index.css',
+    '../packages/design-tokens/tokens.css',
+    '../packages/ui/src/styles/base.css',
+    '../packages/ui/src/styles/primitives.css',
+  ]
     .map((file) => readFileSync(join(SRC, file), 'utf8'))
     .join('\n');
 }
 const UI_DIR = join(SRC, 'components', 'ui');
+/** The shared UI package: the implementation behind the transitional re-exports. */
+const SHARED_UI_DIR = join(process.cwd(), 'packages', 'ui', 'src');
+/** Every source root the guard reads: the app plus the shared UI package. */
+const SOURCE_ROOTS = [SRC, SHARED_UI_DIR];
+const sourceFiles = () => SOURCE_ROOTS.flatMap((root) => walk(root));
+/** A primitive file, wherever the design system lives. */
+const isUi = (file: string) => file.startsWith(UI_DIR) || file.startsWith(SHARED_UI_DIR);
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -42,8 +54,8 @@ describe('form controls come from components/ui', () => {
   it('has no raw input, select or textarea outside the primitives', () => {
     const offenders: string[] = [];
 
-    for (const file of walk(SRC)) {
-      if (file.startsWith(UI_DIR)) continue;
+    for (const file of sourceFiles()) {
+      if (isUi(file)) continue;
       const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(RAW_CONTROL)) {
@@ -62,7 +74,7 @@ describe('form controls come from components/ui', () => {
     // because that is where a raw control would be hidden.
     const NATIVE_PICKER = /type=(?:"|')(date|time|datetime-local|month|week|color)(?:"|')/g;
     const offenders: string[] = [];
-    for (const file of walk(SRC)) {
+    for (const file of sourceFiles()) {
       const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(NATIVE_PICKER)) {
@@ -79,7 +91,7 @@ describe('form controls come from components/ui', () => {
     // (components/ui/WebsiteLink); a raw URL is only ever inside the field that edits it.
     const URL_AS_TEXT = />\s*\{[A-Za-z0-9_.]+\.(website|url|permalink|demoUrl|mediaUrl|link)\}\s*</g;
     const offenders: string[] = [];
-    for (const file of walk(SRC)) {
+    for (const file of sourceFiles()) {
       const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(URL_AS_TEXT)) {
@@ -103,7 +115,7 @@ describe('form controls come from components/ui', () => {
     expect(css).toMatch(/scrollbar-width:\s*thin/);
     expect(css).toMatch(/scrollbar-color:/);
     const offenders: string[] = [];
-    for (const file of walk(SRC)) {
+    for (const file of sourceFiles()) {
       if (file.endsWith('index.css')) continue;
       const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
@@ -125,7 +137,7 @@ describe('form controls come from components/ui', () => {
     // placed `left`/`right` stays put when the document flips and the layout mirrors wrong.
     const PHYSICAL = /\b(?:ml|mr|pl|pr)-(?=[0-9])|\btext-(?:left|right)\b|\b(?:left|right)-(?=[0-9])/g;
     const offenders: string[] = [];
-    for (const file of walk(SRC)) {
+    for (const file of sourceFiles()) {
       const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(PHYSICAL)) {
@@ -143,14 +155,14 @@ describe('form controls come from components/ui', () => {
   it('keeps the dialog focus trap and its focus restore', () => {
     // A dialog that does not trap Tab lets the keyboard walk into the page behind the
     // overlay, and one that does not restore focus drops the user at the top of the document.
-    const trap = readFileSync(join(UI_DIR, 'useFocusTrap.ts'), 'utf8');
+    const trap = readFileSync(join(SHARED_UI_DIR, 'useFocusTrap.ts'), 'utf8');
     expect(trap).toMatch(/event\.key !== 'Tab'/);
     // The restore target has to survive a second mount of the trap (see focusRestore.ts) and a
     // detached opener has to fall back rather than drop focus on the body.
     expect(trap).toMatch(/captureRestoreTarget/);
     expect(trap).toMatch(/isConnected/);
     expect(trap).toMatch(/data-focus-return/);
-    const primitives = readFileSync(join(UI_DIR, 'Primitives.tsx'), 'utf8');
+    const primitives = readFileSync(join(SHARED_UI_DIR, 'Primitives.tsx'), 'utf8');
     expect(primitives).toMatch(/aria-modal="true"/);
     // The opener is captured during render; capturing in the effect sees the panel's first field
     // and the close restore then lands on a detached node.
@@ -162,7 +174,7 @@ describe('form controls come from components/ui', () => {
   });
 
   it('animates shared dropdown and select menus without changing their semantics', () => {
-    const primitives = readFileSync(join(UI_DIR, 'Primitives.tsx'), 'utf8');
+    const primitives = readFileSync(join(SHARED_UI_DIR, 'Primitives.tsx'), 'utf8');
     // Both portals retain their native ARIA roles and keyboard handlers while AnimatePresence
     // handles exit; animation is gated until the user's reduced-motion preference is known.
     expect(primitives).toMatch(/role="menu"[\s\S]*?onExitComplete/);
@@ -175,7 +187,7 @@ describe('form controls come from components/ui', () => {
     // A column header without scope makes a screen reader read the cell without saying
     // which column it belongs to; an image without alt is announced by its file name.
     const offenders: string[] = [];
-    for (const file of walk(SRC)) {
+    for (const file of sourceFiles()) {
       const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(/<th\b[^>]*>/g)) {
@@ -195,7 +207,7 @@ describe('form controls come from components/ui', () => {
   it('keeps the textarea resize under our control', () => {
     // The platform draws its own diagonal grip and lets a textarea be dragged wider than
     // its column. The primitive allows vertical resize only, and caps it.
-    const source = readFileSync(join(UI_DIR, 'Primitives.tsx'), 'utf8');
+    const source = readFileSync(join(SHARED_UI_DIR, 'Primitives.tsx'), 'utf8');
     expect(source).toMatch(/resize-y/);
     expect(source).toMatch(/max-h-\[var\(--textarea-max-block\)\]/);
   });
@@ -205,8 +217,8 @@ describe('form controls come from components/ui', () => {
     // browser's language, ignores our RTL layout and our tokens. Every form goes
     // through components/ui/Form, which sets noValidate and reports what is missing.
     const offenders: string[] = [];
-    for (const file of walk(SRC)) {
-      if (file.startsWith(UI_DIR)) continue;
+    for (const file of sourceFiles()) {
+      if (isUi(file)) continue;
       const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(/<form\b/g)) {
@@ -222,7 +234,7 @@ describe('form controls come from components/ui', () => {
     const allowed = new Set(['components/ui/Primitives.tsx']);
     const offenders: string[] = [];
 
-    for (const file of walk(SRC)) {
+    for (const file of sourceFiles()) {
       const rel = relPath(file);
       if (allowed.has(rel)) continue;
       const source = readFileSync(file, 'utf8');
@@ -241,7 +253,7 @@ describe('form controls come from components/ui', () => {
     // The sidebar is a focusable nav; if it comes first in the document, the first Tab never
     // reaches the skip link and keyboard users have to walk the whole menu to get to content.
     // Both live in the shell frame now, so the order is checked there, once, for every page.
-    const source = readFileSync(join(process.cwd(), 'src', 'components', 'layout', 'ShellFrame.tsx'), 'utf8');
+    const source = readFileSync(join(process.cwd(), 'packages', 'ui', 'src', 'legal', 'ShellFrame.tsx'), 'utf8');
     const skip = source.indexOf('crm-skip-link');
     const sidebar = source.indexOf('{sidebar}');
     expect(skip).toBeGreaterThan(-1);
@@ -266,11 +278,12 @@ describe('form controls come from components/ui', () => {
   it('renders every table through the table primitive', () => {
     // A hand-written table wrapper scrolls with the page, so the header and the horizontal
     // scrollbar leave the screen. The primitive owns the scroll box and the sticky header.
-    const allowed = new Set(['components/ui/Controls.tsx']);
+    const allowed = new Set(['packages/ui/src/Controls.tsx']);
     const offenders: string[] = [];
-    for (const file of walk(SRC)) {
+    for (const file of sourceFiles()) {
       const rel = relPath(file);
-      if (allowed.has(rel)) continue;
+      // Package files are reported relative to SRC; the allowlist is written as repository paths.
+      if (allowed.has(rel.replace(/^\.\.\//, ''))) continue;
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(/<table\b/g)) {
         const line = source.slice(0, match.index).split('\n').length;
@@ -292,7 +305,7 @@ describe('form controls come from components/ui', () => {
  * and the easiest thing to undo by accident.
  */
 describe('the shell pins the footer outside the scroll region', () => {
-  const frame = readFileSync(join(SRC, 'components', 'layout', 'ShellFrame.tsx'), 'utf8');
+  const frame = readFileSync(join(SHARED_UI_DIR, 'legal', 'ShellFrame.tsx'), 'utf8');
   const styles = readStyles();
 
   it('renders the footer after the scrolling region, never inside it', () => {
@@ -312,7 +325,7 @@ describe('the shell pins the footer outside the scroll region', () => {
     // onto the paper, and the login screen renders before a shell exists at all.
     const allowed = new Set(['ShellFrame.tsx', 'ProposalSheet.tsx', 'LoginScreen.tsx']);
     const offenders: string[] = [];
-    for (const file of walk(SRC)) {
+    for (const file of sourceFiles()) {
       const rel = relPath(file);
       if (allowed.has(rel.split('/').pop() ?? '')) continue;
       const source = readFileSync(file, 'utf8');
@@ -337,7 +350,7 @@ describe('the shell pins the footer outside the scroll region', () => {
 
   it('has no viewport unit other than dvh for a page-height column', () => {
     const offenders: string[] = [];
-    for (const file of walk(SRC)) {
+    for (const file of sourceFiles()) {
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(/\bmin-h-screen\b/g)) {
         offenders.push(`${relPath(file)}:${source.slice(0, match.index).split('\n').length}`);
@@ -349,8 +362,8 @@ describe('the shell pins the footer outside the scroll region', () => {
 
 describe('the public pages sit in the same shell, without a session', () => {
   it('builds the legal pages on the public layout, not on auth', () => {
-    const legal = readFileSync(join(SRC, 'legal', 'LegalShell.tsx'), 'utf8');
-    const publicShell = readFileSync(join(SRC, 'components', 'layout', 'PublicShell.tsx'), 'utf8');
+    const legal = readFileSync(join(SHARED_UI_DIR, 'legal', 'LegalShell.tsx'), 'utf8');
+    const publicShell = readFileSync(join(SHARED_UI_DIR, 'legal', 'PublicShell.tsx'), 'utf8');
     expect(legal).toContain('PublicShell');
     const code = (source: string) =>
       source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
@@ -372,7 +385,7 @@ describe('the public pages sit in the same shell, without a session', () => {
 
 describe('choice controls come from the set', () => {
   it('keeps the checkbox, radio, switch and date field in one primitive file', () => {
-    const source = readFileSync(join(UI_DIR, 'Choice.tsx'), 'utf8');
+    const source = readFileSync(join(SHARED_UI_DIR, 'Choice.tsx'), 'utf8');
     for (const name of ['Checkbox', 'Radio', 'RadioGroup', 'Switch', 'DateField']) {
       expect(source).toMatch(new RegExp(`export (const|function) ${name}\\b`));
     }
@@ -384,8 +397,8 @@ describe('choice controls come from the set', () => {
     // A div with role=checkbox, a styled span with role=switch: they look like ours and behave like
     // nothing. The keyboard, the screen reader and the RTL toggle all live in the primitive.
     const offenders: string[] = [];
-    for (const file of walk(SRC)) {
-      if (file.startsWith(UI_DIR)) continue;
+    for (const file of sourceFiles()) {
+      if (isUi(file)) continue;
       const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(/role="(checkbox|radio|switch)"/g)) {
@@ -420,7 +433,7 @@ describe('a failure reaches the screen in the owner language', () => {
 
 describe('motion preference safety', () => {
   it('does not enable decorative movement before the user preference resolves', () => {
-    const motion = readFileSync(join(SRC, 'lib', 'motion.ts'), 'utf8');
+    const motion = readFileSync(join(SHARED_UI_DIR, 'motion.ts'), 'utf8');
     const app = readFileSync(join(SRC, 'App.tsx'), 'utf8');
     // useReducedMotion can be null during initial render/hydration. Only an explicit
     // false means the browser has resolved that the user allows full motion.
@@ -437,11 +450,11 @@ describe('motion preference safety', () => {
     expect(app).toMatch(/const canAnimateRoutes = useReducedMotion\(\) === false;/);
     expect(app).toMatch(/transition=\{\{ duration: canAnimateRoutes \? DURATION\.route : 0/);
 
-    const primitives = readFileSync(join(UI_DIR, 'Primitives.tsx'), 'utf8');
+    const primitives = readFileSync(join(SHARED_UI_DIR, 'Primitives.tsx'), 'utf8');
     expect(primitives).toMatch(/const canAnimate = reduce === false;/);
     expect(primitives).toMatch(/duration: canAnimate \? DURATION\.ui : 0/);
 
-    const toasts = readFileSync(join(SRC, 'components', 'feedback', 'ToastContext.tsx'), 'utf8');
+    const toasts = readFileSync(join(SHARED_UI_DIR, 'ToastContext.tsx'), 'utf8');
     expect(toasts).toMatch(/const canAnimate = reduceMotion === false;/);
     expect(toasts).toMatch(/duration: canAnimate \? 0\.18 : 0/);
 

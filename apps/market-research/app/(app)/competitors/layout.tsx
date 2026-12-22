@@ -3,9 +3,11 @@ import type { ReactNode } from 'react';
 /**
  * The competitor screens' content column.
  *
- * The navigation that used to sit above them is the shell's sidebar now, and the shell owns the
- * <main> the pages scroll in, so this is only the width the competitor screens are laid out at.
+ * The navigation that used to sit above them is the shell's sidebar now, the shell owns the
+ * `<main>` the pages scroll in and the padding around it, and the page kit owns the stack between
+ * the cards. So this file has nothing left to style: it exists because the routes share a segment,
+ * not because they share a look.
  */
 export default function CompetitorsLayout({ children }: { children: ReactNode }) {
-  return <div className="mx-auto max-w-7xl space-y-4 p-4 md:p-6">{children}</div>;
+  return <>{children}</>;
 }

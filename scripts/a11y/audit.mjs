@@ -47,7 +47,7 @@
  * reported in the artifact and do not fail the run. scripts/a11y/gate.mjs says why the line sits
  * there, and tests/a11y-gate.test.ts pins it.
  */
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -800,7 +800,13 @@ function slug(text) {
  * a second scale all show up as the same finding. A value outside the scale is a design question,
  * not something to round.
  */
-const SPACING_SCALE = [0, 4, 8, 12, 16, 24, 32];
+const SPACING_SCALE = (() => {
+  // The scale is the token file's, read rather than restated: --space-1..8 is the spacing layer the
+  // style-layer guard enforces, and a second list here would be a second scale.
+  const tokens = readFileSync(path.join(process.cwd(), 'packages', 'design-tokens', 'tokens.css'), 'utf8');
+  const steps = [...tokens.matchAll(/--space-(\d+):\s*(\d+)px/g)].map((match) => Number(match[2]));
+  return [0, ...new Set(steps)].sort((a, b) => a - b);
+})();
 
 const SPACING_TARGETS = [
   { region: 'header', selector: '.crm-shell-header' },

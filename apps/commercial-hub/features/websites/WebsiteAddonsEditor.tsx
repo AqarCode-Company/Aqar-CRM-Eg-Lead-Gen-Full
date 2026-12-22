@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button, Card, CardContent, FormField, Input, LoadingState, Textarea } from '@aqar/ui/primitives';
 import { Form } from '@aqar/ui/form';
 import { useI18n } from '@aqar/i18n';
@@ -39,25 +39,46 @@ function AddonForm({ addon, timezone, saved, reload }: { addon: EditableWebsiteA
   const [busy, setBusy] = useState(false);
   const [historyBusy, setHistoryBusy] = useState(false);
   const [historyError, setHistoryError] = useState(false);
-  const [status, setStatus] = useState<'success' | 'conflict' | 'invalid' | 'error' | null>(null);
+  const [historyAttempt, setHistoryAttempt] = useState(0);
+  const historyGeneration = useRef(0);
+  const [status, setStatus] = useState<'success' | 'conflict' | 'invalid' | 'denied' | 'error' | null>(null);
   const suffix = addonUnitSuffix(addon.unit, locale);
   const dirty = fields.some((field) => toDraft(addon)[field] !== draft[field]);
 
   useEffect(() => {
+    const generation = ++historyGeneration.current;
     const controller = new AbortController();
+    setHistory(null);
+    setHistoryBusy(false);
+    setHistoryError(false);
     void callApi<History>('website-addons-history', { id: addon.id }, controller.signal)
-      .then((payload) => { if (!controller.signal.aborted) { setHistory(payload); setHistoryError(false); } })
-      .catch(() => { if (!controller.signal.aborted) setHistoryError(true); });
-    return () => controller.abort();
-  }, [addon.id, addon.version]);
+      .then((payload) => {
+        if (!controller.signal.aborted && generation === historyGeneration.current) setHistory(payload);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted && generation === historyGeneration.current) setHistoryError(true);
+      });
+    return () => {
+      controller.abort();
+      if (historyGeneration.current === generation) historyGeneration.current += 1;
+    };
+  }, [addon.id, addon.version, historyAttempt]);
   const loadOlder = async () => {
     if (!history?.nextBeforeVersion || historyBusy) return;
+    const generation = historyGeneration.current;
+    const beforeVersion = history.nextBeforeVersion;
     setHistoryBusy(true);
     try {
-      const page = await callApi<History>('website-addons-history', { id: addon.id, beforeVersion: history.nextBeforeVersion });
-      setHistory((previous) => ({ ...page, changes: [...(previous?.changes ?? []), ...page.changes] }));
-      setHistoryError(false);
-    } catch { setHistoryError(true); } finally { setHistoryBusy(false); }
+      const page = await callApi<History>('website-addons-history', { id: addon.id, beforeVersion });
+      setHistory((previous) => generation === historyGeneration.current
+        ? { ...page, changes: [...(previous?.changes ?? []), ...page.changes] }
+        : previous);
+      if (generation === historyGeneration.current) setHistoryError(false);
+    } catch {
+      if (generation === historyGeneration.current) setHistoryError(true);
+    } finally {
+      if (generation === historyGeneration.current) setHistoryBusy(false);
+    }
   };
   const change = (field: Field, value: string) => { setDraft((current) => ({ ...current, [field]: value })); if (status !== 'conflict') setStatus(null); };
   const save = async (event: FormEvent) => {
@@ -74,7 +95,10 @@ function AddonForm({ addon, timezone, saved, reload }: { addon: EditableWebsiteA
       saved(item);
       setDraft(toDraft(item));
       setStatus('success');
-    } catch (error) { setStatus(statusOf(error) === 409 ? 'conflict' : statusOf(error) === 400 ? 'invalid' : 'error'); }
+    } catch (error) {
+      const status = statusOf(error);
+      setStatus(status === 409 ? 'conflict' : status === 400 ? 'invalid' : status === 403 ? 'denied' : 'error');
+    }
     finally { setBusy(false); }
   };
   return <div className="crm-grid-2 border-t border-[var(--border)] pt-[var(--space-4)]">
@@ -90,7 +114,10 @@ function AddonForm({ addon, timezone, saved, reload }: { addon: EditableWebsiteA
     </Form>
     <section className="crm-stack" aria-label={copy.history}>
       <h3 className="text-sm font-semibold">{copy.history}</h3>
-      {historyError && <p role="alert" className="text-sm">{copy.historyError}</p>}
+      {historyError && <div role="alert" className="flex flex-wrap items-center gap-[var(--space-2)] text-sm">
+        <span>{copy.historyError}</span>
+        <Button type="button" size="sm" variant="outline" onClick={() => setHistoryAttempt((attempt) => attempt + 1)}>{copy.retry}</Button>
+      </div>}
       {!history && !historyError && <LoadingState rows={2} />}
       {history?.changes.length === 0 && <p className="text-sm text-[var(--muted-foreground)]">{copy.none}</p>}
       {history?.changes.map((entry) => { const before = toDraft(entry.before); const after = toDraft(entry.after); return <details key={entry.version} className="rounded-[var(--radius)] border border-[var(--border)] p-[var(--space-2)] text-sm">

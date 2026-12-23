@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { seedDocumentId } from './seedService';
+import { qualifierForCountry } from './location';
 
 /**
  * Seed rows must be unique per workspace.
@@ -36,5 +37,19 @@ describe('seed document ids are per workspace', () => {
       expect(qualified).not.toBe(id);
       expect(qualified.endsWith(`_${id}`)).toBe(true);
     }
+  });
+});
+
+describe('location qualifier', () => {
+  it('prefixes a rule id with the workspace the country belongs to', () => {
+    const qualify = qualifierForCountry('ws-1_ctr_eg');
+    expect(qualify('eg_gov_cairo')).toBe('ws-1_eg_gov_cairo');
+    expect(qualify('eg_city_abdeen')).toBe('ws-1_eg_city_abdeen');
+  });
+
+  it('leaves a bare country id alone, so pre-migration rows still resolve', () => {
+    const qualify = qualifierForCountry('ctr_eg');
+    expect(qualify('eg_gov_cairo')).toBe('eg_gov_cairo');
+    expect(qualifierForCountry(null)('eg_gov_cairo')).toBe('eg_gov_cairo');
   });
 });

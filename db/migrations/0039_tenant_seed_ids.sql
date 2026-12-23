@@ -167,7 +167,9 @@ delete from crm.pipeline_stages where id ~ '^stg_(hotels|real_estate|travel|serv
 delete from crm.sources where id ~ '^src_(referral|booking|google_maps|facebook|instagram|walk_in|import|other)$';
 delete from crm.tags where id ~ '^tag_(no_website|outdated_website|online_booking|ota_only|chain|independent|hot_lead)$';
 
--- 9. Refuse to commit a run that left a dangling reference. None of these columns has a foreign key,
+-- 9. Refuse to commit a run that left a dangling reference. The three evidence links point at
+--    crm.evidence_sources, not crm.sources: 0001 and 0037 both wire them that way, and checking them
+--    against crm.sources raised on 224 rows that are perfectly valid. None of these columns has a foreign key,
 --    so without this the migration would commit a workspace whose companies point at sectors that
 --    were never created - which is exactly what the first version of this file did on production.
 do $$
@@ -197,9 +199,9 @@ begin
       ('competitor_market_presence', 'governorate_id', 'regions'),
       ('competitor_market_presence', 'city_id', 'regions'),
       ('competitor_market_presence', 'area_id', 'regions'),
-      ('competitor_evidence_links', 'source_id', 'sources'),
-      ('market_needs', 'source_id', 'sources'),
-      ('market_pains', 'source_id', 'sources')
+      ('competitor_evidence_links', 'source_id', 'evidence_sources'),
+      ('market_needs', 'source_id', 'evidence_sources'),
+      ('market_pains', 'source_id', 'evidence_sources')
     ) as t(child_table, child_column, parent_table)
   loop
     execute format($f$

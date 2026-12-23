@@ -31,7 +31,7 @@ import { enqueueAuditLog } from './auditService';
 import { handleFirestoreError, OperationType } from './firestoreErrors';
 import { activitySchema, attachmentSchema, companySchema, contactSchema, countrySchema, opportunitySchema, pipelineStageSchema, regionSchema, sectorSchema } from './validation';
 import { normalizePhoneNumber } from './phone';
-import { inferLocationHierarchy } from './location';
+import { inferLocationHierarchy, qualifierForCountry } from './location';
 import { buildCompanyUpdateDiff } from './companyUpdateDiff';
 import type {
   Activity,
@@ -1061,6 +1061,7 @@ export async function createCompany(
       address: parsed.data.address ?? null,
     },
     refs.regions,
+    qualifierForCountry(parsed.data.countryId),
   );
   const gov = refs.regions.find((r) => r.id === resolvedLoc.governorateId);
   const city = refs.regions.find((r) => r.id === resolvedLoc.cityId);
@@ -1469,6 +1470,7 @@ export function buildCompanyUpdatePlan(params: {
       address: parsed.data.address ?? null,
     },
     refs.regions,
+    qualifierForCountry(parsed.data.countryId),
   );
   const gov = refs.regions.find((r) => r.id === resolvedLoc.governorateId);
   const city = refs.regions.find((r) => r.id === resolvedLoc.cityId);

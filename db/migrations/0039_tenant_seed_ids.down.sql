@@ -1,5 +1,11 @@
 -- Reverse of 0039: put the shared constant ids back.
 --
+-- Read this before relying on it: once more than one workspace has been seeded, there is no SQL way
+-- back. The previous schema held one row per constant id, so two workspaces cannot both be
+-- represented; the guard below raises rather than merging them, and the honest rollback for that
+-- state is the database snapshot, not this file. It exists for the window where a single workspace
+-- is seeded, which is the only state the old schema could hold.
+--
 -- The base id is recovered by cutting the row's own workspace prefix, not by a regular expression:
 -- `<workspace_id>_<base_id>` means the base id starts at `length(workspace_id) + 2`. A greedy
 -- `regexp_replace(id, '^.*_', '')` turns `ws_sec_hotels` into `hotels` and `ws_sec_real_estate`

@@ -14,6 +14,15 @@ integration('social inbox workspace boundaries (PostgreSQL)', () => {
   const foreignReply = `inbox-reply-foreign-${run}`;
   const mismatchedReply = `inbox-reply-mismatch-${run}`;
   const sendReplyId = `inbox-reply-send-${run}`;
+  // One WhatsApp line, one conversation with this contact, and the messages the window tests answer.
+  const whatsappAccount = `inbox-wa-account-${run}`;
+  const whatsappPhone = '10999990001';
+  const whatsappContact = '201000000001';
+  const whatsappConversation = `inbox-wa-conversation-${run}`;
+  const templateReplyId = `inbox-wa-template-${run}`;
+  const unapprovedTemplateReplyId = `inbox-wa-template-draft-${run}`;
+  const closedReplyId = `inbox-wa-closed-${run}`;
+  const openReplyId = `inbox-wa-open-${run}`;
   const user = { uid: workspaceA, email: `${workspaceA}@example.invalid`, emailVerified: true };
   let pool: ReturnType<typeof import('./db').getDbPool>;
   let inbox: typeof import('./socialInbox');
@@ -59,7 +68,56 @@ integration('social inbox workspace boundaries (PostgreSQL)', () => {
        values ($1,$2,$3,'comment',$4,'Guest A','Can you help?','Thanks for asking','drafted')`,
       [sendReplyId, workspaceA, accountA, `external-${sendReplyId}`],
     );
+    // A connected WhatsApp line with a sealed credential, and one conversation with the contact whose
+    // window each test opens or closes. Without these the channel path cannot reach a provider at all.
+    await pool.query(
+      `insert into crm.channel_accounts (id, workspace_id, channel, external_key, display_name, status, credentials_ciphertext)
+       values ($1,$2,'whatsapp',$3,'Workspace A WhatsApp','connected',$4)`,
+      [whatsappAccount, workspaceA, whatsappPhone, sealSecret('test-whatsapp-token')],
+    );
+    await pool.query(
+      `insert into crm.channel_conversations (id, workspace_id, channel_account_id, external_contact, display_name, last_inbound_at, window_expires_at)
+       values ($1,$2,$3,$4,'Guest W', now() - interval '1 hour', now() - interval '1 hour')`,
+      [whatsappConversation, workspaceA, whatsappAccount, whatsappContact],
+    );
+    await pool.query(
+      `insert into crm.whatsapp_templates (id, workspace_id, channel_account_id, name, language, category, status, body)
+       values ($1,$2,$3,'order_update','ar','utility','approved','طلبك {{1}} اتشحن'),
+              ($4,$2,$3,'draft_only','ar','utility','pending','لسه مستني موافقة')`,
+      [`template-approved-${run}`, workspaceA, whatsappAccount, `template-pending-${run}`],
+    );
   });
+
+  /** One inbound WhatsApp message to answer, reset to the state the test needs. */
+  const whatsappMessage = async (id: string, draft = 'Thanks for asking') => {
+    await pool.query(
+      `insert into crm.channel_messages
+         (id, workspace_id, channel_account_id, conversation_id, direction, external_id, external_contact,
+          author_name, kind, body, draft, status)
+       values ($1,$2,$3,$4,'in',$5,$6,'Guest W','text','Do you deliver?',$7,'drafted')
+       on conflict (id) do update set status = 'drafted', draft = $7, sent_at = null, delivery_status = null`,
+      [id, workspaceA, whatsappAccount, whatsappConversation, `external-${id}`, whatsappContact, draft],
+    );
+  };
+
+  const windowAt = (offset: string) =>
+    pool.query(`update crm.channel_conversations set window_expires_at = now() ${offset} where id = $1`, [
+      whatsappConversation,
+    ]);
+
+  /** Records what actually went to the provider, so a refusal can be proved by zero calls. */
+  const provider = () => {
+    const seen = { calls: 0, bodies: [] as Array<Record<string, unknown>> };
+    const fetcher: typeof fetch = async (_input, init) => {
+      seen.calls += 1;
+      seen.bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return new Response(JSON.stringify({ messages: [{ id: `wamid-${randomUUID()}` }] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    };
+    return { seen, fetcher };
+  };
 
   const okFetcher = (counter: { calls: number }): typeof fetch => async () => {
     counter.calls += 1;
@@ -136,6 +194,75 @@ integration('social inbox workspace boundaries (PostgreSQL)', () => {
     expect(row.rows[0].status).toBe('failed');
     expect(String(row.rows[0].error)).toContain('did not confirm');
     expect(calls).toBe(1);
+  });
+
+  // The window tests come in this order on purpose: the template case decides the shape of the guard,
+  // because outside the window a template is the only send that is allowed through.
+  it('sends an approved template outside the closed window, and refuses one Meta has not approved', async () => {
+    await windowAt("- interval '2 hours'");
+    await whatsappMessage(templateReplyId);
+    const { seen, fetcher } = provider();
+
+    const sent = await inbox.sendReply(
+      user,
+      { id: templateReplyId, template: { name: 'order_update', language: 'ar', parameters: ['A-12'] } },
+      fetcher,
+    );
+    expect(sent.status).toBe(200);
+    expect(seen.calls).toBe(1);
+    expect(seen.bodies[0]).toMatchObject({
+      messaging_product: 'whatsapp',
+      to: whatsappContact,
+      type: 'template',
+      template: { name: 'order_update', language: { code: 'ar' }, components: [{ type: 'body' }] },
+    });
+    const settled = await pool.query('select status from crm.channel_messages where id = $1', [templateReplyId]);
+    expect(settled.rows[0].status).toBe('sent');
+
+    await whatsappMessage(unapprovedTemplateReplyId);
+    const refused = await inbox.sendReply(
+      user,
+      { id: unapprovedTemplateReplyId, template: { name: 'draft_only', language: 'ar' } },
+      fetcher,
+    );
+    expect(refused.status).toBe(409);
+    expect((refused.body as { code: string }).code).toBe('template_not_approved');
+    expect(seen.calls).toBe(1);
+  });
+
+  it('refuses a free-form send outside the window and never calls the provider', async () => {
+    await windowAt("- interval '1 hour'");
+    await whatsappMessage(closedReplyId, 'Still there?');
+    const { seen, fetcher } = provider();
+
+    const refused = await inbox.sendReply(user, { id: closedReplyId, draft: 'Still there?' }, fetcher);
+    expect(refused.status).toBe(409);
+    expect((refused.body as { code: string }).code).toBe('window_closed');
+    expect(seen.calls).toBe(0);
+    // The claim is given back, so the owner can try again when the window opens instead of being
+    // locked out for the length of the claim lease.
+    const row = await pool.query('select status, draft from crm.channel_messages where id = $1', [closedReplyId]);
+    expect(row.rows[0].status).toBe('drafted');
+    expect(row.rows[0].draft).toBe('Still there?');
+  });
+
+  it('sends a free-form reply inside the window and records the outgoing message', async () => {
+    await windowAt("+ interval '3 hours'");
+    await whatsappMessage(openReplyId);
+    const { seen, fetcher } = provider();
+
+    const sent = await inbox.sendReply(user, { id: openReplyId, draft: 'Yes, we deliver in Cairo.' }, fetcher);
+    expect(sent.status).toBe(200);
+    expect(seen.calls).toBe(1);
+    expect(seen.bodies[0]).toMatchObject({ type: 'text', text: { body: 'Yes, we deliver in Cairo.' } });
+    const row = await pool.query('select status from crm.channel_messages where id = $1', [openReplyId]);
+    expect(row.rows[0].status).toBe('sent');
+    const outgoing = await pool.query(
+      `select body from crm.channel_messages
+        where channel_account_id = $1 and direction = 'out' and body = $2`,
+      [whatsappAccount, 'Yes, we deliver in Cairo.'],
+    );
+    expect(outgoing.rowCount).toBe(1);
   });
 
   afterAll(async () => {

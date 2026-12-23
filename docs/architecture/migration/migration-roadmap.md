@@ -67,6 +67,7 @@ This sequence follows Epic #200. Each route group remains an independently verif
 - Component or backend code movement, API rewrites, schema migrations, provider changes, and feature redesign.
 - Creating Solution Studio or Delivery & Success business functionality.
 - Deleting or renaming routes/actions based on proposed ownership alone.
+- **P6 decision (recorded):** the domain ownership matrix finds no current Delivery & Success route, delivery workspace, support-case feature or customer-success aggregate. No existing feature is reassigned and the `apps/delivery-success` boundary stays empty; any future capability there needs its own approved domain, access and acceptance contract before implementation.
 
 ## Current blockers and next decisions
 

@@ -132,6 +132,20 @@ export async function saveCampaign(user: AuthUser, body: unknown): Promise<DbApi
   if (!steps.length) return { status: 400, body: { code: 'no_steps', error: 'A campaign needs at least one step.' } };
 
   const targetsRaw = Array.isArray(payload.targets) ? (payload.targets as unknown[]) : [];
+  // Enforce the audience ceiling on the server as well as in the composer. Clients are not
+  // trusted to preserve the visible selection, and truncating here would silently drop recipients.
+  const MAX_CAMPAIGN_TARGETS = 1000;
+  if (targetsRaw.length > MAX_CAMPAIGN_TARGETS) {
+    return {
+      status: 400,
+      body: {
+        code: 'too_many_targets',
+        error: `A campaign can contain at most ${MAX_CAMPAIGN_TARGETS} targets. Remove some targets and save again.`,
+        maxTargets: MAX_CAMPAIGN_TARGETS,
+        requestedTargets: targetsRaw.length,
+      },
+    };
+  }
   const targets: TargetInput[] = [];
   for (const raw of targetsRaw) {
     const target = asRecord(raw);

@@ -1,6 +1,6 @@
 'use client';
 import { useAuth } from '@aqar/auth';
-import { LoginScreen } from '@aqar/auth/login-screen';
+import { redirect } from 'next/navigation';
 import { LoadingState } from '@aqar/ui/primitives';
 import { useWorkspaceTimezone } from '../../../features/workspace/useWorkspaceTimezone';
 import { WorkMatchView } from '../../../features/matching/WorkMatchView';
@@ -16,6 +16,6 @@ function MatchingSession() {
   const { authReady, user } = useAuth();
   const timezone = useWorkspaceTimezone();
   if (!authReady) return <LoadingState rows={6} />;
-  if (!user) return <LoginScreen />;
+  if (!user) redirect('/sign-in');
   return <WorkMatchView timezone={timezone} />;
 }

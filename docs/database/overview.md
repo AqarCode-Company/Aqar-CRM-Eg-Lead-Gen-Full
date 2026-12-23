@@ -11,7 +11,7 @@
 
 ## Migrations (`db/migrations/`)
 
-The repository uses versioned SQL migrations (`0000` through `0038`), each paired with a `.down.sql` rollback script. Migration `0034` adds the Ideas domain, `0035` validates the API rate-limit workspace FK, `0036` adds the workflow foundation, `0037` tenant-qualifies competitor/evidence references, and `0038` adds capability-specific evidence links:
+The repository uses versioned SQL migrations (`0000` through `0039`), each paired with a `.down.sql` rollback script. Migration `0034` adds the Ideas domain, `0035` validates the API rate-limit workspace FK, `0036` adds the workflow foundation, `0037` tenant-qualifies competitor/evidence references, and `0038` adds capability-specific evidence links:
 
 - `0000_base_schema.sql` — Core CRM tables
 - `0001_competitor_intelligence.sql` — Competitor intelligence module

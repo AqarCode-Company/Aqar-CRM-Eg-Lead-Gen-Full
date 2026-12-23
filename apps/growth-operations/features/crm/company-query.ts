@@ -1,4 +1,4 @@
-import { inferLocationHierarchy, resolveCompanyLocation } from './location';
+import { inferLocationHierarchy, qualifierForCountry, resolveCompanyLocation } from './location';
 import { matchesNormalizedQuery, normalizeArabicText } from '@aqar/shared-utils';
 import type { Company, CompanyFilterParams, ReferenceDataBundle } from './types';
 
@@ -73,7 +73,7 @@ export function filterCompaniesList(
     if (filters.countryId && c.countryId !== filters.countryId) return false;
 
     if (filters.governorateId || filters.cityId || filters.areaId) {
-      const inferred = inferLocationHierarchy(c, refs?.regions ?? []);
+      const inferred = inferLocationHierarchy(c, refs?.regions ?? [], qualifierForCountry(c.countryId));
       const effectiveGovId = c.governorateId ?? inferred.governorateId;
       const effectiveCityId = c.cityId ?? inferred.cityId;
       const effectiveAreaId = c.areaId ?? inferred.areaId;

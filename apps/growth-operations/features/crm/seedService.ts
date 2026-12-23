@@ -36,11 +36,19 @@ interface SeedStageTemplate {
   outcomeType: StageOutcomeType;
 }
 
-// These ids are shared constants, and id ownership is enforced across workspaces: an insert whose
-// id another workspace already owns is refused with WORKSPACE_CONFLICT (api/_lib/db.ts). A tenant
-// whose ids another tenant already holds therefore cannot finish seeding. Fixing that needs
-// workspace-qualified seed ids plus a migration for workspaces already seeded, so it stays open on
-// PR 314 pending the owner's decision rather than being asserted away here.
+/**
+ * The document id a seed row is written under for one workspace.
+ *
+ * `crm.*` primary keys are `id` alone, and `api/_lib/db.ts` refuses an insert whose id another
+ * workspace already owns (`WORKSPACE_CONFLICT`). Shared constant ids therefore let the first
+ * workspace to seed take ownership of `sec_hotels` and stop every later workspace from finishing
+ * its bootstrap. Qualifying with the workspace keeps the ids readable and makes them unique by
+ * construction. `db/migrations/0039_tenant_seed_ids.sql` rewrites the rows seeded before this
+ * change into the same `<workspace_id>_<seed_id>` shape.
+ */
+export function seedDocumentId(ownerId: string, baseId: string): string {
+  return `${ownerId}_${baseId}`;
+}
 const SEED_SECTORS: SeedSector[] = [
   { id: 'sec_hotels', code: 'hotels', nameAr: 'الفنادق والضيافة', nameEn: 'Hotels & Hospitality', sortOrder: 1 },
   { id: 'sec_real_estate', code: 'real_estate', nameAr: 'العقارات', nameEn: 'Real Estate', sortOrder: 2 },
@@ -184,9 +192,10 @@ async function seedReferenceCollections(ownerId: string): Promise<void> {
   const ops: Array<(batch: ReturnType<typeof writeBatch>) => void> = [];
 
   for (const s of SEED_SECTORS) {
-    if (!existingSectors.has(s.id)) {
+    const sectorId = seedDocumentId(ownerId, s.id);
+    if (!existingSectors.has(sectorId)) {
       ops.push((batch) => {
-        batch.set(doc(collection(db, 'workspaces', ownerId, 'sectors'), s.id), {
+        batch.set(doc(collection(db, 'workspaces', ownerId, 'sectors'), sectorId), {
           ownerId,
           code: s.code,
           nameAr: s.nameAr,
@@ -200,12 +209,12 @@ async function seedReferenceCollections(ownerId: string): Promise<void> {
     }
 
     for (const st of DEFAULT_PIPELINE_STAGES) {
-      const stageId = `stg_${s.code}_${st.code}`;
+      const stageId = seedDocumentId(ownerId, `stg_${s.code}_${st.code}`);
       if (!existingStages.has(stageId)) {
         ops.push((batch) => {
           batch.set(doc(collection(db, 'workspaces', ownerId, 'pipelineStages'), stageId), {
             ownerId,
-            sectorId: s.id,
+            sectorId,
             code: st.code,
             nameAr: st.nameAr,
             nameEn: st.nameEn,
@@ -220,9 +229,10 @@ async function seedReferenceCollections(ownerId: string): Promise<void> {
   }
 
   for (const c of SEED_COUNTRIES) {
-    if (!existingCountries.has(c.id)) {
+    const countryId = seedDocumentId(ownerId, c.id);
+    if (!existingCountries.has(countryId)) {
       ops.push((batch) => {
-        batch.set(doc(collection(db, 'workspaces', ownerId, 'countries'), c.id), {
+        batch.set(doc(collection(db, 'workspaces', ownerId, 'countries'), countryId), {
           ownerId,
           code: c.code,
           nameAr: c.nameAr,
@@ -239,12 +249,13 @@ async function seedReferenceCollections(ownerId: string): Promise<void> {
   }
 
   for (const r of SEED_REGIONS) {
-    if (!existingRegions.has(r.id)) {
+    const regionId = seedDocumentId(ownerId, r.id);
+    if (!existingRegions.has(regionId)) {
       ops.push((batch) => {
-        batch.set(doc(collection(db, 'workspaces', ownerId, 'regions'), r.id), {
+        batch.set(doc(collection(db, 'workspaces', ownerId, 'regions'), regionId), {
           ownerId,
-          countryId: r.countryId,
-          parentId: r.parentId,
+          countryId: seedDocumentId(ownerId, r.countryId),
+          parentId: r.parentId ? seedDocumentId(ownerId, r.parentId) : null,
           level: r.level,
           nameAr: r.nameAr,
           nameEn: r.nameEn,
@@ -258,9 +269,10 @@ async function seedReferenceCollections(ownerId: string): Promise<void> {
   }
 
   for (const src of SEED_SOURCES) {
-    if (!existingSources.has(src.id)) {
+    const sourceId = seedDocumentId(ownerId, src.id);
+    if (!existingSources.has(sourceId)) {
       ops.push((batch) => {
-        batch.set(doc(collection(db, 'workspaces', ownerId, 'sources'), src.id), {
+        batch.set(doc(collection(db, 'workspaces', ownerId, 'sources'), sourceId), {
           ownerId,
           code: src.code,
           nameAr: src.nameAr,
@@ -274,9 +286,10 @@ async function seedReferenceCollections(ownerId: string): Promise<void> {
   }
 
   for (const tag of SEED_TAGS) {
-    if (!existingTags.has(tag.id)) {
+    const tagId = seedDocumentId(ownerId, tag.id);
+    if (!existingTags.has(tagId)) {
       ops.push((batch) => {
-        batch.set(doc(collection(db, 'workspaces', ownerId, 'tags'), tag.id), {
+        batch.set(doc(collection(db, 'workspaces', ownerId, 'tags'), tagId), {
           ownerId,
           nameAr: tag.nameAr,
           nameEn: tag.nameEn,

@@ -5,7 +5,13 @@ const mocks = vi.hoisted(() => ({ callApi: vi.fn() }));
 vi.mock('@aqar/api-client', () => ({ callApi: mocks.callApi }));
 
 describe('sendAssistantMessage', () => {
-  beforeEach(() => mocks.callApi.mockReset());
+  // Block body on purpose: mockReset() returns the mock function, and a concise
+  // arrow hands that function back to beforeEach, which runs it as the test's
+  // cleanup. The mock is still rejecting at that point, so the cleanup calls it
+  // and the raw 429 rejection surfaces as an unhandled rejection after the test.
+  beforeEach(() => {
+    mocks.callApi.mockReset();
+  });
 
   it('preserves rate-limit quota details from a non-2xx API response', async () => {
     const rateLimit = {

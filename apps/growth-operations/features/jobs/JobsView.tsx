@@ -40,6 +40,8 @@ export function JobsView() {
   const [error, setError] = useState<string | null>(null);
   const [cap, setCap] = useState(1);
   const running = useRef(false);
+  const selectedJobId = useRef<string | null>(null);
+  const selectionRequest = useRef(0);
 
   const load = useCallback(async () => {
     try {
@@ -50,15 +52,22 @@ export function JobsView() {
       setError(formatAppError(err, locale, t('jobs.loadFailed')));
       return [];
     }
-  }, [t]);
+  }, [t, locale]);
 
-  const open = useCallback(async (id: string) => {
+  const open = useCallback(async (id: string, select = true) => {
+    if (select) selectedJobId.current = id;
+    const request = ++selectionRequest.current;
     try {
-      setSelected(await fetchJob(id));
+      const detail = await fetchJob(id);
+      if (selectionRequest.current === request && selectedJobId.current === id) {
+        setSelected(detail);
+      }
     } catch (err) {
-      setError(formatAppError(err, locale, t('jobs.loadFailed')));
+      if (selectionRequest.current === request && selectedJobId.current === id) {
+        setError(formatAppError(err, locale, t('jobs.loadFailed')));
+      }
     }
-  }, [t]);
+  }, [t, locale]);
 
   useEffect(() => {
     void (async () => {
@@ -66,6 +75,11 @@ export function JobsView() {
       if (next[0]) await open(next[0].id);
       setLoading(false);
     })();
+    return () => {
+      // Let the in-flight server batch finish, but prevent another batch after unmount.
+      running.current = false;
+      selectionRequest.current += 1;
+    };
   }, [load, open]);
 
   const create = async () => {
@@ -87,7 +101,7 @@ export function JobsView() {
     try {
       await stopJob(id);
       await load();
-      await open(id);
+      if (selectedJobId.current === id) await open(id, false);
     } catch (err) {
       setError(formatAppError(err, locale, t('jobs.stopFailed')));
     }
@@ -99,10 +113,11 @@ export function JobsView() {
     setBusy(true);
     setError(null);
     try {
-      for (let step = 0; step < 200; step += 1) {
+      for (let step = 0; step < 200 && running.current; step += 1) {
+        if (!running.current) break;
         const result = await runJobStep(id, 2);
         await load();
-        await open(id);
+        if (selectedJobId.current === id) await open(id, false);
         if (!running.current) break;
         if (result.job.status === 'done' || result.job.status === 'stopped') break;
       }
@@ -115,7 +130,7 @@ export function JobsView() {
   };
 
   const progress = (job: Job) => {
-    const finished = job.done + job.failed;
+    const finished = job.done;
     return job.total > 0 ? Math.min(100, Math.round((finished / job.total) * 100)) : 0;
   };
 

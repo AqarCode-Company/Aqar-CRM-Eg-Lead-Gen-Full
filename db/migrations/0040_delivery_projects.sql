@@ -51,6 +51,8 @@ create table if not exists crm.delivery_milestones (
   created_by_uid text not null,
   created_at timestamptz not null default now(),
   unique (workspace_id, id),
+  -- The triple is what a deliverable points at, so the milestone has to be addressable by it.
+  unique (workspace_id, project_id, id),
   foreign key (workspace_id, project_id) references crm.delivery_projects (workspace_id, id) on delete cascade
 );
 
@@ -70,12 +72,19 @@ create table if not exists crm.delivery_deliverables (
   created_by_uid text not null,
   created_at timestamptz not null default now(),
   unique (workspace_id, id),
-  foreign key (workspace_id, project_id) references crm.delivery_projects (workspace_id, id) on delete cascade
+  foreign key (workspace_id, project_id) references crm.delivery_projects (workspace_id, id) on delete cascade,
+  -- The milestone a deliverable points at must be in the same workspace and the same project, and
+  -- the database is what says so. ON DELETE NO ACTION is the point: SET NULL would try to null
+  -- workspace_id with it, which is NOT NULL, so it cannot be written that way. NO ACTION leaves the
+  -- milestone undeletable while a deliverable points at it, which is the honest rule - the API has no
+  -- milestone delete, and deleting a project still cascades to its deliverables and its milestones.
+  -- MATCH SIMPLE, the default, means a deliverable with no milestone is not checked, which is what
+  -- the nullable column is for. The API keeps its pre-insert check as well: that gives a clean error,
+  -- this is the floor under it.
+  foreign key (workspace_id, project_id, milestone_id)
+    references crm.delivery_milestones (workspace_id, project_id, id) on delete no action
 );
 
--- milestone_id is a plain column, not a foreign key: a composite key's ON DELETE SET NULL would try
--- to null workspace_id as well, which is NOT NULL. The API checks that the milestone belongs to the
--- same project before writing it, and deleting a milestone leaves its deliverables in place.
 create index if not exists delivery_deliverables_milestone_idx
   on crm.delivery_deliverables (workspace_id, milestone_id);
 

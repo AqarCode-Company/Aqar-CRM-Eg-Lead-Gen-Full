@@ -1,6 +1,6 @@
 # Aqar CRM Agent Skills
 
-Review date: 2026-12-22. The repository contains 39 skills; each has an English `SKILL.md` and an Arabic `SKILL.ar.md`. The scope column below preserves the stated scope.
+Review date: 2026-12-23. The repository contains 41 skills; each has an English `SKILL.md` and an Arabic `SKILL.ar.md`. The scope column below preserves the stated scope.
 
 | Skill | Stated scope | English | العربية |
 |---|---|---|---|
@@ -19,6 +19,8 @@ Review date: 2026-12-22. The repository contains 39 skills; each has an English 
 | workspace-architecture | Where code lives: app vs shared package vs backend, dependency direction, one deployable app / one Vercel project with seven ownership directories, and the current/target stack contract  | [SKILL.md](../../.agents/skills/workspace-architecture/SKILL.md) | [SKILL.ar.md](../../.agents/skills/workspace-architecture/SKILL.ar.md) |
 | prototype | Throwaway UI or state experiments on the rig, with real tokens and synthetic data, deleted or promoted when answered  | [SKILL.md](../../.agents/skills/prototype/SKILL.md) | [SKILL.ar.md](../../.agents/skills/prototype/SKILL.ar.md) |
 | frontend-design | Plan and implement substantial user-facing design inside the token, primitive and style-guard system  | [SKILL.md](../../.agents/skills/frontend-design/SKILL.md) | [SKILL.ar.md](../../.agents/skills/frontend-design/SKILL.ar.md) |
+| ui-ux-pro-max | Searchable UI/UX design references, style and interaction research, constrained by Aqar CRM tokens, primitives, product facts and RTL/LTR | [SKILL.md](../../.agents/skills/ui-ux-pro-max/SKILL.md) | [SKILL.ar.md](../../.agents/skills/ui-ux-pro-max/SKILL.ar.md) |
+| impeccable | UI critique, refinement and source scanning, with findings verified against rendered behavior and repository style/accessibility guards | [SKILL.md](../../.agents/skills/impeccable/SKILL.md) | [SKILL.ar.md](../../.agents/skills/impeccable/SKILL.ar.md) |
 | frontend-product-flow-architect | Audit and shape journeys, route responsibilities, navigation and screen presentation, with an evidence label on every claim  | [SKILL.md](../../.agents/skills/frontend-product-flow-architect/SKILL.md) | [SKILL.ar.md](../../.agents/skills/frontend-product-flow-architect/SKILL.ar.md) |
 | react-best-practices | React components, state, rendering, bundle; App Router routing, data fetching, caching, streaming and server actions after #203  | [SKILL.md](../../.agents/skills/react-best-practices/SKILL.md) | [SKILL.ar.md](../../.agents/skills/react-best-practices/SKILL.ar.md) |
 | web-design-guidelines | Accessibility, responsive UI, forms, served HTML, metadata and interaction review  | [SKILL.md](../../.agents/skills/web-design-guidelines/SKILL.md) | [SKILL.ar.md](../../.agents/skills/web-design-guidelines/SKILL.ar.md) |
@@ -62,6 +64,8 @@ Use skill-maintenance after a durable user correction or repeated verified proje
 These local instructions adapt, rather than copy, public workflows and are narrowed to this repository:
 - Matt Pocock workflows: https://github.com/mattpocock/skills
 - Anthropic frontend-design: https://github.com/anthropics/skills/tree/main/skills/frontend-design
+- Impeccable UI design system and detector: https://github.com/pbakaus/impeccable
+- UI/UX Pro Max searchable design intelligence: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
 - Vercel React and UI guidance: https://github.com/vercel-labs/agent-skills
 - Neon PostgreSQL guidance: https://github.com/neondatabase/agent-skills/tree/main/skills/neon-postgres
 - Sentry security-review workflow: https://github.com/getsentry/skills/tree/main/skills/security-review

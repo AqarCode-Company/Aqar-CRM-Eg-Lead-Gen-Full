@@ -17,11 +17,12 @@ Owns the interface review: accessibility, usability, forms, states, responsive b
 
 ## Required investigation
 
-1. Read the component and the primitives it composes (`src/components/ui`), not the screenshot alone.
+1. Read the component and the primitives it composes (`packages/ui` exports in the current tree; inspect actual ownership rather than assuming the transitional `src/components/ui` path), not the screenshot alone.
 2. Read the served HTML for the route, because a client-rendered review cannot see what the server returns.
 3. Read the audit that already exists: `scripts/a11y/audit.mjs` walks the covered routes with a required `core` subset and checks axe, horizontal overflow and transitions over 0.3 s; `pnpm audit:a11y` is the command.
 4. Read `src/lib/performance.guard.test.ts` for the structural assertions a UI change can break, including the Arabic font preload.
 5. Read `packages/design-tokens/tokens.css` and `packages/ui/src/styles/primitives.css` before proposing a value: a literal in a screen fails `scripts/check-style-layer.mjs`.
+6. For broad UI critique or a requested design polish, use `impeccable` and/or `ui-ux-pro-max` as routed by `AGENTS.md`. Run Impeccable against the relevant project paths, not only a guessed root `src/` path. Verify every finding against source, rendered behavior, locale direction, and existing guards before reporting or fixing it; a heuristic preference alone is not an accessibility defect.
 
 ## Engineering principles
 

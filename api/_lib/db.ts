@@ -80,7 +80,7 @@ import {
   deliveryProjectGet,
   deliveryProjectSave,
   deliveryProjectsPage,
-} from './delivery.js';
+} from './delivery.js';import { handleCommercialProposalAction } from './commercialProposals.js';
 import { listTemplates, syncTemplates } from './messageTemplates.js';
 import { handleWorkflowAction } from './workflows.js';
 import {
@@ -3002,7 +3002,16 @@ export async function handleDbAction(
       case 'delivery-milestone-save':
         return await deliveryMilestoneSave(auth, payload);
       case 'delivery-deliverable-save':
-        return await deliveryDeliverableSave(auth, payload);
+        return await deliveryDeliverableSave(auth, payload);      // Commercial Hub (Application 04): the proposal, from draft to decision.
+      case 'commercial-proposals':
+      case 'commercial-proposal-get':
+      case 'commercial-proposal-save':
+      case 'commercial-proposal-issue':
+      case 'commercial-proposal-decide':
+      case 'commercial-proposal-revise':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        if (action === 'commercial-proposal-save') await ensureWorkspaceFor(auth);
+        return await handleCommercialProposalAction(auth, action, payload);
       default:
         return { status: 404, body: { error: `Unknown action: ${action}` } };
     }

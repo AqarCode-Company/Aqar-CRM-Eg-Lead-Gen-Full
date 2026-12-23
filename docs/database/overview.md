@@ -11,7 +11,7 @@
 
 ## Migrations (`db/migrations/`)
 
-The repository uses versioned SQL migrations (`0000` through `0041`), each paired with a `.down.sql` rollback script. Migration `0034` adds the Ideas domain, `0035` validates the API rate-limit workspace FK, `0036` adds the workflow foundation, `0037` tenant-qualifies competitor/evidence references, `0038` adds capability-specific evidence links, `0039` tenant-qualifies the seeded constant ids, `0040` adds the Solution Studio brief, requirements and risks tables, and `0041` adds the Delivery & Success project, milestone and deliverable tables:
+The repository uses versioned SQL migrations (`0000` through `0042`), each paired with a `.down.sql` rollback script. Migration `0034` adds the Ideas domain, `0035` validates the API rate-limit workspace FK, `0036` adds the workflow foundation, `0037` tenant-qualifies competitor/evidence references, `0038` adds capability-specific evidence links, `0040` adds the Solution Studio brief, requirements and risks tables, and `0042` adds the Delivery & Success project, milestone and deliverable tables:
 
 - `0000_base_schema.sql` — Core CRM tables
 - `0001_competitor_intelligence.sql` — Competitor intelligence module
@@ -31,7 +31,8 @@ The repository uses versioned SQL migrations (`0000` through `0041`), each paire
 - `0038_capability_evidence_links` — Adds capability-specific evidence links and backfills existing evidence
 - `0039_tenant_seed_ids` — Rewrites workspaces seeded with shared constant ids, so each workspace owns `<workspace_id>_<seed_id>`
 - `0040_solution_briefs` — Adds the Solution Studio brief, requirements and risk tables
-- `0041_delivery_projects` — Adds the Delivery & Success project, milestone and deliverable tables
+- `0042_delivery_projects` — Adds the Delivery & Success project, milestone and deliverable tables
+- `0042_commercial_proposals` — Adds the client-facing commercial proposal aggregate, its lifecycle and its revision chain
 
 
 ### Migration Commands

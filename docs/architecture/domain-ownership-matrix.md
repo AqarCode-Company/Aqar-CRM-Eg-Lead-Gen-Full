@@ -27,7 +27,7 @@
 | Idea | `crm.ideas` (migration `0034_ideas.sql`), with workspace-qualified sector and company relations | `ideaService.ts`; `api/_lib/ideas.ts`; actions `ideas-page`, `idea-get`, `idea-save`, `idea-transition`, `idea-convert` | `/ideas` (`IdeasView`) | Venture Studio; preserve distinct lifecycle from Company and Opportunity |
 | Research projects | No canonical table verified | Not verified | Market intelligence exists but not a project lifecycle | New domain candidate after Phase 0 |
 | Solutions | No canonical table verified | Not verified | Not verified | New domain candidate after Phase 0 |
-| Commercial proposals | No dedicated canonical entity verified | Assistant proposal exists but is not equivalent | Not verified | New domain candidate after semantic/API audit |
+| Commercial proposals | `crm.commercial_proposals` (migration `0042`) | `api/_lib/commercialProposals.ts`; actions `commercial-proposals`, `commercial-proposal-get/save/issue/decide/revise` | `/proposals` in commercial-hub | Implemented 2026-12-24; priced from `website_pricing_*`, distinct from assistant proposals. See [Commercial Proposal](../domain/commercial-proposal.md) |
 | Workflow engine | `crm.workflow_*` tables in migration `0036_workflow_foundation.sql` | Explicit authenticated workflow actions in `api/_lib/workflows.ts` | No workflow designer UI or current React caller | Shared Platform orchestration; keep separate from sales pipeline and defer domain subject bindings |
 | Client success / support case | No dedicated canonical entity verified | Activities/comms may cover part of lifecycle | Activities, channels | Investigate gap; do not create duplicate client or support tables prematurely |
 

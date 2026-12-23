@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useAuth } from '@aqar/auth';
 import { I18nProvider, useI18n } from '@aqar/i18n';
 import type { Locale } from '@aqar/i18n';
 import { AppShell, ShellLocaleSwitch, shellLabels, shellNavigation } from '@aqar/ui/shell';
@@ -26,10 +25,8 @@ export function AppShellHost({ children, initialLocale }: { children: React.Reac
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
   const pathname = usePathname() ?? '/';
   const { t } = useI18n();
-  if (!user) return <>{children}</>;
   const navGroups = shellNavigation({ currentApp: APP, pathname, t });
   const current = navGroups.flatMap((group) => group.items).find((item) => item.active);
   return (

@@ -389,6 +389,34 @@ describe('Inner Location Resolution & Hierarchy', () => {
     ).toEqual({ governorateId: 'eg_gov_red_sea', cityId: 'eg_city_hurghada', areaId: 'eg_city_el_gouna' });
   });
 
+  it('stops walking a parent chain that leads back to itself', () => {
+    // `regions.parent_id` has no foreign key and no check on the chain, so a bad import or a manual
+    // edit can make two rows each other's parent. The walk must terminate and answer, not hang the
+    // tab that renders the company list.
+    const cyclic: Region[] = [
+      ...coastalRegions,
+      { id: 'eg_gov_cycle_a', ownerId: 'u1', countryId: 'ctr_eg', parentId: 'eg_gov_cycle_b', level: 'governorate', nameAr: 'دورة أ', nameEn: 'Cycle A', normalizedName: 'دوره ا', isActive: true, createdAt: null, updatedAt: null },
+      { id: 'eg_gov_cycle_b', ownerId: 'u1', countryId: 'ctr_eg', parentId: 'eg_gov_cycle_a', level: 'governorate', nameAr: 'دورة ب', nameEn: 'Cycle B', normalizedName: 'دوره ب', isActive: true, createdAt: null, updatedAt: null },
+      { id: 'eg_area_cycle', ownerId: 'u1', countryId: 'ctr_eg', parentId: 'eg_area_cycle', level: 'area', nameAr: 'منطقة دائرية', nameEn: 'Self Area', normalizedName: 'منطقه دائريه', isActive: true, createdAt: null, updatedAt: null },
+    ];
+
+    expect(
+      inferLocationHierarchy({ countryId: 'ctr_eg', areaId: 'eg_area_cycle' }, cyclic, (id) => id),
+    ).toEqual({ governorateId: null, cityId: null, areaId: 'eg_area_cycle' });
+
+    expect(
+      inferLocationHierarchy({ countryId: 'ctr_eg', cityId: 'eg_gov_cycle_a' }, cyclic, (id) => id),
+    ).toEqual({ governorateId: null, cityId: null, areaId: null });
+  });
+
+  it('prefers the more specific rule when two rules match the same text', () => {
+    // "مراسي، العلمين" names the North Coast area and the Alamein city. The area is the right answer
+    // even though العلمين is the longer keyword.
+    expect(
+      inferLocationHierarchy({ countryId: 'ctr_eg', regionLabel: 'مراسي، العلمين' }, coastalRegions, (id) => id),
+    ).toEqual({ governorateId: 'eg_gov_matrouh', cityId: 'eg_city_alamein', areaId: 'eg_city_north_coast' });
+  });
+
   it('resolves legacy un-migrated records with cityId: null into inner district display and filters', () => {
     const resolved = resolveCompanyLocation(
       {

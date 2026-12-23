@@ -249,18 +249,33 @@ function matchRegionByKeywords(
   // Seed countries are workspace-qualified (`<workspace>_ctr_eg`), so the gate matches the suffix
   // rather than the bare constant. The rule ids below are constants too, and are qualified on the
   // way out for the same reason: a bare `eg_gov_cairo` matches no seeded region row.
+  // The most specific rule wins (area, then city, then governorate), and within one specificity the
+  // longest keyword wins. First match in list order is not good enough: "مراسي، العلمين" matches the
+  // area rule on مراسي and the Alamein city rule on العلمين, and the area is the right answer.
   if (countryId === 'ctr_eg' || countryId.endsWith('_ctr_eg')) {
+    const specificityOf = (rule: LocationKeywordRule) => (rule.areaId ? 3 : rule.cityId ? 2 : 1);
+    let match: { rule: LocationKeywordRule; specificity: number; length: number } | null = null;
     for (const rule of EGYPT_LOCATION_RULES) {
+      const specificity = specificityOf(rule);
       for (const kw of rule.keywords) {
         const normKw = normalizeArabicText(kw);
-        if (normKw && norm.includes(normKw)) {
-          return {
-            governorateId: qualify(rule.governorateId),
-            cityId: rule.cityId ? qualify(rule.cityId) : null,
-            areaId: rule.areaId ? qualify(rule.areaId) : null,
-          };
+        if (
+          normKw &&
+          norm.includes(normKw) &&
+          (!match ||
+            specificity > match.specificity ||
+            (specificity === match.specificity && normKw.length > match.length))
+        ) {
+          match = { rule, specificity, length: normKw.length };
         }
       }
+    }
+    if (match) {
+      return {
+        governorateId: qualify(match.rule.governorateId),
+        cityId: match.rule.cityId ? qualify(match.rule.cityId) : null,
+        areaId: match.rule.areaId ? qualify(match.rule.areaId) : null,
+      };
     }
   }
 
@@ -357,8 +372,14 @@ export function inferLocationHierarchy(
 
   /** The nearest ancestor of a row at the given level, walking parents to the top. */
   const ancestorOfLevel = (region: Region | undefined, level: Region['level']): Region | undefined => {
+    // Nothing in the database stops `parent_id` from pointing at a row that leads back to itself:
+    // there is no foreign key on the column and no check on the chain. A cycle would spin here
+    // forever and freeze the tab that renders the list, so the walk stops when it revisits a row.
+    const visited = new Set<string>();
     let current = region?.parentId ? regionById.get(region.parentId) : undefined;
     while (current) {
+      if (visited.has(current.id)) return undefined;
+      visited.add(current.id);
       if (current.level === level) return current;
       current = current.parentId ? regionById.get(current.parentId) : undefined;
     }

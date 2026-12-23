@@ -248,14 +248,24 @@ function matchRegionByKeywords(
   // Seed countries are workspace-qualified (`<workspace>_ctr_eg`), so the gate matches the suffix
   // rather than the bare constant. The rule ids below are constants too, and are qualified on the
   // way out for the same reason: a bare `eg_gov_cairo` matches no seeded region row.
-  // The longest matching keyword wins, so "قصر النيل" beats "النيل" whatever order the rules sit in.
+  // The most specific matching rule wins (area > city > governorate), and within the same
+  // specificity level the longest matching keyword wins (so "قصر النيل" beats "النيل").
   if (countryId === 'ctr_eg' || countryId.endsWith('_ctr_eg')) {
-    let match: { rule: LocationKeywordRule; length: number } | null = null;
+    const specificityOf = (rule: LocationKeywordRule) =>
+      rule.areaId ? 3 : rule.cityId ? 2 : 1;
+    let match: { rule: LocationKeywordRule; specificity: number; length: number } | null = null;
     for (const rule of EGYPT_LOCATION_RULES) {
+      const spec = specificityOf(rule);
       for (const kw of rule.keywords) {
         const normKw = normalizeArabicText(kw);
-        if (normKw && norm.includes(normKw) && (!match || normKw.length > match.length)) {
-          match = { rule, length: normKw.length };
+        if (
+          normKw &&
+          norm.includes(normKw) &&
+          (!match ||
+            spec > match.specificity ||
+            (spec === match.specificity && normKw.length > match.length))
+        ) {
+          match = { rule, specificity: spec, length: normKw.length };
         }
       }
     }
@@ -361,8 +371,11 @@ export function inferLocationHierarchy(
 
   /** The nearest ancestor of a row at the given level, walking parents to the top. */
   const ancestorOfLevel = (region: Region | undefined, level: Region['level']): Region | undefined => {
+    const visited = new Set<string>();
     let current = region?.parentId ? regionById.get(region.parentId) : undefined;
     while (current) {
+      if (visited.has(current.id)) return undefined;
+      visited.add(current.id);
       if (current.level === level) return current;
       current = current.parentId ? regionById.get(current.parentId) : undefined;
     }

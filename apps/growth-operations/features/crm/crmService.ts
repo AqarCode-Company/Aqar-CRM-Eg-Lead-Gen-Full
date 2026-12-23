@@ -215,6 +215,9 @@ export async function completeFollowUpAndScheduleNext(
   if (nextFollowUp) {
     companyUpdate.nextAction = nextFollowUp.summary.slice(0, 300);
     companyUpdate.nextActionDueAt = Timestamp.fromDate(nextFollowUp.dueAt);
+  } else {
+    companyUpdate.nextAction = null;
+    companyUpdate.nextActionDueAt = null;
   }
   batch.update(doc(col(ownerId, 'companies'), activity.companyId), companyUpdate);
 
@@ -2071,8 +2074,9 @@ export async function updateCompanyDemoUrl(
     const companySnapshot = await getDoc(companyRef);
     const companyData = companySnapshot.data() ?? {};
     const previousSearchText = String(companyData.searchText ?? '');
-    const searchTextWithoutOldDemo = prevDemoUrl
-      ? previousSearchText.split(prevDemoUrl).join(' ')
+    const normalizedPrevDemo = prevDemoUrl ? buildSearchText([prevDemoUrl]) : '';
+    const searchTextWithoutOldDemo = normalizedPrevDemo
+      ? previousSearchText.split(normalizedPrevDemo).join(' ')
       : previousSearchText;
     const searchParts = [searchTextWithoutOldDemo, normalizedDemo].filter(Boolean);
     const batch = writeBatch(db);

@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import { redirect } from 'next/navigation';
@@ -27,10 +27,13 @@ function SettingsSession() {
   const [loaded, setLoaded] = useState<{ uid: string; workspace: Workspace; refs: ReferenceDataBundle } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  const workspaceSeqRef = useRef(0);
+  const latestWorkspaceRef = useRef<Workspace | null>(null);
 
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
+    const seqAtStart = workspaceSeqRef.current;
     setError(null);
     void (async () => {
       try {
@@ -39,7 +42,11 @@ function SettingsSession() {
         const ws = await ensureWorkspaceAndSeed(user.uid, user.email ?? '', user.displayName ?? '');
         const nextRefs = await fetchReferenceData(user.uid);
         if (cancelled) return;
-        setLoaded({ uid: user.uid, workspace: ws, refs: nextRefs });
+        const resolvedWorkspace =
+          workspaceSeqRef.current !== seqAtStart && latestWorkspaceRef.current?.ownerId === user.uid
+            ? latestWorkspaceRef.current
+            : ws;
+        setLoaded({ uid: user.uid, workspace: resolvedWorkspace, refs: nextRefs });
       } catch (err) {
         if (!cancelled) setError(formatAppError(err, locale));
       }
@@ -63,6 +70,8 @@ function SettingsSession() {
       workspace={loaded.workspace}
       refs={loaded.refs}
       onWorkspaceUpdated={async (nextWorkspace) => {
+        workspaceSeqRef.current += 1;
+        latestWorkspaceRef.current = nextWorkspace;
         setLoaded((current) => current ? { ...current, workspace: nextWorkspace } : current);
         window.dispatchEvent(new CustomEvent('aqar:workspace-updated', { detail: nextWorkspace }));
       }}

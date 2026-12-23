@@ -73,15 +73,19 @@ export function JobsView() {
   useEffect(() => {
     void (async () => {
       const next = await load();
-      if (next[0]) await open(next[0].id);
+      const targetId = selectedJobId.current ?? next[0]?.id;
+      if (targetId) await open(targetId, !selectedJobId.current);
       setLoading(false);
     })();
+  }, [load, open]);
+
+  useEffect(() => {
     return () => {
       // Let the in-flight server batch finish, but prevent another batch after unmount.
       running.current = false;
       selectionRequest.current += 1;
     };
-  }, [load, open]);
+  }, []);
 
   const create = async () => {
     setBusy(true);

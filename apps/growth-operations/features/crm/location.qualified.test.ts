@@ -153,4 +153,32 @@ describe('coastal locations keep their own level', () => {
       inferLocationHierarchy({ countryId: 'ctr_eg', regionLabel: 'الجونة' }, COASTAL_REGIONS, (id) => id),
     ).toEqual({ governorateId: 'eg_gov_red_sea', cityId: 'eg_city_hurghada', areaId: 'eg_city_el_gouna' });
   });
+
+  it('prefers a specific city match over a longer containing governorate keyword', () => {
+    expect(
+      inferLocationHierarchy({ countryId: 'ws_ctr_eg', regionLabel: 'بدر، القاهرة' }, [], (id) => `ws_${id}`),
+    ).toEqual({
+      governorateId: 'ws_eg_gov_cairo',
+      cityId: 'ws_eg_city_badr',
+      areaId: null,
+    });
+    expect(
+      inferLocationHierarchy({ countryId: 'ws_ctr_eg', regionLabel: 'الدقي، الجيزة' }, [], (id) => `ws_${id}`),
+    ).toEqual({
+      governorateId: 'ws_eg_gov_giza',
+      cityId: 'ws_eg_city_dokki',
+      areaId: null,
+    });
+  });
+
+  it('terminates when region rows contain a parent cycle', () => {
+    const base = COASTAL_REGIONS[0]!;
+    const cyclic: Region[] = [
+      { ...base, id: 'cyc_a', level: 'city', parentId: 'cyc_b' },
+      { ...base, id: 'cyc_b', level: 'city', parentId: 'cyc_a' },
+    ];
+    expect(
+      inferLocationHierarchy({ countryId: 'ctr_eg', cityId: 'cyc_a' }, cyclic, (id) => id),
+    ).toEqual({ governorateId: null, cityId: 'cyc_a', areaId: null });
+  });
 });

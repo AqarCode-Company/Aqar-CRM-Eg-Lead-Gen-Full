@@ -103,7 +103,30 @@ function cleanOwnerName(value: unknown): string {
   return trimmed;
 }
 
+const inFlightWorkspaceSeeds = new Map<string, Promise<Workspace>>();
+
 export async function ensureWorkspaceAndSeed(
+  ownerId: string,
+  ownerEmail: string,
+  ownerName: string,
+  forceReseed = false,
+): Promise<Workspace> {
+  if (!forceReseed) {
+    const existing = inFlightWorkspaceSeeds.get(ownerId);
+    if (existing) return existing;
+  }
+  const run = ensureWorkspaceAndSeedInternal(ownerId, ownerEmail, ownerName, forceReseed).finally(() => {
+    if (inFlightWorkspaceSeeds.get(ownerId) === run) {
+      inFlightWorkspaceSeeds.delete(ownerId);
+    }
+  });
+  if (!forceReseed) {
+    inFlightWorkspaceSeeds.set(ownerId, run);
+  }
+  return run;
+}
+
+async function ensureWorkspaceAndSeedInternal(
   ownerId: string,
   ownerEmail: string,
   ownerName: string,

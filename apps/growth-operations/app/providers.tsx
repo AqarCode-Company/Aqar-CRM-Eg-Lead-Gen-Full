@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { configureApiClient, markDataLayerRejection } from '@aqar/api-client';
 import { AuthProvider, createAuthRuntime, useAuth } from '@aqar/auth';
 import { I18nProvider, type Locale } from '@aqar/i18n';
@@ -74,6 +74,7 @@ export function Providers({
 function WorkspaceTenant({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
+  const updateSeqRef = useRef(0);
 
   useEffect(() => {
     if (!user) {
@@ -81,12 +82,13 @@ function WorkspaceTenant({ children }: { children: ReactNode }) {
       return;
     }
     let cancelled = false;
+    const seqAtStart = updateSeqRef.current;
     void ensureWorkspaceAndSeed(user.uid, user.email ?? '', user.displayName ?? '')
       .then((next) => {
-        if (!cancelled) setWorkspace(next);
+        if (!cancelled && updateSeqRef.current === seqAtStart) setWorkspace(next);
       })
       .catch(() => {
-        if (!cancelled) setWorkspace(null);
+        if (!cancelled && updateSeqRef.current === seqAtStart) setWorkspace(null);
       });
     return () => {
       cancelled = true;
@@ -96,7 +98,10 @@ function WorkspaceTenant({ children }: { children: ReactNode }) {
   useEffect(() => {
     const update = (event: Event) => {
       const next = (event as CustomEvent<Workspace>).detail;
-      if (next?.ownerId === user?.uid) setWorkspace(next);
+      if (next?.ownerId === user?.uid) {
+        updateSeqRef.current += 1;
+        setWorkspace(next);
+      }
     };
     window.addEventListener('aqar:workspace-updated', update);
     return () => window.removeEventListener('aqar:workspace-updated', update);

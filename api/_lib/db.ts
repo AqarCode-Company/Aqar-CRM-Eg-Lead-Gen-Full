@@ -111,6 +111,7 @@ import {
   oauthStart,
   saveSocialAccount,
 } from './socialAccounts.js';
+import { expectedAreaParent, setAssignmentSql } from './writeSql.js';
 
 export interface DbApiResult {
   status: number;
@@ -964,9 +965,6 @@ async function validateWriteRelationships(
     const governorateId = values.get('governorate_id');
     const cityId = values.get('city_id');
     const areaId = values.get('area_id');
-    if (areaId != null && cityId == null) {
-      throw new DbError(400, 'An area must belong to a selected city.', 'RELATIONSHIP_MISMATCH');
-    }
     const selectedRegions = [
       { id: governorateId, field: 'governorate_id', level: 'governorate' },
       { id: cityId, field: 'city_id', level: 'city' },
@@ -1020,8 +1018,21 @@ async function validateWriteRelationships(
         throw new DbError(400, 'The selected city must belong to the selected governorate.', 'RELATIONSHIP_MISMATCH');
       }
     }
-    if (area && (!city || area.parent_id !== String(cityId))) {
-      throw new DbError(400, 'The selected area must belong to the selected city.', 'RELATIONSHIP_MISMATCH');
+    if (area) {
+      // The same area is seeded two ways in this database: under its city in the code seed, and
+      // directly under the governorate in workspaces whose rows predate those city rows. The stored
+      // triple has to match whichever shape this workspace's own parent rows have, and nothing else.
+      const expectedParent = expectedAreaParent(
+        cityId == null ? null : String(cityId),
+        governorateId == null ? null : String(governorateId),
+      );
+      if (!expectedParent || area.parent_id !== expectedParent) {
+        throw new DbError(
+          400,
+          'The selected area must belong to the selected city or governorate.',
+          'RELATIONSHIP_MISMATCH',
+        );
+      }
     }
   }
 
@@ -1263,7 +1274,7 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
         const setSql = assignments
           .map((item) => {
             params.push(item.value);
-            return `${item.column} = $${params.length}`;
+            return setAssignmentSql(table, item.column, params.length);
           })
           .join(', ');
         const whereSql =

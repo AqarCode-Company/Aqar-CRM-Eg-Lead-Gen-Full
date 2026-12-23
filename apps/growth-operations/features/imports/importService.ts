@@ -1372,8 +1372,14 @@ export async function undoImportBatch(
       entity: 'import_batch',
       entityId: batchRecord.id,
       previousValues: { status: batchRecord.status },
-      newValues: { status: 'undone', softDeleted, restored, skippedModified },
-      changedFields: ['status', 'undoneAt'],
+      newValues: {
+        status: partial ? batchRecord.status : 'undone',
+        undoOutcome: partial ? 'partial' : 'completed',
+        softDeleted,
+        restored,
+        skippedModified,
+      },
+      changedFields: partial ? ['undoOutcome'] : ['status', 'undoneAt', 'undoOutcome'],
     });
     await finalBatch.commit();
 

@@ -2,7 +2,7 @@
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { LoadingState } from '@aqar/ui/primitives';
-import { WebsitesLanding } from '../../features/websites/WebsitesLanding';
+import { WebsitesLanding } from '../../../features/websites/WebsitesLanding';
 
 /**
  * The legacy shell renders /websites after sign-in. This route keeps the same rule:

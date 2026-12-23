@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({ authReady: false, user: null as null | { uid: string } }));
 vi.mock('@aqar/auth', () => ({ useAuth: () => state }));
 vi.mock('@aqar/auth/login-screen', () => ({ LoginScreen: () => <div>Sign in required</div> }));
-vi.mock('../../features/websites/WebsitesLanding', () => ({
+vi.mock('../../../features/websites/WebsitesLanding', () => ({
   WebsitesLanding: () => <div>Website delivery kit</div>,
 }));
 

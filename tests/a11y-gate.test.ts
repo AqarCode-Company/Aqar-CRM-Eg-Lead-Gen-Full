@@ -61,8 +61,18 @@ describe('extracted app route render readiness', () => {
     })).toContain('instead of the expected route');
   });
 
-  it('rejects a successful redirect that only renders the signed-out login screen', () => {
+  it('rejects a protected app route that only renders the signed-out login screen', () => {
     expect(appRouteRenderFailure({ ...request, hasLoginForm: true })).toContain('signed-out login form');
+  });
+
+  it('accepts the explicit login route so its accessibility can be audited', () => {
+    expect(appRouteRenderFailure({
+      ...request,
+      requestedUrl: 'http://127.0.0.1:3102/login',
+      expectedPath: '/login',
+      finalUrl: 'http://127.0.0.1:3102/login',
+      hasLoginForm: true,
+    })).toBeNull();
   });
 
   it('rejects loading placeholders instead of treating them as completed screens', () => {

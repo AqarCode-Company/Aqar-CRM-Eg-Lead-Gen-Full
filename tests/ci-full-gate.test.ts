@@ -66,6 +66,19 @@ describe('the CI gate', () => {
     expect(fullGate).toContain("github.event_name != 'pull_request'");
   });
 
+  it('checks out and validates the exact PR head on a retarget dispatch', () => {
+    const source = lines.join('\\n');
+    expect(source).toContain('head_sha:');
+    expect(source).toContain('inputs.head_sha');
+    expect(source).toContain('inputs.pr_number');
+    expect(source).toContain('select(.state == "open" and .base.ref == "main") | .head.sha');
+    expect(source).toContain("ref: ${{ github.event_name == 'workflow_dispatch'");
+    const retargetWorkflow = readFileSync(join(process.cwd(), '.github/workflows/retarget-stack.yml'), 'utf8');
+    expect(retargetWorkflow).toContain('actions: write');
+    expect(retargetWorkflow).toContain('gh workflow run ci.yml');
+    expect(retargetWorkflow).toContain('-f pr_number="$pr" -f head_sha="$head_sha"');
+  });
+
   it.each(fullGateSteps)('keeps "%s" behind the full gate', (name) => {
     const block = stepBlock(name);
     expect(block.join('\n')).toContain("if: env.FULL_GATE == 'true'");

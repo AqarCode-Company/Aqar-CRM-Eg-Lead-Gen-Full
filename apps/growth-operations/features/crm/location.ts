@@ -364,6 +364,12 @@ export function inferLocationHierarchy(
   let govRegion = input.governorateId ? regionById.get(input.governorateId) : undefined;
   let cityRegion = input.cityId ? regionById.get(input.cityId) : undefined;
   let areaRegion = input.areaId ? regionById.get(input.areaId) : undefined;
+  // A stale city was sometimes stored in governorateId while its area was stored in cityId.
+  // Move that area first so the city in governorateId can still be recovered below.
+  if (govRegion?.level === 'city' && cityRegion?.level === 'area' && !areaRegion) {
+    areaRegion = cityRegion;
+    cityRegion = undefined;
+  }
   if (govRegion && govRegion.level !== 'governorate') {
     if (govRegion.level === 'city' && !cityRegion) cityRegion = govRegion;
     else if (govRegion.level === 'area' && !areaRegion) areaRegion = govRegion;

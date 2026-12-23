@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { laterContactAt, pickPrimaryCurrency, workspaceCreateFields } from './integrity';
+import { laterContactAt, ownsPendingFollowUpSummary, pickPrimaryCurrency, workspaceCreateFields } from './integrity';
 
 /**
  * Each case below is a defect a review found in the data layer, written as the rule that stops it.
@@ -63,5 +63,28 @@ describe('workspaceCreateFields', () => {
     });
 
     expect(fields.ownerName).toBe('Mostafa Said');
+  });
+});
+
+describe('ownsPendingFollowUpSummary', () => {
+  const dueAt = new Date('2026-12-10T12:00:00.000Z');
+  const input = {
+    activitySummary: 'Call buyer',
+    activityDueAt: dueAt,
+    companyNextAction: 'Call buyer',
+    companyNextActionDueAt: dueAt,
+    hasOtherPendingFollowUp: false,
+  };
+
+  it('clears only the summary and due date owned by the completed follow-up', () => {
+    expect(ownsPendingFollowUpSummary(input)).toBe(true);
+  });
+
+  it('preserves the summary when another follow-up is pending', () => {
+    expect(ownsPendingFollowUpSummary({ ...input, hasOtherPendingFollowUp: true })).toBe(false);
+  });
+
+  it('preserves a summary owned by a different activity', () => {
+    expect(ownsPendingFollowUpSummary({ ...input, companyNextAction: 'Send proposal' })).toBe(false);
   });
 });

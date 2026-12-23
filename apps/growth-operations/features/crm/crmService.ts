@@ -32,7 +32,7 @@ import { handleFirestoreError, OperationType } from './firestoreErrors';
 import { activitySchema, attachmentSchema, companySchema, contactSchema, countrySchema, opportunitySchema, pipelineStageSchema, regionSchema, sectorSchema } from './validation';
 import { normalizePhoneNumber } from './phone';
 import { inferLocationHierarchy, qualifierForCountry } from './location';
-import { laterContactAt, pickPrimaryCurrency } from './integrity';
+import { laterContactAt, ownsPendingFollowUpSummary, pickPrimaryCurrency } from './integrity';
 import { buildCompanyUpdateDiff } from './companyUpdateDiff';
 import type {
   Activity,
@@ -216,8 +216,26 @@ export async function completeFollowUpAndScheduleNext(
     companyUpdate.nextAction = nextFollowUp.summary.slice(0, 300);
     companyUpdate.nextActionDueAt = Timestamp.fromDate(nextFollowUp.dueAt);
   } else {
-    companyUpdate.nextAction = null;
-    companyUpdate.nextActionDueAt = null;
+    const [pendingActivities, companySnapshot] = await Promise.all([
+      getDocs(query(
+        col(ownerId, 'activities'),
+        where('companyId', '==', activity.companyId),
+        where('isCompleted', '==', false),
+      )),
+      getDoc(doc(col(ownerId, 'companies'), activity.companyId)),
+    ]);
+    const companyData = companySnapshot.data() ?? {};
+    const hasOtherPendingFollowUp = pendingActivities.docs.some((pending) => pending.id !== activity.id);
+    if (ownsPendingFollowUpSummary({
+      activitySummary: activity.summary.slice(0, 300),
+      activityDueAt: activity.dueAt,
+      companyNextAction: typeof companyData.nextAction === 'string' ? companyData.nextAction : null,
+      companyNextActionDueAt: toDate(companyData.nextActionDueAt),
+      hasOtherPendingFollowUp,
+    })) {
+      companyUpdate.nextAction = null;
+      companyUpdate.nextActionDueAt = null;
+    }
   }
   batch.update(doc(col(ownerId, 'companies'), activity.companyId), companyUpdate);
 

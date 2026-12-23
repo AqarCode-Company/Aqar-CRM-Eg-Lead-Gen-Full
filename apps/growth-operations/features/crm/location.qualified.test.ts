@@ -128,6 +128,16 @@ describe('coastal locations keep their own level', () => {
       inferLocationHierarchy({ countryId: 'ctr_eg', governorateId: 'eg_city_hurghada' }, COASTAL_REGIONS, (id) => id),
     ).toEqual({ governorateId: 'eg_gov_red_sea', cityId: 'eg_city_hurghada', areaId: null });
   });
+  it('recovers a city and area stored one column too high', () => {
+    expect(
+      inferLocationHierarchy(
+        { countryId: 'ctr_eg', governorateId: 'eg_city_hurghada', cityId: 'eg_city_el_gouna' },
+        COASTAL_REGIONS,
+        (id) => id,
+      ),
+    ).toEqual({ governorateId: 'eg_gov_red_sea', cityId: 'eg_city_hurghada', areaId: 'eg_city_el_gouna' });
+  });
+
   it('takes the hierarchy from the area row the workspace actually has', () => {
     // The live workspaces hold their areas directly under a governorate; the code seed puts these
     // three under a city. The parent row decides, so both shapes store a triple their own rows

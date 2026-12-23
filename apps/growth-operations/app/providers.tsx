@@ -1,15 +1,18 @@
 'use client';
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { configureApiClient, markDataLayerRejection } from '@aqar/api-client';
-import { AuthProvider, createAuthRuntime } from '@aqar/auth';
+import { AuthProvider, createAuthRuntime, useAuth } from '@aqar/auth';
 import { I18nProvider, type Locale } from '@aqar/i18n';
+import { TenantProvider, type Workspace } from '@aqar/tenant-context';
 import { ToastProvider } from '@aqar/ui/toast';
+import { ensureWorkspaceAndSeed } from '../features/crm/seedService';
 
 /**
  * The host bindings every authenticated route in this app shares: the Firebase session
  * (from NEXT_PUBLIC_FIREBASE_* env vars, as documented in .env.example), the token-backed
- * API client, locale, and toasts. The API verifies the ID token and scopes every statement
- * to the caller's workspace; nothing here derives tenant scope on the client.
+ * API client, locale, toasts, and the presentation-only tenant context.
+ * The API verifies the ID token and scopes every statement to the caller's workspace;
+ * nothing here derives tenant scope on the client.
  */
 export function Providers({
   children,
@@ -53,8 +56,43 @@ export function Providers({
   return (
     <I18nProvider initialLocale={initialLocale}>
       <AuthProvider auth={runtime.auth} googleProvider={runtime.googleProvider} configured={runtime.isConfigured}>
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          <WorkspaceTenant>{children}</WorkspaceTenant>
+        </ToastProvider>
       </AuthProvider>
     </I18nProvider>
   );
+}
+
+/**
+ * Supplies the presentation-only tenant context from the same workspace bootstrap the
+ * legacy shell runs at startup. Children render immediately; the context fills in when the
+ * workspace record arrives, so `useWorkspaceTimezone` follows the workspace instead of
+ * pinning the fallback. A failed bootstrap leaves the context empty and the screens keep
+ * their named fallback.
+ */
+function WorkspaceTenant({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const [workspace, setWorkspace] = useState<Workspace | null>(null);
+
+  useEffect(() => {
+    if (!user) {
+      setWorkspace(null);
+      return;
+    }
+    let cancelled = false;
+    void ensureWorkspaceAndSeed(user.uid, user.email ?? '', '')
+      .then((next) => {
+        if (!cancelled) setWorkspace(next);
+      })
+      .catch(() => {
+        if (!cancelled) setWorkspace(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  if (!workspace) return <>{children}</>;
+  return <TenantProvider workspace={workspace}>{children}</TenantProvider>;
 }

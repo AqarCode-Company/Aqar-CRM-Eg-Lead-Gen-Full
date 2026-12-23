@@ -63,6 +63,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
   const [filter, setFilter] = useState<'all' | Verdict | 'shortlisted'>('all');
   const [pasteOpen, setPasteOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [profileReady, setProfileReady] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -81,6 +82,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
   const load = async (quiet = false) => {
     const signal = requestAbort.begin();
     if (!user) {
+      setProfileReady(false);
       setLoading(false);
       return;
     }
@@ -91,7 +93,8 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
       const next = await fetchWorkMatching(signal);
       if (!requestGuard.isCurrent(requestId)) return;
       setData(next);
-      setDraftSkills(next.skills);
+      setProfileReady(true);
+      if (!profileOpen) setDraftSkills(next.skills);
     } catch (err) {
       if (requestGuard.isCurrent(requestId)) setError(formatAppError(err, locale));
     } finally {
@@ -168,6 +171,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
   };
 
   const saveProfile = async () => {
+    if (!profileReady) return;
     setSaving(true);
     setFormError(null);
     try {
@@ -194,7 +198,15 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
         actions={
           <PageHeaderActions
             secondary={
-              <Button variant="secondary" onClick={() => setProfileOpen(true)}>
+              <Button
+                variant="secondary"
+                disabled={!profileReady || loading}
+                onClick={() => {
+                  if (!profileReady || !data) return;
+                  setDraftSkills(data.skills);
+                  setProfileOpen(true);
+                }}
+              >
                 <Sparkles className="me-[calc(var(--space-1)+var(--space-px)+var(--space-px))] h-4 w-4" />
                 {t('workMatch.editProfile')}
               </Button>
@@ -440,7 +452,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
             <Button variant="ghost" onClick={() => setProfileOpen(false)}>
               {t('common.cancel')}
             </Button>
-            <Button loading={saving} onClick={() => void saveProfile()}>
+            <Button loading={saving} disabled={!profileReady} onClick={() => void saveProfile()}>
               {t('workMatch.saveProfile')}
             </Button>
           </div>

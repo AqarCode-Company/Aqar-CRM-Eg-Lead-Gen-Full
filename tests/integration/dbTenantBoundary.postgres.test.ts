@@ -110,7 +110,7 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     await pool.query(
       'create table crm.users (id text primary key, email text, last_seen_at timestamptz);' +
       'create table crm.workspaces (id text primary key, owner_id text not null, owner_email text, is_demo boolean not null default false);' +
-      'create table crm.companies (id text primary key, workspace_id text not null references crm.workspaces(id), name text not null, name_ar text, sector_id text, country_id text, governorate_id text, city_id text, area_id text, source_id text, current_stage_code text, tag_ids text[] not null default \'{}\', is_deleted boolean not null default false, deleted_at timestamptz, updated_at timestamptz not null default now());' +
+      'create table crm.companies (id text primary key, workspace_id text not null references crm.workspaces(id), name text not null, name_ar text, sector_id text, country_id text, governorate_id text, city_id text, area_id text, source_id text, current_stage_code text, tag_ids text[] not null default \'{}\', is_deleted boolean not null default false, deleted_at timestamptz, updated_at timestamptz not null default now(), last_contact_at timestamptz);' +
       'create table crm.campaigns (id text primary key, workspace_id text not null references crm.workspaces(id), name text not null, status text not null default \'draft\', icp jsonb not null default \'{}\'::jsonb, settings jsonb not null default \'{}\'::jsonb, country_code text, timezone text not null default \'Africa/Cairo\', goal text, started_at timestamptz, created_at timestamptz not null default now(), updated_at timestamptz not null default now());' +
       'create table crm.campaign_steps (id text primary key, workspace_id text not null references crm.workspaces(id), campaign_id text not null references crm.campaigns(id), position integer not null, channel text not null, register text not null, subject text, body text not null, wait_days integer not null default 3, created_at timestamptz not null default now());' +
       'create table crm.campaign_targets (id text primary key, workspace_id text not null references crm.workspaces(id), campaign_id text not null references crm.campaigns(id), company_id text not null references crm.companies(id), contact_id text, channel text not null, address text, domain text, tier text not null, score integer not null default 0, reasons jsonb not null default \'[]\'::jsonb, status text not null default \'queued\', created_at timestamptz not null default now(), unique (campaign_id, company_id, channel));' +
@@ -209,6 +209,82 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
         changed_fields: ['isDeleted', 'deletedAt'],
       }]);
     });
+  });
+
+  it('keeps company lastContactAt monotonic across concurrent writes', async () => {
+    if (!pool) throw new Error('PostgreSQL test pool was not initialized.');
+    const workspaceId = 'last-contact-race-workspace';
+    const companyId = 'last-contact-race-company';
+    const owner: AuthUser = { uid: workspaceId, email: 'last-contact@example.test', emailVerified: true };
+    const newer = new Date('2026-12-22T10:00:00.000Z');
+    const older = new Date('2026-12-01T10:00:00.000Z');
+    await pool.query(
+      'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)',
+      [workspaceId],
+    );
+    await pool.query(
+      'insert into crm.companies (id, workspace_id, name) values ($1, $2, $3)',
+      [companyId, workspaceId, 'Concurrent contact company'],
+    );
+
+    const newerWriter = await pool.connect();
+    const olderWriter = await pool.connect();
+    let newerCommitted = false;
+    let olderCommitted = false;
+    let olderWrite: Promise<void> | undefined;
+    try {
+      await newerWriter.query('begin');
+      await olderWriter.query('begin');
+      await executeWriteOps(newerWriter, owner, [{
+        op: 'update',
+        collection: 'companies',
+        id: companyId,
+        data: { lastContactAt: newer.toISOString() },
+      }]);
+
+      const { rows } = await olderWriter.query<{ pid: number }>('select pg_backend_pid() as pid');
+      olderWrite = executeWriteOps(olderWriter, owner, [{
+        op: 'update',
+        collection: 'companies',
+        id: companyId,
+        data: { lastContactAt: older.toISOString() },
+      }]);
+
+      let waitingForLock = false;
+      for (let attempt = 0; attempt < 100; attempt += 1) {
+        const waiting = await newerWriter.query<{ wait_event_type: string | null }>(
+          'select wait_event_type from pg_stat_activity where pid = $1',
+          [rows[0].pid],
+        );
+        if (waiting.rows[0]?.wait_event_type === 'Lock') {
+          waitingForLock = true;
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      expect(waitingForLock).toBe(true);
+
+      await newerWriter.query('commit');
+      newerCommitted = true;
+      await olderWrite;
+      await olderWriter.query('commit');
+      olderCommitted = true;
+
+      const stored = await pool.query<{ last_contact_at: Date }>(
+        'select last_contact_at from crm.companies where id = $1 and workspace_id = $2',
+        [companyId, workspaceId],
+      );
+      expect(stored.rows[0].last_contact_at.toISOString()).toBe(newer.toISOString());
+    } finally {
+      if (!newerCommitted) await newerWriter.query('rollback').catch(() => undefined);
+      if (!olderCommitted) await olderWriter.query('rollback').catch(() => undefined);
+      newerWriter.release();
+      olderWriter.release();
+      await olderWrite?.catch(() => undefined);
+      await pool.query('delete from crm.companies where id = $1', [companyId]);
+      await pool.query('delete from crm.workspaces where id = $1', [workspaceId]);
+      await pool.query('delete from crm.users where id = $1', [workspaceId]);
+    }
   });
 
   it('keeps generic hard deletion limited to saved-view configuration and audits it', async () => {

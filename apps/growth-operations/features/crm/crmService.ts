@@ -227,7 +227,7 @@ export async function completeFollowUpAndScheduleNext(
     const companyData = companySnapshot.data() ?? {};
     const hasOtherPendingFollowUp = pendingActivities.docs.some((pending) => pending.id !== activity.id);
     if (ownsPendingFollowUpSummary({
-      activitySummary: activity.summary.slice(0, 300),
+      activityNextAction: activity.nextStep,
       activityDueAt: activity.dueAt,
       companyNextAction: typeof companyData.nextAction === 'string' ? companyData.nextAction : null,
       companyNextActionDueAt: toDate(companyData.nextActionDueAt),

@@ -69,9 +69,9 @@ describe('workspaceCreateFields', () => {
 describe('ownsPendingFollowUpSummary', () => {
   const dueAt = new Date('2026-12-10T12:00:00.000Z');
   const input = {
-    activitySummary: 'Call buyer',
+    activityNextAction: 'Confirm budget',
     activityDueAt: dueAt,
-    companyNextAction: 'Call buyer',
+    companyNextAction: 'Confirm budget',
     companyNextActionDueAt: dueAt,
     hasOtherPendingFollowUp: false,
   };
@@ -85,6 +85,6 @@ describe('ownsPendingFollowUpSummary', () => {
   });
 
   it('preserves a summary owned by a different activity', () => {
-    expect(ownsPendingFollowUpSummary({ ...input, companyNextAction: 'Send proposal' })).toBe(false);
+    expect(ownsPendingFollowUpSummary({ ...input, companyNextAction: 'Call buyer' })).toBe(false);
   });
 });

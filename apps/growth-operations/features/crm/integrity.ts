@@ -20,13 +20,13 @@ export function laterContactAt(stored: Date | null | undefined, candidate: Date)
 }
 
 export function ownsPendingFollowUpSummary(input: {
-  activitySummary: string;
+  activityNextAction: string | null | undefined;
   activityDueAt: Date | null | undefined;
   companyNextAction: string | null | undefined;
   companyNextActionDueAt: Date | null | undefined;
   hasOtherPendingFollowUp: boolean;
 }): boolean {
-  if (input.hasOtherPendingFollowUp || input.companyNextAction !== input.activitySummary) return false;
+  if (input.hasOtherPendingFollowUp || input.companyNextAction !== input.activityNextAction) return false;
   if (!input.activityDueAt || !input.companyNextActionDueAt) return false;
   return input.activityDueAt.getTime() === input.companyNextActionDueAt.getTime();
 }

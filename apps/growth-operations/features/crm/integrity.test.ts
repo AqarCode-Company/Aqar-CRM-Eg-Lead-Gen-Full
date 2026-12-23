@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { laterContactAt, ownsPendingFollowUpSummary, pickPrimaryCurrency, workspaceCreateFields } from './integrity';
+import { followUpAction, laterContactAt, ownsPendingFollowUpSummary, pickPrimaryCurrency, workspaceCreateFields } from './integrity';
 
 /**
  * Each case below is a defect a review found in the data layer, written as the rule that stops it.
@@ -86,5 +86,16 @@ describe('ownsPendingFollowUpSummary', () => {
 
   it('preserves a summary owned by a different activity', () => {
     expect(ownsPendingFollowUpSummary({ ...input, companyNextAction: 'Call buyer' })).toBe(false);
+  });
+});
+
+describe('followUpAction', () => {
+  it('uses the scheduled summary when the new follow-up has no next step', () => {
+    const summary = 'x'.repeat(350);
+    expect(followUpAction({ nextStep: null, summary })).toBe(summary.slice(0, 300));
+  });
+
+  it('preserves an explicit next step for a manually created activity', () => {
+    expect(followUpAction({ nextStep: 'Call buyer', summary: 'Meeting' })).toBe('Call buyer');
   });
 });

@@ -367,22 +367,36 @@ export function inferLocationHierarchy(
   let cityId = cityRegion?.id ?? null;
   let areaId = areaRegion?.id ?? null;
 
-  // An area's city is its nearest `city` ancestor and its governorate is above that; taking the
-  // area's parentId as the governorate wrote a city id into governorate_id.
-  if (areaId) {
-    if (!cityId) {
-      const parentCity = ancestorOfLevel(regionById.get(areaId), 'city');
-      if (parentCity) cityId = parentCity.id;
+  // The workspace's own region rows decide the hierarchy, not the constants a keyword rule carries.
+  // The same region is seeded two ways in this database: the code seed puts El Gouna under Hurghada,
+  // and the workspaces already in production hold El Gouna directly under the Red Sea governorate.
+  // So the parent row's level is the only thing that says which, and a triple that contradicts it is
+  // what `scripts/audit-tenant-integrity.mjs` counts as an inconsistent location.
+  const reconcileWithRows = (
+    governorate: string | null,
+    city: string | null,
+    area: string | null,
+  ): InferredLocation => {
+    let nextGovernorate = governorate;
+    let nextCity = city;
+    const nextArea = area;
+    if (nextArea) {
+      const areaRow = regionById.get(nextArea);
+      const parent = areaRow?.parentId ? regionById.get(areaRow.parentId) : undefined;
+      if (parent?.level === 'city') nextCity = parent.id;
+      else if (parent?.level === 'governorate') nextCity = null;
+      else if (!nextCity) {
+        const parentCity = ancestorOfLevel(areaRow, 'city');
+        if (parentCity) nextCity = parentCity.id;
+      }
+      const parentGovernorate = ancestorOfLevel(areaRow, 'governorate');
+      if (parentGovernorate) nextGovernorate = parentGovernorate.id;
+    } else if (nextCity) {
+      const parentGovernorate = ancestorOfLevel(regionById.get(nextCity), 'governorate');
+      if (parentGovernorate) nextGovernorate = parentGovernorate.id;
     }
-    if (!govId) {
-      const parentGovernorate = ancestorOfLevel(regionById.get(areaId), 'governorate');
-      if (parentGovernorate) govId = parentGovernorate.id;
-    }
-  }
-  if (!govId && cityId) {
-    const parentGovernorate = ancestorOfLevel(regionById.get(cityId), 'governorate');
-    if (parentGovernorate) govId = parentGovernorate.id;
-  }
+    return { governorateId: nextGovernorate, cityId: nextCity, areaId: nextArea };
+  };
 
   // If cityId or governorateId is missing, infer from regionLabel first, then address
   if (!cityId || !govId) {
@@ -413,11 +427,7 @@ export function inferLocationHierarchy(
     }
   }
 
-  return {
-    governorateId: govId,
-    cityId,
-    areaId,
-  };
+  return reconcileWithRows(govId, cityId, areaId);
 }
 
 // Resolving a label walks the region list and the keyword rules, which is far too

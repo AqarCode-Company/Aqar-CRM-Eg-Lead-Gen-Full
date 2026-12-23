@@ -30,7 +30,7 @@ function walk(dir, out = []) {
 }
 
 function parseJsonConfig(fileName) {
-  const source = readFileSync(fileName, 'utf8').replace(/^\\uFEFF/, '');
+  const source = readFileSync(fileName, 'utf8').replace(/^\uFEFF/, '');
   let json = '';
   let inString = false;
   let escaped = false;
@@ -42,7 +42,7 @@ function parseJsonConfig(fileName) {
     const next = source[index + 1];
 
     if (lineComment) {
-      if (char === '\\n') {
+      if (char === '\n') {
         lineComment = false;
         json += char;
       }
@@ -52,7 +52,7 @@ function parseJsonConfig(fileName) {
       if (char === '*' && next === '/') {
         blockComment = false;
         index += 1;
-      } else if (char === '\\n') {
+      } else if (char === '\n') {
         json += char;
       }
       continue;
@@ -60,7 +60,7 @@ function parseJsonConfig(fileName) {
     if (inString) {
       json += char;
       if (escaped) escaped = false;
-      else if (char === '\\\\') escaped = true;
+      else if (char === '\\') escaped = true;
       else if (char === '"') inString = false;
       continue;
     }
@@ -75,7 +75,7 @@ function parseJsonConfig(fileName) {
       index += 1;
     } else if (char === ',') {
       let lookahead = index + 1;
-      while (/\\s/.test(source[lookahead] ?? '')) lookahead += 1;
+      while (/\s/.test(source[lookahead] ?? '')) lookahead += 1;
       if (source[lookahead] !== '}' && source[lookahead] !== ']') json += char;
     } else {
       json += char;

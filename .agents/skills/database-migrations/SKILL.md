@@ -94,6 +94,22 @@ Renumbering is a rename plus a sweep, not a rewrite. When a number is already ap
 - Keep both shapes writable for the whole compatibility window; a backfill is not synchronisation.
 - Remove the old shape in a separate approved migration after proving no writer remains.
 
+### Proving a data migration before anyone applies it
+
+A migration that rewrites rows is not proved by reading it, and not by CI either: CI replays the chain on an empty database, so every statement matches zero rows and every statement succeeds. Prove it on a copy of production.
+
+1. **Take a copy, not a guess.** A Neon branch of the production database is copy-on-write and instant: `POST /projects/{id}/branches` with the production branch as `parent_id`, an endpoint on it, then the connection string from `/connection_uri`. Delete the branch and the endpoint afterwards. This is the same mechanism the pre-migration snapshot uses.
+2. **Run the up file, then measure.** Row counts per family before and after, and for every column that points at a rewritten id, a dangling count: `select count(*) from child c where c.col > '' and not exists (select 1 from parent p where p.id = c.col)`.
+3. **Run it a second time.** Every statement should report zero rows. If one does not, the guard is not anchored and a later run will rewrite something it should not.
+4. **Run the down file, then measure again.** A down file is code, and it is the one nobody runs until an incident.
+
+Two traps this has already caught, both silent:
+
+- **A child repointed to an id nothing created.** Inserting one qualified copy under the row's owner and then rewriting each child with its own `workspace_id` prefix leaves every other workspace pointing at an id that does not exist. Columns without a foreign key - most of `crm.companies`' `sector_id`, `country_id`, `source_id` and `governorate_id` - accept it without an error and the migration commits.
+- **A greedy prefix strip.** `regexp_replace(id, '^.*_', '')` on `ws_abc_sec_hotels` yields `hotels`, not `sec_hotels`; `.*` runs to the last underscore. Use the capture form, `regexp_replace(id, '^.*_(sec_)', '\1')`, and run the down file to see it.
+
+Put the dangle check inside the migration as a post-condition when the rewrite is subtle: a `do $$ ... $$` block that counts the children that no longer resolve and raises an exception with the count. A migration that fails is recoverable; one that commits broken references is a repair job discovered by a user.
+
 ### Changing a shape, not just adding one
 
 A column that changes type, or a table that moves, is a different problem from an additive migration, and the policy document's expand-and-contract rule is the pattern: expand (both shapes writable), migrate (backfill and move writers), contract (remove the old shape in a separate approved migration). The three phases exist so that a code release can land in any of them without a coordinated deploy, which is the situation here: Vercel deploys the API and the client independently of the migration workflow. [Parallel change / expand and contract](https://martinfowler.com/bliki/ParallelChange.html)

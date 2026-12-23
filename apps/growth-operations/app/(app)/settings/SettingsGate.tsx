@@ -51,10 +51,15 @@ function SettingsSession() {
 
   if (!authReady) return <LoadingState rows={6} />;
   if (!user) redirect('/sign-in');
-  if (error) return <ErrorState message={error} onRetry={() => setReload((n) => n + 1)} retryLabel={t('common.retry')} />;
-  if (!loaded || loaded.uid !== user.uid) return <LoadingState rows={6} />;
+  if (!loaded || loaded.uid !== user.uid) {
+    return error
+      ? <ErrorState message={error} onRetry={() => setReload((n) => n + 1)} retryLabel={t('common.retry')} />
+      : <LoadingState rows={6} />;
+  }
   return (
-    <SettingsView
+    <>
+      {error && <ErrorState message={error} onRetry={() => setReload((n) => n + 1)} retryLabel={t('common.retry')} />}
+      <SettingsView
       workspace={loaded.workspace}
       refs={loaded.refs}
       onWorkspaceUpdated={async (nextWorkspace) => {
@@ -62,6 +67,7 @@ function SettingsSession() {
         window.dispatchEvent(new CustomEvent('aqar:workspace-updated', { detail: nextWorkspace }));
       }}
       onRefsChanged={async () => { setReload((n) => n + 1); }}
-    />
+      />
+    </>
   );
 }

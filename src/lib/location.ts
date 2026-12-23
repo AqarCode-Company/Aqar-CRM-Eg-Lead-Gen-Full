@@ -389,6 +389,9 @@ export function inferLocationHierarchy(
   let govId = govRegion?.id ?? null;
   let cityId = cityRegion?.id ?? null;
   let areaId = areaRegion?.id ?? null;
+  // Resolve the selected city's governorate before considering a conflicting label.
+  // Otherwise an inferred area can replace the city the caller explicitly selected.
+  if (cityId && !govId) govId = ancestorOfLevel(cityRegion, 'governorate')?.id ?? null;
 
   // The workspace's own region rows decide the hierarchy, not the constants a keyword rule carries.
   // The same region is seeded two ways in this database: the code seed puts El Gouna under Hurghada,

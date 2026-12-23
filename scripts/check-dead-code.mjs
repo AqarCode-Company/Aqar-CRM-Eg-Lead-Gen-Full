@@ -209,7 +209,7 @@ function resolveAppImport(specifier, fromFile, config, appFiles) {
 export function collectModuleSpecifiers(source) {
   const specifiers = [];
   const patterns = [
-    /\b(?:import|export)\s+(?:[^;\n]*?\s+from\s*)?(['"])([^'"]+)\1/g,
+    /\b(?:import|export)\s+(?:type\s+)?(?:[^;]*?\s+from\s*)?(['"])([^'"]+)\1/g,
     /\bimport\s*\(\s*(['"])([^'"]+)\1\s*\)/g,
     /\brequire\s*\(\s*(['"])([^'"]+)\1\s*\)/g,
   ];

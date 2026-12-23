@@ -3,8 +3,9 @@
  * Dead-file check for the Next apps.
  *
  * A feature file is dead only when nothing inside its own app imports it.
- * Literal module references are scanned without the TypeScript compiler API;
- * aliases are resolved from the app's JSONC tsconfig.
+ * Literal module references are scanned without the TypeScript compiler API:
+ * comments and literal contents are stripped first, then the import and export
+ * forms are matched, and aliases are resolved from the app's JSONC tsconfig.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -205,19 +206,208 @@ function resolveAppImport(specifier, fromFile, config, appFiles) {
   return null;
 }
 
-/** Collect literal module references without loading the TypeScript compiler API. */
-export function collectModuleSpecifiers(source) {
-  const specifiers = [];
-  const patterns = [
-    /\b(?:import|export)\s+(?:[^;\n]*?\s+from\s*)?(['"])([^'"]+)\1/g,
-    /\bimport\s*\(\s*(['"])([^'"]+)\1\s*\)/g,
-    /\brequire\s*\(\s*(['"])([^'"]+)\1\s*\)/g,
-  ];
+const MARK = '\u0000';
+const REGEX_PRECEDERS = new Set([
+  '', '(', ',', '=', ':', '[', '!', '&', '|', '?', '{', '}', ';', '+', '-', '*', '%', '^', '~', '<', '>', '0',
+]);
+const REGEX_KEYWORDS = /(?:^|[^\w$])(?:return|typeof|instanceof|in|of|new|delete|void|throw|case|do|else|yield|await)$/;
 
-  for (const pattern of patterns) {
-    for (const match of source.matchAll(pattern)) specifiers.push(match[2]);
+function readQuoted(source, start) {
+  const quote = source[start];
+  let value = '';
+  let index = start + 1;
+
+  while (index < source.length) {
+    const char = source[index];
+    if (char === '\\') {
+      value += source[index + 1] ?? '';
+      index += 2;
+      continue;
+    }
+    if (char === quote) return { value, end: index + 1 };
+    if (char === '\n') return { value, end: index };
+    value += char;
+    index += 1;
   }
-  return specifiers;
+
+  return { value, end: index };
+}
+
+function skipBraces(source, start) {
+  let index = start;
+  let depth = 1;
+
+  while (index < source.length && depth > 0) {
+    const char = source[index];
+    if (char === '\\') {
+      index += 2;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      const quoted = readQuoted(source, index);
+      index = quoted.end > index ? quoted.end : index + 1;
+      continue;
+    }
+    if (char === '`') {
+      const template = readTemplate(source, index);
+      index = template.end > index ? template.end : index + 1;
+      continue;
+    }
+    if (char === '{') depth += 1;
+    else if (char === '}') depth -= 1;
+    index += 1;
+  }
+
+  return index;
+}
+
+function readTemplate(source, start) {
+  let value = '';
+  let index = start + 1;
+  let substituted = false;
+
+  while (index < source.length) {
+    const char = source[index];
+    if (char === '\\') {
+      value += source[index + 1] ?? '';
+      index += 2;
+      continue;
+    }
+    if (char === '$' && source[index + 1] === '{') {
+      substituted = true;
+      index = skipBraces(source, index + 2);
+      continue;
+    }
+    if (char === '`') return { value: substituted ? null : value, end: index + 1 };
+    value += char;
+    index += 1;
+  }
+
+  return { value: null, end: index };
+}
+
+function startsRegex(code, previous) {
+  if (REGEX_PRECEDERS.has(previous)) return true;
+  if (/[\w$]/.test(previous)) return REGEX_KEYWORDS.test(code);
+  return false;
+}
+
+function skipRegex(source, start) {
+  let index = start + 1;
+  let inClass = false;
+
+  while (index < source.length) {
+    const char = source[index];
+    if (char === '\\') {
+      index += 2;
+      continue;
+    }
+    if (char === '\n') return index;
+    if (char === '[') inClass = true;
+    else if (char === ']') inClass = false;
+    else if (char === '/' && !inClass) {
+      index += 1;
+      while (/[a-z]/i.test(source[index] ?? '')) index += 1;
+      return index;
+    }
+    index += 1;
+  }
+
+  return index;
+}
+
+/**
+ * Blank out comments and literal contents so a module specifier can only be found in
+ * code. Each string, template and regex literal becomes a marker holding its index;
+ * a marker whose literal is null (a template with substitutions) is never a specifier.
+ */
+function stripCommentsAndLiterals(source) {
+  const literals = [];
+  let code = '';
+  let index = 0;
+  let previous = '';
+
+  const emit = (value) => {
+    code += MARK + literals.length + MARK;
+    literals.push(value);
+    previous = MARK;
+  };
+
+  while (index < source.length) {
+    const char = source[index];
+    const next = source[index + 1];
+
+    if (char === '/' && next === '/') {
+      while (index < source.length && source[index] !== '\n') index += 1;
+      continue;
+    }
+    if (char === '/' && next === '*') {
+      index += 2;
+      while (index < source.length && !(source[index] === '*' && source[index + 1] === '/')) {
+        if (source[index] === '\n') code += '\n';
+        index += 1;
+      }
+      index += 2;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      const quoted = readQuoted(source, index);
+      emit(quoted.value);
+      index = quoted.end > index ? quoted.end : index + 1;
+      continue;
+    }
+    if (char === '`') {
+      const template = readTemplate(source, index);
+      emit(template.value);
+      index = template.end > index ? template.end : index + 1;
+      continue;
+    }
+    if (char === '/' && startsRegex(code, previous)) {
+      const end = skipRegex(source, index);
+      if (end > index + 1) {
+        code += '0';
+        previous = '0';
+        index = end;
+        continue;
+      }
+    }
+
+    code += char;
+    if (!/\s/.test(char)) previous = char;
+    index += 1;
+  }
+
+  return { code, literals };
+}
+
+/**
+ * Collect statically resolvable module references from a TypeScript source file.
+ *
+ * This is a lexical scan rather than an AST walk: the installed TypeScript is the
+ * native 7.x port, which exposes no createSourceFile or node predicates. Comments and
+ * literal contents are stripped first, so only code text can match, and the specifier
+ * always comes from a literal that was actually recorded.
+ */
+export function collectModuleSpecifiers(source) {
+  const { code, literals } = stripCommentsAndLiterals(source);
+  const found = [];
+
+  const collect = (pattern) => {
+    for (const match of code.matchAll(pattern)) {
+      const value = literals[Number(match[1])];
+      if (typeof value === 'string') found.push({ index: match.index, value });
+    }
+  };
+
+  // import ... from 'x' and export ... from 'x', including `import type`.
+  collect(/(?<![\w$.])(?:import|export)\b[^;]*?\bfrom\s*\u0000(\d+)\u0000/g);
+  // Side-effect import: import 'x'
+  collect(/(?<![\w$.])import\s*\u0000(\d+)\u0000/g);
+  // import('x'), require('x'), and `import x = require('x')`
+  collect(/(?<![\w$.])(?:import|require)\s*\(\s*\u0000(\d+)\u0000\s*\)/g);
+
+  found.sort((left, right) => left.index - right.index);
+  return found.map((entry) => entry.value);
 }
 
 /**

@@ -74,6 +74,7 @@ import {
   solutionRequirementSave,
   solutionRiskSave,
 } from './solutions.js';
+import { handleCommercialProposalAction } from './commercialProposals.js';
 import { listTemplates, syncTemplates } from './messageTemplates.js';
 import { handleWorkflowAction } from './workflows.js';
 import {
@@ -2985,6 +2986,16 @@ export async function handleDbAction(
         return await solutionRequirementSave(auth, payload);
       case 'solution-risk-save':
         return await solutionRiskSave(auth, payload);
+      // Commercial Hub (Application 04): the proposal, from draft to decision.
+      case 'commercial-proposals':
+      case 'commercial-proposal-get':
+      case 'commercial-proposal-save':
+      case 'commercial-proposal-issue':
+      case 'commercial-proposal-decide':
+      case 'commercial-proposal-revise':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        if (action === 'commercial-proposal-save') await ensureWorkspaceFor(auth);
+        return await handleCommercialProposalAction(auth, action, payload);
       default:
         return { status: 404, body: { error: `Unknown action: ${action}` } };
     }

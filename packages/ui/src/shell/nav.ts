@@ -127,7 +127,7 @@ export const SERVED: Record<AppSlug, string[]> = {
     '/competitors/settings',
   ],
   'venture-studio': ['/ideas'],
-  'commercial-hub': ['/'],
+  'commercial-hub': ['/', '/websites', '/websites/pricing', '/proposals'],
   'delivery-success': ['/'],
   'growth-operations': ['/'],
   'solution-studio': ['/'],

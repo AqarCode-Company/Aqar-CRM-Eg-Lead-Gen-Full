@@ -1,0 +1,909 @@
+{
+  "schemaVersion": 1,
+  "sources": {
+    "ui-ux-pro-max": {
+      "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "revision": "a38d04c3d5c298c851dbe5e6ee1965ee3de42cb5",
+      "license": "MIT"
+    },
+    "impeccable": {
+      "repo": "pbakaus/impeccable",
+      "revision": "d2467a4db581015a38ace64c73ed188ce4e1fd00",
+      "license": "Apache-2.0"
+    },
+    "modern-screenshot": {
+      "repo": "qq15725/modern-screenshot",
+      "revision": "792d6db7411839c62940a6e930161f8e376e817f",
+      "license": "MIT"
+    },
+    "phosphor": {
+      "repo": "phosphor-icons/core",
+      "revision": "2b75f3ad12b420c9504ef05df8d2564a28f8500e",
+      "license": "MIT"
+    }
+  },
+  "files": [
+    {
+      "path": ".agents/skills/impeccable/agents/impeccable_asset_producer.toml",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/agents/impeccable_asset_producer.toml",
+      "upstreamBlob": "91eeca4cce0e62881149b094e758f814510649c3",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/agents/impeccable_documenter.toml",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/agents/impeccable_documenter.toml",
+      "upstreamBlob": "0c1be0dfad35b4d4c0bea34b63f525590dda44c5",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/agents/impeccable_finish_reviewer.toml",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/agents/impeccable_finish_reviewer.toml",
+      "upstreamBlob": "1df7ae22fcf123dbcd04ba2077dc134dc6590145",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/agents/impeccable_manual_edit_applier.toml",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/agents/impeccable_manual_edit_applier.toml",
+      "upstreamBlob": "439101c790eed31524e7fd6fe968907bc83a9d32",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/agents/impeccable_motion_reviewer.toml",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/agents/impeccable_motion_reviewer.toml",
+      "upstreamBlob": "12c2c483aa54d372bb30e9a9e78edfc646b4e3b8",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/agents/openai.yaml",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/agents/openai.yaml",
+      "upstreamBlob": "e86d8a955ee9527dc9acfa70ded41f8c54aea435",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/LICENSE",
+      "source": "impeccable",
+      "upstreamPath": "LICENSE",
+      "upstreamBlob": "bb3f6d23b1f8025514a62a12b51b47d73e3c9aa9",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/licenses/modern-screenshot.txt",
+      "source": "modern-screenshot",
+      "upstreamPath": "LICENSE",
+      "upstreamBlob": "c83888272c1ec834dc656067a5ab9e8af12b82fb",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/adapt.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/adapt.md",
+      "upstreamBlob": "3719b7fd242d1a152c94975bce5a0dca6a964986",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/adapt.native.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/adapt.native.md",
+      "upstreamBlob": "435c40a6f416809d88cef92c09f0331c65fddec8",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/android.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/android.md",
+      "upstreamBlob": "32a5cf7ccfd78afe659f10f80cca6bbb3ef7de69",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/animate.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/animate.md",
+      "upstreamBlob": "b5dac35810208a22d13f2c1e3f570e31e38ca820",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/audit.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/audit.md",
+      "upstreamBlob": "3fd969311c7809065e23da844b150bb69d401cea",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/audit.native.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/audit.native.md",
+      "upstreamBlob": "ec8ef382a30107613774206e8965fd97a51cd429",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/bolder.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/bolder.md",
+      "upstreamBlob": "ac77544b02edf613fdfabcad353eb2404d6167b5",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/clarify.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/clarify.md",
+      "upstreamBlob": "4506a31c95e02b2ad918367a0ef4461643d51532",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/colorize.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/colorize.md",
+      "upstreamBlob": "02fa661efac9229d6e869a20ef8ee928d4b986a0",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/component-review.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/component-review.md",
+      "upstreamBlob": "a3c35c92999ecde66f53c96fb287d8adaa0e17f3",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/craft-floor.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/craft-floor.md",
+      "upstreamBlob": "74dc8a88ab02eb2fa55e70636f4839ae1568b2bd",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/craft.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/craft.md",
+      "upstreamBlob": "dbbc9402c07cdab21f2b6eb69279b8435fecfd7f",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/critique-rubric.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/critique-rubric.md",
+      "upstreamBlob": "525c60a3ba8b3edbcbcf1fb0de1104eb8168d2cf",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/critique.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/critique.md",
+      "upstreamBlob": "61b9d40160fc1c6c7f15d0f10a99202b3e4e321a",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/degraded/asset-producer.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/degraded/asset-producer.md",
+      "upstreamBlob": "a7c26afe2ceba0cbcfb7c7092e183b26f0b6af81",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/degraded/documenter.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/degraded/documenter.md",
+      "upstreamBlob": "2090bd8b11bd51abd6fa37846404986fc886a1d4",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/degraded/finish-reviewer.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/degraded/finish-reviewer.md",
+      "upstreamBlob": "ebe8cd18263e3acd8de640081ef444f682504ca7",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/degraded/manual-edit-applier.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/degraded/manual-edit-applier.md",
+      "upstreamBlob": "ce5f0d88926f43dff9e86b88500740cc50630d24",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/degraded/motion-reviewer.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/degraded/motion-reviewer.md",
+      "upstreamBlob": "422b5c0b7effd6ad285a3404989dc907ca4a519c",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/delight.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/delight.md",
+      "upstreamBlob": "60a8e83ee48d50901acfa886d3ec4bc72b40ec6f",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/distill.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/distill.md",
+      "upstreamBlob": "c667ade7a9b1abc7418d4ee983757a61d5d9317d",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/doctor.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/doctor.md",
+      "upstreamBlob": "807108782d5eaea953e3e5abb85b052a5693ec00",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/document.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/document.md",
+      "upstreamBlob": "334e57d086b6e8a281d8e742e7cb7cd47ca804da",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/extract.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/extract.md",
+      "upstreamBlob": "7c9d009c5a573dd15332b4431f6f0044374d25b7",
+      "disposition": "adapted"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/generate.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/generate.md",
+      "upstreamBlob": "221daa9be63ebddb711e8889572426c5f360396c",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/harden.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/harden.md",
+      "upstreamBlob": "5eca91b0eac0c9feacf3647049c767c3c4fe4f6c",
+      "disposition": "adapted"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/hooks.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/hooks.md",
+      "upstreamBlob": "315ae376930fdbfd3ac3e9013270c45791652e08",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/init.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/init.md",
+      "upstreamBlob": "6b7f72f64a2042396b083656fc0537612093ddae",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/ios.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/ios.md",
+      "upstreamBlob": "c6244dfe32176e5718d86211b7d1eb5601eb0860",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/layout.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/layout.md",
+      "upstreamBlob": "054b82583611d68c77f433a76aafb13f6ed05583",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/live-setup.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/live-setup.md",
+      "upstreamBlob": "d7f656116187b6f211473524af1c3004bc5d5d6c",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/live.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/live.md",
+      "upstreamBlob": "240e52119a24c4181950fa0a082243943babc274",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/mode-operate.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/mode-operate.md",
+      "upstreamBlob": "833775ba85f03bf65a4c1b23e39192f7653414e6",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/mode-persuade.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/mode-persuade.md",
+      "upstreamBlob": "9c152d67064fb8453a7eaa89de20c35fc115b085",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/mode-read.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/mode-read.md",
+      "upstreamBlob": "b30c4c9139e3094bd35c60738decb6109326153f",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/new-work-comp.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/new-work-comp.md",
+      "upstreamBlob": "ac069bff3f67c06ecce8a1a0bb4d984b2a18a587",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/new-work-world.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/new-work-world.md",
+      "upstreamBlob": "d5519643c17259f1576a586d0f5580b5880eeabb",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/new-work.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/new-work.md",
+      "upstreamBlob": "69cf1f7918eb82a7c55fbfc697c702573c2f4986",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/onboard.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/onboard.md",
+      "upstreamBlob": "f53ed67d710adf3e8a29f7ac2bb55ede6abe2d45",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/operate.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/operate.md",
+      "upstreamBlob": "4e9fdabcc80be647348ecb658be61ca57f589f9a",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/optimize.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/optimize.md",
+      "upstreamBlob": "a4e55099ff738571c1fc46c66f27b015dc05339e",
+      "disposition": "adapted"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/overdrive.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/overdrive.md",
+      "upstreamBlob": "4ac7f17fc7d3a96a08e12d6e915e2108b8fedda5",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/polish.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/polish.md",
+      "upstreamBlob": "f414c2f0fca68abfe038975420b89a8feb0f6359",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/quieter.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/quieter.md",
+      "upstreamBlob": "2c22e505657e0d2674e1334a09008d9a106202ac",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/region-map.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/region-map.md",
+      "upstreamBlob": "7b7685cf59a7ee8fa9361d4f0b986ec0ba5b48ad",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/routing.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/routing.md",
+      "upstreamBlob": "f336c0963c005115761905d7052df84985928450",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/shape.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/shape.md",
+      "upstreamBlob": "8405a069338ee74c10941d5058ba8e94e8a74727",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/typeset.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/typeset.md",
+      "upstreamBlob": "e9fa5d8fe3be7899b16301708246782fbc0b54e0",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/reference/visualize.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/reference/visualize.md",
+      "upstreamBlob": "80c261a89ac4cf7ba8d69ee62f669e60178a33e0",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/scripts/command-metadata.json",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/scripts/command-metadata.json",
+      "upstreamBlob": "4686bb6deea643493198bff1369bc2958b3909a7",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/scripts/data/font-index-failures.json",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/scripts/data/font-index-failures.json",
+      "upstreamBlob": "1aca67220413ef163570c75405b444d7a27a32be",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/scripts/data/font-index.json",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/scripts/data/font-index.json",
+      "upstreamBlob": "9d2029971df232a72ff6584d264c104490521742",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/scripts/engine-checksums.txt",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/scripts/engine-checksums.txt",
+      "upstreamBlob": "61b8aa8df12fa25f257a862d8184ee86db7d1218",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/scripts/impeccable",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/scripts/impeccable",
+      "upstreamBlob": "81d0ed2d00767a18240911d8902ba4b9bc91866e",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/scripts/impeccable.cmd",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/scripts/impeccable.cmd",
+      "upstreamBlob": "b09f7aaab659daee66baa387be65faf34f9f36b0",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/scripts/live-browser-dom.js",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/scripts/live-browser-dom.js",
+      "upstreamBlob": "ef1ca8928111080ddb923da14c7827b7396a9e62",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/scripts/live-browser-ignores.js",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/scripts/live-browser-ignores.js",
+      "upstreamBlob": "1a2912e57a3b2b10a0d961b5dfe568253133fe53",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/scripts/live-browser-session.js",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/scripts/live-browser-session.js",
+      "upstreamBlob": "6871770720d3dd7a284c545e20b97b613635f36f",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/scripts/live-browser.js",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/scripts/live-browser.js",
+      "upstreamBlob": "84e9016af653a2388a057f7cfb52b09f9306334c",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/scripts/modern-screenshot.umd.js",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/scripts/modern-screenshot.umd.js",
+      "upstreamBlob": "a9c5208f6b141d3bafdb8eb843d6fcbdcf23e370",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/scripts/VERSION",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/scripts/VERSION",
+      "upstreamBlob": "8893a8e1414befd37bba1297bb4e5d212ac85e8e",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/impeccable/SKILL.ar.md",
+      "source": "impeccable",
+      "upstreamPath": null,
+      "upstreamBlob": null,
+      "disposition": "local"
+    },
+    {
+      "path": ".agents/skills/impeccable/SKILL.md",
+      "source": "impeccable",
+      "upstreamPath": ".agents/skills/impeccable/SKILL.md",
+      "upstreamBlob": "40d096c69c53f3fdfbf72b3960cc47e883a8c033",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/data/app-interface.csv",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/data/app-interface.csv",
+      "upstreamBlob": "95e328c807a23be02c9c32c736d0fa19109c6076",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/data/catalog-summary.json",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/data/catalog-summary.json",
+      "upstreamBlob": "4a8c76432bcd5e125ad2ff5035d22074938573f0",
+      "disposition": "adapted"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/data/charts.csv",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/data/charts.csv",
+      "upstreamBlob": "c6f4f875fd5b34379f24dbb541539492366a1058",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/data/colors.csv",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/data/colors.csv",
+      "upstreamBlob": "5d2bf7389105f8a824b504b57cc93c00dc1d7e0a",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/data/data-provenance.json",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/data/data-provenance.json",
+      "upstreamBlob": "e41d2e553bdc7e5a8e6d16f5daab565faf372188",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/data/google-font-licenses.json",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/data/google-font-licenses.json",
+      "upstreamBlob": "3ac2c34e80665bc902e265c52ab6c27b1654524c",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/data/google-fonts.csv",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/data/google-fonts.csv",
+      "upstreamBlob": "d7f87e3e0159b1caba083b9954793d9852256aa0",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/data/icons.csv",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/data/icons.csv",
+      "upstreamBlob": "cfc3f1eccd7e5aee15d8d70f86d8fa17ba737958",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/data/landing.csv",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/data/landing.csv",
+      "upstreamBlob": "34858160aa2789c49dca274d48bb116d51dd3f0a",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/data/motion.csv",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/data/motion.csv",
+      "upstreamBlob": "8e0ca9ceb0e4cd4832aee60ac74713e1e1830de8",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/data/phosphor-icons-upstream.json",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/data/phosphor-icons-upstream.json",
+      "upstreamBlob": "ec1d76b8117ccbfdce5df214bf0d993e41a75318",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/data/products.csv",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/data/products.csv",
+      "upstreamBlob": "9f40f1d1f9743c4a81603076dfbfd115bbb55246",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/data/react-performance.csv",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/data/react-performance.csv",
+      "upstreamBlob": "425a8e76c6b3bae40e8c633ffbf7ad6222c9f73a",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/data/stacks/html-tailwind.csv",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/data/stacks/html-tailwind.csv",
+      "upstreamBlob": "9089eb0fc821ff0c8d135f8ee503be345e8fcb84",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/data/stacks/nextjs.csv",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/data/stacks/nextjs.csv",
+      "upstreamBlob": "acdaf097dff26ba0d3b22ab4544bf6169c87afd4",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/data/stacks/react.csv",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/data/stacks/react.csv",
+      "upstreamBlob": "320429bea22784fdaaa2765cf8e4404400f58813",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/data/styles.csv",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/data/styles.csv",
+      "upstreamBlob": "d1eb2c216e453005ffa8232ffb94491c183afe3c",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/data/typography.csv",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/data/typography.csv",
+      "upstreamBlob": "70d107d107de30150863c965767320ec33ef29ad",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/data/ui-reasoning.csv",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/data/ui-reasoning.csv",
+      "upstreamBlob": "8931d4c809f8e22ddac00ce612ce0c35f34a59b6",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/data/ux-guidelines.csv",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/data/ux-guidelines.csv",
+      "upstreamBlob": "4e7d52b296537a03513b18b2c3f2b946cc802051",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/LICENSE",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": "LICENSE",
+      "upstreamBlob": "1e71cbf26660f31903807d099fe902c098fc7e4c",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/licenses/phosphor.txt",
+      "source": "phosphor",
+      "upstreamPath": "LICENSE",
+      "upstreamBlob": "78c9810819776e135d314adc0ff26eda7bec8b38",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/core.py",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/core.py",
+      "upstreamBlob": "e7b76486499478518cdfa919c0d2eff62afef65f",
+      "disposition": "adapted"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/design_system.py",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/design_system.py",
+      "upstreamBlob": "1114088ea5886c7e5b8986fb22aef61acecc83ea",
+      "disposition": "adapted"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/evaluate-relevance.py",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": "scripts/evaluate-relevance.py",
+      "upstreamBlob": "cd5ef7336bba22d41b6afde16b2ce3cd936152b9",
+      "disposition": "adapted"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/reasoning_contract.py",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/reasoning_contract.py",
+      "upstreamBlob": "63652a666b130c249ea1e2954316f1ac8a5a73d5",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/refresh-google-fonts.py",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": "scripts/refresh-google-fonts.py",
+      "upstreamBlob": "fccc719df3e85f285c5e329302dc34915e81e351",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/refresh-icon-catalog.py",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": "scripts/refresh-icon-catalog.py",
+      "upstreamBlob": "6113222902184627e99469a1e0fdf9d8ca80b46b",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/relevance_metrics.py",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": "scripts/relevance_metrics.py",
+      "upstreamBlob": "11b915beb94792ea9d8af1d12d3dab044d82bfde",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/search.py",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/search.py",
+      "upstreamBlob": "07be642c10e59a182f02822663eab95a8860a289",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/google-api.json",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/google-api.json",
+      "upstreamBlob": "eacf1bb4559875808247df711376e8cc47c4f7c4",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/google-catalog.json",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/google-catalog.json",
+      "upstreamBlob": "4eb89d4d3312b670ef70d44563bf2ffd5cf814bb",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/google-existing.csv",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/google-existing.csv",
+      "upstreamBlob": "83279e0f218e9725b8a14486a558fa10ff134949",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/google-metadata.json",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/google-metadata.json",
+      "upstreamBlob": "43edcbec14c4a5e68d373eda8466c235f2ee7e9b",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/google-overrides.json",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/google-overrides.json",
+      "upstreamBlob": "162fd1830b08dc1a7b8b891f92f16dbb8b7015f2",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/icons-curated.csv",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/icons-curated.csv",
+      "upstreamBlob": "3171bfc7a0a6b3b36745b4f7f0c7743f0afad953",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/phosphor-core.json",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/phosphor-core.json",
+      "upstreamBlob": "be0edd337f2c731af41b8a745d37089172c5dc60",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/phosphor-package.json",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/phosphor-package.json",
+      "upstreamBlob": "ad9e6ef4b835e65a6c0bd0ad9d11f0517fd718c1",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/phosphor-react-exports.json",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/phosphor-react-exports.json",
+      "upstreamBlob": "4a0b4587ce9876acac1904831ea774bbf8c69edf",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/phosphor-react-package.json",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/phosphor-react-package.json",
+      "upstreamBlob": "a0db183da61e63f3a8f9e3fbfba7405144f41c1e",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/tests/fixtures/relevance-baseline.json",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/tests/fixtures/relevance-baseline.json",
+      "upstreamBlob": "aff48e127e99795cccf1f361cf253b773b616259",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/tests/fixtures/relevance-cases.json",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/tests/fixtures/relevance-cases.json",
+      "upstreamBlob": "a1fbb87835bda252ba8ae7f15e7090cee580cb42",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/tests/fixtures/relevance-thresholds.json",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/tests/fixtures/relevance-thresholds.json",
+      "upstreamBlob": "387d7c0a2f250bb0641a7e202502f4efcb01dabb",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/tests/test_catalog_refresh.py",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/tests/test_catalog_refresh.py",
+      "upstreamBlob": "8379cc3a224bb9f3dca2a3ebd561cd92b7e05ae4",
+      "disposition": "adapted"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/tests/test_core_data_quality.py",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/tests/test_core_data_quality.py",
+      "upstreamBlob": "6d36c79b1f9f8c68c4b02f86a09c5e5f9ba410fe",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/tests/test_core.py",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/tests/test_core.py",
+      "upstreamBlob": "b30c0ae54c25f38ec91b37a56cda04426b2510a9",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/tests/test_data_contracts.py",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/tests/test_data_contracts.py",
+      "upstreamBlob": "312dc383b3f6548d7200e928c192673a907b5016",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/tests/test_design_system_mode.py",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/tests/test_design_system_mode.py",
+      "upstreamBlob": "abe615bade2d851d73c04be3d37e39231eb2d6d5",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/tests/test_relevance_evaluator.py",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/tests/test_relevance_evaluator.py",
+      "upstreamBlob": "ed158e2d4e39a342090b29435dee25bcf5c4444f",
+      "disposition": "adapted"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/tests/test_style_taxonomy.py",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/tests/test_style_taxonomy.py",
+      "upstreamBlob": "09ec131ea6d609e21aaf81327a2e3ffe1ea59d4c",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/tests/test_text_layout_resilience.py",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/tests/test_text_layout_resilience.py",
+      "upstreamBlob": "8db3b873f958b93906abb8f4e4d6ef75a344c76e",
+      "disposition": "identical"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/tests/test_web_stack_freshness.py",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/tests/test_web_stack_freshness.py",
+      "upstreamBlob": "c43eb4488f58ddea4d29828f5639652644ef67ca",
+      "disposition": "adapted"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/scripts/validate_data.py",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/scripts/validate_data.py",
+      "upstreamBlob": "c7797cd9cb011bbea48c426ed70818fa557905d6",
+      "disposition": "adapted"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/SKILL.ar.md",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": null,
+      "upstreamBlob": null,
+      "disposition": "local"
+    },
+    {
+      "path": ".agents/skills/ui-ux-pro-max/SKILL.md",
+      "source": "ui-ux-pro-max",
+      "upstreamPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
+      "upstreamBlob": "41f8e2fd7f8c568228d0b55186ebe3f7b4007377",
+      "disposition": "adapted"
+    }
+  ]
+}

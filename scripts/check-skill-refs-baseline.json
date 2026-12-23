@@ -8,6 +8,18 @@
     "loadtest/results/load-dashboard-read.json": {
       "why": "the same directory, and the file name the skill's worked example produced",
       "until": "a committed example record exists"
+    },
+    ".github/hooks/impeccable.json": {
+      "why": "Upstream Impeccable reference describes the optional Copilot hook location; this project uses the Codex hook.",
+      "until": "the optional Copilot hook is installed or the reference is removed"
+    },
+    "public/foo/index.html": {
+      "why": "Upstream Impeccable live reference uses this as a generic multi-page example.",
+      "until": "the example is removed or identified as a template by the checker"
+    },
+    "src/ui-ux-pro-max/data/icons.csv": {
+      "why": "Upstream UI/UX Pro Max describes its distribution layout; this repository vendors the data under .agents/skills.",
+      "until": "the upstream reference is updated to the vendored path"
     }
   },
   "warnings": {
@@ -18,6 +30,15 @@
     ".agents/skills/load-testing/SKILL.md": [
       "loadtest/results/",
       "loadtest/results/load-dashboard-read.json"
+    ],
+    ".agents/skills/impeccable/reference/hooks.md": [
+      ".github/hooks/impeccable.json"
+    ],
+    ".agents/skills/impeccable/reference/live.md": [
+      "public/foo/index.html"
+    ],
+    ".agents/skills/ui-ux-pro-max/SKILL.md": [
+      "src/ui-ux-pro-max/data/icons.csv"
     ]
   }
 }

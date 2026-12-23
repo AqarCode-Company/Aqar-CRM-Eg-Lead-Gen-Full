@@ -31,12 +31,15 @@ function walk(dir, out = []) {
 
 function parseJsonConfig(fileName) {
   const source = readFileSync(fileName, 'utf8').replace(/^\uFEFF/, '');
-  let json = '';
+  let stripped = '';
   let inString = false;
   let escaped = false;
   let lineComment = false;
   let blockComment = false;
 
+  // Comments first. Removing a trailing comma while comments are still in the text
+  // looks ahead and sees the comment, not the brace, and keeps a comma that then makes
+  // the JSON invalid - so the two jobs cannot share one pass.
   for (let index = 0; index < source.length; index += 1) {
     const char = source[index];
     const next = source[index + 1];
@@ -44,7 +47,7 @@ function parseJsonConfig(fileName) {
     if (lineComment) {
       if (char === '\n') {
         lineComment = false;
-        json += char;
+        stripped += char;
       }
       continue;
     }
@@ -53,12 +56,12 @@ function parseJsonConfig(fileName) {
         blockComment = false;
         index += 1;
       } else if (char === '\n') {
-        json += char;
+        stripped += char;
       }
       continue;
     }
     if (inString) {
-      json += char;
+      stripped += char;
       if (escaped) escaped = false;
       else if (char === '\\') escaped = true;
       else if (char === '"') inString = false;
@@ -66,20 +69,28 @@ function parseJsonConfig(fileName) {
     }
     if (char === '"') {
       inString = true;
-      json += char;
+      stripped += char;
     } else if (char === '/' && next === '/') {
       lineComment = true;
       index += 1;
     } else if (char === '/' && next === '*') {
       blockComment = true;
       index += 1;
-    } else if (char === ',') {
-      let lookahead = index + 1;
-      while (/\s/.test(source[lookahead] ?? '')) lookahead += 1;
-      if (source[lookahead] !== '}' && source[lookahead] !== ']') json += char;
     } else {
-      json += char;
+      stripped += char;
     }
+  }
+
+  let json = '';
+  for (let index = 0; index < stripped.length; index += 1) {
+    const char = stripped[index];
+    if (char !== ',') {
+      json += char;
+      continue;
+    }
+    let lookahead = index + 1;
+    while (/\s/.test(stripped[lookahead] ?? '')) lookahead += 1;
+    if (stripped[lookahead] !== '}' && stripped[lookahead] !== ']') json += char;
   }
 
   try {
@@ -249,7 +260,7 @@ function skipBraces(source, start) {
       continue;
     }
     if (char === '`') {
-      const template = readTemplate(source, index);
+      const template = readTemplatePieces(source, index);
       index = template.end > index ? template.end : index + 1;
       continue;
     }
@@ -261,34 +272,48 @@ function skipBraces(source, start) {
   return index;
 }
 
-function readTemplate(source, start) {
-  let value = '';
+/**
+ * Split a template literal into its static text and its `${...}` expressions. A
+ * template with substitutions is not a static module name, but the code inside the
+ * substitutions still runs, so it is handed back to the caller to scan as code.
+ */
+function readTemplatePieces(source, start) {
+  const pieces = [];
+  let literal = '';
   let index = start + 1;
   let substituted = false;
 
   while (index < source.length) {
     const char = source[index];
     if (char === '\\') {
-      value += source[index + 1] ?? '';
+      literal += source[index + 1] ?? '';
       index += 2;
       continue;
     }
     if (char === '$' && source[index + 1] === '{') {
+      const end = skipBraces(source, index + 2);
+      pieces.push({ literal });
+      pieces.push({ code: source.slice(index + 2, Math.max(index + 2, end - 1)) });
+      literal = '';
       substituted = true;
-      index = skipBraces(source, index + 2);
+      index = end;
       continue;
     }
-    if (char === '`') return { value: substituted ? null : value, end: index + 1 };
-    value += char;
+    if (char === '`') {
+      pieces.push({ literal });
+      return { pieces, substituted, end: index + 1 };
+    }
+    literal += char;
     index += 1;
   }
 
-  return { value: null, end: index };
+  pieces.push({ literal });
+  return { pieces, substituted, end: index };
 }
 
 function startsRegex(code, previous) {
   if (REGEX_PRECEDERS.has(previous)) return true;
-  if (/[\w$]/.test(previous)) return REGEX_KEYWORDS.test(code);
+  if (/[\w$]/.test(previous)) return REGEX_KEYWORDS.test(code.slice(-16).trimEnd());
   return false;
 }
 
@@ -318,14 +343,23 @@ function skipRegex(source, start) {
 
 /**
  * Blank out comments and literal contents so a module specifier can only be found in
- * code. Each string, template and regex literal becomes a marker holding its index;
- * a marker whose literal is null (a template with substitutions) is never a specifier.
+ * code. Each string, template and regex literal becomes a marker holding its index; a
+ * marker whose literal is null (a template with substitutions) is never a specifier.
+ *
+ * In a .tsx file the text between JSX tags is display text, not code: it is skipped,
+ * while `{...}` expressions inside JSX are scanned as code. Without that, a sentence
+ * such as "import a list from './x'" written into a component would read as an import.
  */
-function stripCommentsAndLiterals(source) {
+function stripCommentsAndLiterals(source, jsx) {
   const literals = [];
   let code = '';
   let index = 0;
   let previous = '';
+  let mode = 'code';
+  let elements = 0;
+  let closing = false;
+  let braces = 0;
+  const returns = [];
 
   const emit = (value) => {
     code += MARK + literals.length + MARK;
@@ -336,6 +370,60 @@ function stripCommentsAndLiterals(source) {
   while (index < source.length) {
     const char = source[index];
     const next = source[index + 1];
+
+    if (mode === 'text') {
+      if (char === '{') {
+        returns.push('text');
+        mode = 'code';
+        braces = 1;
+        code += '{';
+        previous = '{';
+        index += 1;
+        continue;
+      }
+      if (char === '<') {
+        mode = 'tag';
+        closing = next === '/';
+        index += 1;
+        continue;
+      }
+      index += 1;
+      continue;
+    }
+
+    if (mode === 'tag') {
+      if (char === '"' || char === "'") {
+        const quoted = readQuoted(source, index);
+        emit(quoted.value);
+        index = quoted.end > index ? quoted.end : index + 1;
+        continue;
+      }
+      if (char === '{') {
+        returns.push('tag');
+        mode = 'code';
+        braces = 1;
+        code += '{';
+        previous = '{';
+        index += 1;
+        continue;
+      }
+      if (char === '>') {
+        const selfClosing = source[index - 1] === '/';
+        index += 1;
+        if (closing) {
+          elements = Math.max(0, elements - 1);
+          closing = false;
+        } else if (!selfClosing) {
+          elements += 1;
+        }
+        mode = elements > 0 ? 'text' : 'code';
+        code += '>';
+        previous = '>';
+        continue;
+      }
+      index += 1;
+      continue;
+    }
 
     if (char === '/' && next === '/') {
       while (index < source.length && source[index] !== '\n') index += 1;
@@ -357,8 +445,17 @@ function stripCommentsAndLiterals(source) {
       continue;
     }
     if (char === '`') {
-      const template = readTemplate(source, index);
-      emit(template.value);
+      const template = readTemplatePieces(source, index);
+      for (const piece of template.pieces) {
+        if (piece.code === undefined) {
+          emit(template.substituted ? null : piece.literal);
+          continue;
+        }
+        const inner = stripCommentsAndLiterals(piece.code, jsx);
+        const offset = literals.length;
+        for (const value of inner.literals) literals.push(value);
+        code += inner.code.replace(/\u0000(\d+)\u0000/g, (match, position) => MARK + (offset + Number(position)) + MARK);
+      }
       index = template.end > index ? template.end : index + 1;
       continue;
     }
@@ -370,6 +467,20 @@ function stripCommentsAndLiterals(source) {
         index = end;
         continue;
       }
+    }
+    if (jsx && char === '<' && startsRegex(code, previous) && (next === '>' || /[A-Za-z_$]/.test(next ?? ''))) {
+      mode = 'tag';
+      closing = false;
+      elements = 0;
+      code += '<';
+      previous = '<';
+      index += 1;
+      continue;
+    }
+    if (char === '{' && braces > 0) braces += 1;
+    if (char === '}' && braces > 0) {
+      braces -= 1;
+      if (braces === 0) mode = returns.pop() ?? 'code';
     }
 
     code += char;
@@ -384,12 +495,12 @@ function stripCommentsAndLiterals(source) {
  * Collect statically resolvable module references from a TypeScript source file.
  *
  * This is a lexical scan rather than an AST walk: the installed TypeScript is the
- * native 7.x port, which exposes no createSourceFile or node predicates. Comments and
- * literal contents are stripped first, so only code text can match, and the specifier
- * always comes from a literal that was actually recorded.
+ * native 7.x port, which exposes no createSourceFile or node predicates. Comments,
+ * literal contents and JSX text are stripped first, so only code can match, and the
+ * specifier always comes from a literal that was actually recorded.
  */
-export function collectModuleSpecifiers(source) {
-  const { code, literals } = stripCommentsAndLiterals(source);
+export function collectModuleSpecifiers(source, fileName = '') {
+  const { code, literals } = stripCommentsAndLiterals(source, fileName.endsWith('.tsx'));
   const found = [];
 
   const collect = (pattern) => {
@@ -421,7 +532,7 @@ export function collectImportedFiles(files, appDir) {
 
   for (const file of appFiles) {
     const source = readFileSync(file, 'utf8');
-    for (const specifier of collectModuleSpecifiers(source)) {
+    for (const specifier of collectModuleSpecifiers(source, file)) {
       const target = resolveAppImport(specifier, file, config, appFiles);
       if (target) imported.add(target);
     }

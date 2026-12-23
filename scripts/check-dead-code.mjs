@@ -29,6 +29,28 @@ function walk(dir, out = []) {
   return out;
 }
 
+function skipJsoncTrivia(source, start) {
+  let index = start;
+  while (index < source.length) {
+    if (/\\s/.test(source[index])) {
+      index += 1;
+      continue;
+    }
+    if (source[index] === '/' && source[index + 1] === '/') {
+      index += 2;
+      while (index < source.length && source[index] !== '\\n') index += 1;
+      continue;
+    }
+    if (source[index] === '/' && source[index + 1] === '*') {
+      const end = source.indexOf('*/', index + 2);
+      index = end === -1 ? source.length : end + 2;
+      continue;
+    }
+    break;
+  }
+  return index;
+}
+
 function parseJsonConfig(fileName) {
   const source = readFileSync(fileName, 'utf8').replace(/^\uFEFF/, '');
   let stripped = '';

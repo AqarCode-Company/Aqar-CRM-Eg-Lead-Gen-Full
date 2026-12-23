@@ -40,4 +40,29 @@ describe('Commercial Hub pricing route', () => {
     render(<WebsitesPricingGate />);
     expect(await screen.findByText('Pricing timezone: Africa/Cairo')).toBeTruthy();
   });
+
+  it('does not keep the previous account timezone while the next one loads', async () => {
+    state.authReady = true;
+    state.user = { uid: 'user-1' };
+    getDoc.mockResolvedValue({
+      exists: () => true,
+      data: () => ({ timezone: 'Africa/Cairo' }),
+    });
+    const { rerender } = render(<WebsitesPricingGate />);
+    expect(await screen.findByText('Pricing timezone: Africa/Cairo')).toBeTruthy();
+
+    let resolveNext: (value: unknown) => void = () => {};
+    getDoc.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveNext = resolve;
+        }),
+    );
+    state.user = { uid: 'user-2' };
+    rerender(<WebsitesPricingGate />);
+    expect(screen.queryByText('Pricing timezone: Africa/Cairo')).toBeNull();
+
+    resolveNext({ exists: () => true, data: () => ({ timezone: 'Asia/Riyadh' }) });
+    expect(await screen.findByText('Pricing timezone: Asia/Riyadh')).toBeTruthy();
+  });
 });

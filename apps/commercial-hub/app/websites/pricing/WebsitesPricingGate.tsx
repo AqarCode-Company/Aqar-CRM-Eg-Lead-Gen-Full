@@ -24,6 +24,9 @@ export function WebsitesPricingGate() {
   const [timezone, setTimezone] = useState<string | null>(null);
 
   useEffect(() => {
+    // A different account must never render with the previous user's timezone:
+    // clear first so the loading state shows until this read resolves.
+    setTimezone(null);
     if (!user) return;
     let cancelled = false;
     void getDoc(doc(db, 'workspaces', user.uid))

@@ -1,71 +1,16 @@
 /*
- * The app shell's own base. Colours, spacing, radii and fonts come from
- * @aqar/design-tokens; the shared primitives arrive with packages/ui.
+ * App stylesheet entrypoint. Tokens, document base, primitives and foundation
+ * classes live once in @aqar/design-tokens and @aqar/ui/styles/*.
  */
 @import 'tailwindcss';
 @import '@aqar/design-tokens/tokens.css';
 @import '@aqar/ui/styles/base.css';
 @import '@aqar/ui/styles/primitives.css';
+@import '@aqar/ui/styles/app-base.css';
 
-/* Tailwind v4 emits only the classes it finds by scanning source files, and its automatic
-   detection stops at this application's directory. The shared shell lives in
-   packages/ui/src, so without this line the classes the shell is written with are never
-   emitted here: the markup is right and the styling silently is not. */
+/* Tailwind v4 stops automatic source scanning at this app directory; include shared UI. */
 @source '../../../packages/ui/src';
-
-html[lang='ar'] {
-  font-family: var(--font-arabic);
-}
-html[lang='en'] {
-  font-family: var(--font-latin);
-}
-
-html,
-body {
-  margin: 0;
-  padding: 0;
-}
-
-body {
-  min-block-size: 100dvh;
-  background: var(--canvas);
-  color: var(--foreground);
-}
-
-.crm-foundation {
-  max-inline-size: 64rem;
-  margin-inline: auto;
-  padding-inline: var(--space-6);
-  padding-block: var(--space-12, 48px);
-}
-
-.crm-foundation-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  padding: var(--space-6);
-}
-
-.crm-foundation-title {
-  margin: 0 0 var(--space-3);
-  font-size: 1.5rem;
-  font-weight: var(--font-weight-semibold);
-}
-
-.crm-foundation-text {
-  margin: 0;
-  color: var(--muted-foreground);
-  line-height: 1.7;
-}
-
-.crm-foundation-accent {
-  /* The accent is a fill; as text on the canvas it measures 3.27:1. The text variant is the
-     token that exists for exactly this. */
-  color: var(--accent-text);
-}
-
-/* The proposal sheet is a page: it sits centred in the column it is printed in. Centring is a
-   layout fact, not a spacing step, so it lives here rather than as a margin utility on the sheet. */
+/* The proposal sheet is a printed page centred inside its column. */
 .proposal-paper {
   margin-inline: auto;
 }

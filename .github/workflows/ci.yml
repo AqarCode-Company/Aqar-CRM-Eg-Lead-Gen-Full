@@ -146,9 +146,21 @@ jobs:
       # anti-skip gate reads both reports instead of needing one process.
       - name: Run PostgreSQL tenant-boundary security regressions
         if: env.FULL_GATE == 'true'
-        run: pnpm run test:postgres --reporter=json --outputFile=/tmp/vitest-postgres.json
+        run: pnpm run test:postgres --reporter=default --reporter=json --outputFile=/tmp/vitest-postgres.json
         env:
           TENANT_BOUNDARY_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/security_test?sslmode=disable
+
+      # With only the json reporter this step printed "JSON report written" and nothing else, so a red
+      # tenant-boundary gate named no test and cost a blind retry: the failure was invisible unless
+      # someone opened the container log. The default reporter puts the failing assertion in the job
+      # log, and the report is uploaded so it is still readable after the runner is gone.
+      - name: Upload the tenant-boundary report
+        if: always() && env.FULL_GATE == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vitest-postgres-report
+          path: /tmp/vitest-postgres.json
+          if-no-files-found: ignore
 
       - name: Run tooltip placement regression tests
         run: pnpm run test src/components/ui/tooltipPlacement.test.ts

@@ -1,6 +1,9 @@
 'use client';
+
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useAuth } from '@aqar/auth';
+import { LoadingState } from '@aqar/ui/primitives';
 import { I18nProvider, useI18n } from '@aqar/i18n';
 import type { Locale } from '@aqar/i18n';
 import { AppShell, ShellLocaleSwitch, shellLabels, shellNavigation } from '@aqar/ui/shell';
@@ -11,15 +14,14 @@ import type { AppSlug } from '@aqar/ui/shell';
  *
  * The navigation is not defined here: `@aqar/ui/shell` holds the product's one navigation - the
  * legacy sidebar's groups, items and order - and each item links to the application that serves
- * it. This file says which application is rendering, so the shell can mark the page the reader is
- * on and send every other item to the application that owns it.
+ * it. Signed-out visitors render outside the shell chrome.
  */
 const APP: AppSlug = 'commercial-hub';
 
 export function AppShellHost({ children, initialLocale }: { children: React.ReactNode; initialLocale: Locale }) {
   return (
     <I18nProvider initialLocale={initialLocale}>
-    <Shell>{children}</Shell>
+      <Shell>{children}</Shell>
     </I18nProvider>
   );
 }
@@ -27,8 +29,14 @@ export function AppShellHost({ children, initialLocale }: { children: React.Reac
 function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? '/';
   const { t } = useI18n();
+  const { authReady, user } = useAuth();
   const navGroups = shellNavigation({ currentApp: APP, pathname, t });
   const current = navGroups.flatMap((group) => group.items).find((item) => item.active);
+
+  // Keep the shell mounted while Firebase resolves so signed-in visitors do not see a chrome
+  // layout shift. Only strip it after auth confirms that the visitor is signed out.
+  if (authReady && !user) return <>{children}</>;
+
   return (
     <AppShell
       brand={{ name: t('app.name'), tagline: t('app.brandTagline') }}
@@ -38,7 +46,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       sidebarActions={<ShellLocaleSwitch />}
       linkComponent={Link}
     >
-      {children}
+      {authReady ? children : <LoadingState rows={6} />}
     </AppShell>
   );
 }

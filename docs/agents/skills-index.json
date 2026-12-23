@@ -4,8 +4,8 @@
   "skill_count": 39,
   "catalogued_count": 39,
   "totals": {
-    "english_lines": 6573,
-    "arabic_lines": 6253,
+    "english_lines": 6589,
+    "arabic_lines": 6270,
     "without_arabic": 0
   },
   "skills": [
@@ -151,13 +151,13 @@
       "description": "Author, review, replay or apply an Aqar CRM SQL migration in db/migrations, including backfills and production safety, from the rules the runner and the ledger actually enforce.",
       "english": {
         "path": ".agents/skills/database-migrations/SKILL.md",
-        "lines": 201,
-        "bytes": 21283
+        "lines": 203,
+        "bytes": 21901
       },
       "arabic": {
         "path": ".agents/skills/database-migrations/SKILL.ar.md",
-        "lines": 191,
-        "bytes": 26800
+        "lines": 193,
+        "bytes": 27618
       },
       "catalogued": true,
       "catalog_use": "Author, number, replay and apply `db/migrations`: ledger numbering, staged constraints, backfills, production safety"
@@ -202,13 +202,13 @@
       "description": "Design or change Aqar CRM tables, columns, constraints, ids, indexes and ownership in the crm schema, from the conventions the replayed chain actually enforces.",
       "english": {
         "path": ".agents/skills/database-schema-design/SKILL.md",
-        "lines": 205,
-        "bytes": 22508
+        "lines": 206,
+        "bytes": 23314
       },
       "arabic": {
         "path": ".agents/skills/database-schema-design/SKILL.ar.md",
-        "lines": 186,
-        "bytes": 26545
+        "lines": 187,
+        "bytes": 27608
       },
       "catalogued": true,
       "catalog_use": "Table shape in the `crm` schema: tenant column, composite keys, naming, the new-table gate, seeds and upsert ownership"
@@ -304,13 +304,13 @@
       "description": "Plan or substantially reshape a user-facing workflow, page, or component with an explicit product and visual direction, inside this repository's token and primitive system.",
       "english": {
         "path": ".agents/skills/frontend-design/SKILL.md",
-        "lines": 220,
-        "bytes": 16058
+        "lines": 233,
+        "bytes": 18526
       },
       "arabic": {
         "path": ".agents/skills/frontend-design/SKILL.ar.md",
-        "lines": 207,
-        "bytes": 20503
+        "lines": 221,
+        "bytes": 24024
       },
       "catalogued": true,
       "catalog_use": "Plan and implement substantial user-facing design inside the token, primitive and style-guard system"

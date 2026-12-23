@@ -285,6 +285,10 @@ html:not(.dark) {
 
   --accent: oklch(0.62 0.165 155);
   --accent-foreground: oklch(0.995 0.005 88);
+  /* Light-mode primary buttons carry near-white text (--primary-foreground). On --accent that
+     measures 3.27:1 (fails WCAG AA 4.5:1); using --accent-text passes while leaving --accent
+     untouched for non-text fills, borders and focus rings. */
+  --primary: var(--accent-text);
 
   --success: oklch(0.62 0.165 155);
   --success-muted: oklch(0.62 0.165 155 / 0.12);
@@ -478,7 +482,9 @@ html[lang='en'] {
   --shadow-invalid-edge: 0 0 0 1px color-mix(in oklab, var(--error) 45%, transparent);
   --autofill-spread: 1000px;
   --autofill-delay: 9999s;
-  --min-viewport: 100vh;
+  /* Dynamic, not 100vh: on a mobile browser whose chrome is expanded, 100vh is taller than the
+     visible viewport, so the body scrolls past the shell on a short page. */
+  --min-viewport: 100dvh;
   --paper-margin: 14mm;
 
   /* The two form tracks: a label column and a control column, the same on every
@@ -507,6 +513,7 @@ html[lang='en'] {
   --dialog-width: 66rem;
   --table-min-inline-narrow: 45rem;
   --table-min-inline-wide: 64rem;
+  --foundation-max-inline: 64rem;
   --assistant-panel-block: 560px;
   --assistant-panel-inline: min(420px, calc(100vw - 2.5rem));
   --bubble-max-inline: 92%;

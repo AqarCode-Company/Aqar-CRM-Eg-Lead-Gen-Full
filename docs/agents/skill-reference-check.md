@@ -1,8 +1,17 @@
 # Skill reference check
 
-- **Status:** Proposed. Designed and measured on 2026-12-22; not built.
+- **Status:** Built on 2026-12-23. Designed and measured on 2026-12-22.
 - **Audience:** whoever picks up the command-versus-tree gap recorded in
   [skill-improvements](skill-improvements.md) on 2026-12-21.
+
+Built as designed, with three corrections the build found: the Arabic skills needed Arabic
+context markers (the survey only listed English ones, and `devops-vercel`'s Arabic copy names a
+switchover target in Arabic), a heading that announces targets or anti-patterns marks every line
+under it rather than the heading line alone, and a `crm.<extension>` token such as `crm.ts` is a
+file name rather than a table. Measured on the build run: 86 files in scope, 162 script names, 27
+script files, 164 table references and 1051 path references; zero failures and eight baselined path
+warnings, all of them `loadtest/results/` and the example record inside it. The one stale reference
+the survey left open was `frontend-design`'s Arabic copy naming `src/styles`, corrected here.
 
 A skill tells an agent to run `pnpm <script>` or read a path. Nothing in CI proves that
 script or that path still exists, so `check:skills-index` and `check:docs` both pass while a

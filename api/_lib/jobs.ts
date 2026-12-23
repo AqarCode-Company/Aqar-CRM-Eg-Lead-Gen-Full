@@ -144,6 +144,58 @@ export async function getJob(user: AuthUser, body: unknown): Promise<DbApiResult
 }
 
 /**
+ * Write a job's counters and its status from its item rows, in one statement.
+ *
+ * Counting in one statement and writing in another let two workers each count and each write, so the
+ * slower worker's older count landed last: the run reported done = 2 with three terminal items, and a
+ * stale count could also move a finished job back to running, which is worse - the next step picks
+ * the job up again. Both are guarded here: the numbers are counted inside the statement that writes
+ * them, the counters are monotonic through greatest(), and a job that has reached done or stopped
+ * stays there. Inside one job an item only moves from running to a terminal state, so neither can
+ * legitimately go backwards.
+ */
+export async function applyJobProgress(
+  pool: ReturnType<typeof getDbPool>,
+  id: string,
+  workspaceId: string,
+): Promise<Record<string, any>> {
+  return (
+    await pool.query(
+      `with counted as (
+         select count(*) filter (where i.status = 'pending')::int pending,
+                count(*) filter (where i.status in ('done','failed'))::int finished,
+                count(*) filter (where i.status = 'failed')::int failed,
+                count(*) filter (where i.status = 'running')::int running,
+                coalesce(sum(i.proposals), 0)::int proposals
+           from crm.job_items i
+           join crm.companies c on c.id = i.company_id and c.workspace_id = i.workspace_id
+          where i.job_id = $1 and i.workspace_id = $2
+       )
+       update crm.jobs j
+          set status = case
+                         when j.status in ('done','stopped') then j.status
+                         when j.stop_requested then 'stopped'
+                         when counted.pending = 0 and counted.running = 0 then 'done'
+                         else 'running'
+                       end,
+              done = greatest(j.done, counted.finished),
+              failed = greatest(j.failed, counted.failed),
+              proposals = greatest(j.proposals, counted.proposals),
+              finished_at = case
+                              when j.stop_requested or (counted.pending = 0 and counted.running = 0)
+                                then coalesce(j.finished_at, now())
+                              else j.finished_at
+                            end,
+              updated_at = now()
+         from counted
+        where j.id = $1 and j.workspace_id = $2
+        returning j.id, j.status, j.total, j.done, j.failed, j.skipped, j.proposals, j.per_domain_cap`,
+      [id, workspaceId],
+    )
+  ).rows[0];
+}
+
+/**
  * Work the next few sites. Two per call by default: enough to make progress, short enough that a
  * slow site cannot hold the function open. The stop flag is read before each item, so pressing
  * stop ends the run at the next site boundary and not one site later.
@@ -298,40 +350,7 @@ export async function runJobStep(user: AuthUser, body: unknown): Promise<DbApiRe
     worked += 1;
   }
 
-  const counts = (
-    await pool.query(
-      `select count(*) filter (where i.status = 'pending')::int pending,
-              count(*) filter (where i.status in ('done','failed'))::int finished,
-              count(*) filter (where i.status = 'failed')::int failed,
-              coalesce(sum(i.proposals), 0)::int proposals
-         from crm.job_items i
-         join crm.companies c on c.id = i.company_id and c.workspace_id = i.workspace_id
-        where i.job_id = $1 and i.workspace_id = $2`,
-      [id, user.uid],
-    )
-  ).rows[0];
-  const state = (await pool.query(
-    'select stop_requested from crm.jobs where id = $1 and workspace_id = $2',
-    [id, user.uid],
-  )).rows[0];
-  // Another worker may still own running items. Do not mark the whole job done
-  // until every claimed item has reached a terminal state.
-  const running = (await pool.query(
-    "select count(*)::int n from crm.job_items where job_id = $1 and workspace_id = $2 and status = 'running'",
-    [id, user.uid],
-  )).rows[0]?.n ?? 0;
-  const status = state?.stop_requested ? 'stopped' : counts.pending === 0 && running === 0 ? 'done' : 'running';
-  const updated = (
-    await pool.query(
-      `update crm.jobs
-          set status = $2, done = $3, failed = $4, proposals = $5,
-              finished_at = case when $2 in ('done','stopped') then now() else finished_at end,
-              updated_at = now()
-        where id = $1 and workspace_id = $6
-        returning id, status, total, done, failed, skipped, proposals, per_domain_cap`,
-      [id, status, counts.finished, counts.failed, counts.proposals, user.uid],
-    )
-  ).rows[0];
+  const updated = await applyJobProgress(pool, id, user.uid);
   return { status: 200, body: { job: updated, worked, found, failed } };
 }
 

@@ -25,13 +25,14 @@ import {
   normalizeArabicText,
   ValidationAppError,
 } from '@aqar/shared-utils';
-import { makeId, toDate } from './firestoreHelpers';
+import { makeId, readWholeCollection, toDate } from './firestoreHelpers';
 import { filterCompaniesList, type CompanySortField } from './company-query';
 import { enqueueAuditLog } from './auditService';
 import { handleFirestoreError, OperationType } from './firestoreErrors';
 import { activitySchema, attachmentSchema, companySchema, contactSchema, countrySchema, opportunitySchema, pipelineStageSchema, regionSchema, sectorSchema } from './validation';
 import { normalizePhoneNumber } from './phone';
 import { inferLocationHierarchy, qualifierForCountry } from './location';
+import { followUpAction, laterContactAt, ownsPendingFollowUpSummary, pickPrimaryCurrency } from './integrity';
 import { buildCompanyUpdateDiff } from './companyUpdateDiff';
 import type {
   Activity,
@@ -210,12 +211,36 @@ export async function completeFollowUpAndScheduleNext(
     });
   }
 
-  batch.update(doc(col(ownerId, 'companies'), activity.companyId), {
-    lastContactAt: serverTimestamp(),
-    nextAction: nextFollowUp ? nextFollowUp.summary.slice(0, 300) : null,
-    nextActionDueAt: nextFollowUp ? Timestamp.fromDate(nextFollowUp.dueAt) : null,
-    updatedAt: serverTimestamp(),
-  });
+  const companyUpdate: DocumentData = { lastContactAt: serverTimestamp(), updatedAt: serverTimestamp() };
+  if (nextFollowUp) {
+    companyUpdate.nextAction = nextFollowUp.summary.slice(0, 300);
+    companyUpdate.nextActionDueAt = Timestamp.fromDate(nextFollowUp.dueAt);
+  } else {
+    const [pendingActivities, companySnapshot] = await Promise.all([
+      getDocs(query(
+        col(ownerId, 'activities'),
+        where('companyId', '==', activity.companyId),
+        where('isCompleted', '==', false),
+      )),
+      getDoc(doc(col(ownerId, 'companies'), activity.companyId)),
+    ]);
+    const companyData = companySnapshot.data() ?? {};
+    const hasOtherPendingFollowUp = pendingActivities.docs.some((pending) => pending.id !== activity.id);
+    // Follow-ups scheduled by this function store their text in `summary` with
+    // `nextStep: null`, while the company `nextAction` comes from that summary.
+    const activityNextAction = followUpAction(activity) || null;
+    if (ownsPendingFollowUpSummary({
+      activityNextAction,
+      activityDueAt: activity.dueAt,
+      companyNextAction: typeof companyData.nextAction === 'string' ? companyData.nextAction : null,
+      companyNextActionDueAt: toDate(companyData.nextActionDueAt),
+      hasOtherPendingFollowUp,
+    })) {
+      companyUpdate.nextAction = null;
+      companyUpdate.nextActionDueAt = null;
+    }
+  }
+  batch.update(doc(col(ownerId, 'companies'), activity.companyId), companyUpdate);
 
   enqueueAuditLog(batch, ownerId, {
     actorLabel,
@@ -486,12 +511,14 @@ function mapOpportunity(id: string, d: DocumentData): Opportunity {
 export async function fetchReferenceData(ownerId: string): Promise<ReferenceDataBundle> {
   try {
     const [secSnap, ctrSnap, regSnap, stgSnap, srcSnap, tagSnap] = await Promise.all([
-      getDocs(query(col(ownerId, 'sectors'), limit(100))),
-      getDocs(query(col(ownerId, 'countries'), limit(100))),
-      getDocs(query(col(ownerId, 'regions'), limit(500))),
-      getDocs(query(col(ownerId, 'pipelineStages'), limit(300))),
-      getDocs(query(col(ownerId, 'sources'), limit(100))),
-      getDocs(query(col(ownerId, 'tags'), limit(200))),
+      // Every row, not the first page the server happens to return: this bundle is the label
+      // source for the whole CRM, and Settings can create a 101st source.
+      readWholeCollection(col(ownerId, 'sectors')),
+      readWholeCollection(col(ownerId, 'countries')),
+      readWholeCollection(col(ownerId, 'regions')),
+      readWholeCollection(col(ownerId, 'pipelineStages')),
+      readWholeCollection(col(ownerId, 'sources')),
+      readWholeCollection(col(ownerId, 'tags')),
     ]);
 
     const sectors: Sector[] = secSnap.docs
@@ -700,7 +727,7 @@ export function fetchDashboardMetrics(
   locale: 'ar' | 'en' = 'ar',
   signal?: AbortSignal,
 ): Promise<DashboardMetrics> {
-  if (signal) return fetchDashboardMetricsUncached(ownerId, refs, locale, signal);
+  if (signal || refs) return fetchDashboardMetricsUncached(ownerId, refs, locale, signal);
   const cacheKey = `${ownerId}:${locale}`;
   const inFlight = dashboardMetricsInFlight.get(cacheKey);
   if (inFlight) return inFlight;
@@ -769,13 +796,22 @@ async function fetchDashboardMetricsUncached(
         result.recentActivities.length + result.recentAuditLogs.length,
     );
 
+    // One currency per total: the aggregate returns a row per stage, sector and currency, so
+    // summing every row added EGP and SAR amounts into a number carrying a single label.
+    const primaryCurrency = pickPrimaryCurrency(
+      snapshot.opportunityGroups.map((group) => ({
+        currency: group.currency || 'EGP',
+        count: Number(group.total_count ?? 0),
+      })),
+    );
+
     const stageMap = new Map<string, number>();
     const revStageMap = new Map<string, RevenueByStagePoint>();
     const revSectorMap = new Map<string, RevenueBySectorPoint>();
     const forecastStageAcc = new Map<string, {
       dealCount: number; totalValue: number; weightedValue: number; probSum: number;
     }>();
-    const currencyCount = new Map<string, number>();
+    let allOpenDealCount = 0;
     let totalPipelineRevenue = 0;
     let weightedPipelineRevenue = 0;
     let committedForecast = 0;
@@ -797,6 +833,9 @@ async function fetchDashboardMetricsUncached(
       const committedValue = Number(group.committed_value ?? 0);
 
       stageMap.set(group.stage_code, (stageMap.get(group.stage_code) ?? 0) + count);
+      allOpenDealCount += openCount;
+      if ((group.currency || 'EGP') !== primaryCurrency) continue;
+
       const stage = revStageMap.get(group.stage_code) ?? {
         stageCode: group.stage_code, estimatedValue: 0, weightedValue: 0, count: 0,
       };
@@ -820,7 +859,6 @@ async function fetchDashboardMetricsUncached(
       openDealCount += openCount;
       valuedOpenDealCount += Number(group.valued_open_count ?? 0);
       wonRevenue += wonValue;
-      if (group.currency) currencyCount.set(group.currency, (currencyCount.get(group.currency) ?? 0) + count);
 
       if (openCount > 0) {
         const acc = forecastStageAcc.get(group.stage_code) ?? {
@@ -834,14 +872,6 @@ async function fetchDashboardMetricsUncached(
       }
     }
 
-    let primaryCurrency = 'EGP';
-    let topCurrencyHits = 0;
-    for (const [currency, count] of currencyCount) {
-      if (count > topCurrencyHits) {
-        topCurrencyHits = count;
-        primaryCurrency = currency;
-      }
-    }
     const stageOrder = new Map<string, number>();
     for (const stage of refs?.pipelineStages ?? []) {
       if (!stageOrder.has(stage.code)) stageOrder.set(stage.code, stage.position);
@@ -855,7 +885,9 @@ async function fetchDashboardMetricsUncached(
         avgProbability: acc.dealCount > 0 ? Math.round(acc.probSum / acc.dealCount) : 0,
       }))
       .sort((a, b) => (stageOrder.get(a.stageCode) ?? 99) - (stageOrder.get(b.stageCode) ?? 99));
-    const topDeals: ForecastDealHighlight[] = snapshot.topDeals.map((deal) => ({
+    const topDeals: ForecastDealHighlight[] = snapshot.topDeals
+      .filter((deal) => (deal.currency || 'EGP') === primaryCurrency)
+      .map((deal) => ({
       id: deal.id,
       companyId: deal.company_id,
       companyName: deal.company_name,
@@ -950,7 +982,7 @@ async function fetchDashboardMetricsUncached(
 
     return {
       totalCompanies: snapshot.totalCompanies,
-      openOpportunitiesCount: openDealCount,
+      openOpportunitiesCount: allOpenDealCount,
       addedThisWeekCount: snapshot.addedThisWeekCount,
       dueTodayCount: snapshot.dueTodayCount,
       overdueCount: snapshot.overdueCount,
@@ -1472,13 +1504,30 @@ export function buildCompanyUpdatePlan(params: {
     refs.regions,
     qualifierForCountry(parsed.data.countryId),
   );
-  const gov = refs.regions.find((r) => r.id === resolvedLoc.governorateId);
-  const city = refs.regions.find((r) => r.id === resolvedLoc.cityId);
-  const area = refs.regions.find((r) => r.id === resolvedLoc.areaId);
+  const unresolvedLocationRef = (id: string | null | undefined) =>
+    Boolean(id && !refs.regions.some((region) => region.id === id));
+  const preserveUnresolvedLocation = (
+    requestedId: string | null | undefined,
+    resolvedId: string | null,
+    previousId: string | null,
+  ) => input.countryId === prev.countryId && unresolvedLocationRef(requestedId)
+    ? previousId
+    : resolvedId;
+  const resolvedGovernorateId = preserveUnresolvedLocation(parsed.data.governorateId, resolvedLoc.governorateId, prev.governorateId);
+  const resolvedCityId = preserveUnresolvedLocation(parsed.data.cityId, resolvedLoc.cityId, prev.cityId);
+  const resolvedAreaId = preserveUnresolvedLocation(parsed.data.areaId, resolvedLoc.areaId, prev.areaId);
+  const gov = refs.regions.find((r) => r.id === resolvedGovernorateId);
+  const city = refs.regions.find((r) => r.id === resolvedCityId);
+  const area = refs.regions.find((r) => r.id === resolvedAreaId);
+  const hasUnresolvedStoredLocation = input.countryId === prev.countryId && [
+    parsed.data.governorateId,
+    parsed.data.cityId,
+    parsed.data.areaId,
+  ].some(unresolvedLocationRef);
   const regionLabel =
     parsed.data.regionLabel ||
     [gov?.nameAr, city?.nameAr, area?.nameAr].filter(Boolean).join(' · ') ||
-    null;
+    (hasUnresolvedStoredLocation ? prev.regionLabel : null);
 
   const tagNames = (parsed.data.tagIds ?? [])
     .map((tid) => refs.tags.find((t) => t.id === tid))
@@ -1509,9 +1558,9 @@ export function buildCompanyUpdatePlan(params: {
     normalizedName: normalizeArabicText(primaryName),
     sectorId: parsed.data.sectorId,
     countryId: parsed.data.countryId,
-    governorateId: resolvedLoc.governorateId,
-    cityId: resolvedLoc.cityId,
-    areaId: resolvedLoc.areaId,
+    governorateId: resolvedGovernorateId,
+    cityId: resolvedCityId,
+    areaId: resolvedAreaId,
     regionLabel,
     propertyType: parsed.data.propertyType ?? null,
     roomCount: parsed.data.roomCount ?? null,
@@ -1678,12 +1727,19 @@ export async function createActivity(
       updatedAt: serverTimestamp(),
     });
 
-    batch.update(doc(col(ownerId, 'companies'), parsed.data.companyId), {
-      lastContactAt: Timestamp.fromDate(parsed.data.occurredAt),
-      nextAction: parsed.data.nextStep ?? null,
-      nextActionDueAt: parsed.data.dueAt ? Timestamp.fromDate(parsed.data.dueAt) : null,
-      updatedAt: serverTimestamp(),
-    });
+    const companyRef = doc(col(ownerId, 'companies'), parsed.data.companyId);
+    const companySnapshot = await getDoc(companyRef);
+    // A backdated activity must not move the contact date backwards.
+    const existingLastContactAt = toDate(companySnapshot.data()?.lastContactAt);
+    const lastContactAt = Timestamp.fromDate(
+      laterContactAt(existingLastContactAt, parsed.data.occurredAt),
+    );
+    const companyUpdate: DocumentData = { lastContactAt, updatedAt: serverTimestamp() };
+    if (parsed.data.nextStep) {
+      companyUpdate.nextAction = parsed.data.nextStep;
+      companyUpdate.nextActionDueAt = parsed.data.dueAt ? Timestamp.fromDate(parsed.data.dueAt) : null;
+    }
+    batch.update(companyRef, companyUpdate);
 
     enqueueAuditLog(batch, ownerId, {
       actorLabel,
@@ -2035,9 +2091,20 @@ export async function updateCompanyDemoUrl(
 ): Promise<void> {
   const normalizedDemo = demoUrl?.trim().slice(0, 500) || null;
   try {
+    const companyRef = doc(col(ownerId, 'companies'), companyId);
+    const companySnapshot = await getDoc(companyRef);
+    const companyData = companySnapshot.data() ?? {};
+    const previousSearchText = String(companyData.searchText ?? '');
+    const normalizedPrevDemo = prevDemoUrl ? buildSearchText([prevDemoUrl]) : '';
+    const searchTextWithoutOldDemo = normalizedPrevDemo
+      ? previousSearchText.split(normalizedPrevDemo).join(' ')
+      : previousSearchText;
+    const searchParts = [searchTextWithoutOldDemo, normalizedDemo].filter(Boolean);
     const batch = writeBatch(db);
-    batch.update(doc(col(ownerId, 'companies'), companyId), {
+    batch.update(companyRef, {
       demoUrl: normalizedDemo,
+      searchText: buildSearchText(searchParts),
+      searchTokens: buildSearchTokens(searchParts),
       updatedAt: serverTimestamp(),
     });
     enqueueAuditLog(batch, ownerId, {

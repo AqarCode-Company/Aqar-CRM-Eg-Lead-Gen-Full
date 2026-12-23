@@ -16,9 +16,20 @@ on:
   push:
     branches: [main, 'security/**']
   workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull request whose retargeted head needs the full gate
+        required: false
+        type: string
+      head_sha:
+        description: Exact pull request head SHA to verify
+        required: false
+        type: string
+
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   # Two needs, one setting. On a pull request a newer push supersedes the older run: the old run can
@@ -59,9 +70,24 @@ jobs:
           --health-retries 5
 
     steps:
+      - name: Verify dispatched pull request is still open on main at the requested head
+        if: github.event_name == 'workflow_dispatch' && inputs.pr_number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          EXPECTED_HEAD: ${{ inputs.head_sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test -n "$EXPECTED_HEAD"
+          gh api "repos/$REPO/pulls/$PR_NUMBER" \
+            --jq 'select(.state == "open" and .base.ref == "main") | .head.sha' \
+            | grep -Fx "$EXPECTED_HEAD"
+
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.head_sha != '' && inputs.head_sha || github.sha }}
           persist-credentials: false
 
       - name: Check the generated skills index is current
@@ -81,7 +107,7 @@ jobs:
       # A skill is read as instruction, so a path it names has to resolve. `check-docs.mjs` resolves
       # markdown links; a path in backticks is not a link, and four of them had drifted at once.
       - name: Check the repository paths the skills name
-        run: node scripts/check-skill-references.mjs
+        run: node --test scripts/check-skill-references.node.mjs && node scripts/check-skill-references.mjs
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:

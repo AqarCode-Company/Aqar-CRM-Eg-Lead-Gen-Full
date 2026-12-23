@@ -92,6 +92,7 @@ export interface AnalyzedImportRow {
   regionLabel: string | null;
   inferredGovernorateId: string | null;
   inferredCityId: string | null;
+  inferredAreaId: string | null;
   propertyType: string | null;
   roomCount: number | null;
   sourceId: string | null;
@@ -685,7 +686,11 @@ export async function analyzeImportRows(
     const websiteStatus = inferWebsiteStatus(website, explicitWebsiteStatus, otaPlatforms);
     const address = pick('address')?.slice(0, 400) ?? null;
     const regionLabel = pick('regionLabel')?.slice(0, 180) ?? null;
-    const { governorateId: inferredGovernorateId, cityId: inferredCityId } = inferLocationHierarchy(
+    const {
+      governorateId: inferredGovernorateId,
+      cityId: inferredCityId,
+      areaId: inferredAreaId,
+    } = inferLocationHierarchy(
       {
         countryId: defaults.countryId,
         regionLabel,
@@ -800,6 +805,7 @@ export async function analyzeImportRows(
       regionLabel,
       inferredGovernorateId,
       inferredCityId,
+      inferredAreaId,
       propertyType,
       roomCount,
       sourceId,
@@ -966,6 +972,7 @@ export async function executeImportBatch(
                 countryId: String(prev.countryId || meta.defaultCountryId),
                 governorateId: (prev.governorateId as string | null) ?? meta.defaultRegionId ?? row.inferredGovernorateId,
                 cityId: (prev.cityId as string | null) ?? row.inferredCityId,
+                areaId: (prev.areaId as string | null) ?? row.inferredAreaId,
                 regionLabel: nextRegionLabel,
                 address: row.address ?? (prev.address as string | null),
               },
@@ -1036,6 +1043,7 @@ export async function executeImportBatch(
             countryId: meta.defaultCountryId,
             governorateId: row.inferredGovernorateId ?? meta.defaultRegionId,
             cityId: row.inferredCityId,
+            areaId: row.inferredAreaId,
             regionLabel,
             address: row.address,
           },

@@ -111,7 +111,7 @@ import {
   oauthStart,
   saveSocialAccount,
 } from './socialAccounts.js';
-import { expectedAreaParent } from './writeSql.js';
+import { expectedAreaParent, setAssignmentSql } from './writeSql.js';
 
 export interface DbApiResult {
   status: number;
@@ -958,11 +958,8 @@ async function validateWriteRelationships(
     }
   }
 
-  // Geographic hierarchy is a domain invariant, not just a tenant lookup. A region belongs to the
-  // company's country, and an area hangs off the city or the governorate it actually names: this
-  // database holds both shapes, because the seed in the code parents El Gouna to Hurghada while the
-  // rows in production parent every area straight to a governorate. Demanding a city rejected every
-  // company that has an area in the two-level shape - 1103 of them - so the rule now follows the row.
+  // Geographic hierarchy is a domain invariant, not just a tenant lookup:
+  // governorate -> city -> area, with every selected region in the company's country.
   if (table === 'companies' && ['country_id', 'governorate_id', 'city_id', 'area_id'].some((column) => changedColumns.has(column))) {
     const countryId = values.get('country_id');
     const governorateId = values.get('governorate_id');
@@ -1277,7 +1274,7 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
         const setSql = assignments
           .map((item) => {
             params.push(item.value);
-            return `${item.column} = $${params.length}`;
+            return setAssignmentSql(table, item.column, params.length);
           })
           .join(', ');
         const whereSql =
@@ -1445,12 +1442,21 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
            from crm.opportunities
           where workspace_id = $1 and is_deleted = false and status = 'open' and estimated_value > 0
        )
-       select id, company_id, company_name, title, stage_code, value::text as estimated_value,
-              round(value * probability / 100)::text as weighted_value,
-              probability, coalesce(currency, 'EGP') as currency
-         from source
-        order by round(value * probability / 100) desc, id desc
-        limit 5`,
+       , ranked as (
+         select id, company_id, company_name, title, stage_code, value::text as estimated_value,
+                round(value * probability / 100)::text as weighted_value,
+                probability, coalesce(currency, 'EGP') as currency,
+                row_number() over (
+                  partition by coalesce(currency, 'EGP')
+                  order by round(value * probability / 100) desc, id desc
+                ) as rn
+           from source
+       )
+       select id, company_id, company_name, title, stage_code, estimated_value,
+              weighted_value, probability, currency
+         from ranked
+        where rn <= 5
+        order by weighted_value::numeric desc, id desc`,
       [user.uid],
     )),
     measured('activities.due_summary', () => client.query(

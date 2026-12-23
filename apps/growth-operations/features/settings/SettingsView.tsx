@@ -442,7 +442,7 @@ export function SettingsView({
                 try {
                   await createRegion(user.uid, {
                     countryId: regCountryId,
-                    parentId: regParentId || null,
+                    parentId: regLevel === 'governorate' ? null : regParentId || null,
                     level: regLevel,
                     nameAr: regAr,
                     nameEn: regEn,
@@ -461,7 +461,7 @@ export function SettingsView({
             >
               <div className="crm-grid-2">
                 <FormField label={t('companies.country')}>
-                  <Select value={regCountryId} onChange={(e) => setRegCountryId(e.target.value)}>
+                  <Select value={regCountryId} onChange={(e) => { setRegCountryId(e.target.value); setRegParentId(''); }}>
                     {refs.countries.map((c) => (
                       <option key={c.id} value={c.id}>
                         {locale === 'ar' ? c.nameAr : c.nameEn}
@@ -472,7 +472,7 @@ export function SettingsView({
                 <FormField label="Level">
                   <Select
                     value={regLevel}
-                    onChange={(e) => setRegLevel(e.target.value as RegionLevel)}
+                    onChange={(e) => { setRegLevel(e.target.value as RegionLevel); setRegParentId(''); }}
                   >
                     <option value="governorate">governorate</option>
                     <option value="city">city</option>
@@ -481,11 +481,11 @@ export function SettingsView({
                 </FormField>
               </div>
               {regLevel !== 'governorate' && (
-                <FormField label={t('companies.governorate')}>
+                <FormField label={regLevel === 'area' ? t('companies.city') : t('companies.governorate')}>
                   <Select value={regParentId} onChange={(e) => setRegParentId(e.target.value)}>
                     <option value="">{t('common.none')}</option>
                     {refs.regions
-                      .filter((r) => r.countryId === regCountryId && r.level === 'governorate')
+                      .filter((r) => r.countryId === regCountryId && r.level === (regLevel === 'area' ? 'city' : 'governorate'))
                       .map((g) => (
                         <option key={g.id} value={g.id}>
                           {locale === 'ar' ? g.nameAr : g.nameEn}
@@ -554,7 +554,7 @@ export function SettingsView({
                     code: stgCode.toLowerCase(),
                     nameAr: stgAr,
                     nameEn: stgEn,
-                    position: Number(stgPos) || 9,
+                    position: stgPos.trim() !== '' && Number.isFinite(Number(stgPos)) ? Number(stgPos) : 9,
                     outcomeType: stgOutcome,
                   });
                   setStgCode('');
@@ -728,6 +728,9 @@ export function SettingsView({
                               }
                             }
                             if (!revoked) return;
+                            setTokens((current) => current.map((token) =>
+                              token.id === tk.id ? { ...token, revokedAt: token.revokedAt ?? new Date().toISOString() } : token,
+                            ));
                             try {
                               setTokens((await listApiTokens()).tokens);
                             } catch (err) {
@@ -797,10 +800,13 @@ export function SettingsView({
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => {
-                if (createdPlaintextToken) {
-                  void navigator.clipboard.writeText(createdPlaintextToken);
+              onClick={async () => {
+                if (!createdPlaintextToken) return;
+                try {
+                  await navigator.clipboard.writeText(createdPlaintextToken);
                   showToast(t('common.copied'));
+                } catch (err) {
+                  showToast(formatAppError(err, locale), 'error');
                 }
               }}
             >

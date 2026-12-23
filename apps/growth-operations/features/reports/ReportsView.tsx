@@ -8,6 +8,7 @@ import { formatAppError } from '@aqar/shared-utils';
 import { createAbortableRequestController, createRequestSequenceGuard } from '@aqar/shared-utils';
 import { formatDateTime } from '@aqar/ui/formatting';
 import { listAuditLogs } from '../crm/crmService';
+import { openApiDocumentUrl } from './apiDocUrl';
 import type { AuditLog } from '../crm/types';
 import {
   Card,
@@ -29,6 +30,9 @@ export function ReportsView({ timezone }: { timezone: string }) {
   const [error, setError] = useState<string | null>(null);
   const [requestGuard] = useState(createRequestSequenceGuard);
   const [requestAbort] = useState(createAbortableRequestController);
+  // The document follows the configured API origin: fetched relative it belonged to the Next host,
+  // which has no such route whenever the API is served from another origin.
+  const openApiUrl = openApiDocumentUrl(process.env.NEXT_PUBLIC_API_BASE_URL);
 
   const load = async () => {
     const signal = requestAbort.begin();
@@ -44,7 +48,7 @@ export function ReportsView({ timezone }: { timezone: string }) {
     try {
       const [auditItems, apiResp] = await Promise.all([
         listAuditLogs(user.uid, 120, signal),
-        fetch('/api/v1/openapi.json', { signal }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch(openApiUrl, { signal }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       ]);
       if (!requestGuard.isCurrent(requestId)) return;
       setLogs(auditItems);
@@ -135,7 +139,7 @@ export function ReportsView({ timezone }: { timezone: string }) {
               <span>/api/v1/openapi.json</span>
             </div>
             <a
-              href="/api/v1/openapi.json"
+              href={openApiUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="text-xs text-[var(--accent-text)] hover:underline"

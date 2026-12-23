@@ -34,7 +34,8 @@ describe('Egypt location inference for workspace-qualified country IDs', () => {
     });
   });
 
-  it('returns El Gouna as an area under Hurghada, not as a city', () => {
+  it('returns El Gouna as an area, leaving the city to its parent row', () => {
+    // With no area row on disk, no rule may invent Hurghada; the parent decides.
     const result = inferLocationHierarchy({
       countryId: 'ws_ctr_eg',
       regionLabel: 'الجونة',
@@ -42,16 +43,20 @@ describe('Egypt location inference for workspace-qualified country IDs', () => {
 
     expect(result).toEqual({
       governorateId: 'ws_eg_gov_red_sea',
-      cityId: 'ws_eg_city_hurghada',
+      cityId: null,
       areaId: 'ws_eg_city_el_gouna',
     });
   });
 
-  it('returns North Coast as an area under Alamein', () => {
+  it('returns North Coast as an area under Alamein when its parent row says so', () => {
+    const rows: Region[] = [
+      region('ws_eg_city_alamein', 'city', 'ws_eg_gov_matrouh'),
+      region('ws_eg_city_north_coast', 'area', 'ws_eg_city_alamein'),
+    ];
     const result = inferLocationHierarchy({
       countryId: 'ws_ctr_eg',
       regionLabel: 'الساحل الشمالي',
-    }, [], qualify);
+    }, rows, qualify);
 
     expect(result).toEqual({
       governorateId: 'ws_eg_gov_matrouh',
@@ -79,7 +84,7 @@ describe('Egypt location inference ranks a specific place over a broad one', () 
 
     expect(result).toEqual({
       governorateId: 'ws_eg_gov_matrouh',
-      cityId: 'ws_eg_city_alamein',
+      cityId: null,
       areaId: 'ws_eg_city_north_coast',
     });
   });

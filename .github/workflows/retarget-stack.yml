@@ -8,8 +8,12 @@ on:
   pull_request:
     types: [closed]
 
+# GitHub does not start workflows for an `edited` event created with `github.token`.
+# Dispatch the trusted CI workflow from main with the child's exact head SHA instead.
+# CI re-reads the PR and refuses to run if it is no longer open on main at that SHA.
 permissions:
   contents: read
+  actions: write
   pull-requests: write
 
 concurrency:
@@ -56,9 +60,14 @@ jobs:
           while IFS= read -r pr; do
             [ -n "$pr" ] || continue
             echo "Retargeting #$pr: $MERGED_BRANCH -> $NEW_BASE"
-            gh api -X PATCH "repos/$REPO/pulls/$pr" -f base="$NEW_BASE" >/dev/null
+            child=$(gh api -X PATCH "repos/$REPO/pulls/$pr" -f base="$NEW_BASE")
+            head_sha=$(jq -r '.head.sha' <<< "$child")
+            if [ "$NEW_BASE" = "main" ]; then
+              gh workflow run ci.yml --repo "$REPO" --ref main \
+                -f pr_number="$pr" -f head_sha="$head_sha"
+            fi
             gh api -X POST "repos/$REPO/issues/$pr/comments" \
-              -f body="Retargeted automatically: the parent branch \`$MERGED_BRANCH\` merged, so this pull request now targets \`$NEW_BASE\`. Re-run exact-head CI before merging." >/dev/null
+              -f body="Retargeted automatically: the parent branch \`$MERGED_BRANCH\` merged, so this pull request now targets \`$NEW_BASE\`. Full CI was dispatched for head \`$head_sha\` and will verify that the pull request is still open on main before checking out that exact revision." >/dev/null
           done <<< "$children"
 
       # Descriptions are written by people; this workflow only moves the base.

@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { useAuth } from '@aqar/auth';
 import { usePathname } from 'next/navigation';
 import { I18nProvider, useI18n } from '@aqar/i18n';
 import type { Locale } from '@aqar/i18n';
@@ -27,8 +28,11 @@ export function AppShellHost({ children, initialLocale }: { children: React.Reac
 function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? '/';
   const { t } = useI18n();
+  const { authReady, user } = useAuth();
   const navGroups = shellNavigation({ currentApp: APP, pathname, t });
   const current = navGroups.flatMap((group) => group.items).find((item) => item.active);
+  // Keep sign-in and loading screens outside the authenticated navigation.
+  if (!authReady || !user) return <>{children}</>;
   return (
     <AppShell
       brand={{ name: t('app.name'), tagline: t('app.brandTagline') }}

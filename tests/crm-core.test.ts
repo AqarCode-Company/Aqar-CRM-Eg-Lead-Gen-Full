@@ -338,6 +338,19 @@ describe('Inner Location Resolution & Hierarchy', () => {
     ).toEqual({ governorateId: 'eg_gov_matrouh', cityId: 'eg_city_alamein', areaId: 'eg_city_north_coast' });
   });
 
+  it('keeps the city a caller selected when the label names another governorate', () => {
+    // The form can save a city without its governorate, so inference has to resolve the ids it was
+    // given before it reads the label, or a North Coast label replaces a selected Hurghada with
+    // Alamein and the company is filed under the wrong city.
+    expect(
+      inferLocationHierarchy(
+        { countryId: 'ctr_eg', cityId: 'eg_city_hurghada', regionLabel: 'الساحل الشمالي' },
+        coastalRegions,
+        (id) => id,
+      ),
+    ).toEqual({ governorateId: 'eg_gov_red_sea', cityId: 'eg_city_hurghada', areaId: null });
+  });
+
   it('never writes a city id into governorateId when the region list is the only match', () => {
     // No keyword rule names this area, so the region list answers: its parent is a city, and the
     // governorate is the parent of that city. The old return put the city in governorateId.
@@ -512,3 +525,27 @@ describe('Inner Location Resolution & Hierarchy', () => {
   });
 });
 
+
+describe('Location rule specificity and parent cycles', () => {
+  it('prefers a specific city match over a longer containing governorate keyword', () => {
+    expect(
+      inferLocationHierarchy({ countryId: 'ws_ctr_eg', regionLabel: 'بدر، القاهرة' }, [], (id) => `ws_${id}`),
+    ).toEqual({ governorateId: 'ws_eg_gov_cairo', cityId: 'ws_eg_city_badr', areaId: null });
+
+    expect(
+      inferLocationHierarchy({ countryId: 'ws_ctr_eg', regionLabel: 'الدقي، الجيزة' }, [], (id) => `ws_${id}`),
+    ).toEqual({ governorateId: 'ws_eg_gov_giza', cityId: 'ws_eg_city_dokki', areaId: null });
+  });
+
+  it('terminates when region rows contain a parent cycle', () => {
+    const base: Region = {
+      id: 'cyc_a', ownerId: 'u1', countryId: 'ctr_eg', parentId: 'cyc_b', level: 'city',
+      nameAr: 'أ', nameEn: 'A', normalizedName: 'ا', isActive: true, createdAt: null, updatedAt: null,
+    };
+    const cyclic: Region[] = [base, { ...base, id: 'cyc_b', parentId: 'cyc_a' }];
+
+    expect(
+      inferLocationHierarchy({ countryId: 'ctr_eg', cityId: 'cyc_a' }, cyclic, (id) => id),
+    ).toEqual({ governorateId: null, cityId: 'cyc_a', areaId: null });
+  });
+});

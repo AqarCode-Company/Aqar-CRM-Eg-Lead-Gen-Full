@@ -1,5 +1,6 @@
 'use client';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import { configureApiClient, markDataLayerRejection } from '@aqar/api-client';
 import { AuthProvider, createAuthRuntime, useAuth } from '@aqar/auth';
 import { I18nProvider, type Locale } from '@aqar/i18n';
@@ -22,6 +23,9 @@ export function Providers({
   /** The locale the server rendered this document with, read from the `locale` cookie. */
   initialLocale: Locale;
 }) {
+  // Server-rendered metadata is read from the `locale` cookie, so a language switch in place has to
+  // ask the server for the route again; otherwise the page changes language and its title does not.
+  const router = useRouter();
   const runtime = useMemo(() => {
     const created = createAuthRuntime({
       config: {
@@ -54,7 +58,7 @@ export function Providers({
   }, []);
 
   return (
-    <I18nProvider initialLocale={initialLocale}>
+    <I18nProvider initialLocale={initialLocale} onLocaleApplied={() => router.refresh()}>
       <AuthProvider auth={runtime.auth} googleProvider={runtime.googleProvider} configured={runtime.isConfigured}>
         <ToastProvider>
           <WorkspaceTenant>{children}</WorkspaceTenant>
@@ -74,6 +78,7 @@ export function Providers({
 function WorkspaceTenant({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
+  const updateSeqRef = useRef(0);
 
   useEffect(() => {
     if (!user) {
@@ -81,18 +86,32 @@ function WorkspaceTenant({ children }: { children: ReactNode }) {
       return;
     }
     let cancelled = false;
-    void ensureWorkspaceAndSeed(user.uid, user.email ?? '', '')
+    const seqAtStart = updateSeqRef.current;
+    void ensureWorkspaceAndSeed(user.uid, user.email ?? '', user.displayName ?? '')
       .then((next) => {
-        if (!cancelled) setWorkspace(next);
+        if (!cancelled && updateSeqRef.current === seqAtStart) setWorkspace(next);
       })
       .catch(() => {
-        if (!cancelled) setWorkspace(null);
+        if (!cancelled && updateSeqRef.current === seqAtStart) setWorkspace(null);
       });
     return () => {
       cancelled = true;
     };
   }, [user]);
 
-  if (!workspace) return <>{children}</>;
+  useEffect(() => {
+    const update = (event: Event) => {
+      const next = (event as CustomEvent<Workspace>).detail;
+      if (next?.ownerId === user?.uid) {
+        updateSeqRef.current += 1;
+        setWorkspace(next);
+      }
+    };
+    window.addEventListener('aqar:workspace-updated', update);
+    return () => window.removeEventListener('aqar:workspace-updated', update);
+  }, [user?.uid]);
+
+  // Keep the provider boundary mounted while the workspace is loading. Swapping a fragment
+  // for TenantProvider remounts every descendant and discards in-progress form state.
   return <TenantProvider workspace={workspace}>{children}</TenantProvider>;
 }

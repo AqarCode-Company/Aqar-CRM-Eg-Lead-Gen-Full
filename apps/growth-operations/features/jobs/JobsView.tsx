@@ -40,6 +40,9 @@ export function JobsView() {
   const [error, setError] = useState<string | null>(null);
   const [cap, setCap] = useState(1);
   const running = useRef(false);
+  const activeJobId = useRef<string | null>(null);
+  const selectedJobId = useRef<string | null>(null);
+  const selectionRequest = useRef(0);
 
   const load = useCallback(async () => {
     try {
@@ -50,23 +53,39 @@ export function JobsView() {
       setError(formatAppError(err, locale, t('jobs.loadFailed')));
       return [];
     }
-  }, [t]);
+  }, [t, locale]);
 
-  const open = useCallback(async (id: string) => {
+  const open = useCallback(async (id: string, select = true) => {
+    if (select) selectedJobId.current = id;
+    const request = ++selectionRequest.current;
     try {
-      setSelected(await fetchJob(id));
+      const detail = await fetchJob(id);
+      if (selectionRequest.current === request && selectedJobId.current === id) {
+        setSelected(detail);
+      }
     } catch (err) {
-      setError(formatAppError(err, locale, t('jobs.loadFailed')));
+      if (selectionRequest.current === request && selectedJobId.current === id) {
+        setError(formatAppError(err, locale, t('jobs.loadFailed')));
+      }
     }
-  }, [t]);
+  }, [t, locale]);
 
   useEffect(() => {
     void (async () => {
       const next = await load();
-      if (next[0]) await open(next[0].id);
+      const targetId = selectedJobId.current ?? next[0]?.id;
+      if (targetId) await open(targetId, !selectedJobId.current);
       setLoading(false);
     })();
   }, [load, open]);
+
+  useEffect(() => {
+    return () => {
+      // Let the in-flight server batch finish, but prevent another batch after unmount.
+      running.current = false;
+      selectionRequest.current += 1;
+    };
+  }, []);
 
   const create = async () => {
     setBusy(true);
@@ -83,11 +102,12 @@ export function JobsView() {
   };
 
   const stop = async (id: string) => {
+    if (running.current && activeJobId.current !== id) return;
     running.current = false;
     try {
       await stopJob(id);
       await load();
-      await open(id);
+      if (selectedJobId.current === id) await open(id, false);
     } catch (err) {
       setError(formatAppError(err, locale, t('jobs.stopFailed')));
     }
@@ -96,13 +116,15 @@ export function JobsView() {
   const work = async (id: string) => {
     if (running.current) return;
     running.current = true;
+    activeJobId.current = id;
     setBusy(true);
     setError(null);
     try {
-      for (let step = 0; step < 200; step += 1) {
+      for (let step = 0; step < 200 && running.current; step += 1) {
+        if (!running.current) break;
         const result = await runJobStep(id, 2);
         await load();
-        await open(id);
+        if (selectedJobId.current === id) await open(id, false);
         if (!running.current) break;
         if (result.job.status === 'done' || result.job.status === 'stopped') break;
       }
@@ -110,12 +132,13 @@ export function JobsView() {
       setError(formatAppError(err, locale, t('jobs.runFailed')));
     } finally {
       running.current = false;
+      activeJobId.current = null;
       setBusy(false);
     }
   };
 
   const progress = (job: Job) => {
-    const finished = job.done + job.failed;
+    const finished = job.done;
     return job.total > 0 ? Math.min(100, Math.round((finished / job.total) * 100)) : 0;
   };
 
@@ -168,7 +191,7 @@ export function JobsView() {
             >
               <div className="crm-row" data-wrap="false" data-justify="between">
                 <span className="font-medium">{t(STATUS_KEY[job.status])}</span>
-                <span className="tabular-nums text-[var(--muted-foreground)]">{`${job.done + job.failed}/${job.total}`}</span>
+                <span className="tabular-nums text-[var(--muted-foreground)]">{`${job.done}/${job.total}`}</span>
               </div>
               <div className="mt-[var(--space-1)] h-1.5 w-full rounded-[var(--radius-xs)] bg-[var(--muted)]">
                 <div className="crm-progress-fill h-1.5 rounded-[var(--radius-xs)] bg-[var(--accent)]" style={{ '--meter-value': `${progress(job)}%` } as React.CSSProperties} />
@@ -205,7 +228,7 @@ export function JobsView() {
                     size="sm"
                     variant="outline"
                     onClick={() => void stop(selected.job.id)}
-                    disabled={selected.job.status === 'done' || selected.job.status === 'stopped'}
+                    disabled={selected.job.status === 'done' || selected.job.status === 'stopped' || (busy && activeJobId.current !== selected.job.id)}
                   >
                     <Square className="h-3.5 w-3.5" />
                     <span>{t('jobs.stop')}</span>

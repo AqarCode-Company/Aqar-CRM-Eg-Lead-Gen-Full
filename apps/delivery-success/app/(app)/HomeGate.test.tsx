@@ -77,6 +77,21 @@ describe('the home route gate', () => {
     expect(service.fetchWorkspaceSummary).not.toHaveBeenCalled();
   });
 
+  it('waits for authentication to settle before reading the workspace', async () => {
+    auth.value = { ...auth.value, authReady: false };
+    service.fetchWorkspaceSummary.mockResolvedValue(workspace);
+    const { rerender } = renderGate();
+    expect(service.fetchWorkspaceSummary).not.toHaveBeenCalled();
+
+    auth.value = { ...auth.value, authReady: true };
+    rerender(<I18nProvider initialLocale="en"><HomeGate /></I18nProvider>);
+    expect(await screen.findByText('owner@aqar.dev')).toBeTruthy();
+    expect(service.fetchWorkspaceSummary).toHaveBeenCalledTimes(1);
+    expect(service.fetchWorkspaceSummary).toHaveBeenCalledWith('owner-1', {
+      email: 'owner@aqar.dev', displayName: 'Owner One',
+    });
+  });
+
   it('renders the workspace record the API returned for the signed-in user', async () => {
     service.fetchWorkspaceSummary.mockResolvedValue(workspace);
 

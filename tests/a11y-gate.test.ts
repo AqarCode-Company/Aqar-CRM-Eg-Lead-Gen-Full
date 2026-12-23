@@ -326,7 +326,8 @@ describe('the a11y workflow accounts for every app on disk', () => {
     .map((entry) => entry.name)
     .sort();
   // A folded block scalar joins its lines with spaces, which is what the workflow sets here.
-  const block = workflow.match(/A11Y_APP_EXCLUDE:\s*>\-\n((?:\s{10,}\S.*\n)+)/);
+  // The block ends before the next YAML setting: a following A11Y_APP_URL line is never a reason.
+  const block = workflow.match(/A11Y_APP_EXCLUDE:\s*>\-\n((?:(?!\s*A11Y_APP_URL)\s{10,}\S.*\n)+)/);
   const excluded = parseExclusions(block ? block[1].replace(/\s+/g, ' ') : '');
 
   it('finds the apps and the exclusion list', () => {

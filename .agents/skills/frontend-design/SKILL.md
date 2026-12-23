@@ -17,8 +17,8 @@ Owns the visual and interaction direction of a screen: hierarchy, layout, densit
 
 ## Current state
 
-The design system is enforced, not suggested. These are the paths that exist today; the older
-`src/styles` and `src/components/ui` locations are transitional re-exports and must not be extended.
+The design system is enforced, not suggested. These are the paths that exist today. The legacy
+`src/components/ui` components must not be extended.
 
 - **Tokens.** `packages/design-tokens/tokens.css` is the only file allowed to hold a literal value.
   Its groups: colour (surface, foreground, muted, border, accent/primary with their `-text`

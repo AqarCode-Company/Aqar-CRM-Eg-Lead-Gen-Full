@@ -1,5 +1,5 @@
-import { cleanup, render, screen, vi } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ authReady: false, user: null as null | { uid: string } }));
 vi.mock('@aqar/auth', () => ({ useAuth: () => state }));

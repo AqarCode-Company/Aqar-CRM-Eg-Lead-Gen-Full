@@ -46,10 +46,17 @@ function readSavedLocale(): Locale | null {
 export function I18nProvider({
   children,
   initialLocale,
+  onLocaleApplied,
 }: {
   children: React.ReactNode;
   /** Server-provided cookie locale; it wins over localStorage during App Router hydration. */
   initialLocale?: Locale;
+  /**
+   * Called once the locale a person picked has been written to the cookie, so the host can render
+   * the route again. Server-rendered metadata (title, description, `lang`) is read from that cookie,
+   * so without this the page changes language and its title does not.
+   */
+  onLocaleApplied?: () => void;
 }) {
   // The first render has to be the one the server produced, or React throws the server's HTML away
   // and re-renders the tree. The server cannot read localStorage, so reading it here made the server
@@ -58,6 +65,11 @@ export function I18nProvider({
   // and only when the server had no locale of its own to give.
   const [locale, setLocaleState] = useState<Locale>(initialLocale ?? 'ar');
   const savedLocaleApplied = useRef(false);
+  // Set by `setLocale` and cleared by the effect that persists the choice, so a first paint, or the
+  // one pass that adopts a saved preference, never asks the host to render again.
+  const localeSelectedByUser = useRef(false);
+  const onLocaleAppliedRef = useRef(onLocaleApplied);
+  onLocaleAppliedRef.current = onLocaleApplied;
 
   const dir: 'rtl' | 'ltr' = locale === 'ar' ? 'rtl' : 'ltr';
 
@@ -83,9 +95,14 @@ export function I18nProvider({
     }
     const secure = window.location.protocol === 'https:' ? '; Secure' : '';
     document.cookie = `locale=${locale}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+    if (localeSelectedByUser.current) {
+      localeSelectedByUser.current = false;
+      onLocaleAppliedRef.current?.();
+    }
   }, [locale, dir, initialLocale]);
 
   const setLocale = useCallback((next: Locale) => {
+    localeSelectedByUser.current = true;
     setLocaleState(next);
     try {
       localStorage.setItem(STORAGE_KEY, next);

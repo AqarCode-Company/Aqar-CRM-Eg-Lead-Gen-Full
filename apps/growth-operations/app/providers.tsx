@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import { configureApiClient, markDataLayerRejection } from '@aqar/api-client';
 import { AuthProvider, createAuthRuntime, useAuth } from '@aqar/auth';
 import { I18nProvider, type Locale } from '@aqar/i18n';
@@ -22,6 +23,9 @@ export function Providers({
   /** The locale the server rendered this document with, read from the `locale` cookie. */
   initialLocale: Locale;
 }) {
+  // Server-rendered metadata is read from the `locale` cookie, so a language switch in place has to
+  // ask the server for the route again; otherwise the page changes language and its title does not.
+  const router = useRouter();
   const runtime = useMemo(() => {
     const created = createAuthRuntime({
       config: {
@@ -54,7 +58,7 @@ export function Providers({
   }, []);
 
   return (
-    <I18nProvider initialLocale={initialLocale}>
+    <I18nProvider initialLocale={initialLocale} onLocaleApplied={() => router.refresh()}>
       <AuthProvider auth={runtime.auth} googleProvider={runtime.googleProvider} configured={runtime.isConfigured}>
         <ToastProvider>
           <WorkspaceTenant>{children}</WorkspaceTenant>

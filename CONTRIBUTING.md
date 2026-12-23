@@ -83,7 +83,7 @@ Run scripts with `pnpm run <name>`.
 
 ## Database Migrations
 
-Migrations live in `db/migrations` as paired `NNNN_name.sql` and `NNNN_name.down.sql` files, applied in filename order and recorded in `crm.schema_migrations`. The runner applies **up** files only; down files are for deliberate rollback. The chain currently runs `0000`–`0039` (40 migrations).
+Migrations live in `db/migrations` as paired `NNNN_name.sql` and `NNNN_name.down.sql` files, applied in filename order and recorded in `crm.schema_migrations`. The runner applies **up** files only; down files are for deliberate rollback. The chain currently runs `0000` to `0039`, 40 migrations.
 
 - `db/schema.sql` is a **partial snapshot**, not the full schema. Always inspect `db/migrations/` or the live catalog.
 - Never edit a migration that has already been applied anywhere — add the next sequential number with both up and down files.

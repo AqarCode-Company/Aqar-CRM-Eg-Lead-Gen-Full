@@ -1,9 +1,10 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, vi } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
 
 const state = vi.hoisted(() => ({ authReady: false, user: null as null | { uid: string } }));
 vi.mock('@aqar/auth', () => ({ useAuth: () => state }));
 vi.mock('@aqar/auth/login-screen', () => ({ LoginScreen: () => <div>Sign in required</div> }));
+vi.mock('@aqar/ui/primitives', () => ({ LoadingState: () => <div>Resolving session</div> }));
 vi.mock('../../../features/websites/WebsitesLanding', () => ({
   WebsitesLanding: () => <div>Website delivery kit</div>,
 }));
@@ -17,8 +18,10 @@ afterEach(() => {
 });
 
 describe('Commercial Hub websites route', () => {
-  it('waits for authentication before rendering the private route', () => {
+  it('keeps a loading state while authentication resolves', () => {
     render(<WebsitesGate />);
+    expect(screen.getByText('Resolving session')).toBeTruthy();
+    expect(screen.queryByText('Sign in required')).toBeNull();
     expect(screen.queryByText('Website delivery kit')).toBeNull();
   });
 

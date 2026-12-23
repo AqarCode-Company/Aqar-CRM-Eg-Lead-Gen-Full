@@ -234,19 +234,23 @@ function matchRegionByKeywords(
   countryId: string,
   text: string,
   regions: Region[],
+  qualify: (id: string) => string,
 ): InferredLocation | null {
   const norm = normalizeArabicText(text);
   if (!norm) return null;
 
-  if (countryId === 'ctr_eg') {
+  // Seed countries are workspace-qualified (`<workspace>_ctr_eg`), so the gate matches the suffix
+  // rather than the bare constant. The rule ids below are constants too, and are qualified on the
+  // way out for the same reason: a bare `eg_gov_cairo` matches no seeded region row.
+  if (countryId === 'ctr_eg' || countryId.endsWith('_ctr_eg')) {
     for (const rule of EGYPT_LOCATION_RULES) {
       for (const kw of rule.keywords) {
         const normKw = normalizeArabicText(kw);
         if (normKw && norm.includes(normKw)) {
           return {
-            governorateId: rule.governorateId,
-            cityId: rule.cityId,
-            areaId: rule.areaId ?? null,
+            governorateId: qualify(rule.governorateId),
+            cityId: rule.cityId ? qualify(rule.cityId) : null,
+            areaId: rule.areaId ? qualify(rule.areaId) : null,
           };
         }
       }
@@ -280,6 +284,21 @@ function matchRegionByKeywords(
   return null;
 }
 
+/**
+ * The qualifier for a workspace's seed region ids, derived from the country id in hand.
+ *
+ * Seed rows are stored as `<workspace_id>_<seed_id>`, so the prefix a bare rule id needs is the
+ * country id without its own `ctr_*` suffix: `ws_ctr_eg` qualifies `eg_gov_cairo` to
+ * `ws_eg_gov_cairo`, and a bare `ctr_eg` - the shape before migration 0039 - leaves it bare. Call
+ * sites that already hold the owner id pass `seedDocumentId(ownerId, id)` instead; this exists for
+ * the ones that only have the row they are resolving.
+ */
+export function qualifierForCountry(countryId: string | null | undefined): (id: string) => string {
+  const index = countryId ? countryId.lastIndexOf('_ctr_') : -1;
+  const prefix = index >= 0 && countryId ? countryId.slice(0, index + 1) : '';
+  return (id: string) => `${prefix}${id}`;
+}
+
 export function inferLocationHierarchy(
   input: {
     countryId: string;
@@ -290,6 +309,7 @@ export function inferLocationHierarchy(
     address?: string | null;
   },
   regions: Region[],
+  qualify: (id: string) => string,
 ): InferredLocation {
   const regionById = new Map(regions.map((r) => [r.id, r]));
 
@@ -314,10 +334,10 @@ export function inferLocationHierarchy(
   // If cityId or governorateId is missing, infer from regionLabel first, then address
   if (!cityId || !govId) {
     const fromLabel = input.regionLabel
-      ? matchRegionByKeywords(input.countryId, input.regionLabel, regions)
+      ? matchRegionByKeywords(input.countryId, input.regionLabel, regions, qualify)
       : null;
     const fromAddress = input.address
-      ? matchRegionByKeywords(input.countryId, input.address, regions)
+      ? matchRegionByKeywords(input.countryId, input.address, regions, qualify)
       : null;
     const best =
       fromLabel && fromLabel.cityId
@@ -394,7 +414,7 @@ function computeCompanyLocation(
   const country = refs.countries.find((c) => c.id === company.countryId);
   const countryName = country ? (locale === 'ar' ? country.nameAr : country.nameEn) : null;
 
-  const inferred = inferLocationHierarchy(company, refs.regions);
+  const inferred = inferLocationHierarchy(company, refs.regions, qualifierForCountry(company.countryId));
   const gov = inferred.governorateId
     ? refs.regions.find((r) => r.id === inferred.governorateId)
     : undefined;

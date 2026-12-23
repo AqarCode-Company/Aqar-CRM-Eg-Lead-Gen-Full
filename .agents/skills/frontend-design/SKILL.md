@@ -26,8 +26,7 @@ The design system is enforced, not suggested. These are the paths that exist tod
   (`--radius`, `--radius-card`, `--radius-input`, `--radius-shell`), border width, type (per-script
   size, leading, weight and tracking, plus `--font-arabic` and `--font-latin`), shadow, z-index, and
   the shell region tokens (`--shell-gutter`, `--shell-footer-block`, `--sidebar-width`).
-- **Primitives and import surface.** `packages/ui/src/styles/primitives.css` builds layouts from
-  the tokens. Import from the package export that owns the component; do not assume every symbol is
+- **Primitives and import surface.** `packages/ui/src/styles/base.css`, `packages/ui/src/styles/primitives.css`, and `packages/ui/src/styles/app-base.css` build document defaults, layouts, and Next.js foundation rules from the tokens once. Each app's `app/globals.css` imports `@import 'tailwindcss';`, `@aqar/design-tokens/tokens.css`, `@aqar/ui/styles/base.css`, `@aqar/ui/styles/primitives.css`, `@aqar/ui/styles/app-base.css`, and `@source '../../../packages/ui/src';`; app-specific selectors may remain there, but never redeclare `html`, `body`, `.crm-foundation*`, or unlayered overrides of `@layer base` inside an app stylesheet, and never write a fallback literal for a nonexistent token (e.g., `var(--space-12, 48px)`). What the shared files own is the document and foundation defaults every app needs; a class only that application's screens use stays in that application's stylesheet (commercial-hub's `.proposal-paper`, venture-studio's `.crm-runtime-*`). Import from the package export that owns the component; do not assume every symbol is
   exported by the root `@aqar/ui` entrypoint. The public map is `packages/ui/package.json`:
   `@aqar/ui/primitives` (Button, Card and its Header/Title/Description/Content/Footer parts, Input,
   Textarea, Select, DatePicker, SearchInput, Checkbox, Switch, DropdownMenu, Progress, Separator,
@@ -51,7 +50,12 @@ The design system is enforced, not suggested. These are the paths that exist tod
   Public legal routes also stay outside `(app)`, but they are not bare: they use `LegalShell` /
   `PublicShell` and their public header, navigation and footer. A route added directly under
   `app/` receives no workspace shell unless it is placed in `(app)`; inspect its intended public
-  or authenticated wrapper rather than assuming it should be unwrapped.
+  or authenticated wrapper rather than assuming it should be unwrapped. Route-level `loading.tsx`
+  must declare `'use client';` when importing `@aqar/ui/primitives` or `@aqar/ui/layout`: both
+  reach `Primitives.tsx`, which calls `createContext` at module scope, and a Server Component cannot
+  hold that call.
+  Keep `not-found.tsx` server-only using pure CSS primitive classes (`crm-page-stack`, `crm-panel`)
+  and text tokens (`text-[var(--accent-text)]`, never fill tokens like `text-[var(--primary)]`).
 - **The guards.** `scripts/check-style-layer.mjs` (`pnpm check:style`, and inside `pnpm build`), and
   the rendered-DOM spacing pass in `scripts/a11y/audit.mjs` with its gate in `scripts/a11y/gate.mjs`.
 - Arabic is the default document (`lang="ar" dir="rtl"`), with the Arabic semibold face preloaded

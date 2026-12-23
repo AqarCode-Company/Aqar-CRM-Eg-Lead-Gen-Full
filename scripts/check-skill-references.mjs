@@ -49,11 +49,11 @@ const NOT_INSTRUCTION = new Set(['skill-improvements.md', 'skill-reference-check
  * the condition that removes it, so deleting one is a decision rather than a tidy-up.
  */
 export const PLANNED = new Map([
-  ['api/webhooks/paymob.ts', { why: 'payments-and-billing names the handler it does not have yet', until: 'the Paymob handler exists' }],
-  ['api/webhooks/kashier.ts', { why: 'payments-and-billing names the handler it does not have yet', until: 'the Kashier handler exists' }],
-  ['crm.payment_events', { why: 'payments-and-billing names the table its event log will use', until: 'the payment events migration lands' }],
-  ['crm.website_orders', { why: 'payments-and-billing names the table website orders will use', until: 'the website orders migration lands' }],
-  ['crm.feature_flags', { why: 'feature-flags-and-rollout names the table the flag store will use', until: 'the feature flags migration lands' }],
+  ['api/webhooks/paymob.ts', { skill: 'payments-and-billing', why: 'payments-and-billing names the handler it does not have yet', until: 'the Paymob handler exists' }],
+  ['api/webhooks/kashier.ts', { skill: 'payments-and-billing', why: 'payments-and-billing names the handler it does not have yet', until: 'the Kashier handler exists' }],
+  ['crm.payment_events', { skill: 'payments-and-billing', why: 'payments-and-billing names the table its event log will use', until: 'the payment events migration lands' }],
+  ['crm.website_orders', { skill: 'payments-and-billing', why: 'payments-and-billing names the table website orders will use', until: 'the website orders migration lands' }],
+  ['crm.feature_flags', { skill: 'feature-flags-and-rollout', why: 'feature-flags-and-rollout names the table the flag store will use', until: 'the feature flags migration lands' }],
 ]);
 
 /**
@@ -225,6 +225,12 @@ export function scan(root = DEFAULT_ROOT) {
       for (const match of line.matchAll(BACKTICK)) {
         const token = match[1].trim();
         if (!token) continue;
+
+        const planned = PLANNED.get(token);
+        if (planned && !rel.startsWith('.agents/skills/' + planned.skill + '/')) {
+          failures.push(`${rel}:${index + 1}  ${token} (planned exception belongs to ${planned.skill})`);
+          continue;
+        }
 
         const scriptCall = SCRIPT_CALL.exec(token);
         if (scriptCall) {

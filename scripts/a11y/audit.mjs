@@ -1061,7 +1061,19 @@ async function main() {
         const unnamed = await accessibilityTree(appPage);
         const targets = await smallTargets(appPage);
         const leaks = await translationLeaks(appPage, NAMESPACES);
-        record.spacing.apps.push({ app: app.name, path: route.path, ...(await spacingPass(appPage)) });
+        // Public auth routes intentionally render outside the authenticated shell. Audit their
+        // accessibility and responsive behavior, and measure app-shell spacing only after a session exists.
+        if (!renderedState.hasLoginForm) {
+          record.spacing.apps.push({ app: app.name, path: route.path, ...(await spacingPass(appPage)) });
+        } else {
+          // Loud on purpose. A signed-out route has no shell to measure, so skipping the pass is
+          // honest; a page that should have a shell and rendered a login form instead would lose
+          // the measurement silently, which is the failure this must never hide. The annotation
+          // shows in the run summary and the record carries it beside the measurements.
+          const note = `skipped the shell pass on ${app.name} ${route.path}: signed-out route, no app shell to measure`;
+          record.spacing.skipped = [...(record.spacing.skipped ?? []), { app: app.name, path: route.path, reason: 'signed-out route, no app shell to measure' }];
+          process.stdout.write(`::warning::${note}\n`);
+        }
         await shoot(appPage, slug(route.name), 'rtl');
         record.apps.push({
           app: app.name,

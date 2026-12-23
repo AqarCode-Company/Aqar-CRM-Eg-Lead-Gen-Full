@@ -224,7 +224,7 @@ describe('undoing an import batch', () => {
     const { undoImportBatch } = await import('./importService');
     await undoImportBatch('w1', 'tester', batch('b1'));
 
-    const final = state.commits[state.commits.length - 1];
+    const final = state.commits[state.commits.length - 1] ?? [];
     const batchWrite = final.find((u) => u.path.includes('/importBatches/'));
     expect(batchWrite?.data.status).toBe('undone');
 

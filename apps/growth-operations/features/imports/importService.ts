@@ -1345,6 +1345,8 @@ export async function undoImportBatch(
       // The cursor is the page's last document, so the next read starts after it. A page that did
       // not move the cursor would loop forever and report a rollback that never happened.
       const last = rowsSnap.docs[rowsSnap.docs.length - 1];
+      // An empty page ends the walk; there is no cursor to carry forward.
+      if (!last) break;
       if (cursor && last.id === cursor.id) {
         throw new Error(
           'import undo pagination did not advance; the batch is left not undone so a partial rollback is never reported as complete',

@@ -25,13 +25,14 @@ import {
   normalizeArabicText,
   ValidationAppError,
 } from '@aqar/shared-utils';
-import { makeId, toDate } from './firestoreHelpers';
+import { makeId, readWholeCollection, toDate } from './firestoreHelpers';
 import { filterCompaniesList, type CompanySortField } from './company-query';
 import { enqueueAuditLog } from './auditService';
 import { handleFirestoreError, OperationType } from './firestoreErrors';
 import { activitySchema, attachmentSchema, companySchema, contactSchema, countrySchema, opportunitySchema, pipelineStageSchema, regionSchema, sectorSchema } from './validation';
 import { normalizePhoneNumber } from './phone';
 import { inferLocationHierarchy } from './location';
+import { laterContactAt, pickPrimaryCurrency } from './integrity';
 import { buildCompanyUpdateDiff } from './companyUpdateDiff';
 import type {
   Activity,
@@ -486,12 +487,14 @@ function mapOpportunity(id: string, d: DocumentData): Opportunity {
 export async function fetchReferenceData(ownerId: string): Promise<ReferenceDataBundle> {
   try {
     const [secSnap, ctrSnap, regSnap, stgSnap, srcSnap, tagSnap] = await Promise.all([
-      getDocs(col(ownerId, 'sectors')),
-      getDocs(col(ownerId, 'countries')),
-      getDocs(col(ownerId, 'regions')),
-      getDocs(col(ownerId, 'pipelineStages')),
-      getDocs(col(ownerId, 'sources')),
-      getDocs(col(ownerId, 'tags')),
+      // Every row, not the first page the server happens to return: this bundle is the label
+      // source for the whole CRM, and Settings can create a 101st source.
+      readWholeCollection(col(ownerId, 'sectors')),
+      readWholeCollection(col(ownerId, 'countries')),
+      readWholeCollection(col(ownerId, 'regions')),
+      readWholeCollection(col(ownerId, 'pipelineStages')),
+      readWholeCollection(col(ownerId, 'sources')),
+      readWholeCollection(col(ownerId, 'tags')),
     ]);
 
     const sectors: Sector[] = secSnap.docs
@@ -769,19 +772,14 @@ async function fetchDashboardMetricsUncached(
         result.recentActivities.length + result.recentAuditLogs.length,
     );
 
-    const currencyCount = new Map<string, number>();
-    for (const group of snapshot.opportunityGroups) {
-      const currency = group.currency || 'EGP';
-      currencyCount.set(currency, (currencyCount.get(currency) ?? 0) + Number(group.total_count ?? 0));
-    }
-    let primaryCurrency = 'EGP';
-    let topCurrencyHits = 0;
-    for (const [currency, count] of currencyCount) {
-      if (count > topCurrencyHits) {
-        topCurrencyHits = count;
-        primaryCurrency = currency;
-      }
-    }
+    // One currency per total: the aggregate returns a row per stage, sector and currency, so
+    // summing every row added EGP and SAR amounts into a number carrying a single label.
+    const primaryCurrency = pickPrimaryCurrency(
+      snapshot.opportunityGroups.map((group) => ({
+        currency: group.currency || 'EGP',
+        count: Number(group.total_count ?? 0),
+      })),
+    );
 
     const stageMap = new Map<string, number>();
     const revStageMap = new Map<string, RevenueByStagePoint>();
@@ -1705,10 +1703,11 @@ export async function createActivity(
 
     const companyRef = doc(col(ownerId, 'companies'), parsed.data.companyId);
     const companySnapshot = await getDoc(companyRef);
+    // A backdated activity must not move the contact date backwards.
     const existingLastContactAt = toDate(companySnapshot.data()?.lastContactAt);
-    const lastContactAt = existingLastContactAt && existingLastContactAt > parsed.data.occurredAt
-      ? Timestamp.fromDate(existingLastContactAt)
-      : Timestamp.fromDate(parsed.data.occurredAt);
+    const lastContactAt = Timestamp.fromDate(
+      laterContactAt(existingLastContactAt, parsed.data.occurredAt),
+    );
     const companyUpdate: DocumentData = { lastContactAt, updatedAt: serverTimestamp() };
     if (parsed.data.nextStep) {
       companyUpdate.nextAction = parsed.data.nextStep;

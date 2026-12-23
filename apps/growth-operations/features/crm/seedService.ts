@@ -1,4 +1,6 @@
-import { collection, doc, getDoc, getDocs, serverTimestamp, setDoc, writeBatch, type DbHandle } from '@aqar/api-client';
+import { collection, doc, getDoc, serverTimestamp, setDoc, writeBatch, type DbHandle } from '@aqar/api-client';
+import { readWholeCollection } from './firestoreHelpers';
+import { workspaceCreateFields } from './integrity';
 const db: DbHandle = { kind: 'postgres-api' };
 import { handleFirestoreError, OperationType } from './firestoreErrors';
 import { normalizeArabicText } from '@aqar/shared-utils';
@@ -34,8 +36,11 @@ interface SeedStageTemplate {
   outcomeType: StageOutcomeType;
 }
 
-// These stable IDs are intentionally reused inside each workspace's own subcollection.
-// The document path includes workspaces/{ownerId}, so IDs and relationship references are tenant-scoped.
+// These ids are shared constants, and id ownership is enforced across workspaces: an insert whose
+// id another workspace already owns is refused with WORKSPACE_CONFLICT (api/_lib/db.ts). A tenant
+// whose ids another tenant already holds therefore cannot finish seeding. Fixing that needs
+// workspace-qualified seed ids plus a migration for workspaces already seeded, so it stays open on
+// PR 314 pending the owner's decision rather than being asserted away here.
 const SEED_SECTORS: SeedSector[] = [
   { id: 'sec_hotels', code: 'hotels', nameAr: 'الفنادق والضيافة', nameEn: 'Hotels & Hospitality', sortOrder: 1 },
   { id: 'sec_real_estate', code: 'real_estate', nameAr: 'العقارات', nameEn: 'Real Estate', sortOrder: 2 },
@@ -103,13 +108,7 @@ export async function ensureWorkspaceAndSeed(
     const isNewWorkspace = !snap.exists();
     const data = isNewWorkspace
       ? {
-          ownerId,
-          ownerEmail,
-          ownerName: ownerName || ownerEmail.split('@')[0] || 'Owner',
-          locale: 'ar',
-          timezone: 'Africa/Cairo',
-          pageSize: 50,
-          seededVersion: 0,
+          ...workspaceCreateFields({ ownerId, ownerEmail, ownerName }),
         }
       : (snap.data() as Record<string, unknown>);
 
@@ -165,12 +164,14 @@ export async function ensureWorkspaceAndSeed(
 
 async function seedReferenceCollections(ownerId: string): Promise<void> {
   const [secSnap, ctrSnap, regSnap, stgSnap, srcSnap, tagSnap] = await Promise.all([
-    getDocs(collection(db, 'workspaces', ownerId, 'sectors')),
-    getDocs(collection(db, 'workspaces', ownerId, 'countries')),
-    getDocs(collection(db, 'workspaces', ownerId, 'regions')),
-    getDocs(collection(db, 'workspaces', ownerId, 'pipelineStages')),
-    getDocs(collection(db, 'workspaces', ownerId, 'sources')),
-    getDocs(collection(db, 'workspaces', ownerId, 'tags')),
+    // Every row: a capped read was treated as the complete set, so rows past the cap were judged
+    // absent and seeded again over the top of what was already stored.
+    readWholeCollection(collection(db, 'workspaces', ownerId, 'sectors')),
+    readWholeCollection(collection(db, 'workspaces', ownerId, 'countries')),
+    readWholeCollection(collection(db, 'workspaces', ownerId, 'regions')),
+    readWholeCollection(collection(db, 'workspaces', ownerId, 'pipelineStages')),
+    readWholeCollection(collection(db, 'workspaces', ownerId, 'sources')),
+    readWholeCollection(collection(db, 'workspaces', ownerId, 'tags')),
   ]);
 
   const existingSectors = new Set(secSnap.docs.map((d) => d.id));

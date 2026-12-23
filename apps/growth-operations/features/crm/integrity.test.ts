@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { laterContactAt, pickPrimaryCurrency, workspaceCreateFields } from './integrity';
+
+/**
+ * Each case below is a defect a review found in the data layer, written as the rule that stops it.
+ * The data layer calls these helpers directly, so a regression in a rule fails here first.
+ */
+
+describe('laterContactAt', () => {
+  it('does not let a backdated activity move the contact date backwards', () => {
+    const stored = new Date('2026-12-20T10:00:00Z');
+    const backdated = new Date('2026-12-01T10:00:00Z');
+
+    expect(laterContactAt(stored, backdated)).toEqual(stored);
+  });
+
+  it('advances the contact date for a later activity', () => {
+    const stored = new Date('2026-12-20T10:00:00Z');
+    const later = new Date('2026-12-22T10:00:00Z');
+
+    expect(laterContactAt(stored, later)).toEqual(later);
+  });
+
+  it('uses the activity date when the company has never been contacted', () => {
+    const candidate = new Date('2026-12-22T10:00:00Z');
+
+    expect(laterContactAt(null, candidate)).toEqual(candidate);
+  });
+});
+
+describe('pickPrimaryCurrency', () => {
+  it('labels the totals with the currency that most rows carry', () => {
+    const rows = [
+      { currency: 'EGP', count: 9 },
+      { currency: 'SAR', count: 2 },
+    ];
+
+    expect(pickPrimaryCurrency(rows)).toBe('EGP');
+  });
+
+  it('falls back to EGP when no row states a currency', () => {
+    expect(pickPrimaryCurrency([{ currency: null, count: 4 }])).toBe('EGP');
+  });
+});
+
+describe('workspaceCreateFields', () => {
+  it('does not invent an owner name from the email address', () => {
+    // The invented fallback is what a second initializer wrote over the real display name.
+    const fields = workspaceCreateFields({
+      ownerId: 'owner-1',
+      ownerEmail: 'mostafa@example.com',
+      ownerName: '',
+    });
+
+    expect(fields.ownerName).toBe('');
+  });
+
+  it('keeps the name it is given', () => {
+    const fields = workspaceCreateFields({
+      ownerId: 'owner-1',
+      ownerEmail: 'mostafa@example.com',
+      ownerName: '  Mostafa Said  ',
+    });
+
+    expect(fields.ownerName).toBe('Mostafa Said');
+  });
+});

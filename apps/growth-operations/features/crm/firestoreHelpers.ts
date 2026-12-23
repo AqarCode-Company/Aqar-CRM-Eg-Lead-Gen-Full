@@ -1,4 +1,15 @@
-import { Timestamp } from '@aqar/api-client';
+import {
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  startAfter,
+  Timestamp,
+  type CollectionReference,
+  type DocumentSnapshot,
+  type QueryDocumentSnapshot,
+  type QuerySnapshot,
+} from '@aqar/api-client';
 
 export function makeId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -58,4 +69,36 @@ export async function sha256Hex(text: string): Promise<string> {
   return Array.from(new Uint8Array(hashBuffer))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
+}
+
+/**
+ * Read every row of a collection, not the first page of it.
+ *
+ * A capped read is not the collection. The reference bundle is the label source for the whole CRM
+ * and the seed existence check decides from the same rows, so a page the server chose to cap would
+ * make existing rows look absent. The server orders by id; pages continue from the last row read
+ * until a short page comes back.
+ */
+export const WHOLE_COLLECTION_PAGE_SIZE = 500;
+
+export async function readWholeCollection(
+  ref: CollectionReference,
+  options?: { signal?: AbortSignal },
+): Promise<{ docs: QueryDocumentSnapshot[] }> {
+  const docs: QueryDocumentSnapshot[] = [];
+  let cursor: DocumentSnapshot | null = null;
+  for (;;) {
+    const page: QuerySnapshot = cursor
+      ? await getDocs(
+          query(ref, orderBy('id', 'asc'), limit(WHOLE_COLLECTION_PAGE_SIZE), startAfter(cursor)),
+          options,
+        )
+      : await getDocs(query(ref, orderBy('id', 'asc'), limit(WHOLE_COLLECTION_PAGE_SIZE)), options);
+    docs.push(...page.docs);
+    if (page.docs.length < WHOLE_COLLECTION_PAGE_SIZE) break;
+    const last = page.docs[page.docs.length - 1];
+    if (!last) break;
+    cursor = last;
+  }
+  return { docs };
 }

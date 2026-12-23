@@ -8,6 +8,7 @@ import { formatAppError } from '@aqar/shared-utils';
 import { createAbortableRequestController, createRequestSequenceGuard } from '@aqar/shared-utils';
 import { formatDateTime } from '@aqar/ui/formatting';
 import { listAuditLogs } from '../crm/crmService';
+import { openApiDocumentUrl } from './apiDocUrl';
 import type { AuditLog } from '../crm/types';
 import {
   Card,
@@ -29,10 +30,9 @@ export function ReportsView({ timezone }: { timezone: string }) {
   const [error, setError] = useState<string | null>(null);
   const [requestGuard] = useState(createRequestSequenceGuard);
   const [requestAbort] = useState(createAbortableRequestController);
-  const configuredApiBase = process.env.NEXT_PUBLIC_API_BASE_URL || '';
-  const trimmedApiBase = configuredApiBase.endsWith('/') ? configuredApiBase.slice(0, -1) : configuredApiBase;
-  const apiOrigin = trimmedApiBase.endsWith('/api/db') ? trimmedApiBase.slice(0, -7) : trimmedApiBase;
-  const openApiUrl = `${apiOrigin}/api/v1/openapi.json`;
+  // The document follows the configured API origin: fetched relative it belonged to the Next host,
+  // which has no such route whenever the API is served from another origin.
+  const openApiUrl = openApiDocumentUrl(process.env.NEXT_PUBLIC_API_BASE_URL);
 
   const load = async () => {
     const signal = requestAbort.begin();

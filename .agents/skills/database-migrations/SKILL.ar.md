@@ -45,6 +45,9 @@
 - ملفات الهبوط لا يطبّقها الـrunner أبدًا وهي مدمّرة؛ `0000_base_schema.down.sql` يرفض العمل ما دام `crm.companies` يحتوي صفوفًا ثم يُسقط مخطط `crm` كله.
 - `db/schema.sql` لقطة بـ34 جدولًا وليست المخطط، وCI لا يطبّقها. لا تعدّلها منتظرًا تغيير المخطط.
 - الإنتاج عبر `.github/workflows/db-migrations.yml`: تشغيل يدوي، على `main` فقط، بمضيف مثبّت، وتأكيد `APPLY`، ومجموعة تزامن واحدة، و`DATABASE_URL` من Actions secret.
+- فحص الـsecret: الـworkflow يفشل في خطوته الثانية حين لا يوجد في المستودع Actions secret باسم `DATABASE_URL`، قبل checkout وقبل أي DDL. و`gh api repos/{owner}/{repo}/actions/secrets` يسرد الموجود، واتصال الإنتاج في خزنة المالك. افحصه قبل الإرسال لا بعده.
+- التطبيق بدون الـworkflow: `DATABASE_URL="$(cat <vault file>)" node scripts/apply-migrations.mjs` يشغّل الكود نفسه والمضيف نفسه ومعاملةً لكل migration. ما يفقده هو تشغيل Actions كسجل تدقيق، فاحتفظ بمخرجه - قائمة المطبَّق و`crmTables` - وأرفقه حيث يُحفظ السجل.
+- بعد التطبيق: اقرأ ثلاثة أشياء لا واحدًا: `select max(version) from crm.schema_migrations`؛ و`select conname, convalidated from pg_constraint` لكل قيد أضافه الـmigration (`false` هو الحالة المرحلية المتوقعة)؛ وعدد الصفوف التي توقّعها أي backfill. الـmigration التي نُفِّذت ليست بالضرورة التي فعلت ما قالته.
 
 ## إرشادات التنفيذ
 

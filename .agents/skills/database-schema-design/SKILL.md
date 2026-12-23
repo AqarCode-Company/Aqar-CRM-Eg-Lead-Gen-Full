@@ -34,6 +34,7 @@ Not for: deciding whether a concept deserves to be an entity (`domain-modeling`)
 - **Enumerations are check constraints, not PostgreSQL enum types.**
 - **Immutability is bought with construction, not convention.** See § *Immutability by construction*.
 - **Every index has a named query.** An index nobody can point at is write cost with no read benefit.
+- **A derived value is computed in the statement that writes it.** A counter, a running total or a last-write timestamp that is read in one statement and written back in another loses the slower writer's older value: two workers each read, each write, and the last write wins with the staler number. Count inside the `UPDATE` (a CTE or a subquery in the same statement), and make it monotonic where the underlying rows only move forward (`greatest(stored, new)`). Three instances in one day: `last_contact_at` written back from a client read, the company region triple checked against a snapshot, and `crm.jobs` counters and status where a slow worker reported `done = 2` with three terminal items and could reopen a finished job. A wrong counter is a wrong number; a reopened row is work picked up again.
 - **A count is a fact about the tree.** Quote it with the version it was measured at, or do not quote it.
 
 ## Verified conventions

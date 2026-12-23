@@ -19,8 +19,8 @@
     "uxGuidelines": 119,
     "motionPresets": 17,
     "chartTypes": 25,
-    "stacks": 22,
-    "stackGuidelines": 1260
+    "stacks": 3,
+    "stackGuidelines": 180
   },
   "snapshots": {
     "google-fonts.csv": {

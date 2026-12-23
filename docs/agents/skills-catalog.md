@@ -81,3 +81,21 @@ python -m unittest discover -s .agents/skills/ui-ux-pro-max/scripts/tests -v
 ```
 
 يتحقق مسار CI من بيانات البحث ومراجعها ويشغّل اختبارات Python بهذه الأوامر.
+
+### Design skill provenance and scope
+
+The project keeps React, Next.js and Tailwind stack guidance for its web applications.
+The shared style, accessibility, typography, chart and product research catalogs support
+the design-system search workflow. Their suggestions remain subject to the project’s
+design tokens and shared components. No font binaries are bundled.
+
+The per-file source revision, upstream Git blob and adaptation status are recorded in
+[design-vendor-provenance.json](design-vendor-provenance.json). The skill directories
+include the MIT and Apache-2.0 licenses and third-party notices for the bundled
+screenshot library and Phosphor metadata. Font family license metadata is in
+`data/google-font-licenses.json` under the UI/UX skill. Review upstream changes and
+licenses when updating the snapshots.
+
+The Impeccable workflow pins CLI `4.13.20` and scans the application, shared UI and
+design-token sources. Run `node scripts/check-design-vendor.mjs` to verify the
+vendored file inventory and unchanged upstream blobs.

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@aqar/auth';
-import { LoginScreen } from '@aqar/auth/login-screen';
+import { redirect } from 'next/navigation';
 import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
 import { fetchReferenceData } from '../../../features/crm/crmService';
@@ -48,7 +48,7 @@ function ImportsSession() {
   }, [user, reload]);
 
   if (!authReady) return <LoadingState rows={6} />;
-  if (!user) return <LoginScreen />;
+  if (!user) redirect('/sign-in');
   if (error) return <ErrorState message={error} onRetry={() => setReload((n) => n + 1)} />;
   const refs = loadedRefs?.uid === user.uid ? loadedRefs.data : null;
   if (!refs) return <LoadingState rows={6} />;

@@ -70,3 +70,14 @@ These local instructions adapt, rather than copy, public workflows and are narro
 - Agent Skills docs: https://vercel.com/docs/agent-resources/skills
 
 Review upstream references before adapting updates. When stack, commands, hosting, auth, schema, or localization changes, update the affected skill and this index together.
+
+### UI/UX Pro Max data validation
+
+Run these commands from the repository root with Python 3.12.
+
+```sh
+python .agents/skills/ui-ux-pro-max/scripts/validate_data.py
+python -m unittest discover -s .agents/skills/ui-ux-pro-max/scripts/tests -v
+```
+
+يتحقق مسار CI من بيانات البحث ومراجعها ويشغّل اختبارات Python بهذه الأوامر.

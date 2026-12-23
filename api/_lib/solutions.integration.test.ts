@@ -1,0 +1,109 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+const databaseUrl = process.env.TEST_DATABASE_URL;
+const integration = describe.skipIf(!databaseUrl);
+
+/**
+ * The brief list's status filter, and a partial update that leaves the rest of the row alone.
+ *
+ * Both exist because the gate was green on code that did neither. The filter built `b.status = 2`
+ * instead of `b.status = $2` - a text column compared to an integer, which PostgreSQL refuses - and
+ * the update path rewrote every column from a snapshot it had read first, so two partial edits could
+ * lose one another. Neither is reachable from a mocked app test, so neither was covered until now.
+ */
+integration('solution briefs: filters and partial updates (PostgreSQL)', () => {
+  const run = randomUUID().slice(0, 8);
+  const wsA = `sol-ws-a-${run}`;
+  const wsB = `sol-ws-b-${run}`;
+  const userA = { uid: wsA, email: `${wsA}@example.invalid`, emailVerified: true };
+  const userB = { uid: wsB, email: `${wsB}@example.invalid`, emailVerified: true };
+  let pool: ReturnType<typeof import('./db').getDbPool>;
+  let solutions: typeof import('./solutions');
+
+  beforeAll(async () => {
+    process.env.DATABASE_URL = databaseUrl;
+    const db = await import('./db');
+    pool = db.getDbPool();
+    solutions = await import('./solutions');
+    await pool.query('insert into crm.workspaces (id, owner_id, owner_email) values ($1,$1,$2), ($3,$3,$4)', [
+      wsA,
+      `${wsA}@example.invalid`,
+      wsB,
+      `${wsB}@example.invalid`,
+    ]);
+  });
+
+  afterAll(async () => {
+    if (pool) {
+      await pool.query('delete from crm.workspaces where id = any($1::text[])', [[wsA, wsB]]);
+      const db = await import('./db');
+      await db.closeDbPool();
+    }
+  });
+
+  it('filters the list by status without breaking the statement', async () => {
+    const draft = await solutions.solutionBriefSave(userA, { title: `draft-${run}`, problem: 'p' });
+    expect(draft.status).toBe(200);
+    const approved = await solutions.solutionBriefSave(userA, { title: `approved-${run}`, status: 'approved' });
+    expect(approved.status).toBe(200);
+
+    // The statement binds the status as a parameter. When the `$` went missing this returned 503
+    // for every value except 'all', which is why the first assertion is the status, not the rows.
+    const filtered = await solutions.solutionBriefsPage(userA, { status: 'approved' });
+    expect(filtered.status).toBe(200);
+    const briefs = (filtered.body as { briefs: Array<{ title: string; status: string }> }).briefs;
+    expect(briefs.map((brief) => brief.title)).toEqual([`approved-${run}`]);
+    expect(briefs.every((brief) => brief.status === 'approved')).toBe(true);
+
+    // 'all' stays a filter that means "no filter", not a value the column has to hold.
+    const all = await solutions.solutionBriefsPage(userA, { status: 'all' });
+    expect(all.status).toBe(200);
+    expect((all.body as { briefs: unknown[] }).briefs.length).toBeGreaterThanOrEqual(2);
+
+    // An unknown status is refused in the API's words rather than silently ignored.
+    const bad = await solutions.solutionBriefsPage(userA, { status: 'submitted' });
+    expect(bad.status).toBe(400);
+    expect((bad.body as { code?: string }).code).toBe('invalid_status');
+  });
+
+  it('updates only the fields the request names', async () => {
+    const created = await solutions.solutionBriefSave(userA, {
+      title: `partial-${run}`,
+      problem: 'the original problem',
+      scopeIncluded: 'the original scope',
+      feasibilityNotes: 'the original note',
+    });
+    expect(created.status).toBe(200);
+    const id = (created.body as { brief: { id: string } }).brief.id;
+
+    const updated = await solutions.solutionBriefSave(userA, { id, problem: 'the new problem' });
+    expect(updated.status).toBe(200);
+    const brief = (updated.body as { brief: Record<string, unknown> }).brief;
+    expect(brief.problem).toBe('the new problem');
+    // The point of the test: everything the request did not name is still what it was.
+    expect(brief.title).toBe(`partial-${run}`);
+    expect(brief.scopeIncluded).toBe('the original scope');
+    expect(brief.feasibilityNotes).toBe('the original note');
+    expect(brief.status).toBe('draft');
+  });
+
+  it('refuses an empty title instead of letting the constraint answer with a 500', async () => {
+    const created = await solutions.solutionBriefSave(userA, { title: `empty-${run}` });
+    const id = (created.body as { brief: { id: string } }).brief.id;
+
+    const refused = await solutions.solutionBriefSave(userA, { id, title: '   ' });
+    expect(refused.status).toBe(400);
+    expect((refused.body as { code?: string }).code).toBe('title_required');
+
+    // And the row is untouched.
+    const read = await solutions.solutionBriefGet(userA, { id });
+    expect((read.body as { brief: { title: string } }).brief.title).toBe(`empty-${run}`);
+  });
+
+  it('never reads another workspace briefs, filtered or not', async () => {
+    const listed = await solutions.solutionBriefsPage(userB, { status: 'approved' });
+    expect(listed.status).toBe(200);
+    expect((listed.body as { briefs: unknown[] }).briefs).toHaveLength(0);
+  });
+});

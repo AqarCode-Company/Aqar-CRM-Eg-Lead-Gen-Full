@@ -95,7 +95,7 @@ export async function solutionBriefsPage(user: AuthUser, body: unknown): Promise
       return fail(400, 'Unsupported brief status.', 'invalid_status');
     }
     params.push(status);
-    clauses.push(`b.status = ${params.length}`);
+    clauses.push(`b.status = $${params.length}`);
   }
   const limit = Math.min(Math.max(Math.trunc(Number(payload.limit)) || 50, 1), 100);
   params.push(limit);
@@ -189,6 +189,12 @@ export async function solutionBriefSave(user: AuthUser, body: unknown): Promise<
       { key: 'status', column: 'status', max: 20 },
       { key: 'feasibilityVerdict', column: 'feasibility_verdict', max: 40 },
     ];
+    // The check constraint refuses an empty title with a 500 and a constraint name; refuse it
+    // here instead, in the API's own words. Only an explicit empty value is refused - an absent
+    // title leaves the stored one alone, which is the point of a partial update.
+    if (has('title') && !text(payload.title, 200)) {
+      return fail(400, 'A title is required.', 'title_required');
+    }
     for (const field of fields) {
       if (!has(field.key)) continue;
       values.push(text(payload[field.key], field.max));

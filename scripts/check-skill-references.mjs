@@ -30,7 +30,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const DEFAULT_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const BASELINE_NAME = 'check-skill-refs-baseline.json';
@@ -97,7 +97,7 @@ function walk(root, dir = root, files = [], dirs = []) {
   }
   for (const entry of entries) {
     const full = path.join(dir, entry.name);
-    const rel = path.relative(root, full);
+    const rel = path.relative(root, full).split(path.sep).join('/');
     if (entry.isDirectory()) {
       if (SKIP_DIRS.has(entry.name)) continue;
       dirs.push(rel);
@@ -107,6 +107,18 @@ function walk(root, dir = root, files = [], dirs = []) {
     }
   }
   return { files, dirs };
+}
+
+/**
+ * SQL with its comments removed, so a table named only in a comment does not count as existing.
+ *
+ * A migration that comments out a `create table` is a migration that does not create it: the
+ * statement is disabled for the run and the ledger records nothing. Reading the raw file made a
+ * commented-out table resolve, so a skill naming it passed while the table was not there - the one
+ * way this check could report a table that does not exist as one that does.
+ */
+export function stripSqlComments(sql) {
+  return sql.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' ');
 }
 
 function readScripts(file) {
@@ -179,7 +191,7 @@ export function scan(root = DEFAULT_ROOT) {
   if (fs.existsSync(migrations)) {
     for (const entry of fs.readdirSync(migrations)) {
       if (!entry.endsWith('.sql')) continue;
-      const sql = fs.readFileSync(path.join(migrations, entry), 'utf8').toLowerCase();
+      const sql = stripSqlComments(fs.readFileSync(path.join(migrations, entry), 'utf8')).toLowerCase();
       for (const match of sql.matchAll(/create table (?:if not exists )?(?:crm\.)?([a-z_][a-z0-9_]*)/g)) {
         tables.add(match[1]);
       }
@@ -201,7 +213,7 @@ export function scan(root = DEFAULT_ROOT) {
   let pathRefs = 0;
 
   for (const file of scope) {
-    const rel = path.relative(root, file);
+    const rel = path.relative(root, file).split(path.sep).join('/');
     const lines = fs.readFileSync(file, 'utf8').split('\n');
     let underMarkedHeading = false;
     lines.forEach((line, index) => {
@@ -332,6 +344,6 @@ function main(argv) {
   return 0;
 }
 
-if (process.argv[1] && import.meta.url === `file://${path.resolve(process.argv[1])}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   process.exitCode = main(process.argv.slice(2));
 }

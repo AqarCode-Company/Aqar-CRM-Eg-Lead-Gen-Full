@@ -285,6 +285,10 @@ html:not(.dark) {
 
   --accent: oklch(0.62 0.165 155);
   --accent-foreground: oklch(0.995 0.005 88);
+  /* Light-mode primary buttons carry near-white text (--primary-foreground). On --accent that
+     measures 3.27:1 (fails WCAG AA 4.5:1); using --accent-text passes while leaving --accent
+     untouched for non-text fills, borders and focus rings. */
+  --primary: var(--accent-text);
 
   --success: oklch(0.62 0.165 155);
   --success-muted: oklch(0.62 0.165 155 / 0.12);

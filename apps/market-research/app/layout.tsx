@@ -6,6 +6,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'AqarCode Market Research',
   description: 'Market intelligence and problem validation for the Aqar platform.',
+  robots: { index: false, follow: false },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

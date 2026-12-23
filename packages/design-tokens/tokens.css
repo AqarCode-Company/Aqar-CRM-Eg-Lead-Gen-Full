@@ -507,6 +507,7 @@ html[lang='en'] {
   --dialog-width: 66rem;
   --table-min-inline-narrow: 45rem;
   --table-min-inline-wide: 64rem;
+  --foundation-max-inline: 64rem;
   --assistant-panel-block: 560px;
   --assistant-panel-inline: min(420px, calc(100vw - 2.5rem));
   --bubble-max-inline: 92%;

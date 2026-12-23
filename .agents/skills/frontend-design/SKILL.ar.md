@@ -22,8 +22,7 @@
   24، 32)، والانحناءات (`--radius`، `--radius-card`، `--radius-input`، `--radius-shell`)، وسُمك
   الحدود، والطباعة لكل لغة (`--font-arabic`، `--font-latin`)، والظل، وطبقات z، ورموز مناطق الهيكل
   (`--shell-gutter`، `--shell-footer-block`، `--sidebar-width`).
-- **المكوّنات ومسارات الاستيراد.** `packages/ui/src/styles/primitives.css` يبني التخطيطات من
-  الرموز. استورد كل مكوّن من مسار الحزمة الذي يملكه؛ ولا تفترض أن كل الرموز مُصدّرة من المدخل الجذري
+- **المكوّنات ومسارات الاستيراد.** تبني ملفات `packages/ui/src/styles/base.css` و`packages/ui/src/styles/primitives.css` و`packages/ui/src/styles/app-base.css` إعدادات المستند والتخطيطات وقواعد أساس تطبيقات Next.js من الرموز مرة واحدة. يقتصر `app/globals.css` في كل تطبيق على استيراد `@import 'tailwindcss';` و`@aqar/design-tokens/tokens.css` و`@aqar/ui/styles/base.css` و`@aqar/ui/styles/primitives.css` و`@aqar/ui/styles/app-base.css` و`@source '../../../packages/ui/src';` — لا تُعد تعريف `html` أو `body` أو `.crm-foundation*` أو قواعد غير مطبّقة داخل طبقة تتجاوز `@layer base` داخل ملف تطبيق، ولا تكتب قيمة حرفية بديلة لرمز غير موجود (مثل `var(--space-12, 48px)`). استورد كل مكوّن من مسار الحزمة الذي يملكه؛ ولا تفترض أن كل الرموز مُصدّرة من المدخل الجذري
   `@aqar/ui`. الخريطة العامة في `packages/ui/package.json`:
   `@aqar/ui/primitives` (Button وCard وأجزاءها Header/Title/Description/Content/Footer وInput
   وTextarea وSelect وDatePicker وSearchInput وCheckbox وSwitch وDropdownMenu وProgress وSeparator
@@ -45,7 +44,10 @@
   هيكل مساحة العمل للمسارات الموثّقة. تبقى صفحات تسجيل الدخول والتمهيد خارجها. والصفحات القانونية
   العامة خارج `(app)` أيضًا، لكنها ليست عارية: تستخدم `LegalShell` / `PublicShell` بواجهة عامة
   وتذييلها. لا تفترض أن أي مسار مباشر تحت `app/` بلا غلاف؛ افحص الغلاف العام أو غلاف مساحة العمل
-  المقصود.
+  المقصود. يجب وضع `'use client';` أعلى `loading.tsx` عند استيراد `@aqar/ui/primitives` (الذي
+  يستورد `motion.ts`). وأبقِ `not-found.tsx` مكوّن خادم يستخدم أصناف CSS الخالصة
+  (`crm-page-stack`، `crm-panel`) ورموز النص (`text-[var(--accent-text)]` لا رموز التعبئة مثل
+  `text-[var(--primary)]`).
 - **الحرّاس.** `scripts/check-style-layer.mjs` (يُشغَّل بـ`pnpm check:style` وداخل `pnpm build`)،
   وقياس المسافات من DOM في `scripts/a11y/audit.mjs` مع بوابته في `scripts/a11y/gate.mjs`.
 - العربية هي اللغة الافتراضية (`lang="ar" dir="rtl"`)، ويُحمَّل الخط العربي نصف العريض مسبقًا لعنوان

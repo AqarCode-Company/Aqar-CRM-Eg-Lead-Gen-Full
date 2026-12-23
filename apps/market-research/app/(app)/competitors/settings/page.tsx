@@ -8,11 +8,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return locale === 'en'
     ? {
         title: 'Competitor settings · AqarCode Market Research',
-        description: 'Configuration for competitor tracking and classification.',
+        description: 'Review similarly named competitors and the rules that flagged them.',
       }
     : {
         title: 'إعدادات المنافسين · AqarCode Market Research',
-        description: 'إعدادات تتبع وتصنيف المنافسين.',
+        description: 'مراجعة المنافسين ذوي الأسماء المتشابهة وقواعد اكتشافهم.',
       };
 }
 

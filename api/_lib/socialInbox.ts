@@ -25,6 +25,8 @@ import {
   sendInstagramMessage,
 } from './socialGraph.js';
 import { MARKET_ENTRIES } from './socialMarket.js';
+import { channelSendTarget, sendChannelTemplate, sendChannelText, type ChannelCredential, type ChannelTemplate } from './chatbotTransport.js';
+import { chatbotTransaction, logChannelOutbound, type ConversationState } from './chatbotRuntime.js';
 
 // crm.inbox_items names this column channel_account_id (0013/0014); the screen and the rest of this
 // file speak account_id, so the read aliases it rather than making every caller learn the view's name.
@@ -337,6 +339,188 @@ function boundedFetcher(fetcher: typeof fetch): typeof fetch {
 }
 
 /**
+ * A WhatsApp or Telegram message, answered from the same button as a comment.
+ *
+ * These rows live in crm.channel_messages, not in crm.social_replies, so the claim in sendReply
+ * never matches one - before this, the inbox showed a compose box and a Send button for a WhatsApp message
+ * and the API answered not_found. The claim, the release and the write-back keep the shape of the
+ * reply path; the one rule that is different is Meta's 24-hour service window. A free-form answer is
+ * legal only while that window is open, and outside it the only thing that may go out is a template
+ * Meta has already approved. The screen hides the button outside the window, but the screen is not
+ * the guard: this is.
+ *
+ * Returns null when the id is not a channel message at all, so the caller answers not_found itself.
+ */
+async function sendChannelItem(
+  user: AuthUser,
+  id: string,
+  requestedDraft: string,
+  template: ChannelTemplate | null,
+  fetcher: typeof fetch,
+): Promise<DbApiResult | null> {
+  const pool = getDbPool();
+  const claimed = await pool.query<{
+    id: string;
+    channel_account_id: string;
+    conversation_id: string | null;
+    external_contact: string | null;
+    draft: string | null;
+    channel: string;
+  }>(
+    `update crm.channel_messages m
+        set status = 'approved',
+            draft = coalesce(nullif($3, ''), m.draft),
+            updated_at = now()
+       from crm.channel_accounts a
+      where m.id = $1 and m.workspace_id = $2
+        and a.workspace_id = m.workspace_id and a.id = m.channel_account_id
+        and m.direction = 'in'
+        and (m.status in ('new', 'drafted', 'failed')
+             or (m.status = 'approved' and m.updated_at < now() - make_interval(mins => $4)))
+    returning m.id, m.channel_account_id, m.conversation_id, m.external_contact, m.draft, a.channel`,
+    [id, user.uid, requestedDraft, SEND_CLAIM_LEASE_MINUTES],
+  );
+  const row = claimed.rows[0];
+  if (!row) {
+    const current = await pool.query<{ status: string }>(
+      `select m.status from crm.channel_messages m where m.id = $1 and m.workspace_id = $2`,
+      [id, user.uid],
+    );
+    const status = current.rows[0]?.status;
+    if (!status) return null;
+    if (status === 'sent') return { status: 409, body: { code: 'already_sent', error: 'This message is already out.' } };
+    if (status === 'ignored') return { status: 409, body: { code: 'ignored', error: 'This message was ignored.' } };
+    return { status: 409, body: { code: 'send_in_progress', error: 'A send for this message is already in progress.' } };
+  }
+
+  // Give the claim back when the send cannot start, so a refusal is not a ten-minute lock.
+  const release = () =>
+    pool.query(
+      `update crm.channel_messages
+          set status = case when draft is null or draft = '' then 'new' else 'drafted' end,
+              updated_at = now()
+        where id = $1 and workspace_id = $2 and status = 'approved'`,
+      [id, user.uid],
+    );
+
+  // The window the banner drew is the window this reads: one row of crm.inbox_items, the same view
+  // listReplies reads, so the guard and the screen cannot disagree about whether it is open.
+  const item = (
+    await pool.query<{ channel: string; window_expires_at: Date | null }>(
+      `select channel, window_expires_at from crm.inbox_items where workspace_id = $1 and id = $2 limit 1`,
+      [user.uid, id],
+    )
+  ).rows[0];
+  const channel = item?.channel ?? row.channel;
+  const windowClosed =
+    channel === 'whatsapp' && (!item?.window_expires_at || new Date(item.window_expires_at).getTime() <= Date.now());
+  const words = row.draft ?? '';
+
+  if (!template && windowClosed) {
+    await release();
+    return {
+      status: 409,
+      body: {
+        code: 'window_closed',
+        error: 'The 24-hour window on this conversation is closed, so only an approved template can be sent.',
+      },
+    };
+  }
+  if (!template && !words) {
+    await release();
+    return { status: 409, body: { code: 'no_draft', error: 'Write the reply first.' } };
+  }
+  if (!row.external_contact) {
+    await release();
+    return { status: 409, body: { code: 'no_recipient', error: 'This message has no sender id to answer.' } };
+  }
+
+  let approved: ChannelTemplate | null = null;
+  if (template) {
+    const stored = (
+      await pool.query<{ name: string; language: string }>(
+        `select name, language from crm.whatsapp_templates
+          where workspace_id = $1 and channel_account_id = $2 and name = $3 and language = $4 and status = 'approved'`,
+        [user.uid, row.channel_account_id, template.name, template.language],
+      )
+    ).rows[0];
+    if (!stored || channel !== 'whatsapp') {
+      await release();
+      return {
+        status: 409,
+        body: { code: 'template_not_approved', error: 'Only a template Meta has approved may be sent on this conversation.' },
+      };
+    }
+    approved = { name: stored.name, language: stored.language, parameters: template.parameters };
+  }
+
+  const account = (
+    await pool.query<ChannelCredential>(
+      `select channel, external_key, status, credentials_ciphertext, social_account_id
+         from crm.channel_accounts where workspace_id = $1 and id = $2`,
+      [user.uid, row.channel_account_id],
+    )
+  ).rows[0];
+  const target = account ? await channelSendTarget(pool, user.uid, account) : null;
+  if (!target) {
+    await release();
+    return { status: 409, body: { code: 'not_connected', error: 'This channel is not connected.' } };
+  }
+
+  const send = boundedFetcher(fetcher);
+  const contact = row.external_contact;
+  const outcome = approved
+    ? await sendChannelTemplate({ ...target, contact, template: approved }, send)
+    : await sendChannelText({ ...target, contact, body: words }, send);
+
+  if (outcome.kind !== 'sent') {
+    await pool.query(
+      `update crm.channel_messages set status = 'failed', delivery_status = $3, updated_at = now()
+        where id = $1 and workspace_id = $2 and status = 'approved'`,
+      [id, user.uid, outcome.kind],
+    );
+    return outcome.kind === 'uncertain'
+      ? {
+          status: 502,
+          body: {
+            code: 'send_unknown',
+            error: 'The provider did not confirm the send. Check the platform before sending again.',
+          },
+        }
+      : { status: 502, body: { code: 'send_failed', error: 'The channel did not accept the reply.' } };
+  }
+
+  const written = await chatbotTransaction(async (client) => {
+    if (row.conversation_id) {
+      const conversation = (
+        await client.query<ConversationState>(
+          `select * from crm.channel_conversations
+            where workspace_id = $1 and channel_account_id = $2 and id = $3 for no key update`,
+          [user.uid, row.channel_account_id, row.conversation_id],
+        )
+      ).rows[0];
+      if (conversation) {
+        await logChannelOutbound(client, conversation, {
+          providerId: outcome.providerId,
+          body: approved ? `[template] ${approved.name}` : words,
+          human: true,
+        });
+      }
+    }
+    const settled = await client.query(
+      `update crm.channel_messages set status = 'sent', sent_at = now(), delivery_status = 'sent', updated_at = now()
+        where id = $1 and workspace_id = $2 and status = 'approved'`,
+      [id, user.uid],
+    );
+    return settled.rowCount ?? 0;
+  });
+  if (!written) {
+    return { status: 409, body: { code: 'send_conflict', error: 'The message changed while it was being sent.' } };
+  }
+  return { status: 200, body: { sent: true, externalId: outcome.providerId } };
+}
+
+/**
  * Approve the exact words, then send. One action does both, because a half-approved reply is nothing.
  *
  * `approved` is also the persisted in-flight claim: it is written atomically before the provider is
@@ -351,6 +535,21 @@ export async function sendReply(user: AuthUser, body: unknown, fetcher: typeof f
   if (!id) return { status: 400, body: { code: 'no_id', error: 'Which reply?' } };
   const pool = getDbPool();
   const requestedDraft = text(payload.draft, 1500);
+  // A template is named explicitly, never chosen for the owner: outside the window it is the only
+  // thing that may go out, and it still has to be one Meta approved.
+  const templateInput = asRecord(payload.template);
+  const templateName = text(templateInput.name, 100);
+  const templateParameters = Array.isArray(templateInput.parameters) ? templateInput.parameters : [];
+  const template: ChannelTemplate | null = templateName
+    ? {
+        name: templateName,
+        language: text(templateInput.language, 20) || 'ar',
+        parameters: templateParameters
+          .filter((value): value is string => typeof value === 'string')
+          .map((value) => value.slice(0, 1000))
+          .slice(0, 10),
+      }
+    : null;
 
   const claimed = await pool.query<{
     id: string;
@@ -379,6 +578,10 @@ export async function sendReply(user: AuthUser, body: unknown, fetcher: typeof f
   );
   const row = claimed.rows[0];
   if (!row) {
+    // A WhatsApp or Telegram message is not a crm.social_replies row at all: it is a channel message,
+    // and it carries the service window that decides whether an answer may go out.
+    const channelItem = await sendChannelItem(user, id, requestedDraft, template, fetcher);
+    if (channelItem) return channelItem;
     // Nothing was claimed: say precisely why, and never reveal a reply outside this workspace.
     const current = await pool.query<{ status: string }>(
       `select r.status

@@ -266,7 +266,7 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       await olderWriter.query('commit');
       olderCommitted = true;
 
-      const stored = await pool.query<{ last_contact_at: Date }>(
+      const stored = await newerWriter.query<{ last_contact_at: Date }>(
         'select last_contact_at from crm.companies where id = $1 and workspace_id = $2',
         [companyId, workspaceId],
       );

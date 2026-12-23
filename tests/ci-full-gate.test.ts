@@ -96,7 +96,10 @@ describe('the CI gate', () => {
  * request's group, and cancelling stays limited to pull requests, so main's runs queue instead.
  */
 function concurrencyValue(file: string, key: string): string {
-  const text = readFileSync(join(process.cwd(), '.github/workflows', file), 'utf8').split('\n');
+  // CRLF checkouts (Windows) must read like the LF ones in CI: the value regex ends at `$`.
+  const text = readFileSync(join(process.cwd(), '.github/workflows', file), 'utf8')
+    .replace(/\r\n/g, '\n')
+    .split('\n');
   const start = text.findIndex((line) => line.trim() === 'concurrency:');
   expect(start, `${file} has no concurrency block`).toBeGreaterThan(-1);
   for (let index = start + 1; index < text.length; index += 1) {

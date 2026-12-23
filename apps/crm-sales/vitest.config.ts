@@ -9,7 +9,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
-    include: ['app/**/*.test.tsx', 'app/**/*.test.ts'],
+    include: ['app/**/*.test.tsx', 'app/**/*.test.ts', 'features/**/*.test.tsx', 'features/**/*.test.ts'],
     // Lighter than forked processes on a constrained machine.
     pool: 'threads',
   },

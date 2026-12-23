@@ -28,7 +28,7 @@
     "check:docs": "node scripts/check-docs.mjs",
     "check:dead-code": "node --test scripts/check-dead-code.node.mjs && node scripts/check-dead-code.mjs",
     "check:db-counts": "node scripts/check-db-counts.mjs",
-    "check:skill-refs": "node scripts/check-skill-references.mjs",
+    "check:skill-refs": "node --test scripts/check-skill-references.node.mjs && node scripts/check-skill-references.mjs",
     "check:db-schema": "node scripts/check-schema.mjs",
     "check:skills-index": "node scripts/generate-skills-index.mjs --check",
     "audit:a11y": "node scripts/a11y/audit.mjs",
@@ -41,7 +41,8 @@
     "audit:tenant-integrity": "node scripts/audit-tenant-integrity.mjs",
     "audit:deps": "pnpm audit --audit-level=high && node scripts/verify-pnpm-audit-tarball.mjs",
     "cf:dev": "vite build && wrangler dev",
-    "cf:deploy": "vite build && wrangler deploy"
+    "cf:deploy": "vite build && wrangler deploy",
+    "check:crm-copies": "node scripts/check-crm-copies.mjs"
   },
   "dependencies": {
     "@aqar/api-client": "workspace:*",

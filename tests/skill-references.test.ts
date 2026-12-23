@@ -26,7 +26,7 @@ function run(root: string) {
  * A repository just large enough to be checked: one skill in both languages, a script it may name,
  * a document it may read, and the catalog directory the scan also reads.
  */
-function fixture(body: { english?: string; arabic?: string } = {}): string {
+function fixture(body: { english?: string; arabic?: string; migration?: string } = {}): string {
   const root = mkdtempSync(join(tmpdir(), 'skill-refs-'));
   const skill = join(root, '.agents/skills/example');
   mkdirSync(skill, { recursive: true });
@@ -38,6 +38,7 @@ function fixture(body: { english?: string; arabic?: string } = {}): string {
   writeFileSync(join(root, 'scripts/check-docs.mjs'), '// the script a skill may name\n');
   writeFileSync(join(root, 'docs/architecture/overview.md'), '# Overview\n');
   writeFileSync(join(root, 'db/migrations/0001_init.sql'), 'create table if not exists crm.companies (id text);\n');
+  if (body.migration) writeFileSync(join(root, 'db/migrations/0002_extra.sql'), body.migration);
   writeFileSync(
     join(skill, 'SKILL.md'),
     body.english
@@ -96,6 +97,55 @@ describe('skill references', () => {
       expect(out).toContain('pnpm run no-such-script');
       expect(out).toContain('src/does/not/exist.ts');
       expect(out).toMatch(/\.agents\/skills\/example\/SKILL\.md:\d+/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('fails on a table whose create table is commented out', () => {
+    // A migration that comments out its `create table` does not create the table, and the ledger
+    // records nothing. Reading the raw file made `crm.ghost` resolve, so a skill naming it passed
+    // while the table was not there.
+    const root = fixture({
+      english: [
+        '---',
+        'name: example',
+        'description: A fixture skill.',
+        '---',
+        '',
+        'Write to `crm.ghost`.',
+        '',
+      ].join('\n'),
+      migration: '-- create table crm.ghost (id text);\n',
+    });
+    try {
+      const { status, out } = run(root);
+      expect(status).toBe(1);
+      expect(out).toContain('crm.ghost');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('still resolves a table that a later statement in the same file creates', () => {
+    // The strip must not eat the statements around a comment: a file with a commented-out table
+    // and a live one has to keep the live one.
+    const root = fixture({
+      english: [
+        '---',
+        'name: example',
+        'description: A fixture skill.',
+        '---',
+        '',
+        'Write to `crm.real_table`.',
+        '',
+      ].join('\n'),
+      migration: '/* retired: create table crm.ghost (id text); */\ncreate table crm.real_table (id text);\n',
+    });
+    try {
+      const { status, out } = run(root);
+      expect(status).toBe(0);
+      expect(out).toContain('every command and every path named in a skill resolves');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

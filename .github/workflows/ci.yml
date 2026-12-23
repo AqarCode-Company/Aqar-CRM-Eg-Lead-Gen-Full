@@ -26,6 +26,7 @@ on:
         required: false
         type: string
 
+
 permissions:
   contents: read
   pull-requests: read
@@ -106,7 +107,7 @@ jobs:
       # A skill is read as instruction, so a path it names has to resolve. `check-docs.mjs` resolves
       # markdown links; a path in backticks is not a link, and four of them had drifted at once.
       - name: Check the repository paths the skills name
-        run: node scripts/check-skill-references.mjs
+        run: node --test scripts/check-skill-references.node.mjs && node scripts/check-skill-references.mjs
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
@@ -175,8 +176,10 @@ jobs:
         env:
           TENANT_BOUNDARY_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/security_test?sslmode=disable
 
-      # The default reporter puts a failed tenant assertion in the job log; the uploaded report
-      # remains available after the runner exits.
+      # With only the json reporter this step printed "JSON report written" and nothing else, so a red
+      # tenant-boundary gate named no test and cost a blind retry: the failure was invisible unless
+      # someone opened the container log. The default reporter puts the failing assertion in the job
+      # log, and the report is uploaded so it is still readable after the runner is gone.
       - name: Upload the tenant-boundary report
         if: always() && env.FULL_GATE == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -30,7 +30,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const DEFAULT_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const BASELINE_NAME = 'check-skill-refs-baseline.json';
@@ -49,11 +49,11 @@ const NOT_INSTRUCTION = new Set(['skill-improvements.md', 'skill-reference-check
  * the condition that removes it, so deleting one is a decision rather than a tidy-up.
  */
 export const PLANNED = new Map([
-  ['api/webhooks/paymob.ts', { why: 'payments-and-billing names the handler it does not have yet', until: 'the Paymob handler exists' }],
-  ['api/webhooks/kashier.ts', { why: 'payments-and-billing names the handler it does not have yet', until: 'the Kashier handler exists' }],
-  ['crm.payment_events', { why: 'payments-and-billing names the table its event log will use', until: 'the payment events migration lands' }],
-  ['crm.website_orders', { why: 'payments-and-billing names the table website orders will use', until: 'the website orders migration lands' }],
-  ['crm.feature_flags', { why: 'feature-flags-and-rollout names the table the flag store will use', until: 'the feature flags migration lands' }],
+  ['api/webhooks/paymob.ts', { skill: 'payments-and-billing', why: 'payments-and-billing names the handler it does not have yet', until: 'the Paymob handler exists' }],
+  ['api/webhooks/kashier.ts', { skill: 'payments-and-billing', why: 'payments-and-billing names the handler it does not have yet', until: 'the Kashier handler exists' }],
+  ['crm.payment_events', { skill: 'payments-and-billing', why: 'payments-and-billing names the table its event log will use', until: 'the payment events migration lands' }],
+  ['crm.website_orders', { skill: 'payments-and-billing', why: 'payments-and-billing names the table website orders will use', until: 'the website orders migration lands' }],
+  ['crm.feature_flags', { skill: 'feature-flags-and-rollout', why: 'feature-flags-and-rollout names the table the flag store will use', until: 'the feature flags migration lands' }],
 ]);
 
 /**
@@ -97,7 +97,7 @@ function walk(root, dir = root, files = [], dirs = []) {
   }
   for (const entry of entries) {
     const full = path.join(dir, entry.name);
-    const rel = path.relative(root, full);
+    const rel = path.relative(root, full).split(path.sep).join('/');
     if (entry.isDirectory()) {
       if (SKIP_DIRS.has(entry.name)) continue;
       dirs.push(rel);
@@ -107,6 +107,18 @@ function walk(root, dir = root, files = [], dirs = []) {
     }
   }
   return { files, dirs };
+}
+
+/**
+ * SQL with its comments removed, so a table named only in a comment does not count as existing.
+ *
+ * A migration that comments out a `create table` is a migration that does not create it: the
+ * statement is disabled for the run and the ledger records nothing. Reading the raw file made a
+ * commented-out table resolve, so a skill naming it passed while the table was not there - the one
+ * way this check could report a table that does not exist as one that does.
+ */
+export function stripSqlComments(sql) {
+  return sql.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' ');
 }
 
 function readScripts(file) {
@@ -179,7 +191,7 @@ export function scan(root = DEFAULT_ROOT) {
   if (fs.existsSync(migrations)) {
     for (const entry of fs.readdirSync(migrations)) {
       if (!entry.endsWith('.sql')) continue;
-      const sql = fs.readFileSync(path.join(migrations, entry), 'utf8').toLowerCase();
+      const sql = stripSqlComments(fs.readFileSync(path.join(migrations, entry), 'utf8')).toLowerCase();
       for (const match of sql.matchAll(/create table (?:if not exists )?(?:crm\.)?([a-z_][a-z0-9_]*)/g)) {
         tables.add(match[1]);
       }
@@ -201,7 +213,7 @@ export function scan(root = DEFAULT_ROOT) {
   let pathRefs = 0;
 
   for (const file of scope) {
-    const rel = path.relative(root, file);
+    const rel = path.relative(root, file).split(path.sep).join('/');
     const lines = fs.readFileSync(file, 'utf8').split('\n');
     let underMarkedHeading = false;
     lines.forEach((line, index) => {
@@ -213,6 +225,12 @@ export function scan(root = DEFAULT_ROOT) {
       for (const match of line.matchAll(BACKTICK)) {
         const token = match[1].trim();
         if (!token) continue;
+
+        const planned = PLANNED.get(token);
+        if (planned && !rel.startsWith('.agents/skills/' + planned.skill + '/')) {
+          failures.push(`${rel}:${index + 1}  ${token} (planned exception belongs to ${planned.skill})`);
+          continue;
+        }
 
         const scriptCall = SCRIPT_CALL.exec(token);
         if (scriptCall) {
@@ -332,6 +350,6 @@ function main(argv) {
   return 0;
 }
 
-if (process.argv[1] && import.meta.url === `file://${path.resolve(process.argv[1])}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   process.exitCode = main(process.argv.slice(2));
 }

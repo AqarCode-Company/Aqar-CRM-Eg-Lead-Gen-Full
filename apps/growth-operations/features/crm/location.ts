@@ -24,11 +24,7 @@ export interface ResolvedCompanyLocation {
 
 interface LocationKeywordRule {
   governorateId: string;
-  /**
-   * The city this label names. A rule for an `area` leaves it out: the area's parent row says which
-   * city it hangs off, and that differs between the code seed and the workspaces that predate it.
-   */
-  cityId?: string | null;
+  cityId: string | null;
   areaId?: string | null;
   keywords: string[];
 }
@@ -170,10 +166,6 @@ const EGYPT_LOCATION_RULES: LocationKeywordRule[] = [
   // El Gouna and Sahl Hasheesh are `area` rows under Hurghada in the seed regions, so they belong
   // in areaId: writing one into cityId puts an area where a city is expected, and leaves the area
   // empty, so the city filter shows a district and the area filter shows nothing.
-  // A rule for an area carries no cityId. The same area is seeded two ways in this database - under
-  // the city in the code seed, and directly under the governorate in workspaces that predate those
-  // city rows - so the parent row, read in `reconcileWithRows`, is the only thing that can say which
-  // city the area hangs off. A hardcoded city here would contradict half the workspaces.
   {
     governorateId: 'eg_gov_red_sea',
     cityId: 'eg_city_hurghada',
@@ -367,12 +359,6 @@ export function inferLocationHierarchy(
   let govRegion = input.governorateId ? regionById.get(input.governorateId) : undefined;
   let cityRegion = input.cityId ? regionById.get(input.cityId) : undefined;
   let areaRegion = input.areaId ? regionById.get(input.areaId) : undefined;
-  // A stale city was sometimes stored in governorateId while its area was stored in cityId.
-  // Move that area first so the city in governorateId can still be recovered below.
-  if (govRegion?.level === 'city' && cityRegion?.level === 'area' && !areaRegion) {
-    areaRegion = cityRegion;
-    cityRegion = undefined;
-  }
   if (govRegion && govRegion.level !== 'governorate') {
     if (govRegion.level === 'city' && !cityRegion) cityRegion = govRegion;
     else if (govRegion.level === 'area' && !areaRegion) areaRegion = govRegion;
@@ -435,16 +421,7 @@ export function inferLocationHierarchy(
     return { governorateId: nextGovernorate, cityId: nextCity, areaId: nextArea };
   };
 
-  // Resolve what the caller already holds against the workspace's own rows before any keyword
-  // inference runs. A company can carry a city without its governorate - the schema allows it - and
-  // if inference matched an area from a different governorate it would then replace the city the
-  // user chose with that area's parent. Explicit ids win; inference only fills what is missing.
-  const explicit = reconcileWithRows(govId, cityId, areaId);
-  govId = explicit.governorateId;
-  cityId = explicit.cityId;
-  areaId = explicit.areaId;
-
-  // If cityId or governorateId is still missing, infer from regionLabel first, then address
+  // If cityId or governorateId is missing, infer from regionLabel first, then address
   if (!cityId || !govId) {
     const fromLabel = input.regionLabel
       ? matchRegionByKeywords(input.countryId, input.regionLabel, regions, qualify)

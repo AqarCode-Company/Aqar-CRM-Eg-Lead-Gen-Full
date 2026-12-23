@@ -11,7 +11,7 @@ vi.mock('@aqar/api-client', () => ({
   doc: vi.fn(() => ({})),
   getDoc,
 }));
-vi.mock('../../../features/websites/WebsitePricing', () => ({
+vi.mock('../../../../features/websites/WebsitePricing', () => ({
   WebsitePricing: ({ timezone }: { timezone: string }) => {
     pricingCalls.push(timezone);
     return <div>Pricing timezone: {timezone}</div>;

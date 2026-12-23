@@ -29,7 +29,8 @@ export function checkDocs(root = ROOT) {
   const linkRegex = /\[[^\]]*\]\(([^)]+)\)/g;
 
   for (const file of mdFiles) {
-    const rel = path.relative(root, file);
+    // Report POSIX-style paths on every platform, so the message is the same in tests and CI.
+    const rel = path.relative(root, file).split(path.sep).join('/');
     const content = fs.readFileSync(file, 'utf8');
     if (!content.trim()) {
       errors.push(`${rel}: empty markdown file`);

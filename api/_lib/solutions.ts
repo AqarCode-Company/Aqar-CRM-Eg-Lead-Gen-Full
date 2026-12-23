@@ -91,8 +91,11 @@ export async function solutionBriefsPage(user: AuthUser, body: unknown): Promise
   const clauses = ['b.workspace_id = $1'];
   const status = text(payload.status, 20);
   if (status && status !== 'all') {
+    if (!(BRIEF_STATUSES as readonly string[]).includes(status)) {
+      return fail(400, 'Unsupported brief status.', 'invalid_status');
+    }
     params.push(status);
-    clauses.push(`b.status = $${params.length}`);
+    clauses.push(`b.status = ${params.length}`);
   }
   const limit = Math.min(Math.max(Math.trunc(Number(payload.limit)) || 50, 1), 100);
   params.push(limit);
@@ -159,54 +162,70 @@ export async function solutionBriefSave(user: AuthUser, body: unknown): Promise<
   const payload = asRecord(body);
   const pool = getDbPool();
   const requestedId = text(payload.id, 80);
-  const id = requestedId || randomUUID();
 
-  const existing = await pool.query<BriefRow>(
-    `select ${BRIEF_COLUMNS} from crm.solution_briefs b where b.id = $1 and b.workspace_id = $2`,
-    [id, user.uid],
-  );
-  const current = existing.rows[0];
-  if (requestedId && !current) return fail(404, 'No such brief.', 'not_found');
+  const has = (key: string): boolean => Object.prototype.hasOwnProperty.call(payload, key);
+  const title = has('title') ? text(payload.title, 200) : '';
+  if (!requestedId && !title) return fail(400, 'A title is required.', 'title_required');
 
-  const title = 'title' in payload ? text(payload.title, 200) : (current?.title ?? '');
-  if (!title) return fail(400, 'A title is required.', 'title_required');
+  if (has('status') && !(BRIEF_STATUSES as readonly string[]).includes(text(payload.status, 20))) {
+    return fail(400, 'Unsupported brief status.', 'invalid_status');
+  }
+  if (has('feasibilityVerdict') && !(FEASIBILITY_VERDICTS as readonly string[]).includes(text(payload.feasibilityVerdict, 40))) {
+    return fail(400, 'Unsupported feasibility verdict.', 'invalid_feasibility_verdict');
+  }
 
-  const pick = (key: string, column: keyof BriefRow, max = 4000): string =>
-    key in payload ? text(payload[key], max) : ((current?.[column] as string | undefined) ?? '');
-  const status = 'status' in payload
-    ? oneOf(payload.status, BRIEF_STATUSES, 'draft')
-    : ((current?.status as BriefStatus | undefined) ?? 'draft');
-  const verdict = 'feasibilityVerdict' in payload
-    ? oneOf(payload.feasibilityVerdict, FEASIBILITY_VERDICTS, 'unknown')
-    : (current?.feasibility_verdict ?? 'unknown');
+  // Update only the fields present in this request. Avoid read-then-write snapshots:
+  // concurrent partial updates to different fields must not overwrite one another.
+  if (requestedId) {
+    const values: unknown[] = [requestedId, user.uid];
+    const assignments: string[] = [];
+    const fields: Array<{ key: string; column: string; max: number }> = [
+      { key: 'title', column: 'title', max: 200 },
+      { key: 'problem', column: 'problem', max: 4000 },
+      { key: 'proposedSolution', column: 'proposed_solution', max: 4000 },
+      { key: 'scopeIncluded', column: 'scope_included', max: 4000 },
+      { key: 'scopeExcluded', column: 'scope_excluded', max: 4000 },
+      { key: 'feasibilityNotes', column: 'feasibility_notes', max: 4000 },
+      { key: 'status', column: 'status', max: 20 },
+      { key: 'feasibilityVerdict', column: 'feasibility_verdict', max: 40 },
+    ];
+    for (const field of fields) {
+      if (!has(field.key)) continue;
+      values.push(text(payload[field.key], field.max));
+      assignments.push(`${field.column} = $${values.length}`);
+    }
+    if (assignments.length === 0) return fail(400, 'No brief fields were supplied.', 'no_fields');
+    assignments.push('updated_at = now()');
+    const updated = await pool.query<BriefRow>(
+      `update crm.solution_briefs
+          set ${assignments.join(', ')}
+        where id = $1 and workspace_id = $2
+        returning id, workspace_id, title, problem, proposed_solution, scope_included,
+                  scope_excluded, feasibility_verdict, feasibility_notes, status, created_at, updated_at`,
+      values,
+    );
+    if (!updated.rows[0]) return fail(404, 'No such brief.', 'not_found');
+    return { status: 200, body: { brief: toBrief(updated.rows[0]) } };
+  }
 
   const saved = await pool.query<BriefRow>(
     `insert into crm.solution_briefs
        (id, workspace_id, title, problem, proposed_solution, scope_included, scope_excluded,
         feasibility_verdict, feasibility_notes, status, created_by_uid)
      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $2)
-     on conflict (workspace_id, id) do update
-       set title = excluded.title,
-           problem = excluded.problem,
-           proposed_solution = excluded.proposed_solution,
-           scope_included = excluded.scope_included,
-           scope_excluded = excluded.scope_excluded,
-           feasibility_verdict = excluded.feasibility_verdict,
-           feasibility_notes = excluded.feasibility_notes,
-           status = excluded.status,
-           updated_at = now()
-     returning ${BRIEF_COLUMNS.replace(/b\./g, '')}`,
+     returning id, workspace_id, title, problem, proposed_solution, scope_included,
+               scope_excluded, feasibility_verdict, feasibility_notes, status, created_at, updated_at`,
     [
-      id,
+      randomUUID(),
       user.uid,
       title,
-      pick('problem', 'problem'),
-      pick('proposedSolution', 'proposed_solution'),
-      pick('scopeIncluded', 'scope_included'),
-      pick('scopeExcluded', 'scope_excluded'),
-      verdict,
-      pick('feasibilityNotes', 'feasibility_notes'),
-      status,
+      text(payload.problem, 4000),
+      text(payload.proposedSolution, 4000),
+      text(payload.scopeIncluded, 4000),
+      text(payload.scopeExcluded, 4000),
+      has('feasibilityVerdict') ? text(payload.feasibilityVerdict, 40) : 'unknown',
+      text(payload.feasibilityNotes, 4000),
+      has('status') ? text(payload.status, 20) : 'draft',
     ],
   );
   return { status: 200, body: { brief: toBrief(saved.rows[0]) } };

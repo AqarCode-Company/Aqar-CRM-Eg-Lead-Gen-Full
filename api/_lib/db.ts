@@ -1431,12 +1431,21 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
            from crm.opportunities
           where workspace_id = $1 and is_deleted = false and status = 'open' and estimated_value > 0
        )
-       select id, company_id, company_name, title, stage_code, value::text as estimated_value,
-              round(value * probability / 100)::text as weighted_value,
-              probability, coalesce(currency, 'EGP') as currency
-         from source
-        order by round(value * probability / 100) desc, id desc
-        limit 5`,
+       , ranked as (
+         select id, company_id, company_name, title, stage_code, value::text as estimated_value,
+                round(value * probability / 100)::text as weighted_value,
+                probability, coalesce(currency, 'EGP') as currency,
+                row_number() over (
+                  partition by coalesce(currency, 'EGP')
+                  order by round(value * probability / 100) desc, id desc
+                ) as rn
+           from source
+       )
+       select id, company_id, company_name, title, stage_code, estimated_value,
+              weighted_value, probability, currency
+         from ranked
+        where rn <= 5
+        order by weighted_value::numeric desc, id desc`,
       [user.uid],
     )),
     measured('activities.due_summary', () => client.query(

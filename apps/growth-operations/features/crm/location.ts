@@ -176,11 +176,13 @@ const EGYPT_LOCATION_RULES: LocationKeywordRule[] = [
   // city the area hangs off. A hardcoded city here would contradict half the workspaces.
   {
     governorateId: 'eg_gov_red_sea',
+    cityId: 'eg_city_hurghada',
     areaId: 'eg_city_el_gouna',
     keywords: ['الجونه', 'gouna', 'el gouna'],
   },
   {
     governorateId: 'eg_gov_red_sea',
+    cityId: 'eg_city_hurghada',
     areaId: 'eg_city_sahl_hasheesh',
     keywords: ['سهل حشيش', 'sahl hasheesh'],
   },
@@ -212,6 +214,7 @@ const EGYPT_LOCATION_RULES: LocationKeywordRule[] = [
   // North Coast is an `area` row under Alamein, for the same reason as El Gouna above.
   {
     governorateId: 'eg_gov_matrouh',
+    cityId: 'eg_city_alamein',
     areaId: 'eg_city_north_coast',
     keywords: ['الساحل الشمالي', 'north coast', 'سيدي عبد الرحمن', 'مراسي'],
   },

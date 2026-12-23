@@ -15,7 +15,12 @@ import { describe, expect, it } from 'vitest';
 const tsc = join('node_modules', '.bin', process.platform === 'win32' ? 'tsc.cmd' : 'tsc');
 
 function effectiveConfig(project: string, flags: string[] = []): { compilerOptions: Record<string, unknown>; files: string[] } {
-  const result = spawnSync(tsc, ['-p', project, '--showConfig', ...flags], { encoding: 'utf8' });
+  // Modern Node refuses to spawn a .cmd shim without a shell (the CVE-2024-27980 hardening),
+  // so the Windows runner goes through cmd.exe while POSIX keeps the direct exec.
+  const result = spawnSync(tsc, ['-p', project, '--showConfig', ...flags], {
+    encoding: 'utf8',
+    shell: process.platform === 'win32',
+  });
   expect(result.status, result.stderr).toBe(0);
   return JSON.parse(result.stdout) as { compilerOptions: Record<string, unknown>; files: string[] };
 }

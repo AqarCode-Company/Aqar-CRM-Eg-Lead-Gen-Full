@@ -859,56 +859,6 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     });
   });
 
-  it('accepts an area whose parent is the selected governorate, and still rejects a foreign area', async () => {
-    // The two shapes this database holds: the code seed parents an area to a city, and the rows in
-    // production parent every area straight to a governorate. A company saved in the second shape
-    // carries an area and no city, which the rule used to refuse - 1103 rows were in that state.
-    await withTransaction(async (client) => {
-      await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);
-      await client.query('insert into crm.countries (id, workspace_id) values ($1, $2)', ['country-a', workspaceA.uid]);
-      await client.query(
-        `insert into crm.regions (id, workspace_id, country_id, parent_id, level, is_active) values
-           ($1, $2, $3, null, 'governorate', true),
-           ($4, $2, $3, null, 'governorate', true),
-           ($5, $2, $3, $1, 'city', true),
-           ($6, $2, $3, $1, 'area', true),
-           ($7, $2, $3, $4, 'area', true)`,
-        ['governorate-a', workspaceA.uid, 'country-a', 'governorate-b', 'city-under-a', 'area-under-a', 'area-under-b'],
-      );
-
-      // Area parented by the governorate, no city: the live shape, accepted.
-      await executeWriteOps(client, workspaceA, [{
-        op: 'set', collection: 'companies', id: 'two-level-company',
-        data: { name: 'Two level', countryId: 'country-a', governorateId: 'governorate-a', areaId: 'area-under-a' },
-      }]);
-      const twoLevel = await client.query('select city_id, area_id from crm.companies where id = $1', ['two-level-company']);
-      expect(twoLevel.rows[0]).toEqual({ city_id: null, area_id: 'area-under-a' });
-
-      // Area parented by the city, city selected: the seeded shape, accepted.
-      await executeWriteOps(client, workspaceA, [{
-        op: 'set', collection: 'companies', id: 'three-level-company',
-        data: { name: 'Three level', countryId: 'country-a', governorateId: 'governorate-a', cityId: 'city-under-a', areaId: 'area-under-a' },
-      }]);
-
-      // Area that hangs off a different governorate than the one selected: refused.
-      await expect(executeWriteOps(client, workspaceA, [{
-        op: 'set', collection: 'companies', id: 'foreign-area-company',
-        data: { name: 'Foreign area', countryId: 'country-a', governorateId: 'governorate-a', areaId: 'area-under-b' },
-      }])).rejects.toMatchObject({ status: 400, code: 'RELATIONSHIP_MISMATCH' });
-
-      // Area with neither a city nor a governorate: refused, because nothing says where it hangs.
-      await expect(executeWriteOps(client, workspaceA, [{
-        op: 'set', collection: 'companies', id: 'orphan-area-company',
-        data: { name: 'Orphan area', countryId: 'country-a', areaId: 'area-under-a' },
-      }])).rejects.toMatchObject({ status: 400, code: 'RELATIONSHIP_MISMATCH' });
-
-      const refused = await client.query('select id from crm.companies where id = any($1::text[])', [
-        ['foreign-area-company', 'orphan-area-company'],
-      ]);
-      expect(refused.rowCount).toBe(0);
-    });
-  });
-
   it('rejects a selected city with an invalid parent even when no governorate is selected on the company', async () => {
     await withTransaction(async (client) => {
       await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);

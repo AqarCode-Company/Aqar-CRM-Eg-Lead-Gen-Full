@@ -20,6 +20,7 @@ import pg from 'pg';
 import { pgConnectionOptions } from '../api/_lib/pgConnectionOptions.js';
 import { normalizeArabicText, buildSearchText, buildSearchTokens } from '../src/lib/normalization';
 import { normalizePhoneNumber } from '../src/lib/phone';
+import { assertSeedIdsResolve, qualifiedSeedId, readSeedState } from './seedIds.js';
 
 const [EG_DIR, SA_DIR, WORKSPACE] = [process.argv[2], process.argv[3], process.argv[4]];
 if (!EG_DIR || !SA_DIR || !WORKSPACE) {
@@ -233,14 +234,29 @@ async function bulkInsert(table: string, columns: string[], rows: Array<Record<s
 await client.connect();
 await client.query('begin');
 
+// Seed ids are workspace-qualified once 0039 has run; the guard below refuses to write bare ones.
+const seedState = await readSeedState(client, WORKSPACE);
+const P = seedState.prefix;
+const COUNTRY_IDS = { ctr_eg: qualifiedSeedId(P, 'ctr_eg'), ctr_sa: qualifiedSeedId(P, 'ctr_sa') };
+const SECTOR_ID = qualifiedSeedId(P, 'sec_hotels');
+const SOURCE_ID = qualifiedSeedId(P, 'src_google_maps');
+const regionId = (baseId: string) => qualifiedSeedId(P, baseId);
+assertSeedIdsResolve(seedState, [
+  ...Object.values(COUNTRY_IDS),
+  SECTOR_ID,
+  SOURCE_ID,
+  ...EG_TABS.map(([, governorateId]) => regionId(governorateId)),
+  ...SA_TABS.map(([, governorateId]) => regionId(governorateId)),
+]);
+
 await client.query(`insert into crm.workspaces (id, owner_id) values ($1, $1) on conflict (id) do nothing`, [WORKSPACE]);
 await bulkInsert('countries', ['id', 'workspace_id', 'code', 'name_ar', 'name_en', 'currency', 'calling_code', 'timezone'], [
-  { id: 'ctr_eg', workspace_id: WORKSPACE, code: 'EG', name_ar: 'مصر', name_en: 'Egypt', currency: 'EGP', calling_code: '+20', timezone: 'Africa/Cairo' },
-  { id: 'ctr_sa', workspace_id: WORKSPACE, code: 'SA', name_ar: 'السعودية', name_en: 'Saudi Arabia', currency: 'SAR', calling_code: '+966', timezone: 'Asia/Riyadh' },
+  { id: COUNTRY_IDS.ctr_eg, workspace_id: WORKSPACE, code: 'EG', name_ar: 'مصر', name_en: 'Egypt', currency: 'EGP', calling_code: '+20', timezone: 'Africa/Cairo' },
+  { id: COUNTRY_IDS.ctr_sa, workspace_id: WORKSPACE, code: 'SA', name_ar: 'السعودية', name_en: 'Saudi Arabia', currency: 'SAR', calling_code: '+966', timezone: 'Asia/Riyadh' },
 ], 'code = excluded.code, name_ar = excluded.name_ar');
 await client.query(
   `insert into crm.sectors (id, workspace_id, code, name_ar, name_en, sort_order)
-   values ('sec_hotels', $1, 'hotels', 'الفنادق والضيافة', 'Hotels & Hospitality', 1)
+   values ('${SECTOR_ID}', $1, 'hotels', 'الفنادق والضيافة', 'Hotels & Hospitality', 1)
    on conflict (id) do nothing`,
   [WORKSPACE],
 );
@@ -252,7 +268,8 @@ function addRegion(id: string, countryId: string, parentId: string | null, level
   if (seenRegions.has(id)) return;
   seenRegions.add(id);
   regionRows.push({
-    id, workspace_id: WORKSPACE, country_id: countryId, parent_id: parentId, level,
+    id: regionId(id), workspace_id: WORKSPACE, country_id: COUNTRY_IDS[countryId as 'ctr_eg' | 'ctr_sa'],
+    parent_id: parentId ? regionId(parentId) : null, level,
     name_ar: ar, name_en: en, normalized_name: normalizeArabicText(ar),
   });
 }
@@ -266,7 +283,7 @@ for (const prospect of prospects) {
   const seeded = prospect.countryId === 'ctr_sa' ? SA_CITIES[prospect.subName] : undefined;
   const id = seeded?.id
     ?? `${prospect.countryId === 'ctr_eg' ? 'eg_area' : 'sa_city'}_${crypto.createHash('sha1').update(key).digest('hex').slice(0, 10)}`;
-  subRegionId.set(key, id);
+  subRegionId.set(key, regionId(id));
   addRegion(id, prospect.countryId, prospect.governorateId, prospect.subLevel, prospect.subName, seeded?.en ?? prospect.subName);
 }
 await bulkInsert('regions', ['id', 'workspace_id', 'country_id', 'parent_id', 'level', 'name_ar', 'name_en', 'normalized_name'], regionRows,
@@ -323,12 +340,13 @@ for (const countryId of ['ctr_eg', 'ctr_sa']) {
 
     companyRows.push({
       id: companyId, workspace_id: WORKSPACE, name_ar: prospect.nameAr, name_en: null, normalized_name: norm,
-      sector_id: 'sec_hotels', country_id: countryId, governorate_id: prospect.governorateId,
+      sector_id: SECTOR_ID, country_id: COUNTRY_IDS[countryId as 'ctr_eg' | 'ctr_sa'],
+      governorate_id: regionId(prospect.governorateId),
       city_id: prospect.subLevel === 'city' ? subId : null,
       area_id: prospect.subLevel === 'area' ? subId : null,
       region_label: prospect.subName, property_type: prospect.propertyType, room_count: prospect.roomCount,
       address: prospect.address, phone: phoneSource, phone_e164: phone.e164, email: prospect.email,
-      website: prospect.website, demo_url: null, website_status: prospect.websiteStatus, source_id: 'src_google_maps',
+      website: prospect.website, demo_url: null, website_status: prospect.websiteStatus, source_id: SOURCE_ID,
       tag_ids: '{}', current_stage_code: 'new', last_contact_at: null, next_action: null, next_action_due_at: null,
       notes, search_tokens: buildSearchTokens([prospect.nameAr, prospect.subName, prospect.propertyType, prospect.address, prospect.email]),
       search_text: buildSearchText([prospect.nameAr, prospect.subName, prospect.propertyType, prospect.address, prospect.email, phoneSource]),
@@ -347,7 +365,7 @@ for (const countryId of ['ctr_eg', 'ctr_sa']) {
 
     opportunityRows.push({
       id: stableId(`opportunity:${companyId}`), workspace_id: WORKSPACE, company_id: companyId,
-      company_name: prospect.nameAr, sector_id: 'sec_hotels', title: `${prospect.nameAr} — Opportunity`.slice(0, 200),
+      company_name: prospect.nameAr, sector_id: SECTOR_ID, title: `${prospect.nameAr} — Opportunity`.slice(0, 200),
       stage_code: 'new', stage_id: null, estimated_value: null,
       currency: countryId === 'ctr_eg' ? 'EGP' : 'SAR', probability: 10, lost_reason: null,
       deferred_until: null, next_action: null, next_action_due_at: null, notes: null, status: 'open',

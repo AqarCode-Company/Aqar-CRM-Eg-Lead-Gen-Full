@@ -39,20 +39,27 @@ jobs:
             exit 0
           fi
 
+          # The branch name is data, not program text. Passing it through --arg keeps a quote, a
+          # pipe or a $ inside it from becoming jq syntax: a branch called `feat/x"|.number` used to
+          # turn this filter into `select(.base.ref == "feat/x"|.number)`, which is truthy for every
+          # pull request, so the workflow would retarget the whole open queue.
           children=$(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" \
-            --jq ".[] | select(.base.ref == \"$MERGED_BRANCH\") | .number")
+            | jq -r --arg branch "$MERGED_BRANCH" '.[] | select(.base.ref == $branch) | .number')
 
           if [ -z "$children" ]; then
             echo "No open pull requests based on $MERGED_BRANCH."
             exit 0
           fi
 
-          for pr in $children; do
+          # Read the numbers as lines: an unquoted expansion would split on any whitespace a
+          # branch name could have carried into the list.
+          while IFS= read -r pr; do
+            [ -n "$pr" ] || continue
             echo "Retargeting #$pr: $MERGED_BRANCH -> $NEW_BASE"
             gh api -X PATCH "repos/$REPO/pulls/$pr" -f base="$NEW_BASE" >/dev/null
             gh api -X POST "repos/$REPO/issues/$pr/comments" \
               -f body="Retargeted automatically: the parent branch \`$MERGED_BRANCH\` merged, so this pull request now targets \`$NEW_BASE\`. Re-run exact-head CI before merging." >/dev/null
-          done
+          done <<< "$children"
 
       # Descriptions are written by people; this workflow only moves the base.
       # Keep the PR body current by hand when a slice changes.

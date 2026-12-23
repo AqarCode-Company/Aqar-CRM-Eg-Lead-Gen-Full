@@ -163,14 +163,19 @@ const EGYPT_LOCATION_RULES: LocationKeywordRule[] = [
   },
 
   // Red Sea & Sinai & North Coast & Alexandria & Upper Egypt
+  // El Gouna and Sahl Hasheesh are `area` rows under Hurghada in the seed regions, so they belong
+  // in areaId: writing one into cityId puts an area where a city is expected, and leaves the area
+  // empty, so the city filter shows a district and the area filter shows nothing.
   {
     governorateId: 'eg_gov_red_sea',
-    cityId: 'eg_city_el_gouna',
+    cityId: 'eg_city_hurghada',
+    areaId: 'eg_city_el_gouna',
     keywords: ['الجونه', 'gouna', 'el gouna'],
   },
   {
     governorateId: 'eg_gov_red_sea',
-    cityId: 'eg_city_sahl_hasheesh',
+    cityId: 'eg_city_hurghada',
+    areaId: 'eg_city_sahl_hasheesh',
     keywords: ['سهل حشيش', 'sahl hasheesh'],
   },
   {
@@ -198,9 +203,11 @@ const EGYPT_LOCATION_RULES: LocationKeywordRule[] = [
     cityId: 'eg_city_alamein',
     keywords: ['العلمين', 'alamein'],
   },
+  // North Coast is an `area` row under Alamein, for the same reason as El Gouna above.
   {
     governorateId: 'eg_gov_matrouh',
-    cityId: 'eg_city_north_coast',
+    cityId: 'eg_city_alamein',
+    areaId: 'eg_city_north_coast',
     keywords: ['الساحل الشمالي', 'north coast', 'سيدي عبد الرحمن', 'مراسي'],
   },
   {
@@ -234,26 +241,46 @@ function matchRegionByKeywords(
   countryId: string,
   text: string,
   regions: Region[],
+  qualify: (id: string) => string,
 ): InferredLocation | null {
   const norm = normalizeArabicText(text);
   if (!norm) return null;
 
-  if (countryId === 'ctr_eg') {
+  // Seed countries are workspace-qualified (`<workspace>_ctr_eg`), so the gate matches the suffix
+  // rather than the bare constant. The rule ids below are constants too, and are qualified on the
+  // way out for the same reason: a bare `eg_gov_cairo` matches no seeded region row.
+  // The most specific rule wins (area, then city, then governorate), and within one specificity the
+  // longest keyword wins. First match in list order is not good enough: "مراسي، العلمين" matches the
+  // area rule on مراسي and the Alamein city rule on العلمين, and the area is the right answer.
+  if (countryId === 'ctr_eg' || countryId.endsWith('_ctr_eg')) {
+    const specificityOf = (rule: LocationKeywordRule) => (rule.areaId ? 3 : rule.cityId ? 2 : 1);
+    let match: { rule: LocationKeywordRule; specificity: number; length: number } | null = null;
     for (const rule of EGYPT_LOCATION_RULES) {
+      const specificity = specificityOf(rule);
       for (const kw of rule.keywords) {
         const normKw = normalizeArabicText(kw);
-        if (normKw && norm.includes(normKw)) {
-          return {
-            governorateId: rule.governorateId,
-            cityId: rule.cityId,
-            areaId: rule.areaId ?? null,
-          };
+        if (
+          normKw &&
+          norm.includes(normKw) &&
+          (!match ||
+            specificity > match.specificity ||
+            (specificity === match.specificity && normKw.length > match.length))
+        ) {
+          match = { rule, specificity, length: normKw.length };
         }
       }
+    }
+    if (match) {
+      return {
+        governorateId: qualify(match.rule.governorateId),
+        cityId: match.rule.cityId ? qualify(match.rule.cityId) : null,
+        areaId: match.rule.areaId ? qualify(match.rule.areaId) : null,
+      };
     }
   }
 
   // Fallback: match against workspace region records (cities/areas first, then governorates)
+  const regionById = new Map(regions.map((region) => [region.id, region]));
   const countryRegions = regions
     .filter((r) => r.countryId === countryId)
     .sort((a, b) => {
@@ -273,11 +300,42 @@ function matchRegionByKeywords(
       if (reg.level === 'city') {
         return { governorateId: reg.parentId ?? null, cityId: reg.id, areaId: null };
       }
-      return { governorateId: reg.parentId ?? null, cityId: null, areaId: reg.id };
+      // An area's parent may be a city or a governorate - the code seed parents these three to a
+      // city and the live workspaces parent every area to a governorate - so the parent row's level
+      // decides. The old return assumed the parent was the governorate: for an area hanging off a
+      // city that put a city row's id in governorateId and left cityId empty, so the governorate
+      // filter pointed at a city and the city filter at nothing.
+      const parent = reg.parentId ? regionById.get(reg.parentId) : undefined;
+      const parentCity = parent?.level === 'city' ? parent : undefined;
+      const parentGovernorate = parent?.level === 'governorate'
+        ? parent
+        : parentCity?.parentId
+          ? regionById.get(parentCity.parentId)
+          : undefined;
+      return {
+        governorateId: parentGovernorate?.level === 'governorate' ? parentGovernorate.id : null,
+        cityId: parentCity?.id ?? null,
+        areaId: reg.id,
+      };
     }
   }
 
   return null;
+}
+
+/**
+ * The qualifier for a workspace's seed region ids, derived from the country id in hand.
+ *
+ * Seed rows are stored as `<workspace_id>_<seed_id>`, so the prefix a bare rule id needs is the
+ * country id without its own `ctr_*` suffix: `ws_ctr_eg` qualifies `eg_gov_cairo` to
+ * `ws_eg_gov_cairo`, and a bare `ctr_eg` - the shape before migration 0039 - leaves it bare. Call
+ * sites that already hold the owner id pass `seedDocumentId(ownerId, id)` instead; this exists for
+ * the ones that only have the row they are resolving.
+ */
+export function qualifierForCountry(countryId: string | null | undefined): (id: string) => string {
+  const index = countryId ? countryId.lastIndexOf('_ctr_') : -1;
+  const prefix = index >= 0 && countryId ? countryId.slice(0, index + 1) : '';
+  return (id: string) => `${prefix}${id}`;
 }
 
 export function inferLocationHierarchy(
@@ -290,34 +348,86 @@ export function inferLocationHierarchy(
     address?: string | null;
   },
   regions: Region[],
+  qualify: (id: string) => string,
 ): InferredLocation {
   const regionById = new Map(regions.map((r) => [r.id, r]));
 
-  let govId = input.governorateId && regionById.has(input.governorateId) ? input.governorateId : null;
-  let cityId = input.cityId && regionById.has(input.cityId) ? input.cityId : null;
-  let areaId = input.areaId && regionById.has(input.areaId) ? input.areaId : null;
+  // A hierarchy column must hold a row of its own level. Rows written before the keyword rules and
+  // the region fallback were fixed hold an area in city_id, or a city in governorate_id, and those
+  // rows are still in the database. Read each id at the level its row actually has instead of
+  // trusting the column it was stored in.
+  let govRegion = input.governorateId ? regionById.get(input.governorateId) : undefined;
+  let cityRegion = input.cityId ? regionById.get(input.cityId) : undefined;
+  let areaRegion = input.areaId ? regionById.get(input.areaId) : undefined;
+  if (govRegion && govRegion.level !== 'governorate') {
+    if (govRegion.level === 'city' && !cityRegion) cityRegion = govRegion;
+    else if (govRegion.level === 'area' && !areaRegion) areaRegion = govRegion;
+    govRegion = undefined;
+  }
+  if (cityRegion && cityRegion.level !== 'city') {
+    if (cityRegion.level === 'area' && !areaRegion) areaRegion = cityRegion;
+    cityRegion = undefined;
+  }
+  if (areaRegion && areaRegion.level !== 'area') areaRegion = undefined;
 
-  // Ensure parent governorate is linked if city/area is set
-  if (!govId && cityId) {
-    const cityObj = regionById.get(cityId);
-    if (cityObj?.parentId && regionById.has(cityObj.parentId)) {
-      govId = cityObj.parentId;
+  /** The nearest ancestor of a row at the given level, walking parents to the top. */
+  const ancestorOfLevel = (region: Region | undefined, level: Region['level']): Region | undefined => {
+    // Nothing in the database stops `parent_id` from pointing at a row that leads back to itself:
+    // there is no foreign key on the column and no check on the chain. A cycle would spin here
+    // forever and freeze the tab that renders the list, so the walk stops when it revisits a row.
+    const visited = new Set<string>();
+    let current = region?.parentId ? regionById.get(region.parentId) : undefined;
+    while (current) {
+      if (visited.has(current.id)) return undefined;
+      visited.add(current.id);
+      if (current.level === level) return current;
+      current = current.parentId ? regionById.get(current.parentId) : undefined;
     }
-  }
-  if (!govId && areaId) {
-    const areaObj = regionById.get(areaId);
-    if (areaObj?.parentId && regionById.has(areaObj.parentId)) {
-      govId = areaObj.parentId;
+    return undefined;
+  };
+
+  let govId = govRegion?.id ?? null;
+  let cityId = cityRegion?.id ?? null;
+  let areaId = areaRegion?.id ?? null;
+
+  // The workspace's own region rows decide the hierarchy, not the constants a keyword rule carries.
+  // The same region is seeded two ways in this database: the code seed puts El Gouna under Hurghada,
+  // and the workspaces already in production hold El Gouna directly under the Red Sea governorate.
+  // So the parent row's level is the only thing that says which, and a triple that contradicts it is
+  // what `scripts/audit-tenant-integrity.mjs` counts as an inconsistent location.
+  const reconcileWithRows = (
+    governorate: string | null,
+    city: string | null,
+    area: string | null,
+  ): InferredLocation => {
+    let nextGovernorate = governorate;
+    let nextCity = city;
+    const nextArea = area;
+    if (nextArea) {
+      const areaRow = regionById.get(nextArea);
+      const parent = areaRow?.parentId ? regionById.get(areaRow.parentId) : undefined;
+      if (parent?.level === 'city') nextCity = parent.id;
+      else if (parent?.level === 'governorate') nextCity = null;
+      else if (!nextCity) {
+        const parentCity = ancestorOfLevel(areaRow, 'city');
+        if (parentCity) nextCity = parentCity.id;
+      }
+      const parentGovernorate = ancestorOfLevel(areaRow, 'governorate');
+      if (parentGovernorate) nextGovernorate = parentGovernorate.id;
+    } else if (nextCity) {
+      const parentGovernorate = ancestorOfLevel(regionById.get(nextCity), 'governorate');
+      if (parentGovernorate) nextGovernorate = parentGovernorate.id;
     }
-  }
+    return { governorateId: nextGovernorate, cityId: nextCity, areaId: nextArea };
+  };
 
   // If cityId or governorateId is missing, infer from regionLabel first, then address
   if (!cityId || !govId) {
     const fromLabel = input.regionLabel
-      ? matchRegionByKeywords(input.countryId, input.regionLabel, regions)
+      ? matchRegionByKeywords(input.countryId, input.regionLabel, regions, qualify)
       : null;
     const fromAddress = input.address
-      ? matchRegionByKeywords(input.countryId, input.address, regions)
+      ? matchRegionByKeywords(input.countryId, input.address, regions, qualify)
       : null;
     const best =
       fromLabel && fromLabel.cityId
@@ -340,11 +450,7 @@ export function inferLocationHierarchy(
     }
   }
 
-  return {
-    governorateId: govId,
-    cityId,
-    areaId,
-  };
+  return reconcileWithRows(govId, cityId, areaId);
 }
 
 // Resolving a label walks the region list and the keyword rules, which is far too
@@ -394,7 +500,7 @@ function computeCompanyLocation(
   const country = refs.countries.find((c) => c.id === company.countryId);
   const countryName = country ? (locale === 'ar' ? country.nameAr : country.nameEn) : null;
 
-  const inferred = inferLocationHierarchy(company, refs.regions);
+  const inferred = inferLocationHierarchy(company, refs.regions, qualifierForCountry(company.countryId));
   const gov = inferred.governorateId
     ? refs.regions.find((r) => r.id === inferred.governorateId)
     : undefined;

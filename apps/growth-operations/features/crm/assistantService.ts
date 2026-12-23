@@ -221,7 +221,18 @@ export async function sendAssistantMessage(input: {
   job?: string | null;
   messages: Array<{ role: 'user' | 'assistant'; content: string }>;
 }): Promise<ChatReply> {
-  return callApi<ChatReply>('assistant-chat', input);
+  try {
+    return await callApi<ChatReply>('assistant-chat', input);
+  } catch (err) {
+    const status = (err as { status?: number }).status;
+    if (typeof status !== 'number') throw err;
+    const body = (err as { body?: { error?: unknown; rateLimit?: RateLimit } }).body;
+    throw new AssistantError(
+      typeof body?.error === 'string' ? body.error : (err as Error).message,
+      status,
+      body?.rateLimit ?? null,
+    );
+  }
 }
 
 export async function listAssistantProposals(status = ''): Promise<{ proposals: AssistantProposal[] }> {

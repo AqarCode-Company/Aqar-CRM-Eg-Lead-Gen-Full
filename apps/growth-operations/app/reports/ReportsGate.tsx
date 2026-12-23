@@ -3,7 +3,6 @@ import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { LoadingState } from '@aqar/ui/primitives';
 import { useWorkspaceTimezone } from '../../features/workspace/useWorkspaceTimezone';
-import { Providers } from '../providers';
 import { ReportsView } from '../../features/reports/ReportsView';
 
 /**
@@ -13,9 +12,7 @@ import { ReportsView } from '../../features/reports/ReportsView';
  */
 export function ReportsGate() {
   return (
-    <Providers>
-      <ReportsSession />
-    </Providers>
+    <ReportsSession />
   );
 }
 

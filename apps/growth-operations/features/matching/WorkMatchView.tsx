@@ -455,6 +455,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
               <span className="flex-1 text-sm text-[var(--foreground)]">{skill.name}</span>
               <div className="w-36">
                 <Select
+                  aria-label={`${skill.name} · ${t(WEIGHT_LABEL[skill.weight])}`}
                   value={String(skill.weight)}
                   onValueChange={(value) =>
                     setDraftSkills((current) =>

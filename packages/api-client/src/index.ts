@@ -301,11 +301,14 @@ async function post<T>(action: DbAction, body: unknown, signal?: AbortSignal): P
     if (!response.ok) {
       const errorBody = parsed && typeof parsed === 'object' ? (parsed as { error?: unknown; code?: unknown }) : null;
       const message = errorBody && 'error' in errorBody ? String(errorBody.error) : `Data API error (HTTP ${response.status})`;
-      const error = new Error(message) as Error & { code?: string; status?: number };
+      const error = new Error(message) as Error & { code?: string; status?: number; body?: unknown };
       // A refusal carries a code so the screen can say it in the owner's language; the English
       // message stays for the logs.
       if (errorBody && typeof errorBody.code === 'string') error.code = errorBody.code;
       error.status = response.status;
+      // The refusal body travels with the error: a rate limit answers with the quota left, and a
+      // caller that only sees status and code cannot show it.
+      error.body = parsed;
       throw error;
     }
     return parsed as T;

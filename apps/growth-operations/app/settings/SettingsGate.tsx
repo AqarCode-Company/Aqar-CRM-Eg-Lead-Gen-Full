@@ -4,7 +4,6 @@ import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
-import { Providers } from '../providers';
 import { fetchReferenceData } from '../../features/crm/crmService';
 import { ensureWorkspaceAndSeed } from '../../features/crm/seedService';
 import type { ReferenceDataBundle, Workspace } from '../../features/crm/types';
@@ -17,9 +16,7 @@ import { SettingsView } from '../../features/settings/SettingsView';
  */
 export function SettingsGate() {
   return (
-    <Providers>
-      <SettingsSession />
-    </Providers>
+    <SettingsSession />
   );
 }
 
@@ -34,17 +31,18 @@ function SettingsSession() {
     let cancelled = false;
     setError(null);
     setLoaded(null);
-    void Promise.all([
-      ensureWorkspaceAndSeed(user.uid, user.email ?? '', ''),
-      fetchReferenceData(user.uid),
-    ])
-      .then(([ws, nextRefs]) => {
+    void (async () => {
+      try {
+        // Seeding has to finish first: a new workspace read before its seed commits returns an
+        // empty reference bundle, and the screen then shows no sectors, countries or stages.
+        const ws = await ensureWorkspaceAndSeed(user.uid, user.email ?? '', '');
+        const nextRefs = await fetchReferenceData(user.uid);
         if (cancelled) return;
         setLoaded({ uid: user.uid, workspace: ws, refs: nextRefs });
-      })
-      .catch((err) => {
+      } catch (err) {
         if (!cancelled) setError(formatAppError(err, 'ar'));
-      });
+      }
+    })();
     return () => {
       cancelled = true;
     };

@@ -629,6 +629,8 @@ export function SettingsView({
                   setSrcEn('');
                   await onRefsChanged();
                   showToast(locale === 'ar' ? 'تمت إضافة المصدر' : 'Source added');
+                } catch (err) {
+                  showToast(formatAppError(err, locale), 'error');
                 } finally {
                   setBusy(false);
                 }
@@ -662,6 +664,8 @@ export function SettingsView({
                   setTagEn('');
                   await onRefsChanged();
                   showToast(locale === 'ar' ? 'تمت إضافة الوسم' : 'Tag added');
+                } catch (err) {
+                  showToast(formatAppError(err, locale), 'error');
                 } finally {
                   setBusy(false);
                 }
@@ -669,7 +673,7 @@ export function SettingsView({
               className="space-y-[calc(var(--space-2)+var(--space-px)+var(--space-px))] pt-[var(--space-3)] border-t border-[var(--border)]"
             >
               <Input aria-label={t('companies.nameAr')} placeholder={t('companies.nameAr')} value={tagAr} onChange={(e) => setTagAr(e.target.value)} required />
-              <Input dir="ltr" placeholder={t('companies.nameEn')} value={tagEn} onChange={(e) => setTagEn(e.target.value)} required />
+              <Input dir="ltr" aria-label={t('companies.nameEn')} placeholder={t('companies.nameEn')} value={tagEn} onChange={(e) => setTagEn(e.target.value)} required />
               <Button size="sm" type="submit" loading={busy}>{t('common.add')}</Button>
             </Form>
           </Card>

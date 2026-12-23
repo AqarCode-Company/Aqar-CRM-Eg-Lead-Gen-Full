@@ -471,7 +471,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                       <tr
                         key={feed.id}
                         tabIndex={0}
-                        aria-selected={selected?.id === feed.id}
+                        aria-current={selected?.id === feed.id ? 'true' : undefined}
                         onClick={() => setSelectedId(feed.id)}
                         onKeyDown={(event) => {
                           if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {

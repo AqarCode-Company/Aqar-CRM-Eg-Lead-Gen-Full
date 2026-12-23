@@ -2,7 +2,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '@aqar/i18n';
-import type { WorkspaceSummary } from '../../features/workspace/workspaceService';
 
 /**
  * The home route's session gate.
@@ -24,26 +23,26 @@ const auth = vi.hoisted(() => ({
   },
 }));
 
-const service = vi.hoisted(() => ({ fetchWorkspaceSummary: vi.fn() }));
+const api = vi.hoisted(() => ({
+  doc: vi.fn((_db: unknown, collection: string, id: string) => ({ collection, id })),
+  getDoc: vi.fn(),
+}));
 
 vi.mock('@aqar/auth', () => ({ useAuth: () => auth.value }));
 vi.mock('@aqar/auth/login-screen', () => ({ LoginScreen: () => <p>sign-in-screen</p> }));
-vi.mock('../../features/workspace/workspaceService', () => ({
-  fetchWorkspaceSummary: (...args: unknown[]) => service.fetchWorkspaceSummary(...args),
-}));
+vi.mock('@aqar/api-client', () => ({ doc: api.doc, getDoc: api.getDoc }));
 
 const { HomeGate } = await import('./HomeGate');
 
-const workspace: WorkspaceSummary = {
-  id: 'owner-1',
+const workspace = {
   ownerName: 'Owner One',
   ownerEmail: 'owner@aqar.dev',
   locale: 'en',
   timezone: 'Europe/London',
   pageSize: 100,
   createdAt: '2026-01-05T10:00:00.000Z',
-  provisioned: true,
 };
+const snapshot = { id: 'owner-1', exists: () => true, data: () => workspace };
 
 function renderGate() {
   return render(
@@ -59,7 +58,8 @@ beforeEach(() => {
     authConfigured: true,
     user: { uid: 'owner-1', email: 'owner@aqar.dev', displayName: 'Owner One' },
   };
-  service.fetchWorkspaceSummary.mockReset();
+  api.getDoc.mockReset();
+  api.doc.mockClear();
 });
 
 afterEach(() => {
@@ -74,40 +74,37 @@ describe('the home route gate', () => {
     renderGate();
 
     expect(await screen.findByText('sign-in-screen')).toBeTruthy();
-    expect(service.fetchWorkspaceSummary).not.toHaveBeenCalled();
+    expect(api.getDoc).not.toHaveBeenCalled();
   });
 
   it('waits for authentication to settle before reading the workspace', async () => {
     auth.value = { ...auth.value, authReady: false };
-    service.fetchWorkspaceSummary.mockResolvedValue(workspace);
+    api.getDoc.mockResolvedValue(snapshot);
     const { rerender } = renderGate();
-    expect(service.fetchWorkspaceSummary).not.toHaveBeenCalled();
+    expect(api.getDoc).not.toHaveBeenCalled();
 
     auth.value = { ...auth.value, authReady: true };
     rerender(<I18nProvider initialLocale="en"><HomeGate /></I18nProvider>);
     expect(await screen.findByText('owner@aqar.dev')).toBeTruthy();
-    expect(service.fetchWorkspaceSummary).toHaveBeenCalledTimes(1);
-    expect(service.fetchWorkspaceSummary).toHaveBeenCalledWith('owner-1', {
-      email: 'owner@aqar.dev', displayName: 'Owner One',
-    });
+    expect(api.getDoc).toHaveBeenCalledTimes(1);
+    expect(api.doc).toHaveBeenCalledWith({ kind: 'postgres-api' }, 'workspaces', 'owner-1');
+    expect(api.getDoc).toHaveBeenCalledWith({ collection: 'workspaces', id: 'owner-1' });
   });
 
   it('renders the workspace record the API returned for the signed-in user', async () => {
-    service.fetchWorkspaceSummary.mockResolvedValue(workspace);
+    api.getDoc.mockResolvedValue(snapshot);
 
     renderGate();
 
     expect(await screen.findByText('owner@aqar.dev')).toBeTruthy();
     expect(screen.getByText('Europe/London')).toBeTruthy();
     expect(screen.getByText('100')).toBeTruthy();
-    expect(service.fetchWorkspaceSummary).toHaveBeenCalledWith('owner-1', {
-      email: 'owner@aqar.dev',
-      displayName: 'Owner One',
-    });
+    expect(api.doc).toHaveBeenCalledWith({ kind: 'postgres-api' }, 'workspaces', 'owner-1');
+    expect(api.getDoc).toHaveBeenCalledWith({ collection: 'workspaces', id: 'owner-1' });
   });
 
   it('shows the read failure and reads again when the retry is pressed', async () => {
-    service.fetchWorkspaceSummary.mockRejectedValueOnce(new Error('workspace read failed')).mockResolvedValue(workspace);
+    api.getDoc.mockRejectedValueOnce(new Error('workspace read failed')).mockResolvedValue(snapshot);
 
     renderGate();
 
@@ -116,7 +113,7 @@ describe('the home route gate', () => {
 
     fireEvent.click(retry);
 
-    await waitFor(() => expect(service.fetchWorkspaceSummary).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(api.getDoc).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('Europe/London')).toBeTruthy();
   });
 });

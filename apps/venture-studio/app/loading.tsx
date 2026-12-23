@@ -1,3 +1,5 @@
+'use client';
+
 import { Page } from '@aqar/ui/layout';
 import { LoadingState } from '@aqar/ui/primitives';
 

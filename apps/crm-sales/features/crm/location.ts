@@ -165,12 +165,14 @@ const EGYPT_LOCATION_RULES: LocationKeywordRule[] = [
   // Red Sea & Sinai & North Coast & Alexandria & Upper Egypt
   {
     governorateId: 'eg_gov_red_sea',
-    cityId: 'eg_city_el_gouna',
+    cityId: 'eg_city_hurghada',
+    areaId: 'eg_city_el_gouna',
     keywords: ['الجونه', 'gouna', 'el gouna'],
   },
   {
     governorateId: 'eg_gov_red_sea',
-    cityId: 'eg_city_sahl_hasheesh',
+    cityId: 'eg_city_hurghada',
+    areaId: 'eg_city_sahl_hasheesh',
     keywords: ['سهل حشيش', 'sahl hasheesh'],
   },
   {
@@ -200,7 +202,8 @@ const EGYPT_LOCATION_RULES: LocationKeywordRule[] = [
   },
   {
     governorateId: 'eg_gov_matrouh',
-    cityId: 'eg_city_north_coast',
+    cityId: 'eg_city_alamein',
+    areaId: 'eg_city_north_coast',
     keywords: ['الساحل الشمالي', 'north coast', 'سيدي عبد الرحمن', 'مراسي'],
   },
   {
@@ -243,17 +246,22 @@ function matchRegionByKeywords(
   // rather than the bare constant. The rule ids below are constants too, and are qualified on the
   // way out for the same reason: a bare `eg_gov_cairo` matches no seeded region row.
   if (countryId === 'ctr_eg' || countryId.endsWith('_ctr_eg')) {
+    let best: { rule: LocationKeywordRule; keywordLength: number } | null = null;
     for (const rule of EGYPT_LOCATION_RULES) {
-      for (const kw of rule.keywords) {
-        const normKw = normalizeArabicText(kw);
-        if (normKw && norm.includes(normKw)) {
-          return {
-            governorateId: qualify(rule.governorateId),
-            cityId: rule.cityId ? qualify(rule.cityId) : null,
-            areaId: rule.areaId ? qualify(rule.areaId) : null,
-          };
+      for (const keyword of rule.keywords) {
+        const normalizedKeyword = normalizeArabicText(keyword);
+        if (normalizedKeyword && norm.includes(normalizedKeyword) && normalizedKeyword.length > (best?.keywordLength ?? 0)) {
+          best = { rule, keywordLength: normalizedKeyword.length };
         }
       }
+    }
+    if (best) {
+      const { rule } = best;
+      return {
+        governorateId: qualify(rule.governorateId),
+        cityId: rule.cityId ? qualify(rule.cityId) : null,
+        areaId: rule.areaId ? qualify(rule.areaId) : null,
+      };
     }
   }
 

@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import type { Locale } from '@aqar/i18n';
 import { PageHeader } from '@aqar/ui/page-header';
 import type { WorkspaceSummary } from '../workspace/workspaceService';
@@ -31,6 +32,15 @@ export function HomeView({ workspace, locale }: { workspace: WorkspaceSummary; l
           <Row label={copy.created} value={created ?? copy.notRecorded} />
         </dl>
         <p className="crm-foundation-text crm-foundation-accent">{copy.pending}</p>
+        <p className="crm-foundation-text">
+          <Link className="crm-foundation-accent" href="/briefs">
+            {copy.openBriefs}
+          </Link>
+          {' · '}
+          <Link className="crm-foundation-accent" href="/solutions">
+            {copy.open}
+          </Link>
+        </p>
       </section>
     </main>
   );
@@ -83,6 +93,8 @@ const COPY = {
     notRecorded: 'Not recorded yet',
     preparing: 'This workspace is created on its first write. Until then the values below come from your sign-in.',
     pending: 'The screens for this application are still served by the legacy application until they move here with parity.',
+    open: 'Open solution templates',
+    openBriefs: 'Open solution briefs',
   },
   ar: {
     eyebrow: 'التطبيق 03',
@@ -100,5 +112,7 @@ const COPY = {
     notRecorded: 'لسه مش مسجّل',
     preparing: 'مساحة العمل بتتعمل مع أول كتابة فيها. لحد ما يحصل ده، القيم اللي تحت جاية من تسجيل الدخول.',
     pending: 'شاشات التطبيق ده لسه بتتقدم من التطبيق القديم لحد ما تتنقل هنا بنفس السلوك.',
+    open: 'افتح قوالب الحلول',
+    openBriefs: 'افتح موجزات الحلول',
   },
 } as const;

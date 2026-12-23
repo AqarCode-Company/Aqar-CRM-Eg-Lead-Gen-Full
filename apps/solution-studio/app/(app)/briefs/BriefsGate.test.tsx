@@ -1,0 +1,140 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { I18nProvider } from '@aqar/i18n';
+import type { BriefDetail, SolutionBrief } from '../../../features/briefs/briefService';
+
+/**
+ * The brief workspace route.
+ *
+ * The assertions are about the writes: what the form sent, and that the screen re-read rather than
+ * patching its own copy. A create that only redrew would pass a render assertion and leave the
+ * database without the row - which is exactly the failure this test exists to make impossible.
+ */
+
+const auth = vi.hoisted(() => ({
+  value: {
+    authReady: true,
+    authConfigured: true,
+    user: { uid: 'owner-1', email: 'owner@aqar.dev', displayName: 'Owner One' } as
+      | { uid: string; email: string | null; displayName: string | null }
+      | null,
+  },
+}));
+
+const service = vi.hoisted(() => ({
+  fetchBriefs: vi.fn(),
+  fetchBrief: vi.fn(),
+  saveBrief: vi.fn(),
+  addRequirement: vi.fn(),
+  addRisk: vi.fn(),
+}));
+
+vi.mock('@aqar/auth', () => ({ useAuth: () => auth.value }));
+vi.mock('@aqar/auth/login-screen', () => ({ LoginScreen: () => <p>sign-in-screen</p> }));
+vi.mock('../../../features/briefs/briefService', () => ({
+  fetchBriefs: (...args: unknown[]) => service.fetchBriefs(...args),
+  fetchBrief: (...args: unknown[]) => service.fetchBrief(...args),
+  saveBrief: (...args: unknown[]) => service.saveBrief(...args),
+  addRequirement: (...args: unknown[]) => service.addRequirement(...args),
+  addRisk: (...args: unknown[]) => service.addRisk(...args),
+}));
+
+const { BriefsGate } = await import('./BriefsGate');
+
+const brief: SolutionBrief = {
+  id: 'brief-1',
+  title: 'Hotel onboarding',
+  problem: 'Handover is manual',
+  proposedSolution: '',
+  scopeIncluded: '',
+  scopeExcluded: '',
+  feasibilityVerdict: 'unknown',
+  feasibilityNotes: '',
+  status: 'draft',
+  createdAt: '2026-12-24T00:00:00.000Z',
+  updatedAt: '2026-12-24T00:00:00.000Z',
+};
+
+const detail: BriefDetail = {
+  brief,
+  requirements: [{ id: 'req-1', kind: 'functional', statement: 'A checklist per stay', priority: 'must', createdAt: '2026-12-24T00:00:00.000Z' }],
+  risks: [],
+};
+
+function renderGate() {
+  return render(
+    <I18nProvider initialLocale="en">
+      <BriefsGate />
+    </I18nProvider>,
+  );
+}
+
+beforeEach(() => {
+  auth.value = {
+    authReady: true,
+    authConfigured: true,
+    user: { uid: 'owner-1', email: 'owner@aqar.dev', displayName: 'Owner One' },
+  };
+  service.fetchBriefs.mockReset().mockResolvedValue([brief]);
+  service.fetchBrief.mockReset().mockResolvedValue(detail);
+  service.saveBrief.mockReset();
+  service.addRequirement.mockReset();
+  service.addRisk.mockReset();
+});
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+describe('the briefs route', () => {
+  it('reads nothing and shows the sign-in screen when signed out', async () => {
+    auth.value = { ...auth.value, user: null };
+
+    renderGate();
+
+    expect(await screen.findByText('sign-in-screen')).toBeTruthy();
+    expect(service.fetchBriefs).not.toHaveBeenCalled();
+  });
+
+  it('creates a brief with what the form sent, then opens it from the database', async () => {
+    service.saveBrief.mockResolvedValue(brief);
+
+    renderGate();
+
+    fireEvent.change(await screen.findByLabelText('Brief title'), { target: { value: 'Hotel onboarding' } });
+    fireEvent.change(screen.getByLabelText('The problem'), { target: { value: 'Handover is manual' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create brief' }));
+
+    await waitFor(() =>
+      expect(service.saveBrief).toHaveBeenCalledWith({ title: 'Hotel onboarding', problem: 'Handover is manual' }),
+    );
+    // The screen re-reads: the list again, and the new brief by its own id.
+    await waitFor(() => expect(service.fetchBrief).toHaveBeenCalledWith('brief-1'));
+    expect(await screen.findByText('A checklist per stay')).toBeTruthy();
+  });
+
+  it('adds a requirement against the open brief and re-reads it', async () => {
+    service.addRequirement.mockResolvedValue(detail.requirements[0]);
+
+    renderGate();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Open' }));
+    await screen.findByText('A checklist per stay');
+    service.fetchBrief.mockClear();
+
+    fireEvent.change(screen.getByLabelText('Requirement'), { target: { value: 'A checklist per stay' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add requirement' }));
+
+    await waitFor(() =>
+      expect(service.addRequirement).toHaveBeenCalledWith({
+        briefId: 'brief-1',
+        statement: 'A checklist per stay',
+        kind: 'functional',
+        priority: 'should',
+      }),
+    );
+    await waitFor(() => expect(service.fetchBrief).toHaveBeenCalledWith('brief-1'));
+  });
+});

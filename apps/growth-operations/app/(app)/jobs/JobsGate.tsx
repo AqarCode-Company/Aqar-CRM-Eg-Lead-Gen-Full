@@ -1,6 +1,6 @@
 'use client';
 import { useAuth } from '@aqar/auth';
-import { LoginScreen } from '@aqar/auth/login-screen';
+import { redirect } from 'next/navigation';
 import { LoadingState } from '@aqar/ui/primitives';
 import { JobsView } from '../../../features/jobs/JobsView';
 
@@ -14,6 +14,6 @@ export function JobsGate() {
 function JobsSession() {
   const { authReady, user } = useAuth();
   if (!authReady) return <LoadingState rows={6} />;
-  if (!user) return <LoginScreen />;
+  if (!user) redirect('/sign-in');
   return <JobsView />;
 }

@@ -32,7 +32,7 @@ import { handleFirestoreError, OperationType } from './firestoreErrors';
 import { activitySchema, attachmentSchema, companySchema, contactSchema, countrySchema, opportunitySchema, pipelineStageSchema, regionSchema, sectorSchema } from './validation';
 import { normalizePhoneNumber } from './phone';
 import { inferLocationHierarchy, qualifierForCountry } from './location';
-import { laterContactAt, ownsPendingFollowUpSummary, pickPrimaryCurrency } from './integrity';
+import { followUpAction, laterContactAt, ownsPendingFollowUpSummary, pickPrimaryCurrency } from './integrity';
 import { buildCompanyUpdateDiff } from './companyUpdateDiff';
 import type {
   Activity,

@@ -33,7 +33,7 @@ test('dead-code resolver reads JSONC and counts side-effect, re-export, dynamic,
       entry,
       [
         "import '../features/setup';",
-        "export { value } from '@/features/aliased';",
+        "export {\n  value,\n} from '@/features/aliased';",
         "const common = require('../features/common');",
         "void import('../features/lazy');",
         'void value;',

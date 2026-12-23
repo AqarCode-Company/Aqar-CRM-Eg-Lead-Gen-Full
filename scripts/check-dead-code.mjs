@@ -9,7 +9,6 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
-import ts from 'typescript';
 
 const root = resolve(import.meta.dirname, '..');
 const require = createRequire(import.meta.url);
@@ -206,49 +205,18 @@ function resolveAppImport(specifier, fromFile, config, appFiles) {
   return null;
 }
 
-/** Collect statically resolvable module references from a TypeScript source file. */
-export function collectModuleSpecifiers(source, fileName) {
-  const scriptKind = fileName.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
-  const sourceFile = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, scriptKind);
+/** Collect literal module references without loading the TypeScript compiler API. */
+export function collectModuleSpecifiers(source) {
   const specifiers = [];
+  const patterns = [
+    /\\b(?:import|export)\\s+(?:[^;\\n]*?\\s+from\\s*)?(['"])([^'"]+)\\1/g,
+    /\\bimport\\s*\\(\\s*(['"])([^'"]+)\\1\\s*\\)/g,
+    /\\brequire\\s*\\(\\s*(['"])([^'"]+)\\1\\s*\\)/g,
+  ];
 
-  function visit(node) {
-    // Includes normal imports, side-effect imports, and re-exports.
-    if (
-      (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
-      node.moduleSpecifier &&
-      ts.isStringLiteralLike(node.moduleSpecifier)
-    ) {
-      specifiers.push(node.moduleSpecifier.text);
-    }
-
-    // Lazy imports and CommonJS require calls with literal module names.
-    if (
-      ts.isCallExpression(node) &&
-      node.arguments.length === 1 &&
-      ts.isStringLiteralLike(node.arguments[0]) &&
-      (
-        node.expression.kind === ts.SyntaxKind.ImportKeyword ||
-        (ts.isIdentifier(node.expression) && node.expression.text === 'require')
-      )
-    ) {
-      specifiers.push(node.arguments[0].text);
-    }
-
-    // TypeScript import-equals declarations.
-    if (
-      ts.isImportEqualsDeclaration(node) &&
-      ts.isExternalModuleReference(node.moduleReference) &&
-      node.moduleReference.expression &&
-      ts.isStringLiteralLike(node.moduleReference.expression)
-    ) {
-      specifiers.push(node.moduleReference.expression.text);
-    }
-
-    ts.forEachChild(node, visit);
+  for (const pattern of patterns) {
+    for (const match of source.matchAll(pattern)) specifiers.push(match[2]);
   }
-
-  visit(sourceFile);
   return specifiers;
 }
 
@@ -263,7 +231,7 @@ export function collectImportedFiles(files, appDir) {
 
   for (const file of appFiles) {
     const source = readFileSync(file, 'utf8');
-    for (const specifier of collectModuleSpecifiers(source, file)) {
+    for (const specifier of collectModuleSpecifiers(source)) {
       const target = resolveAppImport(specifier, file, config, appFiles);
       if (target) imported.add(target);
     }

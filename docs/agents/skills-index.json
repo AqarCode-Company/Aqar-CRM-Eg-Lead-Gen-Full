@@ -4,8 +4,8 @@
   "skill_count": 39,
   "catalogued_count": 39,
   "totals": {
-    "english_lines": 6555,
-    "arabic_lines": 6235,
+    "english_lines": 6564,
+    "arabic_lines": 6244,
     "without_arabic": 0
   },
   "skills": [
@@ -151,13 +151,13 @@
       "description": "Author, review, replay or apply an Aqar CRM SQL migration in db/migrations, including backfills and production safety, from the rules the runner and the ledger actually enforce.",
       "english": {
         "path": ".agents/skills/database-migrations/SKILL.md",
-        "lines": 192,
-        "bytes": 19803
+        "lines": 201,
+        "bytes": 21283
       },
       "arabic": {
         "path": ".agents/skills/database-migrations/SKILL.ar.md",
-        "lines": 182,
-        "bytes": 24749
+        "lines": 191,
+        "bytes": 26800
       },
       "catalogued": true,
       "catalog_use": "Author, number, replay and apply `db/migrations`: ledger numbering, staged constraints, backfills, production safety"

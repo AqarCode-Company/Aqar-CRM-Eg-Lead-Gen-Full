@@ -17,6 +17,7 @@ import pg from 'pg';
 import { pgConnectionOptions } from '../api/_lib/pgConnectionOptions.js';
 import { normalizeArabicText, buildSearchText, buildSearchTokens } from '../src/lib/normalization';
 import { normalizePhoneNumber } from '../src/lib/phone';
+import { assertSeedIdsResolve, qualifiedSeedId, readSeedState } from './seedIds.js';
 
 const WORKSPACE = process.argv[3];
 const DIR = process.argv[2];
@@ -135,28 +136,42 @@ for (const tab of TABS) {
 await client.connect();
 await client.query('begin');
 
+// Seed ids are workspace-qualified once 0039 has run; the guard below refuses to write bare ones.
+const seedState = await readSeedState(client, WORKSPACE);
+const P = seedState.prefix;
+const COUNTRY_ID = qualifiedSeedId(P, 'ctr_eg');
+const SECTOR_ID = qualifiedSeedId(P, 'sec_hotels');
+const SOURCE_ID = qualifiedSeedId(P, 'src_google_maps');
+const regionId = (baseId: string) => qualifiedSeedId(P, baseId);
+assertSeedIdsResolve(seedState, [
+  COUNTRY_ID,
+  SECTOR_ID,
+  SOURCE_ID,
+  ...TABS.map((tab) => regionId(tab.governorateId)),
+]);
+
 await client.query(
   `insert into crm.workspaces (id, owner_id) values ($1, $1) on conflict (id) do nothing`,
   [WORKSPACE],
 );
 await client.query(
   `insert into crm.countries (id, workspace_id, code, name_ar, name_en, currency, calling_code, timezone)
-   values ('ctr_eg', $1, 'EG', 'مصر', 'Egypt', 'EGP', '+20', 'Africa/Cairo')
+   values ('${COUNTRY_ID}', $1, 'EG', 'مصر', 'Egypt', 'EGP', '+20', 'Africa/Cairo')
    on conflict (id) do nothing`,
   [WORKSPACE],
 );
 await client.query(
   `insert into crm.sectors (id, workspace_id, code, name_ar, name_en, sort_order)
-   values ('sec_hotels', $1, 'hotels', 'الفنادق والضيافة', 'Hotels & Hospitality', 1)
+   values ('${SECTOR_ID}', $1, 'hotels', 'الفنادق والضيافة', 'Hotels & Hospitality', 1)
    on conflict (id) do nothing`,
   [WORKSPACE],
 );
 for (const tab of TABS) {
   await client.query(
     `insert into crm.regions (id, workspace_id, country_id, parent_id, level, name_ar, name_en, normalized_name)
-     values ($1, $2, 'ctr_eg', null, 'governorate', $3, $4, $5)
+     values ($1, $2, '${COUNTRY_ID}', null, 'governorate', $3, $4, $5)
      on conflict (id) do nothing`,
-    [tab.governorateId, WORKSPACE, tab.ar, tab.en, normalizeArabicText(tab.ar)],
+    [regionId(tab.governorateId), WORKSPACE, tab.ar, tab.en, normalizeArabicText(tab.ar)],
   );
 }
 
@@ -166,14 +181,14 @@ const newAreas: string[] = [];
 for (const row of rows) {
   const key = `${row.governorateId}|${normalizeArabicText(row.areaName)}`;
   if (areaIdByKey.has(key)) continue;
-  const id = `eg_area_${crypto.createHash('sha1').update(key).digest('hex').slice(0, 10)}`;
+  const id = regionId(`eg_area_${crypto.createHash('sha1').update(key).digest('hex').slice(0, 10)}`);
   areaIdByKey.set(key, id);
   newAreas.push(`${row.areaName} (${row.governorateAr})`);
   await client.query(
     `insert into crm.regions (id, workspace_id, country_id, parent_id, level, name_ar, name_en, normalized_name)
-     values ($1, $2, 'ctr_eg', $3, 'area', $4, $5, $6)
+     values ($1, $2, '${COUNTRY_ID}', $3, 'area', $4, $5, $6)
      on conflict (id) do nothing`,
-    [id, WORKSPACE, row.governorateId, row.areaName, row.areaName, normalizeArabicText(row.areaName)],
+    [id, WORKSPACE, regionId(row.governorateId), row.areaName, row.areaName, normalizeArabicText(row.areaName)],
   );
 }
 
@@ -227,7 +242,7 @@ for (const row of rows) {
        address, phone, phone_e164, email, website, demo_url, website_status, source_id,
        tag_ids, current_stage_code, last_contact_at, next_action, next_action_due_at,
        notes, search_tokens, search_text, import_batch_id, is_deleted, created_at, updated_at)
-     values ($1,$2,$3,null,$4,'sec_hotels','ctr_eg',$5,null,$6,$7,$8,$9,$10,$11,$12,$13,null,null,$14,'src_google_maps',
+     values ($1,$2,$3,null,$4,'${SECTOR_ID}','${COUNTRY_ID}',$5,null,$6,$7,$8,$9,$10,$11,$12,$13,null,null,$14,'${SOURCE_ID}',
        '{}','new',null,null,null,$15,$16,$17,$18,false,$19,$19)
      on conflict (id) do update set
        name_ar = excluded.name_ar, normalized_name = excluded.normalized_name,
@@ -239,7 +254,7 @@ for (const row of rows) {
        search_tokens = excluded.search_tokens, search_text = excluded.search_text,
        import_batch_id = excluded.import_batch_id, updated_at = excluded.updated_at`,
     [
-      companyId, WORKSPACE, row.nameAr, norm, row.governorateId, areaId, row.areaName,
+      companyId, WORKSPACE, row.nameAr, norm, regionId(row.governorateId), areaId, row.areaName,
       row.propertyType, row.roomCount, row.address, phoneSource, phone.e164, row.email,
       row.websiteStatus, notes, searchTokens, searchText, BATCH_ID, now,
     ],
@@ -269,7 +284,7 @@ for (const row of rows) {
        id, workspace_id, company_id, company_name, sector_id, title, stage_code, stage_id,
        estimated_value, currency, probability, lost_reason, deferred_until, next_action,
        next_action_due_at, notes, status, import_batch_id, is_deleted, created_at, updated_at)
-     values ($1,$2,$3,$4,'sec_hotels',$5,'new',null,null,'EGP',10,null,null,null,null,null,'open',$6,false,$7,$7)
+     values ($1,$2,$3,$4,'${SECTOR_ID}',$5,'new',null,null,'EGP',10,null,null,null,null,null,'open',$6,false,$7,$7)
      on conflict (id) do update set
        company_name = excluded.company_name, title = excluded.title,
        stage_code = excluded.stage_code, import_batch_id = excluded.import_batch_id,

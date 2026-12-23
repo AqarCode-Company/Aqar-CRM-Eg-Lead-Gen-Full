@@ -29,13 +29,17 @@ function walk(dir, out = []) {
 
 function readAppCompilerOptions(appDir) {
   const configPath = join(appDir, 'tsconfig.json');
-  const parsed = ts.getParsedCommandLineOfConfigFile(configPath, {}, {
-    ...ts.sys,
-    onUnRecoverableConfigFileDiagnostic(diagnostic) {
-      throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
-    },
-  });
-  if (!parsed) throw new Error('Unable to parse TypeScript config: ' + configPath);
+  // Use the public read/parse APIs instead of getParsedCommandLineOfConfigFile,
+  // which is not exposed by the TypeScript 7 runtime used in CI.
+  const config = ts.readConfigFile(configPath, ts.sys.readFile);
+  if (config.error) {
+    throw new Error(
+      'Invalid TypeScript config ' + configPath + ':\n' +
+      ts.flattenDiagnosticMessageText(config.error.messageText, '\n'),
+    );
+  }
+
+  const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, appDir, {}, configPath);
   if (parsed.errors.length) {
     const messages = parsed.errors.map((diagnostic) =>
       ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'),

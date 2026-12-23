@@ -6,11 +6,13 @@
  * Module references are parsed with TypeScript and resolved with that app's
  * tsconfig, so side-effect imports, dynamic imports and path aliases count.
  */
-import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
-import { join, relative, resolve, sep } from 'node:path';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 
 const root = resolve(import.meta.dirname, '..');
+const require = createRequire(import.meta.url);
 const appsDir = join(root, 'apps');
 const CODE = /\.(ts|tsx)$/;
 const EXCLUDED = [/\.test\.tsx?$/, /\.worker\.ts$/, /\.d\.ts$/];
@@ -27,74 +29,181 @@ function walk(dir, out = []) {
   return out;
 }
 
-function readFileIfExists(fileName) {
+function parseJsonConfig(fileName) {
+  const source = readFileSync(fileName, 'utf8').replace(/^\\uFEFF/, '');
+  let json = '';
+  let inString = false;
+  let escaped = false;
+  let lineComment = false;
+  let blockComment = false;
+
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    const next = source[index + 1];
+
+    if (lineComment) {
+      if (char === '\\n') {
+        lineComment = false;
+        json += char;
+      }
+      continue;
+    }
+    if (blockComment) {
+      if (char === '*' && next === '/') {
+        blockComment = false;
+        index += 1;
+      } else if (char === '\\n') {
+        json += char;
+      }
+      continue;
+    }
+    if (inString) {
+      json += char;
+      if (escaped) escaped = false;
+      else if (char === '\\\\') escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') {
+      inString = true;
+      json += char;
+    } else if (char === '/' && next === '/') {
+      lineComment = true;
+      index += 1;
+    } else if (char === '/' && next === '*') {
+      blockComment = true;
+      index += 1;
+    } else if (char === ',') {
+      let lookahead = index + 1;
+      while (/\\s/.test(source[lookahead] ?? '')) lookahead += 1;
+      if (source[lookahead] !== '}' && source[lookahead] !== ']') json += char;
+    } else {
+      json += char;
+    }
+  }
+
   try {
-    return readFileSync(fileName, 'utf8');
-  } catch {
-    return undefined;
+    return JSON.parse(json);
+  } catch (error) {
+    throw new Error('Invalid TypeScript config ' + fileName + ': ' + String(error));
   }
 }
 
-function isDirectory(path) {
+function resolveExtendedConfig(specifier, configDir) {
+  if (specifier.startsWith('.') || specifier.startsWith('/')) {
+    const candidate = resolve(configDir, specifier);
+    return extname(candidate) ? candidate : candidate + '.json';
+  }
   try {
-    return statSync(path).isDirectory();
-  } catch {
-    return false;
+    return require.resolve(specifier, { paths: [configDir, root] });
+  } catch (error) {
+    throw new Error('Cannot resolve tsconfig extends "' + specifier + '" from ' + configDir + ': ' + String(error));
   }
 }
 
-function createTypeScriptHost() {
+/** Load inherited compiler options without relying on TypeScript's removed JS compiler host APIs. */
+function readAppCompilerOptions(appDir) {
+  const visited = new Set();
+
+  function load(configPath) {
+    const absolutePath = resolve(configPath);
+    if (visited.has(absolutePath)) {
+      throw new Error('Circular TypeScript config extends: ' + absolutePath);
+    }
+    visited.add(absolutePath);
+
+    const config = parseJsonConfig(absolutePath);
+    const configDir = dirname(absolutePath);
+    const parents = config.extends
+      ? (Array.isArray(config.extends) ? config.extends : [config.extends])
+      : [];
+
+    let compilerOptions = {};
+    let baseUrl = null;
+    let pathsBase = configDir;
+
+    for (const parent of parents) {
+      const inherited = load(resolveExtendedConfig(parent, configDir));
+      compilerOptions = { ...compilerOptions, ...inherited.compilerOptions };
+      baseUrl = inherited.baseUrl;
+      pathsBase = inherited.pathsBase;
+    }
+
+    const own = config.compilerOptions ?? {};
+    if (own.baseUrl !== undefined) {
+      baseUrl = resolve(configDir, own.baseUrl);
+      if (own.paths === undefined && compilerOptions.paths) pathsBase = baseUrl;
+    }
+    if (own.paths !== undefined) pathsBase = baseUrl ?? configDir;
+
+    compilerOptions = { ...compilerOptions, ...own };
+    visited.delete(absolutePath);
+    return { compilerOptions, baseUrl, pathsBase };
+  }
+
+  const loaded = load(join(appDir, 'tsconfig.json'));
   return {
-    useCaseSensitiveFileNames: process.platform !== 'win32',
-    fileExists: existsSync,
-    readFile: readFileIfExists,
-    // Config parsing needs this only to expand include patterns. The dead-file
-    // resolver derives its own source set, so no config file enumeration is needed.
-    readDirectory: () => [],
-    directoryExists: isDirectory,
-    getDirectories: (path) => {
-      try {
-        return readdirSync(path, { withFileTypes: true })
-          .filter((entry) => entry.isDirectory())
-          .map((entry) => join(path, entry.name));
-      } catch {
-        return [];
-      }
-    },
-    getCurrentDirectory: () => process.cwd(),
-    realpath: (path) => {
-      try {
-        return realpathSync(path);
-      } catch {
-        return path;
-      }
-    },
-    trace: () => {},
-    onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
-      throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\\n'));
-    },
+    paths: loaded.compilerOptions.paths ?? {},
+    baseUrl: loaded.baseUrl,
+    pathsBase: loaded.pathsBase,
   };
 }
 
-function readAppCompilerOptions(appDir) {
-  const configPath = join(appDir, 'tsconfig.json');
-  const host = createTypeScriptHost();
-  const config = ts.readConfigFile(configPath, host.readFile);
-  if (config.error) {
-    throw new Error(
-      'Invalid TypeScript config ' + configPath + ':\\n' +
-      ts.flattenDiagnosticMessageText(config.error.messageText, '\\n'),
-    );
+function matchPathPattern(pattern, specifier) {
+  const wildcard = pattern.indexOf('*');
+  if (wildcard === -1) return specifier === pattern ? '' : null;
+
+  const prefix = pattern.slice(0, wildcard);
+  const suffix = pattern.slice(wildcard + 1);
+  if (!specifier.startsWith(prefix) || !specifier.endsWith(suffix)) return null;
+  if (specifier.length < prefix.length + suffix.length) return null;
+  return specifier.slice(prefix.length, specifier.length - suffix.length);
+}
+
+function moduleCandidates(basePath) {
+  const base = resolve(basePath);
+  const extension = extname(base);
+  const candidates = [base];
+
+  if (extension === '.js') candidates.push(base.slice(0, -3) + '.ts', base.slice(0, -3) + '.tsx');
+  else if (extension === '.mjs') candidates.push(base.slice(0, -4) + '.mts');
+  else if (extension === '.cjs') candidates.push(base.slice(0, -4) + '.cts');
+  else if (!extension) {
+    for (const suffix of ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs']) {
+      candidates.push(base + suffix);
+    }
+    for (const suffix of ['index.ts', 'index.tsx', 'index.mts', 'index.cts', 'index.js', 'index.jsx']) {
+      candidates.push(join(base, suffix));
+    }
   }
 
-  const parsed = ts.parseJsonConfigFileContent(config.config, host, appDir, {}, configPath);
-  if (parsed.errors.length) {
-    const messages = parsed.errors.map((diagnostic) =>
-      ts.flattenDiagnosticMessageText(diagnostic.messageText, '\\n'),
-    );
-    throw new Error('Invalid TypeScript config ' + configPath + ':\\n' + messages.join('\\n'));
+  return candidates;
+}
+
+function resolveAppImport(specifier, fromFile, config, appFiles) {
+  const bases = [];
+  if (specifier.startsWith('.') || specifier.startsWith('/')) {
+    bases.push(resolve(dirname(fromFile), specifier));
+  } else {
+    const patterns = Object.keys(config.paths).sort((left, right) => right.length - left.length);
+    for (const pattern of patterns) {
+      const wildcardValue = matchPathPattern(pattern, specifier);
+      if (wildcardValue === null) continue;
+      for (const target of config.paths[pattern] ?? []) {
+        const mapped = target.replace('*', wildcardValue);
+        bases.push(resolve(config.pathsBase, mapped));
+      }
+    }
+    if (config.baseUrl) bases.push(resolve(config.baseUrl, specifier));
   }
-  return parsed.options;
+
+  for (const base of bases) {
+    for (const candidate of moduleCandidates(base)) {
+      const normalized = resolve(candidate);
+      if (appFiles.has(normalized)) return normalized;
+    }
+  }
+  return null;
 }
 
 /** Collect statically resolvable module references from a TypeScript source file. */
@@ -148,18 +257,15 @@ export function collectModuleSpecifiers(source, fileName) {
  * Only files in the scanned app are returned; external packages are ignored.
  */
 export function collectImportedFiles(files, appDir) {
-  const compilerOptions = readAppCompilerOptions(appDir);
-  const resolutionHost = createTypeScriptHost();
+  const config = readAppCompilerOptions(appDir);
   const appFiles = new Set(files.map((file) => resolve(file)));
   const imported = new Set();
 
   for (const file of appFiles) {
     const source = readFileSync(file, 'utf8');
     for (const specifier of collectModuleSpecifiers(source, file)) {
-      const resolution = ts.resolveModuleName(specifier, file, compilerOptions, resolutionHost).resolvedModule;
-      if (!resolution) continue;
-      const target = resolve(resolution.resolvedFileName);
-      if (appFiles.has(target)) imported.add(target);
+      const target = resolveAppImport(specifier, file, config, appFiles);
+      if (target) imported.add(target);
     }
   }
 

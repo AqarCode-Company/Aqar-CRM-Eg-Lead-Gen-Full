@@ -486,12 +486,12 @@ function mapOpportunity(id: string, d: DocumentData): Opportunity {
 export async function fetchReferenceData(ownerId: string): Promise<ReferenceDataBundle> {
   try {
     const [secSnap, ctrSnap, regSnap, stgSnap, srcSnap, tagSnap] = await Promise.all([
-      getDocs(query(col(ownerId, 'sectors'), limit(100))),
-      getDocs(query(col(ownerId, 'countries'), limit(100))),
-      getDocs(query(col(ownerId, 'regions'), limit(500))),
-      getDocs(query(col(ownerId, 'pipelineStages'), limit(300))),
-      getDocs(query(col(ownerId, 'sources'), limit(100))),
-      getDocs(query(col(ownerId, 'tags'), limit(200))),
+      getDocs(col(ownerId, 'sectors')),
+      getDocs(col(ownerId, 'countries')),
+      getDocs(col(ownerId, 'regions')),
+      getDocs(col(ownerId, 'pipelineStages')),
+      getDocs(col(ownerId, 'sources')),
+      getDocs(col(ownerId, 'tags')),
     ]);
 
     const sectors: Sector[] = secSnap.docs
@@ -1110,9 +1110,9 @@ export async function createCompany(
     normalizedName,
     sectorId: parsed.data.sectorId,
     countryId: parsed.data.countryId,
-    governorateId: resolvedGovernorateId,
-    cityId: resolvedCityId,
-    areaId: resolvedAreaId,
+    governorateId: resolvedLoc.governorateId,
+    cityId: resolvedLoc.cityId,
+    areaId: resolvedLoc.areaId,
     regionLabel,
     propertyType: parsed.data.propertyType ?? null,
     roomCount: parsed.data.roomCount ?? null,
@@ -1529,9 +1529,9 @@ export function buildCompanyUpdatePlan(params: {
     normalizedName: normalizeArabicText(primaryName),
     sectorId: parsed.data.sectorId,
     countryId: parsed.data.countryId,
-    governorateId: resolvedLoc.governorateId,
-    cityId: resolvedLoc.cityId,
-    areaId: resolvedLoc.areaId,
+    governorateId: resolvedGovernorateId,
+    cityId: resolvedCityId,
+    areaId: resolvedAreaId,
     regionLabel,
     propertyType: parsed.data.propertyType ?? null,
     roomCount: parsed.data.roomCount ?? null,

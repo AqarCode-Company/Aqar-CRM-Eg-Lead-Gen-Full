@@ -13,6 +13,9 @@ import type { ReactNode } from 'react';
  * chrome.
  */
 
+const auth = vi.hoisted(() => ({ value: { authReady: true, user: { uid: 'owner-1' } as { uid: string } | null } }));
+vi.mock('@aqar/auth', () => ({ useAuth: () => auth.value }));
+
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock('next/navigation', () => ({
   usePathname: () => '/',
@@ -41,5 +44,17 @@ describe('the home route renders inside the shell', () => {
     expect(container.querySelector('.crm-shell-nav')).toBeTruthy();
     expect(container.querySelector('.crm-shell-footer')).toBeTruthy();
     expect(screen.getByText('route content')).toBeTruthy();
+  });
+  it('does not render navigation before sign-in', async () => {
+    auth.value.user = null;
+    try {
+      const { container, unmount } = render(await AppLayout({ children: <div>sign-in content</div> }));
+      expect(container.querySelector('.crm-shell-nav')).toBeNull();
+      expect(container.querySelector('.crm-shell-footer')).toBeNull();
+      expect(screen.getByText('sign-in content')).toBeTruthy();
+      unmount();
+    } finally {
+      auth.value.user = { uid: 'owner-1' };
+    }
   });
 });

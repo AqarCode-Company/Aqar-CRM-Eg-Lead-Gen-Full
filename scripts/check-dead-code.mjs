@@ -3,8 +3,8 @@
  * Dead-file check for the Next apps.
  *
  * A feature file is dead only when nothing inside its own app imports it.
- * Module references are parsed with TypeScript and resolved with that app's
- * tsconfig, so side-effect imports, dynamic imports and path aliases count.
+ * Literal module references are scanned without the TypeScript compiler API;
+ * aliases are resolved from the app's JSONC tsconfig.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -209,9 +209,9 @@ function resolveAppImport(specifier, fromFile, config, appFiles) {
 export function collectModuleSpecifiers(source) {
   const specifiers = [];
   const patterns = [
-    /\\b(?:import|export)\\s+(?:[^;\\n]*?\\s+from\\s*)?(['"])([^'"]+)\\1/g,
-    /\\bimport\\s*\\(\\s*(['"])([^'"]+)\\1\\s*\\)/g,
-    /\\brequire\\s*\\(\\s*(['"])([^'"]+)\\1\\s*\\)/g,
+    /\b(?:import|export)\s+(?:[^;\n]*?\s+from\s*)?(['"])([^'"]+)\1/g,
+    /\bimport\s*\(\s*(['"])([^'"]+)\1\s*\)/g,
+    /\brequire\s*\(\s*(['"])([^'"]+)\1\s*\)/g,
   ];
 
   for (const pattern of patterns) {

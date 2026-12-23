@@ -7,7 +7,7 @@ import { PageHeader } from '@aqar/ui/layout';
 import type { WebsiteAddon, WebsitePlan } from '../websites/types';
 import { buildQuote, PricingError } from '../websites/pricing';
 import { pricingCatalogueUrl } from '../websites/pricingCatalogue';
-import { proposalClient, type Proposal, type ProposalClient } from './proposalService';
+import { proposalClient, type Proposal, type ProposalClient, type ProposalStatus } from './proposalService';
 
 /**
  * The proposals screen: what has been issued, and the composer that issues the next one.
@@ -17,7 +17,14 @@ import { proposalClient, type Proposal, type ProposalClient } from './proposalSe
  * document carries. The composer prices from the published catalogue and the save is the server's
  * decision - a figure the price list no longer publishes comes back as a refusal, not a saved row.
  */
-const STATUS_COPY: Record<string, { ar: string; en: string }> = {
+/**
+ * The status label, keyed by the status union rather than by string.
+ *
+ * `noUncheckedIndexedAccess` is on, so a `Record<string, …>` lookup is `… | undefined` and printing
+ * one would need a non-null assertion. Typing the keys as the union that actually exists makes the
+ * lookup total: a status the API cannot return is a compile error, not a blank label.
+ */
+const STATUS_COPY: Record<ProposalStatus, { ar: string; en: string }> = {
   draft: { ar: 'مسودة', en: 'Draft' },
   issued: { ar: 'صادر', en: 'Issued' },
   accepted: { ar: 'مقبول', en: 'Accepted' },

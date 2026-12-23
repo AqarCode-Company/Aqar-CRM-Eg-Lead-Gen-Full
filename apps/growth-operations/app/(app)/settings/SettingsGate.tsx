@@ -35,7 +35,7 @@ function SettingsSession() {
       try {
         // Seeding has to finish first: a new workspace read before its seed commits returns an
         // empty reference bundle, and the screen then shows no sectors, countries or stages.
-        const ws = await ensureWorkspaceAndSeed(user.uid, user.email ?? '', '');
+        const ws = await ensureWorkspaceAndSeed(user.uid, user.email ?? '', user.displayName ?? '');
         const nextRefs = await fetchReferenceData(user.uid);
         if (cancelled) return;
         setLoaded({ uid: user.uid, workspace: ws, refs: nextRefs });

@@ -12,7 +12,7 @@
 ## 2026-12-23 (app stylesheet deduplication and Next.js RSC boundary rules)
 
 - **Seven `apps/*/app/globals.css` files duplicated document defaults and carried a dead token fallback.** Every app redeclared unlayered `html[lang='ar']`, `html[lang='en']`, `html, body`, `body`, and `.crm-foundation*` — overriding `packages/ui/src/styles/base.css`'s `@layer base` — and referenced `var(--space-12, 48px)` (a token that does not exist in `tokens.css`, silently falling back to a raw `48px`). Extracted the foundation classes once into `packages/ui/src/styles/app-base.css` (exported as `@aqar/ui/styles/app-base.css`), added `--foundation-max-inline` to `packages/design-tokens/tokens.css`, tokenized `venture-studio`'s runtime buttons, and shrank all seven `globals.css` files to clean import entrypoints.
-- **Next.js 16 Turbopack + `a11y-static` caught two boundary traps on shared `loading.tsx` / `not-found.tsx`.** Importing `@aqar/ui/primitives` or `@aqar/ui/layout` from a Server Component failed because both pull in `motion.ts` (`useState`), and using `text-[var(--primary)]` failed `tests/a11y-static.test.ts` (fill token used as text). `frontend-design` now records both rules in both languages (`SKILL.md` and `SKILL.ar.md`).
+- **Next.js 16 Turbopack + `a11y-static` caught two boundary traps on shared `loading.tsx` / `not-found.tsx`.** Importing `@aqar/ui/primitives` or `@aqar/ui/layout` from a Server Component failed because both reach `Primitives.tsx`, which calls `createContext` at module scope (`Primitives.tsx:1235`), and using `text-[var(--primary)]` failed `tests/a11y-static.test.ts` (fill token used as text). `frontend-design` now records both rules in both languages (`SKILL.md` and `SKILL.ar.md`).
 
 ## 2026-12-23
 

@@ -478,7 +478,9 @@ html[lang='en'] {
   --shadow-invalid-edge: 0 0 0 1px color-mix(in oklab, var(--error) 45%, transparent);
   --autofill-spread: 1000px;
   --autofill-delay: 9999s;
-  --min-viewport: 100vh;
+  /* Dynamic, not 100vh: on a mobile browser whose chrome is expanded, 100vh is taller than the
+     visible viewport, so the body scrolls past the shell on a short page. */
+  --min-viewport: 100dvh;
   --paper-margin: 14mm;
 
   /* The two form tracks: a label column and a control column, the same on every

@@ -33,7 +33,7 @@
 }
 
 .crm-runtime-button:focus-visible {
-  outline: var(--border-width) solid var(--focus-ring);
+  outline: var(--border-width) solid var(--ring);
   outline-offset: var(--focus-ring-offset);
 }
 

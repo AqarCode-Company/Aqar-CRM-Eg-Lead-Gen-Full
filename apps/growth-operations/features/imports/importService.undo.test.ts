@@ -239,6 +239,13 @@ describe('undoing an import batch', () => {
     const batchWrite = state.commits.flat().find((u) => u.path.includes('/importBatches/'));
     expect(batchWrite?.data.status).toBeUndefined();
     expect(batchWrite?.data.undoneAt).toBeUndefined();
+
+    const auditWrite = state.commits.flat().find((write) => 'newValues' in write.data);
+    expect(auditWrite?.data.newValues).toMatchObject({
+      status: 'completed',
+      undoOutcome: 'partial',
+      skippedModified: 1,
+    });
   });
 
   it('reads the batch in pages that stop when the batch is exhausted', async () => {

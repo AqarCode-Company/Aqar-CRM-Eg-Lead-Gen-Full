@@ -40,6 +40,7 @@ export function JobsView() {
   const [error, setError] = useState<string | null>(null);
   const [cap, setCap] = useState(1);
   const running = useRef(false);
+  const activeJobId = useRef<string | null>(null);
   const selectedJobId = useRef<string | null>(null);
   const selectionRequest = useRef(0);
 
@@ -97,6 +98,7 @@ export function JobsView() {
   };
 
   const stop = async (id: string) => {
+    if (running.current && activeJobId.current !== id) return;
     running.current = false;
     try {
       await stopJob(id);
@@ -110,6 +112,7 @@ export function JobsView() {
   const work = async (id: string) => {
     if (running.current) return;
     running.current = true;
+    activeJobId.current = id;
     setBusy(true);
     setError(null);
     try {
@@ -125,6 +128,7 @@ export function JobsView() {
       setError(formatAppError(err, locale, t('jobs.runFailed')));
     } finally {
       running.current = false;
+      activeJobId.current = null;
       setBusy(false);
     }
   };
@@ -183,7 +187,7 @@ export function JobsView() {
             >
               <div className="crm-row" data-wrap="false" data-justify="between">
                 <span className="font-medium">{t(STATUS_KEY[job.status])}</span>
-                <span className="tabular-nums text-[var(--muted-foreground)]">{`${job.done + job.failed}/${job.total}`}</span>
+                <span className="tabular-nums text-[var(--muted-foreground)]">{`${job.done}/${job.total}`}</span>
               </div>
               <div className="mt-[var(--space-1)] h-1.5 w-full rounded-[var(--radius-xs)] bg-[var(--muted)]">
                 <div className="crm-progress-fill h-1.5 rounded-[var(--radius-xs)] bg-[var(--accent)]" style={{ '--meter-value': `${progress(job)}%` } as React.CSSProperties} />
@@ -220,7 +224,7 @@ export function JobsView() {
                     size="sm"
                     variant="outline"
                     onClick={() => void stop(selected.job.id)}
-                    disabled={selected.job.status === 'done' || selected.job.status === 'stopped'}
+                    disabled={selected.job.status === 'done' || selected.job.status === 'stopped' || (busy && activeJobId.current !== selected.job.id)}
                   >
                     <Square className="h-3.5 w-3.5" />
                     <span>{t('jobs.stop')}</span>

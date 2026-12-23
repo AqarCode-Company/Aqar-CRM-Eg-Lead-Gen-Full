@@ -2,9 +2,12 @@
 
 **Issue:** [#201](https://github.com/Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full/issues/201)
 
-**Inventory baseline:** `main` at `2c77acb`, 2026-12-20
+**Inventory baseline:** `main` at `2c77acb`, 2026-12-20 (reconciled with D-009 and `main` at `ef514c3` on 2026-12-23)
 
 **Status:** Architecture sequence and gates only. No application code or build configuration is moved by this document.
+
+> [!IMPORTANT]
+> **D-009 Authoritative Topology (reconciled 2026-12-23):** Older text in this roadmap described seven independently deployable apps. **D-009** supersedes that: there is **one deployable Next.js App Router application** and **one Vercel project**. The seven `apps/` directories are business/domain ownership boundaries using shared `packages/` and the same central backend (`api/_lib/*`) and PostgreSQL database.
 
 ## Existing-document crosswalk
 
@@ -21,7 +24,7 @@ To avoid duplicate route and ownership catalogs, these existing documents are th
 ## Target architecture boundary
 
 - Keep one server-side modular-monolith backend in `api/_lib/*` behind existing Express and Vercel adapters until a separate architecture decision authorizes a change.
-- Use the seven independently deployable Next.js business applications required by Epic #200. Each app owns its routes and business features, builds and deploys independently, and consumes shared Platform workspace packages through explicit public exports. An app must not import another app's private source.
+- Use the seven `apps/` directories as business/domain ownership boundaries inside **one deployable Next.js App Router application** on **one Vercel project** (per **D-009** and `AGENTS.md`). Each app directory owns its routes and business features and consumes shared Platform workspace packages through explicit public exports. An app must not import another app's private source. The other app directories do not become separate Vercel projects.
 - Shared Platform owns identity, API client/contracts, design system, locale/direction, shell, provider adapters, and operational plumbing as packages/capabilities. It is not an eighth business app.
 - Move existing route behavior; do not use this migration to fill empty Solution Studio or Delivery & Success with invented features or to create new tables.
 - Keep all existing URLs as the first-cutover paths. Next route groups in parentheses can group code without adding URL segments. Alternate app-prefixed URLs require an explicit alias/redirect table and compatibility tests before adoption.
@@ -38,7 +41,7 @@ To avoid duplicate route and ownership catalogs, these existing documents are th
 | 5. CRM & Sales | Migrate dashboard, prospects, companies/details, contacts, opportunities, activities and follow-ups in bounded slices. | Each route and workflow has parity evidence and preserves shared record contracts without cross-domain direct writes. | Phase 4 |
 | 6. Delivery & Success | Establish whether a current or approved business capability belongs here before implementation. | No existing feature is reassigned and no placeholder product is invented; any approved capability has an explicit domain/access contract and its own acceptance evidence. | Domain decision |
 | 7. Growth & Operations | Migrate imports, campaigns, assistant, jobs, social/chatbot/templates, channels, matching, reports, settings and public legal/data-deletion surfaces. | Route, background, provider, permission, locale and operational parity pass, including callback and webhook behavior. | Phase 6 and verified provider dependencies |
-| 8. Independent deployments and cutover | Prove app deployment/environment configuration, release automation, monitoring, rollback and production readiness. Retire Vite only in a separately reviewed change. | Every route, public endpoint, background flow and external callback passes the exact release-candidate matrix; rollback and owner approval are recorded. | Phases 1–7 |
+| 8. Single-project cutover and release | Prove single-project Vercel Root Directory / install / build configuration, API handler availability, environment safety, monitoring, rollback and production readiness. Retire Vite only in a separately reviewed change. | Every route, public endpoint, background flow and external callback passes the exact release-candidate matrix; rollback and owner approval are recorded. | Phases 1–7 |
 | 9. Repository guidance | Update materially affected English/Arabic project-local skills, AGENTS.md, skills catalog, generated index and skill-improvements log. | Guidance matches the shipped architecture and documented recurring failures; generated files and indexes are consistent. | Relevant phase changes |
 
 ## P3–P8 route order and ownership guardrails
@@ -48,7 +51,7 @@ To avoid duplicate route and ownership catalogs, these existing documents are th
 3. **P5 — CRM & Sales:** dashboard, prospects, companies/details, contacts, opportunities, activities and follow-ups. Preserve shared record ownership and contracts.
 4. **P6 — Delivery & Success:** proceed only after proving the domain gap and approving ownership/access. No current route is moved there as a placeholder.
 5. **P7 — Growth & Operations:** imports, campaigns, assistant, jobs, social/chatbot/templates, channels, matching, reports, settings and public legal/data-deletion surfaces. Preserve the existing Arabic-only legal content; separately approve any legal translation. Sequence provider-dependent flows after auth, deployed callbacks and webhook adapter behavior are verified.
-6. **P8 — Cutover:** prove independently deployable app environments and rollback before changing route ownership or retiring the Vite application.
+6. **P8 — Cutover:** prove the single-project Next.js Vercel deployment topology, API handler availability, and rollback before changing route ownership or retiring the Vite application.
 
 This sequence follows Epic #200. Each route group remains an independently verifiable slice with its own issue-linked PR and exact-head evidence. Global search, notifications, Quick Add, assistant widget and shared navigation keep one explicit Platform integration contract.
 
@@ -71,11 +74,12 @@ This sequence follows Epic #200. Each route group remains an independently verif
 
 ## Current blockers and next decisions
 
-- The seven independently deployable Next.js apps are the target required by Epic #200 and established by the P2 foundation; preserve that topology in all route work.
-- Complete review and merge of P2 PR #210 before moving business routes. Its foundation checks pass on the current head; reviewer approval is still pending, and the Vercel preview is currently rate limited.
-- P1 implementation PR #208 is merged. Keep #202 open until a Vercel project owner verifies and records preview install behavior, as required by the PR's remaining deployment evidence.
+- **D-009 topology is authoritative:** one deployable Next.js App Router application and one Vercel project, with seven `apps/` directories as domain ownership boundaries (superseding earlier "seven independently deployable apps" phrasing).
+- **Merged vs. accepted status (as of `main` at `ef514c3`):** P0 (`#201`), P1 (`#202` implementation), P2 (`#210`), P3, P4, P5, and P7 (`#322`) have code merged on `main`, while their GitHub issues remain open until full acceptance evidence is verified. PR `#314` (`feat/p7-1-core-and-read-journeys`) is the only open PR under active review and remediation.
+- P1 implementation PR `#208` is merged. Keep `#202` open until a Vercel project owner verifies and records preview install behavior, as required by the PR's remaining deployment evidence.
 - Verify the SSR/session approach while preserving Firebase verification and server-derived workspace identity before moving authenticated routes.
 - Verify the existing Telegram callback path in both runtimes (`vercel.json` rewrite to `api/webhooks/meta.ts`, and the Express route), plus deployed callback registration and operational endpoint exposure.
+- Complete Next.js runtime E2E coverage across all seven app directories (`e2e/next/lib/config.mjs` currently covers `market-research` and `venture-studio`) and prove single-project Vercel Root Directory cutover & rollback.
 - Define the access boundary for any future client-specific research.
 - Keep Solution Studio and Delivery & Success empty until separate approved work establishes their domain and acceptance contracts.
 

@@ -597,3 +597,21 @@ Preserve every existing capability. Preserve all data and integrations. Build sh
 Never sacrifice functionality, security, maintainability or data integrity for migration speed.
 
 Start with Phase 0. Inspect the actual repository before changing anything. Then execute the plan directly in this repository.
+
+---
+
+# Current state and amendments (2026-12-24)
+
+The plan above is the original, unchanged. Execution has moved some of it, so this section records where, as of `main` at `da4b366`. Every line names the file or command that shows it; where a number could not be verified it says so rather than estimating.
+
+- **Deployment topology.** D-009 (2026-12-22) supersedes section 11: one deployable application with the seven directories under `apps/` as ownership boundaries, not seven independent deployments. Source: `docs/decisions/decision-log.md` D-009. The switchover itself has not happened: `vercel.json` still builds the legacy `src/` with `dist` output.
+- **Phase 1, pnpm: done.** `package.json` pins `pnpm@12.23.0` and CI installs with `pnpm install --frozen-lockfile` (`.github/workflows/ci.yml:98`).
+- **Phase 2, Next.js foundation and shared packages: done, on `main`.** Next.js 16.5.3 in every app (`apps/crm-sales/package.json`), eleven packages under `packages/`.
+- **Phase 3, Venture Studio and Market Research: extracted.** venture-studio has 3 `page.tsx` routes: `/`, `/ideas`, `/login`. market-research has 10: `/` (which redirects to `/competitors`), `/competitors`, `/competitors/[id]`, `/competitors/compare`, `/competitors/import`, `/competitors/insights`, `/competitors/intelligence`, `/competitors/overview`, `/competitors/settings`, `/login`. Source: `find apps/<app> -name page.tsx`.
+- **Phase 4.** solution-studio is target-state only: one `page.tsx`, a foundation page, no domain (`docs/architecture/domain-ownership-matrix.md`). commercial-hub has 4: `/`, `/websites`, `/websites/pricing`, `/login`.
+- **Phase 5, CRM & Sales.** crm-sales has 13 `page.tsx` routes: `/`, `/prospects`, `/companies`, `/companies/[id]`, `/contacts`, `/opportunities`, `/follow-ups`, `/activities`, `/login`, `/privacy-policy`, `/terms`, `/data-deletion`, `/data-deletion/confirmed`. It serves every CRM route the legacy app owns. The four legacy functions it is expected to still lack: **unverified**. No document or measurement in the repository names them, so this line stays open until something does.
+- **Phase 6, Delivery & Success: still empty by decision.** One `page.tsx`, the foundation page, and no domain. Source: the ownership matrix row and the P6 row in #200.
+- **Phase 7, Growth & Operations.** growth-operations has 10 `page.tsx` routes: `/`, `/assistant`, `/campaigns`, `/channels`, `/imports`, `/jobs`, `/matching`, `/reports`, `/settings`, `/social`. It has **no `/login` route**, while crm-sales, commercial-hub, market-research and venture-studio each have one, so the sign-in gap is still there. Source: `find apps/growth-operations -name page.tsx`.
+- **Phase 8, deployments: not started.** No application is deployed. `vercel.json` still builds the legacy `src/` to `dist`, and the live blocker is Vercel's free-tier cap: "Resource is limited - try again in 24 hours (more than 100, code: api-deployments-free-per-day)" (Vercel bot comment on #354, 2026-12-23).
+- **Skills.** The index holds 39 skills (`docs/agents/skills-index.json`). `scripts/check-skill-references.mjs` checks four classes over both languages plus `AGENTS.md` and `docs/agents/*.md`: `pnpm` script names, `node scripts/*.mjs` files, `crm.<table>` names against `db/migrations`, and repository paths. The SQL-comment rule landed with #351 (`63af2ae`) and is written into the database-migrations skill by #355 (`f810487`).
+- **Database.** The repository's ledger runs to `0039_tenant_seed_ids` (`db/migrations/`), and seed ids are workspace-qualified there. What the production database has applied is not verifiable from the repository.

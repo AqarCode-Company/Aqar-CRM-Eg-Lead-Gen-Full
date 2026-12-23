@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@aqar/auth';
+import { useI18n } from '@aqar/i18n';
 import { redirect } from 'next/navigation';
 import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
@@ -22,6 +23,7 @@ export function SettingsGate() {
 
 function SettingsSession() {
   const { authReady, user } = useAuth();
+  const { t, locale } = useI18n();
   const [loaded, setLoaded] = useState<{ uid: string; workspace: Workspace; refs: ReferenceDataBundle } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
@@ -30,33 +32,35 @@ function SettingsSession() {
     if (!user) return;
     let cancelled = false;
     setError(null);
-    setLoaded(null);
     void (async () => {
       try {
         // Seeding has to finish first: a new workspace read before its seed commits returns an
         // empty reference bundle, and the screen then shows no sectors, countries or stages.
-        const ws = await ensureWorkspaceAndSeed(user.uid, user.email ?? '', '');
+        const ws = await ensureWorkspaceAndSeed(user.uid, user.email ?? '', user.displayName ?? '');
         const nextRefs = await fetchReferenceData(user.uid);
         if (cancelled) return;
         setLoaded({ uid: user.uid, workspace: ws, refs: nextRefs });
       } catch (err) {
-        if (!cancelled) setError(formatAppError(err, 'ar'));
+        if (!cancelled) setError(formatAppError(err, locale));
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [user, reload]);
+  }, [user, reload, locale]);
 
   if (!authReady) return <LoadingState rows={6} />;
   if (!user) redirect('/sign-in');
-  if (error) return <ErrorState message={error} onRetry={() => setReload((n) => n + 1)} />;
+  if (error) return <ErrorState message={error} onRetry={() => setReload((n) => n + 1)} retryLabel={t('common.retry')} />;
   if (!loaded || loaded.uid !== user.uid) return <LoadingState rows={6} />;
   return (
     <SettingsView
       workspace={loaded.workspace}
       refs={loaded.refs}
-      onWorkspaceUpdated={async () => { setReload((n) => n + 1); }}
+      onWorkspaceUpdated={async (nextWorkspace) => {
+        setLoaded((current) => current ? { ...current, workspace: nextWorkspace } : current);
+        window.dispatchEvent(new CustomEvent('aqar:workspace-updated', { detail: nextWorkspace }));
+      }}
       onRefsChanged={async () => { setReload((n) => n + 1); }}
     />
   );

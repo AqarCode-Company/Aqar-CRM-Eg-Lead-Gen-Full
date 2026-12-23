@@ -12,7 +12,9 @@ on:
 # workflows for the `edited` event, so a retarget leaves the child with no run on its
 # new base. The comment below says so instead of implying that CI follows. Starting CI
 # automatically needs a separate credential with actions: write; until one exists, the
-# author starts it by hand.
+# author starts it with a push. A re-run is not a substitute: GitHub reuses the original
+# event payload and SHA on a re-run, so it can still be evaluating the base the pull
+# request had when that run started.
 permissions:
   contents: read
   pull-requests: write
@@ -63,7 +65,7 @@ jobs:
             echo "Retargeting #$pr: $MERGED_BRANCH -> $NEW_BASE"
             gh api -X PATCH "repos/$REPO/pulls/$pr" -f base="$NEW_BASE" >/dev/null
             gh api -X POST "repos/$REPO/issues/$pr/comments" \
-              -f body="Retargeted automatically: the parent branch \`$MERGED_BRANCH\` merged, so this pull request now targets \`$NEW_BASE\`. GitHub does not start workflows for a retarget, so exact-head CI has not run on the new base: push a commit or re-run the Verify application workflow by hand before merging." >/dev/null
+              -f body="Retargeted automatically: the parent branch \`$MERGED_BRANCH\` merged, so this pull request now targets \`$NEW_BASE\`. GitHub does not start workflows for a retarget, so exact-head CI has not run on the new base. Push a commit (an empty one is fine) to start it: a push re-evaluates the merge against the new base, while a re-run of an earlier run reuses its original event and SHA, so it can still be checking the old base." >/dev/null
           done <<< "$children"
 
       # Descriptions are written by people; this workflow only moves the base.

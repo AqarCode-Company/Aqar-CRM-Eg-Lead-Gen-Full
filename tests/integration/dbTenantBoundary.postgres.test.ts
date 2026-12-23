@@ -842,6 +842,32 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     });
   });
 
+  it('allows a governorate-parented area when updating an existing company', async () => {
+    await withTransaction(async (client) => {
+      await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);
+      await client.query('insert into crm.countries (id, workspace_id) values ($1, $2)', ['country-a', workspaceA.uid]);
+      await client.query(
+        'insert into crm.regions (id, workspace_id, country_id, parent_id, level) values ($1, $2, $3, null, $4), ($5, $2, $3, $1, $6)',
+        ['governorate-a', workspaceA.uid, 'country-a', 'governorate', 'area-under-governorate', 'area'],
+      );
+      await client.query(
+        'insert into crm.companies (id, workspace_id, name, country_id, governorate_id, area_id) values ($1, $2, $3, $4, $5, $6)',
+        ['legacy-area-company', workspaceA.uid, 'Legacy area company', 'country-a', 'governorate-a', 'area-under-governorate'],
+      );
+
+      await expect(executeWriteOps(client, workspaceA, [{
+        op: 'update', collection: 'companies', id: 'legacy-area-company',
+        data: { cityId: null, notes: 'Unrelated edit remains writable' },
+      }])).resolves.toBeUndefined();
+      const stored = await client.query('select notes, city_id, area_id from crm.companies where id = $1', ['legacy-area-company']);
+      expect(stored.rows[0]).toMatchObject({
+        notes: 'Unrelated edit remains writable',
+        city_id: null,
+        area_id: 'area-under-governorate',
+      });
+    });
+  });
+
   it('rejects a company city that is not a child of its selected governorate', async () => {
     await withTransaction(async (client) => {
       await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);

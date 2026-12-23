@@ -109,6 +109,18 @@ function walk(root, dir = root, files = [], dirs = []) {
   return { files, dirs };
 }
 
+/**
+ * SQL with its comments removed, so a table named only in a comment does not count as existing.
+ *
+ * A migration that comments out a `create table` is a migration that does not create it: the
+ * statement is disabled for the run and the ledger records nothing. Reading the raw file made a
+ * commented-out table resolve, so a skill naming it passed while the table was not there - the one
+ * way this check could report a table that does not exist as one that does.
+ */
+export function stripSqlComments(sql) {
+  return sql.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' ');
+}
+
 function readScripts(file) {
   try {
     const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -179,7 +191,7 @@ export function scan(root = DEFAULT_ROOT) {
   if (fs.existsSync(migrations)) {
     for (const entry of fs.readdirSync(migrations)) {
       if (!entry.endsWith('.sql')) continue;
-      const sql = fs.readFileSync(path.join(migrations, entry), 'utf8').toLowerCase();
+      const sql = stripSqlComments(fs.readFileSync(path.join(migrations, entry), 'utf8')).toLowerCase();
       for (const match of sql.matchAll(/create table (?:if not exists )?(?:crm\.)?([a-z_][a-z0-9_]*)/g)) {
         tables.add(match[1]);
       }

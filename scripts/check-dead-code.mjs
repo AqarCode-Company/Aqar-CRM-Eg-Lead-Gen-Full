@@ -6,7 +6,7 @@
  * Module references are parsed with TypeScript and resolved with that app's
  * tsconfig, so side-effect imports, dynamic imports and path aliases count.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 
@@ -27,24 +27,72 @@ function walk(dir, out = []) {
   return out;
 }
 
+function readFileIfExists(fileName) {
+  try {
+    return readFileSync(fileName, 'utf8');
+  } catch {
+    return undefined;
+  }
+}
+
+function isDirectory(path) {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+function createTypeScriptHost() {
+  return {
+    useCaseSensitiveFileNames: process.platform !== 'win32',
+    fileExists: existsSync,
+    readFile: readFileIfExists,
+    // Config parsing needs this only to expand include patterns. The dead-file
+    // resolver derives its own source set, so no config file enumeration is needed.
+    readDirectory: () => [],
+    directoryExists: isDirectory,
+    getDirectories: (path) => {
+      try {
+        return readdirSync(path, { withFileTypes: true })
+          .filter((entry) => entry.isDirectory())
+          .map((entry) => join(path, entry.name));
+      } catch {
+        return [];
+      }
+    },
+    getCurrentDirectory: () => process.cwd(),
+    realpath: (path) => {
+      try {
+        return realpathSync(path);
+      } catch {
+        return path;
+      }
+    },
+    trace: () => {},
+    onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
+      throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\\n'));
+    },
+  };
+}
+
 function readAppCompilerOptions(appDir) {
   const configPath = join(appDir, 'tsconfig.json');
-  // Use the public read/parse APIs instead of getParsedCommandLineOfConfigFile,
-  // which is not exposed by the TypeScript 7 runtime used in CI.
-  const config = ts.readConfigFile(configPath, ts.sys.readFile);
+  const host = createTypeScriptHost();
+  const config = ts.readConfigFile(configPath, host.readFile);
   if (config.error) {
     throw new Error(
-      'Invalid TypeScript config ' + configPath + ':\n' +
-      ts.flattenDiagnosticMessageText(config.error.messageText, '\n'),
+      'Invalid TypeScript config ' + configPath + ':\\n' +
+      ts.flattenDiagnosticMessageText(config.error.messageText, '\\n'),
     );
   }
 
-  const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, appDir, {}, configPath);
+  const parsed = ts.parseJsonConfigFileContent(config.config, host, appDir, {}, configPath);
   if (parsed.errors.length) {
     const messages = parsed.errors.map((diagnostic) =>
-      ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'),
+      ts.flattenDiagnosticMessageText(diagnostic.messageText, '\\n'),
     );
-    throw new Error('Invalid TypeScript config ' + configPath + ':\n' + messages.join('\n'));
+    throw new Error('Invalid TypeScript config ' + configPath + ':\\n' + messages.join('\\n'));
   }
   return parsed.options;
 }
@@ -101,13 +149,14 @@ export function collectModuleSpecifiers(source, fileName) {
  */
 export function collectImportedFiles(files, appDir) {
   const compilerOptions = readAppCompilerOptions(appDir);
+  const resolutionHost = createTypeScriptHost();
   const appFiles = new Set(files.map((file) => resolve(file)));
   const imported = new Set();
 
   for (const file of appFiles) {
     const source = readFileSync(file, 'utf8');
     for (const specifier of collectModuleSpecifiers(source, file)) {
-      const resolution = ts.resolveModuleName(specifier, file, compilerOptions, ts.sys).resolvedModule;
+      const resolution = ts.resolveModuleName(specifier, file, compilerOptions, resolutionHost).resolvedModule;
       if (!resolution) continue;
       const target = resolve(resolution.resolvedFileName);
       if (appFiles.has(target)) imported.add(target);

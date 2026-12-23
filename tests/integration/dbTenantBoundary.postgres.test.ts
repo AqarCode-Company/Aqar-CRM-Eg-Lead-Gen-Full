@@ -842,17 +842,17 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     });
   });
 
-  it('allows a governorate-parented area when updating an existing company', async () => {
+  it('allows reconciliation from a city to a governorate-parented area', async () => {
     await withTransaction(async (client) => {
       await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceA.uid]);
       await client.query('insert into crm.countries (id, workspace_id) values ($1, $2)', ['country-a', workspaceA.uid]);
       await client.query(
-        'insert into crm.regions (id, workspace_id, country_id, parent_id, level) values ($1, $2, $3, null, $4), ($5, $2, $3, $1, $6)',
-        ['governorate-a', workspaceA.uid, 'country-a', 'governorate', 'area-under-governorate', 'area'],
+        'insert into crm.regions (id, workspace_id, country_id, parent_id, level) values ($1, $2, $3, null, $4), ($5, $2, $3, $1, $6), ($7, $2, $3, $1, $8)',
+        ['governorate-a', workspaceA.uid, 'country-a', 'governorate', 'city-a', 'city', 'area-under-governorate', 'area'],
       );
       await client.query(
-        'insert into crm.companies (id, workspace_id, name, country_id, governorate_id, area_id) values ($1, $2, $3, $4, $5, $6)',
-        ['legacy-area-company', workspaceA.uid, 'Legacy area company', 'country-a', 'governorate-a', 'area-under-governorate'],
+        'insert into crm.companies (id, workspace_id, name, country_id, governorate_id, city_id, area_id) values ($1, $2, $3, $4, $5, $6, $7)',
+        ['legacy-area-company', workspaceA.uid, 'Legacy area company', 'country-a', 'governorate-a', 'city-a', 'area-under-governorate'],
       );
 
       await expect(executeWriteOps(client, workspaceA, [{

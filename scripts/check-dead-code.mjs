@@ -31,7 +31,7 @@ function readAppCompilerOptions(appDir) {
   const configPath = join(appDir, 'tsconfig.json');
   const parsed = ts.getParsedCommandLineOfConfigFile(configPath, {}, {
     ...ts.sys,
-    onUnrecoverableConfigFileDiagnostic(diagnostic) {
+    onUnRecoverableConfigFileDiagnostic(diagnostic) {
       throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
     },
   });

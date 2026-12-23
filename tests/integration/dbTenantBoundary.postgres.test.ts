@@ -6,6 +6,7 @@ import { approveCampaign, getCampaign, saveCampaign } from '../../api/_lib/campa
 import { consumeOAuthState, registerOAuthState, signOAuthState } from '../../api/_lib/socialAccounts.js';
 import { listCalendars, getCalendar, calendarProgress } from '../../api/_lib/social.js';
 import { channelFeedSync } from '../../api/_lib/channelFeeds.js';
+import { setAssignmentSql } from '../../api/_lib/writeSql.js';
 
 const databaseUrl = process.env.TENANT_BOUNDARY_TEST_DATABASE_URL;
 const enabled = Boolean(databaseUrl);
@@ -215,9 +216,9 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     if (!pool) throw new Error('PostgreSQL test pool was not initialized.');
     const workspaceId = 'last-contact-race-workspace';
     const companyId = 'last-contact-race-company';
-    const owner: AuthUser = { uid: workspaceId, email: 'last-contact@example.test', emailVerified: true };
     const newer = new Date('2026-12-22T10:00:00.000Z');
     const older = new Date('2026-12-01T10:00:00.000Z');
+    const assignment = setAssignmentSql('companies', 'last_contact_at', 1);
     await pool.query(
       'insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)',
       [workspaceId],
@@ -231,38 +232,33 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
     const olderWriter = await pool.connect();
     let newerCommitted = false;
     let olderCommitted = false;
-    let olderWrite: Promise<void> | undefined;
+    let olderWrite: Promise<unknown> | undefined;
     try {
       await newerWriter.query('begin');
       await olderWriter.query('begin');
-      await executeWriteOps(newerWriter, owner, [{
-        op: 'update',
-        collection: 'companies',
-        id: companyId,
-        data: { lastContactAt: newer.toISOString() },
-      }]);
-
+      await newerWriter.query(
+        `update crm.companies set ${assignment} where id = $2 and workspace_id = $3`,
+        [newer.toISOString(), companyId, workspaceId],
+      );
       const { rows } = await olderWriter.query<{ pid: number }>('select pg_backend_pid() as pid');
-      olderWrite = executeWriteOps(olderWriter, owner, [{
-        op: 'update',
-        collection: 'companies',
-        id: companyId,
-        data: { lastContactAt: older.toISOString() },
-      }]);
+      olderWrite = olderWriter.query(
+        `update crm.companies set ${assignment} where id = $2 and workspace_id = $3`,
+        [older.toISOString(), companyId, workspaceId],
+      );
 
-      let waitingForLock = false;
-      for (let attempt = 0; attempt < 100; attempt += 1) {
+      let waitingForCompanyLock = false;
+      for (let attempt = 0; attempt < 40; attempt += 1) {
         const waiting = await newerWriter.query<{ wait_event_type: string | null }>(
           'select wait_event_type from pg_stat_activity where pid = $1',
           [rows[0].pid],
         );
         if (waiting.rows[0]?.wait_event_type === 'Lock') {
-          waitingForLock = true;
+          waitingForCompanyLock = true;
           break;
         }
         await new Promise((resolve) => setTimeout(resolve, 10));
       }
-      expect(waitingForLock).toBe(true);
+      expect(waitingForCompanyLock).toBe(true);
 
       await newerWriter.query('commit');
       newerCommitted = true;
@@ -283,7 +279,6 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       await olderWrite?.catch(() => undefined);
       await pool.query('delete from crm.companies where id = $1', [companyId]);
       await pool.query('delete from crm.workspaces where id = $1', [workspaceId]);
-      await pool.query('delete from crm.users where id = $1', [workspaceId]);
     }
   });
 

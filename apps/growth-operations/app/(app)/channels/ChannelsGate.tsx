@@ -2,8 +2,8 @@
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { LoadingState } from '@aqar/ui/primitives';
-import { useWorkspaceTimezone } from '../../features/workspace/useWorkspaceTimezone';
-import { ChannelSyncView } from '../../features/channels/ChannelSyncView';
+import { useWorkspaceTimezone } from '../../../features/workspace/useWorkspaceTimezone';
+import { ChannelSyncView } from '../../../features/channels/ChannelSyncView';
 
 /** The legacy shell renders the channels route after sign-in; the gate keeps that contract. */
 export function ChannelsGate() {

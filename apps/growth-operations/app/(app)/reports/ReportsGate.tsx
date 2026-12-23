@@ -2,8 +2,8 @@
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { LoadingState } from '@aqar/ui/primitives';
-import { useWorkspaceTimezone } from '../../features/workspace/useWorkspaceTimezone';
-import { ReportsView } from '../../features/reports/ReportsView';
+import { useWorkspaceTimezone } from '../../../features/workspace/useWorkspaceTimezone';
+import { ReportsView } from '../../../features/reports/ReportsView';
 
 /**
  * The legacy shell renders /reports after sign-in. This route keeps the same

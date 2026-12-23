@@ -4,10 +4,10 @@ import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
-import { fetchReferenceData } from '../../features/crm/crmService';
-import { ensureWorkspaceAndSeed } from '../../features/crm/seedService';
-import type { ReferenceDataBundle, Workspace } from '../../features/crm/types';
-import { SettingsView } from '../../features/settings/SettingsView';
+import { fetchReferenceData } from '../../../features/crm/crmService';
+import { ensureWorkspaceAndSeed } from '../../../features/crm/seedService';
+import type { ReferenceDataBundle, Workspace } from '../../../features/crm/types';
+import { SettingsView } from '../../../features/settings/SettingsView';
 
 /**
  * The legacy shell renders /settings after sign-in with the workspace record and

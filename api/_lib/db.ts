@@ -957,16 +957,16 @@ async function validateWriteRelationships(
     }
   }
 
-  // Geographic hierarchy is a domain invariant, not just a tenant lookup:
-  // governorate -> city -> area, with every selected region in the company's country.
+  // Geographic hierarchy is a domain invariant, not just a tenant lookup. A region belongs to the
+  // company's country, and an area hangs off the city or the governorate it actually names: this
+  // database holds both shapes, because the seed in the code parents El Gouna to Hurghada while the
+  // rows in production parent every area straight to a governorate. Demanding a city rejected every
+  // company that has an area in the two-level shape - 1103 of them - so the rule now follows the row.
   if (table === 'companies' && ['country_id', 'governorate_id', 'city_id', 'area_id'].some((column) => changedColumns.has(column))) {
     const countryId = values.get('country_id');
     const governorateId = values.get('governorate_id');
     const cityId = values.get('city_id');
     const areaId = values.get('area_id');
-    if (areaId != null && cityId == null) {
-      throw new DbError(400, 'An area must belong to a selected city.', 'RELATIONSHIP_MISMATCH');
-    }
     const selectedRegions = [
       { id: governorateId, field: 'governorate_id', level: 'governorate' },
       { id: cityId, field: 'city_id', level: 'city' },
@@ -1020,8 +1020,13 @@ async function validateWriteRelationships(
         throw new DbError(400, 'The selected city must belong to the selected governorate.', 'RELATIONSHIP_MISMATCH');
       }
     }
-    if (area && (!city || area.parent_id !== String(cityId))) {
-      throw new DbError(400, 'The selected area must belong to the selected city.', 'RELATIONSHIP_MISMATCH');
+    if (area) {
+      // The area's parent is what says which level it hangs off, so accept the city it names when a
+      // city is selected, and the governorate it names when none is.
+      const expectedParent = city ? String(cityId) : String(governorateId);
+      if (area.parent_id !== expectedParent) {
+        throw new DbError(400, 'The selected area must belong to the selected city or governorate.', 'RELATIONSHIP_MISMATCH');
+      }
     }
   }
 

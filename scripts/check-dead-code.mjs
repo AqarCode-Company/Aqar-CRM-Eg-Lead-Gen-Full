@@ -190,7 +190,7 @@ function resolveAppImport(specifier, fromFile, config, appFiles) {
       const wildcardValue = matchPathPattern(pattern, specifier);
       if (wildcardValue === null) continue;
       for (const target of config.paths[pattern] ?? []) {
-        const mapped = target.replace('*', wildcardValue);
+        const mapped = target.replace(/\*/g, wildcardValue);
         bases.push(resolve(config.pathsBase, mapped));
       }
     }

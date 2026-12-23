@@ -484,3 +484,27 @@ describe('Inner Location Resolution & Hierarchy', () => {
   });
 });
 
+
+describe('Location rule specificity and parent cycles', () => {
+  it('prefers a specific city match over a longer containing governorate keyword', () => {
+    expect(
+      inferLocationHierarchy({ countryId: 'ws_ctr_eg', regionLabel: 'بدر، القاهرة' }, [], (id) => `ws_${id}`),
+    ).toEqual({ governorateId: 'ws_eg_gov_cairo', cityId: 'ws_eg_city_badr', areaId: null });
+
+    expect(
+      inferLocationHierarchy({ countryId: 'ws_ctr_eg', regionLabel: 'الدقي، الجيزة' }, [], (id) => `ws_${id}`),
+    ).toEqual({ governorateId: 'ws_eg_gov_giza', cityId: 'ws_eg_city_dokki', areaId: null });
+  });
+
+  it('terminates when region rows contain a parent cycle', () => {
+    const base: Region = {
+      id: 'cyc_a', ownerId: 'u1', countryId: 'ctr_eg', parentId: 'cyc_b', level: 'city',
+      nameAr: 'أ', nameEn: 'A', normalizedName: 'ا', isActive: true, createdAt: null, updatedAt: null,
+    };
+    const cyclic: Region[] = [base, { ...base, id: 'cyc_b', parentId: 'cyc_a' }];
+
+    expect(
+      inferLocationHierarchy({ countryId: 'ctr_eg', cityId: 'cyc_a' }, cyclic, (id) => id),
+    ).toEqual({ governorateId: null, cityId: 'cyc_a', areaId: null });
+  });
+});

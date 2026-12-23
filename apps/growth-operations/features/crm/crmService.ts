@@ -1072,21 +1072,9 @@ export async function createCompany(
     },
     refs.regions,
   );
-  const unresolvedLocationRef = (id: string | null | undefined) =>
-    Boolean(id && !refs.regions.some((region) => region.id === id));
-  const preserveUnresolvedLocation = (
-    requestedId: string | null | undefined,
-    resolvedId: string | null,
-    previousId: string | null,
-  ) => input.countryId === prev.countryId && unresolvedLocationRef(requestedId)
-    ? previousId
-    : resolvedId;
-  const resolvedGovernorateId = preserveUnresolvedLocation(parsed.data.governorateId, resolvedLoc.governorateId, prev.governorateId);
-  const resolvedCityId = preserveUnresolvedLocation(parsed.data.cityId, resolvedLoc.cityId, prev.cityId);
-  const resolvedAreaId = preserveUnresolvedLocation(parsed.data.areaId, resolvedLoc.areaId, prev.areaId);
-  const gov = refs.regions.find((r) => r.id === resolvedGovernorateId);
-  const city = refs.regions.find((r) => r.id === resolvedCityId);
-  const area = refs.regions.find((r) => r.id === resolvedAreaId);
+  const gov = refs.regions.find((r) => r.id === resolvedLoc.governorateId);
+  const city = refs.regions.find((r) => r.id === resolvedLoc.cityId);
+  const area = refs.regions.find((r) => r.id === resolvedLoc.areaId);
   const regionLabel =
     parsed.data.regionLabel ||
     [gov?.nameAr, city?.nameAr, area?.nameAr].filter(Boolean).join(' · ') ||
@@ -1492,9 +1480,21 @@ export function buildCompanyUpdatePlan(params: {
     },
     refs.regions,
   );
-  const gov = refs.regions.find((r) => r.id === resolvedLoc.governorateId);
-  const city = refs.regions.find((r) => r.id === resolvedLoc.cityId);
-  const area = refs.regions.find((r) => r.id === resolvedLoc.areaId);
+  const unresolvedLocationRef = (id: string | null | undefined) =>
+    Boolean(id && !refs.regions.some((region) => region.id === id));
+  const preserveUnresolvedLocation = (
+    requestedId: string | null | undefined,
+    resolvedId: string | null,
+    previousId: string | null,
+  ) => input.countryId === prev.countryId && unresolvedLocationRef(requestedId)
+    ? previousId
+    : resolvedId;
+  const resolvedGovernorateId = preserveUnresolvedLocation(parsed.data.governorateId, resolvedLoc.governorateId, prev.governorateId);
+  const resolvedCityId = preserveUnresolvedLocation(parsed.data.cityId, resolvedLoc.cityId, prev.cityId);
+  const resolvedAreaId = preserveUnresolvedLocation(parsed.data.areaId, resolvedLoc.areaId, prev.areaId);
+  const gov = refs.regions.find((r) => r.id === resolvedGovernorateId);
+  const city = refs.regions.find((r) => r.id === resolvedCityId);
+  const area = refs.regions.find((r) => r.id === resolvedAreaId);
   const regionLabel =
     parsed.data.regionLabel ||
     [gov?.nameAr, city?.nameAr, area?.nameAr].filter(Boolean).join(' · ') ||

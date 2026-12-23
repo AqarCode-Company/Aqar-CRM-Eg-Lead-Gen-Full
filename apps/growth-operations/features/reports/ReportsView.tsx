@@ -29,7 +29,9 @@ export function ReportsView({ timezone }: { timezone: string }) {
   const [error, setError] = useState<string | null>(null);
   const [requestGuard] = useState(createRequestSequenceGuard);
   const [requestAbort] = useState(createAbortableRequestController);
-  const apiOrigin = (process.env.NEXT_PUBLIC_API_BASE_URL || '').replace(/\\/api\\/db\\/?$/, '');
+  const configuredApiBase = process.env.NEXT_PUBLIC_API_BASE_URL || '';
+  const trimmedApiBase = configuredApiBase.endsWith('/') ? configuredApiBase.slice(0, -1) : configuredApiBase;
+  const apiOrigin = trimmedApiBase.endsWith('/api/db') ? trimmedApiBase.slice(0, -7) : trimmedApiBase;
   const openApiUrl = `${apiOrigin}/api/v1/openapi.json`;
 
   const load = async () => {

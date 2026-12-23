@@ -239,6 +239,8 @@ export interface ImportRow {
   status: ImportRowStatus;
   companyId: string | null;
   companyName: string | null;
+  /** The contact this row created, so an undo can remove it with the company. */
+  contactId?: string | null;
   actionTaken: string;
   previousSnapshot: Record<string, unknown> | null;
   errorMessage: string | null;

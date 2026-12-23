@@ -32,7 +32,7 @@ vi.mock('next/link', () => ({
 const { default: WorkspaceLayout } = await import('./layout');
 
 /** The routes that must sit inside the group, by the folder name they use under `app/`. */
-const WORKSPACE_ROUTES = ['channels', 'jobs', 'matching', 'reports', 'settings'];
+const WORKSPACE_ROUTES = ['campaigns', 'channels', 'imports', 'jobs', 'matching', 'reports', 'settings', 'social'];
 
 describe('the workspace routes render inside the shell', () => {
   it.each(WORKSPACE_ROUTES)('%s is inside the (app) group, not at the root of app/', (route) => {

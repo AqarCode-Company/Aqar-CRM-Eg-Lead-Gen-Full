@@ -165,12 +165,14 @@ const EGYPT_LOCATION_RULES: LocationKeywordRule[] = [
   // Red Sea & Sinai & North Coast & Alexandria & Upper Egypt
   {
     governorateId: 'eg_gov_red_sea',
-    cityId: 'eg_city_el_gouna',
+    cityId: 'eg_city_hurghada',
+    areaId: 'eg_city_el_gouna',
     keywords: ['الجونه', 'gouna', 'el gouna'],
   },
   {
     governorateId: 'eg_gov_red_sea',
-    cityId: 'eg_city_sahl_hasheesh',
+    cityId: 'eg_city_hurghada',
+    areaId: 'eg_city_sahl_hasheesh',
     keywords: ['سهل حشيش', 'sahl hasheesh'],
   },
   {
@@ -239,17 +241,21 @@ function matchRegionByKeywords(
   if (!norm) return null;
 
   if (countryId === 'ctr_eg') {
+    let match: { rule: LocationKeywordRule; length: number } | null = null;
     for (const rule of EGYPT_LOCATION_RULES) {
       for (const kw of rule.keywords) {
         const normKw = normalizeArabicText(kw);
-        if (normKw && norm.includes(normKw)) {
-          return {
-            governorateId: rule.governorateId,
-            cityId: rule.cityId,
-            areaId: rule.areaId ?? null,
-          };
+        if (normKw && norm.includes(normKw) && (!match || normKw.length > match.length)) {
+          match = { rule, length: normKw.length };
         }
       }
+    }
+    if (match) {
+      return {
+        governorateId: match.rule.governorateId,
+        cityId: match.rule.cityId,
+        areaId: match.rule.areaId ?? null,
+      };
     }
   }
 
@@ -273,7 +279,12 @@ function matchRegionByKeywords(
       if (reg.level === 'city') {
         return { governorateId: reg.parentId ?? null, cityId: reg.id, areaId: null };
       }
-      return { governorateId: reg.parentId ?? null, cityId: null, areaId: reg.id };
+      const parentCity = reg.parentId ? regions.find((candidate) => candidate.id === reg.parentId) : undefined;
+      return {
+        governorateId: parentCity?.parentId ?? null,
+        cityId: parentCity?.id ?? null,
+        areaId: reg.id,
+      };
     }
   }
 
@@ -304,10 +315,12 @@ export function inferLocationHierarchy(
       govId = cityObj.parentId;
     }
   }
-  if (!govId && areaId) {
+  if (areaId) {
     const areaObj = regionById.get(areaId);
-    if (areaObj?.parentId && regionById.has(areaObj.parentId)) {
-      govId = areaObj.parentId;
+    const parentCity = areaObj?.parentId ? regionById.get(areaObj.parentId) : undefined;
+    if (!cityId && parentCity?.level === 'city') cityId = parentCity.id;
+    if (!govId && parentCity?.parentId && regionById.has(parentCity.parentId)) {
+      govId = parentCity.parentId;
     }
   }
 

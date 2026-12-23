@@ -51,6 +51,9 @@ Not for: deciding what the schema should be (`database-schema-design`), or a dat
 | Snapshot | `db/schema.sql` (34 tables) is not the schema and is not applied by CI. Do not edit it expecting a schema change |
 | Counts are checked | `node scripts/check-db-counts.mjs` (`pnpm run check:db-counts`) reads `db/migrations/` and holds every stated range, up-file count and table count in the docs and these skills to the tree. It also fails on an unpaired file and on a gap in the run from `0000`. Do not fix a red count by editing the number alone: run the script, and if a document stopped matching its pattern, update the pattern in the script in the same commit |
 | Production | `.github/workflows/db-migrations.yml`: manual dispatch, `main` only, host pinned, `APPLY` confirmation, one concurrency group, `DATABASE_URL` from an Actions secret |
+| Secret check | The workflow fails at its second step when the repo has no `DATABASE_URL` Actions secret, before checkout and before any DDL. `gh api repos/{owner}/{repo}/actions/secrets` lists what exists; the production connection lives in the owner's vault. Check it before dispatching, not after |
+| Applying without the workflow | `DATABASE_URL="$(cat <vault file>)" node scripts/apply-migrations.mjs` runs the same code, the same host and the same per-migration transaction. It loses the Actions run as the audit record, so capture its stdout - the applied list and `crmTables` - and attach it wherever the record is kept |
+| After an apply | Read three things, not one: `select max(version) from crm.schema_migrations`; `select conname, convalidated from pg_constraint` for every constraint the migration added (`false` is the expected staged state); and the row counts a backfill predicted. A migration that ran is not a migration that did what it said |
 
 ## Implementation guidelines
 

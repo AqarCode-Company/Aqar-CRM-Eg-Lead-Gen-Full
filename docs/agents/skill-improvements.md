@@ -1,5 +1,13 @@
 # Skill Improvement Log
 
+## 2026-12-23
+
+- **The production migration path failed at its own second step, and the skill had no way to know.** `db-migrations.yml` requires a `DATABASE_URL` Actions secret; the repository holds only `ANTHROPIC_API_KEY`, so the first dispatch in months died at "Require a configured Neon database secret" before checkout, with `DATABASE_URL:` empty in the log. The skill named the workflow as the production path and the secret as its input, but nothing said to confirm the input exists. Both languages now carry the check, the command that lists secrets, and the fact that the failure happens before any DDL.
+- **A ledger that stops at `0030` does not mean production is one change behind.** The audit before the apply found seven pending migrations, not one - `0031` through `0036` had never run either. Counting the tree against the ledger, in the same breath as reading the audit, is what surfaced it; the skill now says to compare the two before quoting "the next migration".
+- **An apply without the workflow is a documented fallback, with its cost named.** Same runner, same pinned host, same per-migration transaction; what it loses is the Actions run as the audit record, so its stdout is captured and kept. The skill states that instead of implying the workflow is the only way to act.
+- **Verification is three reads, not one.** Highest ledger row, `convalidated` for every constraint the migration added (`false` is the staged state, not a failure), and the row count a backfill predicted. Tonight: `0038` wrote exactly the 179 rows predicted against production data, zero duplicates, and all twelve `0037` keys present and unvalidated; validation measured at 48-52 ms per constraint, ~0.6 s in total, succeeding inside a rolled-back transaction.
+- **A readiness check that names the wrong path proves nothing.** `/api/ready` does not exist in this repository; the endpoint is `/api/health`. The skill's verification row now names the route the deployment actually serves rather than a remembered one.
+
 ## 2026-12-22
 
 - **Four skills sent their reader to documents that do not exist.** `data-lifecycle-and-privacy` named `docs/backup-restore.md` and `docs/backup-restore-drill.json` (both moved to `docs/database/`), `database-migrations` named `docs/database/current-state-assessment.md` (it is `docs/architecture/`), and `payments-and-billing` named `docs/website-pricing.md` (it is `docs/domain/`). A skill is read as instruction, so a path that does not resolve is not a cosmetic typo: the agent either reports a missing document or assumes it read one. All six references are corrected in both languages.

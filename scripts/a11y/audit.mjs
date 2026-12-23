@@ -53,6 +53,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { evaluateGate, parseExclusions } from './gate.mjs';
+import { appRouteRenderFailure } from './app-route.mjs';
 
 const require = createRequire(import.meta.url);
 const AXE_PATH = require.resolve('axe-core/axe.min.js');
@@ -871,7 +872,7 @@ async function main() {
   page.on('pageerror', (error) => consoleErrors.push(String(error).slice(0, 200)));
 
   // The login screen is audited signed out, so it gets its own page.
-  const record = { generatedAt: new Date().toISOString(), appUrl: APP_URL, publicRoutes: [], routes: [], routesSkipped: [], apps: [], appsSkipped: [], login: null, dialogs: [], kanban: null, reducedMotion: null };
+  const record = { generatedAt: new Date().toISOString(), appUrl: APP_URL, publicRoutes: [], routes: [], routesSkipped: [], apps: [], appsSkipped: [], appsRouteFailures: [], login: null, dialogs: [], kanban: null, reducedMotion: null };
 
   const loginPage = await browser.newPage();
   await loginPage.setViewport({ width: 1440, height: 900 });
@@ -1027,7 +1028,31 @@ async function main() {
     try {
       for (const route of app.routes) {
         await appPage.setViewport({ width: 1440, height: 900 });
-        await appPage.goto(app.baseUrl + route.path, { waitUntil: 'networkidle2' });
+        const requestedUrl = new URL(route.path, app.baseUrl).toString();
+        const response = await appPage.goto(requestedUrl, { waitUntil: 'networkidle2' });
+        const renderedState = await appPage.evaluate(() => ({
+          finalUrl: location.href,
+          hasMain: Boolean(document.querySelector('main')),
+          hasLoginForm: Boolean(document.querySelector('input[type="email"]') && document.querySelector('input[type="password"]')),
+          hasLoading: Boolean(document.querySelector('[aria-busy="true"], [role="progressbar"], [data-a11y-loading="true"]')),
+          bodyText: (document.body?.innerText ?? '').slice(0, 800),
+        }));
+        const renderFailure = appRouteRenderFailure({
+          status: response?.status() ?? null,
+          requestedUrl,
+          expectedPath: route.path,
+          ...renderedState,
+        });
+        if (renderFailure) {
+          record.appsRouteFailures.push({
+            app: app.name,
+            path: route.path,
+            finalUrl: renderedState.finalUrl,
+            reason: renderFailure,
+          });
+          process.stdout.write(`failed app route ${app.name} ${route.path}: ${renderFailure}\n`);
+          continue;
+        }
         const axe = await runAxe(appPage);
         const overflow = [];
         for (const width of WIDTHS) overflow.push(await overflowAt(appPage, width));
@@ -1042,6 +1067,7 @@ async function main() {
           app: app.name,
           name: route.name,
           path: route.path,
+          finalUrl: renderedState.finalUrl,
           baseUrl: app.baseUrl,
           core: Boolean(route.core),
           axe,
@@ -1109,6 +1135,7 @@ function summarize(record) {
     dottedIdentifiers: all.reduce((total, route) => total + (route.leaks ?? []).filter((leak) => leak.kind === 'dotted-identifier').length, 0),
     appsAudited: (record.apps ?? []).length,
     appsSkipped: (record.appsSkipped ?? []).map((item) => item.app),
+    appsRouteFailures: (record.appsRouteFailures ?? []).map((item) => ({ app: item.app, path: item.path, reason: item.reason })),
     routesSkipped: (record.routesSkipped ?? []).map((item) => item.name),
   };
 }
@@ -1155,10 +1182,11 @@ function renderMarkdown(record, summary) {
   for (const dialog of record.dialogs) lines.push(`- ${JSON.stringify(dialog)}`);
   lines.push('', '## Kanban without a drag', '', JSON.stringify(record.kanban, null, 2));
   lines.push('', '## Reduced motion', '', JSON.stringify(record.reducedMotion, null, 2));
-  if ((record.apps ?? []).length || (record.appsSkipped ?? []).length) {
+  if ((record.apps ?? []).length || (record.appsSkipped ?? []).length || (record.appsRouteFailures ?? []).length) {
     lines.push('', '## Extracted apps', '');
     for (const item of record.apps ?? []) lines.push(`- audited ${item.name} at ${item.baseUrl}`);
     for (const item of record.appsSkipped ?? []) lines.push(`- skipped ${item.app}: ${item.reason}`);
+    for (const item of record.appsRouteFailures ?? []) lines.push(`- failed ${item.app} ${item.path}: ${item.reason} (final URL: ${item.finalUrl})`);
   }
   lines.push('', '## Screens', '', `JPEGs at 1440 and 375 in \`${SHOTS_DIR}\`, RTL and LTR.`);
   return lines.join('\n');

@@ -1,0 +1,252 @@
+# The deployment fallback: Vercel stays primary, Cloudflare is used only when
+# Vercel refuses the deployment because of its deployment limit.
+#
+# Not runtime failover. No DNS, no traffic switching, no health checks - if
+# Vercel deployed, this workflow does nothing at all.
+#
+# Three states, deliberately distinct:
+#   not configured      -> a notice, no failure. An unset setting is a decision
+#                          nobody has made yet, not a broken pipeline.
+#   configured, healthy -> the decision runs; usually it decides "stop".
+#   configured, unreadable -> a real failure, and loud. Someone broke a token
+#                          later, and that has to be visible.
+name: Deploy fallback (Cloudflare)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  # One group for this deployment target serializes runs across commits.
+  # Main-head checks before build and before publish prevent a queued older run from replacing
+  # a newer main commit; the final Vercel read catches a newer successful deployment for the same SHA.
+  # Keep cancel-in-progress false so a burst cannot cancel the run for the current main commit.
+  group: deploy-fallback
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  statuses: read
+
+jobs:
+  preflight:
+    name: Check the fallback is configured
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - name: Look for the required settings
+        id: check
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          missing=""
+          [ -n "$VERCEL_TOKEN" ] || missing="$missing VERCEL_TOKEN"
+          [ -n "$VERCEL_PROJECT_ID" ] || missing="$missing VERCEL_PROJECT_ID"
+          [ -n "$VITE_FIREBASE_API_KEY" ] || missing="$missing VITE_FIREBASE_API_KEY"
+          [ -n "$VITE_FIREBASE_AUTH_DOMAIN" ] || missing="$missing VITE_FIREBASE_AUTH_DOMAIN"
+          [ -n "$VITE_FIREBASE_PROJECT_ID" ] || missing="$missing VITE_FIREBASE_PROJECT_ID"
+          [ -n "$VITE_FIREBASE_STORAGE_BUCKET" ] || missing="$missing VITE_FIREBASE_STORAGE_BUCKET"
+          [ -n "$VITE_FIREBASE_MESSAGING_SENDER_ID" ] || missing="$missing VITE_FIREBASE_MESSAGING_SENDER_ID"
+          [ -n "$VITE_FIREBASE_APP_ID" ] || missing="$missing VITE_FIREBASE_APP_ID"
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          if [ -n "$missing" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Deployment fallback not configured::Nothing was read and nothing will be deployed. Missing:$missing"
+            exit 0
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+  decide:
+    name: Decide whether the fallback applies
+    needs: preflight
+    if: needs.preflight.outputs.configured == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      action: ${{ steps.decision.outputs.action }}
+      notify: ${{ steps.decision.outputs.notify }}
+      reason: ${{ steps.decision.outputs.reason }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      # Configured but unreadable is a failure on purpose: the token exists, so an API error
+      # means it stopped working, and that must not be mistaken for "Vercel is fine".
+      - name: Read the Vercel deployment and decide
+        id: decision
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SHA: ${{ github.sha }}
+          FALLBACK_MAX_WAIT: '900'
+        run: node scripts/deploy/decide-fallback.mjs
+
+      - name: Report the decision
+        if: always()
+        env:
+          ACTION: ${{ steps.decision.outputs.action }}
+          REASON: ${{ steps.decision.outputs.reason }}
+        run: |
+          echo "action: ${ACTION:-none}"
+          echo "reason: ${REASON:-the decision step did not write one}"
+
+  cloudflare:
+    name: Deploy to Cloudflare
+    needs: [preflight, decide]
+    if: needs.decide.outputs.action == 'deploy-cloudflare'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The guard the serialised group cannot provide: a queued run for an older commit must
+      # not deploy over a newer one. Refusing here is a deliberate skip, logged as one.
+      - name: Check this commit still owns main
+        id: newest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+        run: |
+          head=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/commits/main" | jq -r '.sha // empty')
+          if [ -z "$head" ]; then
+            echo "::error title=Could not read main::The newest commit on main could not be read, so a stale deploy cannot be ruled out. Nothing was deployed."
+            exit 1
+          fi
+          if [ "$head" != "$SHA" ]; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Fallback deploy skipped::main is at $head and this run is $SHA, so a newer commit already owns the deployment. Nothing was deployed, deliberately."
+            exit 0
+          fi
+          echo "deploy=true" >> "$GITHUB_OUTPUT"
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.newest.outputs.deploy == 'true'
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.newest.outputs.deploy == 'true'
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install
+        if: steps.newest.outputs.deploy == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        if: steps.newest.outputs.deploy == 'true'
+        env:
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+        run: pnpm run build
+
+      # Build can take long enough for main to advance. Check again at the publish boundary.
+      - name: Recheck this commit still owns main before publishing
+        id: prepublish
+        if: steps.newest.outputs.deploy == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+        run: |
+          head=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/commits/main" | jq -r '.sha // empty')
+          if [ -z "$head" ]; then
+            echo "::error title=Could not verify main::The newest commit on main could not be read before publish. Nothing was deployed."
+            exit 1
+          fi
+          if [ "$head" != "$SHA" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Fallback publish skipped::main is at $head and this run is $SHA. The built artifact is stale, so nothing was deployed."
+            exit 0
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+
+      # Vercel can finish a newer deployment for this same SHA during the Cloudflare build.
+      # Re-read the newest deployment at the publish boundary so a later READY result wins.
+      - name: Reconfirm the Vercel quota before publishing
+        id: confirm
+        if: steps.prepublish.outputs.publish == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SHA: ${{ github.sha }}
+          FALLBACK_MAX_WAIT: '1'
+          FALLBACK_POLL_SECONDS: '1'
+        run: node scripts/deploy/decide-fallback.mjs
+
+      - name: Deploy
+        id: deploy
+        if: steps.prepublish.outputs.publish == 'true' && steps.confirm.outputs.action == 'deploy-cloudflare'
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+
+      - name: Report the publish result
+        if: always() && needs.decide.outputs.action == 'deploy-cloudflare'
+        env:
+          MAIN_IS_CURRENT: ${{ steps.prepublish.outputs.publish }}
+          ACTION: ${{ steps.confirm.outputs.action }}
+          REASON: ${{ steps.confirm.outputs.reason }}
+          DEPLOY_OUTCOME: ${{ steps.deploy.outcome }}
+          CONFIRM_NOTIFY: ${{ steps.confirm.outputs.notify }}
+        run: |
+          if [ "$MAIN_IS_CURRENT" = "false" ]; then
+            echo "Cloudflare publish skipped because this commit no longer owns main."
+          elif [ "$MAIN_IS_CURRENT" != "true" ]; then
+            echo "::warning title=Cloudflare publish skipped::The final main-head check failed, so freshness could not be verified."
+          elif [ "$CONFIRM_NOTIFY" = "true" ]; then
+            echo "::warning title=Final Vercel check needs attention::${REASON:-The final Vercel status could not be classified.}"
+          elif [ "$ACTION" != "deploy-cloudflare" ]; then
+            echo "Cloudflare publish skipped after the final Vercel check: ${REASON:-no reason was returned}"
+          elif [ "$DEPLOY_OUTCOME" = "success" ]; then
+            echo "Cloudflare publish completed after a confirmed Vercel deployment-limit failure."
+          else
+            echo "::warning title=Cloudflare publish did not complete::The publish step did not succeed. Check the Deploy job."
+          fi
+
+  stopped:
+    name: Report a failure that is not the deployment limit
+    needs: [preflight, decide]
+    # always(): the case worth reporting most is the decision job failing, which skips a job
+    # that only depends on it succeeding.
+    if: >-
+      always() && github.event_name == 'push'
+      && needs.preflight.outputs.configured == 'true'
+      && (needs.decide.outputs.notify == 'true' || needs.decide.result == 'failure')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report
+        env:
+          REASON: ${{ needs.decide.outputs.reason }}
+        run: |
+          reason="${REASON:-The decision step produced no reason. Read the Decide job log.}"
+          echo "No fallback. $reason"
+          echo "::warning title=Deployment fallback not used::$reason"

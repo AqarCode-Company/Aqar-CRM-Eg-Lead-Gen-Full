@@ -1,23 +1,23 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { doc, getDoc } from '@aqar/api-client';
+import { collection, doc, getDoc, type DbHandle } from '@aqar/api-client';
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { LoadingState } from '@aqar/ui/primitives';
 import { WebsitePricing } from '../../../features/websites/WebsitePricing';
 
-const db = { kind: 'postgres-api' } as const;
+/**
+ * The legacy shell passes the workspace timezone into the pricing editor, so
+ * pricing history renders in the workspace's own calendar. The record is read
+ * from the workspaces collection the server scopes to the caller; the
+ * documented workspace default is used only when the record has no timezone.
+ *
+ * The resolved value is stored with the account it belongs to and matched
+ * during render, so the first render after an account change shows the loading
+ * state instead of the previous account's timezone.
+ */
 const DEFAULT_TIMEZONE = 'Africa/Cairo';
-
-function workspaceTimezone(value: unknown): string {
-  if (typeof value !== 'string' || !value.trim()) return DEFAULT_TIMEZONE;
-  try {
-    new Intl.DateTimeFormat('en', { timeZone: value });
-    return value;
-  } catch {
-    return DEFAULT_TIMEZONE;
-  }
-}
+const db: DbHandle = { kind: 'postgres-api' };
 
 /**
  * The legacy shell renders /websites/pricing after sign-in; access is further
@@ -25,23 +25,35 @@ function workspaceTimezone(value: unknown): string {
  */
 export function WebsitesPricingGate() {
   const { authReady, user } = useAuth();
-  const [loadedTimezone, setLoadedTimezone] = useState<{ uid: string; value: string } | null>(null);
+  const [resolved, setResolved] = useState<{ uid: string; timezone: string } | null>(null);
 
   useEffect(() => {
-    let current = true;
-    if (!user) return () => { current = false; };
-    void getDoc(doc(db, 'workspaces', user.uid))
-      .then((workspace) => {
-        if (current) setLoadedTimezone({ uid: user.uid, value: workspaceTimezone(workspace.get('timezone')) });
+    if (!user) {
+      setResolved(null);
+      return;
+    }
+    const uid = user.uid;
+    let cancelled = false;
+    void getDoc(doc(db, 'workspaces', uid))
+      .then((snap) => {
+        if (cancelled) return;
+        const value = snap.exists() ? snap.data()?.timezone : null;
+        setResolved({
+          uid,
+          timezone: typeof value === 'string' && value ? value : DEFAULT_TIMEZONE,
+        });
       })
       .catch(() => {
-        if (current) setLoadedTimezone({ uid: user.uid, value: DEFAULT_TIMEZONE });
+        if (!cancelled) setResolved({ uid, timezone: DEFAULT_TIMEZONE });
       });
-    return () => { current = false; };
-  }, [user?.uid]);
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   if (!authReady) return <LoadingState rows={6} />;
   if (!user) return <LoginScreen />;
-  const timezone = loadedTimezone?.uid === user.uid ? loadedTimezone.value : DEFAULT_TIMEZONE;
+  const timezone = resolved && resolved.uid === user.uid ? resolved.timezone : null;
+  if (!timezone) return <LoadingState rows={6} />;
   return <WebsitePricing timezone={timezone} />;
 }

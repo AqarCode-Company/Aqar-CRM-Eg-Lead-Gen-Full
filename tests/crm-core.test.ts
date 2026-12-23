@@ -312,6 +312,57 @@ describe('Inner Location Resolution & Hierarchy', () => {
     ).toEqual({ governorateId: 'eg_gov_sharqia', cityId: 'eg_city_10th_ramadan', areaId: null });
   });
 
+  // Red Sea and North Coast, at the levels the seed regions actually declare: El Gouna, Sahl
+  // Hasheesh and the North Coast are `area` rows under a city, not cities themselves.
+  const coastalRegions: Region[] = [
+    { id: 'eg_gov_red_sea', ownerId: 'u1', countryId: 'ctr_eg', parentId: null, level: 'governorate', nameAr: 'البحر الأحمر', nameEn: 'Red Sea', normalizedName: 'البحر الاحمر', isActive: true, createdAt: null, updatedAt: null },
+    { id: 'eg_gov_matrouh', ownerId: 'u1', countryId: 'ctr_eg', parentId: null, level: 'governorate', nameAr: 'مطروح', nameEn: 'Matrouh', normalizedName: 'مطروح', isActive: true, createdAt: null, updatedAt: null },
+    { id: 'eg_city_hurghada', ownerId: 'u1', countryId: 'ctr_eg', parentId: 'eg_gov_red_sea', level: 'city', nameAr: 'الغردقة', nameEn: 'Hurghada', normalizedName: 'الغردقه', isActive: true, createdAt: null, updatedAt: null },
+    { id: 'eg_city_el_gouna', ownerId: 'u1', countryId: 'ctr_eg', parentId: 'eg_city_hurghada', level: 'area', nameAr: 'الجونة', nameEn: 'El Gouna', normalizedName: 'الجونه', isActive: true, createdAt: null, updatedAt: null },
+    { id: 'eg_city_sahl_hasheesh', ownerId: 'u1', countryId: 'ctr_eg', parentId: 'eg_city_hurghada', level: 'area', nameAr: 'سهل حشيش', nameEn: 'Sahl Hasheesh', normalizedName: 'سهل حشيش', isActive: true, createdAt: null, updatedAt: null },
+    { id: 'eg_city_alamein', ownerId: 'u1', countryId: 'ctr_eg', parentId: 'eg_gov_matrouh', level: 'city', nameAr: 'العلمين', nameEn: 'Alamein', normalizedName: 'العلمين', isActive: true, createdAt: null, updatedAt: null },
+    { id: 'eg_city_north_coast', ownerId: 'u1', countryId: 'ctr_eg', parentId: 'eg_city_alamein', level: 'area', nameAr: 'الساحل الشمالي', nameEn: 'North Coast', normalizedName: 'الساحل الشمالي', isActive: true, createdAt: null, updatedAt: null },
+  ];
+
+  it('places an area-level seed row in areaId and its city in cityId, not the other way round', () => {
+    expect(
+      inferLocationHierarchy({ countryId: 'ctr_eg', regionLabel: 'الجونة' }, coastalRegions, (id) => id),
+    ).toEqual({ governorateId: 'eg_gov_red_sea', cityId: 'eg_city_hurghada', areaId: 'eg_city_el_gouna' });
+
+    expect(
+      inferLocationHierarchy({ countryId: 'ctr_eg', regionLabel: 'سهل حشيش' }, coastalRegions, (id) => id),
+    ).toEqual({ governorateId: 'eg_gov_red_sea', cityId: 'eg_city_hurghada', areaId: 'eg_city_sahl_hasheesh' });
+
+    expect(
+      inferLocationHierarchy({ countryId: 'ctr_eg', regionLabel: 'الساحل الشمالي' }, coastalRegions, (id) => id),
+    ).toEqual({ governorateId: 'eg_gov_matrouh', cityId: 'eg_city_alamein', areaId: 'eg_city_north_coast' });
+  });
+
+  it('never writes a city id into governorateId when the region list is the only match', () => {
+    // No keyword rule names this area, so the region list answers: its parent is a city, and the
+    // governorate is the parent of that city. The old return put the city in governorateId.
+    const regions: Region[] = [
+      ...coastalRegions,
+      { id: 'eg_area_shaab_saad', ownerId: 'u1', countryId: 'ctr_eg', parentId: 'eg_city_hurghada', level: 'area', nameAr: 'شعاب سعد', nameEn: 'Shaab Saad', normalizedName: 'شعاب سعد', isActive: true, createdAt: null, updatedAt: null },
+    ];
+
+    expect(
+      inferLocationHierarchy({ countryId: 'ctr_eg', regionLabel: 'شعاب سعد' }, regions, (id) => id),
+    ).toEqual({ governorateId: 'eg_gov_red_sea', cityId: 'eg_city_hurghada', areaId: 'eg_area_shaab_saad' });
+  });
+
+  it('reads a stored row at the level it actually has when the column disagrees', () => {
+    // Rows written before the rules were fixed hold an area in city_id and a city in
+    // governorate_id. Display and the next edit resolve them at their real level.
+    expect(
+      inferLocationHierarchy({ countryId: 'ctr_eg', cityId: 'eg_city_el_gouna' }, coastalRegions, (id) => id),
+    ).toEqual({ governorateId: 'eg_gov_red_sea', cityId: 'eg_city_hurghada', areaId: 'eg_city_el_gouna' });
+
+    expect(
+      inferLocationHierarchy({ countryId: 'ctr_eg', governorateId: 'eg_city_hurghada' }, coastalRegions, (id) => id),
+    ).toEqual({ governorateId: 'eg_gov_red_sea', cityId: 'eg_city_hurghada', areaId: null });
+  });
+
   it('resolves legacy un-migrated records with cityId: null into inner district display and filters', () => {
     const resolved = resolveCompanyLocation(
       {

@@ -11,6 +11,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  startAfter,
   Timestamp,
   where,
   writeBatch,
@@ -25,7 +26,7 @@ import {
   normalizeArabicText,
   ValidationAppError,
 } from '@aqar/shared-utils';
-import { makeId, toDate } from './firestoreHelpers';
+import { makeId, readWholeCollection, toDate } from './firestoreHelpers';
 import { filterCompaniesList, type CompanySortField } from './company-query';
 import { enqueueAuditLog } from './auditService';
 import { handleFirestoreError, OperationType } from './firestoreErrors';
@@ -33,6 +34,16 @@ import { activitySchema, attachmentSchema, companySchema, contactSchema, country
 import { normalizePhoneNumber } from './phone';
 import { inferLocationHierarchy } from './location';
 import { buildCompanyUpdateDiff } from './companyUpdateDiff';
+import {
+  dashboardRequestKey,
+  laterContactAt,
+  nextActionAfterCompletion,
+  pickPrimaryCurrency,
+  preserveUnresolvedReferences,
+  type CompanyReferenceField,
+  type PendingActivityPointer,
+  type ReferenceIdSets,
+} from './integrity';
 import type {
   Activity,
   Attachment,
@@ -172,6 +183,55 @@ export async function listActivities(
   return snap.docs.map((d) => mapActivity(d.id, d.data()));
 }
 
+/**
+ * The ids the loaded reference bundle can actually resolve, per reference field.
+ *
+ * A field whose stored id is absent from these sets is one the form could not resolve, which is
+ * the case that must not be written back as a clear.
+ */
+function referenceIdSets(refs: ReferenceDataBundle): ReferenceIdSets {
+  const regions = new Set(refs.regions.map((r) => r.id));
+  return {
+    sectorId: new Set(refs.sectors.map((s) => s.id)),
+    countryId: new Set(refs.countries.map((c) => c.id)),
+    governorateId: regions,
+    cityId: regions,
+    areaId: regions,
+  };
+}
+
+/**
+ * The company's open activities, excluding the one being completed.
+ *
+ * The caller decides the company's next action from these, so a completion can no longer speak
+ * for a follow-up that is still pending.
+ */
+async function listPendingCompanyActivities(
+  ownerId: string,
+  companyId: string,
+  excludeActivityId: string,
+): Promise<PendingActivityPointer[]> {
+  const snap = await getDocs(
+    query(
+      col(ownerId, 'activities'),
+      where('companyId', '==', companyId),
+      where('isCompleted', '==', false),
+      limit(200),
+    ),
+  );
+  return snap.docs
+    .filter((d) => d.id !== excludeActivityId)
+    .map((d) => {
+      const data = d.data();
+      return {
+        summary: typeof data.summary === 'string' ? data.summary : null,
+        nextStep: typeof data.nextStep === 'string' ? data.nextStep : null,
+        dueAt: toDate(data.dueAt),
+        occurredAt: toDate(data.occurredAt),
+      };
+    });
+}
+
 export async function completeFollowUpAndScheduleNext(
   ownerId: string,
   actorLabel: string,
@@ -179,6 +239,11 @@ export async function completeFollowUpAndScheduleNext(
   outcome: string,
   nextFollowUp?: { summary: string; dueAt: Date; type: Activity['type'] } | null,
 ): Promise<void> {
+  // Decided from what is still open, not from this activity alone: completing one follow-up used
+  // to erase the next action another pending activity owned.
+  const remaining = await listPendingCompanyActivities(ownerId, activity.companyId, activity.id);
+  const pointer = nextActionAfterCompletion(remaining, nextFollowUp ?? null);
+
   const batch = writeBatch(db);
   batch.update(doc(col(ownerId, 'activities'), activity.id), {
     isCompleted: true,
@@ -212,8 +277,8 @@ export async function completeFollowUpAndScheduleNext(
 
   batch.update(doc(col(ownerId, 'companies'), activity.companyId), {
     lastContactAt: serverTimestamp(),
-    nextAction: nextFollowUp ? nextFollowUp.summary.slice(0, 300) : null,
-    nextActionDueAt: nextFollowUp ? Timestamp.fromDate(nextFollowUp.dueAt) : null,
+    nextAction: pointer.nextAction,
+    nextActionDueAt: pointer.nextActionDueAt ? Timestamp.fromDate(pointer.nextActionDueAt) : null,
     updatedAt: serverTimestamp(),
   });
 
@@ -485,13 +550,15 @@ function mapOpportunity(id: string, d: DocumentData): Opportunity {
 
 export async function fetchReferenceData(ownerId: string): Promise<ReferenceDataBundle> {
   try {
+    // Every row, not the first page of it: Settings can create a 101st source, and this bundle is
+    // the label source for the whole CRM.
     const [secSnap, ctrSnap, regSnap, stgSnap, srcSnap, tagSnap] = await Promise.all([
-      getDocs(query(col(ownerId, 'sectors'), limit(100))),
-      getDocs(query(col(ownerId, 'countries'), limit(100))),
-      getDocs(query(col(ownerId, 'regions'), limit(500))),
-      getDocs(query(col(ownerId, 'pipelineStages'), limit(300))),
-      getDocs(query(col(ownerId, 'sources'), limit(100))),
-      getDocs(query(col(ownerId, 'tags'), limit(200))),
+      readWholeCollection(col(ownerId, 'sectors')),
+      readWholeCollection(col(ownerId, 'countries')),
+      readWholeCollection(col(ownerId, 'regions')),
+      readWholeCollection(col(ownerId, 'pipelineStages')),
+      readWholeCollection(col(ownerId, 'sources')),
+      readWholeCollection(col(ownerId, 'tags')),
     ]);
 
     const sectors: Sector[] = secSnap.docs
@@ -701,7 +768,7 @@ export function fetchDashboardMetrics(
   signal?: AbortSignal,
 ): Promise<DashboardMetrics> {
   if (signal) return fetchDashboardMetricsUncached(ownerId, refs, locale, signal);
-  const cacheKey = `${ownerId}:${locale}`;
+  const cacheKey = dashboardRequestKey(ownerId, locale, Boolean(refs));
   const inFlight = dashboardMetricsInFlight.get(cacheKey);
   if (inFlight) return inFlight;
 
@@ -775,7 +842,17 @@ async function fetchDashboardMetricsUncached(
     const forecastStageAcc = new Map<string, {
       dealCount: number; totalValue: number; weightedValue: number; probSum: number;
     }>();
-    const currencyCount = new Map<string, number>();
+    // One currency per total. The aggregate returns a row per stage, sector and currency, so
+    // summing every row added EGP and SAR amounts into a number carrying a single label.
+    const primaryCurrency = pickPrimaryCurrency(
+      snapshot.opportunityGroups.map((group) => ({
+        currency: group.currency || 'EGP',
+        count: Number(group.total_count ?? 0),
+      })),
+    );
+    const countedGroups = snapshot.opportunityGroups.filter(
+      (group) => (group.currency || 'EGP') === primaryCurrency,
+    );
     let totalPipelineRevenue = 0;
     let weightedPipelineRevenue = 0;
     let committedForecast = 0;
@@ -784,7 +861,7 @@ async function fetchDashboardMetricsUncached(
     let valuedOpenDealCount = 0;
     let wonRevenue = 0;
 
-    for (const group of snapshot.opportunityGroups) {
+    for (const group of countedGroups) {
       const count = Number(group.total_count ?? 0);
       const estimatedValue = Number(group.estimated_value ?? 0);
       const weightedValue = Number(group.weighted_value ?? 0);
@@ -820,7 +897,6 @@ async function fetchDashboardMetricsUncached(
       openDealCount += openCount;
       valuedOpenDealCount += Number(group.valued_open_count ?? 0);
       wonRevenue += wonValue;
-      if (group.currency) currencyCount.set(group.currency, (currencyCount.get(group.currency) ?? 0) + count);
 
       if (openCount > 0) {
         const acc = forecastStageAcc.get(group.stage_code) ?? {
@@ -834,14 +910,6 @@ async function fetchDashboardMetricsUncached(
       }
     }
 
-    let primaryCurrency = 'EGP';
-    let topCurrencyHits = 0;
-    for (const [currency, count] of currencyCount) {
-      if (count > topCurrencyHits) {
-        topCurrencyHits = count;
-        primaryCurrency = currency;
-      }
-    }
     const stageOrder = new Map<string, number>();
     for (const stage of refs?.pipelineStages ?? []) {
       if (!stageOrder.has(stage.code)) stageOrder.set(stage.code, stage.position);
@@ -1501,15 +1569,29 @@ export function buildCompanyUpdatePlan(params: {
     ...tagNames,
   ];
 
+  // An id the bundle could not resolve was never on screen, so it is carried forward instead of
+  // being written back as null, which the diff would read as a deliberate clear.
+  const preservedRefs = preserveUnresolvedReferences(
+    {
+      sectorId: parsed.data.sectorId,
+      countryId: parsed.data.countryId,
+      governorateId: resolvedLoc.governorateId,
+      cityId: resolvedLoc.cityId,
+      areaId: resolvedLoc.areaId,
+    },
+    prev as unknown as Partial<Record<CompanyReferenceField, unknown>>,
+    referenceIdSets(refs),
+  );
+
   const updateFields = {
     nameAr: parsed.data.nameAr ?? null,
     nameEn: parsed.data.nameEn ?? null,
     normalizedName: normalizeArabicText(primaryName),
-    sectorId: parsed.data.sectorId,
-    countryId: parsed.data.countryId,
-    governorateId: resolvedLoc.governorateId,
-    cityId: resolvedLoc.cityId,
-    areaId: resolvedLoc.areaId,
+    sectorId: preservedRefs.sectorId,
+    countryId: preservedRefs.countryId,
+    governorateId: preservedRefs.governorateId,
+    cityId: preservedRefs.cityId,
+    areaId: preservedRefs.areaId,
     regionLabel,
     propertyType: parsed.data.propertyType ?? null,
     roomCount: parsed.data.roomCount ?? null,
@@ -1676,12 +1758,21 @@ export async function createActivity(
       updatedAt: serverTimestamp(),
     });
 
-    batch.update(doc(col(ownerId, 'companies'), parsed.data.companyId), {
-      lastContactAt: Timestamp.fromDate(parsed.data.occurredAt),
-      nextAction: parsed.data.nextStep ?? null,
-      nextActionDueAt: parsed.data.dueAt ? Timestamp.fromDate(parsed.data.dueAt) : null,
+    // A backdated activity must not move the contact date backwards, and an activity with no next
+    // step says nothing about the company's next action, so neither may overwrite what is stored.
+    const companySnap = await getDoc(doc(col(ownerId, 'companies'), parsed.data.companyId));
+    const storedLastContact = companySnap.exists() ? toDate(companySnap.data().lastContactAt) : null;
+    const companyUpdate: Record<string, unknown> = {
+      lastContactAt: Timestamp.fromDate(laterContactAt(storedLastContact, parsed.data.occurredAt)),
       updatedAt: serverTimestamp(),
-    });
+    };
+    if (parsed.data.nextStep) {
+      companyUpdate.nextAction = parsed.data.nextStep;
+      companyUpdate.nextActionDueAt = parsed.data.dueAt
+        ? Timestamp.fromDate(parsed.data.dueAt)
+        : null;
+    }
+    batch.update(doc(col(ownerId, 'companies'), parsed.data.companyId), companyUpdate);
 
     enqueueAuditLog(batch, ownerId, {
       actorLabel,

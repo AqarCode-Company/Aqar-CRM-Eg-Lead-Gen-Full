@@ -9,7 +9,7 @@ Each URL has exactly one declared serving owner at a time. Today that owner is t
 ## Cutover order (after the stack merges)
 
 1. **P2 foundation (#210)** merges. No route changes owner yet.
-2. **Per app, in slice order:** market-research (P3), commercial-hub (P4), crm-sales (P5), growth-operations (P7). For each URL group:
+2. **Per app, in slice order:** market-research (P3), venture-studio (P3, `/ideas`), commercial-hub (P4), crm-sales (P5), growth-operations (P7). Every app that owns a URL group in the acceptance matrix has a step here: `/ideas` is assigned to venture-studio, so leaving it out of this list would have left that group on the legacy stack and made the condition for retiring Vite unreachable. For each URL group:
    - confirm the Next route passes the acceptance matrix row for that URL,
    - switch the serving owner for that URL group (routing/deployment configuration, not code deletion),
    - keep the Vite route reachable for rollback.
@@ -26,7 +26,7 @@ Each URL has exactly one declared serving owner at a time. Today that owner is t
 For every URL group before its ownership switch:
 
 - Route parity: the acceptance matrix row for the URL, including nested states and direct links.
-- Auth: signed-out shows the sign-in screen; signed-in loads; the API derives the workspace from the verified token.
+- Auth: for private routes, signed-out shows the sign-in screen and signed-in loads, with the API deriving the workspace from the verified token. For the public routes (`/privacy-policy`, `/data-deletion`) the check is the opposite one: each loads signed out, because their acceptance rows require unauthenticated access and a sign-in gate would fail a correct public page.
 - Locale: Arabic RTL default and English LTR (`pnpm test:next-locale` covers the rendered shells).
 - API surface: all `api/` endpoints and the Telegram webhook callback path stay served by the existing backend adapters in both runtimes.
 - Background flows: jobs, imports and the assistant chat use the same server actions.

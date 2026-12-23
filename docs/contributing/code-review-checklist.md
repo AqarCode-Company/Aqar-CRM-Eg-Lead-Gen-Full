@@ -94,7 +94,7 @@ Added with this checklist:
 Still missing, and why it is not automated here:
 
 - **Branch protection / merge queue** - repository settings, not code: an admin must add a ruleset on `main` with the required checks and a required review. Until then auto-merge is deliberately not enabled, because it would merge without the review the policy requires.
-- **Next-runtime e2e and visual regression** - the existing journey runs against the legacy Vite app; the Next journey needs seeded workspace data and a browser harness, which is its own slice.
+- **Next-runtime e2e and visual regression coverage** - the harness exists: the `next-runtime` job in `.github/workflows/e2e.yml` runs seeded Next journeys and the visual comparisons for the apps listed in `e2e/next/lib/config.mjs` (currently market-research and venture-studio, each in its own seeded workspace). The gap is coverage, not tooling: the remaining apps are added to that config app by app, and an app is only covered once its journeys and baseline screenshots are in it.
 
 Deliberately deferred, with reasons:
 

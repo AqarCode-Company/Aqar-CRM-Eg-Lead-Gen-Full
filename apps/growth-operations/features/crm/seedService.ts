@@ -1,4 +1,6 @@
-import { collection, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, writeBatch, type DbHandle } from '@aqar/api-client';
+import { collection, doc, getDoc, serverTimestamp, setDoc, writeBatch, type DbHandle } from '@aqar/api-client';
+import { readWholeCollection } from './firestoreHelpers';
+import { workspaceCreateFields } from './integrity';
 const db: DbHandle = { kind: 'postgres-api' };
 import { handleFirestoreError, OperationType } from './firestoreErrors';
 import { normalizeArabicText } from '@aqar/shared-utils';
@@ -99,16 +101,11 @@ export async function ensureWorkspaceAndSeed(
     const snap = await getDoc(wsRef);
     const now = serverTimestamp();
     const isNewWorkspace = !snap.exists();
+    // An absent name is written empty rather than invented from the email address. Two
+    // initializers can race - the provider and SettingsGate both call this - and the invented
+    // fallback used to be written over the real display name Settings had just stored.
     const data = isNewWorkspace
-      ? {
-          ownerId,
-          ownerEmail,
-          ownerName: ownerName || ownerEmail.split('@')[0] || 'Owner',
-          locale: 'ar',
-          timezone: 'Africa/Cairo',
-          pageSize: 50,
-          seededVersion: 0,
-        }
+      ? workspaceCreateFields({ ownerId, ownerEmail, ownerName })
       : (snap.data() as Record<string, unknown>);
 
     if (isNewWorkspace) {
@@ -162,13 +159,16 @@ export async function ensureWorkspaceAndSeed(
 }
 
 async function seedReferenceCollections(ownerId: string): Promise<void> {
+  // Every row, not the first page. A capped read was treated as the complete set, and the server
+  // orders by descending id, so rows beyond the cap were invisible: a region that existed could be
+  // judged absent and seeded again over the top of it.
   const [secSnap, ctrSnap, regSnap, stgSnap, srcSnap, tagSnap] = await Promise.all([
-    getDocs(query(collection(db, 'workspaces', ownerId, 'sectors'), limit(100))),
-    getDocs(query(collection(db, 'workspaces', ownerId, 'countries'), limit(100))),
-    getDocs(query(collection(db, 'workspaces', ownerId, 'regions'), limit(500))),
-    getDocs(query(collection(db, 'workspaces', ownerId, 'pipelineStages'), limit(300))),
-    getDocs(query(collection(db, 'workspaces', ownerId, 'sources'), limit(100))),
-    getDocs(query(collection(db, 'workspaces', ownerId, 'tags'), limit(200))),
+    readWholeCollection(collection(db, 'workspaces', ownerId, 'sectors')),
+    readWholeCollection(collection(db, 'workspaces', ownerId, 'countries')),
+    readWholeCollection(collection(db, 'workspaces', ownerId, 'regions')),
+    readWholeCollection(collection(db, 'workspaces', ownerId, 'pipelineStages')),
+    readWholeCollection(collection(db, 'workspaces', ownerId, 'sources')),
+    readWholeCollection(collection(db, 'workspaces', ownerId, 'tags')),
   ]);
 
   const existingSectors = new Set(secSnap.docs.map((d) => d.id));

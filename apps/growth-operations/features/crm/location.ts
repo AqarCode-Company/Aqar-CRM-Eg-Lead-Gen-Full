@@ -163,6 +163,9 @@ const EGYPT_LOCATION_RULES: LocationKeywordRule[] = [
   },
 
   // Red Sea & Sinai & North Coast & Alexandria & Upper Egypt
+  // El Gouna and Sahl Hasheesh are `area` rows under Hurghada in the seed regions, so they belong
+  // in areaId: writing one into cityId puts an area where a city is expected, and leaves the area
+  // empty, so the city filter shows a district and the area filter shows nothing.
   {
     governorateId: 'eg_gov_red_sea',
     cityId: 'eg_city_hurghada',
@@ -200,9 +203,7 @@ const EGYPT_LOCATION_RULES: LocationKeywordRule[] = [
     cityId: 'eg_city_alamein',
     keywords: ['العلمين', 'alamein'],
   },
-  // North Coast is an `area` row under Alamein: writing it into cityId put an area where a city
-  // is expected and left the area empty, so the city filter showed a district and the area filter
-  // showed nothing.
+  // North Coast is an `area` row under Alamein, for the same reason as El Gouna above.
   {
     governorateId: 'eg_gov_matrouh',
     cityId: 'eg_city_alamein',
@@ -248,24 +249,24 @@ function matchRegionByKeywords(
   // Seed countries are workspace-qualified (`<workspace>_ctr_eg`), so the gate matches the suffix
   // rather than the bare constant. The rule ids below are constants too, and are qualified on the
   // way out for the same reason: a bare `eg_gov_cairo` matches no seeded region row.
-  // The most specific matching rule wins (area > city > governorate), and within the same
-  // specificity level the longest matching keyword wins (so "قصر النيل" beats "النيل").
+  // The most specific rule wins (area, then city, then governorate), and within one specificity the
+  // longest keyword wins. First match in list order is not good enough: "مراسي، العلمين" matches the
+  // area rule on مراسي and the Alamein city rule on العلمين, and the area is the right answer.
   if (countryId === 'ctr_eg' || countryId.endsWith('_ctr_eg')) {
-    const specificityOf = (rule: LocationKeywordRule) =>
-      rule.areaId ? 3 : rule.cityId ? 2 : 1;
+    const specificityOf = (rule: LocationKeywordRule) => (rule.areaId ? 3 : rule.cityId ? 2 : 1);
     let match: { rule: LocationKeywordRule; specificity: number; length: number } | null = null;
     for (const rule of EGYPT_LOCATION_RULES) {
-      const spec = specificityOf(rule);
+      const specificity = specificityOf(rule);
       for (const kw of rule.keywords) {
         const normKw = normalizeArabicText(kw);
         if (
           normKw &&
           norm.includes(normKw) &&
           (!match ||
-            spec > match.specificity ||
-            (spec === match.specificity && normKw.length > match.length))
+            specificity > match.specificity ||
+            (specificity === match.specificity && normKw.length > match.length))
         ) {
-          match = { rule, specificity: spec, length: normKw.length };
+          match = { rule, specificity, length: normKw.length };
         }
       }
     }
@@ -371,6 +372,9 @@ export function inferLocationHierarchy(
 
   /** The nearest ancestor of a row at the given level, walking parents to the top. */
   const ancestorOfLevel = (region: Region | undefined, level: Region['level']): Region | undefined => {
+    // Nothing in the database stops `parent_id` from pointing at a row that leads back to itself:
+    // there is no foreign key on the column and no check on the chain. A cycle would spin here
+    // forever and freeze the tab that renders the list, so the walk stops when it revisits a row.
     const visited = new Set<string>();
     let current = region?.parentId ? regionById.get(region.parentId) : undefined;
     while (current) {

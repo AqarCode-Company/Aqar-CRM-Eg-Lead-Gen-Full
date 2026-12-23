@@ -16,12 +16,28 @@ import { join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 
+/** Files that must be identical wherever they exist. */
+const TRACKED = [
+  'phone.ts',
+  'location.ts',
+  'export-utils.ts',
+  'firestoreErrors.ts',
+  'company-query.ts',
+  'companyUpdateDiff.ts',
+];
+
 /** Per-app exceptions, with the reason. */
 const EXEMPT = {
   // firestoreHelpers.ts grows per app as slices need more of it; reviewed per app.
   'apps/*/features/crm/firestoreHelpers.ts': 'each app extracts it in a different slice',
 };
 
+/**
+ * Whether a copy is exempt, by exact path or by a `*` pattern.
+ *
+ * @param {string} filePath
+ * @param {Record<string, string>} [exemptions]
+ */
 export function isExempt(filePath, exemptions = EXEMPT) {
   return Object.keys(exemptions).some((pattern) => {
     const [before, after] = pattern.split('*');
@@ -40,6 +56,12 @@ function walk(dir, out = []) {
   return out;
 }
 
+/**
+ * @param {string[]} files absolute paths of the copies to compare
+ * @param {string} root
+ * @param {string[]} [tracked]
+ * @param {Record<string, string>} [exemptions]
+ */
 export function compareCrmCopies(files, root, tracked = TRACKED, exemptions = EXEMPT) {
   const problems = [];
   for (const name of tracked) {

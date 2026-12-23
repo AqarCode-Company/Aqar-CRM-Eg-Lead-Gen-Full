@@ -6,6 +6,8 @@ Canonical rules and skill routing for coding agents working in **AqarCode CRM**.
 
 ## Start Here
 
+Read [docs/architecture/general-plan.md](docs/architecture/general-plan.md) first. It is the governing plan for the migration, and every agent works to it.
+
 1. Read [docs/architecture/overview.md](docs/architecture/overview.md) and current-state evidence for the changed area.
 2. For domain work, read [docs/agents/domain.md](docs/agents/domain.md), the ownership matrix, and workflow catalogue.
 3. For persistence, inspect [docs/database/relational-ownership-and-integrity-map.md](docs/database/relational-ownership-and-integrity-map.md) and actual migrations/schema.

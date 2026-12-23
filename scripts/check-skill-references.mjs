@@ -15,7 +15,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const DEFAULT_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -62,7 +62,7 @@ export function missingReferences(root = DEFAULT_ROOT) {
         const reference = match[1];
         if (isPlaceholder(reference) || PLANNED.has(reference)) continue;
         if (!fs.existsSync(path.join(root, reference))) {
-          missing.push(`${path.relative(root, file)}:${index + 1}  ${reference}`);
+          missing.push(`${path.relative(root, file).split(path.sep).join('/')}:${index + 1}  ${reference}`);
         }
       }
     });
@@ -83,6 +83,6 @@ function main(argv) {
   return 1;
 }
 
-if (process.argv[1] && import.meta.url === `file://${path.resolve(process.argv[1])}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   process.exitCode = main(process.argv.slice(2));
 }

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ authReady: false, user: null as null | { uid: string } }));
 const getDoc = vi.hoisted(() => vi.fn());
+const pricingCalls = vi.hoisted(() => [] as string[]);
 vi.mock('@aqar/auth', () => ({ useAuth: () => state }));
 vi.mock('@aqar/auth/login-screen', () => ({ LoginScreen: () => <div>Sign in required</div> }));
 vi.mock('@aqar/api-client', () => ({
@@ -11,7 +12,10 @@ vi.mock('@aqar/api-client', () => ({
   getDoc,
 }));
 vi.mock('../../../features/websites/WebsitePricing', () => ({
-  WebsitePricing: ({ timezone }: { timezone: string }) => <div>Pricing timezone: {timezone}</div>,
+  WebsitePricing: ({ timezone }: { timezone: string }) => {
+    pricingCalls.push(timezone);
+    return <div>Pricing timezone: {timezone}</div>;
+  },
 }));
 
 import { WebsitesPricingGate } from './WebsitesPricingGate';
@@ -21,6 +25,7 @@ afterEach(() => {
   state.authReady = false;
   state.user = null;
   getDoc.mockReset();
+  pricingCalls.length = 0;
 });
 
 describe('Commercial Hub pricing route', () => {
@@ -41,7 +46,7 @@ describe('Commercial Hub pricing route', () => {
     expect(await screen.findByText('Pricing timezone: Africa/Cairo')).toBeTruthy();
   });
 
-  it('does not keep the previous account timezone while the next one loads', async () => {
+  it('never renders the previous account timezone after switching accounts', async () => {
     state.authReady = true;
     state.user = { uid: 'user-1' };
     getDoc.mockResolvedValue({
@@ -58,9 +63,11 @@ describe('Commercial Hub pricing route', () => {
           resolveNext = resolve;
         }),
     );
+    pricingCalls.length = 0;
     state.user = { uid: 'user-2' };
     rerender(<WebsitesPricingGate />);
-    expect(screen.queryByText('Pricing timezone: Africa/Cairo')).toBeNull();
+    // Every render during the switch must avoid the previous account's zone.
+    expect(pricingCalls).not.toContain('Africa/Cairo');
 
     resolveNext({ exists: () => true, data: () => ({ timezone: 'Asia/Riyadh' }) });
     expect(await screen.findByText('Pricing timezone: Asia/Riyadh')).toBeTruthy();

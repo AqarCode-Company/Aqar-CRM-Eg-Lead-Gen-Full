@@ -11,6 +11,10 @@ import { WebsitePricing } from '../../../features/websites/WebsitePricing';
  * pricing history renders in the workspace's own calendar. The record is read
  * from the workspaces collection the server scopes to the caller; the
  * documented workspace default is used only when the record has no timezone.
+ *
+ * The resolved value is stored with the account it belongs to and matched
+ * during render, so the first render after an account change shows the loading
+ * state instead of the previous account's timezone.
  */
 const DEFAULT_TIMEZONE = 'Africa/Cairo';
 const db: DbHandle = { kind: 'postgres-api' };
@@ -21,22 +25,26 @@ const db: DbHandle = { kind: 'postgres-api' };
  */
 export function WebsitesPricingGate() {
   const { authReady, user } = useAuth();
-  const [timezone, setTimezone] = useState<string | null>(null);
+  const [resolved, setResolved] = useState<{ uid: string; timezone: string } | null>(null);
 
   useEffect(() => {
-    // A different account must never render with the previous user's timezone:
-    // clear first so the loading state shows until this read resolves.
-    setTimezone(null);
-    if (!user) return;
+    if (!user) {
+      setResolved(null);
+      return;
+    }
+    const uid = user.uid;
     let cancelled = false;
-    void getDoc(doc(db, 'workspaces', user.uid))
+    void getDoc(doc(db, 'workspaces', uid))
       .then((snap) => {
         if (cancelled) return;
         const value = snap.exists() ? snap.data()?.timezone : null;
-        setTimezone(typeof value === 'string' && value ? value : DEFAULT_TIMEZONE);
+        setResolved({
+          uid,
+          timezone: typeof value === 'string' && value ? value : DEFAULT_TIMEZONE,
+        });
       })
       .catch(() => {
-        if (!cancelled) setTimezone(DEFAULT_TIMEZONE);
+        if (!cancelled) setResolved({ uid, timezone: DEFAULT_TIMEZONE });
       });
     return () => {
       cancelled = true;
@@ -45,6 +53,7 @@ export function WebsitesPricingGate() {
 
   if (!authReady) return <LoadingState rows={6} />;
   if (!user) return <LoginScreen />;
+  const timezone = resolved && resolved.uid === user.uid ? resolved.timezone : null;
   if (!timezone) return <LoadingState rows={6} />;
   return <WebsitePricing timezone={timezone} />;
 }

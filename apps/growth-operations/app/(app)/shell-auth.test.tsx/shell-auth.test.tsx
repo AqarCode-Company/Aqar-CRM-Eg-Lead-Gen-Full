@@ -24,7 +24,7 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-const { AppShellHost } = await import('../shell');
+const { AppShellHost } = await import('../../shell');
 
 describe('the shell around a protected route', () => {
   it('is not rendered for a signed-out visitor', () => {

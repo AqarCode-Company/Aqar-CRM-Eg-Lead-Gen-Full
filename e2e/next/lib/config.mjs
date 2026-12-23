@@ -129,10 +129,20 @@ export const SEEDED_IDEA = {
   status: 'مُتحقَّق منها',
 };
 
+/** A company the CRM seed writes, so the directory assertion names a row the seed owns. */
+export const SEEDED_COMPANY = {
+  nameAr: 'فندق كليوباترا ريزيدنس',
+};
+
 /** The rows the journeys create. Fixed, because each workspace is reseeded before every spec. */
 export const JOURNEY_COMPETITOR = {
   nameAr: 'منافس اختبار الرحلة',
   city: 'طنطا',
+};
+
+/** The company the CRM journey creates through the header's quick add. */
+export const JOURNEY_COMPANY = {
+  nameAr: 'شركة اختبار الإضافة السريعة',
 };
 
 export const JOURNEY_IDEA = {

@@ -116,7 +116,17 @@ export const SHELL_ROUTES: ShellRouteGroup[] = [
  * is also what makes that item able to show itself as the current page.
  */
 export const SERVED: Record<AppSlug, string[]> = {
-  'crm-sales': ['/'],
+  // Every CRM screen has moved: the app has a route for each one, so leaving them on the legacy
+  // host would send the reader out of the application from its own sidebar.
+  'crm-sales': [
+    '/',
+    '/prospects',
+    '/companies',
+    '/contacts',
+    '/opportunities',
+    '/follow-ups',
+    '/activities',
+  ],
   'market-research': [
     '/competitors',
     '/competitors/overview',

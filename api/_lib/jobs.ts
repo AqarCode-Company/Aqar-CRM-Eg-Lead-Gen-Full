@@ -298,38 +298,43 @@ export async function runJobStep(user: AuthUser, body: unknown): Promise<DbApiRe
     worked += 1;
   }
 
-  const counts = (
-    await pool.query(
-      `select count(*) filter (where i.status = 'pending')::int pending,
-              count(*) filter (where i.status in ('done','failed'))::int finished,
-              count(*) filter (where i.status = 'failed')::int failed,
-              coalesce(sum(i.proposals), 0)::int proposals
-         from crm.job_items i
-         join crm.companies c on c.id = i.company_id and c.workspace_id = i.workspace_id
-        where i.job_id = $1 and i.workspace_id = $2`,
-      [id, user.uid],
-    )
-  ).rows[0];
-  const state = (await pool.query(
-    'select stop_requested from crm.jobs where id = $1 and workspace_id = $2',
-    [id, user.uid],
-  )).rows[0];
-  // Another worker may still own running items. Do not mark the whole job done
-  // until every claimed item has reached a terminal state.
-  const running = (await pool.query(
-    "select count(*)::int n from crm.job_items where job_id = $1 and workspace_id = $2 and status = 'running'",
-    [id, user.uid],
-  )).rows[0]?.n ?? 0;
-  const status = state?.stop_requested ? 'stopped' : counts.pending === 0 && running === 0 ? 'done' : 'running';
+  // The counters and the status are computed in the statement that writes them. Reading them in one
+  // statement and writing them back in another lets two workers each count and then each write, and
+  // the slower worker's older count lands last: the run then reports done = 2 with three terminal
+  // items, which is what the concurrent-step test caught. `greatest` keeps the counters monotonic on
+  // top of that, because an item only ever moves from running to a terminal state inside one job -
+  // the only reset moves a claimed-but-unstarted item from running back to pending.
   const updated = (
     await pool.query(
-      `update crm.jobs
-          set status = $2, done = $3, failed = $4, proposals = $5,
-              finished_at = case when $2 in ('done','stopped') then now() else finished_at end,
+      `with counted as (
+         select count(*) filter (where i.status = 'pending')::int pending,
+                count(*) filter (where i.status in ('done','failed'))::int finished,
+                count(*) filter (where i.status = 'failed')::int failed,
+                count(*) filter (where i.status = 'running')::int running,
+                coalesce(sum(i.proposals), 0)::int proposals
+           from crm.job_items i
+           join crm.companies c on c.id = i.company_id and c.workspace_id = i.workspace_id
+          where i.job_id = $1 and i.workspace_id = $2
+       )
+       update crm.jobs j
+          set status = case
+                         when j.stop_requested then 'stopped'
+                         when counted.pending = 0 and counted.running = 0 then 'done'
+                         else 'running'
+                       end,
+              done = greatest(j.done, counted.finished),
+              failed = greatest(j.failed, counted.failed),
+              proposals = greatest(j.proposals, counted.proposals),
+              finished_at = case
+                              when j.stop_requested or (counted.pending = 0 and counted.running = 0)
+                                then coalesce(j.finished_at, now())
+                              else j.finished_at
+                            end,
               updated_at = now()
-        where id = $1 and workspace_id = $6
-        returning id, status, total, done, failed, skipped, proposals, per_domain_cap`,
-      [id, status, counts.finished, counts.failed, counts.proposals, user.uid],
+         from counted
+        where j.id = $1 and j.workspace_id = $2
+        returning j.id, j.status, j.total, j.done, j.failed, j.skipped, j.proposals, j.per_domain_cap`,
+      [id, user.uid],
     )
   ).rows[0];
   return { status: 200, body: { job: updated, worked, found, failed } };

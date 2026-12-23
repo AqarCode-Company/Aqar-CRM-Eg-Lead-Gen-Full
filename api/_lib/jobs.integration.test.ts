@@ -104,6 +104,52 @@ integration('extraction jobs', () => {
     expect(job.rows[0].done).toBe(3);
   });
 
+  it('keeps the counters right when two workers step the same job repeatedly', async () => {
+    // The counters used to be counted in one statement and written back in another, so two workers
+    // could each count and each write, and the slower worker's older count landed last: the run
+    // reported done = 2 with three terminal items. Rounds hit that window; the fix makes it
+    // impossible, because the numbers are counted inside the statement that writes them.
+    for (let round = 0; round < 3; round += 1) {
+      const created = await mod.createExtractionJob(user, { perDomainCap: 5 });
+      const id = (created.body as { id: string }).id;
+      await Promise.all([
+        mod.runJobStep(user, { id, batch: 5 }),
+        mod.runJobStep(user, { id, batch: 5 }),
+      ]);
+      const job = await pool.query(
+        'select status, done from crm.jobs where id = $1 and workspace_id = $2',
+        [id, ws],
+      );
+      expect({ round, status: job.rows[0].status, done: job.rows[0].done })
+        .toEqual({ round, status: 'done', done: 3 });
+    }
+  });
+
+  it('repairs a counter a slower worker left behind', async () => {
+    // The state the race produced, written directly: three terminal items and a job that says two.
+    // The job is still running here - a finished job returns before it touches the counters - so the
+    // next step is the one that has to correct the number.
+    const created = await mod.createExtractionJob(user, { perDomainCap: 5 });
+    const id = (created.body as { id: string }).id;
+    await pool.query(
+      `update crm.jobs set status = 'running', done = 2 where id = $1 and workspace_id = $2`,
+      [id, ws],
+    );
+    await pool.query(
+      `update crm.job_items set status = 'done', finished_at = now()
+        where job_id = $1 and workspace_id = $2 and status = 'pending'`,
+      [id, ws],
+    );
+
+    const step = await mod.runJobStep(user, { id, batch: 5 });
+    expect(step.status).toBe(200);
+    const job = await pool.query(
+      'select status, done from crm.jobs where id = $1 and workspace_id = $2',
+      [id, ws],
+    );
+    expect(job.rows[0]).toEqual({ status: 'done', done: 3 });
+  });
+
   it('claims an item whose lease expired, and processes it exactly once', async () => {
     const created = await mod.createExtractionJob(user, { perDomainCap: 5 });
     const id = (created.body as { id: string }).id;

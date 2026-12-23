@@ -6,7 +6,7 @@ Canonical rules and skill routing for coding agents working in **AqarCode CRM**.
 
 ## Start Here
 
-Read [docs/architecture/general-plan.md](docs/architecture/general-plan.md) first. It is the governing plan for the migration, and every agent works to it.
+Read [docs/architecture/general-plan.md](docs/architecture/general-plan.md) first. It is the governing plan for the migration, and every agent works to it. On deployment topology D-009 (2026-12-22) governs rather than the plan: one deployable application with the seven app directories as ownership boundaries, which supersedes section 11 of the plan on that point alone, and everything else in the plan stands.
 
 1. Read [docs/architecture/overview.md](docs/architecture/overview.md) and current-state evidence for the changed area.
 2. For domain work, read [docs/agents/domain.md](docs/agents/domain.md), the ownership matrix, and workflow catalogue.

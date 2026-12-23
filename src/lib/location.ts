@@ -166,15 +166,18 @@ const EGYPT_LOCATION_RULES: LocationKeywordRule[] = [
   // El Gouna and Sahl Hasheesh are `area` rows under Hurghada in the seed regions, so they belong
   // in areaId: writing one into cityId puts an area where a city is expected, and leaves the area
   // empty, so the city filter shows a district and the area filter shows nothing.
+  // Area rules carry no cityId: the area row's parent decides whether the city is
+  // Hurghada/Alamein (seed) or null (live workspaces), and `reconcileWithRows` only
+  // resolves that from the row when no city is hardcoded here.
   {
     governorateId: 'eg_gov_red_sea',
-    cityId: 'eg_city_hurghada',
+    cityId: null,
     areaId: 'eg_city_el_gouna',
     keywords: ['الجونه', 'gouna', 'el gouna'],
   },
   {
     governorateId: 'eg_gov_red_sea',
-    cityId: 'eg_city_hurghada',
+    cityId: null,
     areaId: 'eg_city_sahl_hasheesh',
     keywords: ['سهل حشيش', 'sahl hasheesh'],
   },
@@ -206,7 +209,7 @@ const EGYPT_LOCATION_RULES: LocationKeywordRule[] = [
   // North Coast is an `area` row under Alamein, for the same reason as El Gouna above.
   {
     governorateId: 'eg_gov_matrouh',
-    cityId: 'eg_city_alamein',
+    cityId: null,
     areaId: 'eg_city_north_coast',
     keywords: ['الساحل الشمالي', 'north coast', 'سيدي عبد الرحمن', 'مراسي'],
   },

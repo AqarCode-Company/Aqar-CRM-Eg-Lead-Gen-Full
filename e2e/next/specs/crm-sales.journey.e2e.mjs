@@ -28,7 +28,7 @@ test.describe('crm-sales companies journey', () => {
     await expect(page.locator('main')).toBeVisible();
     await settle(page);
 
-    expect(Number(seededCounts.companies)).toBeGreaterThanOrEqual(0);
+    expect(Number(seededCounts.companies)).toBeGreaterThan(0);
     await expect(page.locator('input[type=email]')).toHaveCount(0);
   });
 });

@@ -103,6 +103,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
   };
 
   useEffect(() => {
+    setProfileReady(false);
     void load();
     return () => {
       requestAbort.abort();

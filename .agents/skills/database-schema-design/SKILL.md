@@ -121,6 +121,14 @@ A table whose `workspace_id` references `crm.workspaces` cannot be written befor
 - **Provision first, then write.** `crm.api_rate_limits` gained `api_rate_limits_workspace_fk` in `0031`, and the `/api/db/*` limiter wrote its first row before the tenant existed; the `23503` surfaced as a 503, not as a schema error. The email and Sheets callers already called `ensureWorkspaceFor(auth)` first. See `database-operations` § *Rate limiting and static analysis*.
 - **A pre-handler write is part of the schema contract.** If it inserts into a table with a tenant foreign key, it inherits that table's ordering rule, and the guard belongs in a test that fails when a new call site skips the provisioning step.
 
+### References whose target carries a level
+
+`crm.companies.governorate_id`, `city_id` and `area_id` all point at `crm.regions`, and every region row carries `level` in (`governorate`, `city`, `area`). A single-column reference proves the row exists, not that it is the right kind of row: a city id in `governorate_id` is a valid reference and a wrong answer, and no statement fails.
+
+- **A level is not a foreign key.** PostgreSQL cannot reference a partial unique index, so `unique (workspace_id, id) where level = 'governorate'` is not a target an FK can use. The level lives in the write path: the rules that derive a location from an address name the city and the area they mean, and a fallback that walks a region's parent must treat that parent as the city, not as the governorate.
+- **Read a stored id at the level its row has.** Rows written before the rule was fixed are still there. Resolve each id, check its level, and re-slot a city found in `governorate_id` as the city, deriving the governorate from the parent chain. That repairs the display and the next edit without a data migration. A repair migration is still the right move when the wrong level changes a decision rather than a label.
+- **The audit already counts it.** `scripts/audit-tenant-integrity.mjs` reports `companies` rows whose `governorate_id` resolves to a row that is not a governorate, whose `city_id` is not a city, or whose area's parent is not its city. A count it reports while the write path still produces those rows is a rule with no enforcement behind it: read that count against the writers, not only against zero.
+
 ### Immutability by construction
 
 For append-only or versioned tables, the cheapest guarantee is that no code path can write the row

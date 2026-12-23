@@ -173,7 +173,7 @@ export function QuickAddDialog({
         </div>
       }
     >
-      <Form id="quick-add-form" onSubmit={(e) => void handleSubmit(e, false)} className="space-y-4">
+      <Form id="quick-add-form" onSubmit={(e) => void handleSubmit(e, false)} className="crm-stack">
         {errorMsg && (
           <div className="crm-alert" data-tone="error">
             {errorMsg}
@@ -294,9 +294,9 @@ export function QuickAddDialog({
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{t('companies.duplicateWarning')}</span>
             </div>
-            <ul className="space-y-1 text-xs text-[var(--foreground)]">
+            <ul className="crm-stack text-xs text-[var(--foreground)]">
               {duplicates.map((dup) => (
-                <li key={dup.id} className="flex items-center justify-between gap-2">
+                <li key={dup.id} className="crm-row" data-justify="between">
                   {onOpenExisting ? (
                     <button
                       type="button"
@@ -317,7 +317,7 @@ export function QuickAddDialog({
                 </li>
               ))}
             </ul>
-            <label className="crm-row text-xs text-[var(--foreground)] pt-1 cursor-pointer" data-wrap="false">
+            <label className="crm-row text-xs text-[var(--foreground)] cursor-pointer" data-wrap="false">
               <Checkbox
                 checked={allowDuplicate}
                 onCheckedChange={setAllowDuplicate}

@@ -7,8 +7,8 @@ import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
 import { fetchReferenceData } from '../features/crm/crmService';
 import type { ReferenceDataBundle } from '../features/crm/types';
-import { DEFAULT_APP_URLS } from '@aqar/ui/shell';
 import { DashboardView } from '../features/dashboard/DashboardView';
+import { openDashboardRoute } from './dashboard-route';
 import { useQuickAdd } from './quick-add';
 
 /**
@@ -19,23 +19,6 @@ import { useQuickAdd } from './quick-add';
  * arguments will deep-link there once it does.
  */
 const WORKSPACE_TIMEZONE = 'Africa/Cairo';
-
-/**
- * The dashboard tiles that belong to another application.
- *
- * `imports` and `reports` are growth-operations screens; this application has no route for either,
- * so a push to `/imports` here lands on the not-found page while the legacy dashboard opened the
- * real screen. They are links across applications, not routes inside this one.
- */
-const GROWTH_OPERATIONS = DEFAULT_APP_URLS['growth-operations'];
-
-function openDashboardRoute(route: string, push: (path: string) => void): void {
-  if (route === 'imports' || route === 'reports') {
-    window.location.assign(`${GROWTH_OPERATIONS}/${route}`);
-    return;
-  }
-  push(`/${route}`);
-}
 
 export function DashboardGate() {
   return <DashboardSession />;
@@ -74,7 +57,12 @@ function DashboardSession() {
       refs={refs}
       timezone={WORKSPACE_TIMEZONE}
       refreshTick={0}
-      onNavigate={(route) => openDashboardRoute(route, (path) => router.push(path))}
+      onNavigate={(route) =>
+        openDashboardRoute(route, {
+          push: (path) => router.push(path),
+          openExternal: (url) => window.location.assign(url),
+        })
+      }
       onNavigateCompaniesWithFilter={() => router.push('/companies')}
       onSelectCompany={(companyId) => router.push(`/companies/${encodeURIComponent(companyId)}`)}
       onOpenQuickAdd={() => quickAdd?.openQuickAdd()}

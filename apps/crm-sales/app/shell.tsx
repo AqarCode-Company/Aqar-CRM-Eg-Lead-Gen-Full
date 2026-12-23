@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Plus } from 'lucide-react';
+import { Button } from '@aqar/ui/primitives';
 import { I18nProvider, useI18n } from '@aqar/i18n';
 import type { Locale } from '@aqar/i18n';
 import { AppShell, ShellLocaleSwitch, shellLabels, shellNavigation } from '@aqar/ui/shell';
@@ -35,15 +36,10 @@ function QuickAddButton() {
   const quickAdd = useQuickAdd();
   const { t } = useI18n();
   return (
-    <button
-      type="button"
-      onClick={() => void quickAdd?.openQuickAdd()}
-      aria-label={t('nav.quickAdd')}
-      className="inline-flex items-center gap-2 rounded-xl bg-[var(--primary)] px-3 py-2 text-sm font-medium text-[var(--primary-foreground)] shadow-sm transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-    >
+    <Button type="button" onClick={() => void quickAdd?.openQuickAdd()} aria-label={t('nav.quickAdd')}>
       <Plus className="size-4" />
       <span className="hidden sm:inline">{t('nav.quickAdd')}</span>
-    </button>
+    </Button>
   );
 }
 

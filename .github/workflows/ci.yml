@@ -81,7 +81,7 @@ jobs:
       # A skill is read as instruction, so a path it names has to resolve. `check-docs.mjs` resolves
       # markdown links; a path in backticks is not a link, and four of them had drifted at once.
       - name: Check the repository paths the skills name
-        run: node scripts/check-skill-references.mjs
+        run: node --test scripts/check-skill-references.node.mjs && node scripts/check-skill-references.mjs
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:

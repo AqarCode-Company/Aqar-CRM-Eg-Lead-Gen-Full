@@ -214,6 +214,33 @@ describe('undoing an import batch', () => {
     expect(writes.some((u) => u.path === 'workspaces/w1/companies/c-0')).toBe(false);
   });
 
+  it('does not record the batch as undone when a row could not be restored', async () => {
+    // The row is left open (previous test), but the batch used to be stamped undone anyway, so the
+    // operator was told the rollback finished while one company still carried the import's edit.
+    state.rows = [
+      {
+        id: 'row-00000',
+        data: {
+          ownerId: 'w1',
+          batchId: 'b1',
+          rowIndex: 0,
+          status: 'updated',
+          companyId: 'c-0',
+          companyName: 'Company 0',
+          actionTaken: 'update',
+          previousSnapshot: { nameAr: 'قديم', nameEn: 'Old' },
+        },
+      },
+    ];
+    const { undoImportBatch } = await import('./importService');
+    const result = await undoImportBatch('w1', 'tester', batch('b1'));
+
+    expect(result.skippedModified).toBe(1);
+    const batchWrite = state.commits.flat().find((u) => u.path.includes('/importBatches/'));
+    expect(batchWrite?.data.status).toBeUndefined();
+    expect(batchWrite?.data.undoneAt).toBeUndefined();
+  });
+
   it('reads the batch in pages that stop when the batch is exhausted', async () => {
     const { undoImportBatch } = await import('./importService');
     await undoImportBatch('w1', 'tester', batch('b1'));

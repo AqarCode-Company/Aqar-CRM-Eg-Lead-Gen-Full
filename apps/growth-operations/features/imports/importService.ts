@@ -1356,10 +1356,14 @@ export async function undoImportBatch(
       if (rowsSnap.docs.length < UNDO_PAGE_SIZE) break;
     }
 
+    // A rollback that could not restore every row is not a completed undo. The batch keeps its
+    // status so a later undo can retry the rows that were left open, and the counts go to the audit
+    // log either way. Marking it undone here was the second path that reported a partial rollback
+    // as complete, after the row-level fall-through was closed.
+    const partial = skippedModified > 0;
     const finalBatch = writeBatch(db);
     finalBatch.update(doc(collection(db, 'workspaces', ownerId, 'importBatches'), batchRecord.id), {
-      status: 'undone',
-      undoneAt: serverTimestamp(),
+      ...(partial ? {} : { status: 'undone', undoneAt: serverTimestamp() }),
       updatedAt: serverTimestamp(),
     });
     enqueueAuditLog(finalBatch, ownerId, {

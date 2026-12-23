@@ -1,0 +1,23 @@
+{
+  "_note": "Paths a skill names on purpose although nothing is there yet. The gate fails on a warning that is not listed here and on an entry that no longer warns, so this file can only shrink. Every entry carries why it is here and what removes it.",
+  "_debt": {
+    "loadtest/results/": {
+      "why": "load-testing names the directory a run writes its record into; loadtest/run.sh creates it on the first run, so it is absent from a fresh clone",
+      "until": "a committed run record exists, or the skill stops naming an output directory"
+    },
+    "loadtest/results/load-dashboard-read.json": {
+      "why": "the same directory, and the file name the skill's worked example produced",
+      "until": "a committed example record exists"
+    }
+  },
+  "warnings": {
+    ".agents/skills/load-testing/SKILL.ar.md": [
+      "loadtest/results/",
+      "loadtest/results/load-dashboard-read.json"
+    ],
+    ".agents/skills/load-testing/SKILL.md": [
+      "loadtest/results/",
+      "loadtest/results/load-dashboard-read.json"
+    ]
+  }
+}

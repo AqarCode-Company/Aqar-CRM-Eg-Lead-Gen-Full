@@ -91,7 +91,7 @@ export function TabNav({
                   <span
                     className={`min-w-4 rounded-full px-1 py-1 text-center text-3xs leading-none ${
                       active
-                        ? 'bg-[color-mix(in_oklab,var(--primary)_20%,transparent)] text-[var(--accent-text-strong)]'
+                        ? 'bg-[color-mix(in_oklab,var(--accent)_20%,transparent)] text-[var(--accent-text-strong)]'
                         : 'bg-[var(--muted)] text-[var(--muted-foreground)]'
                     }`}
                   >

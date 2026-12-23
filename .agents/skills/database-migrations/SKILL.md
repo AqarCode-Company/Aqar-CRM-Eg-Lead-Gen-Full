@@ -173,6 +173,8 @@ The chain must rebuild from empty. `0000` is a `pg_dump` reconstruction that no-
 | Data still satisfies the constraint | `scripts/audit-tenant-integrity.mjs` before validating it |
 | Rollback works | The down file run on a disposable database, and what it destroyed recorded |
 
+**A check that reads migration SQL must strip its comments first.** A commented-out `create table` is not a table: the statement is disabled for the run and the ledger records nothing, so a checker that matches the raw file reports an object that does not exist. `scripts/check-skill-references.mjs` matched `create table` in the raw text until #351, and a skill naming a table that lived only in a `--` line passed the gate. It now removes block and line comments before matching. The rule holds for any tool that reads a migration to describe the schema: read what the server would run, not what the file contains.
+
 ## Definition of done
 
 The migration is done when the chain replays from empty on a disposable database, the second run applies nothing, the dry run writes nothing, the integrity audit is clean or its findings are recorded, and every box below is true.

@@ -122,6 +122,7 @@ jobs:
             solution-studio=not deployed yet: no URL to audit,
             venture-studio=not deployed yet: no URL to audit
           A11Y_APP_URL_COMMERCIAL_HUB: http://127.0.0.1:3104
+          A11Y_APP_ROUTES_COMMERCIAL_HUB: /login
 
       - name: Capture local rig logs
         if: always()

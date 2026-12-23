@@ -64,8 +64,6 @@ Use skill-maintenance after a durable user correction or repeated verified proje
 These local instructions adapt, rather than copy, public workflows and are narrowed to this repository:
 - Matt Pocock workflows: https://github.com/mattpocock/skills
 - Anthropic frontend-design: https://github.com/anthropics/skills/tree/main/skills/frontend-design
-- Impeccable UI design system and detector: https://github.com/pbakaus/impeccable
-- UI/UX Pro Max searchable design intelligence: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
 - Vercel React and UI guidance: https://github.com/vercel-labs/agent-skills
 - Neon PostgreSQL guidance: https://github.com/neondatabase/agent-skills/tree/main/skills/neon-postgres
 - Sentry security-review workflow: https://github.com/getsentry/skills/tree/main/skills/security-review

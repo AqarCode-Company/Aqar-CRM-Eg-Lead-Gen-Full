@@ -1,0 +1,36 @@
+/* ============================================================================
+   Shared Next.js application foundation styles.
+   Document defaults (`html`, `body`, scrollbars, focus rings) live once in
+   `packages/ui/src/styles/base.css`. Do not redeclare them in app globals.css.
+   ============================================================================ */
+
+.crm-foundation {
+  max-inline-size: var(--foundation-max-inline);
+  margin-inline: auto;
+  padding-inline: var(--space-6);
+  padding-block: var(--space-8);
+}
+
+.crm-foundation-card {
+  background: var(--surface);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-card);
+  padding: var(--space-6);
+}
+
+.crm-foundation-title {
+  margin: var(--space-0) var(--space-0) var(--space-3);
+  font-size: var(--text-xl, 1.25rem);
+  font-weight: var(--font-weight-semibold);
+}
+
+.crm-foundation-text {
+  margin: var(--space-0);
+  color: var(--muted-foreground);
+  line-height: var(--leading-relaxed);
+}
+
+.crm-foundation-accent {
+  /* The accent fill measures 3.27:1 as text on the canvas; always use the text variant. */
+  color: var(--accent-text);
+}

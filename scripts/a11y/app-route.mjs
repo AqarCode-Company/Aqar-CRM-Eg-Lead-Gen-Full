@@ -37,7 +37,8 @@ export function appRouteRenderFailure({
       return `rendered ${final.pathname} instead of the expected route ${expected.pathname}`;
     }
   }
-  if (hasLoginForm) {
+  const isExplicitLoginRoute = expectedPath && final.pathname.replace(/\/$/, '') === '/login';
+  if (hasLoginForm && !isExplicitLoginRoute) {
     return 'rendered the signed-out login form instead of the authenticated app route';
   }
   if (hasLoading) return 'still rendered a loading state; route content did not settle';

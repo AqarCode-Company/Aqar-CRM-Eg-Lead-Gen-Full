@@ -57,3 +57,102 @@ test('dead-code resolver reads JSONC and counts side-effect, multiline import an
     rmSync(appDir, { recursive: true, force: true });
   }
 });
+
+test('dead-code resolver accepts JSONC comments around trailing commas', () => {
+  const appDir = mkdtempSync(join(tmpdir(), 'aqar-dead-code-jsonc-'));
+  try {
+    const app = join(appDir, 'app');
+    const features = join(appDir, 'features');
+    mkdirSync(app, { recursive: true });
+    mkdirSync(features, { recursive: true });
+    writeFileSync(
+      join(appDir, 'tsconfig.json'),
+      `{
+        // A comment before the config.
+        "compilerOptions": {
+          "baseUrl": ".",
+          "paths": { "@/*": ["./*",], }, // a trailing comma, then a line comment
+          /* and a block comment between the comma and the brace */
+        },
+      }`,
+    );
+
+    const entry = join(app, 'page.tsx');
+    const aliased = join(features, 'aliased.ts');
+    writeFileSync(entry, "import { value } from '@/features/aliased';\nvoid value;\n");
+    writeFileSync(aliased, 'export const value = 1;');
+
+    const imported = collectImportedFiles([entry, aliased], appDir);
+    assert.equal(imported.has(aliased), true, 'a comment after a trailing comma must not invalidate the config');
+  } finally {
+    rmSync(appDir, { recursive: true, force: true });
+  }
+});
+
+test('dead-code resolver counts imports inside template expressions and not text inside a template', () => {
+  const appDir = mkdtempSync(join(tmpdir(), 'aqar-dead-code-template-'));
+  try {
+    const app = join(appDir, 'app');
+    const features = join(appDir, 'features');
+    mkdirSync(app, { recursive: true });
+    mkdirSync(features, { recursive: true });
+    writeFileSync(join(appDir, 'tsconfig.json'), '{ "compilerOptions": { "paths": { "@/*": ["./*"] } } }');
+
+    const entry = join(app, 'page.ts');
+    const lazy = join(features, 'lazy.ts');
+    const quoted = join(features, 'quoted.ts');
+    const common = join(features, 'common.ts');
+    writeFileSync(
+      entry,
+      [
+        "const lazy = `${await import('../features/lazy')}`;",
+        "const common = `x${require('../features/common')}y`;",
+        "const text = `import quoted from '../features/quoted'`;",
+        'void lazy; void common; void text;',
+      ].join('\n'),
+    );
+    writeFileSync(lazy, 'export const lazy = true;');
+    writeFileSync(common, 'module.exports = {};');
+    writeFileSync(quoted, 'export const quoted = true;');
+
+    const imported = collectImportedFiles([entry, lazy, quoted, common], appDir);
+    assert.equal(imported.has(lazy), true, 'a dynamic import inside a template expression must count');
+    assert.equal(imported.has(common), true, 'a require inside a template expression must count');
+    assert.equal(imported.has(quoted), false, 'import text inside a template is text, not an import');
+  } finally {
+    rmSync(appDir, { recursive: true, force: true });
+  }
+});
+
+test('dead-code resolver ignores JSX text that looks like an import', () => {
+  const appDir = mkdtempSync(join(tmpdir(), 'aqar-dead-code-jsx-'));
+  try {
+    const app = join(appDir, 'app');
+    const features = join(appDir, 'features');
+    mkdirSync(app, { recursive: true });
+    mkdirSync(features, { recursive: true });
+    writeFileSync(join(appDir, 'tsconfig.json'), '{ "compilerOptions": { "paths": { "@/*": ["./*"] } } }');
+
+    const entry = join(app, 'page.tsx');
+    const real = join(features, 'real.ts');
+    const hidden = join(features, 'hidden.ts');
+    writeFileSync(
+      entry,
+      [
+        "import { real } from '../features/real';",
+        'void real;',
+        'export function Notice() {',
+        "  return <p>import hidden from '../features/hidden'</p>;",
+        '}',
+      ].join('\n'),
+    );
+    writeFileSync(real, 'export const real = true;');
+    writeFileSync(hidden, 'export const hidden = true;');
+
+    const imported = collectImportedFiles([entry, real, hidden], appDir);
+    assert.equal(imported.has(real), true, 'a real import in the same file must still count');
+    assert.equal(imported.has(hidden), false, 'an import written as JSX text must not count');
+  } finally {
+    rmSync(appDir, { recursive: true, force: true });
+  }
+});

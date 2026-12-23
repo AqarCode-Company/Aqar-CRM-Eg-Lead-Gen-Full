@@ -22,14 +22,18 @@ const DEFAULT_ROOT = fileURLToPath(new URL('..', import.meta.url));
 /**
  * Paths a skill names on purpose although nothing is there yet.
  *
- * The payments skill says the gateway integration does not exist and names the two files it will
- * live in; a checker that demanded those files would force the skill to stop describing the shape
- * of the thing it is asking for. Each entry carries the reason, so removing one is a decision rather
- * than a deletion.
+ * A planned path is exempt only inside the skill that owns the planned work. Without that scope,
+ * adding the same path to an unrelated skill silently bypasses the reference check.
  */
 export const PLANNED = new Map([
-  ['api/webhooks/paymob.ts', 'payments-and-billing names the handler it does not have yet'],
-  ['api/webhooks/kashier.ts', 'payments-and-billing names the handler it does not have yet'],
+  ['api/webhooks/paymob.ts', {
+    skill: 'payments-and-billing',
+    reason: 'payments-and-billing names the handler it does not have yet',
+  }],
+  ['api/webhooks/kashier.ts', {
+    skill: 'payments-and-billing',
+    reason: 'payments-and-billing names the handler it does not have yet',
+  }],
 ]);
 
 const PATH_IN_BACKTICKS = /`((?:docs|scripts|ops|db|api|tests)\/[A-Za-z0-9_./-]+\.(?:md|mjs|json|sql|ts|tsx|sh|yml|yaml))`/g;
@@ -55,12 +59,25 @@ function markdownFiles(dir) {
  */
 export function missingReferences(root = DEFAULT_ROOT) {
   const missing = [];
-  for (const file of markdownFiles(path.join(root, '.agents', 'skills'))) {
+  const skillsRoot = path.join(root, '.agents', 'skills');
+  for (const file of markdownFiles(skillsRoot)) {
+    const relativeSkillPath = path.relative(skillsRoot, file);
+    const skillName = relativeSkillPath.split(path.sep)[0];
     const lines = fs.readFileSync(file, 'utf8').split('\n');
     lines.forEach((line, index) => {
       for (const match of line.matchAll(PATH_IN_BACKTICKS)) {
         const reference = match[1];
-        if (isPlaceholder(reference) || PLANNED.has(reference)) continue;
+        if (isPlaceholder(reference)) continue;
+
+        const planned = PLANNED.get(reference);
+        if (planned) {
+          if (planned.skill === skillName) continue;
+          missing.push(
+            `${path.relative(root, file)}:${index + 1}  ${reference} (planned exception belongs to ${planned.skill})`,
+          );
+          continue;
+        }
+
         if (!fs.existsSync(path.join(root, reference))) {
           missing.push(`${path.relative(root, file)}:${index + 1}  ${reference}`);
         }
@@ -78,7 +95,7 @@ function main(argv) {
     console.log('skill references: every path named in a skill exists');
     return 0;
   }
-  console.error(`skill references: ${missing.length} path(s) named in a skill do not exist`);
+  console.error(`skill references: ${missing.length} path(s) named in a skill do not exist or use an out-of-scope planned exception`);
   for (const entry of missing) console.error(`  ${entry}`);
   return 1;
 }

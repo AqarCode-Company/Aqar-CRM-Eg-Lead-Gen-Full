@@ -338,6 +338,19 @@ describe('Inner Location Resolution & Hierarchy', () => {
     ).toEqual({ governorateId: 'eg_gov_matrouh', cityId: 'eg_city_alamein', areaId: 'eg_city_north_coast' });
   });
 
+  it('keeps the city a caller selected when the label names another governorate', () => {
+    // The form can save a city without its governorate, so inference has to resolve the ids it was
+    // given before it reads the label, or a North Coast label replaces a selected Hurghada with
+    // Alamein and the company is filed under the wrong city.
+    expect(
+      inferLocationHierarchy(
+        { countryId: 'ctr_eg', cityId: 'eg_city_hurghada', regionLabel: 'الساحل الشمالي' },
+        coastalRegions,
+        (id) => id,
+      ),
+    ).toEqual({ governorateId: 'eg_gov_red_sea', cityId: 'eg_city_hurghada', areaId: null });
+  });
+
   it('never writes a city id into governorateId when the region list is the only match', () => {
     // No keyword rule names this area, so the region list answers: its parent is a city, and the
     // governorate is the parent of that city. The old return put the city in governorateId.

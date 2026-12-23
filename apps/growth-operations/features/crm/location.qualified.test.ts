@@ -181,4 +181,18 @@ describe('coastal locations keep their own level', () => {
       inferLocationHierarchy({ countryId: 'ctr_eg', cityId: 'cyc_a' }, cyclic, (id) => id),
     ).toEqual({ governorateId: null, cityId: 'cyc_a', areaId: null });
   });
+
+  it('keeps the city a caller selected when the label names another governorate', () => {
+    // A company can hold a city without its governorate: the schema allows it and the form writes
+    // it. Inference used to run first, match the North Coast area from the label, and let the final
+    // reconciliation replace Hurghada with that area's parent. Explicit ids are resolved against the
+    // workspace's rows first, so the city the person chose survives a label that names somewhere else.
+    expect(
+      inferLocationHierarchy(
+        { countryId: 'ctr_eg', cityId: 'eg_city_hurghada', regionLabel: 'الساحل الشمالي' },
+        COASTAL_REGIONS,
+        (id) => id,
+      ),
+    ).toEqual({ governorateId: 'eg_gov_red_sea', cityId: 'eg_city_hurghada', areaId: null });
+  });
 });

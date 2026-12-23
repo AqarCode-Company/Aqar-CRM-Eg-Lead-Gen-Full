@@ -24,7 +24,11 @@ export interface ResolvedCompanyLocation {
 
 interface LocationKeywordRule {
   governorateId: string;
-  cityId: string | null;
+  /**
+   * The city this label names. A rule for an `area` leaves it out: the area's parent row says which
+   * city it hangs off, and that differs between the code seed and the workspaces that predate it.
+   */
+  cityId?: string | null;
   areaId?: string | null;
   keywords: string[];
 }
@@ -166,15 +170,17 @@ const EGYPT_LOCATION_RULES: LocationKeywordRule[] = [
   // El Gouna and Sahl Hasheesh are `area` rows under Hurghada in the seed regions, so they belong
   // in areaId: writing one into cityId puts an area where a city is expected, and leaves the area
   // empty, so the city filter shows a district and the area filter shows nothing.
+  // A rule for an area carries no cityId. The same area is seeded two ways in this database - under
+  // the city in the code seed, and directly under the governorate in workspaces that predate those
+  // city rows - so the parent row, read in `reconcileWithRows`, is the only thing that can say which
+  // city the area hangs off. A hardcoded city here would contradict half the workspaces.
   {
     governorateId: 'eg_gov_red_sea',
-    cityId: 'eg_city_hurghada',
     areaId: 'eg_city_el_gouna',
     keywords: ['الجونه', 'gouna', 'el gouna'],
   },
   {
     governorateId: 'eg_gov_red_sea',
-    cityId: 'eg_city_hurghada',
     areaId: 'eg_city_sahl_hasheesh',
     keywords: ['سهل حشيش', 'sahl hasheesh'],
   },
@@ -206,7 +212,6 @@ const EGYPT_LOCATION_RULES: LocationKeywordRule[] = [
   // North Coast is an `area` row under Alamein, for the same reason as El Gouna above.
   {
     governorateId: 'eg_gov_matrouh',
-    cityId: 'eg_city_alamein',
     areaId: 'eg_city_north_coast',
     keywords: ['الساحل الشمالي', 'north coast', 'سيدي عبد الرحمن', 'مراسي'],
   },
@@ -421,7 +426,16 @@ export function inferLocationHierarchy(
     return { governorateId: nextGovernorate, cityId: nextCity, areaId: nextArea };
   };
 
-  // If cityId or governorateId is missing, infer from regionLabel first, then address
+  // Resolve what the caller already holds against the workspace's own rows before any keyword
+  // inference runs. A company can carry a city without its governorate - the schema allows it - and
+  // if inference matched an area from a different governorate it would then replace the city the
+  // user chose with that area's parent. Explicit ids win; inference only fills what is missing.
+  const explicit = reconcileWithRows(govId, cityId, areaId);
+  govId = explicit.governorateId;
+  cityId = explicit.cityId;
+  areaId = explicit.areaId;
+
+  // If cityId or governorateId is still missing, infer from regionLabel first, then address
   if (!cityId || !govId) {
     const fromLabel = input.regionLabel
       ? matchRegionByKeywords(input.countryId, input.regionLabel, regions, qualify)

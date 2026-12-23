@@ -93,3 +93,8 @@ export function workspaceCreateFields(params: {
     seededVersion: 0,
   };
 }
+
+/** Match the value written to the company when a follow-up was scheduled. */
+export function followUpAction(activity: { nextStep: string | null | undefined; summary: string }): string {
+  return activity.nextStep ?? activity.summary.slice(0, 300);
+}

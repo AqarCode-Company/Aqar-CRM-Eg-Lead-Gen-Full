@@ -94,6 +94,15 @@ Renumbering is a rename plus a sweep, not a rewrite. When a number is already ap
 - Keep both shapes writable for the whole compatibility window; a backfill is not synchronisation.
 - Remove the old shape in a separate approved migration after proving no writer remains.
 
+### Deploy order: the data and the code that writes it
+
+A migration that changes the *shape of the values* an application writes - not the schema - is only half a change. The deployed code keeps writing the old shape until it ships, and nothing fails while it does.
+
+- **The migration and the code that understands it land together, or the code goes first.** Qualifying seed ids in the database while the deployed app still writes bare ones means a new workspace re-creates exactly the rows the migration just removed. It succeeds silently, because the old ids are free now, and the workspace is back in the broken state until the next run.
+- **Say which side is live in the pull request.** "Migration applied, code not deployed" is a state someone has to hold in their head; write it in the description and in the apply report, with the window and what closes it.
+- **Re-read the file on `main` after the merge and compare it with what ran.** The ledger records a name, not a hash: `md5sum db/migrations/<file>.sql` against the file you applied is the only check that the tree and production hold the same bytes. A rebase that edits an applied migration leaves them different and nothing complains.
+- **A rewrite the down cannot reverse is a snapshot decision, made before the apply.** If the inverse cannot represent the result - two workspaces holding one constant id - the rollback is the branch taken before the run, and it has to exist before the first statement executes.
+
 ### Proving a data migration before anyone applies it
 
 A migration that rewrites rows is not proved by reading it, and not by CI either: CI replays the chain on an empty database, so every statement matches zero rows and every statement succeeds. Prove it on a copy of production.

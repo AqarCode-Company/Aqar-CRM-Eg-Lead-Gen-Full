@@ -1061,7 +1061,13 @@ async function main() {
         const unnamed = await accessibilityTree(appPage);
         const targets = await smallTargets(appPage);
         const leaks = await translationLeaks(appPage, NAMESPACES);
-        record.spacing.apps.push({ app: app.name, path: route.path, ...(await spacingPass(appPage)) });
+        // Public auth routes intentionally render outside the authenticated shell. Audit their
+        // accessibility and responsive behavior, and measure app-shell spacing only after a session exists.
+        if (!renderedState.hasLoginForm) {
+          record.spacing.apps.push({ app: app.name, path: route.path, ...(await spacingPass(appPage)) });
+        } else {
+          process.stdout.write(`skipped shell spacing for signed-out app route ${app.name} ${route.path}\n`);
+        }
         await shoot(appPage, slug(route.name), 'rtl');
         record.apps.push({
           app: app.name,

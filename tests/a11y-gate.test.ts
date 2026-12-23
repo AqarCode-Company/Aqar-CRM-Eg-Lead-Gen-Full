@@ -317,6 +317,32 @@ describe('A11Y_APP_EXCLUDE', () => {
  * the fix has to be a visible decision per app rather than a blanket disable, and a new app must not
  * be able to break main by existing.
  */
+/**
+ * The value of a folded block scalar, read up to the line where its indentation ends.
+ *
+ * A folded scalar joins its lines with spaces, so the block is the run of lines indented deeper than
+ * the key. Matching a fixed number of spaces instead runs past the end of the block: a final entry
+ * written as `venture-studio=` with no reason would swallow the next setting, and the reason check
+ * would pass on a line that is not a reason at all.
+ */
+function foldedBlock(text: string, key: string): string {
+  const lines = text.split('\n');
+  const start = lines.findIndex((line) => new RegExp(`^\\s*${key}:\\s*>[-+]?\\s*$`).test(line));
+  if (start === -1) return '';
+  const body = lines.slice(start + 1);
+  const indentOf = (line: string) => line.match(/^ */)?.[0].length ?? 0;
+  const first = body.find((line) => line.trim() !== '');
+  if (!first) return '';
+  const indent = indentOf(first);
+  const kept: string[] = [];
+  for (const line of body) {
+    if (line.trim() === '') continue;
+    if (indentOf(line) < indent) break;
+    kept.push(line.trim());
+  }
+  return kept.join(' ').trim();
+}
+
 describe('the a11y workflow accounts for every app on disk', () => {
   // CRLF checkouts (Windows) must read like the LF ones in CI: the block regex anchors on `\n`.
   const workflow = readFileSync(path.resolve(process.cwd(), '.github/workflows/a11y-browser.yml'), 'utf8')
@@ -326,9 +352,7 @@ describe('the a11y workflow accounts for every app on disk', () => {
     .map((entry) => entry.name)
     .sort();
   // A folded block scalar joins its lines with spaces, which is what the workflow sets here.
-  // The block ends before the next YAML setting: a following A11Y_APP_URL line is never a reason.
-  const block = workflow.match(/A11Y_APP_EXCLUDE:\s*>\-\n((?:(?!\s*A11Y_APP_URL)\s{10,}\S.*\n)+)/);
-  const excluded = parseExclusions(block ? block[1].replace(/\s+/g, ' ') : '');
+  const excluded = parseExclusions(foldedBlock(workflow, 'A11Y_APP_EXCLUDE'));
 
   it('finds the apps and the exclusion list', () => {
     expect(appsOnDisk.length).toBeGreaterThan(0);
@@ -337,6 +361,26 @@ describe('the a11y workflow accounts for every app on disk', () => {
 
   it('gives every exclusion a reason, so the run says why the app was not audited', () => {
     for (const entry of excluded) expect(entry.reason, `${entry.app} has no reason`).not.toBe('');
+  });
+
+  it('stops the exclusion block where its indentation ends, so the next setting is not read as a reason', () => {
+    // The failure this pins: with `venture-studio=` left without a reason, a fixed-width match ran
+    // past the block and took the next YAML setting as that entry's reason, so the reason check
+    // passed on a line that is a setting rather than a reason.
+    const fixture = [
+      'env:',
+      '  A11Y_APP_EXCLUDE: >-',
+      '          crm-sales=not deployed yet,',
+      '          venture-studio=',
+      '  A11Y_APP_URL_COMMERCIAL_HUB: https://commercial-hub.example.test',
+      '',
+    ].join('\n');
+
+    expect(foldedBlock(fixture, 'A11Y_APP_EXCLUDE')).toBe('crm-sales=not deployed yet, venture-studio=');
+    expect(parseExclusions(foldedBlock(fixture, 'A11Y_APP_EXCLUDE'))).toEqual([
+      { app: 'crm-sales', reason: 'not deployed yet' },
+      { app: 'venture-studio', reason: '' },
+    ]);
   });
 
   it('audits at least one app, so the exclusion list cannot cover the tree', () => {

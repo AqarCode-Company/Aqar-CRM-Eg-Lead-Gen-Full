@@ -25,7 +25,7 @@ import { handleFirestoreError, OperationType } from '../firebase/errors';
 import { filterCompaniesList, type CompanySortField } from '../lib/company-query';
 import { ConflictAppError, ValidationAppError } from '../lib/errors';
 import { buildCompanyUpdateDiff } from '../lib/companyUpdateDiff';
-import { inferLocationHierarchy, resolveCompanyLocation } from '../lib/location';
+import { inferLocationHierarchy, qualifierForCountry, resolveCompanyLocation } from '../lib/location';
 import {
   buildSearchText,
   buildSearchTokens,
@@ -941,6 +941,7 @@ export async function createCompany(
       address: parsed.data.address ?? null,
     },
     refs.regions,
+    qualifierForCountry(parsed.data.countryId),
   );
   const gov = refs.regions.find((r) => r.id === resolvedLoc.governorateId);
   const city = refs.regions.find((r) => r.id === resolvedLoc.cityId);
@@ -1283,6 +1284,7 @@ export function buildCompanyUpdatePlan(params: {
       address: parsed.data.address ?? null,
     },
     refs.regions,
+    qualifierForCountry(parsed.data.countryId),
   );
   const gov = refs.regions.find((r) => r.id === resolvedLoc.governorateId);
   const city = refs.regions.find((r) => r.id === resolvedLoc.cityId);

@@ -19,6 +19,7 @@ import { parseXlsxOffMainThread } from '../lib/xlsxParse';
 import { db } from '../firebase/config';
 import { handleFirestoreError, OperationType } from '../firebase/errors';
 import { inferLocationHierarchy } from '../lib/location';
+import { seedDocumentId } from './seedService';
 import { buildSearchText, buildSearchTokens, normalizeArabicText } from '../lib/normalization';
 import { extractPhoneCandidates } from '../lib/phone';
 import type {
@@ -532,36 +533,43 @@ function extractDomainFromNotes(notes: string | null): string | null {
 
 // Location inference is delegated to src/lib/location.ts -> inferLocationHierarchy
 
-function resolveImportSourceId(sourceLabel: string | null): string {
-  if (!sourceLabel) return 'src_import';
+/**
+ * The source a row is attributed to, qualified the way the seeder writes sources.
+ *
+ * The seeded source ids are workspace-qualified (see `seedDocumentId`), so a bare `src_import`
+ * here would point at a row that does not exist in this workspace.
+ */
+function resolveImportSourceId(ownerId: string, sourceLabel: string | null): string {
+  if (!sourceLabel) return seedDocumentId(ownerId, 'src_import');
   const norm = normalizeArabicText(sourceLabel);
   if (norm.includes('google maps') || norm.includes('خرائط جوجل') || norm.includes('جوجل مابس')) {
-    return 'src_google_maps';
+    return seedDocumentId(ownerId, 'src_google_maps');
   }
   if (norm.includes('booking') || norm.includes('بوكينج')) {
-    return 'src_booking';
+    return seedDocumentId(ownerId, 'src_booking');
   }
   if (norm.includes('facebook') || norm.includes('فيسبوك')) {
-    return 'src_facebook';
+    return seedDocumentId(ownerId, 'src_facebook');
   }
   if (norm.includes('instagram') || norm.includes('انستجرام')) {
-    return 'src_instagram';
+    return seedDocumentId(ownerId, 'src_instagram');
   }
-  return 'src_import';
+  return seedDocumentId(ownerId, 'src_import');
 }
 
 function inferTagIds(
+  ownerId: string,
   websiteStatus: WebsiteStatus,
   explicitStatus: string | null,
   notes: string | null,
 ): string[] {
   const tags = new Set<string>();
-  if (websiteStatus === 'none') tags.add('tag_no_website');
-  if (websiteStatus === 'outdated') tags.add('tag_outdated_website');
-  if (websiteStatus === 'ota_only') tags.add('tag_ota_only');
+  if (websiteStatus === 'none') tags.add(seedDocumentId(ownerId, 'tag_no_website'));
+  if (websiteStatus === 'outdated') tags.add(seedDocumentId(ownerId, 'tag_outdated_website'));
+  if (websiteStatus === 'ota_only') tags.add(seedDocumentId(ownerId, 'tag_ota_only'));
   const combined = normalizeArabicText(`${explicitStatus ?? ''} ${notes ?? ''}`);
   if (combined.includes('براند') || combined.includes('سلسله') || combined.includes('hilton') || combined.includes('sofitel') || combined.includes('kempinski') || combined.includes('steigenberger')) {
-    tags.add('tag_chain');
+    tags.add(seedDocumentId(ownerId, 'tag_chain'));
   }
   return Array.from(tags).slice(0, 20);
 }
@@ -665,6 +673,7 @@ export async function analyzeImportRows(
         address,
       },
       refs.regions,
+      (id) => seedDocumentId(ownerId, id),
     );
     const propertyType = pick('propertyType')?.slice(0, 100) ?? null;
     const roomStr = pick('roomCount');
@@ -698,8 +707,8 @@ export async function analyzeImportRows(
     }
     const notes = noteParts.length > 0 ? noteParts.join('\n').slice(0, 4000) : null;
 
-    const sourceId = resolveImportSourceId(sourceLabel);
-    const tagIds = inferTagIds(websiteStatus, explicitWebsiteStatus, rawNotes);
+    const sourceId = resolveImportSourceId(ownerId, sourceLabel);
+    const tagIds = inferTagIds(ownerId, websiteStatus, explicitWebsiteStatus, rawNotes);
 
     const warnings: string[] = [];
     const errors: string[] = [];
@@ -942,6 +951,7 @@ export async function executeImportBatch(
                 address: row.address ?? (prev.address as string | null),
               },
               refs.regions,
+              (id) => seedDocumentId(ownerId, id),
             );
             const resolvedGovObj = refs.regions.find((r) => r.id === nextLoc.governorateId);
             const resolvedCityObj = refs.regions.find((r) => r.id === nextLoc.cityId);
@@ -1011,6 +1021,7 @@ export async function executeImportBatch(
             address: row.address,
           },
           refs.regions,
+          (id) => seedDocumentId(ownerId, id),
         );
         const resolvedGovernorateId = resolvedLoc.governorateId;
         const resolvedCityId = resolvedLoc.cityId;
@@ -1051,7 +1062,7 @@ export async function executeImportBatch(
           website: row.website,
           demoUrl: row.demoUrl,
           websiteStatus: row.websiteStatus,
-          sourceId: row.sourceId || 'src_import',
+          sourceId: row.sourceId || seedDocumentId(ownerId, 'src_import'),
           tagIds: row.tagIds,
           currentStageCode: 'new',
           lastContactAt: null,

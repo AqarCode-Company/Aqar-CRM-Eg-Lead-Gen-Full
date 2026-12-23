@@ -259,6 +259,7 @@ describe('Inner Location Resolution & Hierarchy', () => {
       inferLocationHierarchy(
         { countryId: 'ctr_eg', regionLabel: 'عابدين', address: '٨ جواد حسني، عابدين' },
         sampleRegions,
+        (id) => id,
       ),
     ).toEqual({ governorateId: 'eg_gov_cairo', cityId: 'eg_city_abdeen', areaId: null });
 
@@ -266,6 +267,7 @@ describe('Inner Location Resolution & Hierarchy', () => {
       inferLocationHierarchy(
         { countryId: 'ctr_eg', regionLabel: 'وسط البلد', address: '٤٥ شارع شامبليون' },
         sampleRegions,
+        (id) => id,
       ),
     ).toEqual({ governorateId: 'eg_gov_cairo', cityId: 'eg_city_downtown', areaId: null });
 
@@ -273,6 +275,7 @@ describe('Inner Location Resolution & Hierarchy', () => {
       inferLocationHierarchy(
         { countryId: 'ctr_eg', regionLabel: null, address: '٤٥ شارع شامبليون، قصر النيل' },
         sampleRegions,
+        (id) => id,
       ),
     ).toEqual({ governorateId: 'eg_gov_cairo', cityId: 'eg_city_qasr_el_nil', areaId: null });
 
@@ -280,6 +283,7 @@ describe('Inner Location Resolution & Hierarchy', () => {
       inferLocationHierarchy(
         { countryId: 'ctr_eg', regionLabel: 'نزلة السمان', address: 'الهرم' },
         sampleRegions,
+        (id) => id,
       ),
     ).toEqual({ governorateId: 'eg_gov_giza', cityId: 'eg_city_pyramids', areaId: null });
 
@@ -287,6 +291,7 @@ describe('Inner Location Resolution & Hierarchy', () => {
       inferLocationHierarchy(
         { countryId: 'ctr_eg', regionLabel: 'الدقي' },
         sampleRegions,
+        (id) => id,
       ),
     ).toEqual({ governorateId: 'eg_gov_giza', cityId: 'eg_city_dokki', areaId: null });
 
@@ -294,6 +299,7 @@ describe('Inner Location Resolution & Hierarchy', () => {
       inferLocationHierarchy(
         { countryId: 'ctr_eg', regionLabel: 'مدينة بدر' },
         sampleRegions,
+        (id) => id,
       ),
     ).toEqual({ governorateId: 'eg_gov_cairo', cityId: 'eg_city_badr', areaId: null });
 
@@ -301,6 +307,7 @@ describe('Inner Location Resolution & Hierarchy', () => {
       inferLocationHierarchy(
         { countryId: 'ctr_eg', regionLabel: 'العاشر من رمضان' },
         sampleRegions,
+        (id) => id,
       ),
     ).toEqual({ governorateId: 'eg_gov_sharqia', cityId: 'eg_city_10th_ramadan', areaId: null });
   });

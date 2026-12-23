@@ -1,47 +1,60 @@
-# Contributing
+# Contributing to AqarCode CRM
 
-AqarCode CRM is a bilingual CRM for real-estate businesses (Arabic RTL by default, English LTR): a
-React 19 + Vite client, an Express and Vercel API layer, and PostgreSQL reached only from the server.
+Welcome! **AqarCode CRM** is a bilingual B2B real-estate CRM (**Arabic RTL** by default, **English LTR**): a React 19 + Vite client (with the D-009 Next.js migration in progress), an Express and Vercel API layer, and PostgreSQL reached exclusively from the server.
 
-Read [AGENTS.md](AGENTS.md) before your first change. It holds the invariants every change has to keep
-and the routing to this repository's agent skills, and it applies to people as much as to agents.
-[docs/architecture/overview.md](docs/architecture/overview.md) explains how the client, the two runtime
-adapters and the shared handlers fit together.
+> [!IMPORTANT]
+> Read [AGENTS.md](AGENTS.md) before your first change. It holds the non-negotiable invariants and skill routing that apply to both people and coding agents. See [docs/architecture/overview.md](docs/architecture/overview.md) for how the client, runtime adapters, and shared handlers fit together.
+
+---
+
+## Contents
+
+- [Requirements](#requirements)
+- [Local Setup](#local-setup)
+- [Commands](#commands)
+- [Database Migrations](#database-migrations)
+- [Non-Negotiable Rules](#non-negotiable-rules)
+- [Tests & Checks](#tests--checks)
+- [Pull Requests](#pull-requests)
+- [Documentation & Skills](#documentation--skills)
+- [Security](#security)
+
+---
 
 ## Requirements
 
-- Node.js 24.15.x or 26.x with pnpm. CI pins pnpm 12.23.0 and installs from the committed `pnpm-lock.yaml`.
-- A PostgreSQL database you can write to. Production runs Neon; any PostgreSQL 16 server works locally.
-- A Firebase project with Authentication enabled, for sign-in.
+- **Node.js** `24.15.x` or `26.x` with **pnpm** (CI pins `pnpm@12.23.0` and installs from committed `pnpm-lock.yaml`).
+- **PostgreSQL 16+** database you can write to (Neon in production; local Postgres works for development).
+- **Firebase** project with Authentication enabled, for sign-in.
 
-## Local setup
+---
+
+## Local Setup
 
 ```bash
 pnpm install --frozen-lockfile     # only supported clean install
 
 cp .env.example .env               # Firebase web config, DATABASE_URL, FIREBASE_API_KEY
 pnpm run db:migrate                # apply db/migrations to DATABASE_URL
-pnpm run dev                      # Express + Vite on http://127.0.0.1:3000
+pnpm run dev                       # Express + Vite on http://127.0.0.1:3000
 ```
 
-`.env.example` documents every variable and says which are optional. Two rules: server-only values
-(`DATABASE_URL`, `FIREBASE_API_KEY`, `GEMINI_API_KEY`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`,
-`ASSISTANT_ENCRYPTION_KEY`, `CRON_SECRET`, the S3 keys) never take a `VITE_` prefix, because that
-prefix ships the value to the browser; and `.env` is never committed.
+> [!WARNING]
+> Server-only values (`DATABASE_URL`, `FIREBASE_API_KEY`, `GEMINI_API_KEY`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `ASSISTANT_ENCRYPTION_KEY`, `CRON_SECRET`, S3 keys) must **never** carry a `VITE_` prefix, because that prefix ships them to the browser. Never commit `.env`.
 
-`scripts/rig-up.sh` brings up a disposable stack instead of pointing at a hosted database: PostgreSQL
-on port 55432, the schema and every migration, the Firebase auth emulator, one verified user, a seeded
-workspace, and the app on port 3000. It prints the sign-in details when it finishes, and `--reset`
-wipes the database first. [docs/development/dev-rig.md](./docs/development/dev-rig.md) explains each piece and what the rig is
-for.
+### Disposable Local Dev Rig
+
+`scripts/rig-up.sh` brings up a self-contained disposable stack: PostgreSQL on port `55432`, the schema and every migration, the Firebase auth emulator, one verified user, a seeded workspace, and the app on port `3000`. Use `--reset` to wipe the database first. See [docs/development/dev-rig.md](docs/development/dev-rig.md).
+
+---
 
 ## Commands
 
-These are the scripts in `package.json`; run them with `pnpm run <name>`.
+Run scripts with `pnpm run <name>`.
 
 | Script | What it does |
 |---|---|
-| `dev` | Express + Vite dev server on port 3000 |
+| `dev` | Express + Vite dev server on port `3000` |
 | `build` | Style-layer check, Vite production build, generated SEO files, asset verification |
 | `start` | Express server in production mode |
 | `preview` | Vite preview of a built client |
@@ -50,124 +63,94 @@ These are the scripts in `package.json`; run them with `pnpm run <name>`.
 | `typecheck` | `tsc --noEmit` for the client |
 | `typecheck:server` | `tsc -p tsconfig.server.json --noEmit` for the server and `api/` |
 | `test` | Vitest, every suite |
-| `test:postgres` | The tenant-boundary suite, against `TENANT_BOUNDARY_TEST_DATABASE_URL` |
+| `test:postgres` | Tenant-boundary suite against `TENANT_BOUNDARY_TEST_DATABASE_URL` |
 | `test:e2e` | One journey through the real UI, asserted against PostgreSQL (`e2e/journey.mjs`) |
-| `audit:a11y` | Route-by-route axe, keyboard and responsive audit of the running app |
+| `audit:a11y` | Route-by-route `axe-core`, keyboard, and responsive audit |
 | `check:style` | Style-layer guard: no literal values or inline styling outside the token layer |
 | `check:docs` | Every relative Markdown link resolves, and no Markdown file is empty |
-| `check:db-schema` | Compare the interfaces in `src/types/crm.ts` with the live columns (needs `DATABASE_URL`) |
+| `check:db-schema` | Compare interfaces in `src/types/crm.ts` with live columns (needs `DATABASE_URL`) |
 | `db:migrate:dry` | List pending migrations, read only |
 | `db:migrate` | Apply pending migrations |
 | `db:apply` | Apply `db/schema.sql`, the idempotent base-schema bootstrap |
 | `db:drill` | Dump a database, restore it into a scratch server, compare (`--source` and `--target`) |
-| `contract:api` | Regenerate `docs/architecture/api-contract.md` and the OpenAPI document from the handlers |
-| `contract:verify` | Assert the running app matches the contract (needs the rig) |
-| `alerts:check` | Evaluate `ops/alerts.json` against the app's metrics; a non-zero exit is the page |
+| `contract:api` | Regenerate `docs/architecture/api-contract.md` and OpenAPI from handlers |
+| `contract:verify` | Assert running app matches the contract (needs the rig) |
+| `alerts:check` | Evaluate `ops/alerts.json` against the app's metrics |
 | `audit:tenant-integrity` | Read-only audit of declared foreign keys and tenant boundaries (needs `DATABASE_URL`) |
-| `audit:deps` | `pnpm audit --audit-level=high` over the resolved lockfile plus an isolated URL-tarball regression probe; high or critical advisories fail the run |
+| `audit:deps` | `pnpm audit --audit-level=high` plus isolated URL-tarball regression probe |
 
-## Migrations
+---
 
-Migrations live in `db/migrations`, one `NNNN_name.sql` and one `NNNN_name.down.sql` each, applied in
-filename order and recorded in `crm.schema_migrations`. The tool applies up files only; a down file is
-for a deliberate rollback, never part of an apply. The chain currently runs `0000` to `0039`, 40
-migrations.
+## Database Migrations
 
-- `db/schema.sql` is a partial snapshot, not the schema. Read the migrations, or the live catalog, when
-  you need to know what a table is.
-- To change the schema, add the next number with both files. Do not edit a migration that has been
-  applied anywhere; add a new one.
-- Rehearse before you apply: `pnpm run db:migrate:dry` to list, then `pnpm run db:migrate` against a
-  disposable database, then replay the whole chain from empty. CI does exactly this on a
-  `postgres:16-alpine` service.
-- A constraint added to a table that already holds rows follows the pattern of `0025` to `0030`: add it
-  `NOT VALID`, prove the historical rows satisfy it with `pnpm run audit:tenant-integrity` (read only),
-  then validate it in a later migration.
-- Destructive work needs explicit approval before it runs: dropping or rewriting a column or table, a
-  down migration outside a disposable database, a data repair, a bulk delete, or a restore over live
-  data.
+Migrations live in `db/migrations` as paired `NNNN_name.sql` and `NNNN_name.down.sql` files, applied in filename order and recorded in `crm.schema_migrations`. The runner applies **up** files only; down files are for deliberate rollback. The chain currently runs `0000` to `0039`, 40 migrations.
 
-## Rules a change must not break
+- `db/schema.sql` is a **partial snapshot**, not the full schema. Always inspect `db/migrations/` or the live catalog.
+- Never edit a migration that has already been applied anywhere — add the next sequential number with both up and down files.
+- Rehearse before applying: `pnpm run db:migrate:dry`, then `pnpm run db:migrate` on a disposable database, then replay from empty. CI does this on `postgres:16-alpine`.
+- Follow the `0025`–`0030` pattern when constraining tables with existing rows: add `NOT VALID`, verify with `pnpm run audit:tenant-integrity`, then validate in a follow-up migration.
 
-These are the invariants from [AGENTS.md](AGENTS.md), and they are the ones review will ask about.
+> [!CAUTION]
+> Destructive operations require explicit owner approval before running: dropping/rewriting a column or table, running a down migration outside a disposable DB, data repairs, bulk deletes, or restoring over live data.
 
-- The workspace comes from the verified Firebase identity on the server. Never trust a workspace or
-  owner value supplied by the client.
-- Validate every related record inside the same workspace. Filtering in the UI is not authorization.
-- Generic writes preserve immutable ownership and use tenant-qualified upserts.
-- A relationship that can cross tenants uses the composite key pattern: `unique (workspace_id, id)` on
-  the parent, then `foreign key (workspace_id, <column>)`. A foreign key to `id` alone can join two
-  tenants. Twenty-one composite keys exist today; a new relationship follows the same route.
-- State transitions are conditional and concurrency-safe, and they are tested at the database boundary.
-- No new product entity or table before its domain ownership, lifecycle, authorization and migration
-  have been reviewed.
-- Current and proposed behaviour stay distinct in code and in docs. Arabic RTL and English LTR,
-  responsive layout, accessibility and the design-system conventions all hold for both directions.
-- Never claim a check passed unless it ran on the exact commit, and never validate against production
-  data or production credentials.
+---
 
-## Tests and checks
+## Non-Negotiable Rules
 
-Run the narrowest check that proves your change, then the set CI will run.
+These mirror [AGENTS.md](AGENTS.md) and are enforced in review:
 
-- Unit and contract tests: `pnpm run test`. Database suites skip themselves when no test database is
-  configured, which is why CI runs `scripts/assert-db-suites.mjs` afterwards: a skipped suite must not
-  read as a pass.
-- Tenant boundary: `pnpm run test:postgres` against a separate database named by
-  `TENANT_BOUNDARY_TEST_DATABASE_URL`.
-- Types and rules: `pnpm run typecheck` and `pnpm run typecheck:server` (the client check excludes
-  `api/`, so the server needs its own) and `pnpm run lint`.
-- Style and docs: `pnpm run check:style` and `pnpm run check:docs`. Both run in CI, and the style check
-  also runs inside `pnpm run build`.
-- Database: `pnpm run check:db-schema` and `pnpm run audit:tenant-integrity` with `DATABASE_URL` set.
-- Browser: `pnpm run test:e2e` and `pnpm run audit:a11y` need `scripts/rig-up.sh` running, and the audit
-  needs Chrome. The audit rewrites `docs/a11y/a11y-audit.md`, `docs/a11y/a11y-audit.json` and the screenshots
-  under `docs/a11y/screens`; commit those only when you mean to.
-- The API contract: after changing a handler's inputs or statuses, run `pnpm run contract:api` and
-  commit the regenerated documents, then `pnpm run contract:verify` against the rig.
+- **Server-derived identity:** Workspace comes from the verified Firebase token on the server. Never trust client-supplied workspace or owner fields.
+- **Same-workspace validation:** Validate every related record inside the same workspace. UI filtering is not authorization.
+- **Immutable ownership:** Generic writes preserve immutable ownership and use tenant-qualified upserts.
+- **Composite foreign keys:** Cross-entity relationships use `unique (workspace_id, id)` on the parent and `foreign key (workspace_id, <column>)` on the child.
+- **Concurrency-safe transitions:** State transitions are conditional and tested at the database boundary.
+- **Design before schema:** No new product entity/table before domain ownership, lifecycle, authorization, and migration review.
+- **Honest states & bilingual quality:** Keep current and proposed behavior distinct. Preserve Arabic RTL / English LTR, responsive layout, accessibility, and token/primitive conventions.
+- **Evidence only:** Never claim a check passed unless it ran on the exact commit. Never validate against production data or credentials.
 
-`.github/workflows/ci.yml` is the list of record for a pull request: install, both type checks, rules
-lint, a migration dry-run that must write nothing, the full chain applied to a throwaway
-`postgres:16-alpine`, the tenant integrity audit, the tenant-boundary suite, a tooltip regression, the
-Vitest run, the assertion that the database suites actually ran, the style check and the build.
+---
 
-## Pull requests
+## Tests & Checks
 
-- One independently reviewable behaviour change per pull request. Keep unrelated refactors out.
-- Fill in the template. It asks for the summary, scope and risk, the project areas the change touches,
-  migration and rollback impact, the exact commands you ran with their results and the commit they ran
-  against, and evidence for UI changes including RTL and LTR screenshots.
-- Title the pull request in Conventional Commit form, `feat(scope):`, `fix(scope):`, `docs(scope):`,
-  `chore(scope):`. The labeler reads the type from that prefix, adds `area:*` labels from the changed
-  paths and sets a `size:*` label from the diff. The taxonomy is in
-  [docs/agents/pr-labels.md](docs/agents/pr-labels.md) and the names come from
-  [`.github/labels.json`](.github/labels.json). Labels are added, never removed, so a label you set by
-  hand survives.
-- Link the issue the change delivers. The conventions are in
-  [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
-- Answer review comments with the change and how it was verified. Resolve a thread only when the
-  finding is fixed or a written reason shows it does not apply.
-- Merge only when the task you were given authorizes it, the exact head commit is green, and the
-  required review is in. Verify the head SHA rather than assuming the last run belongs to it.
+Run the narrowest check that proves your change, then the CI set:
 
-Commit messages follow the same Conventional Commit style. Stage explicit paths, check the staged diff
-for secrets and generated files, and never force-push or bypass hooks.
+| Layer | Command |
+|---|---|
+| Unit & contract | `pnpm run test` (CI runs `scripts/assert-db-suites.mjs` so skipped DB suites do not read as passes) |
+| Tenant boundary | `pnpm run test:postgres` (requires `TENANT_BOUNDARY_TEST_DATABASE_URL`) |
+| Types & rules | `pnpm run typecheck`, `pnpm run typecheck:server`, `pnpm run lint` |
+| Style & docs | `pnpm run check:style`, `pnpm run check:docs` |
+| Database | `pnpm run check:db-schema`, `pnpm run audit:tenant-integrity` (requires `DATABASE_URL`) |
+| Browser | `pnpm run test:e2e`, `pnpm run audit:a11y` (requires `scripts/rig-up.sh` + Chrome) |
+| API contract | `pnpm run contract:api` after handler changes, then `pnpm run contract:verify` |
 
-## Documentation and skills
+> [!NOTE]
+> `pnpm run audit:a11y` rewrites `docs/a11y/a11y-audit.md`, `docs/a11y/a11y-audit.json`, and screenshots under `docs/a11y/screens`. Commit those only when intentionally updating the baseline.
 
-- `pnpm run check:docs` must pass. It fails on an empty Markdown file and on a relative link that does
-  not resolve, which is most of what goes wrong in `docs/`.
-- The documentation hub is [docs/README.md](docs/README.md). If you add a document, index it there.
-- Project skills live in `.agents/skills`, each with an English `SKILL.md` (the entry point) and an
-  Arabic `SKILL.ar.md`. Add or rename one through the `skill-maintenance` skill, update
-  [docs/agents/skills-catalog.md](docs/agents/skills-catalog.md), and let the skills-index workflow
-  regenerate `docs/agents/skills-index.json` and `.md`. `node scripts/generate-skills-index.mjs
-  --check` tells you whether they are in step.
-- A pull request that changes behaviour should update the document that describes that behaviour, or
-  say in the pull request why no document needed to change.
+`.github/workflows/ci.yml` is the list of record for every pull request.
+
+---
+
+## Pull Requests
+
+- **Focused scope:** One independently reviewable behavior change per PR; avoid unrelated refactors.
+- **Complete template:** Document summary, scope/risk, project areas, migration/rollback impact, exact commands + commit SHA, and RTL/LTR screenshots for UI changes.
+- **Conventional Commit titles:** `feat(scope):`, `fix(scope):`, `docs(scope):`, `chore(scope):`. The labeler reads the prefix and paths using [docs/agents/pr-labels.md](docs/agents/pr-labels.md) and [`.github/labels.json`](.github/labels.json).
+- **Issue linkage:** Follow [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
+- **Review discipline:** Answer comments with the change and verification. Resolve a thread only when fixed or formally dismissed with evidence.
+- **Merge gate:** Merge only when authorized, exact-head CI is green, and required reviews pass.
+
+---
+
+## Documentation & Skills
+
+- `pnpm run check:docs` must pass (fails on empty Markdown files or broken relative links).
+- Index any new document in [docs/README.md](docs/README.md).
+- Project skills live under `.agents/skills/` with English `SKILL.md` and Arabic `SKILL.ar.md`. Maintain them via `skill-maintenance`, update [docs/agents/skills-catalog.md](docs/agents/skills-catalog.md), and verify with `node scripts/generate-skills-index.mjs --check`.
+- Update the matching doc whenever a PR changes behavior (or explain why none needed updating).
+
+---
 
 ## Security
 
-Never commit credentials, `.env` files, service-account JSON, tokens, customer data or production
-research. If you find a vulnerability, report it as [SECURITY.md](SECURITY.md) describes rather than
-opening a public issue.
+Never commit credentials, `.env` files, service-account JSON, tokens, customer data, or production research. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).

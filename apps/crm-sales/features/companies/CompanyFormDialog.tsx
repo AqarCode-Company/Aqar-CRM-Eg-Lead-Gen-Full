@@ -14,7 +14,7 @@ import {
 } from '../crm/crmService';
 import type { Company, ReferenceDataBundle, WebsiteStatus } from '../crm/types';
 import { useToast } from '@aqar/ui/toast';
-import { inferLocationHierarchy } from '../crm/location';
+import { inferLocationHierarchy, qualifierForCountry } from '../crm/location';
 import { Button, Checkbox, DatePicker, Dialog, FormField, Input, Select, Textarea } from '@aqar/ui/primitives';
 
 import { Form } from '@aqar/ui/form';
@@ -77,7 +77,7 @@ export function CompanyFormDialog({
     setAllowDuplicate(false);
 
     if (editingCompany) {
-      const inferredLoc = inferLocationHierarchy(editingCompany, refs.regions);
+      const inferredLoc = inferLocationHierarchy(editingCompany, refs.regions, qualifierForCountry(editingCompany.countryId));
       setNameAr(editingCompany.nameAr ?? '');
       setNameEn(editingCompany.nameEn ?? '');
       setSectorId(editingCompany.sectorId);

@@ -182,6 +182,15 @@ number may only go down; a new exception is a decision to argue in review, not a
 6. Run `pnpm check:style` and the audit; when a browser is available, inspect desktop and phone,
    RTL and LTR, keyboard focus, contrast and reduced motion. Claim only the checks you ran.
 
+## Pre-delivery UX & B2B checklist
+
+Run this checklist before shipping any screen, form, table or shared primitive (adapted to this repository's token and primitive layer — no CDN fonts, no GSAP, no decorative presets):
+
+- **Contrast on real pairs:** Verify WCAG AA (`4.5:1` normal text, `3:1` large text/UI) on both themes. In light mode, filled primary buttons use `--primary: var(--accent-text)` (never raw `--accent`, which measures `3.27:1` against `--primary-foreground`). Use `-text` variants (`--accent-text`, `--error-text`, etc.) for text, never fill tokens.
+- **Enterprise B2B density & restraint:** Keep one primary action per header/surface, avoid nested card containers, use tabular numerals (`tabular-nums`) for amounts/dates/IDs, and skip decorative gradients, blur/glassmorphism or hover-only actions.
+- **Complete states & motion:** Ship final-dimension skeletons (not bare spinners), actionable empty states, descriptive error states with retry, disabled explanations, visible focus rings, and `motion` v15 respecting `prefers-reduced-motion`.
+- **Both directions & widths:** Check Arabic RTL first, then English LTR, across desktop and narrow phone widths (`320px`+ with zero horizontal overflow).
+
 ## Anti-patterns
 
 - A styling literal in a screen, which the style-layer guard will fail.

@@ -9,6 +9,10 @@
 - **The one stale reference the survey left open was real and is fixed.** `frontend-design`'s Arabic copy said `src/styles` is a path that exists today, in a sentence whose English half had already been corrected; the directory does not exist. Both copies now say the legacy `src/components/ui` components must not be extended, and name no `src/styles` at all.
 - **Proved failing before trusted.** `tests/skill-references.test.ts` runs the real script against four fixtures: a skill whose script, document and table all exist passes; a skill naming `pnpm run no-such-script` and `src/does/not/exist.ts` fails and names both; a `Target:` line and its Arabic `مخطط:` counterpart naming an unwritten document pass; and an empty skills directory fails by name rather than passing quietly.
 - The design note is now marked Built in [skill-reference-check](skill-reference-check.md); the index was regenerated with `scripts/generate-skills-index.mjs`, and `check-docs.mjs`, `check:skills-index` and the new check all pass.
+## 2026-12-23 (light-mode primary contrast fix and safe UX/B2B checklist)
+
+- **Light-mode `--primary` button contrast fixed (`3.27:1` → WCAG AA).** In `packages/design-tokens/tokens.css`, `html:not(.dark)` left `--primary` inheriting `--accent` (`oklch(0.62 0.165 155)`) against near-white `--primary-foreground` (`oklch(0.995 0.005 88)`), measuring `3.27:1` (previously patched only on `.crm-shell-brand-tile`). Setting `--primary: var(--accent-text)` inside `html:not(.dark)` fixes light-mode primary buttons (including the `market-research` sign-in button) while leaving `--accent` untouched for fills, borders, and focus rings.
+- **Repo-safe UX/B2B checklist adapted into `frontend-design` (EN + AR).** Added a concise pre-delivery UX & B2B checklist covering contrast verification on real theme pairs, restrained enterprise density (no nested cards, tabular numerals, no decorative gradients/glassmorphism), complete states with `motion` v15/`prefers-reduced-motion`, and RTL/LTR + `320px`+ checks — without importing external CDN fonts, GSAP, or raw hex presets.
 
 ## 2026-12-23
 

@@ -234,19 +234,23 @@ function matchRegionByKeywords(
   countryId: string,
   text: string,
   regions: Region[],
+  qualify: (id: string) => string,
 ): InferredLocation | null {
   const norm = normalizeArabicText(text);
   if (!norm) return null;
 
-  if (countryId === 'ctr_eg') {
+  // Seed countries are workspace-qualified (`<workspace>_ctr_eg`), so the gate matches the suffix
+  // rather than the bare constant. The rule ids below are constants too, and are qualified on the
+  // way out for the same reason: a bare `eg_gov_cairo` matches no seeded region row.
+  if (countryId === 'ctr_eg' || countryId.endsWith('_ctr_eg')) {
     for (const rule of EGYPT_LOCATION_RULES) {
       for (const kw of rule.keywords) {
         const normKw = normalizeArabicText(kw);
         if (normKw && norm.includes(normKw)) {
           return {
-            governorateId: rule.governorateId,
-            cityId: rule.cityId,
-            areaId: rule.areaId ?? null,
+            governorateId: qualify(rule.governorateId),
+            cityId: rule.cityId ? qualify(rule.cityId) : null,
+            areaId: rule.areaId ? qualify(rule.areaId) : null,
           };
         }
       }
@@ -290,6 +294,7 @@ export function inferLocationHierarchy(
     address?: string | null;
   },
   regions: Region[],
+  qualify: (id: string) => string = (id) => id,
 ): InferredLocation {
   const regionById = new Map(regions.map((r) => [r.id, r]));
 
@@ -314,10 +319,10 @@ export function inferLocationHierarchy(
   // If cityId or governorateId is missing, infer from regionLabel first, then address
   if (!cityId || !govId) {
     const fromLabel = input.regionLabel
-      ? matchRegionByKeywords(input.countryId, input.regionLabel, regions)
+      ? matchRegionByKeywords(input.countryId, input.regionLabel, regions, qualify)
       : null;
     const fromAddress = input.address
-      ? matchRegionByKeywords(input.countryId, input.address, regions)
+      ? matchRegionByKeywords(input.countryId, input.address, regions, qualify)
       : null;
     const best =
       fromLabel && fromLabel.cityId

@@ -692,6 +692,7 @@ export async function analyzeImportRows(
         address,
       },
       refs.regions,
+      (id) => seedDocumentId(ownerId, id),
     );
     const propertyType = pick('propertyType')?.slice(0, 100) ?? null;
     const roomStr = pick('roomCount');
@@ -969,6 +970,7 @@ export async function executeImportBatch(
                 address: row.address ?? (prev.address as string | null),
               },
               refs.regions,
+              (id) => seedDocumentId(ownerId, id),
             );
             const resolvedGovObj = refs.regions.find((r) => r.id === nextLoc.governorateId);
             const resolvedCityObj = refs.regions.find((r) => r.id === nextLoc.cityId);
@@ -1038,6 +1040,7 @@ export async function executeImportBatch(
             address: row.address,
           },
           refs.regions,
+          (id) => seedDocumentId(ownerId, id),
         );
         const resolvedGovernorateId = resolvedLoc.governorateId;
         const resolvedCityId = resolvedLoc.cityId;

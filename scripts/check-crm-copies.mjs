@@ -15,18 +15,6 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const root = resolve(import.meta.dirname, '..');
-const appsDir = join(root, 'apps');
-
-/** Files that must be identical wherever they exist. */
-const TRACKED = [
-  'phone.ts',
-  'location.ts',
-  'export-utils.ts',
-  'firestoreErrors.ts',
-  'company-query.ts',
-  'companyUpdateDiff.ts',
-];
 
 /** Per-app exceptions, with the reason. */
 const EXEMPT = {
@@ -52,35 +40,40 @@ function walk(dir, out = []) {
   return out;
 }
 
-const files = walk(appsDir);
-const problems = [];
-
-for (const tracked of TRACKED) {
-  const copies = files
-    .filter((file) => file.endsWith(sep + tracked) || file.endsWith('/' + tracked))
-    .map((file) => ({
-      path: relative(root, file).split(sep).join('/'),
-      hash: createHash('sha256')
-        .update(readFileSync(file, 'utf8').replace(/\r\n/g, '\n'))
-        .digest('hex'),
-    }))
-    .filter((copy) => !isExempt(copy.path));
-  if (copies.length < 2) continue;
-  const first = copies[0];
-  for (const copy of copies.slice(1)) {
-    if (copy.hash !== first.hash) {
-      problems.push(tracked + ': ' + first.path + ' differs from ' + copy.path);
+export function compareCrmCopies(files, root, tracked = TRACKED, exemptions = EXEMPT) {
+  const problems = [];
+  for (const name of tracked) {
+    const copies = files
+      .filter((file) => file.endsWith(sep + name) || file.endsWith('/' + name))
+      .map((file) => ({
+        path: relative(root, file).split(sep).join('/'),
+        hash: createHash('sha256').update(readFileSync(file, 'utf8').replace(/\r\n/g, '\n')).digest('hex'),
+      }))
+      .filter((copy) => !isExempt(copy.path, exemptions));
+    if (copies.length < 2) continue;
+    const first = copies[0];
+    for (const copy of copies.slice(1)) {
+      if (copy.hash !== first.hash) problems.push(name + ': ' + first.path + ' differs from ' + copy.path);
     }
   }
+  return { problems };
 }
 
-for (const [pattern, reason] of Object.entries(EXEMPT)) {
-  console.log(`exemption rule: ${pattern} - ${reason}`);
+export function checkCrmCopies(root = resolve(import.meta.dirname, '..')) {
+  const appsDir = join(root, 'apps');
+  return compareCrmCopies(walk(appsDir), root);
 }
 
-if (problems.length > 0) {
-  console.error(`crm copies drifted: ${problems.length}`);
-  for (const problem of problems) console.error(`  - ${problem}`);
-  process.exit(1);
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  for (const [pattern, reason] of Object.entries(EXEMPT)) {
+    console.log('exemption rule: ' + pattern + ' - ' + reason);
+  }
+  const { problems } = checkCrmCopies();
+  if (problems.length > 0) {
+    console.error('crm copies drifted: ' + problems.length);
+    for (const problem of problems) console.error('  - ' + problem);
+    process.exitCode = 1;
+  } else {
+    console.log('crm copies: identical');
+  }
 }
-console.log('crm copies: identical');

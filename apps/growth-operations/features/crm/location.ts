@@ -200,9 +200,13 @@ const EGYPT_LOCATION_RULES: LocationKeywordRule[] = [
     cityId: 'eg_city_alamein',
     keywords: ['العلمين', 'alamein'],
   },
+  // North Coast is an `area` row under Alamein: writing it into cityId put an area where a city
+  // is expected and left the area empty, so the city filter showed a district and the area filter
+  // showed nothing.
   {
     governorateId: 'eg_gov_matrouh',
-    cityId: 'eg_city_north_coast',
+    cityId: 'eg_city_alamein',
+    areaId: 'eg_city_north_coast',
     keywords: ['الساحل الشمالي', 'north coast', 'سيدي عبد الرحمن', 'مراسي'],
   },
   {
@@ -265,6 +269,7 @@ function matchRegionByKeywords(
   }
 
   // Fallback: match against workspace region records (cities/areas first, then governorates)
+  const regionById = new Map(regions.map((region) => [region.id, region]));
   const countryRegions = regions
     .filter((r) => r.countryId === countryId)
     .sort((a, b) => {
@@ -284,9 +289,18 @@ function matchRegionByKeywords(
       if (reg.level === 'city') {
         return { governorateId: reg.parentId ?? null, cityId: reg.id, areaId: null };
       }
-      const parentCity = reg.parentId ? regions.find((candidate) => candidate.id === reg.parentId) : undefined;
+      // An area's parent is its city, not its governorate: the old return put a city row's id in
+      // governorateId and left cityId empty, so the company's governorate filter pointed at a
+      // city and its city filter at nothing.
+      const parent = reg.parentId ? regionById.get(reg.parentId) : undefined;
+      const parentCity = parent?.level === 'city' ? parent : undefined;
+      const parentGovernorate = parent?.level === 'governorate'
+        ? parent
+        : parentCity?.parentId
+          ? regionById.get(parentCity.parentId)
+          : undefined;
       return {
-        governorateId: parentCity?.parentId ?? null,
+        governorateId: parentGovernorate?.level === 'governorate' ? parentGovernorate.id : null,
         cityId: parentCity?.id ?? null,
         areaId: reg.id,
       };
@@ -325,24 +339,53 @@ export function inferLocationHierarchy(
 ): InferredLocation {
   const regionById = new Map(regions.map((r) => [r.id, r]));
 
-  let govId = input.governorateId && regionById.has(input.governorateId) ? input.governorateId : null;
-  let cityId = input.cityId && regionById.has(input.cityId) ? input.cityId : null;
-  let areaId = input.areaId && regionById.has(input.areaId) ? input.areaId : null;
+  // A hierarchy column must hold a row of its own level. Rows written before the keyword rules and
+  // the region fallback were fixed hold an area in city_id, or a city in governorate_id, and those
+  // rows are still in the database. Read each id at the level its row actually has instead of
+  // trusting the column it was stored in.
+  let govRegion = input.governorateId ? regionById.get(input.governorateId) : undefined;
+  let cityRegion = input.cityId ? regionById.get(input.cityId) : undefined;
+  let areaRegion = input.areaId ? regionById.get(input.areaId) : undefined;
+  if (govRegion && govRegion.level !== 'governorate') {
+    if (govRegion.level === 'city' && !cityRegion) cityRegion = govRegion;
+    else if (govRegion.level === 'area' && !areaRegion) areaRegion = govRegion;
+    govRegion = undefined;
+  }
+  if (cityRegion && cityRegion.level !== 'city') {
+    if (cityRegion.level === 'area' && !areaRegion) areaRegion = cityRegion;
+    cityRegion = undefined;
+  }
+  if (areaRegion && areaRegion.level !== 'area') areaRegion = undefined;
 
-  // Ensure parent governorate is linked if city/area is set
-  if (!govId && cityId) {
-    const cityObj = regionById.get(cityId);
-    if (cityObj?.parentId && regionById.has(cityObj.parentId)) {
-      govId = cityObj.parentId;
+  /** The nearest ancestor of a row at the given level, walking parents to the top. */
+  const ancestorOfLevel = (region: Region | undefined, level: Region['level']): Region | undefined => {
+    let current = region?.parentId ? regionById.get(region.parentId) : undefined;
+    while (current) {
+      if (current.level === level) return current;
+      current = current.parentId ? regionById.get(current.parentId) : undefined;
+    }
+    return undefined;
+  };
+
+  let govId = govRegion?.id ?? null;
+  let cityId = cityRegion?.id ?? null;
+  let areaId = areaRegion?.id ?? null;
+
+  // An area's city is its nearest `city` ancestor and its governorate is above that; taking the
+  // area's parentId as the governorate wrote a city id into governorate_id.
+  if (areaId) {
+    if (!cityId) {
+      const parentCity = ancestorOfLevel(regionById.get(areaId), 'city');
+      if (parentCity) cityId = parentCity.id;
+    }
+    if (!govId) {
+      const parentGovernorate = ancestorOfLevel(regionById.get(areaId), 'governorate');
+      if (parentGovernorate) govId = parentGovernorate.id;
     }
   }
-  if (areaId) {
-    const areaObj = regionById.get(areaId);
-    const parentCity = areaObj?.parentId ? regionById.get(areaObj.parentId) : undefined;
-    if (!cityId && parentCity?.level === 'city') cityId = parentCity.id;
-    if (!govId && parentCity?.parentId && regionById.has(parentCity.parentId)) {
-      govId = parentCity.parentId;
-    }
+  if (!govId && cityId) {
+    const parentGovernorate = ancestorOfLevel(regionById.get(cityId), 'governorate');
+    if (parentGovernorate) govId = parentGovernorate.id;
   }
 
   // If cityId or governorateId is missing, infer from regionLabel first, then address

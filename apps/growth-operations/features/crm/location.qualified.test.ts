@@ -78,3 +78,54 @@ describe('location inference on a seeded workspace', () => {
     expect(inferred.cityId).toBe('eg_city_old_cairo');
   });
 });
+
+/**
+ * Red Sea and North Coast, at the levels the seed regions actually declare: El Gouna, Sahl Hasheesh
+ * and the North Coast are `area` rows under a city, not cities themselves. Ported with the rule fix
+ * from #327 so this copy behaves like the deployed one.
+ */
+const coastal = (id: string, level: Region['level'], nameAr: string, parentId: string | null): Region =>
+  ({
+    id, ownerId: 'u1', countryId: 'ctr_eg', parentId, level, nameAr, nameEn: id,
+    normalizedName: nameAr, isActive: true, createdAt: null, updatedAt: null,
+  }) as Region;
+
+const COASTAL_REGIONS: Region[] = [
+  coastal('eg_gov_red_sea', 'governorate', 'البحر الأحمر', null),
+  coastal('eg_gov_matrouh', 'governorate', 'مطروح', null),
+  coastal('eg_city_hurghada', 'city', 'الغردقة', 'eg_gov_red_sea'),
+  coastal('eg_city_el_gouna', 'area', 'الجونة', 'eg_city_hurghada'),
+  coastal('eg_city_sahl_hasheesh', 'area', 'سهل حشيش', 'eg_city_hurghada'),
+  coastal('eg_city_alamein', 'city', 'العلمين', 'eg_gov_matrouh'),
+  coastal('eg_city_north_coast', 'area', 'الساحل الشمالي', 'eg_city_alamein'),
+];
+
+describe('coastal locations keep their own level', () => {
+  it('places an area-level seed row in areaId and its city in cityId', () => {
+    expect(
+      inferLocationHierarchy({ countryId: 'ctr_eg', regionLabel: 'الجونة' }, COASTAL_REGIONS, (id) => id),
+    ).toEqual({ governorateId: 'eg_gov_red_sea', cityId: 'eg_city_hurghada', areaId: 'eg_city_el_gouna' });
+
+    expect(
+      inferLocationHierarchy({ countryId: 'ctr_eg', regionLabel: 'الساحل الشمالي' }, COASTAL_REGIONS, (id) => id),
+    ).toEqual({ governorateId: 'eg_gov_matrouh', cityId: 'eg_city_alamein', areaId: 'eg_city_north_coast' });
+  });
+
+  it('never writes a city id into governorateId when the region list is the only match', () => {
+    const regions: Region[] = [...COASTAL_REGIONS, coastal('eg_area_shaab_saad', 'area', 'شعاب سعد', 'eg_city_hurghada')];
+
+    expect(
+      inferLocationHierarchy({ countryId: 'ctr_eg', regionLabel: 'شعاب سعد' }, regions, (id) => id),
+    ).toEqual({ governorateId: 'eg_gov_red_sea', cityId: 'eg_city_hurghada', areaId: 'eg_area_shaab_saad' });
+  });
+
+  it('reads a stored row at the level it actually has when the column disagrees', () => {
+    expect(
+      inferLocationHierarchy({ countryId: 'ctr_eg', cityId: 'eg_city_el_gouna' }, COASTAL_REGIONS, (id) => id),
+    ).toEqual({ governorateId: 'eg_gov_red_sea', cityId: 'eg_city_hurghada', areaId: 'eg_city_el_gouna' });
+
+    expect(
+      inferLocationHierarchy({ countryId: 'ctr_eg', governorateId: 'eg_city_hurghada' }, COASTAL_REGIONS, (id) => id),
+    ).toEqual({ governorateId: 'eg_gov_red_sea', cityId: 'eg_city_hurghada', areaId: null });
+  });
+});

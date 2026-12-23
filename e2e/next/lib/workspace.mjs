@@ -206,6 +206,45 @@ export function findCompetitorByDisplayName(app, displayName) {
   });
 }
 
+/** Read one delivery project back, for the same reason. */
+export function findDeliveryProject(app, name) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select id, workspace_id, name, client_name, status, health, sla_target_days, created_at
+         from crm.delivery_projects
+        where workspace_id = $1 and name = $2`,
+      [app.workspaceId, name],
+    );
+    return rows[0] ?? null;
+  });
+}
+
+/** Read one milestone back, by the project it belongs to. */
+export function findDeliveryMilestone(app, projectId, name) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select id, workspace_id, project_id, name, position, status
+         from crm.delivery_milestones
+        where workspace_id = $1 and project_id = $2 and name = $3`,
+      [app.workspaceId, projectId, name],
+    );
+    return rows[0] ?? null;
+  });
+}
+
+/** Read one deliverable back, by the project it belongs to. */
+export function findDeliveryDeliverable(app, projectId, name) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select id, workspace_id, project_id, milestone_id, name, kind, status
+         from crm.delivery_deliverables
+        where workspace_id = $1 and project_id = $2 and name = $3`,
+      [app.workspaceId, projectId, name],
+    );
+    return rows[0] ?? null;
+  });
+}
+
 /** Read one idea row back, for the same reason. */
 export function findIdeaByTitle(app, title) {
   return withClient(async (client) => {

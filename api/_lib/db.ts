@@ -67,6 +67,13 @@ import {
 } from './workMatching.js';
 import { prospectSetStage, prospectsList, prospectsOverview } from './prospects.js';
 import { ideaConvert, ideaGet, ideaSave, ideaTransition, ideasPage } from './ideas.js';
+import {
+  deliveryDeliverableSave,
+  deliveryMilestoneSave,
+  deliveryProjectGet,
+  deliveryProjectSave,
+  deliveryProjectsPage,
+} from './delivery.js';
 import { listTemplates, syncTemplates } from './messageTemplates.js';
 import { handleWorkflowAction } from './workflows.js';
 import {
@@ -2967,6 +2974,17 @@ export async function handleDbAction(
         return await ideaTransition(auth, payload);
       case 'idea-convert':
         return await ideaConvert(auth, payload);
+      // Delivery & Success (Application 06): the project, its milestones and its deliverables.
+      case 'delivery-projects-page':
+        return await deliveryProjectsPage(auth, payload);
+      case 'delivery-project-get':
+        return await deliveryProjectGet(auth, payload);
+      case 'delivery-project-save':
+        return await deliveryProjectSave(auth, payload);
+      case 'delivery-milestone-save':
+        return await deliveryMilestoneSave(auth, payload);
+      case 'delivery-deliverable-save':
+        return await deliveryDeliverableSave(auth, payload);
       default:
         return { status: 404, body: { error: `Unknown action: ${action}` } };
     }

@@ -1,0 +1,95 @@
+/**
+ * One real journey through Delivery & Success, on the Next.js runtime.
+ *
+ *   sign in -> create a delivery project -> add its first milestone -> add a deliverable against
+ *   that milestone -> read all three rows out of PostgreSQL.
+ *
+ * Delivery & Success has no legacy route, so there is nothing migrated to compare against. What
+ * makes the app real is the chain: a project, a milestone under it, a deliverable under that
+ * milestone. This asserts the chain reached the database, in this app's workspace, with the values
+ * the form was given - not that the card redrew.
+ */
+import { expect, test } from '@playwright/test';
+import { appFor } from '../lib/config.mjs';
+import { signIn, settle } from '../lib/session.mjs';
+import {
+  findDeliveryDeliverable,
+  findDeliveryMilestone,
+  findDeliveryProject,
+  seedWorkspace,
+} from '../lib/workspace.mjs';
+
+const APP = appFor('delivery-success');
+test.use({ baseURL: APP.origin });
+
+const PROJECT = { name: 'تشغيل فندق دهاب', client: 'فندق دهاب' };
+const MILESTONE = 'التسليم الأول';
+const DELIVERABLE = 'ملف الوصول للوحة التحكم';
+
+test.describe('delivery-success project journey', () => {
+  test.beforeAll(async () => {
+    await seedWorkspace(APP);
+  });
+
+  test('signs in, creates a project with a milestone and a deliverable, and all three rows are in PostgreSQL', async ({ page }) => {
+    // 1. Signed out, the route shows the sign-in form.
+    await page.goto('/projects');
+    await expect(page.locator('input[type=email]')).toBeVisible();
+
+    // 2. Sign in through the form the product shows.
+    await signIn(page, APP);
+
+    // 3. The screen is the delivery workspace.
+    await expect(page.getByRole('heading', { name: 'مشاريع التسليم' })).toBeVisible();
+
+    // 4. Create the project.
+    await page.locator('input[aria-label="اسم المشروع"]').fill(PROJECT.name);
+    await page.locator('input[aria-label="العميل"]').fill(PROJECT.client);
+    await page.getByRole('button', { name: 'أنشئ المشروع' }).click();
+
+    // 5. The project row is in PostgreSQL, in this app's workspace.
+    await expect
+      .poll(async () => (await findDeliveryProject(APP, PROJECT.name))?.status, { timeout: 20_000 })
+      .toBe('planned');
+    const project = await findDeliveryProject(APP, PROJECT.name);
+    expect(project.workspace_id).toBe(APP.workspaceId);
+    expect(project.client_name).toBe(PROJECT.client);
+
+    // 6. The create leaves the project open; if it is not, open it the way a reader would.
+    const milestoneField = page.locator('input[aria-label="المرحلة"]');
+    if (!(await milestoneField.isVisible())) {
+      await page.getByRole('button', { name: 'افتح' }).first().click();
+    }
+
+    // 7. The first milestone.
+    await milestoneField.fill(MILESTONE);
+    await page.getByRole('button', { name: 'أضف مرحلة' }).click();
+    await expect
+      .poll(async () => (await findDeliveryMilestone(APP, project.id, MILESTONE))?.status, { timeout: 20_000 })
+      .toBe('pending');
+    const milestone = await findDeliveryMilestone(APP, project.id, MILESTONE);
+    expect(milestone.workspace_id).toBe(APP.workspaceId);
+    expect(milestone.position).toBe(0);
+
+    // 8. A deliverable against that milestone: open the picker the shared Select renders, then the
+    //    option it offers, so the link is proven through the control a reader actually uses.
+    await page.locator('input[aria-label="المخرج"]').fill(DELIVERABLE);
+    await page.getByRole('button', { name: 'المرحلة اللي يتبعها' }).click();
+    await page.getByRole('option', { name: MILESTONE }).click();
+    await page.getByRole('button', { name: 'أضف مخرج' }).click();
+
+    await expect
+      .poll(async () => (await findDeliveryDeliverable(APP, project.id, DELIVERABLE))?.status, { timeout: 20_000 })
+      .toBe('pending');
+    const deliverable = await findDeliveryDeliverable(APP, project.id, DELIVERABLE);
+    expect(deliverable.workspace_id).toBe(APP.workspaceId);
+    expect(deliverable.kind).toBe('document');
+    expect(deliverable.milestone_id).toBe(milestone.id);
+
+    // 9. A reload shows what the rows say, so the screen reads the database rather than a
+    //    client-side copy of what it just wrote.
+    await settle(page);
+    await page.reload();
+    await expect(page.getByText(PROJECT.name)).toBeVisible();
+  });
+});

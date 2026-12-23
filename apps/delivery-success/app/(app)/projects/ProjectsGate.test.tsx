@@ -1,0 +1,149 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { I18nProvider } from '@aqar/i18n';
+import type { DeliveryProject, ProjectDetail } from '../../../features/projects/projectService';
+
+/**
+ * The delivery chain route.
+ *
+ * Three writes, in the order a delivery happens: a project, a milestone under it, a deliverable
+ * against that milestone. Each assertion is about what the screen sent and that it re-read
+ * afterwards, because a create that only redrew would pass a render test and leave the database
+ * without the row.
+ */
+
+const auth = vi.hoisted(() => ({
+  value: {
+    authReady: true,
+    authConfigured: true,
+    user: { uid: 'owner-1', email: 'owner@aqar.dev', displayName: 'Owner One' } as
+      | { uid: string; email: string | null; displayName: string | null }
+      | null,
+  },
+}));
+
+const service = vi.hoisted(() => ({
+  fetchProjects: vi.fn(),
+  fetchProject: vi.fn(),
+  saveProject: vi.fn(),
+  addMilestone: vi.fn(),
+  addDeliverable: vi.fn(),
+}));
+
+vi.mock('@aqar/auth', () => ({ useAuth: () => auth.value }));
+vi.mock('@aqar/auth/login-screen', () => ({ LoginScreen: () => <p>sign-in-screen</p> }));
+vi.mock('../../../features/projects/projectService', () => ({
+  fetchProjects: (...args: unknown[]) => service.fetchProjects(...args),
+  fetchProject: (...args: unknown[]) => service.fetchProject(...args),
+  saveProject: (...args: unknown[]) => service.saveProject(...args),
+  addMilestone: (...args: unknown[]) => service.addMilestone(...args),
+  addDeliverable: (...args: unknown[]) => service.addDeliverable(...args),
+}));
+
+const { ProjectsGate } = await import('./ProjectsGate');
+
+const project: DeliveryProject = {
+  id: 'project-1',
+  name: 'Dahab onboarding',
+  clientName: 'Dahab Hostel',
+  handoverNotes: '',
+  status: 'planned',
+  health: 'unknown',
+  slaTargetDays: null,
+  startedAt: null,
+  dueAt: null,
+  createdAt: '2026-12-24T00:00:00.000Z',
+  updatedAt: '2026-12-24T00:00:00.000Z',
+};
+
+const detail: ProjectDetail = {
+  project,
+  milestones: [{ id: 'ms-1', name: 'Kickoff', position: 0, status: 'pending', dueAt: null, reachedAt: null }],
+  deliverables: [
+    { id: 'dl-1', name: 'Access pack', kind: 'document', status: 'pending', milestoneId: 'ms-1', createdAt: '2026-12-24T00:00:00.000Z' },
+  ],
+};
+
+function renderGate() {
+  return render(
+    <I18nProvider initialLocale="en">
+      <ProjectsGate />
+    </I18nProvider>,
+  );
+}
+
+beforeEach(() => {
+  auth.value = {
+    authReady: true,
+    authConfigured: true,
+    user: { uid: 'owner-1', email: 'owner@aqar.dev', displayName: 'Owner One' },
+  };
+  service.fetchProjects.mockReset().mockResolvedValue([project]);
+  service.fetchProject.mockReset().mockResolvedValue(detail);
+  service.saveProject.mockReset();
+  service.addMilestone.mockReset();
+  service.addDeliverable.mockReset();
+});
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+describe('the delivery projects route', () => {
+  it('reads nothing and shows the sign-in screen when signed out', async () => {
+    auth.value = { ...auth.value, user: null };
+
+    renderGate();
+
+    expect(await screen.findByText('sign-in-screen')).toBeTruthy();
+    expect(service.fetchProjects).not.toHaveBeenCalled();
+  });
+
+  it('creates a project with what the form sent, then opens it from the database', async () => {
+    service.saveProject.mockResolvedValue(project);
+
+    renderGate();
+
+    fireEvent.change(await screen.findByLabelText('Project name'), { target: { value: 'Dahab onboarding' } });
+    fireEvent.change(screen.getByLabelText('Client'), { target: { value: 'Dahab Hostel' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
+
+    await waitFor(() =>
+      expect(service.saveProject).toHaveBeenCalledWith({ name: 'Dahab onboarding', clientName: 'Dahab Hostel' }),
+    );
+    await waitFor(() => expect(service.fetchProject).toHaveBeenCalledWith('project-1'));
+    expect(await screen.findByText('1. Kickoff')).toBeTruthy();
+  });
+
+  it('adds a milestone and then a deliverable against that milestone', async () => {
+    service.addMilestone.mockResolvedValue(detail.milestones[0]);
+    service.addDeliverable.mockResolvedValue(detail.deliverables[0]);
+
+    renderGate();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Open' }));
+    await screen.findByText('1. Kickoff');
+
+    fireEvent.change(screen.getByLabelText('Milestone'), { target: { value: 'Kickoff' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add milestone' }));
+    await waitFor(() =>
+      expect(service.addMilestone).toHaveBeenCalledWith({ projectId: 'project-1', name: 'Kickoff' }),
+    );
+
+    // The milestone picker is the shared Select, a button-based combobox: a synthetic `change`
+    // event does not drive it, so the unit test leaves it unset and the journey spec proves the
+    // link by clicking the real control.
+    fireEvent.change(screen.getByLabelText('Deliverable'), { target: { value: 'Access pack' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add deliverable' }));
+    await waitFor(() =>
+      expect(service.addDeliverable).toHaveBeenCalledWith({
+        projectId: 'project-1',
+        name: 'Access pack',
+        kind: 'document',
+        milestoneId: null,
+      }),
+    );
+  });
+});

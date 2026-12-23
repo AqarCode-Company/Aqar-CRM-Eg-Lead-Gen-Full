@@ -4,7 +4,7 @@ import { collection, doc, getDoc, type DbHandle } from '@aqar/api-client';
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { LoadingState } from '@aqar/ui/primitives';
-import { WebsitePricing } from '../../../features/websites/WebsitePricing';
+import { WebsitePricing } from '../../../../features/websites/WebsitePricing';
 
 /**
  * The legacy shell passes the workspace timezone into the pricing editor, so

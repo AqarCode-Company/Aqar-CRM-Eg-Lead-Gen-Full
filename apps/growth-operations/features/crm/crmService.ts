@@ -228,7 +228,7 @@ export async function completeFollowUpAndScheduleNext(
     const hasOtherPendingFollowUp = pendingActivities.docs.some((pending) => pending.id !== activity.id);
     // Follow-ups scheduled by this function store their text in `summary` with
     // `nextStep: null`, while the company `nextAction` comes from that summary.
-    const activityNextAction = activity.nextStep || activity.summary.slice(0, 300) || null;
+    const activityNextAction = followUpAction(activity) || null;
     if (ownsPendingFollowUpSummary({
       activityNextAction,
       activityDueAt: activity.dueAt,

@@ -81,7 +81,7 @@ function WorkspaceTenant({ children }: { children: ReactNode }) {
       return;
     }
     let cancelled = false;
-    void ensureWorkspaceAndSeed(user.uid, user.email ?? '', '')
+    void ensureWorkspaceAndSeed(user.uid, user.email ?? '', user.displayName ?? '')
       .then((next) => {
         if (!cancelled) setWorkspace(next);
       })
@@ -93,6 +93,16 @@ function WorkspaceTenant({ children }: { children: ReactNode }) {
     };
   }, [user]);
 
-  if (!workspace) return <>{children}</>;
+  useEffect(() => {
+    const update = (event: Event) => {
+      const next = (event as CustomEvent<Workspace>).detail;
+      if (next?.ownerId === user?.uid) setWorkspace(next);
+    };
+    window.addEventListener('aqar:workspace-updated', update);
+    return () => window.removeEventListener('aqar:workspace-updated', update);
+  }, [user?.uid]);
+
+  // Keep the provider boundary mounted while the workspace is loading. Swapping a fragment
+  // for TenantProvider remounts every descendant and discards in-progress form state.
   return <TenantProvider workspace={workspace}>{children}</TenantProvider>;
 }

@@ -362,10 +362,15 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
     setBusy(true);
     try {
       const res = await undoImportBatch(user.uid, user.email || user.uid, undoTarget);
+      const partial = res.skippedModified > 0;
       showToast(
         locale === 'ar'
-          ? `تم التراجع: أرشفة ${res.softDeleted} واستعادة ${res.restored}`
-          : `Undone: archived ${res.softDeleted}, restored ${res.restored}`,
+          ? partial
+            ? `تراجع جزئي: أرشفة ${res.softDeleted} واستعادة ${res.restored}؛ تعذر استعادة ${res.skippedModified} بسبب تعديلات لاحقة`
+            : `تم التراجع: أرشفة ${res.softDeleted} واستعادة ${res.restored}`
+          : partial
+            ? `Partially undone: archived ${res.softDeleted}, restored ${res.restored}; ${res.skippedModified} modified rows were left for review`
+            : `Undone: archived ${res.softDeleted}, restored ${res.restored}`,
       );
       setUndoTarget(null);
       onDataChanged();

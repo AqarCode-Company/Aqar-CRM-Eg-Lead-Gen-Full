@@ -24,7 +24,7 @@ export function HomeGate() {
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
-    if (!user) {
+    if (!authReady || !authConfigured || !user) {
       setLoaded(null);
       setFailure(null);
       return;
@@ -47,7 +47,7 @@ export function HomeGate() {
     return () => {
       cancelled = true;
     };
-  }, [user, reload]);
+  }, [authReady, authConfigured, user, reload]);
 
   if (!authReady) return <LoadingState rows={6} />;
   if (!authConfigured) {

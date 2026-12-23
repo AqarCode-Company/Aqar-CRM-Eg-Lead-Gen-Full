@@ -94,7 +94,7 @@ Added with this checklist:
 Still missing, and why it is not automated here:
 
 - **Branch protection / merge queue** - repository settings, not code: an admin must add a ruleset on `main` with the required checks and a required review. Until then auto-merge is deliberately not enabled, because it would merge without the review the policy requires.
-- **Next-runtime e2e and visual regression** - the existing journey runs against the legacy Vite app; the Next journey needs seeded workspace data and a browser harness, which is its own slice.
+- **Next-runtime e2e and visual regression** - the repository has a browser accessibility audit and legacy Vite journey coverage; a Next-specific end-to-end suite still needs seeded workspace data and route-level browser coverage.
 
 Deliberately deferred, with reasons:
 

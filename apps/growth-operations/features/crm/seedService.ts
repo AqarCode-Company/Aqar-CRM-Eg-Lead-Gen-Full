@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, writeBatch, type DbHandle } from '@aqar/api-client';
+import { collection, doc, getDoc, getDocs, serverTimestamp, setDoc, writeBatch, type DbHandle } from '@aqar/api-client';
 const db: DbHandle = { kind: 'postgres-api' };
 import { handleFirestoreError, OperationType } from './firestoreErrors';
 import { normalizeArabicText } from '@aqar/shared-utils';
@@ -116,7 +116,7 @@ export async function ensureWorkspaceAndSeed(
         ...data,
         createdAt: now,
         updatedAt: now,
-      });
+      }, { merge: true });
     }
 
     const storedSeedVersion =
@@ -163,12 +163,12 @@ export async function ensureWorkspaceAndSeed(
 
 async function seedReferenceCollections(ownerId: string): Promise<void> {
   const [secSnap, ctrSnap, regSnap, stgSnap, srcSnap, tagSnap] = await Promise.all([
-    getDocs(query(collection(db, 'workspaces', ownerId, 'sectors'), limit(100))),
-    getDocs(query(collection(db, 'workspaces', ownerId, 'countries'), limit(100))),
-    getDocs(query(collection(db, 'workspaces', ownerId, 'regions'), limit(500))),
-    getDocs(query(collection(db, 'workspaces', ownerId, 'pipelineStages'), limit(300))),
-    getDocs(query(collection(db, 'workspaces', ownerId, 'sources'), limit(100))),
-    getDocs(query(collection(db, 'workspaces', ownerId, 'tags'), limit(200))),
+    getDocs(collection(db, 'workspaces', ownerId, 'sectors')),
+    getDocs(collection(db, 'workspaces', ownerId, 'countries')),
+    getDocs(collection(db, 'workspaces', ownerId, 'regions')),
+    getDocs(collection(db, 'workspaces', ownerId, 'pipelineStages')),
+    getDocs(collection(db, 'workspaces', ownerId, 'sources')),
+    getDocs(collection(db, 'workspaces', ownerId, 'tags')),
   ]);
 
   const existingSectors = new Set(secSnap.docs.map((d) => d.id));

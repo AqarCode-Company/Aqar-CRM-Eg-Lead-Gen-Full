@@ -125,6 +125,28 @@ integration('extraction jobs', () => {
     }
   });
 
+  it('does not reopen a finished job when a slower worker lands last', async () => {
+    // The stale view the race produces: the job row already says done, and a slow worker's statement
+    // still sees one of the items as pending. Counting and writing in one statement is not enough on
+    // its own - without a guard the older view writes status = running over a finished job, and the
+    // next step picks the work up again. This calls the statement directly, because runJobStep
+    // returns before it on a finished job.
+    const created = await mod.createExtractionJob(user, { perDomainCap: 5 });
+    const id = (created.body as { id: string }).id;
+    await mod.runJobStep(user, { id, batch: 5 });
+    await pool.query(
+      `update crm.job_items set status = 'pending', finished_at = null
+        where id = (select id from crm.job_items
+                     where job_id = $1 and workspace_id = $2 and status = 'done'
+                     order by position limit 1)`,
+      [id, ws],
+    );
+
+    const row = await mod.applyJobProgress(pool, id, ws);
+    expect(row.status).toBe('done');
+    expect(row.done).toBe(3);
+  });
+
   it('repairs a counter a slower worker left behind', async () => {
     // The state the race produced, written directly: three terminal items and a job that says two.
     // The job is still running here - a finished job returns before it touches the counters - so the

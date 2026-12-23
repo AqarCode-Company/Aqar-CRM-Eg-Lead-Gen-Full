@@ -2,30 +2,19 @@
 /**
  * Dead-file check for the Next apps.
  *
- * Every app owns its features, and each app intentionally carries its own copy
- * of the CRM layer, so a file is dead only when nothing inside the same app
- * imports it. This mirrors the boundary policy: cross-app reachability is a
- * violation, not a lifeline.
- *
- * Entries are the app router files (app/**). A features file is reported when
- * no other file in the app imports it. Tests, workers (loaded via
- * `new Worker(new URL(...))`) and declaration files are excluded because their
- * loading is not an import statement.
+ * A feature file is dead only when nothing inside its own app imports it.
+ * Literal module references are scanned without the TypeScript compiler API;
+ * aliases are resolved from the app's JSONC tsconfig.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, resolve, sep } from 'node:path';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
+const require = createRequire(import.meta.url);
 const appsDir = join(root, 'apps');
-
 const CODE = /\.(ts|tsx)$/;
 const EXCLUDED = [/\.test\.tsx?$/, /\.worker\.ts$/, /\.d\.ts$/];
-
-/**
- * Files kept intentionally without an in-app importer, with the reason.
- * AssistantWidget is the floating assistant, mounted by the legacy global
- * shell; the Next shell integration is a later platform slice.
- */
 const IGNORED = new Set(['growth-operations/features/assistant/AssistantWidget.tsx']);
 
 function walk(dir, out = []) {
@@ -34,59 +23,255 @@ function walk(dir, out = []) {
     const full = join(dir, name);
     const stat = statSync(full);
     if (stat.isDirectory()) walk(full, out);
-    else if (CODE.test(name) && !EXCLUDED.some((re) => re.test(name))) out.push(full);
+    else if (CODE.test(name) && !EXCLUDED.some((pattern) => pattern.test(name))) out.push(resolve(full));
   }
   return out;
 }
 
-function resolveImport(fromFile, spec) {
-  const base = resolve(fromFile, '..', spec);
-  const candidates = [base, `${base}.ts`, `${base}.tsx`, join(base, 'index.ts'), join(base, 'index.tsx')];
-  for (const candidate of candidates) {
-    try {
-      if (statSync(candidate).isFile()) return candidate;
-    } catch {
-      // not this candidate
+function parseJsonConfig(fileName) {
+  const source = readFileSync(fileName, 'utf8').replace(/^\uFEFF/, '');
+  let json = '';
+  let inString = false;
+  let escaped = false;
+  let lineComment = false;
+  let blockComment = false;
+
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    const next = source[index + 1];
+
+    if (lineComment) {
+      if (char === '\n') {
+        lineComment = false;
+        json += char;
+      }
+      continue;
+    }
+    if (blockComment) {
+      if (char === '*' && next === '/') {
+        blockComment = false;
+        index += 1;
+      } else if (char === '\n') {
+        json += char;
+      }
+      continue;
+    }
+    if (inString) {
+      json += char;
+      if (escaped) escaped = false;
+      else if (char === '\\') escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') {
+      inString = true;
+      json += char;
+    } else if (char === '/' && next === '/') {
+      lineComment = true;
+      index += 1;
+    } else if (char === '/' && next === '*') {
+      blockComment = true;
+      index += 1;
+    } else if (char === ',') {
+      let lookahead = index + 1;
+      while (/\s/.test(source[lookahead] ?? '')) lookahead += 1;
+      if (source[lookahead] !== '}' && source[lookahead] !== ']') json += char;
+    } else {
+      json += char;
+    }
+  }
+
+  try {
+    return JSON.parse(json);
+  } catch (error) {
+    throw new Error('Invalid TypeScript config ' + fileName + ': ' + String(error));
+  }
+}
+
+function resolveExtendedConfig(specifier, configDir) {
+  if (specifier.startsWith('.') || specifier.startsWith('/')) {
+    const candidate = resolve(configDir, specifier);
+    return extname(candidate) ? candidate : candidate + '.json';
+  }
+  try {
+    return require.resolve(specifier, { paths: [configDir, root] });
+  } catch (error) {
+    throw new Error('Cannot resolve tsconfig extends "' + specifier + '" from ' + configDir + ': ' + String(error));
+  }
+}
+
+/** Load inherited compiler options without relying on TypeScript's removed JS compiler host APIs. */
+function readAppCompilerOptions(appDir) {
+  const visited = new Set();
+
+  function load(configPath) {
+    const absolutePath = resolve(configPath);
+    if (visited.has(absolutePath)) {
+      throw new Error('Circular TypeScript config extends: ' + absolutePath);
+    }
+    visited.add(absolutePath);
+
+    const config = parseJsonConfig(absolutePath);
+    const configDir = dirname(absolutePath);
+    const parents = config.extends
+      ? (Array.isArray(config.extends) ? config.extends : [config.extends])
+      : [];
+
+    let compilerOptions = {};
+    let baseUrl = null;
+    let pathsBase = configDir;
+
+    for (const parent of parents) {
+      const inherited = load(resolveExtendedConfig(parent, configDir));
+      compilerOptions = { ...compilerOptions, ...inherited.compilerOptions };
+      baseUrl = inherited.baseUrl;
+      pathsBase = inherited.pathsBase;
+    }
+
+    const own = config.compilerOptions ?? {};
+    if (own.baseUrl !== undefined) {
+      baseUrl = resolve(configDir, own.baseUrl);
+      if (own.paths === undefined && compilerOptions.paths) pathsBase = baseUrl;
+    }
+    if (own.paths !== undefined) pathsBase = baseUrl ?? configDir;
+
+    compilerOptions = { ...compilerOptions, ...own };
+    visited.delete(absolutePath);
+    return { compilerOptions, baseUrl, pathsBase };
+  }
+
+  const loaded = load(join(appDir, 'tsconfig.json'));
+  return {
+    paths: loaded.compilerOptions.paths ?? {},
+    baseUrl: loaded.baseUrl,
+    pathsBase: loaded.pathsBase,
+  };
+}
+
+function matchPathPattern(pattern, specifier) {
+  const wildcard = pattern.indexOf('*');
+  if (wildcard === -1) return specifier === pattern ? '' : null;
+
+  const prefix = pattern.slice(0, wildcard);
+  const suffix = pattern.slice(wildcard + 1);
+  if (!specifier.startsWith(prefix) || !specifier.endsWith(suffix)) return null;
+  if (specifier.length < prefix.length + suffix.length) return null;
+  return specifier.slice(prefix.length, specifier.length - suffix.length);
+}
+
+function moduleCandidates(basePath) {
+  const base = resolve(basePath);
+  const extension = extname(base);
+  const candidates = [base];
+
+  if (extension === '.js') candidates.push(base.slice(0, -3) + '.ts', base.slice(0, -3) + '.tsx');
+  else if (extension === '.mjs') candidates.push(base.slice(0, -4) + '.mts');
+  else if (extension === '.cjs') candidates.push(base.slice(0, -4) + '.cts');
+  else if (!extension) {
+    for (const suffix of ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs']) {
+      candidates.push(base + suffix);
+    }
+    for (const suffix of ['index.ts', 'index.tsx', 'index.mts', 'index.cts', 'index.js', 'index.jsx']) {
+      candidates.push(join(base, suffix));
+    }
+  }
+
+  return candidates;
+}
+
+function resolveAppImport(specifier, fromFile, config, appFiles) {
+  const bases = [];
+  if (specifier.startsWith('.') || specifier.startsWith('/')) {
+    bases.push(resolve(dirname(fromFile), specifier));
+  } else {
+    const patterns = Object.keys(config.paths).sort((left, right) => right.length - left.length);
+    for (const pattern of patterns) {
+      const wildcardValue = matchPathPattern(pattern, specifier);
+      if (wildcardValue === null) continue;
+      for (const target of config.paths[pattern] ?? []) {
+        const mapped = target.replace(/\*/g, wildcardValue);
+        bases.push(resolve(config.pathsBase, mapped));
+      }
+    }
+    if (config.baseUrl) bases.push(resolve(config.baseUrl, specifier));
+  }
+
+  for (const base of bases) {
+    for (const candidate of moduleCandidates(base)) {
+      const normalized = resolve(candidate);
+      if (appFiles.has(normalized)) return normalized;
     }
   }
   return null;
 }
 
-const problems = [];
-for (const app of readdirSync(appsDir)) {
-  const appDir = join(appsDir, app);
-  try {
-    if (!statSync(join(appDir, 'app')).isDirectory()) continue;
-  } catch {
-    continue;
+/** Collect literal module references without loading the TypeScript compiler API. */
+export function collectModuleSpecifiers(source) {
+  const specifiers = [];
+  const patterns = [
+    /\b(?:import|export)\s+(?:[^;\n]*?\s+from\s*)?(['"])([^'"]+)\1/g,
+    /\bimport\s*\(\s*(['"])([^'"]+)\1\s*\)/g,
+    /\brequire\s*\(\s*(['"])([^'"]+)\1\s*\)/g,
+  ];
+
+  for (const pattern of patterns) {
+    for (const match of source.matchAll(pattern)) specifiers.push(match[2]);
   }
-  const files = walk(appDir);
+  return specifiers;
+}
+
+/**
+ * Resolve imports using the app's actual TypeScript options, including paths.
+ * Only files in the scanned app are returned; external packages are ignored.
+ */
+export function collectImportedFiles(files, appDir) {
+  const config = readAppCompilerOptions(appDir);
+  const appFiles = new Set(files.map((file) => resolve(file)));
   const imported = new Set();
-  for (const file of files) {
+
+  for (const file of appFiles) {
     const source = readFileSync(file, 'utf8');
-    // Static imports (either quote style) and dynamic import('./X') used by lazy routes.
-    const specs = [
-      ...source.matchAll(/from\s+['"](\.[^'"]+)['"]/g),
-      ...source.matchAll(/import\(\s*['"](\.[^'"]+)['"]\s*\)/g),
-    ];
-    for (const match of specs) {
-      const target = resolveImport(file, match[1]);
+    for (const specifier of collectModuleSpecifiers(source)) {
+      const target = resolveAppImport(specifier, file, config, appFiles);
       if (target) imported.add(target);
     }
   }
-  for (const file of files) {
-    const rel = relative(appDir, file);
-    if (!rel.startsWith(`features${sep}`)) continue;
-    if (!imported.has(file)) {
-      const id = `${app}/${rel.split(sep).join('/')}`;
+
+  return imported;
+}
+
+function main() {
+  const problems = [];
+
+  for (const app of readdirSync(appsDir)) {
+    const appDir = join(appsDir, app);
+    try {
+      if (!statSync(join(appDir, 'app')).isDirectory()) continue;
+    } catch {
+      continue;
+    }
+
+    const files = walk(appDir);
+    const imported = collectImportedFiles(files, appDir);
+
+    for (const file of files) {
+      const rel = relative(appDir, file);
+      if (!rel.startsWith('features' + sep)) continue;
+      if (imported.has(file)) continue;
+
+      const id = app + '/' + rel.split(sep).join('/');
       if (!IGNORED.has(id)) problems.push(id);
     }
   }
+
+  if (problems.length > 0) {
+    console.error('dead files: ' + problems.length + ' not imported by anything in their app');
+    for (const problem of problems) console.error('  - ' + problem);
+    process.exitCode = 1;
+    return;
+  }
+
+  console.log('dead files: clean');
 }
 
-if (problems.length > 0) {
-  console.error(`dead files: ${problems.length} not imported by anything in their app`);
-  for (const problem of problems) console.error(`  - ${problem}`);
-  process.exit(1);
-}
-console.log('dead files: clean');
+if (import.meta.main) main();

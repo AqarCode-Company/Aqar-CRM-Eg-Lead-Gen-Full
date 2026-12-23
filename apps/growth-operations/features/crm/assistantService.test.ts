@@ -20,25 +20,19 @@ describe('sendAssistantMessage', () => {
       }),
     );
 
-    await expect(
-      sendAssistantMessage({
-        conversationId: null,
-        providerId: null,
-        modelId: 'openrouter/free',
-        messages: [{ role: 'user', content: 'Hello' }],
-      }),
-    ).rejects.toMatchObject({
-      name: 'AssistantError',
-      status: 429,
-      rateLimit,
+    const request = sendAssistantMessage({
+      conversationId: null,
+      providerId: null,
+      modelId: 'openrouter/free',
+      messages: [{ role: 'user', content: 'Hello' }],
     });
-    await expect(
-      sendAssistantMessage({
-        conversationId: null,
-        providerId: null,
-        modelId: 'openrouter/free',
-        messages: [{ role: 'user', content: 'Hello' }],
-      }),
-    ).rejects.toBeInstanceOf(AssistantError);
+
+    try {
+      await request;
+      throw new Error('Expected the rate-limited request to reject');
+    } catch (error) {
+      expect(error).toBeInstanceOf(AssistantError);
+      expect(error).toMatchObject({ status: 429, rateLimit });
+    }
   });
 });

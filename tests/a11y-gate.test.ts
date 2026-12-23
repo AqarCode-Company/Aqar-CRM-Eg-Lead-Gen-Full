@@ -318,7 +318,9 @@ describe('A11Y_APP_EXCLUDE', () => {
  * be able to break main by existing.
  */
 describe('the a11y workflow accounts for every app on disk', () => {
-  const workflow = readFileSync(path.resolve(process.cwd(), '.github/workflows/a11y-browser.yml'), 'utf8');
+  // CRLF checkouts (Windows) must read like the LF ones in CI: the block regex anchors on `\n`.
+  const workflow = readFileSync(path.resolve(process.cwd(), '.github/workflows/a11y-browser.yml'), 'utf8')
+    .replace(/\r\n/g, '\n');
   const appsOnDisk = readdirSync(path.resolve(process.cwd(), 'apps'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)

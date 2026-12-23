@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 
 /**
  * AuthUser is declared once.
@@ -46,7 +46,7 @@ const DECLARATION = /^\s*(?:export\s+)?(?:interface|type)\s+AuthUser\b/m;
 describe('the AuthUser contract', () => {
   it('is declared exactly once, in api/_lib/db.ts, next to the verifier that enforces it', () => {
     const declarations = FILES.filter((file) => DECLARATION.test(readFileSync(file, 'utf8'))).map((file) =>
-      relative(ROOT, file),
+      relative(ROOT, file).split(sep).join('/'),
     );
     expect(
       declarations,

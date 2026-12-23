@@ -363,6 +363,32 @@ describe('Inner Location Resolution & Hierarchy', () => {
     ).toEqual({ governorateId: 'eg_gov_red_sea', cityId: 'eg_city_hurghada', areaId: null });
   });
 
+  it('takes the hierarchy from the area row the workspace actually has', () => {
+    // The two live workspaces hold their areas directly under a governorate; the code seed puts
+    // these three under a city. The parent row decides, so both shapes store a triple their own
+    // rows agree with, and neither stores a city the area does not hang off.
+    const governorateParented: Region[] = coastalRegions.map((region) =>
+      region.id === 'eg_city_el_gouna' || region.id === 'eg_city_sahl_hasheesh'
+        ? { ...region, parentId: 'eg_gov_red_sea' }
+        : region.id === 'eg_city_north_coast'
+          ? { ...region, parentId: 'eg_gov_matrouh' }
+          : region,
+    );
+
+    expect(
+      inferLocationHierarchy({ countryId: 'ctr_eg', regionLabel: 'الجونة' }, governorateParented, (id) => id),
+    ).toEqual({ governorateId: 'eg_gov_red_sea', cityId: null, areaId: 'eg_city_el_gouna' });
+
+    expect(
+      inferLocationHierarchy({ countryId: 'ctr_eg', regionLabel: 'الساحل الشمالي' }, governorateParented, (id) => id),
+    ).toEqual({ governorateId: 'eg_gov_matrouh', cityId: null, areaId: 'eg_city_north_coast' });
+
+    // The seeded shape still yields the city the area hangs off.
+    expect(
+      inferLocationHierarchy({ countryId: 'ctr_eg', regionLabel: 'الجونة' }, coastalRegions, (id) => id),
+    ).toEqual({ governorateId: 'eg_gov_red_sea', cityId: 'eg_city_hurghada', areaId: 'eg_city_el_gouna' });
+  });
+
   it('resolves legacy un-migrated records with cityId: null into inner district display and filters', () => {
     const resolved = resolveCompanyLocation(
       {

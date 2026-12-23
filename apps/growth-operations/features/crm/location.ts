@@ -289,9 +289,11 @@ function matchRegionByKeywords(
       if (reg.level === 'city') {
         return { governorateId: reg.parentId ?? null, cityId: reg.id, areaId: null };
       }
-      // An area's parent is its city, not its governorate: the old return put a city row's id in
-      // governorateId and left cityId empty, so the company's governorate filter pointed at a
-      // city and its city filter at nothing.
+      // An area's parent may be a city or a governorate - the code seed parents these three to a
+      // city and the live workspaces parent every area to a governorate - so the parent row's level
+      // decides. The old return assumed the parent was the governorate: for an area hanging off a
+      // city that put a city row's id in governorateId and left cityId empty, so the governorate
+      // filter pointed at a city and the city filter at nothing.
       const parent = reg.parentId ? regionById.get(reg.parentId) : undefined;
       const parentCity = parent?.level === 'city' ? parent : undefined;
       const parentGovernorate = parent?.level === 'governorate'

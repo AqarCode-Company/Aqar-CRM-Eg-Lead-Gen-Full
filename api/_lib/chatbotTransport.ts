@@ -50,3 +50,38 @@ export async function sendChannelText(input: { channel: LiveChannel; providerId:
     return typeof id === 'string' && id ? { kind: 'sent', providerId: id } : { kind: 'uncertain' };
   } catch { return { kind: 'uncertain' }; }
 }
+
+/** An approved template, by the name and language Meta knows it by, plus the values its body expects. */
+export interface ChannelTemplate { name: string; language: string; parameters: string[] }
+
+/**
+ * Outside the 24-hour service window Meta accepts an approved template and nothing else, so this is
+ * the one send that is legal on a closed window. Only WhatsApp has templates: any other channel is
+ * refused rather than sent something Meta will not understand.
+ *
+ * The payload is Meta's template shape: the name and language pick the template, and the body
+ * components fill its placeholders in order. Nothing is invented here - the name must already be
+ * approved in crm.whatsapp_templates, which is what the caller checks before it gets this far.
+ */
+export async function sendChannelTemplate(input: { channel: LiveChannel; providerId: string;
+  contact: string; ciphertext: string; template: ChannelTemplate }, fetcher: typeof fetch = fetch): Promise<SendResult> {
+  if (input.channel !== 'whatsapp') return { kind: 'failed' };
+  if (!/^\d+$/.test(input.providerId) || !/^\d+$/.test(input.contact)) return { kind: 'failed' };
+  if (!/^[a-z0-9_]{1,512}$/.test(input.template.name) || !/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(input.template.language)) return { kind: 'failed' };
+  let token: string;
+  try { token = openSecret(input.ciphertext); } catch { return { kind: 'failed' }; }
+  if (!token) return { kind: 'failed' };
+  const parameters = input.template.parameters.slice(0, 10).map((value) => ({ type: 'text', text: value.slice(0, 1000) }));
+  const payload = { messaging_product: 'whatsapp', recipient_type: 'individual', to: input.contact, type: 'template',
+    template: { name: input.template.name, language: { code: input.template.language },
+      ...(parameters.length ? { components: [{ type: 'body', parameters }] } : {}) } };
+  try {
+    const response = await fetcher(`${graphBase()}/${input.providerId}/messages`, { method: 'POST', redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    if (!response.ok) return { kind: response.status >= 500 ? 'uncertain' : 'failed' };
+    const result = await response.json() as { messages?: { id?: unknown }[] };
+    const id = result.messages?.[0]?.id;
+    return typeof id === 'string' && id ? { kind: 'sent', providerId: id } : { kind: 'uncertain' };
+  } catch { return { kind: 'uncertain' }; }
+}

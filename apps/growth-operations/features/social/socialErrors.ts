@@ -37,6 +37,8 @@ export const SOCIAL_ERROR_CODES = [
   'not_scheduled',
   'publish_failed',
   'no_draft',
+  'window_closed',
+  'template_not_approved',
   'no_channel_account',
   'no_waba',
   'graph_error',

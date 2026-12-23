@@ -16,9 +16,20 @@ on:
   push:
     branches: [main, 'security/**']
   workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull request whose retargeted head needs the full gate
+        required: false
+        type: string
+      head_sha:
+        description: Exact pull request head SHA to verify
+        required: false
+        type: string
+
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   # Two needs, one setting. On a pull request a newer push supersedes the older run: the old run can
@@ -59,9 +70,24 @@ jobs:
           --health-retries 5
 
     steps:
+      - name: Verify dispatched pull request is still open on main at the requested head
+        if: github.event_name == 'workflow_dispatch' && inputs.pr_number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          EXPECTED_HEAD: ${{ inputs.head_sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test -n "$EXPECTED_HEAD"
+          gh api "repos/$REPO/pulls/$PR_NUMBER" \
+            --jq 'select(.state == "open" and .base.ref == "main") | .head.sha' \
+            | grep -Fx "$EXPECTED_HEAD"
+
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.head_sha != '' && inputs.head_sha || github.sha }}
           persist-credentials: false
 
       - name: Check the generated skills index is current

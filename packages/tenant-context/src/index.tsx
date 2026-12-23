@@ -23,7 +23,7 @@ export interface Workspace {
 
 const TenantContext = createContext<Workspace | null>(null);
 
-export function TenantProvider({ workspace, children }: { workspace: Workspace; children: ReactNode }) {
+export function TenantProvider({ workspace, children }: { workspace: Workspace | null; children: ReactNode }) {
   return <TenantContext.Provider value={workspace}>{children}</TenantContext.Provider>;
 }
 

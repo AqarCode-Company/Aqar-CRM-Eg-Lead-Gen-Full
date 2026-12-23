@@ -16,6 +16,7 @@ import type { ReactNode } from 'react';
  * where the group can reach them, and the group really is what supplies the shell.
  */
 
+vi.mock('@aqar/auth', () => ({ useAuth: () => ({ authReady: true, user: { uid: 'route-user' } }) }));
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock('next/navigation', () => ({
   usePathname: () => '/reports',

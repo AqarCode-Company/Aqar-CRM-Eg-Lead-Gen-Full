@@ -1,4 +1,6 @@
-import { collection, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, writeBatch, type DbHandle } from '@aqar/api-client';
+import { collection, doc, getDoc, serverTimestamp, setDoc, writeBatch, type DbHandle } from '@aqar/api-client';
+import { readWholeCollection } from './firestoreHelpers';
+import { workspaceCreateFields } from './integrity';
 const db: DbHandle = { kind: 'postgres-api' };
 import { handleFirestoreError, OperationType } from './firestoreErrors';
 import { normalizeArabicText } from '@aqar/shared-utils';
@@ -47,7 +49,6 @@ interface SeedStageTemplate {
 export function seedDocumentId(ownerId: string, baseId: string): string {
   return `${ownerId}_${baseId}`;
 }
-
 const SEED_SECTORS: SeedSector[] = [
   { id: 'sec_hotels', code: 'hotels', nameAr: 'الفنادق والضيافة', nameEn: 'Hotels & Hospitality', sortOrder: 1 },
   { id: 'sec_real_estate', code: 'real_estate', nameAr: 'العقارات', nameEn: 'Real Estate', sortOrder: 2 },
@@ -102,7 +103,30 @@ function cleanOwnerName(value: unknown): string {
   return trimmed;
 }
 
+const inFlightWorkspaceSeeds = new Map<string, Promise<Workspace>>();
+
 export async function ensureWorkspaceAndSeed(
+  ownerId: string,
+  ownerEmail: string,
+  ownerName: string,
+  forceReseed = false,
+): Promise<Workspace> {
+  if (!forceReseed) {
+    const existing = inFlightWorkspaceSeeds.get(ownerId);
+    if (existing) return existing;
+  }
+  const run = ensureWorkspaceAndSeedInternal(ownerId, ownerEmail, ownerName, forceReseed).finally(() => {
+    if (inFlightWorkspaceSeeds.get(ownerId) === run) {
+      inFlightWorkspaceSeeds.delete(ownerId);
+    }
+  });
+  if (!forceReseed) {
+    inFlightWorkspaceSeeds.set(ownerId, run);
+  }
+  return run;
+}
+
+async function ensureWorkspaceAndSeedInternal(
   ownerId: string,
   ownerEmail: string,
   ownerName: string,
@@ -115,13 +139,7 @@ export async function ensureWorkspaceAndSeed(
     const isNewWorkspace = !snap.exists();
     const data = isNewWorkspace
       ? {
-          ownerId,
-          ownerEmail,
-          ownerName: ownerName || ownerEmail.split('@')[0] || 'Owner',
-          locale: 'ar',
-          timezone: 'Africa/Cairo',
-          pageSize: 50,
-          seededVersion: 0,
+          ...workspaceCreateFields({ ownerId, ownerEmail, ownerName }),
         }
       : (snap.data() as Record<string, unknown>);
 
@@ -130,7 +148,7 @@ export async function ensureWorkspaceAndSeed(
         ...data,
         createdAt: now,
         updatedAt: now,
-      });
+      }, { merge: true });
     }
 
     const storedSeedVersion =
@@ -177,12 +195,14 @@ export async function ensureWorkspaceAndSeed(
 
 async function seedReferenceCollections(ownerId: string): Promise<void> {
   const [secSnap, ctrSnap, regSnap, stgSnap, srcSnap, tagSnap] = await Promise.all([
-    getDocs(query(collection(db, 'workspaces', ownerId, 'sectors'), limit(100))),
-    getDocs(query(collection(db, 'workspaces', ownerId, 'countries'), limit(100))),
-    getDocs(query(collection(db, 'workspaces', ownerId, 'regions'), limit(500))),
-    getDocs(query(collection(db, 'workspaces', ownerId, 'pipelineStages'), limit(300))),
-    getDocs(query(collection(db, 'workspaces', ownerId, 'sources'), limit(100))),
-    getDocs(query(collection(db, 'workspaces', ownerId, 'tags'), limit(200))),
+    // Every row: a capped read was treated as the complete set, so rows past the cap were judged
+    // absent and seeded again over the top of what was already stored.
+    readWholeCollection(collection(db, 'workspaces', ownerId, 'sectors')),
+    readWholeCollection(collection(db, 'workspaces', ownerId, 'countries')),
+    readWholeCollection(collection(db, 'workspaces', ownerId, 'regions')),
+    readWholeCollection(collection(db, 'workspaces', ownerId, 'pipelineStages')),
+    readWholeCollection(collection(db, 'workspaces', ownerId, 'sources')),
+    readWholeCollection(collection(db, 'workspaces', ownerId, 'tags')),
   ]);
 
   const existingSectors = new Set(secSnap.docs.map((d) => d.id));

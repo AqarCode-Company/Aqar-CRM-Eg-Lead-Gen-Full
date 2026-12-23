@@ -24,10 +24,3 @@ export type { AbortableRequestController, RequestSequenceGuard } from './request
 export { capabilityLabel, competitorLabel, humanizeKey } from './competitorLabels';
 export { filterSelectOptions, selectOptionMatches } from './selectFilter';
 export type { SelectFilterable } from './selectFilter';
-export {
-  buildTelUrl,
-  buildWhatsAppUrl,
-  extractPhoneCandidates,
-  normalizePhoneNumber,
-} from './phone';
-export type { PhoneExtractionResult, PhoneParseResult } from './phone';

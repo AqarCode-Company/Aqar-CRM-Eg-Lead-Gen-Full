@@ -17,5 +17,9 @@ function MatchingSession() {
   const timezone = useWorkspaceTimezone();
   if (!authReady) return <LoadingState rows={6} />;
   if (!user) redirect('/sign-in');
-  return <WorkMatchView timezone={timezone} />;
+  // Keyed by the account: a direct switch from one signed-in user to another keeps this tree
+  // mounted, and an editor left open would carry the first account's draft into the second one's
+  // save. A remount on the uid drops the dialog and the draft with it; a same-user refresh keeps
+  // the same key and keeps an open draft.
+  return <WorkMatchView key={user.uid} timezone={timezone} />;
 }

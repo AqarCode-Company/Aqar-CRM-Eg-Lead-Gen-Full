@@ -1,0 +1,45 @@
+import { render, screen } from '@testing-library/react';
+import { existsSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
+import type { ReactNode } from 'react';
+
+/**
+ * The home route renders inside the one shell.
+ *
+ * `app/(app)/layout.tsx` is the file that renders `AppShellHost`. A route written at the root of
+ * `app/` is outside that group and would ship with no header, no sidebar and no footer, while the
+ * route inside it has all three. Two assertions, because either alone would be satisfiable by the
+ * wrong tree: the route is where the group can reach it, and the group really is what supplies the
+ * chrome.
+ */
+
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }));
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/',
+  useRouter: () => ({ push: () => {} }),
+}));
+vi.mock('next/link', () => ({
+  default: ({ children, href, ...rest }: { children: ReactNode; href: string }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
+const { default: AppLayout } = await import('./layout');
+
+describe('the home route renders inside the shell', () => {
+  it('is inside the (app) group, not at the root of app/', () => {
+    expect(existsSync('app/(app)/page.tsx')).toBe(true);
+    expect(existsSync('app/page.tsx')).toBe(false);
+  });
+
+  it('renders the shell navigation around whatever the group contains', async () => {
+    const { container } = render(await AppLayout({ children: <div>route content</div> }));
+    // The real AppShell, not a mock: `crm-shell-nav` is its sidebar navigation and
+    // `crm-shell-footer` is the footer, so both landmarks prove the chrome is there.
+    expect(container.querySelector('.crm-shell-nav')).toBeTruthy();
+    expect(container.querySelector('.crm-shell-footer')).toBeTruthy();
+    expect(screen.getByText('route content')).toBeTruthy();
+  });
+});

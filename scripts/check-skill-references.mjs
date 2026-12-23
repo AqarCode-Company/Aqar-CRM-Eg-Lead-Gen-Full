@@ -30,7 +30,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const DEFAULT_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const BASELINE_NAME = 'check-skill-refs-baseline.json';
@@ -97,7 +97,7 @@ function walk(root, dir = root, files = [], dirs = []) {
   }
   for (const entry of entries) {
     const full = path.join(dir, entry.name);
-    const rel = path.relative(root, full);
+    const rel = path.relative(root, full).split(path.sep).join('/');
     if (entry.isDirectory()) {
       if (SKIP_DIRS.has(entry.name)) continue;
       dirs.push(rel);
@@ -213,7 +213,7 @@ export function scan(root = DEFAULT_ROOT) {
   let pathRefs = 0;
 
   for (const file of scope) {
-    const rel = path.relative(root, file);
+    const rel = path.relative(root, file).split(path.sep).join('/');
     const lines = fs.readFileSync(file, 'utf8').split('\n');
     let underMarkedHeading = false;
     lines.forEach((line, index) => {
@@ -344,6 +344,6 @@ function main(argv) {
   return 0;
 }
 
-if (process.argv[1] && import.meta.url === `file://${path.resolve(process.argv[1])}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   process.exitCode = main(process.argv.slice(2));
 }

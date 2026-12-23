@@ -19,7 +19,7 @@ export default function ErrorPage({
 
   return (
     <main>
-      <Page>
+      <Page title={isEn ? 'Something went wrong' : 'حدث خطأ ما'}>
         <ErrorState
           message={
             isEn

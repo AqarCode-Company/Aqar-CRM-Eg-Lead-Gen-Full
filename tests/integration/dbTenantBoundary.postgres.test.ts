@@ -857,11 +857,11 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
 
       await expect(executeWriteOps(client, workspaceA, [{
         op: 'update', collection: 'companies', id: 'legacy-area-company',
-        data: { cityId: null, notes: 'Unrelated edit remains writable' },
+        data: { cityId: null, name: 'Updated legacy area company' },
       }])).resolves.toBeUndefined();
-      const stored = await client.query('select notes, city_id, area_id from crm.companies where id = $1', ['legacy-area-company']);
+      const stored = await client.query('select name, city_id, area_id from crm.companies where id = $1', ['legacy-area-company']);
       expect(stored.rows[0]).toMatchObject({
-        notes: 'Unrelated edit remains writable',
+        name: 'Updated legacy area company',
         city_id: null,
         area_id: 'area-under-governorate',
       });

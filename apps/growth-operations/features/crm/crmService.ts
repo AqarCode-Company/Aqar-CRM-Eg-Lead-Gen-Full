@@ -1495,10 +1495,15 @@ export function buildCompanyUpdatePlan(params: {
   const gov = refs.regions.find((r) => r.id === resolvedGovernorateId);
   const city = refs.regions.find((r) => r.id === resolvedCityId);
   const area = refs.regions.find((r) => r.id === resolvedAreaId);
+  const hasUnresolvedStoredLocation = input.countryId === prev.countryId && [
+    parsed.data.governorateId,
+    parsed.data.cityId,
+    parsed.data.areaId,
+  ].some(unresolvedLocationRef);
   const regionLabel =
     parsed.data.regionLabel ||
     [gov?.nameAr, city?.nameAr, area?.nameAr].filter(Boolean).join(' · ') ||
-    null;
+    (hasUnresolvedStoredLocation ? prev.regionLabel : null);
 
   const tagNames = (parsed.data.tagIds ?? [])
     .map((tid) => refs.tags.find((t) => t.id === tid))

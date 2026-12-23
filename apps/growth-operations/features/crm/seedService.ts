@@ -34,6 +34,8 @@ interface SeedStageTemplate {
   outcomeType: StageOutcomeType;
 }
 
+// These stable IDs are intentionally reused inside each workspace's own subcollection.
+// The document path includes workspaces/{ownerId}, so IDs and relationship references are tenant-scoped.
 const SEED_SECTORS: SeedSector[] = [
   { id: 'sec_hotels', code: 'hotels', nameAr: 'الفنادق والضيافة', nameEn: 'Hotels & Hospitality', sortOrder: 1 },
   { id: 'sec_real_estate', code: 'real_estate', nameAr: 'العقارات', nameEn: 'Real Estate', sortOrder: 2 },

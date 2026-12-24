@@ -165,59 +165,45 @@ export async function deliveryProjectSave(user: AuthUser, body: unknown): Promis
   const payload = asRecord(body);
   const pool = getDbPool();
   const requestedId = text(payload.id, 80);
-  const id = requestedId || randomUUID();
-
-  const existing = await pool.query<ProjectRow>(
-    `select ${PROJECT_COLUMNS} from crm.delivery_projects p where p.id = $1 and p.workspace_id = $2`,
-    [id, user.uid],
-  );
-  const current = existing.rows[0];
-  if (requestedId && !current) return fail(404, 'No such project.', 'not_found');
-
-  const name = 'name' in payload ? text(payload.name, 200) : (current?.name ?? '');
-  if (!name) return fail(400, 'A project name is required.', 'name_required');
-
-  const pick = (key: string, column: keyof ProjectRow, max = 4000): string =>
-    key in payload ? text(payload[key], max) : ((current?.[column] as string | undefined) ?? '');
-  const status = 'status' in payload
-    ? oneOf(payload.status, PROJECT_STATUSES, 'planned')
-    : (current?.status ?? 'planned');
-  const health = 'health' in payload
-    ? oneOf(payload.health, PROJECT_HEALTH, 'unknown')
-    : (current?.health ?? 'unknown');
-  const slaRaw = 'slaTargetDays' in payload ? Number(payload.slaTargetDays) : current?.sla_target_days;
-  const slaTargetDays = Number.isFinite(slaRaw) && Number(slaRaw) > 0 ? Math.trunc(Number(slaRaw)) : null;
-  const startedAt = 'startedAt' in payload ? isoOrNull(payload.startedAt) : (current?.started_at ?? null);
-  const dueAt = 'dueAt' in payload ? isoOrNull(payload.dueAt) : (current?.due_at ?? null);
-
+  if ('name' in payload && !text(payload.name, 200)) {
+    return fail(400, 'A project name is required.', 'name_required');
+  }
+  const sla = Number(payload.slaTargetDays);
+  const slaDays = Number.isFinite(sla) && sla >= 1 && sla <= 2147483647 ? Math.trunc(sla) : null;
+  const fields: Array<[string, string, unknown]> = [
+    ['name', 'name', text(payload.name, 200)],
+    ['clientName', 'client_name', text(payload.clientName, 200)],
+    ['handoverNotes', 'handover_notes', text(payload.handoverNotes)],
+    ['status', 'status', oneOf(payload.status, PROJECT_STATUSES, 'planned')],
+    ['health', 'health', oneOf(payload.health, PROJECT_HEALTH, 'unknown')],
+    ['slaTargetDays', 'sla_target_days', slaDays],
+    ['startedAt', 'started_at', isoOrNull(payload.startedAt)],
+    ['dueAt', 'due_at', isoOrNull(payload.dueAt)],
+  ];
+  if (requestedId) {
+    // Update only supplied fields, so concurrent edits to different fields do not overwrite one another.
+    const values: unknown[] = [requestedId, user.uid];
+    const assignments = fields.filter(([key]) => key in payload).map(([, column, value]) => {
+      values.push(value);
+      return `${column} = $${values.length}`;
+    });
+    if (!assignments.length) return fail(400, 'No project fields were supplied.', 'no_fields');
+    assignments.push('updated_at = now()');
+    const saved = await pool.query<ProjectRow>(
+      `update crm.delivery_projects set ${assignments.join(', ')}
+       where id = $1 and workspace_id = $2 returning ${PROJECT_COLUMNS.replace(/p\\./g, '')}`, values,
+    );
+    if (!saved.rows[0]) return fail(404, 'No such project.', 'not_found');
+    return { status: 200, body: { project: toProject(saved.rows[0]) } };
+  }
+  if (!text(payload.name, 200)) return fail(400, 'A project name is required.', 'name_required');
   const saved = await pool.query<ProjectRow>(
     `insert into crm.delivery_projects
        (id, workspace_id, name, client_name, handover_notes, status, health, sla_target_days,
         started_at, due_at, created_by_uid)
      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $2)
-     on conflict (workspace_id, id) do update
-       set name = excluded.name,
-           client_name = excluded.client_name,
-           handover_notes = excluded.handover_notes,
-           status = excluded.status,
-           health = excluded.health,
-           sla_target_days = excluded.sla_target_days,
-           started_at = excluded.started_at,
-           due_at = excluded.due_at,
-           updated_at = now()
-     returning ${PROJECT_COLUMNS.replace(/p\./g, '')}`,
-    [
-      id,
-      user.uid,
-      name,
-      pick('clientName', 'client_name', 200),
-      pick('handoverNotes', 'handover_notes'),
-      status,
-      health,
-      slaTargetDays,
-      startedAt,
-      dueAt,
-    ],
+     returning ${PROJECT_COLUMNS.replace(/p\\./g, '')}`,
+    [randomUUID(), user.uid, ...fields.map(([, , value]) => value)],
   );
   return { status: 200, body: { project: toProject(saved.rows[0]) } };
 }
@@ -274,8 +260,7 @@ export async function deliveryDeliverableSave(user: AuthUser, body: unknown): Pr
   const pool = getDbPool();
   const project = await pool.query('select 1 from crm.delivery_projects where id = $1 and workspace_id = $2', [projectId, user.uid]);
   if (!project.rowCount) return fail(404, 'No such project.', 'not_found');
-  // milestone_id is not a foreign key (a composite ON DELETE SET NULL would try to null
-  // workspace_id), so the API is what keeps it inside the same project.
+  // Check the project association here for a clear error; the composite foreign key also enforces it.
   const milestoneId = text(payload.milestoneId, 80) || null;
   if (milestoneId) {
     const milestone = await pool.query(

@@ -184,6 +184,7 @@ export async function seedWorkspace(app) {
     await pinTimestamps(client, app);
     const { rows } = await client.query(
       `select
+         (select count(*) from crm.companies where workspace_id = $1 and is_deleted = false) companies,
          (select count(*) from crm.competitors where workspace_id = $1) competitors,
          (select count(*) from crm.ideas where workspace_id = $1) ideas`,
       [app.workspaceId],

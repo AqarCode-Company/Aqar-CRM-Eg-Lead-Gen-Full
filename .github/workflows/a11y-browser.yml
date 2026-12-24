@@ -146,7 +146,10 @@ jobs:
           A11Y_APP_ROUTES_MARKET_RESEARCH: /login,/competitors
           A11Y_APP_SIGNIN_MARKET_RESEARCH: /login
           A11Y_APP_URL_SOLUTION_STUDIO: http://127.0.0.1:3103
-          A11Y_APP_ROUTES_SOLUTION_STUDIO: /login,/briefs,/solutions
+          # /briefs redirects to /solutions now that the workspace has one address, and the audit
+          # refuses a route that renders somewhere else. The workspace itself is audited at
+          # /solutions; /briefs is the redirect, not a second screen.
+          A11Y_APP_ROUTES_SOLUTION_STUDIO: /login,/solutions
           A11Y_APP_SIGNIN_SOLUTION_STUDIO: /login
           A11Y_APP_URL_COMMERCIAL_HUB: http://127.0.0.1:3104
           A11Y_APP_ROUTES_COMMERCIAL_HUB: /login,/,/websites,/websites/pricing

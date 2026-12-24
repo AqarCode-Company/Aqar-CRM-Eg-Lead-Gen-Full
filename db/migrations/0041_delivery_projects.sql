@@ -1,4 +1,4 @@
--- 0040_delivery_projects.sql
+-- 0041_delivery_projects.sql
 -- Delivery & Success's first domain: a project, its milestones and its deliverables.
 --
 -- docs/architecture/general-plan.md defines Application 06 as Post-Sale Delivery and Customer

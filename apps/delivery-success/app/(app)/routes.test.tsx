@@ -37,6 +37,14 @@ describe('the home route renders inside the shell', () => {
     expect(existsSync('app/page.tsx')).toBe(false);
   });
 
+  it('serves the login route outside the (app) group, where a signed-out visitor can reach it', () => {
+    // The audit walks a deployed app signed out and needs a screen with a sign-in field on it. A
+    // route inside the group would render the shell around the sign-in screen, or refuse to render
+    // at all, which is the state this app used to be in.
+    expect(existsSync('app/login/page.tsx')).toBe(true);
+    expect(existsSync('app/(app)/login/page.tsx')).toBe(false);
+  });
+
   it('renders the shell navigation around whatever the group contains', async () => {
     const { container } = render(await AppLayout({ children: <div>route content</div> }));
     // The real AppShell, not a mock: `crm-shell-nav` is its sidebar navigation and

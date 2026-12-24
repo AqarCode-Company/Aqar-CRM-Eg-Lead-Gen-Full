@@ -70,7 +70,7 @@ These are the scripts in `package.json`; run them with `pnpm run <name>`.
 
 Migrations live in `db/migrations`, one `NNNN_name.sql` and one `NNNN_name.down.sql` each, applied in
 filename order and recorded in `crm.schema_migrations`. The tool applies up files only; a down file is
-for a deliberate rollback, never part of an apply. The chain currently runs `0000` to `0040`, 41
+for a deliberate rollback, never part of an apply. The chain currently runs `0000` to `0041`, 42
 migrations.
 
 - `db/schema.sql` is a partial snapshot, not the schema. Read the migrations, or the live catalog, when

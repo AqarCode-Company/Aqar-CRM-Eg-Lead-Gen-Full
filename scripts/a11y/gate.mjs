@@ -192,6 +192,19 @@ export function formatGateFailure(findings) {
  */
 export function gateCoverage({ record, appsOnDisk = [], excluded = [] }) {
   const audited = (record.apps ?? []).map((entry) => entry.app);
+  /**
+   * What was actually opened per app. A sign-in screen is a real screen and worth auditing, but it
+   * is not coverage of the application behind it, so the summary says which it was instead of
+   * letting "1 app audited" stand for either.
+   */
+  const auditedDetail = [];
+  for (const entry of record.apps ?? []) {
+    const found = auditedDetail.find((item) => item.app === entry.app);
+    const bucket = found ?? { app: entry.app, authenticated: 0, signedOut: [] };
+    if (!found) auditedDetail.push(bucket);
+    if (entry.signedOut) bucket.signedOut.push(entry.path);
+    else bucket.authenticated += 1;
+  }
   const auditedSet = new Set(audited);
   const skipped = record.appsSkipped ?? [];
   const routeFailures = record.appsRouteFailures ?? [];
@@ -212,11 +225,11 @@ export function gateCoverage({ record, appsOnDisk = [], excluded = [] }) {
       app: '*',
       reason: 'no route was audited: the record has no legacy route and no app route, which is a broken run, not a clean one',
     });
-    return { failures, exclusions, legacy, audited };
+    return { failures, exclusions, legacy, audited, auditedDetail };
   }
 
   if (appsOnDisk.length === 0) {
-    return { failures, exclusions, legacy, audited };
+    return { failures, exclusions, legacy, audited, auditedDetail };
   }
 
   for (const name of appsOnDisk) {
@@ -243,7 +256,7 @@ export function gateCoverage({ record, appsOnDisk = [], excluded = [] }) {
     });
   }
 
-  return { failures, exclusions, legacy, audited };
+  return { failures, exclusions, legacy, audited, auditedDetail };
 }
 
 /**
@@ -252,13 +265,17 @@ export function gateCoverage({ record, appsOnDisk = [], excluded = [] }) {
  * @param {{ failures: { app: string, reason: string }[], exclusions: { app: string, reason: string }[], legacy: number, audited: string[] }} coverage
  * @param {{ appsOnDisk?: string[] }} [options]
  */
-export function formatCoverage({ failures, exclusions, legacy, audited }, { appsOnDisk = [] } = {}) {
+export function formatCoverage({ failures, exclusions, legacy, audited, auditedDetail = [] }, { appsOnDisk = [] } = {}) {
   const lines = [];
   lines.push(
     `a11y coverage: ${legacy} legacy route(s), ${audited.length} app route(s) across ${new Set(audited).size} app(s)` +
       (appsOnDisk.length ? ` of ${appsOnDisk.length} app(s) on disk` : '; no app has been extracted'),
   );
-  for (const name of [...new Set(audited)]) lines.push(`  audited app: ${name}`);
+  for (const item of auditedDetail) {
+    const signedOut = item.signedOut.length ? `signed-out ${item.signedOut.join(', ')}` : '';
+    const authenticated = item.authenticated ? `${item.authenticated} authenticated route(s)` : 'no authenticated route';
+    lines.push(`  audited app: ${item.app} - ${[authenticated, signedOut].filter(Boolean).join(', ')}`);
+  }
   for (const entry of exclusions) {
     lines.push(`  excluded app: ${entry.app}${entry.reason ? ` - ${entry.reason}` : ''} (A11Y_APP_EXCLUDE)`);
   }

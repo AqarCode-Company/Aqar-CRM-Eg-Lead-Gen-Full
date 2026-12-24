@@ -2,8 +2,8 @@
 
 # Database Migration Inventory (DDL Object-Level)
 
-**Inspected baseline:** Repository snapshot verified 2026-12-22; migration range `0000`–`0040`
-**Scope:** Migration files `0000`–`0040`, up migrations. The range and the table count on this page are checked against the tree by `npm run check:db-counts`.
+**Inspected baseline:** Repository snapshot verified 2026-12-22; migration range `0000`–`0041`
+**Scope:** Migration files `0000`–`0041`, up migrations. The range and the table count on this page are checked against the tree by `npm run check:db-counts`.
 **Extraction:** `CREATE TABLE`, `ALTER TABLE`, and `CREATE INDEX` object names.  
 **Not a substitute for:** a live PostgreSQL catalog dump or production data-integrity checks. Detailed relationship and tenant-integrity findings are in [Relational Ownership and Integrity Map](relational-ownership-and-integrity-map.md).
 
@@ -68,7 +68,7 @@ The base schema and competitor migration establish the following important links
 
 ## 3. High-value table groups
 
-The migration chain defines 92 tables across migrations 0000–0040 (0028–0033, 0035, 0037 and 0038 add constraints/indexes only; 0034 adds `ideas`, 0036 adds nine workflow tables and 0040 adds three Solution Studio tables). The checked-in db/schema.sql is a 34-table snapshot and is not a substitute for applying the full migration chain; see the relational ownership map.
+The migration chain defines 95 tables across migrations 0000–0041 (0028–0033, 0035, 0037 and 0038 add constraints/indexes only; 0034 adds `ideas`, 0036 adds nine workflow tables, 0040 adds three Solution Studio tables and 0041 adds three Delivery & Success tables). The checked-in db/schema.sql is a 34-table snapshot and is not a substitute for applying the full migration chain; see the relational ownership map.
 
 ### CRM and reference data
 `workspaces`, `users`, `companies`, `contacts`, `opportunities`, `pipeline_stages`, `activities`, `attachments`, `sectors`, `countries`, `regions`, `sources`, `tags`, `saved_views`, `audit_logs`, `api_tokens`.

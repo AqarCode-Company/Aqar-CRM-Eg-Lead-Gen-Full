@@ -1,9 +1,9 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
-import { ExternalLink, Library } from 'lucide-react';
+import { Library } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
-import { createRequestSequenceGuard, formatAppError } from '@aqar/shared-utils';
+import { bareDomain, createRequestSequenceGuard, formatAppError } from '@aqar/shared-utils';
 import { formatNumber } from '@aqar/ui/formatting';
 import { useToast } from '@aqar/ui/toast';
 import {
@@ -20,6 +20,7 @@ import {
   StatusText,
   Textarea,
 } from '@aqar/ui/primitives';
+import { WebsiteLink } from '@aqar/ui';
 import { PageHeader } from '@aqar/ui/page-header';
 import { PageHeaderActions } from '@aqar/ui/page-header-actions';
 import {
@@ -336,15 +337,9 @@ export function EvidenceLibraryView() {
                   <p className="text-sm font-semibold text-[var(--foreground)]">
                     {source.title || source.url}
                   </p>
-                  <a
-                    href={source.url}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="crm-row break-all text-2xs text-[var(--accent-text)] hover:underline" data-space="tight" data-wrap="false"
-                  >
-                    {source.url}
-                    <ExternalLink aria-hidden className="h-3 w-3 shrink-0" />
-                  </a>
+                  {/* The stored URL is a value, not a label: the name is the link and the bare
+                      domain sits beside it, the same as every other link to a site in the product. */}
+                  <WebsiteLink url={source.url} label={source.title || bareDomain(source.url) || source.url} className="text-2xs" />
                   <p className="text-2xs text-[var(--muted-foreground)]">
                     {[source.publisher, source.sourceType, formatDate(source.fetchedAt, locale)]
                       .filter(Boolean)

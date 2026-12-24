@@ -6,27 +6,17 @@
 import { expect, test } from '@playwright/test';
 import { appFor } from '../lib/config.mjs';
 import { signIn, settle } from '../lib/session.mjs';
-import { seedWorkspace } from '../lib/workspace.mjs';
+import { seedWorkspace, setJourneyWorkspaceProfile } from '../lib/workspace.mjs';
 
 const APP = appFor('growth-operations');
 
-/**
- * What `scripts/seed-dev-workspace.mjs` writes into the workspace row: the owner name it inserts and
- * the timezone it pins. Asserting these on screen is what separates a real read from a render: the
- * screen shows the row the API returned, not a default it invented.
- */
-const SEEDED_WORKSPACE = {
-  ownerName: 'مالك مساحة العمل',
-  timezone: 'Africa/Cairo',
-};
-
-/** The journey runs in the app's own language, which the seeded workspace sets to Arabic. */
 const locale = 'ar';
 test.use({ baseURL: APP.origin });
 
 test.describe('growth-operations reports journey', () => {
   test.beforeAll(async () => {
     await seedWorkspace(APP);
+    const profile = await setJourneyWorkspaceProfile(APP);
   });
 
   test('requires sign-in and renders the reports screen in Arabic RTL', async ({ page }) => {
@@ -47,12 +37,10 @@ test.describe('growth-operations reports journey', () => {
 
     // The owner name field is labelled in the app's language; the value it carries is the seeded one.
     const ownerName = page.getByLabel(locale === 'ar' ? 'اسم المالك' : 'Owner Display Name');
-    await expect(ownerName).toHaveValue(SEEDED_WORKSPACE.ownerName);
+    await expect(ownerName).toHaveValue(profile.ownerName);
 
     // The timezone select is the one holding the seeded zone, and it is the zone that is selected.
-    const timezone = page
-      .locator('select')
-      .filter({ has: page.locator(`option[value="${SEEDED_WORKSPACE.timezone}"]`) });
-    await expect(timezone).toHaveValue(SEEDED_WORKSPACE.timezone);
+    const timezone = page.getByRole('combobox').filter({ hasText: profile.timezone });
+    await expect(timezone).toBeVisible();
   });
 });

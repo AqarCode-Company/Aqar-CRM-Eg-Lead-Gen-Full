@@ -218,3 +218,16 @@ export function findIdeaByTitle(app, title) {
     return rows[0] ?? null;
   });
 }
+
+/** Set a distinct workspace profile so a fallback cannot satisfy the settings journey. */
+export function setJourneyWorkspaceProfile(app) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `update crm.workspaces set owner_name = $2, timezone = $3 where id = $1
+       returning owner_name as "ownerName", timezone`,
+      [app.workspaceId, 'مالك اختبار الإعدادات', 'Asia/Riyadh'],
+    );
+    if (!rows[0]) throw new Error('The seeded workspace was not found.');
+    return rows[0];
+  });
+}

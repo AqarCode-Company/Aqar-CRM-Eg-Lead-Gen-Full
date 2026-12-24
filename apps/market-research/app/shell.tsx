@@ -16,13 +16,19 @@ import type { AppSlug } from '@aqar/ui/shell';
  */
 const APP: AppSlug = 'market-research';
 
-export function AppShellHost({ children }: { children: React.ReactNode }) {
+export function AppShellHost({
+  children,
+  initialTheme,
+}: {
+  children: React.ReactNode;
+  initialTheme?: 'light' | 'dark';
+}) {
   return (
-    <Shell>{children}</Shell>
+    <Shell initialTheme={initialTheme}>{children}</Shell>
   );
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ children, initialTheme }: { children: React.ReactNode; initialTheme?: 'light' | 'dark' }) {
   const pathname = usePathname() ?? '/';
   const { t } = useI18n();
   const { authReady, user, signOut } = useAuth();
@@ -34,6 +40,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   if (authReady && !user) return <>{children}</>;
   return (
     <AppShell
+      initialTheme={initialTheme}
       brand={{ name: t('app.name'), tagline: t('app.brandTagline') }}
       navGroups={navGroups}
       title={current?.label ?? t('app.name')}

@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Bell, X } from 'lucide-react';
 import { useI18n } from '@aqar/i18n';
 import { Tooltip } from '../Tooltip';
@@ -45,16 +45,34 @@ export function ShellNotifications({
 }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLButtonElement>(null);
   const count =
     (snapshot?.overdueCount ?? 0) + (snapshot?.dueTodayCount ?? 0) + (snapshot?.upcomingCount ?? 0);
 
+  // A notifications panel is a non-modal popover, not a dialog: people glance at it while they work
+  // and expect to keep their place. So focus does not move into it, Tab is not trapped, Escape and a
+  // click outside close it, and closing puts focus back on the bell that opened it.
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') {
+        setOpen(false);
+        openerRef.current?.focus();
+      }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (panelRef.current?.contains(target) || openerRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onPointerDown);
+    };
   }, [open]);
 
   const dateFormat = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB-u-nu-latn', {
@@ -66,6 +84,7 @@ export function ShellNotifications({
     <div className="relative">
       <Tooltip label={t('app.notifications')}>
         <button
+          ref={openerRef}
           type="button"
           onClick={() => setOpen((current) => !current)}
           aria-label={`${t('app.notifications')}: ${count}`}
@@ -87,8 +106,9 @@ export function ShellNotifications({
       </Tooltip>
       {open && (
         <div
+          ref={panelRef}
           id="crm-notifications-panel"
-          role="dialog"
+          role="region"
           aria-label={t('app.notificationsTitle')}
           className="absolute end-0 top-full z-[var(--z-menu)] mt-2 w-[var(--menu-width)] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--popover)] shadow-[var(--shadow-popover)]"
         >

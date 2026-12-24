@@ -17,15 +17,23 @@ import type { AppSlug } from '@aqar/ui/shell';
  */
 const APP: AppSlug = 'delivery-success';
 
-export function AppShellHost({ children, initialLocale }: { children: React.ReactNode; initialLocale: Locale }) {
+export function AppShellHost({
+  children,
+  initialLocale,
+  initialTheme,
+}: {
+  children: React.ReactNode;
+  initialLocale: Locale;
+  initialTheme?: 'light' | 'dark';
+}) {
   return (
     <I18nProvider initialLocale={initialLocale}>
-    <Shell>{children}</Shell>
+    <Shell initialTheme={initialTheme}>{children}</Shell>
     </I18nProvider>
   );
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ children, initialTheme }: { children: React.ReactNode; initialTheme?: 'light' | 'dark' }) {
   const pathname = usePathname() ?? '/';
   const { t } = useI18n();
   const { authReady, user, signOut } = useAuth();
@@ -35,6 +43,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   if (!authReady || !user) return <>{children}</>;
   return (
     <AppShell
+      initialTheme={initialTheme}
       brand={{ name: t('app.name'), tagline: t('app.brandTagline') }}
       navGroups={navGroups}
       title={current?.label ?? t('app.name')}

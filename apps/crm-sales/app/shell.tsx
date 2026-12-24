@@ -27,15 +27,23 @@ import { useQuickAdd } from './quick-add';
  */
 const APP: AppSlug = 'crm-sales';
 
-export function AppShellHost({ children, initialLocale }: { children: React.ReactNode; initialLocale: Locale }) {
+export function AppShellHost({
+  children,
+  initialLocale,
+  initialTheme,
+}: {
+  children: React.ReactNode;
+  initialLocale: Locale;
+  initialTheme?: 'light' | 'dark';
+}) {
   return (
     <I18nProvider initialLocale={initialLocale}>
-      <Shell>{children}</Shell>
+      <Shell initialTheme={initialTheme}>{children}</Shell>
     </I18nProvider>
   );
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ children, initialTheme }: { children: React.ReactNode; initialTheme?: 'light' | 'dark' }) {
   const pathname = usePathname() ?? '/';
   const router = useRouter();
   const { t } = useI18n();
@@ -77,6 +85,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <AppShell
+      initialTheme={initialTheme}
       brand={{ name: t('app.name'), tagline: t('app.brandTagline') }}
       navGroups={navGroups}
       title={current?.label ?? t('app.name')}

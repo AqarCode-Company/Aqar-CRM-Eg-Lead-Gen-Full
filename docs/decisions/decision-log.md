@@ -28,7 +28,7 @@
 2. Record only decisions that are resolved or explicitly proposed; keep open questions in the [Architecture Gap Analysis](../architecture/architecture-gap-analysis.md).
 3. Link to the document that owns the detail; do not copy specifications into the log.
 
-## D-010 — Commercial Proposal is its own aggregate
+## D-012 — Commercial Proposal is its own aggregate
 
 **Date:** 2026-12-24. **Status:** accepted.
 

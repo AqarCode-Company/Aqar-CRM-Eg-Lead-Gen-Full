@@ -29,6 +29,9 @@ The repository uses versioned SQL migrations (`0000` through `0042`), each paire
 - `0036` — Adds the tenant-qualified workflow definitions and runtime in a separate domain from CRM pipeline stages
 - `0037_workspace_qualified_competitor_fks` — Adds tenant-qualified competitor and evidence references
 - `0038_capability_evidence_links` — Adds capability-specific evidence links and backfills existing evidence
+- `0039_tenant_seed_ids` — Rewrites workspaces seeded with shared constant ids, so each workspace owns `<workspace_id>_<seed_id>`
+- `0040_solution_briefs` — Adds the Solution Studio brief, requirements and risk tables
+- `0042_commercial_proposals` — Adds the client-facing commercial proposal aggregate, its lifecycle and its revision chain
 
 
 ### Migration Commands

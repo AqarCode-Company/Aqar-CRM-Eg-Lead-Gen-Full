@@ -1,0 +1,73 @@
+# A one-off, read-only probe of the three table groups that landed in 0040-0042.
+#
+# It exists to answer one question that a green migration run cannot: are those tables readable,
+# with the credential production uses, right now. It counts rows and writes nothing.
+#
+# DISPATCH ONLY, never on push: a permanent probe on every commit is a different thing from a
+# one-off proof, and this is meant to be removed again once it has answered.
+name: Database schema probe (read only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Count rows in the new tables
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - name: Require the database secret
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL" || { echo "::error title=No database secret::DATABASE_URL is not configured."; exit 1; }
+
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.23.0
+          run_install: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: 'pnpm'
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Read only: a count per table, and the column list of the one table 0043 altered.
+      - name: Count
+        run: |
+          node --input-type=module <<'NODE'
+          import pg from 'pg';
+          const tables = [
+            'crm.solution_briefs', 'crm.solution_requirements', 'crm.solution_risks',
+            'crm.delivery_projects', 'crm.delivery_milestones', 'crm.delivery_deliverables',
+            'crm.commercial_proposals',
+          ];
+          const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+          await client.connect();
+          const out = {};
+          for (const table of tables) {
+            const { rows } = await client.query(`select count(*)::int as n from ${table}`);
+            out[table] = rows[0].n;
+          }
+          const cols = await client.query(
+            "select column_name from information_schema.columns where table_schema='crm' and table_name='commercial_proposals' and column_name in ('vat_rate_percent','vat_line_applies','vat_registration_number') order by column_name",
+          );
+          out['commercial_proposals.vat_columns'] = cols.rows.map((r) => r.column_name);
+          await client.end();
+          console.log(JSON.stringify(out));
+          NODE

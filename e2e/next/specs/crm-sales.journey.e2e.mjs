@@ -38,7 +38,7 @@ test.describe('crm-sales companies journey', () => {
     await expect(page.locator('main')).toBeVisible();
 
     // 3. The seeded workspace is on screen: a read through the Next runtime and the real API.
-    await expect(page.getByRole('button', { name: SEEDED_COMPANY.nameAr })).toBeVisible();
+    await expect(page.getByRole('button', { name: SEEDED_COMPANY.nameAr }).first()).toBeVisible();
     await settle(page);
 
     expect(Number(seededCounts.companies)).toBeGreaterThan(0);
@@ -70,6 +70,6 @@ test.describe('crm-sales companies journey', () => {
 
     // 8. The directory the user goes back to shows the row the database holds.
     await page.goto('/companies');
-    await expect(page.getByRole('button', { name: JOURNEY_COMPANY.nameAr })).toBeVisible();
+    await expect(page.getByRole('button', { name: JOURNEY_COMPANY.nameAr }).first()).toBeVisible();
   });
 });

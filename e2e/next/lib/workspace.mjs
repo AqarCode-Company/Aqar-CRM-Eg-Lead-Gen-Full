@@ -184,6 +184,7 @@ export async function seedWorkspace(app) {
     await pinTimestamps(client, app);
     const { rows } = await client.query(
       `select
+         (select count(*) from crm.companies where workspace_id = $1 and is_deleted = false) companies,
          (select count(*) from crm.competitors where workspace_id = $1) competitors,
          (select count(*) from crm.ideas where workspace_id = $1) ideas`,
       [app.workspaceId],
@@ -215,5 +216,18 @@ export function findIdeaByTitle(app, title) {
       [app.workspaceId, title],
     );
     return rows[0] ?? null;
+  });
+}
+
+/** Set a distinct workspace profile so a fallback cannot satisfy the settings journey. */
+export function setJourneyWorkspaceProfile(app) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `update crm.workspaces set owner_name = $2, timezone = $3 where id = $1
+       returning owner_name as "ownerName", timezone`,
+      [app.workspaceId, 'مالك اختبار الإعدادات', 'Asia/Riyadh'],
+    );
+    if (!rows[0]) throw new Error('The seeded workspace was not found.');
+    return rows[0];
   });
 }

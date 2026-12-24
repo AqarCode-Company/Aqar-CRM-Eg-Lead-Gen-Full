@@ -13,7 +13,13 @@ import { Tooltip } from '../Tooltip';
 export function ShellLocaleSwitch({ variant = 'sidebar' }: { variant?: 'sidebar' | 'plain' } = {}) {
   const { t, locale, setLocale } = useI18n();
   const next = locale === 'ar' ? 'en' : 'ar';
-  const label = `${next.toUpperCase()} — ${locale === 'ar' ? t('app.switchToEnglish') : t('app.switchToArabic')}`;
+  // The target language's own name is what the control shows, and the accessible name has to
+  // contain it: the instruction alone is translated into the language you are leaving, so it says
+  // "Switch to English" in Arabic beside a button that reads "English" - a label-content-name
+  // mismatch on every sign-in screen, where this is the only control.
+  const target = next === 'en' ? 'English' : 'العربية';
+  const instruction = locale === 'ar' ? t('app.switchToEnglish') : t('app.switchToArabic');
+  const label = `${next.toUpperCase()} — ${target} (${instruction})`;
   // The sign-in screen is outside the workspace chrome, so it takes the control without the
   // sidebar's full-width shape: the same wording, the same aria-label, one line of text.
   if (variant === 'plain') {

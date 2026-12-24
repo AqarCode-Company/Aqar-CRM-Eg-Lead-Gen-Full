@@ -29,6 +29,7 @@ test.describe('commercial-hub proposals journey', () => {
     await expect(page.locator('input[type=email]')).toBeVisible();
 
     await signIn(page, APP);
+    await page.goto('/proposals');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await settle(page);
 

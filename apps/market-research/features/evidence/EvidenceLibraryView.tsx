@@ -258,7 +258,7 @@ export function EvidenceLibraryView() {
             >
               {formatNumber(summary.uncitedSources)}
             </p>
-            <p className="mt-1 text-2xs text-[var(--muted-foreground)]">{copy.uncitedNote}</p>
+            <p className="text-2xs text-[var(--muted-foreground)]">{copy.uncitedNote}</p>
           </Card>
         </div>
       )}
@@ -331,8 +331,8 @@ export function EvidenceLibraryView() {
         <div className="crm-stack">
           {library.sources.map((source) => (
             <Card key={source.id} className="crm-panel">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
+              <div className="crm-row" data-justify="between" data-align="start">
+                <div className="crm-stack" data-space="tight">
                   <p className="text-sm font-semibold text-[var(--foreground)]">
                     {source.title || source.url}
                   </p>
@@ -340,18 +340,18 @@ export function EvidenceLibraryView() {
                     href={source.url}
                     target="_blank"
                     rel="noreferrer noopener"
-                    className="mt-1 inline-flex items-center gap-1 break-all text-2xs text-[var(--accent-text)] hover:underline"
+                    className="crm-row break-all text-2xs text-[var(--accent-text)] hover:underline" data-space="tight" data-wrap="false"
                   >
                     {source.url}
                     <ExternalLink aria-hidden className="h-3 w-3 shrink-0" />
                   </a>
-                  <p className="mt-1 text-2xs text-[var(--muted-foreground)]">
+                  <p className="text-2xs text-[var(--muted-foreground)]">
                     {[source.publisher, source.sourceType, formatDate(source.fetchedAt, locale)]
                       .filter(Boolean)
                       .join(' · ')}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="crm-row">
                   <StatusText tone={source.citationCount > 0 ? 'success' : 'warning'}>
                     {copy.cited}: {formatNumber(source.citationCount)}
                   </StatusText>
@@ -362,21 +362,22 @@ export function EvidenceLibraryView() {
               </div>
 
               {source.notes && (
-                <p className="mt-2 text-xs text-[var(--muted-foreground)]">{source.notes}</p>
+                <p className="text-xs text-[var(--muted-foreground)]">{source.notes}</p>
               )}
 
               {source.citations.length === 0 ? (
-                <p className="mt-2 text-xs text-[var(--muted-foreground)]">{copy.unsupported}</p>
+                <p className="text-xs text-[var(--muted-foreground)]">{copy.unsupported}</p>
               ) : (
-                <ul className="crm-stack mt-3">
+                <ul className="crm-stack" data-space="loose">
                   {source.citations.map((citation) => (
                     <li
                       key={citation.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-input)] border border-[var(--border)] px-3 py-2 text-xs"
+                      className="crm-tile crm-row text-xs"
+                      data-justify="between"
                     >
-                      <span className="min-w-0">
+                      <span className="crm-row" data-space="tight">
                         <span className="font-medium">{citation.label ?? citation.entityId}</span>
-                        <span className="ms-2 text-2xs text-[var(--muted-foreground)]">
+                        <span className="text-2xs text-[var(--muted-foreground)]">
                           {citation.entityType}
                           {citation.capabilityKey ? ` · ${copy.capability}: ${citation.capabilityKey}` : ''}
                         </span>

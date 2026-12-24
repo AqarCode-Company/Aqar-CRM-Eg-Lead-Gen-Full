@@ -62,6 +62,8 @@ const REQUIRED_IN_LAYOUT = [
   { token: 'THEME_COOKIE', why: 'reads the saved theme from the cookie' },
   { token: 'resolveTheme', why: 'turns the cookie into a mode' },
   { token: 'className={theme', why: 'puts the dark class on <html> for the first paint' },
+  { token: "localStorage.getItem('aqar.theme')", why: 'migrates a legacy browser preference when no cookie exists' },
+  { token: "document.cookie='aqar_theme='+mode", why: 'persists the migrated preference for the next server render' },
 ];
 
 function problems(source: string, rules: Array<{ token: string; why: string }>, mode: 'require' | 'forbid'): string[] {
@@ -71,6 +73,15 @@ function problems(source: string, rules: Array<{ token: string; why: string }>, 
 }
 
 /** Everything wrong with one host file, so a failure names the file and the control. */
+function layoutProblems(source: string): string[] {
+  const activeCode = source.replace(/\\/\\*[\\s\\S]*?\\*\\//g, '').replace(/\\/\\/.*$/gm, '');
+  const failures = problems(activeCode, REQUIRED_IN_LAYOUT, 'require');
+  if (!/resolveTheme\\(\\s*store\\.get\\(THEME_COOKIE\\)\\?\\.value\\s*\\)/.test(activeCode)) {
+    failures.push('missing live cookie-to-theme resolver call');
+  }
+  return failures;
+}
+
 function hostProblems(source: string): string[] {
   return [
     ...problems(source, REQUIRED_IN_HOST, 'require'),
@@ -98,12 +109,22 @@ describe('every application renders the one header', () => {
     expect(layouts.map((path) => relative(APPS_DIR, path))).toHaveLength(EXPECTED_HOSTS);
 
     const failures = layouts.flatMap((path) =>
-      problems(readFileSync(path, 'utf8'), REQUIRED_IN_LAYOUT, 'require').map(
+      layoutProblems(readFileSync(path, 'utf8')).map(
         (problem) => `${relative(ROOT, path)}: ${problem}`,
       ),
     );
 
     expect(failures).toEqual([]);
+  });
+
+  it('fails the wrong change: a layout that hard-codes dark instead of resolving the cookie', () => {
+    const source = readFileSync(layoutFiles()[0], 'utf8');
+    expect(layoutProblems(source)).toEqual([]);
+    const broken = source.replace(
+      /const theme = resolveTheme\\(store\\.get\\(THEME_COOKIE\\)\\?\\.value\\);/,
+      "const theme = 'dark';",
+    );
+    expect(layoutProblems(broken).join(' ')).toContain('live cookie-to-theme resolver call');
   });
 
   it('fails the wrong change: a host that drops a control or paints its own header', () => {

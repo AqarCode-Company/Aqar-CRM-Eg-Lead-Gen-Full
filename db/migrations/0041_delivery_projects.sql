@@ -59,6 +59,12 @@ create table if not exists crm.delivery_milestones (
 create index if not exists delivery_milestones_project_idx
   on crm.delivery_milestones (workspace_id, project_id, position);
 
+-- Two concurrent adds must not take the same position. The API allocates it under a lock on the
+-- project row; this makes any future mistake a failed write instead of two milestones sharing a
+-- number. Additive: the index above stays as the plain lookup it was.
+create unique index if not exists delivery_milestones_position_uidx
+  on crm.delivery_milestones (workspace_id, project_id, position);
+
 create table if not exists crm.delivery_deliverables (
   id text primary key default gen_random_uuid()::text,
   workspace_id text not null references crm.workspaces(id) on delete cascade,

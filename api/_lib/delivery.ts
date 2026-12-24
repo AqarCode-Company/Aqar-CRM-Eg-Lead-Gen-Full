@@ -170,6 +170,16 @@ export async function deliveryProjectSave(user: AuthUser, body: unknown): Promis
   }
   const sla = Number(payload.slaTargetDays);
   const slaDays = Number.isFinite(sla) && sla >= 1 && sla <= 2147483647 ? Math.trunc(sla) : null;
+  // A field the request names must be usable. An explicit empty value clears the column, which is a
+  // decision; a malformed one used to be written as null, which silently deleted what was stored.
+  const invalid = [
+    'startedAt' in payload && text(payload.startedAt, 40) && !isoOrNull(payload.startedAt) ? 'startedAt' : '',
+    'dueAt' in payload && text(payload.dueAt, 40) && !isoOrNull(payload.dueAt) ? 'dueAt' : '',
+    'slaTargetDays' in payload && text(payload.slaTargetDays, 20) && slaDays === null ? 'slaTargetDays' : '',
+  ].filter(Boolean);
+  if (invalid.length) {
+    return fail(400, `Invalid value for ${invalid.join(', ')}.`, 'invalid_field');
+  }
   const fields: Array<[string, string, unknown]> = [
     ['name', 'name', text(payload.name, 200)],
     ['clientName', 'client_name', text(payload.clientName, 200)],
@@ -215,27 +225,49 @@ export async function deliveryMilestoneSave(user: AuthUser, body: unknown): Prom
   const name = text(payload.name, 200);
   if (!name) return fail(400, 'A milestone name is required.', 'name_required');
   const pool = getDbPool();
-  const project = await pool.query('select 1 from crm.delivery_projects where id = $1 and workspace_id = $2', [projectId, user.uid]);
-  if (!project.rowCount) return fail(404, 'No such project.', 'not_found');
-  const next = await pool.query<{ position: number }>(
-    'select coalesce(max(position), -1) + 1 as position from crm.delivery_milestones where workspace_id = $1 and project_id = $2',
-    [user.uid, projectId],
-  );
-  const inserted = await pool.query<{ id: string; name: string; position: number; status: string; due_at: Date | null; reached_at: Date | null }>(
-    `insert into crm.delivery_milestones (id, workspace_id, project_id, name, position, status, due_at, created_by_uid)
-     values ($1, $2, $3, $4, $5, $6, $7, $2)
-     returning id, name, position, status, due_at, reached_at`,
-    [
-      randomUUID(),
-      user.uid,
-      projectId,
-      name,
-      next.rows[0]?.position ?? 0,
-      oneOf(payload.status, MILESTONE_STATUSES, 'pending'),
-      isoOrNull(payload.dueAt),
-    ],
-  );
-  const row = inserted.rows[0];
+  // The position is allocated under a lock on the project row. Reading max(position) and inserting
+  // in two separate statements lets two concurrent adds read the same number and collide; the lock
+  // serialises them per project, which is the shape this repository already uses for allocations
+  // (see reviseTemplate in api/_lib/workflows.ts). The unique index in the migration is the guard
+  // that turns any future mistake into a failed write instead of two milestones sharing a number.
+  const client = await pool.connect();
+  let row: { id: string; name: string; position: number; status: string; due_at: Date | null; reached_at: Date | null };
+  try {
+    await client.query('begin');
+    const project = await client.query(
+      'select 1 from crm.delivery_projects where id = $1 and workspace_id = $2 for update',
+      [projectId, user.uid],
+    );
+    if (!project.rowCount) {
+      await client.query('rollback');
+      return fail(404, 'No such project.', 'not_found');
+    }
+    const next = await client.query<{ position: number }>(
+      'select coalesce(max(position), -1) + 1 as position from crm.delivery_milestones where workspace_id = $1 and project_id = $2',
+      [user.uid, projectId],
+    );
+    const inserted = await client.query<{ id: string; name: string; position: number; status: string; due_at: Date | null; reached_at: Date | null }>(
+      `insert into crm.delivery_milestones (id, workspace_id, project_id, name, position, status, due_at, created_by_uid)
+       values ($1, $2, $3, $4, $5, $6, $7, $2)
+       returning id, name, position, status, due_at, reached_at`,
+      [
+        randomUUID(),
+        user.uid,
+        projectId,
+        name,
+        next.rows[0]?.position ?? 0,
+        oneOf(payload.status, MILESTONE_STATUSES, 'pending'),
+        isoOrNull(payload.dueAt),
+      ],
+    );
+    row = inserted.rows[0];
+    await client.query('commit');
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
   return {
     status: 200,
     body: {

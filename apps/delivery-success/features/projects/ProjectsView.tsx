@@ -1,8 +1,16 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Locale } from '@aqar/i18n';
 import { PageHeader } from '@aqar/ui/page-header';
-import { Button, Input, Select } from '@aqar/ui/primitives';
+import { Button, FormField, Input, Select } from '@aqar/ui/primitives';
+import {
+  deliverableKindLabel,
+  deliverableKindOptions,
+  deliverableStatusLabel,
+  milestoneStatusLabel,
+  projectHealthLabel,
+  projectStatusLabel,
+} from './projectLabels';
 import type { DeliveryProject, ProjectDetail } from './projectService';
 
 /**
@@ -36,6 +44,11 @@ export function ProjectsView({
   const [deliverableName, setDeliverableName] = useState('');
   const [deliverableKind, setDeliverableKind] = useState('document');
   const [milestoneId, setMilestoneId] = useState('');
+  const [nameError, setNameError] = useState<string | null>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  // The picker belongs to the project that is open. A milestone from a project the reader has since
+  // left is not a choice for this one, so it is treated as unset rather than carried across.
+  const activeMilestoneId = detail?.milestones.some((milestone) => milestone.id === milestoneId) ? milestoneId : '';
 
   return (
     <main className="crm-foundation">
@@ -44,33 +57,46 @@ export function ProjectsView({
       <section className="crm-foundation-card">
         <h2 className="crm-foundation-title">{copy.newProject}</h2>
         <div className="crm-stack">
-          <Input
-            aria-label={copy.nameField}
-            placeholder={copy.nameField}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-          <Input
-            aria-label={copy.clientField}
-            placeholder={copy.clientField}
-            value={clientName}
-            onChange={(event) => setClientName(event.target.value)}
-          />
+          <FormField label={copy.nameField} required error={nameError}>
+            <Input
+              ref={nameRef}
+              aria-invalid={nameError ? true : undefined}
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+                if (nameError) setNameError(null);
+              }}
+            />
+          </FormField>
+          <FormField label={copy.clientField}>
+            <Input value={clientName} onChange={(event) => setClientName(event.target.value)} />
+          </FormField>
           <div className="crm-row">
             <Button
               type="button"
               variant="primary"
               size="sm"
               onClick={() => {
-                if (!name.trim()) return;
+                if (!name.trim()) {
+                  // Say it where the reader is, and put the cursor where the fix is.
+                  setNameError(copy.nameRequired);
+                  nameRef.current?.focus();
+                  return;
+                }
                 onCreateProject({ name: name.trim(), clientName: clientName.trim() });
                 setName('');
                 setClientName('');
+                setNameError(null);
               }}
             >
               {copy.create}
             </Button>
           </div>
+          {nameError && (
+            <p className="crm-foundation-text crm-foundation-accent" role="alert">
+              {nameError}
+            </p>
+          )}
         </div>
       </section>
 
@@ -88,7 +114,7 @@ export function ProjectsView({
                 </span>
                 <span className="crm-row">
                   <span className="crm-foundation-text">
-                    {project.status} · {project.health}
+                    {projectStatusLabel(project.status, locale)} · {projectHealthLabel(project.health, locale)}
                   </span>
                   <Button type="button" variant="secondary" size="sm" onClick={() => onOpenProject(project.id)}>
                     {copy.open}
@@ -134,18 +160,15 @@ export function ProjectsView({
                   <span className="crm-foundation-text" dir="auto">
                     {milestone.position + 1}. {milestone.name}
                   </span>
-                  <span className="crm-foundation-text">{milestone.status}</span>
+                  <span className="crm-foundation-text">{milestoneStatusLabel(milestone.status, locale)}</span>
                 </li>
               ))}
             </ul>
           )}
           <div className="crm-row">
-            <Input
-              aria-label={copy.milestoneField}
-              placeholder={copy.milestoneField}
-              value={milestoneName}
-              onChange={(event) => setMilestoneName(event.target.value)}
-            />
+            <FormField label={copy.milestoneField}>
+              <Input value={milestoneName} onChange={(event) => setMilestoneName(event.target.value)} />
+            </FormField>
             <Button
               type="button"
               variant="secondary"
@@ -171,43 +194,36 @@ export function ProjectsView({
                     {deliverable.name}
                   </span>
                   <span className="crm-foundation-text">
-                    {deliverable.kind} · {deliverable.status}
+                    {deliverableKindLabel(deliverable.kind, locale)} · {deliverableStatusLabel(deliverable.status, locale)}
                   </span>
                 </li>
               ))}
             </ul>
           )}
           <div className="crm-stack">
-            <Input
-              aria-label={copy.deliverableField}
-              placeholder={copy.deliverableField}
-              value={deliverableName}
-              onChange={(event) => setDeliverableName(event.target.value)}
-            />
+            <FormField label={copy.deliverableField}>
+              <Input value={deliverableName} onChange={(event) => setDeliverableName(event.target.value)} />
+            </FormField>
             <div className="crm-row">
-              <Select
-                aria-label={copy.kindField}
-                value={deliverableKind}
-                onChange={(event) => setDeliverableKind(event.target.value)}
-              >
-                <option value="document">{copy.kindDocument}</option>
-                <option value="access">{copy.kindAccess}</option>
-                <option value="training">{copy.kindTraining}</option>
-                <option value="handover">{copy.kindHandover}</option>
-                <option value="other">{copy.kindOther}</option>
-              </Select>
-              <Select
-                aria-label={copy.milestonePick}
-                value={milestoneId}
-                onChange={(event) => setMilestoneId(event.target.value)}
-              >
-                <option value="">{copy.noMilestonePick}</option>
-                {detail.milestones.map((milestone) => (
-                  <option key={milestone.id} value={milestone.id}>
-                    {milestone.name}
-                  </option>
-                ))}
-              </Select>
+              <FormField label={copy.kindField}>
+                <Select value={deliverableKind} onChange={(event) => setDeliverableKind(event.target.value)}>
+                  {deliverableKindOptions(locale).map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+              <FormField label={copy.milestonePick}>
+                <Select value={activeMilestoneId} onChange={(event) => setMilestoneId(event.target.value)}>
+                  <option value="">{copy.noMilestonePick}</option>
+                  {detail.milestones.map((milestone) => (
+                    <option key={milestone.id} value={milestone.id}>
+                      {milestone.name}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
               <Button
                 type="button"
                 variant="secondary"
@@ -217,7 +233,7 @@ export function ProjectsView({
                   onAddDeliverable({
                     name: deliverableName.trim(),
                     kind: deliverableKind,
-                    milestoneId: milestoneId || null,
+                    milestoneId: activeMilestoneId || null,
                   });
                   setDeliverableName('');
                 }}
@@ -240,6 +256,7 @@ const COPY = {
     count: (total: number) => `${total} projects`,
     newProject: 'New project',
     nameField: 'Project name',
+    nameRequired: 'A project name is required.',
     clientField: 'Client',
     create: 'Create project',
     projectsHeading: 'Projects',
@@ -257,11 +274,6 @@ const COPY = {
     noDeliverables: 'No deliverable recorded.',
     deliverableField: 'Deliverable',
     kindField: 'Deliverable kind',
-    kindDocument: 'Document',
-    kindAccess: 'Access',
-    kindTraining: 'Training',
-    kindHandover: 'Handover',
-    kindOther: 'Other',
     milestonePick: 'Milestone this belongs to',
     noMilestonePick: 'Not tied to a milestone',
     addDeliverable: 'Add deliverable',
@@ -273,6 +285,7 @@ const COPY = {
     count: (total: number) => `${total} مشروع`,
     newProject: 'مشروع جديد',
     nameField: 'اسم المشروع',
+    nameRequired: 'اسم المشروع مطلوب.',
     clientField: 'العميل',
     create: 'أنشئ المشروع',
     projectsHeading: 'المشاريع',
@@ -290,11 +303,6 @@ const COPY = {
     noDeliverables: 'مفيش مخرج مسجّل.',
     deliverableField: 'المخرج',
     kindField: 'نوع المخرج',
-    kindDocument: 'مستند',
-    kindAccess: 'صلاحية وصول',
-    kindTraining: 'تدريب',
-    kindHandover: 'تسليم',
-    kindOther: 'أخرى',
     milestonePick: 'المرحلة اللي يتبعها',
     noMilestonePick: 'مش مرتبط بمرحلة',
     addDeliverable: 'أضف مخرج',

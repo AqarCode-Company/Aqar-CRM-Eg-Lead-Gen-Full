@@ -106,8 +106,8 @@ describe('the delivery projects route', () => {
 
     renderGate();
 
-    fireEvent.change(await screen.findByLabelText('Project name'), { target: { value: 'Dahab onboarding' } });
-    fireEvent.change(screen.getByLabelText('Client'), { target: { value: 'Dahab Hostel' } });
+    fireEvent.change(await screen.findByLabelText(/Project name/), { target: { value: 'Dahab onboarding' } });
+    fireEvent.change(screen.getByLabelText(/^Client/), { target: { value: 'Dahab Hostel' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
 
     await waitFor(() =>
@@ -115,6 +115,57 @@ describe('the delivery projects route', () => {
     );
     await waitFor(() => expect(service.fetchProject).toHaveBeenCalledWith('project-1'));
     expect(await screen.findByText('1. Kickoff')).toBeTruthy();
+  });
+
+  it('refuses an empty project name where the reader is, instead of doing nothing', async () => {
+    renderGate();
+
+    const create = await screen.findByRole('button', { name: 'Create project' });
+    fireEvent.click(create);
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toContain('A project name is required.');
+    expect(screen.getByLabelText(/Project name/).getAttribute('aria-invalid')).toBe('true');
+    // Nothing was sent.
+    expect(service.saveProject).not.toHaveBeenCalled();
+  });
+
+  it('does not carry a milestone from the previous project into the next one', async () => {
+    const other: ProjectDetail = {
+      project: { ...project, id: 'project-2', name: 'Second project' },
+      milestones: [{ id: 'ms-2', name: 'Other kickoff', position: 0, status: 'pending', dueAt: null, reachedAt: null }],
+      deliverables: [],
+    };
+    service.fetchProjects.mockResolvedValue([project, other.project]);
+    service.fetchProject.mockResolvedValueOnce(detail).mockResolvedValueOnce(other);
+    service.addDeliverable.mockResolvedValue(detail.deliverables[0]);
+
+    renderGate();
+
+    // Open the first project and choose its milestone for a deliverable.
+    const [firstOpen] = await screen.findAllByRole('button', { name: 'Open' });
+    if (!firstOpen) throw new Error('the project list rendered no Open button');
+    fireEvent.click(firstOpen);
+    await screen.findByText('1. Kickoff');
+    fireEvent.change(screen.getByLabelText('Milestone this belongs to'), { target: { value: 'ms-1' } });
+
+    // Now open the second project: the picker must not still be pointing at the first one's milestone.
+    const secondOpen = screen.getAllByRole('button', { name: 'Open' })[1];
+    if (!secondOpen) throw new Error('the second project rendered no Open button');
+    fireEvent.click(secondOpen);
+    await screen.findByText('1. Other kickoff');
+
+    fireEvent.change(screen.getByLabelText('Deliverable'), { target: { value: 'Second pack' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add deliverable' }));
+
+    await waitFor(() =>
+      expect(service.addDeliverable).toHaveBeenCalledWith({
+        projectId: 'project-2',
+        name: 'Second pack',
+        kind: 'document',
+        milestoneId: null,
+      }),
+    );
   });
 
   it('adds a milestone and then a deliverable against that milestone', async () => {

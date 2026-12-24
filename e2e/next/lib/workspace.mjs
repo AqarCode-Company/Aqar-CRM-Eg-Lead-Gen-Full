@@ -277,6 +277,53 @@ export function findDeliveryProject(app, name) {
   });
 }
 
+/** Read one checklist criterion back, by the project it belongs to. */
+export function findChecklistItem(app, projectId, label) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select id, workspace_id, project_id, label, state, position
+         from crm.delivery_checklist_items
+        where workspace_id = $1 and project_id = $2 and label = $3`,
+      [app.workspaceId, projectId, label],
+    );
+    return rows[0] ?? null;
+  });
+}
+
+/**
+ * Write one attachment row for a delivery project.
+ *
+ * The e2e environment has no object store, so the upload action refuses before it writes anything -
+ * which is the correct behaviour, and it means a document can only be proven end to end here by
+ * seeding the row the way the upload would have. The parent link, the list and the screen are the
+ * parts this can prove; the upload itself is covered by the API's own test with a stubbed store.
+ */
+export function seedProjectDocument(app, projectId, fileName, mimeType, bytes) {
+  return withClient(async (client) => {
+    const id = `att-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    await client.query(
+      `insert into crm.attachments
+         (id, workspace_id, delivery_project_id, file_name, mime_type, size_bytes, created_by_uid)
+       values ($1, $2, $3, $4, $5, $6, $2)`,
+      [id, app.workspaceId, projectId, fileName, mimeType, bytes],
+    );
+    return id;
+  });
+}
+
+/** Read one attachment back, by the delivery project it hangs off. */
+export function findProjectDocument(app, projectId, fileName) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select id, workspace_id, delivery_project_id, file_name, mime_type, size_bytes, storage_key
+         from crm.attachments
+        where workspace_id = $1 and delivery_project_id = $2 and file_name = $3`,
+      [app.workspaceId, projectId, fileName],
+    );
+    return rows[0] ?? null;
+  });
+}
+
 /** Read one milestone back, by the project it belongs to. */
 export function findDeliveryMilestone(app, projectId, name) {
   return withClient(async (client) => {

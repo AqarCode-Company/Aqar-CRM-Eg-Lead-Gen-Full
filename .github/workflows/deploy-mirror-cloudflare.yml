@@ -1,0 +1,156 @@
+# The Cloudflare mirror: every commit that reaches main is published to both surfaces.
+#
+# This replaces the old fallback, which only fired when Vercel refused a deployment and which had
+# never once deployed: every run since it was added exited at its preflight with "not configured",
+# recorded as a success. A fallback that only runs on the bad day is a fallback nobody finds out is
+# broken until the bad day, and that is exactly what happened - when Vercel finally refused a deploy
+# on 24 December, the fallback was not wired, and the fix sat undeployed behind a rate limit.
+#
+# So this is a mirror rather than a fallback. It runs on every push to main, on the same commit as
+# the Vercel deploy, with no Vercel token, no decide step and no branch that can answer "do nothing".
+# The two surfaces stop diverging instead of being repaired after they have. The cost is a second
+# build per merge, which is minutes; the benefit is that this job failing is visible on the commit
+# that caused it, on the day it caused it.
+#
+# One setting, a repository secret the owner adds in the GitHub UI:
+#   CLOUDFLARE_API_TOKEN - the "Edit Cloudflare Workers" template, scoped to the account
+# The account id is not a second paste: the token is asked which accounts it can see, and exactly
+# one answer is used. Several answers fail the job rather than picking one, because a deploy to the
+# wrong account is indistinguishable from success here.
+# If the token is missing the job FAILS. It does not pass quietly: a deploy that did not happen must
+# never be recorded as green.
+name: Deploy mirror (Cloudflare)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  # One publish at a time. Not cancel-in-progress: a cancelled publish can leave the Worker on a
+  # half-built upload, and the queue is short enough that waiting is cheaper than reasoning about it.
+  group: deploy-cloudflare
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish the Worker from this commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Require the Cloudflare token
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error title=Cloudflare mirror not configured::Missing CLOUDFLARE_API_TOKEN. This job fails on purpose: an unconfigured mirror that passes is how the previous fallback went a month without deploying."
+            exit 1
+          fi
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      # The account id is not a setting anyone pastes: the token knows which accounts it can see,
+      # and asking it is one call. One account is unambiguous; more than one is a question this job
+      # must not answer by guessing, because deploying to the wrong account looks exactly like
+      # success from here.
+      - name: Resolve the Cloudflare account from the token
+        id: account
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          body=$(curl -sS --fail-with-body \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            https://api.cloudflare.com/client/v4/accounts)
+          count=$(printf '%s' "$body" | jq -r '.result | length' 2>/dev/null || echo "error")
+          if [ "$count" = "error" ] || [ -z "$count" ]; then
+            echo "::error title=Could not read accounts::The token could not list its accounts. Check that it carries the Workers permission."
+            exit 1
+          fi
+          if [ "$count" = "0" ]; then
+            echo "::error title=Token sees no accounts::CLOUDFLARE_API_TOKEN cannot see any account, so there is nowhere to deploy."
+            exit 1
+          fi
+          if [ "$count" != "1" ]; then
+            echo "::error title=Token sees several accounts::This token can see $count accounts, so the target is ambiguous and nothing was deployed. Scope the token to one account, or name the intended one explicitly. Accounts: $(printf '%s' "$body" | jq -r '[.result[] | "\(.id) (\(.name))"] | join(", ")')"
+            exit 1
+          fi
+          account=$(printf '%s' "$body" | jq -r '.result[0].id')
+          echo "account_id=$account" >> "$GITHUB_OUTPUT"
+          echo "Publishing to account $(printf '%s' "$body" | jq -r '.result[0].name') ($account)."
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # The Firebase web configuration is public by design - it ships to every browser in the
+      # bundle - so it lives in repository variables, not secrets. The build does not fail without
+      # it, which is why it is passed explicitly here: a bundle built without it renders a shell
+      # nobody can sign in to.
+      # The build script, not a bare `vite build`: Vercel runs package.json's `build` (check-style-layer,
+      # vite build, generate-public-seo, verify-build-assets) and the mirror has to reproduce it
+      # exactly, or the two surfaces diverge in a way no gate would catch. Node is pinned to 26 for
+      # the same reason: a different Node is how a build that works in Vercel fails here.
+      - name: Build
+        env:
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+        run: pnpm run build
+
+      # A queued run can outlive the commit it was built from. Publishing a stale build over a
+      # newer one is the one mistake this job can make that the next push cannot correct by itself.
+      - name: Refuse to publish a commit that no longer owns main
+        id: newest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          head=$(gh api "repos/${{ github.repository }}/commits/main" --jq .sha 2>/dev/null || true)
+          if [ -z "$head" ]; then
+            echo "::error title=Could not read main::The newest commit on main could not be read, so a stale publish cannot be ruled out. Nothing was published."
+            exit 1
+          fi
+          if [ "$head" != "${{ github.sha }}" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Cloudflare publish skipped::main is at $head and this run is ${{ github.sha }}, so a newer commit already owns the publish. Nothing was published, deliberately."
+            exit 0
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+
+      - name: Publish
+        if: steps.newest.outputs.publish == 'true'
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ steps.account.outputs.account_id }}
+          command: deploy
+
+      - name: Say what happened
+        if: always()
+        env:
+          PUBLISHED: ${{ steps.newest.outputs.publish }}
+          OUTCOME: ${{ steps.publish.outcome }}
+        run: |
+          if [ "$PUBLISHED" != "true" ]; then
+            echo "Cloudflare publish skipped: this commit no longer owns main."
+          elif [ "$OUTCOME" = "success" ]; then
+            echo "Cloudflare published ${{ github.sha }}. Vercel publishes the same commit independently."
+          else
+            echo "::error title=Cloudflare publish did not complete::The Worker is still on the previous commit while Vercel moved. Read the Publish step."
+          fi

@@ -19,6 +19,7 @@ import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { checkQuote, type QuoteSnapshot } from './commercialQuote.js';
+import { KIT } from '../../src/features/websites/websitesData.js';
 
 export const PROPOSAL_STATUSES = ['draft', 'issued', 'accepted', 'declined', 'superseded'] as const;
 export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
@@ -127,6 +128,13 @@ function fail(status: number, error: string, code?: string): DbApiResult {
 /** What the published price list says, for the two checks the save makes against it. */
 type PublishedPrices = { plans: Map<string, number>; addons: Map<string, number | null> };
 
+/** The published floor for a tier, from the same kit the screen reads. */
+function publishedTierFloor(tierId: string): number | null {
+  const floors = KIT.client_facing?.discounts?.tier_floors ?? [];
+  const match = floors.find((floor) => `tier:${floor.tier}` === tierId || floor.tier === tierId);
+  return match ? Number(match.price) : null;
+}
+
 async function publishedPrices(client: PoolClient | ReturnType<typeof getDbPool>): Promise<PublishedPrices> {
   const [plans, addons] = await Promise.all([
     client.query<{ id: string; price_egp: number }>('select id, price_egp from crm.website_pricing_plans'),
@@ -208,7 +216,13 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
       if (!prices.addons.has(addonId)) return fail(400, `The add-on ${addonId} is not on the published price list.`, 'bad_addon');
     }
 
-    const checked = checkQuote(payload.quote, { tierPrice, addonPrices: prices.addons });
+    const checked = checkQuote(payload.quote, {
+      tierPrice,
+      addonPrices: prices.addons,
+      // The floor is published in the price kit, not in the database: read it there and pass it in,
+      // rather than keeping a second copy of the number.
+      tierFloor: publishedTierFloor(tierId),
+    });
     if (!checked.ok) return fail(checked.code === 'price_changed' ? 409 : 400, checked.error, checked.code);
     const quote = checked.quote;
 

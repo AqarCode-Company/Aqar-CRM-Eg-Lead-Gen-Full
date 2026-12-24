@@ -54,7 +54,9 @@ export type PricingErrorCode =
   | 'discount_not_positive'
   | 'discount_percent_over_100'
   | 'discount_fixed_over_subtotal'
-  | 'discount_below_floor';
+  | 'discount_below_floor'
+  | 'discount_over_published_max'
+  | 'too_many_pages';
 
 /** A quote that cannot be built. The code is what the screen translates; the message stays for the log. */
 export class PricingError extends Error {
@@ -118,8 +120,15 @@ export function tierFloor(tierId: string): number | null {
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
+/** The most extra pages crm.commercial_proposals stores (0042_commercial_proposals.sql). */
+export const MAX_EXTRA_PAGES = 200;
+
 export function tierPrice(tierId: string, published?: readonly WebsitePlan[]): { id: string; label: string; price: number; currency: string; nameAr?: string; nameEn?: string; includesAr?: string[]; includesEn?: string[] } {
-  const tier = KIT.tiers.find((entry) => entry.id === tierId);
+  // The kit names a tier "tier:t1-start"; the proposals screen and the published catalogue name the
+  // same plan "start". Both spellings reach here, so both resolve to the same tier.
+  const tier =
+    KIT.tiers.find((entry) => entry.id === tierId) ??
+    KIT.tiers.find((entry) => /^tier:t[0-3]-(.+)$/.exec(entry.id)?.[1] === tierId);
   if (!tier) throw new PricingError('unknown_tier', `Unknown tier: ${tierId}`);
   const planId = /^tier:t[0-3]-(design|start|dashboard|store)$/.exec(tier.id)?.[1];
   const live = published?.find(({ id }) => id === planId);
@@ -164,6 +173,11 @@ export function buildQuote(input: QuoteInput): Quote {
   const notes: string[] = [];
 
   const extraPages = Math.max(0, Math.trunc(input.extraPages ?? 0));
+  // 0042_commercial_proposals.sql stores extra_pages between 0 and 200 and the API refuses more, so
+  // the module refuses the same count instead of pricing a document the table cannot hold.
+  if (extraPages > MAX_EXTRA_PAGES) {
+    throw new PricingError('too_many_pages', `A quote cannot carry more than ${MAX_EXTRA_PAGES} extra pages`);
+  }
   if (extraPages > 0) {
     const kitTier = KIT.tiers.find((entry) => entry.id === input.tierId);
     const perPage = Number(kitTier?.pages?.extra_page_price ?? 0);
@@ -197,12 +211,21 @@ export function buildQuote(input: QuoteInput): Quote {
     if (kind === 'percent' && value > 100) {
       throw new PricingError('discount_percent_over_100', 'A percentage discount cannot exceed 100%');
     }
+    // The price list publishes a ceiling on a manual discount and nothing used to read it, so the
+    // published ceiling was not a ceiling. It is enforced here, next to the other discount rules.
+    const publishedMax = Number(KIT.client_facing?.discounts?.max_total_percent ?? 100);
+    if (kind === 'percent' && Number.isFinite(publishedMax) && value > publishedMax) {
+      throw new PricingError('discount_over_published_max', `A discount cannot exceed the published maximum of ${publishedMax}%`);
+    }
     // A fixed discount larger than the subtotal is a data-entry mistake, not a free quote: refuse it rather
     // than silently showing a smaller discount than the one typed.
     if (kind === 'amount' && value > subtotal) {
       throw new PricingError('discount_fixed_over_subtotal', 'A fixed discount cannot exceed the subtotal');
     }
-    const raw = kind === 'percent' ? (subtotal * value) / 100 : value;
+    // The published policy computes a percentage promotion on the build value, not on the add-ons:
+    // the kit's condition reads "يتحسب على قيمة البناء مش على الإضافات". The build is the tier line.
+    const percentBase = kind === 'percent' ? round2(tierAmount) : subtotal;
+    const raw = kind === 'percent' ? (percentBase * value) / 100 : value;
     // A discount never turns the price negative and never takes the total above the list price.
     const amount = round2(Math.min(raw, subtotal));
     discount = { amount, kind, value, reason: reason.trim(), actor: actor.trim() };

@@ -1,4 +1,7 @@
-import kit from './data/kit.export.json';
+// The import attribute is required: this build is ESM, and a JSON import without it throws
+// ERR_IMPORT_ATTRIBUTE_MISSING as the module graph loads. The API must not reach this module
+// (see api/_lib/apiModuleGraph.test.ts), but anything else that does should not die on the way in.
+import kit from './data/kit.export.json' with { type: 'json' };
 
 /**
  * The delivery kit, read from the export and nothing else.

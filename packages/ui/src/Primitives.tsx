@@ -220,7 +220,14 @@ export function FormField({
     <div className={cn('flex flex-col gap-[var(--card-label-gap)]', className)} data-field-label={label}>
       <label id={labelId} className="text-xs font-medium text-[var(--muted-foreground)]">
         {label}
-        {required && <span className="text-[var(--error-text)] ms-1">*</span>}
+        {/* The marker is drawn inside the label, and the control is named by that label through
+            aria-labelledby, so without aria-hidden every required input was announced as
+            "star" and an exact accessible-name selector could only match the asterisk. */}
+        {required && (
+          <span aria-hidden="true" className="text-[var(--error-text)] ms-1">
+            *
+          </span>
+        )}
       </label>
       {child}
       {error && <span className="text-xs text-[var(--error-text)]">{error}</span>}

@@ -100,3 +100,37 @@ describe('migrated competitor directory', () => {
     expect(await screen.findByText('لا يوجد منافسون بعد')).toBeTruthy();
   });
 });
+
+/**
+ * The retry on a failed read asks the server again.
+ *
+ * The handler used to be `setSearch((value) => `${value}`)`, which assigns the query to itself:
+ * React bails out of the re-render, the effect never re-runs, and the button the error state now
+ * draws would have been a control that does nothing. A failed read is not a filter change, so the
+ * retry bumps its own counter and the effect depends on it.
+ */
+describe('the competitor directory after a failed read', () => {
+  beforeEach(() => {
+    listCompetitorsPage.mockReset();
+  });
+
+  afterEach(cleanup);
+
+  it('asks the server again when the retry control is pressed', async () => {
+    listCompetitorsPage.mockRejectedValueOnce(new Error('تعذر قراءة المنافسين'));
+    listCompetitorsPage.mockResolvedValue({
+      items: [row('cmp-1', 'وكالة النيل')],
+      totalCount: 1,
+      page: 1,
+      pageSize: 25,
+      hasMore: false,
+    });
+
+    renderView();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'إعادة المحاولة' }));
+
+    await waitFor(() => expect(listCompetitorsPage).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('وكالة النيل')).toBeTruthy();
+  });
+});

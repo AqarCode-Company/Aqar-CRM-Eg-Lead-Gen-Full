@@ -107,6 +107,12 @@
     "loadMore": "Load more",
     "opportunitiesFailed": "Could not load the opportunities."
   },
+  "home": {
+    "title": "Overview",
+    "subtitle": "Campaign performance, channel status and the social calendar.",
+    "emptyTitle": "This workspace has no activity yet",
+    "emptyBody": "Campaign results, channel sync status and the social calendar appear here once the first campaign runs. Until then, start from one of these screens."
+  },
   "nav": {
     "dashboard": "Dashboard",
     "companies": "Companies",

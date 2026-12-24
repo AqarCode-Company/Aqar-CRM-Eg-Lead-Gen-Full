@@ -5,7 +5,7 @@
  * stays independent of the host's environment. Error values are translation keys, never provider
  * sentences: the screen words them.
  */
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -117,18 +117,27 @@ export function AuthProvider({
     await firebaseSignOut(auth);
   }, [auth, configured]);
 
+  // One value object per change, not one per render. Without this every consumer that puts
+  // `user` in an effect's dependency list re-runs that effect whenever the provider renders for
+  // any reason at all - which is how a screen refetches its whole table on an unrelated state
+  // change, and how a retry button that bumps a counter ends up firing five requests.
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      authReady,
+      authConfigured: configured,
+      signingIn,
+      authError,
+      signInWithGoogle,
+      signInWithEmail,
+      signOut,
+    }),
+    [user, authReady, configured, signingIn, authError, signInWithGoogle, signInWithEmail, signOut],
+  );
+
   return (
     <AuthContext.Provider
-      value={{
-        user,
-        authReady,
-        authConfigured: configured,
-        signingIn,
-        authError,
-        signInWithGoogle,
-        signInWithEmail,
-        signOut,
-      }}
+      value={value}
     >
       {children}
     </AuthContext.Provider>

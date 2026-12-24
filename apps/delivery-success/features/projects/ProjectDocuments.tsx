@@ -55,6 +55,8 @@ export function ProjectDocuments({
       return;
     }
     setBusy(true);
+    // A refusal from the last attempt belongs to that attempt, not to this one.
+    onError(null);
     try {
       await uploadProjectDocument({ projectId, file });
       onError(null);

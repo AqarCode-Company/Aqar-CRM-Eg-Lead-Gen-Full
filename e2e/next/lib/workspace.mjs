@@ -277,6 +277,32 @@ export function findDeliveryProject(app, name) {
   });
 }
 
+/** Read one checklist criterion back, by the project it belongs to. */
+export function findChecklistItem(app, projectId, label) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select id, workspace_id, project_id, label, state, position
+         from crm.delivery_checklist_items
+        where workspace_id = $1 and project_id = $2 and label = $3`,
+      [app.workspaceId, projectId, label],
+    );
+    return rows[0] ?? null;
+  });
+}
+
+/** Read one attachment back, by the delivery project it hangs off. */
+export function findProjectDocument(app, projectId, fileName) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select id, workspace_id, delivery_project_id, file_name, mime_type, size_bytes, storage_key
+         from crm.attachments
+        where workspace_id = $1 and delivery_project_id = $2 and file_name = $3`,
+      [app.workspaceId, projectId, fileName],
+    );
+    return rows[0] ?? null;
+  });
+}
+
 /** Read one milestone back, by the project it belongs to. */
 export function findDeliveryMilestone(app, projectId, name) {
   return withClient(async (client) => {

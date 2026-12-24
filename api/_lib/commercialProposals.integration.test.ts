@@ -103,6 +103,14 @@ integration('commercial proposals persist, issue and revise (PostgreSQL)', () =>
     expect(draft).toMatchObject({ version: 2, status: 'draft', supersedesId: id });
     const original = await pool.query<{ status: string }>('select status from crm.commercial_proposals where id = $1', [id]);
     expect(original.rows[0].status).toBe('accepted');
+    const competing = await proposals.commercialProposalRevise(userA, { id });
+    const competingId = (competing.body as { proposal: { id: string } }).proposal.id;
+    expect((await proposals.commercialProposalIssue(userA, { id: draft.id })).status).toBe(200);
+    expect((await proposals.commercialProposalIssue(userA, { id: competingId })).status).toBe(409);
+    const superseded = await pool.query<{ status: string; decided_at: Date }>(
+      'select status, decided_at from crm.commercial_proposals where id = $1', [id]);
+    expect(superseded.rows[0].status).toBe('superseded');
+    expect(superseded.rows[0].decided_at).toBeInstanceOf(Date);
   });
 
   it('never reads or edits another workspace proposal', async () => {

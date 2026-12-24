@@ -450,11 +450,15 @@ export async function commercialProposalIssue(user: AuthUser, body: unknown): Pr
     // A revision replaces its predecessor only when it is actually issued, so a draft revision never
     // takes a live proposal out of circulation.
     if (row.supersedes_id) {
-      await client.query(
+      const predecessor = await client.query(
         `update crm.commercial_proposals set status = 'superseded', updated_at = now()
           where id = $1 and workspace_id = $2 and status in ('issued', 'accepted', 'declined')`,
         [row.supersedes_id, user.uid],
       );
+      if (predecessor.rowCount !== 1) {
+        await client.query('rollback');
+        return fail(409, 'The proposal has already been replaced.', 'revision_conflict');
+      }
     }
     await recordAudit(client, user, id, 'commercial_proposal_issue', { status: 'draft' },
       { status: 'issued', reference: issued.reference }, ['status', 'reference']);

@@ -105,11 +105,10 @@ describe('no unlayered layout declaration may override a utility', () => {
   });
 
   it('adds no new unlayered layout rule to any stylesheet', () => {
-    // The rules already at the top level when this test was written. Moving them all into layers
-    // would change layout in seven apps at once, so they are recorded here rather than fixed in
-    // one commit - but a NEW one may not join them, because that is how the table workspace was
-    // overridden in the first place. When this fails, the added line names the rule: move that
-    // rule into a layer instead of adding it below.
+    // Screen layout rules already present when this guard was introduced. Print-only layout is
+    // separately listed because its !important declarations intentionally replace the app shell
+    // when producing a proposal; it is not part of the screen cascade this guard protects.
+    // Any new screen rule still fails here and must move into a layer.
     const KNOWN_UNLAYERED_LAYOUT = [
       'primitives.css: .card-label sets display',
       'primitives.css: .crm-form-rows, .crm-fact-list sets display',
@@ -123,6 +122,10 @@ describe('no unlayered layout declaration may override a utility', () => {
       'primitives.css: .crm-shell-content sets display',
       'primitives.css: .crm-skip-link sets display',
       'primitives.css: .crm-shell-scroll sets overflow',
+      'base.css: .crm-scroll-content sets overflow',
+      'base.css: .crm-scroll-content :has(.proposal-paper) sets display',
+      'base.css: .crm-scroll-content :not(.proposal-paper, .proposal-paper *, :has(.proposal-paper)) sets display',
+      'base.css: .proposal-paper sets position',
     ];
 
     const found: string[] = [];

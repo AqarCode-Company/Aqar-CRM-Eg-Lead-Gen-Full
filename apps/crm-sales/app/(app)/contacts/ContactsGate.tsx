@@ -2,6 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
+import { resolveSessionGate } from '@aqar/permissions/session-gate';
 import { LoadingState } from '@aqar/ui/primitives';
 import { ContactsView } from '../../../features/contacts/ContactsView';
 
@@ -17,8 +18,12 @@ export function ContactsGate() {
 function ContactsSession() {
   const { authReady, user } = useAuth();
   const router = useRouter();
-  if (!authReady) return <LoadingState rows={6} />;
-  if (!user) return <LoginScreen />;
+  const gate = resolveSessionGate({ authReady, user });
+  if (gate.state === 'loading') return <LoadingState rows={6} />;
+  // Signed out, and the unconfigured state this app never reports: either way the route
+  // renders nothing of its own. `!== 'ready'` is what narrows the union, so the code below
+  // can read the signed-in principal without a cast.
+  if (gate.state !== 'ready') return <LoginScreen />;
   return (
     <ContactsView
       refreshTick={0}

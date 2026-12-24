@@ -13,6 +13,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
+import { assertWritableWorkspace } from './workspaceGuard.js';
 
 export const BRIEF_STATUSES = ['draft', 'review', 'approved', 'archived'] as const;
 export type BriefStatus = (typeof BRIEF_STATUSES)[number];
@@ -85,24 +86,6 @@ function toBrief(row: BriefRow) {
   };
 }
 
-/**
- * The demo workspace is read-only.
- *
- * The generic write path in db.ts refuses every table for a demo workspace, but a module that writes
- * its own statements does not go through it. api/_lib/channelFeeds.ts, workMatching.ts and
- * delivery.ts repeat the same check for the same reason; this follows them rather than inventing a
- * different rule.
- */
-async function assertWritableWorkspace(workspaceId: string): Promise<DbApiResult | null> {
-  const result = await getDbPool().query<{ is_demo: boolean }>(
-    'select is_demo from crm.workspaces where id = $1',
-    [workspaceId],
-  );
-  if (result.rows[0]?.is_demo) {
-    return fail(403, 'This is a demo workspace: it can be read but not changed.', 'DEMO_READ_ONLY');
-  }
-  return null;
-}
 
 export async function solutionBriefsPage(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);

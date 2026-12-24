@@ -293,3 +293,18 @@ These must be included in the endpoint authorization inventory; the DB action al
 - [ ] Every outbound side effect has retry, idempotency and failure behavior documented.
 - [ ] Every security claim has a corresponding test or is explicitly marked unverified.
 - [ ] The route-to-service-to-action map is complete and checked against the actual React route registry.
+
+## Commercial proposals (`commercial-proposal*`, added 2026-12-24)
+
+Six actions, all in `api/_lib/commercialProposals.ts`, dispatched from `api/_lib/db.ts`:
+
+| Action | Handler | Authorization | Evidence |
+|---|---|---|---|
+| `commercial-proposals` | `commercialProposalsPage` | Signed-in session; every query filtered by `workspace_id = auth.uid` | `api/_lib/commercialProposals.integration.test.ts` (workspace B lists nothing) |
+| `commercial-proposal-get` | `commercialProposalGet` | Same; another workspace's id answers 404 | same test |
+| `commercial-proposal-save` | `commercialProposalSave` | Same, plus `ensureWorkspaceFor`; refuses a tier or add-on that is not on the published price list, a line priced from an older list (`409 price_changed`), a discount with no reason or actor, and any edit to a non-draft | `commercialProposals.test.ts`, integration test |
+| `commercial-proposal-issue` | `commercialProposalIssue` | Same; draft only; assigns a workspace-unique reference and marks the predecessor `superseded` | integration test (reference pattern, row status) |
+| `commercial-proposal-decide` | `commercialProposalDecide` | Same; issued only; a decline requires a reason | integration test (accepted + `decided_at`) |
+| `commercial-proposal-revise` | `commercialProposalRevise` | Same; copies the proposal into the next draft version with `supersedes_id` | integration test (version 2, original untouched) |
+
+An API token is refused on all six: a proposal is signed commercial work, not an integration write.

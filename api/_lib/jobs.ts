@@ -14,6 +14,7 @@ import { randomUUID } from 'node:crypto';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { enrichCompanyFromWebsite } from './assistant.js';
 import { newSession } from './webTools.js';
+import { assertWritableWorkspace } from './workspaceGuard.js';
 
 export interface JobCompany {
   id: string;
@@ -66,6 +67,8 @@ function text(value: unknown): string {
 
 /** Queue a run over every company that has a website. Nothing is fetched yet. */
 export async function createExtractionJob(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const cap = Math.max(1, Math.min(5, Math.floor(Number(payload.perDomainCap ?? 1)) || 1));
   const pool = getDbPool();
@@ -201,6 +204,8 @@ export async function applyJobProgress(
  * stop ends the run at the next site boundary and not one site later.
  */
 export async function runJobStep(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const id = text(payload.id);
   if (!id) return { status: 400, body: { code: 'no_id', error: 'Which job?' } };
@@ -356,6 +361,8 @@ export async function runJobStep(user: AuthUser, body: unknown): Promise<DbApiRe
 
 /** Ask a running job to stop. It ends at the next site boundary, not mid-fetch. */
 export async function stopJob(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const id = text(asRecord(body).id);
   if (!id) return { status: 400, body: { code: 'no_id', error: 'Which job?' } };
   const result = await getDbPool().query(

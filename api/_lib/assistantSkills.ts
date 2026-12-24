@@ -5,6 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import { JOB_DEFINITIONS, type RealJob } from './assistantJobs.js';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
+import { assertWritableWorkspace } from './workspaceGuard.js';
 import {
   JOBS,
   contentHash,
@@ -146,6 +147,8 @@ function draftFromBody(payload: Record<string, unknown>): { ok: true; skill: Ski
 
 /** Create a skill, or save a new version of one. A changed text is always a new version. */
 export async function saveSkill(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const parsed = draftFromBody(payload);
   if (!parsed.ok) return { status: 400, body: { error: parsed.error } };
@@ -196,6 +199,8 @@ export async function saveSkill(user: AuthUser, body: unknown): Promise<DbApiRes
 }
 
 export async function setSkillEnabled(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const id = str(payload.id, 120);
   const enabled = payload.enabled === true;
@@ -211,6 +216,8 @@ export async function setSkillEnabled(user: AuthUser, body: unknown): Promise<Db
 }
 
 export async function deleteSkill(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const id = str(asRecord(body).id, 120);
   const result = await getDbPool().query(`delete from crm.assistant_skills where id=$1 and workspace_id=$2 returning id`, [id, user.uid]);
   if (!result.rowCount) return { status: 404, body: { error: 'No skill with that id.' } };

@@ -14,6 +14,7 @@ import { toolSchemas } from './assistantTools.js';
 import { casesForJob } from './goldenCases.js';
 import { scoreOutput, summariseRun, type ArmResult } from './skillEval.js';
 import { renderSkillsForPrompt } from './skills.js';
+import { assertWritableWorkspace } from './workspaceGuard.js';
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
@@ -23,6 +24,8 @@ function str(value: unknown, max: number): string {
 }
 
 export async function evalStart(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const skillId = str(payload.skillId, 120);
   const providerId = str(payload.providerId, 120);
@@ -60,6 +63,8 @@ export async function evalStart(user: AuthUser, body: unknown): Promise<DbApiRes
 }
 
 export async function evalStep(user: AuthUser, body: unknown, fetcher: typeof fetch = fetch): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const runId = str(payload.runId, 120);
   const caseId = str(payload.caseId, 60);

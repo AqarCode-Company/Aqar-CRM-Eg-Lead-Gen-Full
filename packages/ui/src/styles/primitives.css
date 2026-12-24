@@ -674,57 +674,68 @@ table > thead > tr > th,
   white-space: nowrap;
 }
 
-.crm-route-content { margin-block-end: var(--section-gap); }
+/* These two rules live in @layer components, not at the top level, on purpose.
+   The frame below sets display: flex on the route's wrappers, and an unlayered rule
+   beats every @layer utilities declaration - so a wrapper carrying `lg:hidden` stayed
+   visible at desktop width and the mobile card stack rendered beside the table. Inside
+   the components layer the utilities win, which is what a hiding utility is for, and the
+   frame still applies wherever nothing hides it. The margin rule moves in with it so the
+   media block's margin-block-end: 0 keeps winning over it by source order, as before. */
+@layer components {
+  .crm-route-content { margin-block-end: var(--section-gap); }
 
-/* A route that owns a data table fills the frame instead of growing past it.
+  /* A route that owns a data table fills the frame instead of growing past it.
 
-   The frame is the column: the shell's scroller stops scrolling and hands its whole height
-   down the route, the page is a column inside it, and the table is the one row that flexes.
-   Nothing is left under the pagination, and the rows scroll inside the table rather than the
-   page scrolling behind it. Before this the shell took the overflow while the table kept a
-   height written as a number of rows, so a page could scroll in two places at once, the box
-   ended a few pixels short of the fifth row in Arabic (the header is taller than the Latin
-   face the row token was measured on), and the rest of the window sat empty under the bar.
-   Unlayered on purpose: .crm-route-content sets its margin below outside the layer. */
-@media (min-width: 64rem) {
-  .crm-shell-scroll:has(.crm-table-workspace) {
-    display: flex;
-    flex-direction: column;
-    /* A frame shorter than the page scrolls instead of clipping it: with the floor on the table
-       below, the filters, the header and the empty state stay reachable at every height. */
-    overflow: auto;
-    padding-block-end: var(--crm-gutter);
-  }
-  .crm-shell-scroll:has(.crm-table-workspace) > .crm-route-content {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    min-block-size: 0;
-    margin-block-end: 0;
-  }
-  .crm-shell-scroll:has(.crm-table-workspace) > .crm-route-content > *,
-  .crm-shell-scroll:has(.crm-table-workspace) > .crm-route-content > * > * {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    min-block-size: 0;
-    min-inline-size: 0;
-  }
-  .crm-shell-scroll:has(.crm-table-workspace) .crm-table-workspace {
-    flex: 1 1 auto;
-    block-size: auto;
-    min-block-size: var(--table-workspace-floor);
-  }
-  /* A page that keeps its table inside a card, behind a filter block, hands the flexible row
-     down through every wrapper in between: each one becomes a column that can shrink, so the
-     table is the only thing left that gives up height. */
-  .crm-shell-scroll:has(.crm-table-workspace) .crm-page-stack :has(.crm-table-workspace) {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    min-block-size: 0;
+     The frame is the column: the shell's scroller stops scrolling and hands its whole height
+     down the route, the page is a column inside it, and the table is the one row that flexes.
+     Nothing is left under the pagination, and the rows scroll inside the table rather than the
+     page scrolling behind it. Before this the shell took the overflow while the table kept a
+     height written as a number of rows, so a page could scroll in two places at once, the box
+     ended a few pixels short of the fifth row in Arabic (the header is taller than the Latin
+     face the row token was measured on), and the rest of the window sat empty under the bar.
+     It shares the components layer with the margin rule above, so the utilities still win where
+     a wrapper carries a hiding class. */
+  @media (min-width: 64rem) {
+    .crm-shell-scroll:has(.crm-table-workspace) {
+      display: flex;
+      flex-direction: column;
+      /* A frame shorter than the page scrolls instead of clipping it: with the floor on the table
+         below, the filters, the header and the empty state stay reachable at every height. */
+      overflow: auto;
+      padding-block-end: var(--crm-gutter);
+    }
+    .crm-shell-scroll:has(.crm-table-workspace) > .crm-route-content {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-block-size: 0;
+      margin-block-end: 0;
+    }
+    .crm-shell-scroll:has(.crm-table-workspace) > .crm-route-content > *,
+    .crm-shell-scroll:has(.crm-table-workspace) > .crm-route-content > * > * {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-block-size: 0;
+      min-inline-size: 0;
+    }
+    .crm-shell-scroll:has(.crm-table-workspace) .crm-table-workspace {
+      flex: 1 1 auto;
+      block-size: auto;
+      min-block-size: var(--table-workspace-floor);
+    }
+    /* A page that keeps its table inside a card, behind a filter block, hands the flexible row
+       down through every wrapper in between: each one becomes a column that can shrink, so the
+       table is the only thing left that gives up height. */
+    .crm-shell-scroll:has(.crm-table-workspace) .crm-page-stack :has(.crm-table-workspace) {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-block-size: 0;
+    }
   }
 }
+
 
 
 /* This tray can be wider than its host, but its own scroller takes the overflow.

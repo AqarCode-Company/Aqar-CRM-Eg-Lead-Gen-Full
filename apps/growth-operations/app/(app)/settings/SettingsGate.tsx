@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import { redirect } from 'next/navigation';
+import { resolveSessionGate } from '@aqar/permissions/session-gate';
 import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
 import { fetchReferenceData } from '../../../features/crm/crmService';
@@ -56,9 +57,15 @@ function SettingsSession() {
     };
   }, [user, reload, locale]);
 
-  if (!authReady) return <LoadingState rows={6} />;
-  if (!user) redirect('/sign-in');
-  if (!loaded || loaded.uid !== user.uid) {
+  const gate = resolveSessionGate({ authReady, user });
+  if (gate.state !== 'ready') {
+    // Signed out goes to the sign-in route; the unconfigured state this app never reports
+    // shows the loading state rather than a data route. `!== 'ready'` is what narrows the
+    // union, so the code below can read the signed-in principal without a cast.
+    if (gate.state === 'signed-out') redirect('/sign-in');
+    return <LoadingState rows={6} />;
+  }
+  if (!loaded || loaded.uid !== gate.user.uid) {
     return error
       ? <ErrorState message={error} onRetry={() => setReload((n) => n + 1)} retryLabel={t('common.retry')} />
       : <LoadingState rows={6} />;

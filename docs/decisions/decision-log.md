@@ -27,3 +27,20 @@
 1. Search for an existing decision before proposing a new one.
 2. Record only decisions that are resolved or explicitly proposed; keep open questions in the [Architecture Gap Analysis](../architecture/architecture-gap-analysis.md).
 3. Link to the document that owns the detail; do not copy specifications into the log.
+
+## D-012 — Commercial Proposal is its own aggregate
+
+**Date:** 2026-12-24. **Status:** accepted.
+
+**Decision.** A client-facing commercial proposal is stored in `crm.commercial_proposals`
+(migration `0042`) with its own lifecycle, revision chain and issued reference. It is priced from
+`crm.website_pricing_plans` / `crm.website_pricing_addons` and is distinct from an assistant proposal.
+
+**Why.** The quote builder priced a client offer and persisted nothing, so a sent proposal could not
+be found again, and the plan's Phase 4 named proposal versions, acceptance and revision with no
+entity behind them. Neither the price list nor the assistant proposal aggregate has the semantics:
+one is the catalogue, the other is an internal AI change suggestion.
+
+**Consequences.** A proposal is a snapshot: a price-list edit does not rewrite an issued proposal, it
+starts a revision. The server refuses a quote priced from a list that has since changed. See
+[Commercial Proposal](../domain/commercial-proposal.md).

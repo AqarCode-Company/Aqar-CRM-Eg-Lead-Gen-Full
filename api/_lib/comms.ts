@@ -14,6 +14,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
+import { assertWritableWorkspace } from './workspaceGuard.js';
 
 export const COMMS_CHANNELS = ['email', 'whatsapp', 'call', 'sms', 'note'] as const;
 export const COMMS_DIRECTIONS = ['in', 'out'] as const;
@@ -111,6 +112,8 @@ export function validateIngestRecord(raw: unknown): IngestCheck {
  * throw away the batch.
  */
 export async function ingestComms(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const records = Array.isArray(asRecord(body).records) ? (asRecord(body).records as unknown[]) : [];
   if (!records.length) return { status: 400, body: { code: 'no_records', error: 'Send at least one record.' } };
   if (records.length > MAX_RECORDS) {
@@ -225,6 +228,8 @@ export const MAX_CLAIM_ATTEMPTS = 3;
  * it is older than RECLAIM_AFTER_MINUTES, and after MAX_CLAIM_ATTEMPTS it is failed instead.
  */
 export async function pullCommsQueue(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const requested = Number(asRecord(body).limit ?? 10);
   const limit = Math.min(50, Math.max(1, Number.isFinite(requested) ? Math.floor(requested) : 10));
   const pool = getDbPool();
@@ -272,6 +277,8 @@ const RESULT_STATUSES = ['sent', 'delivered', 'bounced', 'complained', 'replied'
  * pauses the campaign; a hard bounce pauses the campaign; a third soft bounce pauses the domain.
  */
 export async function recordCommsResults(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const raw = Array.isArray(asRecord(body).results) ? (asRecord(body).results as unknown[]) : [];
   if (!raw.length) return { status: 400, body: { code: 'no_results', error: 'Send at least one result.' } };
   if (raw.length > 100) return { status: 400, body: { code: 'too_many', error: 'At most 100 results in one call.' } };
@@ -415,6 +422,8 @@ export async function recordCommsResults(user: AuthUser, body: unknown): Promise
  * agent's messages, so the timeline has one source and one order.
  */
 export async function logComms(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const check = validateIngestRecord({
     ...asRecord(body),
     externalId: null,

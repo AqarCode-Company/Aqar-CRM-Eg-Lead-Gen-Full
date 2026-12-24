@@ -27,6 +27,7 @@ import {
 import { MARKET_ENTRIES } from './socialMarket.js';
 import { channelSendTarget, sendChannelTemplate, sendChannelText, type ChannelCredential, type ChannelTemplate } from './chatbotTransport.js';
 import { chatbotTransaction, logChannelOutbound, type ConversationState } from './chatbotRuntime.js';
+import { assertWritableWorkspace } from './workspaceGuard.js';
 
 // crm.inbox_items names this column channel_account_id (0013/0014); the screen and the rest of this
 // file speak account_id, so the read aliases it rather than making every caller learn the view's name.
@@ -159,6 +160,8 @@ export async function escalateStaleHandoffs(workspaceId: string): Promise<Array<
  * running this again does not double the inbox.
  */
 export async function syncReplies(user: AuthUser, body: unknown, fetcher: typeof fetch = fetch): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const accountId = text(asRecord(body).accountId, 80);
   if (!accountId) return { status: 400, body: { code: 'no_account', error: 'Which account?' } };
   const connected = await accountToken(user.uid, accountId);
@@ -243,6 +246,8 @@ export async function syncReplies(user: AuthUser, body: unknown, fetcher: typeof
  * owner's approval is what makes it go out, one reply at a time.
  */
 export async function draftReply(user: AuthUser, body: unknown, fetcher: typeof fetch = fetch): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const id = text(asRecord(body).id, 80);
   if (!id) return { status: 400, body: { code: 'no_id', error: 'Which reply?' } };
   const pool = getDbPool();
@@ -309,6 +314,8 @@ export async function draftReply(user: AuthUser, body: unknown, fetcher: typeof 
 }
 
 export async function saveReplyDraft(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const id = text(payload.id, 80);
   const draft = text(payload.draft, 1500);
@@ -530,6 +537,8 @@ async function sendChannelItem(
  * owner instead of being retried automatically.
  */
 export async function sendReply(user: AuthUser, body: unknown, fetcher: typeof fetch = fetch): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const id = text(payload.id, 80);
   if (!id) return { status: 400, body: { code: 'no_id', error: 'Which reply?' } };
@@ -692,6 +701,8 @@ export async function sendReply(user: AuthUser, body: unknown, fetcher: typeof f
 }
 
 export async function ignoreReply(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const id = text(asRecord(body).id, 80);
   if (!id) return { status: 400, body: { code: 'no_id', error: 'Which reply?' } };
   const result = await getDbPool().query(
@@ -709,6 +720,8 @@ export async function ignoreReply(user: AuthUser, body: unknown): Promise<DbApiR
 
 /** The account's own numbers for a month, one row per day. */
 export async function syncMetrics(user: AuthUser, body: unknown, fetcher: typeof fetch = fetch): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const accountId = text(payload.accountId, 80);
   const month = text(payload.month, 7);

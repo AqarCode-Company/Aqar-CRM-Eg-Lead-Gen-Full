@@ -1,0 +1,140 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+const databaseUrl = process.env.TEST_DATABASE_URL;
+const integration = describe.skipIf(!databaseUrl);
+
+/**
+ * The proposal the browser saves is the proposal Postgres holds.
+ *
+ * The screen proves the optimistic update; this proves the row: save, read back, issue, decide and
+ * revise against the real schema, with the published price list the migrations seed.
+ */
+integration('commercial proposals persist, issue and revise (PostgreSQL)', () => {
+  const run = randomUUID().slice(0, 8);
+  const wsA = `proposal-ws-a-${run}`;
+  const wsB = `proposal-ws-b-${run}`;
+  const userA = { uid: wsA, email: `${wsA}@example.invalid`, emailVerified: true };
+  const userB = { uid: wsB, email: `${wsB}@example.invalid`, emailVerified: true };
+  let pool: ReturnType<typeof import('./db').getDbPool>;
+  let proposals: typeof import('./commercialProposals');
+  let tierPrice = 0;
+  let addonPrice = 0;
+  let id = '';
+
+  const quote = () => ({
+    currency: 'EGP',
+    lines: [
+      { id: 'tier:start', label: 'موقع بداية', amount: tierPrice, kind: 'tier' },
+      { id: 'addon:maintenance', label: 'صيانة ودعم شهري', amount: addonPrice, kind: 'addon', unit: 'per_month' },
+    ],
+    // The one-time subtotal: the per_month add-on is not part of what the client pays once, which is
+    // the definition the screen builds and the printable document prints.
+    subtotal: tierPrice,
+    discount: null,
+    total: tierPrice,
+    monthlyTotal: addonPrice,
+    validityDays: 14,
+    notes: [],
+  });
+
+  beforeAll(async () => {
+    process.env.DATABASE_URL = databaseUrl;
+    const db = await import('./db');
+    pool = db.getDbPool();
+    proposals = await import('./commercialProposals');
+    await pool.query('insert into crm.workspaces (id, owner_id, owner_email) values ($1,$1,$2), ($3,$3,$4)',
+      [wsA, `${wsA}@example.invalid`, wsB, `${wsB}@example.invalid`]);
+    const plan = await pool.query<{ price_egp: number }>("select price_egp from crm.website_pricing_plans where id = 'start'");
+    const addon = await pool.query<{ price_egp: number }>("select price_egp from crm.website_pricing_addons where id = 'addon:maintenance'");
+    tierPrice = Number(plan.rows[0].price_egp);
+    addonPrice = Number(addon.rows[0].price_egp);
+  });
+
+  afterAll(async () => {
+    if (pool) {
+      await pool.query('delete from crm.workspaces where id = any($1::text[])', [[wsA, wsB]]);
+      const db = await import('./db');
+      await db.closeDbPool();
+    }
+  });
+
+  it('saves a draft, reads it back with the same figures and issues it with a reference', async () => {
+    const saved = await proposals.commercialProposalSave(userA, {
+      clientName: 'شركة النور', tierId: 'start', addonIds: ['addon:maintenance'], extraPages: 0, quote: quote(),
+    });
+    expect(saved.status).toBe(200);
+    const draft = (saved.body as { proposal: { id: string; status: string; total: number; reference: string | null } }).proposal;
+    expect(draft).toMatchObject({ status: 'draft', reference: null, total: tierPrice });
+    id = draft.id;
+
+    const read = await proposals.commercialProposalGet(userA, { id });
+    expect((read.body as { proposal: { total: number; quote: { lines: unknown[] } } }).proposal).toMatchObject({
+      total: tierPrice,
+    });
+    expect((read.body as { proposal: { quote: { lines: unknown[] } } }).proposal.quote.lines).toHaveLength(2);
+
+    const issued = await proposals.commercialProposalIssue(userA, { id });
+    const reference = (issued.body as { proposal: { reference: string } }).proposal.reference;
+    expect(reference).toMatch(/^CP-\d{8}-[0-9A-F]{6}$/);
+    const row = await pool.query<{ status: string; reference: string; issued_at: Date }>(
+      'select status, reference, issued_at from crm.commercial_proposals where id = $1', [id]);
+    expect(row.rows[0]).toMatchObject({ status: 'issued', reference });
+
+    expect(await proposals.commercialProposalDecide(userA, { id, decision: 'accepted' })).toMatchObject({ status: 200 });
+    const decided = await pool.query<{ status: string; decided_at: Date }>(
+      'select status, decided_at from crm.commercial_proposals where id = $1', [id]);
+    expect(decided.rows[0].status).toBe('accepted');
+    expect(decided.rows[0].decided_at).toBeInstanceOf(Date);
+  });
+
+  it('refuses a quote priced from a list that is no longer published', async () => {
+    const stale = quote();
+    stale.lines[0].amount = tierPrice - 1000;
+    stale.subtotal = tierPrice - 1000;
+    stale.total = tierPrice - 1000;
+    const refused = await proposals.commercialProposalSave(userA, {
+      clientName: 'شركة قديمة', tierId: 'start', addonIds: ['addon:maintenance'], quote: stale,
+    });
+    expect(refused).toMatchObject({ status: 409, body: { code: 'price_changed' } });
+  });
+
+  it('revises an accepted proposal, and only one of two competing revisions can replace it', async () => {
+    const revised = await proposals.commercialProposalRevise(userA, { id });
+    const draft = (revised.body as { proposal: { id: string; version: number; status: string; supersedesId: string } }).proposal;
+    expect(draft).toMatchObject({ version: 2, status: 'draft', supersedesId: id });
+    const original = await pool.query<{ status: string }>('select status from crm.commercial_proposals where id = $1', [id]);
+    expect(original.rows[0].status).toBe('accepted');
+    // A second revise is allowed: a draft can be abandoned, and a refused one would block the
+    // proposal forever because there is no delete. The invariant is one *successor*, enforced when a
+    // revision is issued, so this refusal is the interesting one.
+    const competing = await proposals.commercialProposalRevise(userA, { id });
+    const competingId = (competing.body as { proposal: { id: string } }).proposal.id;
+    expect((await proposals.commercialProposalIssue(userA, { id: draft.id })).status).toBe(200);
+    expect(await proposals.commercialProposalIssue(userA, { id: competingId })).toMatchObject({
+      status: 409, body: { code: 'revision_conflict' },
+    });
+    // Nothing was written by the refused issue: the losing draft is still a draft with no number.
+    const losing = await pool.query<{ status: string; reference: string | null }>(
+      'select status, reference from crm.commercial_proposals where id = $1', [competingId]);
+    expect(losing.rows[0]).toMatchObject({ status: 'draft', reference: null });
+    const superseded = await pool.query<{ status: string; decided_at: Date }>(
+      'select status, decided_at from crm.commercial_proposals where id = $1', [id]);
+    expect(superseded.rows[0].status).toBe('superseded');
+    expect(superseded.rows[0].decided_at).toBeInstanceOf(Date);
+  });
+
+  it('answers 404, not 409 or 200, when the client supplies an id another workspace owns', async () => {
+    const refused = await proposals.commercialProposalSave(userB, {
+      id, clientName: 'شركة تانية', tierId: 'start', addonIds: [], quote: quote(),
+    });
+    expect(refused).toMatchObject({ status: 404, body: { code: 'not_found' } });
+  });
+
+  it('never reads or edits another workspace proposal', async () => {
+    expect((await proposals.commercialProposalGet(userB, { id })).status).toBe(404);
+    expect((await proposals.commercialProposalIssue(userB, { id })).status).toBe(404);
+    const listed = await proposals.commercialProposalsPage(userB, {});
+    expect((listed.body as { proposals: unknown[] }).proposals).toHaveLength(0);
+  });
+});

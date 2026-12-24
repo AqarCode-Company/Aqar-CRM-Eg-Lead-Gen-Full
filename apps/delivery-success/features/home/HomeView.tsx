@@ -18,7 +18,7 @@ export function HomeView({ workspace, locale }: { workspace: WorkspaceSummary; l
   const copy = COPY[locale];
   const created = formatCreated(workspace.createdAt, workspace.timezone, locale);
   return (
-    <main className="crm-foundation">
+    <section className="crm-foundation">
       <section className="crm-foundation-card">
         <PageHeader eyebrow={copy.eyebrow} title={copy.title} subtitle={copy.subtitle} />
         <h2 className="crm-foundation-title">{copy.workspaceHeading}</h2>
@@ -38,7 +38,7 @@ export function HomeView({ workspace, locale }: { workspace: WorkspaceSummary; l
           </Link>
         </p>
       </section>
-    </main>
+    </section>
   );
 }
 

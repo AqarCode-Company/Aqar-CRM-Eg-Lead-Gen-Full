@@ -54,24 +54,24 @@ export function HomeGate() {
   if (gate.state === 'loading') return <LoadingState rows={6} />;
   if (gate.state === 'unconfigured') {
     return (
-      <main className="crm-foundation">
+      <section className="crm-foundation">
         <section className="crm-foundation-card">
           <h1 className="crm-foundation-title">{t('authConfig.title')}</h1>
           <p className="crm-foundation-text">{t('authConfig.body')}</p>
         </section>
-      </main>
+      </section>
     );
   }
   if (gate.state === 'signed-out') redirect('/login');
   if (failure) {
     return (
-      <main className="crm-foundation">
+      <section className="crm-foundation">
         <ErrorState
           message={formatAppError(failure, locale)}
           onRetry={() => setReload((count) => count + 1)}
           retryLabel={t('common.retry')}
         />
-      </main>
+      </section>
     );
   }
   const workspace = loaded?.uid === gate.user.uid ? loaded.workspace : null;

@@ -44,7 +44,7 @@ export function BriefsView({
   const [mitigation, setMitigation] = useState('');
 
   return (
-    <main className="crm-foundation">
+    <section className="crm-foundation">
       <PageHeader
         eyebrow={copy.eyebrow}
         title={copy.title}
@@ -233,7 +233,7 @@ export function BriefsView({
           </div>
         </section>
       )}
-    </main>
+    </section>
   );
 }
 

@@ -348,6 +348,9 @@ importers:
       '@aqar/permissions':
         specifier: workspace:*
         version: link:../../packages/permissions
+      '@aqar/shared-utils':
+        specifier: workspace:*
+        version: link:../../packages/shared-utils
       '@aqar/ui':
         specifier: workspace:*
         version: link:../../packages/ui

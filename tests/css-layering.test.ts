@@ -28,7 +28,6 @@ interface Violation {
 interface Rule {
   selector: string;
   layered: boolean;
-  printOnly: boolean;
   properties: string[];
 }
 
@@ -77,7 +76,6 @@ function readRules(file: string): Rule[] {
         rules.push({
           selector: top.selector,
           layered,
-          printOnly: stack.some((entry) => entry.at && /^@media\s+print\b/.test(entry.selector)),
           properties: [declaration[1]],
         });
       }
@@ -130,8 +128,7 @@ describe('no unlayered layout declaration may override a utility', () => {
 
     const found: string[] = [];
     for (const rule of allRules()) {
-      // Print-only layout must stay unlayered so its !important rules can suppress the app shell.
-      if (rule.layered || rule.printOnly) continue;
+      if (rule.layered) continue;
       const layout = rule.properties.filter((property) => LAYOUT_PROPERTIES.has(property));
       if (layout.length > 0) found.push(`${rule.file}: ${rule.selector} sets ${layout.join(', ')}`);
     }

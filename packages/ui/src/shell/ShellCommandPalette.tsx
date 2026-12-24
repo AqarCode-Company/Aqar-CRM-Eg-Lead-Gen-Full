@@ -6,32 +6,18 @@ import { cn, normalizeArabicText } from '@aqar/shared-utils';
 import { Input } from '../Primitives';
 import { useFocusTrap } from '../useFocusTrap';
 
-/** The id the header's search trigger points at with `aria-controls`. */
 export const SHELL_PALETTE_ID = 'crm-command-palette';
 
 export interface ShellPaletteItem {
   id: string;
   label: string;
-  /** A section heading, shown once above the rows that belong to it. */
   group?: string;
-  /** A trailing hint, for a real keyboard shortcut. Never a repeated section name. */
   hint?: string;
   searchText?: string;
   icon?: ComponentType<{ className?: string }>;
   onSelect: () => void;
 }
 
-/**
- * The command palette: one dialog over everything the shell can act on.
- *
- * It was the legacy app's `src/components/layout/CommandPalette.tsx`, and it is here for the same
- * reason the shell is: every application needs it, so a copy per application is the drift this
- * module exists to prevent. The shell fills it with the navigation it already renders; a host adds
- * its own rows (search results, a create action) through `items`.
- *
- * The filter uses the shared Arabic normaliser, so a query typed without hamza, or with a bare
- * alef, still finds the screen.
- */
 export function ShellCommandPalette({
   open,
   onClose,
@@ -58,6 +44,8 @@ export function ShellCommandPalette({
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const activeOptionRef = useRef<HTMLButtonElement | null>(null);
+  const onQueryChangeRef = useRef(onQueryChange);
   const panelRef = useFocusTrap<HTMLDivElement>(open);
   const listId = useId();
 
@@ -66,6 +54,10 @@ export function ShellCommandPalette({
     if (!q) return items;
     return items.filter((item) => normalizeArabicText([item.label, item.searchText ?? ''].join(' ')).includes(q));
   }, [items, query]);
+
+  useEffect(() => {
+    onQueryChangeRef.current = onQueryChange;
+  }, [onQueryChange]);
 
   useEffect(() => {
     if (!open) {
@@ -89,8 +81,12 @@ export function ShellCommandPalette({
 
   useEffect(() => {
     setActive(0);
-    onQueryChange?.(query);
-  }, [query, onQueryChange]);
+    onQueryChangeRef.current?.(query);
+  }, [query]);
+
+  useEffect(() => {
+    activeOptionRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [active, filtered.length]);
 
   if (!open) return null;
 
@@ -149,11 +145,7 @@ export function ShellCommandPalette({
         </div>
 
         <div id={listId} role="listbox" aria-label={title} className="max-h-80 overflow-y-auto p-1.5">
-          {loading && (
-            <div role="status" aria-live="polite" className="px-3 py-2 text-xs text-[var(--muted-foreground)]">
-              {loadingLabel}
-            </div>
-          )}
+          {loading && <div role="status" aria-live="polite" className="px-3 py-2 text-xs text-[var(--muted-foreground)]">{loadingLabel}</div>}
           {filtered.length === 0 && !loading ? (
             <div className="px-3 py-6 text-center text-xs text-[var(--muted-foreground)]">{emptyLabel}</div>
           ) : (
@@ -162,18 +154,13 @@ export function ShellCommandPalette({
               const showGroup = Boolean(item.group) && filtered[index - 1]?.group !== item.group;
               return (
                 <Fragment key={item.id}>
-                  {showGroup && (
-                    <div
-                      role="presentation"
-                      className="px-2.5 pb-1 pt-2 text-3xs font-medium tracking-wide text-[var(--muted-foreground)]"
-                    >
-                      {item.group}
-                    </div>
-                  )}
+                  {showGroup && <div role="presentation" className="px-2.5 pb-1 pt-2 text-3xs font-medium tracking-wide text-[var(--muted-foreground)]">{item.group}</div>}
                   <button
+                    ref={index === active ? activeOptionRef : undefined}
                     id={`${listId}-opt-${index}`}
                     type="button"
                     role="option"
+                    tabIndex={-1}
                     aria-selected={index === active}
                     onMouseEnter={() => setActive(index)}
                     onClick={() => choose(item)}
@@ -186,11 +173,7 @@ export function ShellCommandPalette({
                   >
                     {Icon && <Icon className="size-4 shrink-0 text-[var(--muted-foreground)]" />}
                     <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                    {item.hint && (
-                      <span className="shrink-0 font-mono-tech text-3xs text-[var(--muted-foreground)]">
-                        {item.hint}
-                      </span>
-                    )}
+                    {item.hint && <span className="shrink-0 font-mono-tech text-3xs text-[var(--muted-foreground)]">{item.hint}</span>}
                   </button>
                 </Fragment>
               );

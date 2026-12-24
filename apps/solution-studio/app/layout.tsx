@@ -20,7 +20,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // <html> in the first paint, or a reader who chose light sees a dark flash.
   const theme = resolveTheme(store.get(THEME_COOKIE)?.value);
   return (
-    <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'} className={theme === 'dark' ? 'dark' : undefined}>
+    <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'} className={theme === 'dark' ? 'dark' : undefined} suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "(function(){try{var match=document.cookie.match(/(?:^|;\\\\s*)aqar_theme=(dark|light)(?:;|$)/);var mode=match&&match[1];if(!mode){var saved=localStorage.getItem('aqar.theme');if(saved==='dark'||saved==='light'){mode=saved;document.cookie='aqar_theme='+mode+'; path=/; max-age=31536000; samesite=lax';}}if(mode){document.documentElement.classList.toggle('dark',mode==='dark');document.documentElement.style.colorScheme=mode;}}catch(_){}})();",
+          }}
+        />
+      </head>
       <body>
         <Providers initialLocale={locale}>{children}</Providers>
       </body>

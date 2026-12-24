@@ -47,6 +47,14 @@
     "password": "كلمة السر",
     "showPassword": "إظهار كلمة السر",
     "hidePassword": "إخفاء كلمة السر",
+    "forgotPassword": "نسيت كلمة السر؟",
+    "resetTitle": "إعادة تعيين كلمة السر",
+    "resetSubtitle": "أدخل بريد حسابك وسنرسل لك رابطًا لتعيين كلمة سر جديدة.",
+    "resetSend": "أرسل رابط إعادة التعيين",
+    "resetSentTitle": "تحقق من بريدك",
+    "resetSentBody": "إن كان لهذا البريد حساب، فسيصلك رابط لإعادة تعيين كلمة السر على العنوان:",
+    "resetBackToSignIn": "العودة لتسجيل الدخول",
+    "sending": "جاري الإرسال...",
     "signInWithEmail": "تسجيل الدخول"
   },
   "ideas": {

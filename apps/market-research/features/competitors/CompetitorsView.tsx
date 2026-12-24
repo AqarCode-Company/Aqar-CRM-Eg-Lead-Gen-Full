@@ -52,6 +52,9 @@ export function CompetitorsView({
   const [pageSize, setPageSize] = useState(25);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // The retry control bumps this rather than nudging a filter: a failed read is not a
+  // filter change, and assigning a value to itself is a render React throws away.
+  const [reload, setReload] = useState(0);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<CompetitorStatus | 'all'>('all');
   const [competitorType, setCompetitorType] = useState<CompetitorType | 'all'>('all');
@@ -85,7 +88,7 @@ export function CompetitorsView({
       .finally(() => {
         if (guard.isCurrent(requestId)) setLoading(false);
       });
-  }, [user, search, status, competitorType, page, pageSize, refreshTick, locale, guard]);
+  }, [user, search, status, competitorType, page, pageSize, refreshTick, reload, locale, guard]);
 
   const statusLabel = (value: CompetitorStatus): string =>
     value === 'active'
@@ -202,7 +205,7 @@ export function CompetitorsView({
       {loading ? (
         <LoadingState rows={6} />
       ) : error ? (
-        <ErrorState message={error} onRetry={() => setSearch((value) => `${value}`)} />
+        <ErrorState message={error} onRetry={() => setReload((count) => count + 1)} />
       ) : rows.length === 0 ? (
         <EmptyState
           icon={Building2}

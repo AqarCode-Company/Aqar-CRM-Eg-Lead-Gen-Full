@@ -12,10 +12,12 @@
 # build per merge, which is minutes; the benefit is that this job failing is visible on the commit
 # that caused it, on the day it caused it.
 #
-# Two settings, both repository secrets, added by the owner in the GitHub UI:
-#   CLOUDFLARE_API_TOKEN  - the "Edit Cloudflare Workers" template, scoped to the account
-#   CLOUDFLARE_ACCOUNT_ID - the account id from the Cloudflare Workers overview
-# If either is missing the job FAILS. It does not pass quietly: a deploy that did not happen must
+# One setting, a repository secret the owner adds in the GitHub UI:
+#   CLOUDFLARE_API_TOKEN - the "Edit Cloudflare Workers" template, scoped to the account
+# The account id is not a second paste: the token is asked which accounts it can see, and exactly
+# one answer is used. Several answers fail the job rather than picking one, because a deploy to the
+# wrong account is indistinguishable from success here.
+# If the token is missing the job FAILS. It does not pass quietly: a deploy that did not happen must
 # never be recorded as green.
 name: Deploy mirror (Cloudflare)
 
@@ -44,16 +46,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Require the two Cloudflare settings
+      - name: Require the Cloudflare token
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          missing=""
-          [ -n "$CLOUDFLARE_API_TOKEN" ] || missing="$missing CLOUDFLARE_API_TOKEN"
-          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing="$missing CLOUDFLARE_ACCOUNT_ID"
-          if [ -n "$missing" ]; then
-            echo "::error title=Cloudflare mirror not configured::Missing:$missing. This job fails on purpose: an unconfigured mirror that passes is how the previous fallback went a month without deploying."
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error title=Cloudflare mirror not configured::Missing CLOUDFLARE_API_TOKEN. This job fails on purpose: an unconfigured mirror that passes is how the previous fallback went a month without deploying."
             exit 1
           fi
 
@@ -65,6 +63,35 @@ jobs:
         with:
           node-version: 26
           cache: pnpm
+
+      # The account id is not a setting anyone pastes: the token knows which accounts it can see,
+      # and asking it is one call. One account is unambiguous; more than one is a question this job
+      # must not answer by guessing, because deploying to the wrong account looks exactly like
+      # success from here.
+      - name: Resolve the Cloudflare account from the token
+        id: account
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          body=$(curl -sS --fail-with-body \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            https://api.cloudflare.com/client/v4/accounts)
+          count=$(printf '%s' "$body" | jq -r '.result | length' 2>/dev/null || echo "error")
+          if [ "$count" = "error" ] || [ -z "$count" ]; then
+            echo "::error title=Could not read accounts::The token could not list its accounts. Check that it carries the Workers permission."
+            exit 1
+          fi
+          if [ "$count" = "0" ]; then
+            echo "::error title=Token sees no accounts::CLOUDFLARE_API_TOKEN cannot see any account, so there is nowhere to deploy."
+            exit 1
+          fi
+          if [ "$count" != "1" ]; then
+            echo "::error title=Token sees several accounts::This token can see $count accounts, so the target is ambiguous and nothing was deployed. Scope the token to one account, or name the intended one explicitly. Accounts: $(printf '%s' "$body" | jq -r '[.result[] | "\(.id) (\(.name))"] | join(", ")')"
+            exit 1
+          fi
+          account=$(printf '%s' "$body" | jq -r '.result[0].id')
+          echo "account_id=$account" >> "$GITHUB_OUTPUT"
+          echo "Publishing to account $(printf '%s' "$body" | jq -r '.result[0].name') ($account)."
 
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -111,7 +138,7 @@ jobs:
         uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          accountId: ${{ steps.account.outputs.account_id }}
           command: deploy
 
       - name: Say what happened

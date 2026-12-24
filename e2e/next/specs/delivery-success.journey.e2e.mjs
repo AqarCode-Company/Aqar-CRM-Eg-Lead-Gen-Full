@@ -80,7 +80,9 @@ test.describe('delivery-success project journey', () => {
     // 8. A deliverable against that milestone: open the picker the shared Select renders, then the
     //    option it offers, so the link is proven through the control a reader actually uses.
     await page.getByRole('textbox', { name: 'المخرج', exact: true }).fill(DELIVERABLE);
-    await page.getByRole('button', { name: 'المرحلة اللي يتبعها' }).click();
+    // The milestone picker is a select trigger, so its role is combobox, not button: asking for a
+    // button by that name waits for something the page never renders.
+    await page.getByRole('combobox', { name: 'المرحلة اللي يتبعها' }).click();
     await page.getByRole('option', { name: MILESTONE }).click();
     await page.getByRole('button', { name: 'أضف مخرج' }).click();
 

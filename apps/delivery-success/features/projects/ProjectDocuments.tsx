@@ -37,6 +37,7 @@ export function ProjectDocuments({
       const page = await listProjectDocuments(projectId);
       setDocuments(page.documents);
       setMaxBytes(page.maxBytes);
+      onError(null);
     } catch {
       onError(copy.failed);
     } finally {

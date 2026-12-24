@@ -70,14 +70,21 @@ jobs:
           RIG_PGPORT: 55432
           RIG_APP_PORT: 3000
 
-      # The audit is not only the legacy app's any more. Every application in apps/ is built and
-      # served here, on its own port, so the screens a pull request changes are rendered and
-      # measured instead of only the legacy shell around them. A URL in A11Y_APP_URL_<SLUG> is what
-      # makes an app audited, and a local port served by this job is a URL - "not deployed" was
-      # never the real reason an app went unaudited, only the reason nobody had started it here.
+      # The audit is not only the legacy app's any more. The applications with a sign-in route are
+      # built and served here, on their own ports, so the screens a pull request changes are
+      # rendered and measured instead of only the legacy shell around them. A URL in
+      # A11Y_APP_URL_<SLUG> is what makes an app audited, and a local port served by this job is a
+      # URL - "not deployed" was never the real reason an app went unaudited, only the reason
+      # nobody had started it here.
       - name: Build the applications the audit opens
+        # Only the apps with a sign-in route of their own are built here. solution-studio and
+        # delivery-success have none: their session gate renders the sign-in screen only when
+        # Firebase is configured, and a production build refuses the emulator host on purpose
+        # ("NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST is set in a production build ... a build that
+        # ships signs in with Google"), so there is no signed-out screen for this job to open in
+        # either of them. They stay excluded with that reason rather than a vague one.
         run: |
-          for app in commercial-hub crm-sales delivery-success growth-operations solution-studio venture-studio; do
+          for app in commercial-hub crm-sales growth-operations venture-studio; do
             echo "building $app"
             pnpm --filter "@aqar/$app" --workspace-concurrency=1 run build
           done
@@ -101,9 +108,7 @@ jobs:
           }
           start commercial-hub 3104
           start venture-studio 3200
-          start solution-studio 3300
           start crm-sales 3500
-          start delivery-success 3600
           start growth-operations 3700
 
       - name: Remove stale audit output
@@ -134,19 +139,15 @@ jobs:
           # refuses to count a login form as coverage of a protected route, so a sign-in route has
           # to be declared rather than inferred. `/login` is the default when it is unset.
           A11Y_APP_EXCLUDE: >-
-            market-research=audited in a run of its own until the shared primary button contrast is fixed: its sign-in screen measures 3.27:1 against the accent fill
+            delivery-success=no sign-in route of its own: its session gate renders the sign-in screen only when Firebase is configured and a production build refuses the emulator host,
+            market-research=audited in a run of its own until the shared primary button contrast is fixed: its sign-in screen measures 3.27:1 against the accent fill,
+            solution-studio=no sign-in route of its own: its session gate renders the sign-in screen only when Firebase is configured and a production build refuses the emulator host
           A11Y_APP_URL_COMMERCIAL_HUB: http://127.0.0.1:3104
           A11Y_APP_ROUTES_COMMERCIAL_HUB: /login
           A11Y_APP_URL_VENTURE_STUDIO: http://127.0.0.1:3200
           A11Y_APP_ROUTES_VENTURE_STUDIO: /login
-          A11Y_APP_URL_SOLUTION_STUDIO: http://127.0.0.1:3300
-          A11Y_APP_ROUTES_SOLUTION_STUDIO: /
-          A11Y_APP_SIGNED_OUT_SOLUTION_STUDIO: /
           A11Y_APP_URL_CRM_SALES: http://127.0.0.1:3500
           A11Y_APP_ROUTES_CRM_SALES: /login
-          A11Y_APP_URL_DELIVERY_SUCCESS: http://127.0.0.1:3600
-          A11Y_APP_ROUTES_DELIVERY_SUCCESS: /
-          A11Y_APP_SIGNED_OUT_DELIVERY_SUCCESS: /
           A11Y_APP_URL_GROWTH_OPERATIONS: http://127.0.0.1:3700
           A11Y_APP_ROUTES_GROWTH_OPERATIONS: /sign-in
           A11Y_APP_SIGNED_OUT_GROWTH_OPERATIONS: /sign-in
@@ -157,7 +158,7 @@ jobs:
           mkdir -p docs/a11y/rig-logs
           if [ -f /tmp/rig-app.log ]; then cp /tmp/rig-app.log docs/a11y/rig-logs/app.log; fi
           if [ -f /tmp/rig-emulator.log ]; then cp /tmp/rig-emulator.log docs/a11y/rig-logs/auth-emulator.log; fi
-          for app in commercial-hub venture-studio solution-studio crm-sales delivery-success growth-operations; do
+          for app in commercial-hub venture-studio crm-sales growth-operations; do
             if [ -f "/tmp/app-$app.log" ]; then cp "/tmp/app-$app.log" "docs/a11y/rig-logs/app-$app.log"; fi
           done
           if [ -f /tmp/app-market-research.log ]; then cp /tmp/app-market-research.log docs/a11y/rig-logs/app-market-research.log; fi

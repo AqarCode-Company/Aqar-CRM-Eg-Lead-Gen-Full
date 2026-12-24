@@ -1,18 +1,36 @@
 'use client';
+import { useRef, useState } from 'react';
+import Link from 'next/link';
 import type { Locale } from '@aqar/i18n';
 import { PageHeader } from '@aqar/ui/page-header';
-import type { WorkflowTemplate } from '../workflow/workflowService';
+import { Button, FormField, Input, Textarea } from '@aqar/ui/primitives';
+import { briefStatusLabel } from './solutionLabels';
+import type { SolutionSummary } from './solutionService';
 
 /**
- * The workspace's solution templates.
+ * The workspace's solutions: what exists, and the form that starts a new one.
  *
- * A template is the codified shape of a solution: its stages, its version history and which version
- * is published. This screen is the read side of that engine - the catalogue and its state - and it
- * says so plainly instead of implying that a solution can be authored here yet.
+ * One solution is opened at `/solutions/[id]`, which is where its brief, its requirements and its
+ * risks are edited. The link is a real URL rather than a state change, so a solution can be sent to
+ * a colleague, bookmarked, and reloaded without the list having to be walked again.
+ *
+ * The screen owns no styling: the card, the stack and the row are the shared primitives' classes
+ * and the fields are the shared controls.
  */
-export function SolutionsView({ templates, locale }: { templates: WorkflowTemplate[]; locale: Locale }) {
+export function SolutionsView({
+  solutions,
+  locale,
+  onCreate,
+}: {
+  solutions: SolutionSummary[];
+  locale: Locale;
+  onCreate: (input: { title: string; problem: string }) => void;
+}) {
   const copy = COPY[locale];
-  const published = templates.filter((template) => template.versions.some((version) => version.status === 'published'));
+  const [title, setTitle] = useState('');
+  const [problem, setProblem] = useState('');
+  const [titleError, setTitleError] = useState<string | null>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
 
   return (
     <section className="crm-foundation">
@@ -20,81 +38,110 @@ export function SolutionsView({ templates, locale }: { templates: WorkflowTempla
         eyebrow={copy.eyebrow}
         title={copy.title}
         subtitle={copy.subtitle}
-        meta={templates.length > 0 ? copy.count(templates.length, published.length) : undefined}
+        meta={copy.count(solutions.length)}
       />
-      {templates.length === 0 ? (
-        <section className="crm-foundation-card">
+
+      <section className="crm-foundation-card">
+        <h2 className="crm-foundation-title">{copy.newSolution}</h2>
+        <div className="crm-stack">
+          <FormField label={copy.titleField} required error={titleError}>
+            <Input
+              ref={titleRef}
+              maxLength={200}
+              aria-invalid={titleError ? true : undefined}
+              value={title}
+              onChange={(event) => {
+                setTitle(event.target.value);
+                if (titleError) setTitleError(null);
+              }}
+            />
+          </FormField>
+          <FormField label={copy.problemField}>
+            <Textarea
+              rows={2}
+              maxLength={4000}
+              value={problem}
+              onChange={(event) => setProblem(event.target.value)}
+            />
+          </FormField>
+          <div className="crm-row">
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                // Say it where the reader is, and put the cursor where the fix is.
+                if (!title.trim()) {
+                  setTitleError(copy.titleRequired);
+                  titleRef.current?.focus();
+                  return;
+                }
+                onCreate({ title: title.trim(), problem: problem.trim() });
+                setTitle('');
+                setProblem('');
+                setTitleError(null);
+              }}
+            >
+              {copy.create}
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      <section className="crm-foundation-card">
+        <h2 className="crm-foundation-title">{copy.heading}</h2>
+        {solutions.length === 0 ? (
           <p className="crm-foundation-text">{copy.empty}</p>
-        </section>
-      ) : (
-        <ul className="crm-stack">
-          {templates.map((template) => (
-            <li className="crm-foundation-card" key={template.id}>
-              <h2 className="crm-foundation-title">{template.name}</h2>
-              <p className="crm-foundation-text" dir="auto">
-                {template.description || copy.noDescription}
-              </p>
-              <dl className="crm-stack">
-                <div className="crm-row">
-                  <dt className="crm-foundation-text">{copy.key}</dt>
-                  <dd className="crm-foundation-text" dir="ltr">
-                    {template.templateKey}
-                  </dd>
-                </div>
-                <div className="crm-row">
-                  <dt className="crm-foundation-text">{copy.versions}</dt>
-                  <dd className="crm-foundation-text">
-                    {template.versions.length === 0
-                      ? copy.noVersions
-                      : template.versions
-                          .map((version) => copy.versionLine(version.versionNo, version.status, version.publishedAt))
-                          .join(' · ')}
-                  </dd>
-                </div>
-              </dl>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="crm-foundation-text crm-foundation-accent">{copy.readOnly}</p>
+        ) : (
+          <ul className="crm-stack">
+            {solutions.map((solution) => (
+              <li className="crm-row" key={solution.id}>
+                <span className="crm-stack">
+                  <Link className="crm-foundation-accent" href={`/solutions/${solution.id}`} dir="auto">
+                    {solution.title}
+                  </Link>
+                  <span className="crm-foundation-text">
+                    {copy.counts(solution.requirementCount ?? 0, solution.riskCount ?? 0)}
+                  </span>
+                </span>
+                <span className="crm-foundation-text">{briefStatusLabel(solution.status, locale)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </section>
   );
-}
-
-function formatDate(iso: string | null, locale: Locale): string | null {
-  if (!iso) return null;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { dateStyle: 'medium' }).format(date);
 }
 
 const COPY = {
   en: {
     eyebrow: 'Solution Studio',
-    title: 'Solution templates',
-    subtitle: 'The solution shapes this workspace has defined, and which version of each is published.',
-    count: (total: number, published: number) => `${total} templates · ${published} published`,
-    empty: 'This workspace has no solution templates yet. They are created through the workflow API, and this screen lists them as soon as one exists.',
-    noDescription: 'No description recorded.',
-    key: 'Key',
-    versions: 'Versions',
-    noVersions: 'No version yet',
-    versionLine: (versionNo: number, status: string, publishedAt: string | null) =>
-      `v${versionNo} ${status}${publishedAt ? ` (${formatDate(publishedAt, 'en')})` : ''}`,
-    readOnly: 'Read-only: this screen lists what exists. Creating, publishing and starting a workflow are not part of it yet.',
+    title: 'Solutions',
+    subtitle: 'Each solution carries its brief, its requirements and its risks.',
+    count: (total: number) => `${total} solutions`,
+    newSolution: 'New solution',
+    titleField: 'Solution title',
+    titleRequired: 'A solution title is required.',
+    problemField: 'The problem it answers',
+    create: 'Create solution',
+    heading: 'Solutions in this workspace',
+    empty: 'No solution yet. The first one starts above.',
+    counts: (requirements: number, risks: number) =>
+      `${requirements} ${requirements === 1 ? 'requirement' : 'requirements'} · ${risks} ${risks === 1 ? 'risk' : 'risks'}`,
   },
   ar: {
     eyebrow: 'ستوديو الحلول',
-    title: 'قوالب الحلول',
-    subtitle: 'أشكال الحلول اللي مساحة العمل عرّفتها، وأنهي نسخة من كل واحد منشورة.',
-    count: (total: number, published: number) => `${total} قالب · ${published} منشور`,
-    empty: 'مفيش قوالب حلول في مساحة العمل دي لسه. بتتعمل من خلال الـworkflow API، والشاشة دي هتعرضها أول ما يبقى فيه واحد.',
-    noDescription: 'مفيش وصف مسجّل.',
-    key: 'المفتاح',
-    versions: 'النسخ',
-    noVersions: 'لسه مفيش نسخة',
-    versionLine: (versionNo: number, status: string, publishedAt: string | null) =>
-      `v${versionNo} ${status}${publishedAt ? ` (${formatDate(publishedAt, 'ar')})` : ''}`,
-    readOnly: 'قراءة فقط: الشاشة بتعرض الموجود. إنشاء أو نشر أو بدء workflow لسه مش جزء منها.',
+    title: 'الحلول',
+    subtitle: 'كل حل بموجزه ومتطلباته ومخاطره في شاشة واحدة.',
+    count: (total: number) => `${total} حل`,
+    newSolution: 'حل جديد',
+    titleField: 'عنوان الحل',
+    titleRequired: 'عنوان الحل مطلوب.',
+    problemField: 'المشكلة اللي بيحلها',
+    create: 'أنشئ الحل',
+    heading: 'الحلول في مساحة العمل',
+    empty: 'مفيش حل لسه. الأول بيبدأ من فوق.',
+    counts: (requirements: number, risks: number) => `${requirements} متطلب · ${risks} خطر`,
   },
 } as const;

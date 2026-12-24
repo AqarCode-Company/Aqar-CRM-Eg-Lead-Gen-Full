@@ -482,6 +482,10 @@ html[lang='en'] {
   --motion-none: 0.01ms;
   --scrollbar-size: 6px;
   --scrollbar-size-surface: 10px;
+  /* The scrollbar thumb and its inset are tokens so a theme can move them; base.css reads them
+     with the border colour and zero as fallbacks. */
+  --scrollbar-thumb: var(--border);
+  --scrollbar-inset: 0;
   --shadow-hairline: inset 0 -1px 0 var(--border);
   --shadow-table-head: 0 10px 18px -12px oklch(0 0 0 / 0.6);
   --shadow-invalid-ring: 0 0 0 2px color-mix(in oklab, var(--error) 30%, transparent);

@@ -40,3 +40,16 @@ input:focus-visible, textarea:focus-visible, select:focus-visible {
 ::-webkit-scrollbar { width: var(--scrollbar-size); height: var(--scrollbar-size); }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb, var(--border)); border-radius: var(--radius-pill); border: var(--scrollbar-inset, 0) solid transparent; background-clip: content-box; }
+/* The arrows Chromium draws at the ends of a scrollbar. Killed here and nowhere else, so a component
+   that styles its own bar is a divergence rather than a second opinion. */
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-corner { background: transparent; }
+/* A raw button carries its own class string and most of them never declared a focus ring, so a
+   keyboard user tabbed through them blind. This covers any button that sets no focus-visible
+   treatment of its own. */
+button:focus-visible:not([class*='focus-visible:']) { outline: var(--focus-ring-width) solid var(--ring); outline-offset: var(--focus-ring-offset); }
+/* The standard properties live inside this guard on purpose: outside it, Chromium drops the webkit
+   bar and draws the platform one with its arrow buttons back. */
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb, var(--border)) transparent; }
+}

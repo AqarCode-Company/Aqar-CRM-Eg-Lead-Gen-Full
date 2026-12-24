@@ -43,9 +43,14 @@ test.describe('delivery-success project journey', () => {
     // 3. The screen is the delivery workspace.
     await expect(page.getByRole('heading', { name: 'مشاريع التسليم' })).toBeVisible();
 
-    // 4. Create the project.
-    await page.getByLabel('اسم المشروع', { exact: true }).fill(PROJECT.name);
-    await page.getByLabel('العميل', { exact: true }).fill(PROJECT.client);
+    // 4. Create the project. The fields are found by role and accessible name rather than by label
+    //    text: getByLabel matches the text inside the <label>, and a required field's label carries a
+    //    visible asterisk that is hidden from assistive technology, so the label text and the name
+    //    the control actually has are two different strings. getByRole reads the name. Do not
+    //    "simplify" these back to getByLabel: they would match on the asterisk and stop meaning
+    //    what they say.
+    await page.getByRole('textbox', { name: 'اسم المشروع', exact: true }).fill(PROJECT.name);
+    await page.getByRole('textbox', { name: 'العميل', exact: true }).fill(PROJECT.client);
     await page.getByRole('button', { name: 'أنشئ المشروع' }).click();
 
     // 5. The project row is in PostgreSQL, in this app's workspace.
@@ -57,7 +62,7 @@ test.describe('delivery-success project journey', () => {
     expect(project.client_name).toBe(PROJECT.client);
 
     // 6. The create leaves the project open; if it is not, open it the way a reader would.
-    const milestoneField = page.getByLabel('المرحلة', { exact: true });
+    const milestoneField = page.getByRole('textbox', { name: 'المرحلة', exact: true });
     if (!(await milestoneField.isVisible())) {
       await page.getByRole('button', { name: 'افتح' }).first().click();
     }
@@ -74,7 +79,7 @@ test.describe('delivery-success project journey', () => {
 
     // 8. A deliverable against that milestone: open the picker the shared Select renders, then the
     //    option it offers, so the link is proven through the control a reader actually uses.
-    await page.getByLabel('المخرج', { exact: true }).fill(DELIVERABLE);
+    await page.getByRole('textbox', { name: 'المخرج', exact: true }).fill(DELIVERABLE);
     await page.getByRole('button', { name: 'المرحلة اللي يتبعها' }).click();
     await page.getByRole('option', { name: MILESTONE }).click();
     await page.getByRole('button', { name: 'أضف مخرج' }).click();

@@ -12,6 +12,8 @@ import {
   projectStatusLabel,
 } from './projectLabels';
 import type { DeliveryProject, ProjectDetail } from './projectService';
+import { ProjectChecklist } from './ProjectChecklist';
+import { ProjectDocuments } from './ProjectDocuments';
 
 /**
  * The delivery chain: a project, the milestones it must reach, and the deliverables the client gets.
@@ -45,6 +47,8 @@ export function ProjectsView({
   const [deliverableKind, setDeliverableKind] = useState('document');
   const [milestoneId, setMilestoneId] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
+  const [checklistError, setChecklistError] = useState<string | null>(null);
+  const [documentError, setDocumentError] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   // The picker belongs to the project that is open. A milestone from a project the reader has since
   // left is not a choice for this one, so it is treated as unset rather than carried across.
@@ -139,6 +143,18 @@ export function ProjectsView({
               </dd>
             </div>
             <div className="crm-row">
+              <dt className="crm-foundation-text">{copy.company}</dt>
+              <dd className="crm-foundation-text" dir="auto">
+                {detail.project.companyName || copy.notLinked}
+              </dd>
+            </div>
+            <div className="crm-row">
+              <dt className="crm-foundation-text">{copy.opportunity}</dt>
+              <dd className="crm-foundation-text" dir="auto">
+                {detail.project.opportunityName || copy.notLinked}
+              </dd>
+            </div>
+            <div className="crm-row">
               <dt className="crm-foundation-text">{copy.sla}</dt>
               <dd className="crm-foundation-text">{detail.project.slaTargetDays ?? copy.notRecorded}</dd>
             </div>
@@ -149,6 +165,36 @@ export function ProjectsView({
               </dd>
             </div>
           </dl>
+
+          <ProjectChecklist
+            projectId={detail.project.id}
+            copy={{
+              title: copy.checklist,
+              empty: copy.noChecklist,
+              failed: copy.checklistFailed,
+              labelField: copy.checklistField,
+              add: copy.addCriterion,
+              states: copy.checklistStates,
+              markMet: copy.markMet,
+              markWaived: copy.markWaived,
+              markPending: copy.markPending,
+            }}
+            onError={setChecklistError}
+          />
+          {checklistError && <p role="alert" className="crm-foundation-text">{checklistError}</p>}
+
+          <ProjectDocuments
+            projectId={detail.project.id}
+            copy={{
+              title: copy.documents,
+              empty: copy.noDocuments,
+              upload: copy.uploadDocument,
+              tooLarge: copy.documentTooLarge,
+              failed: copy.documentFailed,
+            }}
+            onError={setDocumentError}
+          />
+          {documentError && <p role="alert" className="crm-foundation-text">{documentError}</p>}
 
           <h3 className="crm-foundation-title">{copy.milestones}</h3>
           {detail.milestones.length === 0 ? (
@@ -263,6 +309,23 @@ const COPY = {
     noProjects: 'No delivery project yet. The first one starts above.',
     open: 'Open',
     client: 'Client',
+    company: 'Company',
+    opportunity: 'Opportunity',
+    notLinked: 'Not linked yet',
+    documents: 'Client documents',
+    noDocuments: 'No document uploaded yet.',
+    uploadDocument: 'Upload a document',
+    documentTooLarge: (limit: string) => `That file is larger than ${limit}.`,
+    documentFailed: 'The document could not be uploaded.',
+    checklist: 'Qualification checklist',
+    noChecklist: 'No criterion recorded yet.',
+    checklistFailed: 'The checklist could not be loaded or saved. Try again.',
+    checklistField: 'Criterion',
+    addCriterion: 'Add criterion',
+    checklistStates: { pending: 'Pending', met: 'Met', waived: 'Waived' },
+    markMet: 'Met',
+    markWaived: 'Waived',
+    markPending: 'Pending',
     sla: 'SLA target (days)',
     handover: 'Handover notes',
     notRecorded: 'Not recorded yet',
@@ -292,6 +355,23 @@ const COPY = {
     noProjects: 'مفيش مشروع تسليم لسه. الأول بيبدأ من فوق.',
     open: 'افتح',
     client: 'العميل',
+    company: 'الشركة',
+    opportunity: 'الفرصة التجارية',
+    notLinked: 'لسه مش مربوط',
+    documents: 'مستندات العميل',
+    noDocuments: 'مفيش مستند مرفوع لسه.',
+    uploadDocument: 'ارفع مستند',
+    documentTooLarge: (limit: string) => `الملف أكبر من ${limit}.`,
+    documentFailed: 'المستند مرفوعش.',
+    checklist: 'قائمة التأهيل',
+    noChecklist: 'مفيش بند متسجل لسه.',
+    checklistFailed: 'تعذر تحميل قائمة التأهيل أو حفظها. جرّب تاني.',
+    checklistField: 'البند',
+    addCriterion: 'إضافة بند',
+    checklistStates: { pending: 'قيد الانتظار', met: 'متحقق', waived: 'متنازل عنه' },
+    markMet: 'متحقق',
+    markWaived: 'تنازل',
+    markPending: 'انتظار',
     sla: 'هدف الـSLA (أيام)',
     handover: 'ملاحظات التسليم',
     notRecorded: 'لسه مش مسجّل',

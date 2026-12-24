@@ -21,7 +21,7 @@ import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 import { attachmentKey, mediaConfig, presignGetObject, putObject } from './mediaStore.js';
 
-export const ATTACHMENT_ENTITIES = ['idea', 'company', 'opportunity'] as const;
+export const ATTACHMENT_ENTITIES = ['idea', 'company', 'opportunity', 'delivery_project'] as const;
 export type AttachmentEntity = (typeof ATTACHMENT_ENTITIES)[number];
 
 /** The parent each entity names, and the column on `crm.attachments` that points at it. */
@@ -29,6 +29,9 @@ const ENTITY_PARENT: Record<AttachmentEntity, { table: string; column: string }>
   idea: { table: 'crm.ideas', column: 'idea_id' },
   company: { table: 'crm.companies', column: 'company_id' },
   opportunity: { table: 'crm.opportunities', column: 'opportunity_id' },
+  // A client document on a delivery project is the same attachment the CRM already stores, not a
+  // second store beside it: migration 0046 gave it a parent column of its own.
+  delivery_project: { table: 'crm.delivery_projects', column: 'delivery_project_id' },
 };
 
 /** 5 MiB of decoded bytes. The screen says the same number, so a refusal is never a surprise. */

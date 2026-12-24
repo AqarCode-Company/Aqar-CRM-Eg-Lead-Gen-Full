@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T21:03:18.256Z",
+  "generatedAt": "2026-12-24T22:00:20.976Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -1639,6 +1639,30 @@
     {
       "action": "delivery-deliverable-save",
       "handler": "deliveryDeliverableSave",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "delivery-project-link",
+      "handler": "deliveryProjectLink",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "delivery-checklist-page",
+      "handler": "deliveryChecklistPage",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "delivery-checklist-save",
+      "handler": "deliveryChecklistSave",
       "auth": "session-or-api-token",
       "requestBody": null,
       "documentedStatuses": [],

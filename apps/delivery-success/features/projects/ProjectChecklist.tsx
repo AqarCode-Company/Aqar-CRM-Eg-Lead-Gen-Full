@@ -44,7 +44,7 @@ export function ProjectChecklist({
     } finally {
       setLoading(false);
     }
-  }, [projectId, copy.empty, onError]);
+  }, [projectId, copy.failed, onError]);
 
   useEffect(() => {
     void load();

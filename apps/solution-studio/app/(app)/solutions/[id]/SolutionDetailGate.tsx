@@ -12,7 +12,11 @@ import {
   addRequirement,
   addRisk,
   fetchSolution,
+  removeRequirement,
+  removeRisk,
   saveSolution,
+  updateRequirement,
+  updateRisk,
   type SolutionDetail,
 } from '../../../../features/solutions/solutionService';
 
@@ -146,7 +150,11 @@ export function SolutionDetailGate() {
       onSaveBrief={(fields: BriefFields) => write(() => saveSolution({ id, ...fields }))}
       onMoveStatus={(status: string) => write(() => saveSolution({ id, status }))}
       onAddRequirement={(input) => write(() => addRequirement({ briefId: id, ...input }))}
+      onUpdateRequirement={(input) => write(() => updateRequirement(input))}
+      onDeleteRequirement={(requirementId) => write(() => removeRequirement(requirementId))}
       onAddRisk={(input) => write(() => addRisk({ briefId: id, ...input }))}
+      onUpdateRisk={(input) => write(() => updateRisk(input))}
+      onDeleteRisk={(riskId) => write(() => removeRisk(riskId))}
     />
   );
 }

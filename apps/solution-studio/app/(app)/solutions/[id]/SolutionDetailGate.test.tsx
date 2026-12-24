@@ -28,7 +28,11 @@ const service = vi.hoisted(() => ({
   fetchSolution: vi.fn(),
   saveSolution: vi.fn(),
   addRequirement: vi.fn(),
+  updateRequirement: vi.fn(),
+  removeRequirement: vi.fn(),
   addRisk: vi.fn(),
+  updateRisk: vi.fn(),
+  removeRisk: vi.fn(),
 }));
 
 const nav = vi.hoisted(() => ({
@@ -52,7 +56,11 @@ vi.mock('../../../../features/solutions/solutionService', () => ({
   fetchSolution: (...args: unknown[]) => service.fetchSolution(...args),
   saveSolution: (...args: unknown[]) => service.saveSolution(...args),
   addRequirement: (...args: unknown[]) => service.addRequirement(...args),
+  updateRequirement: (...args: unknown[]) => service.updateRequirement(...args),
+  removeRequirement: (...args: unknown[]) => service.removeRequirement(...args),
   addRisk: (...args: unknown[]) => service.addRisk(...args),
+  updateRisk: (...args: unknown[]) => service.updateRisk(...args),
+  removeRisk: (...args: unknown[]) => service.removeRisk(...args),
 }));
 
 const { SolutionDetailGate } = await import('./SolutionDetailGate');
@@ -101,7 +109,11 @@ beforeEach(() => {
   service.fetchSolution.mockReset();
   service.saveSolution.mockReset();
   service.addRequirement.mockReset();
+  service.updateRequirement.mockReset();
+  service.removeRequirement.mockReset();
   service.addRisk.mockReset();
+  service.updateRisk.mockReset();
+  service.removeRisk.mockReset();
 });
 
 afterEach(() => cleanup());
@@ -239,6 +251,93 @@ describe('the solution route', () => {
       }),
     );
     await waitFor(() => expect(service.fetchSolution).toHaveBeenCalledTimes(2));
+  });
+
+  it('edits a requirement in place and re-reads the solution', async () => {
+    service.fetchSolution.mockResolvedValueOnce(detail()).mockResolvedValueOnce(detail());
+    service.updateRequirement.mockResolvedValue({
+      id: 'req-1',
+      kind: 'functional',
+      statement: 'A checklist per stage, signed by the owner.',
+      priority: 'must',
+      createdAt: STORED,
+    });
+    renderRoute();
+    await screen.findByText('A checklist per stage.');
+
+    // The first Edit on the page belongs to the requirement, the second to the risk.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0]);
+    // Two fields carry this label while a row is being edited: the row's own, first in the DOM,
+    // and the add form below it.
+    fireEvent.change(screen.getAllByLabelText('Requirement')[0], {
+      target: { value: 'A checklist per stage, signed by the owner.' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save requirement' }));
+    });
+
+    await waitFor(() =>
+      expect(service.updateRequirement).toHaveBeenCalledWith({
+        id: 'req-1',
+        statement: 'A checklist per stage, signed by the owner.',
+        kind: 'functional',
+        priority: 'must',
+      }),
+    );
+    await waitFor(() => expect(service.fetchSolution).toHaveBeenCalledTimes(2));
+  });
+
+  it('removes a requirement only after a second click, then re-reads the solution', async () => {
+    service.fetchSolution.mockResolvedValueOnce(detail()).mockResolvedValueOnce(detail());
+    service.removeRequirement.mockResolvedValue('req-1');
+    renderRoute();
+    await screen.findByText('A checklist per stage.');
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0]);
+    expect(await screen.findByText('Remove this requirement?')).toBeTruthy();
+    // Nothing is deleted by the first click.
+    expect(service.removeRequirement).not.toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[1]);
+    });
+    await waitFor(() => expect(service.removeRequirement).toHaveBeenCalledWith('req-1'));
+    await waitFor(() => expect(service.fetchSolution).toHaveBeenCalledTimes(2));
+  });
+
+  it('edits and removes a risk through its own actions', async () => {
+    service.fetchSolution.mockResolvedValueOnce(detail()).mockResolvedValueOnce(detail()).mockResolvedValueOnce(detail());
+    service.updateRisk.mockResolvedValue({
+      id: 'risk-1',
+      description: 'Owner unavailable for launch week',
+      severity: 'high',
+      mitigation: 'Book the week before',
+      createdAt: STORED,
+    });
+    service.removeRisk.mockResolvedValue('risk-1');
+    renderRoute();
+    await screen.findByText('Owner unavailable at launch');
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[1]);
+    fireEvent.change(screen.getAllByLabelText('Risk')[0], { target: { value: 'Owner unavailable for launch week' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save risk' }));
+    });
+    await waitFor(() =>
+      expect(service.updateRisk).toHaveBeenCalledWith({
+        id: 'risk-1',
+        description: 'Owner unavailable for launch week',
+        severity: 'high',
+        mitigation: 'Book the week before',
+      }),
+    );
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[1]);
+    expect(await screen.findByText('Remove this risk?')).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[2]);
+    });
+    await waitFor(() => expect(service.removeRisk).toHaveBeenCalledWith('risk-1'));
   });
 
   it('says a solution is not in this workspace instead of offering a retry that cannot work', async () => {

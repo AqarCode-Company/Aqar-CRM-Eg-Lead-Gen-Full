@@ -8,10 +8,10 @@ import { callApi } from '@aqar/api-client';
  * and `solution-risk-save`. The API derives the workspace from the verified session, so nothing
  * here sends a workspace id, and a caller cannot ask for another workspace's solution.
  *
- * What the actions cannot do is part of this file's contract too. The brief is created and updated
- * through one save action, which takes the fields present in the request and leaves the rest alone.
- * A requirement and a risk can be added, and there is no action that edits or removes one yet: the
- * screen offers what exists rather than a button with nothing behind it.
+ * The brief is created and updated through one save action, which takes the fields present in the
+ * request and leaves the rest alone; a requirement and a risk are added, edited and removed through
+ * their own four. Every update is partial for the same reason: two people editing different fields
+ * of one row cannot overwrite each other.
  */
 export interface SolutionSummary {
   id: string;
@@ -110,6 +110,36 @@ export async function addRequirement(input: {
 }): Promise<SolutionRequirement> {
   const result = await callApi<{ requirement: SolutionRequirement }>('solution-requirement-save', input);
   return result.requirement;
+}
+
+export async function updateRequirement(input: {
+  id: string;
+  statement: string;
+  kind: string;
+  priority: string;
+}): Promise<SolutionRequirement> {
+  const result = await callApi<{ requirement: SolutionRequirement }>('solution-requirement-update', input);
+  return result.requirement;
+}
+
+export async function removeRequirement(id: string): Promise<string> {
+  const result = await callApi<{ deleted: string }>('solution-requirement-delete', { id });
+  return result.deleted;
+}
+
+export async function updateRisk(input: {
+  id: string;
+  description: string;
+  severity: string;
+  mitigation: string;
+}): Promise<SolutionRisk> {
+  const result = await callApi<{ risk: SolutionRisk }>('solution-risk-update', input);
+  return result.risk;
+}
+
+export async function removeRisk(id: string): Promise<string> {
+  const result = await callApi<{ deleted: string }>('solution-risk-delete', { id });
+  return result.deleted;
 }
 
 export async function addRisk(input: {

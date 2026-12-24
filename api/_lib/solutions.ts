@@ -344,3 +344,175 @@ export async function solutionRiskSave(user: AuthUser, body: unknown): Promise<D
     body: { risk: { id: row.id, description: row.description, severity: row.severity, mitigation: row.mitigation, createdAt: row.created_at } },
   };
 }
+
+/**
+ * Editing and removing a requirement and a risk.
+ *
+ * 0040 gives both tables no `deleted_at`, so a removal is a delete. A soft delete would be a column
+ * the schema does not have, and a flag invented in the API would leave every reader - this file,
+ * the brief's counts, the journey test - to remember it. The row goes, and the delete is what the
+ * schema supports.
+ *
+ * An update is partial, like the brief's: a field the request does not carry keeps its stored value,
+ * so two people editing different fields of one requirement cannot overwrite each other. Unlike the
+ * save actions, an unknown kind, priority or severity is refused here rather than replaced by the
+ * default: the reader is changing a value that already exists, and a silent fallback would rewrite
+ * their row to something they did not choose.
+ */
+function refusedEnum(value: unknown, allowed: readonly string[], field: string): DbApiResult | null {
+  const candidate = text(value, 40);
+  return (allowed as readonly string[]).includes(candidate)
+    ? null
+    : fail(400, `Unsupported ${field.replace('_', ' ')}.`, `invalid_${field}`);
+}
+
+function toRequirement(row: { id: string; kind: string; statement: string; priority: string; created_at: Date }) {
+  return {
+    id: row.id,
+    kind: row.kind,
+    statement: row.statement,
+    priority: row.priority,
+    createdAt: row.created_at,
+  };
+}
+
+function toRisk(row: { id: string; description: string; severity: string; mitigation: string; created_at: Date }) {
+  return {
+    id: row.id,
+    description: row.description,
+    severity: row.severity,
+    mitigation: row.mitigation,
+    createdAt: row.created_at,
+  };
+}
+
+export async function solutionRequirementUpdate(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
+  const id = text(payload.id, 80);
+  if (!id) return fail(400, 'Which requirement?', 'no_id');
+  const has = (key: string): boolean => Object.prototype.hasOwnProperty.call(payload, key);
+  const tooLong = tooLongFailure(payload, [{ key: 'statement', max: 500 }]);
+  if (tooLong) return tooLong;
+  if (has('statement') && !text(payload.statement, 500)) {
+    return fail(400, 'A requirement statement is required.', 'statement_required');
+  }
+  if (has('kind')) {
+    const refused = refusedEnum(payload.kind, REQUIREMENT_KINDS, 'kind');
+    if (refused) return refused;
+  }
+  if (has('priority')) {
+    const refused = refusedEnum(payload.priority, REQUIREMENT_PRIORITIES, 'priority');
+    if (refused) return refused;
+  }
+  const values: unknown[] = [id, user.uid];
+  const assignments: string[] = [];
+  if (has('statement')) {
+    values.push(text(payload.statement, 500));
+    assignments.push(`statement = $${values.length}`);
+  }
+  if (has('kind')) {
+    values.push(text(payload.kind, 40));
+    assignments.push(`kind = $${values.length}`);
+  }
+  if (has('priority')) {
+    values.push(text(payload.priority, 40));
+    assignments.push(`priority = $${values.length}`);
+  }
+  if (!assignments.length) return fail(400, 'No requirement fields were supplied.', 'no_fields');
+  const updated = await getDbPool().query<{
+    id: string;
+    kind: string;
+    statement: string;
+    priority: string;
+    created_at: Date;
+  }>(
+    `update crm.solution_requirements
+        set ${assignments.join(', ')}
+      where id = $1 and workspace_id = $2
+      returning id, kind, statement, priority, created_at`,
+    values,
+  );
+  const row = updated.rows[0];
+  if (!row) return fail(404, 'No such requirement.', 'not_found');
+  return { status: 200, body: { requirement: toRequirement(row) } };
+}
+
+export async function solutionRequirementDelete(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
+  const id = text(asRecord(body).id, 80);
+  if (!id) return fail(400, 'Which requirement?', 'no_id');
+  const removed = await getDbPool().query<{ id: string }>(
+    'delete from crm.solution_requirements where id = $1 and workspace_id = $2 returning id',
+    [id, user.uid],
+  );
+  if (!removed.rows[0]) return fail(404, 'No such requirement.', 'not_found');
+  return { status: 200, body: { deleted: removed.rows[0].id } };
+}
+
+export async function solutionRiskUpdate(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
+  const id = text(payload.id, 80);
+  if (!id) return fail(400, 'Which risk?', 'no_id');
+  const has = (key: string): boolean => Object.prototype.hasOwnProperty.call(payload, key);
+  const tooLong = tooLongFailure(payload, [
+    { key: 'description', max: 500 },
+    { key: 'mitigation', max: 1000 },
+  ]);
+  if (tooLong) return tooLong;
+  if (has('description') && !text(payload.description, 500)) {
+    return fail(400, 'A risk description is required.', 'description_required');
+  }
+  if (has('severity')) {
+    const refused = refusedEnum(payload.severity, RISK_SEVERITIES, 'severity');
+    if (refused) return refused;
+  }
+  const values: unknown[] = [id, user.uid];
+  const assignments: string[] = [];
+  if (has('description')) {
+    values.push(text(payload.description, 500));
+    assignments.push(`description = $${values.length}`);
+  }
+  if (has('severity')) {
+    values.push(text(payload.severity, 40));
+    assignments.push(`severity = $${values.length}`);
+  }
+  if (has('mitigation')) {
+    values.push(text(payload.mitigation, 1000));
+    assignments.push(`mitigation = $${values.length}`);
+  }
+  if (!assignments.length) return fail(400, 'No risk fields were supplied.', 'no_fields');
+  const updated = await getDbPool().query<{
+    id: string;
+    description: string;
+    severity: string;
+    mitigation: string;
+    created_at: Date;
+  }>(
+    `update crm.solution_risks
+        set ${assignments.join(', ')}
+      where id = $1 and workspace_id = $2
+      returning id, description, severity, mitigation, created_at`,
+    values,
+  );
+  const row = updated.rows[0];
+  if (!row) return fail(404, 'No such risk.', 'not_found');
+  return { status: 200, body: { risk: toRisk(row) } };
+}
+
+export async function solutionRiskDelete(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
+  const id = text(asRecord(body).id, 80);
+  if (!id) return fail(400, 'Which risk?', 'no_id');
+  const removed = await getDbPool().query<{ id: string }>(
+    'delete from crm.solution_risks where id = $1 and workspace_id = $2 returning id',
+    [id, user.uid],
+  );
+  if (!removed.rows[0]) return fail(404, 'No such risk.', 'not_found');
+  return { status: 200, body: { deleted: removed.rows[0].id } };
+}

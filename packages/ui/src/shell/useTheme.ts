@@ -22,16 +22,19 @@ function themeFromDocument(): ThemeMode {
   return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
 }
 
-function serverTheme(): ThemeMode {
-  return 'dark';
+function serverTheme(initialTheme: ThemeMode): ThemeMode {
+  return initialTheme;
 }
 
-export function useTheme(): {
+export function useTheme(initialTheme: ThemeMode = 'dark'): {
   theme: ThemeMode;
   setTheme: (mode: ThemeMode) => void;
   toggle: () => void;
 } {
-  const theme = useSyncExternalStore(subscribe, themeFromDocument, serverTheme);
+  // The server snapshot is the theme the request carried in its cookie, not a hard-coded dark: the
+  // document class the server renders is that theme, so answering "dark" while the class says light
+  // made the toggle's label and icon flip on the first client render.
+  const theme = useSyncExternalStore(subscribe, themeFromDocument, () => serverTheme(initialTheme));
   const setTheme = useCallback((mode: ThemeMode) => applyTheme(mode), []);
   const toggle = useCallback(() => {
     applyTheme(themeFromDocument() === 'dark' ? 'light' : 'dark');

@@ -7,6 +7,7 @@ import { ShellBrand, ShellFrame } from './ShellFrame';
 import { ShellCommandPalette, SHELL_PALETTE_ID, type ShellPaletteItem } from './ShellCommandPalette';
 import { ShellLocaleSwitch } from './ShellLocaleSwitch';
 import { ShellNotifications, type ShellNotificationSnapshot } from './ShellNotifications';
+import type { ThemeMode } from './theme';
 import { ShellQuickAdd } from './ShellQuickAdd';
 import { ShellSearchTrigger } from './ShellSearchTrigger';
 import { ShellSignOut } from './ShellSignOut';
@@ -107,6 +108,8 @@ export interface AppShellProps {
   onNavigate?: (href: string) => void;
   /** The theme switch. On by default: every host renders both palettes. */
   theme?: boolean;
+  /** The theme the request carried in its cookie, so the first client render agrees with the server. */
+  initialTheme?: ThemeMode;
   /** The one primary action in the header. Omit it and the shell renders no quick add. */
   quickAdd?: { label: string; onSelect: () => void };
   /** The reminders bell. Omit it and the shell renders no bell. */
@@ -148,6 +151,7 @@ export function AppShell({
   palette,
   onNavigate,
   theme = true,
+  initialTheme,
   quickAdd,
   notifications,
   localeSwitch = true,
@@ -436,7 +440,7 @@ export function AppShell({
                     identity={notifications.identity}
                   />
                 ) : null}
-                {theme ? <ShellThemeToggle /> : null}
+                {theme ? <ShellThemeToggle initialTheme={initialTheme} /> : null}
                 {quickAdd ? <ShellQuickAdd label={quickAdd.label} onSelect={quickAdd.onSelect} /> : null}
                 {headerActions}
               </div>

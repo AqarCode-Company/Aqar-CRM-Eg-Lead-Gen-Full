@@ -3,6 +3,7 @@ import { Moon, Sun } from 'lucide-react';
 import { useI18n } from '@aqar/i18n';
 import { Tooltip } from '../Tooltip';
 import { useTheme } from './useTheme';
+import type { ThemeMode } from './theme';
 
 /**
  * The theme control in the header.
@@ -12,9 +13,9 @@ import { useTheme } from './useTheme';
  * the shell because every application has both palettes and the switch belongs to the chrome, not
  * to a screen - and because no application had it at all.
  */
-export function ShellThemeToggle() {
+export function ShellThemeToggle({ initialTheme }: { initialTheme?: ThemeMode } = {}) {
   const { t } = useI18n();
-  const { theme, toggle } = useTheme();
+  const { theme, toggle } = useTheme(initialTheme);
   const label = theme === 'dark' ? t('app.switchToLight') : t('app.switchToDark');
   return (
     <Tooltip label={label}>

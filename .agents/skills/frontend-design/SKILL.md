@@ -15,6 +15,14 @@ Owns the visual and interaction direction of a screen: hierarchy, layout, densit
 - A screen is hard to read, dense, or ambiguous at a glance.
 - Adding a component that the design system does not yet have.
 
+## Design research and critique tools
+
+- For material visual or interaction work, load `ui-ux-pro-max` when structured design research, a style/palette comparison, stack guidance, or focused UX references will help. Use its local search data as options and evidence to weigh, not as a replacement for product context.
+- Use `impeccable` for a critique, layout/type/spacing refinement, responsive or accessibility audit, or a final craft pass when that scope is requested or clearly useful. Run its `context` once per session and follow the matching playbook before editing UI.
+- Keep this repository's system authoritative: `packages/design-tokens` owns literal design values, `packages/ui` owns shared primitives, and existing Aqar patterns and product truth take precedence over generic recommendations. Do not paste generated design systems over the existing tokens or add duplicate CSS/Tailwind styling.
+- Treat automated findings as leads. Verify each against rendered behavior and repository guards; distinguish a reproducible defect from a subjective design preference. Do not mass-apply fixes or add ignore rules without a verified reason.
+- Design Arabic RTL first and verify English LTR, responsive widths, keyboard states, and reduced motion where applicable. Preserve feature behavior and existing content unless the task explicitly changes them.
+
 ## Current state
 
 The design system is enforced, not suggested. These are the paths that exist today. The legacy

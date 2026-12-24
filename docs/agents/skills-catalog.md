@@ -1,6 +1,6 @@
 # Aqar CRM Agent Skills
 
-Review date: 2026-12-22. The repository contains 39 skills; each has an English `SKILL.md` and an Arabic `SKILL.ar.md`. The scope column below preserves the stated scope.
+Review date: 2026-12-24. The repository contains 44 skills; each has an English `SKILL.md` and an Arabic `SKILL.ar.md`. The scope column below preserves the stated scope.
 
 | Skill | Stated scope | English | العربية |
 |---|---|---|---|
@@ -15,12 +15,16 @@ Review date: 2026-12-22. The repository contains 39 skills; each has an English 
 | observability | Health, readiness, the Prometheus metrics endpoint, the alert rules, the cron job, and what to record on a request path  | [SKILL.md](../../.agents/skills/observability/SKILL.md) | [SKILL.ar.md](../../.agents/skills/observability/SKILL.ar.md) |
 | typescript-engineering | TypeScript strictness, boundary typing, type placement, error shapes, and what the compiler actually enforces today  | [SKILL.md](../../.agents/skills/typescript-engineering/SKILL.md) | [SKILL.ar.md](../../.agents/skills/typescript-engineering/SKILL.ar.md) |
 | decision-records | Where a decision is recorded, its ID, status and supersession, and the one authoritative log  | [SKILL.md](../../.agents/skills/decision-records/SKILL.md) | [SKILL.ar.md](../../.agents/skills/decision-records/SKILL.ar.md) |
+| documentation-standards | The docs index, which register is canonical, dating a claim, and the generated files nobody edits by hand | [SKILL.md](../../.agents/skills/documentation-standards/SKILL.md) | [SKILL.ar.md](../../.agents/skills/documentation-standards/SKILL.ar.md) |
 | agent-coordination | Claiming work, file ownership, stacked pull requests, the handoff format, duplicate detection and verifying a landing against the tree  | [SKILL.md](../../.agents/skills/agent-coordination/SKILL.md) | [SKILL.ar.md](../../.agents/skills/agent-coordination/SKILL.ar.md) |
 | workspace-architecture | Where code lives: app vs shared package vs backend, dependency direction, one deployable app / one Vercel project with seven ownership directories, and the current/target stack contract  | [SKILL.md](../../.agents/skills/workspace-architecture/SKILL.md) | [SKILL.ar.md](../../.agents/skills/workspace-architecture/SKILL.ar.md) |
 | prototype | Throwaway UI or state experiments on the rig, with real tokens and synthetic data, deleted or promoted when answered  | [SKILL.md](../../.agents/skills/prototype/SKILL.md) | [SKILL.ar.md](../../.agents/skills/prototype/SKILL.ar.md) |
 | frontend-design | Plan and implement substantial user-facing design inside the token, primitive and style-guard system  | [SKILL.md](../../.agents/skills/frontend-design/SKILL.md) | [SKILL.ar.md](../../.agents/skills/frontend-design/SKILL.ar.md) |
+| ui-ux-pro-max | Searchable UI/UX design references, style and interaction research, constrained by Aqar CRM tokens, primitives, product facts and RTL/LTR | [SKILL.md](../../.agents/skills/ui-ux-pro-max/SKILL.md) | [SKILL.ar.md](../../.agents/skills/ui-ux-pro-max/SKILL.ar.md) |
+| impeccable | UI critique, refinement and source scanning, with findings verified against rendered behavior and repository style/accessibility guards | [SKILL.md](../../.agents/skills/impeccable/SKILL.md) | [SKILL.ar.md](../../.agents/skills/impeccable/SKILL.ar.md) |
 | frontend-product-flow-architect | Audit and shape journeys, route responsibilities, navigation and screen presentation, with an evidence label on every claim  | [SKILL.md](../../.agents/skills/frontend-product-flow-architect/SKILL.md) | [SKILL.ar.md](../../.agents/skills/frontend-product-flow-architect/SKILL.ar.md) |
-| react-best-practices | React components, state, rendering, bundle; App Router routing, data fetching, caching, streaming and server actions after #203  | [SKILL.md](../../.agents/skills/react-best-practices/SKILL.md) | [SKILL.ar.md](../../.agents/skills/react-best-practices/SKILL.ar.md) |
+| react-best-practices | React components, state, effects, rendering and bundle inside a component, in the legacy Vite app or an App Router app; the framework around it is nextjs-app-router  | [SKILL.md](../../.agents/skills/react-best-practices/SKILL.md) | [SKILL.ar.md](../../.agents/skills/react-best-practices/SKILL.ar.md) |
+| nextjs-app-router | Route files, the Server and Client Component boundary, metadata, caching, and the states a route ships, in the seven App Router apps | [SKILL.md](../../.agents/skills/nextjs-app-router/SKILL.md) | [SKILL.ar.md](../../.agents/skills/nextjs-app-router/SKILL.ar.md) |
 | web-design-guidelines | Accessibility, responsive UI, forms, served HTML, metadata and interaction review  | [SKILL.md](../../.agents/skills/web-design-guidelines/SKILL.md) | [SKILL.ar.md](../../.agents/skills/web-design-guidelines/SKILL.ar.md) |
 | backend-api | The server path: adapters, shared handlers, SQL placement, retries and conflicts, and the central API when several apps call it  | [SKILL.md](../../.agents/skills/backend-api/SKILL.md) | [SKILL.ar.md](../../.agents/skills/backend-api/SKILL.ar.md) |
 | ai-assistant-engineering | LLM providers, prompts, model selection, assistant tools and evaluations, behind the adapter and the proposal boundary  | [SKILL.md](../../.agents/skills/ai-assistant-engineering/SKILL.md) | [SKILL.ar.md](../../.agents/skills/ai-assistant-engineering/SKILL.ar.md) |
@@ -32,6 +36,7 @@ Review date: 2026-12-22. The repository contains 39 skills; each has an English 
 | database-operations | Operate the database: restore proof, pool failures, audit rows, rate limiting, monitoring, retention, deletion and incident steps  | [SKILL.md](../../.agents/skills/database-operations/SKILL.md) | [SKILL.ar.md](../../.agents/skills/database-operations/SKILL.ar.md) |
 | security-review | Security review of a diff plus the trust-boundary map the repository owns  | [SKILL.md](../../.agents/skills/security-review/SKILL.md) | [SKILL.ar.md](../../.agents/skills/security-review/SKILL.ar.md) |
 | tenant-boundaries | Workspace isolation, record-level access, relationship integrity  | [SKILL.md](../../.agents/skills/tenant-boundaries/SKILL.md) | [SKILL.ar.md](../../.agents/skills/tenant-boundaries/SKILL.ar.md) |
+| authentication-and-sessions | The Firebase session, the one server verifier, workspace bootstrap, bearer API tokens, the signed-out gate and the emulator policy | [SKILL.md](../../.agents/skills/authentication-and-sessions/SKILL.md) | [SKILL.ar.md](../../.agents/skills/authentication-and-sessions/SKILL.ar.md) |
 | code-review | Diff review against the declared file list, the PR template and the labels: the purpose and principles of review, the six-axis checklist, the comment labels, PR size and timing, stacked PRs, and the golden rules for the reviewer and the author  | [SKILL.md](../../.agents/skills/code-review/SKILL.md) | [SKILL.ar.md](../../.agents/skills/code-review/SKILL.ar.md) |
 | testing-quality | Match the check to the changed layer: the pnpm runner, the suites, and what counts as evidence  | [SKILL.md](../../.agents/skills/testing-quality/SKILL.md) | [SKILL.ar.md](../../.agents/skills/testing-quality/SKILL.ar.md) |
 | devops-vercel | CI/CD, PR automation/labels, releases/tags, Docker decision, supply chain, Vercel, observability and recovery  | [SKILL.md](../../.agents/skills/devops-vercel/SKILL.md) | [SKILL.ar.md](../../.agents/skills/devops-vercel/SKILL.ar.md) |
@@ -68,3 +73,32 @@ These local instructions adapt, rather than copy, public workflows and are narro
 - Agent Skills docs: https://vercel.com/docs/agent-resources/skills
 
 Review upstream references before adapting updates. When stack, commands, hosting, auth, schema, or localization changes, update the affected skill and this index together.
+
+### UI/UX Pro Max data validation
+
+Run these commands from the repository root with Python 3.12.
+
+```sh
+python .agents/skills/ui-ux-pro-max/scripts/validate_data.py
+python -m unittest discover -s .agents/skills/ui-ux-pro-max/scripts/tests -v
+```
+
+يتحقق مسار CI من بيانات البحث ومراجعها ويشغّل اختبارات Python بهذه الأوامر.
+
+### Design skill provenance and scope
+
+The project keeps React, Next.js and Tailwind stack guidance for its web applications.
+The shared style, accessibility, typography, chart and product research catalogs support
+the design-system search workflow. Their suggestions remain subject to the project’s
+design tokens and shared components. No font binaries are bundled.
+
+The per-file source revision, upstream Git blob and adaptation status are recorded in
+[design-vendor-provenance.json](design-vendor-provenance.json). The skill directories
+include the MIT and Apache-2.0 licenses and third-party notices for the bundled
+screenshot library and Phosphor metadata. Font family license metadata is in
+`data/google-font-licenses.json` under the UI/UX skill. Review upstream changes and
+licenses when updating the snapshots.
+
+The Impeccable workflow pins CLI `4.13.20` and scans the application, shared UI and
+design-token sources. Run `node scripts/check-design-vendor.mjs` to verify the
+vendored file inventory and unchanged upstream blobs.

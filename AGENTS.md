@@ -33,7 +33,7 @@ Read the tree before saying which state you are in: `package.json`, the lockfile
 Project-local Agent Skills are under .agents/skills. Each skill has an English SKILL.md (canonical loader entry point) and a SKILL.ar.md Arabic companion. For every task, classify the work and match it to this routing list and docs/agents/skills-catalog.md. If a skill covers any material part of the task, you MUST read and apply that skill before planning or implementation; do not skip it because automatic discovery did not surface it. Use one primary skill plus only directly affected secondary skills. For Arabic tasks, read both language files and keep them synchronized when a skill changes. Briefly name the skill(s) applied in the final task summary.
 
 - Large unclear initiatives: wayfinder; evidence gathering: research; unresolved business/architecture choices: grilling; domain boundaries: domain-modeling; experiments: prototype; model/provider/prompt/tool/evaluation work: ai-assistant-engineering.
-- UI: frontend-design and react-best-practices; journey, route and screen architecture: frontend-product-flow-architect; UI review/accessibility: web-design-guidelines; localization/copy: arabic-ux-content.
+- UI: frontend-design, ui-ux-pro-max, impeccable and react-best-practices; journey, route and screen architecture: frontend-product-flow-architect; UI review/accessibility: web-design-guidelines; localization/copy: arabic-ux-content.
 - Server/API: backend-api; SQL/migrations: neon-postgres; security: security-review; tenant access/relationships: tenant-boundaries.
 - Diff review: code-review; checks: testing-quality; CI/deployment/operations: devops-vercel.
 - Workspace placement, app/package boundaries, dependency direction, the one-deployable-app/one-Vercel-project topology, and the phase gate: workspace-architecture.
@@ -51,7 +51,29 @@ Project-local Agent Skills are under .agents/skills. Each skill has an English S
 - Retention, deletion, personal data by column, the audit trail and restoring a backup after a deletion: data-lifecycle-and-privacy.
 - A flag, its owner and expiry, and the order in which workspaces see a risky change: feature-flags-and-rollout.
 
-## Database work is routed, not remembered
+Project-local Agent Skills live under `.agents/skills`. Each skill has an English `SKILL.md` (canonical loader entry point) and a `SKILL.ar.md` Arabic companion. Classify every task against this routing table and [docs/agents/skills-catalog.md](docs/agents/skills-catalog.md). If a skill covers any material part of the task, read and apply it before planning or implementation. Use one primary skill plus only directly affected secondary skills. For Arabic tasks, read both language files and keep them synchronized when a skill changes. Briefly name the skill(s) applied in the final task summary.
+
+| Work Area | Skill(s) |
+|---|---|
+| Large unclear initiatives / evidence / unresolved choices | `wayfinder`, `research`, `grilling` |
+| Domain boundaries / experiments / AI & LLM | `domain-modeling`, `prototype`, `ai-assistant-engineering` |
+| UI, routes, accessibility, localization | `frontend-design`, `react-best-practices`, `nextjs-app-router`, `frontend-product-flow-architect`, `web-design-guidelines`, `arabic-ux-content` |
+| Server / API / SQL / security / tenant isolation | `backend-api`, `neon-postgres`, `security-review`, `tenant-boundaries` |
+| Sign-in, sessions, API tokens | `authentication-and-sessions`, `tenant-boundaries` |
+| Review / testing / CI & deployment | `code-review`, `testing-quality`, `devops-vercel` |
+| Workspace placement & topology (`D-009` phase gate) | `workspace-architecture`, `application-architecture` |
+| TypeScript / decision records | `typescript-engineering`, `decision-records` |
+| Documentation, registers, generated docs | `documentation-standards`, `decision-records` |
+| Performance, SEO, capacity & load testing | `performance-and-seo`, `performance-and-capacity`, `load-testing` |
+| Observability, jobs & queues | `observability`, `background-jobs-and-queues` |
+| Payments, privacy, feature flags | `payments-and-billing`, `data-lifecycle-and-privacy`, `feature-flags-and-rollout` |
+| Git, coordination, issue delivery, skill maintenance | `git-workflow`, `agent-coordination`, `issue-delivery`, `skill-maintenance` |
+
+For squash-merged work, verify `merge_commit_sha` and the target tree rather than branch-head ancestry.
+
+---
+
+## Database Work Is Routed, Not Remembered
 
 Before performing any database-related task, discover and load `neon-postgres` and every supporting skill its routing matrix names. Read the repository-specific references before making changes. Do not implement database changes from memory or generic assumptions.
 

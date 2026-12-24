@@ -49,7 +49,7 @@ For anything touching schema, SQL, migrations or a data-access path, load `datab
 
 ### Workspace verification (current)
 
-The workspace and seven `apps/` directories exist. Those directories are ownership boundaries, not seven deployable applications: there is one deployable app and one Vercel project. Three ownership directories carry their own Vitest project today (`crm-sales`, `market-research`, `venture-studio`); CI runs each existing app test script with `pnpm --filter "./apps/*" --if-present run test`, so a directory with no test project is skipped rather than failed. Do not infer a separate deployment or production build from a directory or test project.
+The workspace and seven `apps/` directories exist. Those directories are ownership boundaries, not seven deployable applications: there is one deployable app and one Vercel project. Five of the seven declare a `test` script and so carry their own Vitest project (`commercial-hub`, `crm-sales`, `growth-operations`, `market-research`, `venture-studio`), while `delivery-success` and `solution-studio` declare none; CI runs each existing app test script with `pnpm --filter "./apps/*" --if-present run test`, so a directory with no test project is skipped rather than failed. Do not infer a separate deployment or production build from a directory or test project.
 
 - **Install is the first gate.** `pnpm install --frozen-lockfile` on a clean checkout. A lockfile that had to be rewritten to install is a failed gate, not a fix.
 - **Run the ownership slice that changed.** Use `pnpm --filter <app> test` only where that directory declares a test script, plus the shared package's own tests. A shared-package change runs the dependent test projects. Production build verification follows what production actually builds. Until the Root Directory switchover the
@@ -77,7 +77,7 @@ Where a test lives follows what it tests, and the layout below keeps the central
 | Cross-cutting repository guards (counts, style layer, static a11y, suite anti-skip) | `tests/` today, unchanged | The root project |
 | Handlers, SQL and tenant isolation | `api/_lib/*.test.ts`, `*.integration.test.ts`, `tests/integration/` | Central, unchanged |
 
-- **One Vitest project per app and per package.** `pnpm --filter <app> test` runs that project and nothing else, so a broken app cannot hide behind a green global run, and a green app cannot be blamed for another's failure. The four apps with no test project yet are skipped by `--if-present`: the first test in one of them brings the project with it.
+- **One Vitest project per app and per package.** `pnpm --filter <app> test` runs that project and nothing else, so a broken app cannot hide behind a green global run, and a green app cannot be blamed for another's failure. The two apps with no test project yet (`delivery-success`, `solution-studio`) are skipped by `--if-present`: the first test in one of them brings the project with it.
 - **Server components are not shallow-rendered.** They are covered through the route with a contract test against the real handler shape, or with E2E. A snapshot of a server component tests a render that never happens in production.
 - **Stub the contract, not the database.** An app test stubs the API client at the published contract boundary. Only the central integration suites touch a database.
 - **The database suites do not multiply.** Seven apps do not mean seven PostgreSQL services; `assert-db-suites.mjs` and the tenant-boundary suite stay exactly where they are.

@@ -23,6 +23,8 @@ Owns the interface review: accessibility, usability, forms, states, responsive b
 4. Read `src/lib/performance.guard.test.ts` for the structural assertions a UI change can break, including the Arabic font preload.
 5. Read `packages/design-tokens/tokens.css` and `packages/ui/src/styles/primitives.css` before proposing a value: a literal in a screen fails `scripts/check-style-layer.mjs`.
 
+6. For broad UI critique or a requested design polish, use `impeccable` and/or `ui-ux-pro-max` as routed by `AGENTS.md`. Run Impeccable against the relevant project paths, not only a guessed root `src/` path. Verify every finding against source, rendered behavior, locale direction, and existing guards before reporting or fixing it; a heuristic preference alone is not an accessibility defect.
+
 ## Engineering principles
 
 - **Review the requested files and their surrounding components.** A component reviewed alone hides the layout it breaks.

@@ -215,6 +215,27 @@ export async function fetchWorkspaceReminders(signal?: AbortSignal): Promise<Wor
   };
 }
 
+/**
+ * The command palette's record search, for the shell.
+ *
+ * It asks the `global-search` action, the same one the legacy shell and the assistant call: the
+ * server derives the workspace from the verified token and searches companies, contacts and
+ * opportunities there, so nothing is filtered by owner on this side. The response is capped
+ * server-side; this only passes the term and the caller's abort signal through.
+ */
+export interface GlobalSearchResult {
+  type: 'company' | 'contact' | 'opportunity';
+  id: string;
+  companyId: string | null;
+  label: string;
+  secondary: string | null;
+}
+
+export async function searchGlobalRecords(term: string, signal?: AbortSignal): Promise<GlobalSearchResult[]> {
+  const result = await callApi<{ results?: GlobalSearchResult[] }>('global-search', { query: term }, signal);
+  return result.results ?? [];
+}
+
 export async function completeFollowUpAndScheduleNext(
   ownerId: string,
   actorLabel: string,

@@ -44,7 +44,7 @@ describe('the Growth & Operations home', () => {
   it('says what the screen will hold and where to start instead', () => {
     renderHome();
 
-    expect(screen.getByText('This workspace has no activity yet')).toBeTruthy();
+    expect(screen.getByText('Start with a workspace area')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Campaigns' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Channel sync' })).toBeTruthy();
   });

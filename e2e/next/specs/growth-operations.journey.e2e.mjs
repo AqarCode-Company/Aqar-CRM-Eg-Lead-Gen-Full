@@ -14,9 +14,10 @@ const locale = 'ar';
 test.use({ baseURL: APP.origin });
 
 test.describe('growth-operations reports journey', () => {
+  let profile;
   test.beforeAll(async () => {
     await seedWorkspace(APP);
-    const profile = await setJourneyWorkspaceProfile(APP);
+    profile = await setJourneyWorkspaceProfile(APP);
   });
 
   test('requires sign-in and renders the reports screen in Arabic RTL', async ({ page }) => {

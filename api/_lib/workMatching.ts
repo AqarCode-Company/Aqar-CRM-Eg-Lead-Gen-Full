@@ -9,6 +9,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
+import { assertWritableWorkspace } from './workspaceGuard.js';
 import { rankPosts, type JobPost, type Skill } from './workMatch.js';
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -92,16 +93,6 @@ export function validateSkills(
   return { ok: true, value: skills };
 }
 
-async function assertWritableWorkspace(workspaceId: string): Promise<DbApiResult | null> {
-  const result = await getDbPool().query<{ is_demo: boolean }>(
-    'select is_demo from crm.workspaces where id = $1',
-    [workspaceId],
-  );
-  if (result.rows[0]?.is_demo) {
-    return fail(403, 'This is a demo workspace: it can be read but not changed.', 'DEMO_READ_ONLY');
-  }
-  return null;
-}
 
 export async function readSkills(workspaceId: string): Promise<Skill[]> {
   const stored = await getDbPool().query<{ skills: unknown }>(

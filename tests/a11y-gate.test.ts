@@ -408,9 +408,13 @@ describe('the a11y workflow accounts for every app on disk', () => {
   // A folded block scalar joins its lines with spaces, which is what the workflow sets here.
   const excluded = parseExclusions(foldedBlock(workflow, 'A11Y_APP_EXCLUDE'));
 
-  it('finds the apps and the exclusion list', () => {
+  it('finds the apps, and reads the exclusion list when the workflow still has one', () => {
     expect(appsOnDisk.length).toBeGreaterThan(0);
-    expect(excluded.length).toBeGreaterThan(0);
+    // The block is optional now. Once every app is served and audited there is nothing left to
+    // exclude, and requiring a non-empty list would fail the better state rather than protect it.
+    // What still has to hold is checked below: every app is wired or named, and every named
+    // exclusion carries a reason.
+    expect(Array.isArray(excluded)).toBe(true);
   });
 
   it('gives every exclusion a reason, so the run says why the app was not audited', () => {

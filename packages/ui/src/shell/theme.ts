@@ -36,6 +36,7 @@ export function readTheme(): ThemeMode {
 export function applyTheme(mode: ThemeMode): void {
   const root = document.documentElement;
   root.classList.toggle('dark', mode === 'dark');
+  root.style.colorScheme = mode;
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, mode);
   } catch {

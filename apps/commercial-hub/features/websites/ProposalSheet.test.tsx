@@ -149,3 +149,45 @@ describe('proposal dates', () => {
   });
 
 });
+
+describe('the tax line an issued proposal carries', () => {
+  it('prints the rate stored at issue, not the one the price list carries today', () => {
+    // The kit says 14% today. This proposal was issued when the rate was 12%, and a reprint must
+    // show the number the client was given rather than the number the kit carries now.
+    render(
+      <ProposalSheet
+        quote={publishedQuote}
+        tierId="tier:t1-start"
+        addonIds={[]}
+        extraPages={0}
+        clientName="Acme"
+        lang="en"
+        workspaceId="ws-1"
+        vat={{ ratePercent: 12, lineApplies: false, registrationNumber: null }}
+      />,
+    );
+    expect(screen.getByText(/\(12%\)/)).toBeTruthy();
+    expect(screen.queryByText(/\(14%\)/)).toBeNull();
+  });
+
+  it('prints the registration number stored at issue when a VAT line applied', () => {
+    render(
+      <ProposalSheet
+        quote={publishedQuote}
+        tierId="tier:t1-start"
+        addonIds={[]}
+        extraPages={0}
+        clientName="Acme"
+        lang="en"
+        workspaceId="ws-1"
+        vat={{ ratePercent: 14, lineApplies: true, registrationNumber: 'EG-123-456' }}
+      />,
+    );
+    expect(screen.getByText(/EG-123-456/)).toBeTruthy();
+  });
+
+  it('falls back to the price list for a draft that has never been issued', () => {
+    renderSheet('en');
+    expect(screen.getByText(/\(14%\)/)).toBeTruthy();
+  });
+});

@@ -118,11 +118,36 @@ export const formatProposalDate = (iso: string, lang: Lang): string =>
 
 const formatDate = formatProposalDate;
 
+/**
+ * The tax line as the issued proposal holds it.
+ *
+ * A draft has no snapshot, so it prints what the price list says today. An issued proposal prints
+ * what was stored when it was issued: a reprint after a registration is published, or after the rate
+ * changes, must show the numbers the client was given, not the ones the kit carries now.
+ */
+export interface StoredVat {
+  ratePercent: number | null;
+  lineApplies: boolean;
+  registrationNumber: string | null;
+}
+
+function vatLine(stored: StoredVat | null | undefined, copy: Record<string, string>): string {
+  const base = copy.vat ?? '';
+  if (!stored) return base;
+  if (!stored.lineApplies || !stored.registrationNumber) {
+    return stored.ratePercent === null
+      ? base
+      : base.replace(/\(\d+(?:\.\d+)?%\)/, `(${stored.ratePercent}%)`);
+  }
+  return `${base} ${stored.registrationNumber}`;
+}
+
 export function ProposalSheet({
   quote,
   tierId,
   addonIds,
   extraPages,
+  vat,
   clientName,
   lang,
   workspaceId,
@@ -131,6 +156,8 @@ export function ProposalSheet({
   tierId: string;
   addonIds: string[];
   extraPages: number;
+  /** The tax line stored on the row when it was issued; null for a draft that has never been issued. */
+  vat?: StoredVat | null;
   clientName: string;
   lang: Lang;
   /** The workspace the quote belongs to; it is part of the reference, so two workspaces never share one. */
@@ -309,7 +336,7 @@ export function ProposalSheet({
       </section>
 
       <div className="mt-[var(--space-5)] border-t border-[var(--border)] pt-[var(--space-3)] text-xs text-[var(--muted-foreground)]">
-        <p>{copy.vat}</p>
+        <p>{vatLine(vat, copy)}</p>
         {quote.notes.length ? (
           <div className="mt-[var(--space-2)]">
             <div className="font-medium text-[var(--foreground)]">{copy.notes}</div>

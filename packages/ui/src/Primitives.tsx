@@ -190,6 +190,17 @@ export function ChartContainer({
 // =============================================================================
 // Inputs, Custom Shadcn Select, Custom DatePicker & FormField
 // =============================================================================
+/**
+ * The label a field's control should be named by.
+ *
+ * A FormField hands its label to its child, but a field's child is sometimes a wrapper rather than
+ * the control itself - the password field wraps its input in a row that also holds the reveal
+ * button. Cloning the label onto that wrapper named the wrapper and left the input unnamed, and the
+ * screen then had two things a reader could call by the label. The context carries the id down to
+ * the control wherever it sits inside the field.
+ */
+const FieldLabelContext = React.createContext<string | null>(null);
+
 export function FormField({
   label,
   required,
@@ -207,7 +218,15 @@ export function FormField({
   // The visible label has to reach the control itself: a bare <label> next to an input is not a
   // name for it, so a screen reader announced these fields by their placeholder or not at all.
   const labelId = React.useId();
-  const child = React.isValidElement(children)
+  // A control cloned directly takes the label on its own attributes; anything else - a wrapper that
+  // holds the control beside a button - gets it through the context instead, so the label reaches
+  // the input rather than the box around it.
+  // A host element that is not a control - the row the password field wraps around its input - is
+  // the one case the label cannot go on directly; every component and every input, select or
+  // textarea still takes it as an attribute, which is what the rest of the app already expects.
+  const hostTag = React.isValidElement(children) && typeof children.type === 'string' ? (children.type as string) : null;
+  const direct = React.isValidElement(children) && (hostTag === null || ['input', 'select', 'textarea'].includes(hostTag));
+  const child = direct
     ? React.cloneElement(children as React.ReactElement<{ 'aria-labelledby'?: string }>, {
         'aria-labelledby': [
           (children.props as { 'aria-labelledby'?: string })['aria-labelledby'],
@@ -230,7 +249,7 @@ export function FormField({
           </span>
         )}
       </label>
-      {child}
+      <FieldLabelContext.Provider value={direct ? null : labelId}>{child}</FieldLabelContext.Provider>
       {error && <span className="text-xs text-[var(--error-text)]">{error}</span>}
     </div>
   );
@@ -240,6 +259,12 @@ export const Input = React.forwardRef<
   HTMLInputElement,
   React.InputHTMLAttributes<HTMLInputElement> & { variant?: 'default' | 'bare' }
 >(function Input({ className = '', onWheel, variant = 'default', ...props }, ref) {
+  // A field that wraps its control in a row hands the label down through the context, so the input
+  // is named by the visible label even when it is not the field's direct child.
+  const fieldLabelId = React.useContext(FieldLabelContext);
+  if (fieldLabelId && !props['aria-labelledby'] && !props['aria-label']) {
+    props = { ...props, 'aria-labelledby': fieldLabelId };
+  }
   // A number input draws the platform's spinner arrows and silently changes its value on
   // a scroll wheel pass. Both are the platform default rather than our control, so the
   // arrows are hidden and the wheel cannot edit a field the user did not mean to touch.

@@ -62,7 +62,6 @@ export function LoginScreen() {
               type={passwordVisible ? 'text' : 'password'}
               autoComplete="current-password"
               dir="ltr"
-              aria-label={t('app.password')}
               className="pe-[var(--space-8)]"
               value={password}
               onChange={(event) => setPassword(event.target.value)}

@@ -48,9 +48,9 @@ const fieldsOf = (brief: SolutionBrief): BriefFields => ({
  * shape for that. The status moves are buttons for the moves the domain allows, so the screen cannot
  * offer a transition nobody defined.
  *
- * Requirements and risks are added here and shown as they come back from the database. Editing or
- * removing one needs an API action that does not exist yet (see solutionService.ts); the screen does
- * not render a control whose action is missing.
+ * Requirements and risks are added, edited and removed here, and always shown as they come back from
+ * the database. A removal asks once, inline, and says what will go: it is the one action on this
+ * screen that cannot be taken back.
  */
 export function SolutionDetailView({
   detail,
@@ -61,7 +61,11 @@ export function SolutionDetailView({
   onSaveBrief,
   onMoveStatus,
   onAddRequirement,
+  onUpdateRequirement,
+  onDeleteRequirement,
   onAddRisk,
+  onUpdateRisk,
+  onDeleteRisk,
 }: {
   detail: SolutionDetail;
   locale: Locale;
@@ -71,7 +75,11 @@ export function SolutionDetailView({
   onSaveBrief: (fields: BriefFields) => void;
   onMoveStatus: (status: string) => void;
   onAddRequirement: (input: { statement: string; kind: string; priority: string }) => void;
+  onUpdateRequirement: (input: { id: string; statement: string; kind: string; priority: string }) => void;
+  onDeleteRequirement: (id: string) => void;
   onAddRisk: (input: { description: string; severity: string; mitigation: string }) => void;
+  onUpdateRisk: (input: { id: string; description: string; severity: string; mitigation: string }) => void;
+  onDeleteRisk: (id: string) => void;
 }) {
   const copy = COPY[locale];
   const { brief } = detail;
@@ -91,6 +99,13 @@ export function SolutionDetailView({
     setForm(fieldsOf(brief));
   }, [brief]);
 
+  // One row is edited at a time, and one row waits for a confirmation at a time: two open forms on
+  // one screen invite a save into the wrong row, and a delete is the one action here that cannot be
+  // taken back.
+  const [editingRequirement, setEditingRequirement] = useState<{ id: string; statement: string; kind: string; priority: string } | null>(null);
+  const [confirmingRequirement, setConfirmingRequirement] = useState<string | null>(null);
+  const [editingRisk, setEditingRisk] = useState<{ id: string; description: string; severity: string; mitigation: string } | null>(null);
+  const [confirmingRisk, setConfirmingRisk] = useState<string | null>(null);
   const [statement, setStatement] = useState('');
   const [kind, setKind] = useState('functional');
   const [priority, setPriority] = useState('should');
@@ -231,17 +246,123 @@ export function SolutionDetailView({
           <p className="crm-foundation-text">{copy.noRequirements}</p>
         ) : (
           <ul className="crm-stack">
-            {detail.requirements.map((requirement) => (
-              <li className="crm-row" key={requirement.id}>
-                <span className="crm-foundation-text" dir="auto">
-                  {requirement.statement}
-                </span>
-                <span className="crm-foundation-text">
-                  {requirementKindLabel(requirement.kind, locale)} ·{' '}
-                  {requirementPriorityLabel(requirement.priority, locale)}
-                </span>
-              </li>
-            ))}
+            {detail.requirements.map((requirement) =>
+              editingRequirement?.id === requirement.id ? (
+                <li className="crm-stack" key={requirement.id}>
+                  <FormField label={copy.requirementField}>
+                    <Input
+                      maxLength={500}
+                      value={editingRequirement.statement}
+                      onChange={(event) => setEditingRequirement({ ...editingRequirement, statement: event.target.value })}
+                    />
+                  </FormField>
+                  <div className="crm-row">
+                    <FormField label={copy.kindField}>
+                      <Select
+                        value={editingRequirement.kind}
+                        onChange={(event) => setEditingRequirement({ ...editingRequirement, kind: event.target.value })}
+                      >
+                        {requirementKindOptions(locale).map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </Select>
+                    </FormField>
+                    <FormField label={copy.priorityField}>
+                      <Select
+                        value={editingRequirement.priority}
+                        onChange={(event) => setEditingRequirement({ ...editingRequirement, priority: event.target.value })}
+                      >
+                        {requirementPriorityOptions(locale).map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </Select>
+                    </FormField>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => {
+                        if (!editingRequirement.statement.trim()) return;
+                        onUpdateRequirement({
+                          id: editingRequirement.id,
+                          statement: editingRequirement.statement.trim(),
+                          kind: editingRequirement.kind,
+                          priority: editingRequirement.priority,
+                        });
+                        setEditingRequirement(null);
+                      }}
+                    >
+                      {copy.saveRequirement}
+                    </Button>
+                    <Button type="button" variant="secondary" size="sm" onClick={() => setEditingRequirement(null)}>
+                      {copy.cancel}
+                    </Button>
+                  </div>
+                </li>
+              ) : (
+                <li className="crm-stack" key={requirement.id}>
+                  <div className="crm-row">
+                    <span className="crm-foundation-text" dir="auto">
+                      {requirement.statement}
+                    </span>
+                    <span className="crm-foundation-text">
+                      {requirementKindLabel(requirement.kind, locale)} ·{' '}
+                      {requirementPriorityLabel(requirement.priority, locale)}
+                    </span>
+                  </div>
+                  <div className="crm-row">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() =>
+                        setEditingRequirement({
+                          id: requirement.id,
+                          statement: requirement.statement,
+                          kind: requirement.kind,
+                          priority: requirement.priority,
+                        })
+                      }
+                    >
+                      {copy.edit}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setConfirmingRequirement(requirement.id)}
+                    >
+                      {copy.remove}
+                    </Button>
+                  </div>
+                  {confirmingRequirement === requirement.id && (
+                    <div className="crm-row">
+                      <span className="crm-foundation-text">{copy.confirmRemoveRequirement}</span>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => {
+                          onDeleteRequirement(requirement.id);
+                          setConfirmingRequirement(null);
+                        }}
+                      >
+                        {copy.remove}
+                      </Button>
+                      <Button type="button" variant="secondary" size="sm" onClick={() => setConfirmingRequirement(null)}>
+                        {copy.cancel}
+                      </Button>
+                    </div>
+                  )}
+                </li>
+              ),
+            )}
           </ul>
         )}
         <div className="crm-stack">
@@ -290,17 +411,113 @@ export function SolutionDetailView({
           <p className="crm-foundation-text">{copy.noRisks}</p>
         ) : (
           <ul className="crm-stack">
-            {detail.risks.map((risk) => (
-              <li className="crm-stack" key={risk.id}>
-                <span className="crm-foundation-text" dir="auto">
-                  {risk.description}
-                </span>
-                <span className="crm-foundation-text">
-                  {copy.severityLabel(riskSeverityLabel(risk.severity, locale))}
-                  {risk.mitigation ? ` · ${copy.mitigationLabel(risk.mitigation)}` : ''}
-                </span>
-              </li>
-            ))}
+            {detail.risks.map((risk) =>
+              editingRisk?.id === risk.id ? (
+                <li className="crm-stack" key={risk.id}>
+                  <FormField label={copy.riskField}>
+                    <Input
+                      maxLength={500}
+                      value={editingRisk.description}
+                      onChange={(event) => setEditingRisk({ ...editingRisk, description: event.target.value })}
+                    />
+                  </FormField>
+                  <div className="crm-row">
+                    <FormField label={copy.severityField}>
+                      <Select
+                        value={editingRisk.severity}
+                        onChange={(event) => setEditingRisk({ ...editingRisk, severity: event.target.value })}
+                      >
+                        {riskSeverityOptions(locale).map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </Select>
+                    </FormField>
+                    <FormField label={copy.mitigationField}>
+                      <Input
+                        maxLength={1000}
+                        value={editingRisk.mitigation}
+                        onChange={(event) => setEditingRisk({ ...editingRisk, mitigation: event.target.value })}
+                      />
+                    </FormField>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => {
+                        if (!editingRisk.description.trim()) return;
+                        onUpdateRisk({
+                          id: editingRisk.id,
+                          description: editingRisk.description.trim(),
+                          severity: editingRisk.severity,
+                          mitigation: editingRisk.mitigation.trim(),
+                        });
+                        setEditingRisk(null);
+                      }}
+                    >
+                      {copy.saveRisk}
+                    </Button>
+                    <Button type="button" variant="secondary" size="sm" onClick={() => setEditingRisk(null)}>
+                      {copy.cancel}
+                    </Button>
+                  </div>
+                </li>
+              ) : (
+                <li className="crm-stack" key={risk.id}>
+                  <div className="crm-row">
+                    <span className="crm-foundation-text" dir="auto">
+                      {risk.description}
+                    </span>
+                    <span className="crm-foundation-text">
+                      {copy.severityLabel(riskSeverityLabel(risk.severity, locale))}
+                      {risk.mitigation ? ` · ${copy.mitigationLabel(risk.mitigation)}` : ''}
+                    </span>
+                  </div>
+                  <div className="crm-row">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() =>
+                        setEditingRisk({
+                          id: risk.id,
+                          description: risk.description,
+                          severity: risk.severity,
+                          mitigation: risk.mitigation,
+                        })
+                      }
+                    >
+                      {copy.edit}
+                    </Button>
+                    <Button type="button" variant="secondary" size="sm" onClick={() => setConfirmingRisk(risk.id)}>
+                      {copy.remove}
+                    </Button>
+                  </div>
+                  {confirmingRisk === risk.id && (
+                    <div className="crm-row">
+                      <span className="crm-foundation-text">{copy.confirmRemoveRisk}</span>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => {
+                          onDeleteRisk(risk.id);
+                          setConfirmingRisk(null);
+                        }}
+                      >
+                        {copy.remove}
+                      </Button>
+                      <Button type="button" variant="secondary" size="sm" onClick={() => setConfirmingRisk(null)}>
+                        {copy.cancel}
+                      </Button>
+                    </div>
+                  )}
+                </li>
+              ),
+            )}
           </ul>
         )}
         <div className="crm-stack">
@@ -338,7 +555,6 @@ export function SolutionDetailView({
         </div>
       </section>
 
-      <p className="crm-foundation-text crm-foundation-accent">{copy.limits}</p>
     </section>
   );
 }
@@ -376,7 +592,13 @@ const COPY = {
     mitigationLabel: (value: string) => `Mitigation: ${value}`,
     severityLabel: (value: string) => `Severity: ${value}`,
     addRisk: 'Add risk',
-    limits: 'A requirement and a risk can be added here. Editing or removing one is not available yet: the API has no action for it.',
+    edit: 'Edit',
+    remove: 'Remove',
+    cancel: 'Cancel',
+    saveRequirement: 'Save requirement',
+    saveRisk: 'Save risk',
+    confirmRemoveRequirement: 'Remove this requirement?',
+    confirmRemoveRisk: 'Remove this risk?',
   },
   ar: {
     eyebrow: 'ستوديو الحلول',
@@ -410,6 +632,12 @@ const COPY = {
     mitigationLabel: (value: string) => `التخفيف: ${value}`,
     severityLabel: (value: string) => `الشدة: ${value}`,
     addRisk: 'أضف خطر',
-    limits: 'المتطلب والخطر بيتضافوا من هنا. تعديل أو حذف واحد منهم لسه مش متاح: الـAPI مفيهوش الإجراء ده.',
+    edit: 'عدّل',
+    remove: 'احذف',
+    cancel: 'إلغاء',
+    saveRequirement: 'احفظ المتطلب',
+    saveRisk: 'احفظ الخطر',
+    confirmRemoveRequirement: 'تحذف المتطلب ده؟',
+    confirmRemoveRisk: 'تحذف الخطر ده؟',
   },
 } as const;

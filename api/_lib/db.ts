@@ -71,8 +71,12 @@ import {
   solutionBriefGet,
   solutionBriefSave,
   solutionBriefsPage,
+  solutionRequirementDelete,
   solutionRequirementSave,
+  solutionRequirementUpdate,
+  solutionRiskDelete,
   solutionRiskSave,
+  solutionRiskUpdate,
 } from './solutions.js';
 import {
   deliveryDeliverableSave,
@@ -3006,8 +3010,16 @@ export async function handleDbAction(
         return await solutionBriefSave(auth, payload);
       case 'solution-requirement-save':
         return await solutionRequirementSave(auth, payload);
+      case 'solution-requirement-update':
+        return await solutionRequirementUpdate(auth, payload);
+      case 'solution-requirement-delete':
+        return await solutionRequirementDelete(auth, payload);
       case 'solution-risk-save':
         return await solutionRiskSave(auth, payload);
+      case 'solution-risk-update':
+        return await solutionRiskUpdate(auth, payload);
+      case 'solution-risk-delete':
+        return await solutionRiskDelete(auth, payload);
       // Delivery & Success (Application 06): the project, its milestones and its deliverables.
       case 'delivery-projects-page':
         return await deliveryProjectsPage(auth, payload);

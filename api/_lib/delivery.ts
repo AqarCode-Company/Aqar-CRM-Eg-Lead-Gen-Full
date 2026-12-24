@@ -191,7 +191,7 @@ export async function deliveryProjectSave(user: AuthUser, body: unknown): Promis
     assignments.push('updated_at = now()');
     const saved = await pool.query<ProjectRow>(
       `update crm.delivery_projects set ${assignments.join(', ')}
-       where id = $1 and workspace_id = $2 returning ${PROJECT_COLUMNS.replace(/p\\./g, '')}`, values,
+       where id = $1 and workspace_id = $2 returning ${PROJECT_COLUMNS.replaceAll('p.', '')}`, values,
     );
     if (!saved.rows[0]) return fail(404, 'No such project.', 'not_found');
     return { status: 200, body: { project: toProject(saved.rows[0]) } };
@@ -202,7 +202,7 @@ export async function deliveryProjectSave(user: AuthUser, body: unknown): Promis
        (id, workspace_id, name, client_name, handover_notes, status, health, sla_target_days,
         started_at, due_at, created_by_uid)
      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $2)
-     returning ${PROJECT_COLUMNS.replace(/p\\./g, '')}`,
+     returning ${PROJECT_COLUMNS.replaceAll('p.', '')}`,
     [randomUUID(), user.uid, ...fields.map(([, , value]) => value)],
   );
   return { status: 200, body: { project: toProject(saved.rows[0]) } };

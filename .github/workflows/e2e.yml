@@ -105,6 +105,22 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+      # The object store the attachments are written to. Without one, `attachment-upload` answers
+      # media_not_configured before it writes anything - correct behaviour, but it means the upload
+      # path could never be exercised here and only production ever ran it. MinIO speaks the same
+      # S3 API the API already signs for.
+      minio:
+        image: minio/minio:latest
+        env:
+          MINIO_ROOT_USER: aqar-e2e
+          MINIO_ROOT_PASSWORD: aqar-e2e-secret
+        ports:
+          - 9000:9000
+        options: >-
+          --health-cmd "mc ready local || curl -f http://127.0.0.1:9000/minio/health/live"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     env:
       # A throwaway database that lives and dies with the job, and an Auth emulator on loopback.
       # Nothing here can reach a real workspace.
@@ -113,11 +129,36 @@ jobs:
       FIREBASE_API_KEY: fake-api-key
       FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
       NEXT_E2E_AUTH_EMULATOR_HOST: 127.0.0.1:9099
+      # The same five names the API reads, pointed at the MinIO service above. They are what makes
+      # an attachment upload a real PUT in this job rather than a refusal.
+      S3_ENDPOINT: http://127.0.0.1:9000
+      S3_REGION: us-east-1
+      S3_BUCKET: aqar-e2e
+      S3_ACCESS_KEY_ID: aqar-e2e
+      S3_SECRET_ACCESS_KEY: aqar-e2e-secret
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # A bucket has to exist before anything can be written to it. `mc` comes from the project's
+      # own image rather than a download, and `--network host` lets it reach the service above.
+      - name: Create the object-store bucket
+        run: |
+          # The service is up before the steps run, but "up" is not "ready to sign a request", so
+          # this waits rather than racing it. Ten tries over about a minute.
+          for attempt in $(seq 1 10); do
+            if docker run --rm --network host --entrypoint sh minio/mc -c \
+              "mc alias set local http://127.0.0.1:9000 \"$S3_ACCESS_KEY_ID\" \"$S3_SECRET_ACCESS_KEY\" >/dev/null && mc mb --ignore-existing local/\"$S3_BUCKET\""; then
+              echo "bucket $S3_BUCKET is ready"
+              exit 0
+            fi
+            echo "object store not ready yet (attempt $attempt)"
+            sleep 6
+          done
+          echo "the object store never became ready" >&2
+          exit 1
 
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1

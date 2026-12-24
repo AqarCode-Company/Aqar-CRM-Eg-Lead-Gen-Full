@@ -1,29 +1,82 @@
 /**
  * Next.js runtime journey for apps/commercial-hub:
- *   signed out /websites -> sign in -> commercial websites landing renders in Arabic RTL.
+ *   signed out /proposals -> sign in -> compose a proposal -> save it -> issue it ->
+ *   read the row back out of PostgreSQL and assert the number it holds.
+ *
+ * The last step is the point. A screen that shows the proposal it just saved proves the optimistic
+ * update; this reads the row from the database the API writes to, so it fails when the write, the
+ * issue or the number does not land.
  */
+import pg from 'pg';
+import { pgConnectionOptions } from '../../../api/_lib/pgConnectionOptions.js';
 import { expect, test } from '@playwright/test';
-import { appFor } from '../lib/config.mjs';
+import { appFor, DATABASE_URL } from '../lib/config.mjs';
 import { signIn, settle } from '../lib/session.mjs';
 import { seedWorkspace } from '../lib/workspace.mjs';
 
 const APP = appFor('commercial-hub');
 test.use({ baseURL: APP.origin });
 
-test.describe('commercial-hub websites journey', () => {
+test.describe('commercial-hub proposals journey', () => {
   test.beforeAll(async () => {
     await seedWorkspace(APP);
   });
 
-  test('requires sign-in and renders the websites delivery workflow in Arabic RTL', async ({ page }) => {
-    await page.goto('/websites');
+  test('saves a proposal, issues it, and the row in PostgreSQL carries the issued number', async ({ page }) => {
+    // A name no earlier run could have used, so the row is unambiguous and the run is repeatable.
+    const clientName = `عميل اختبار ${Date.now()}`;
+
+    await page.goto('/proposals');
     await expect(page.locator('input[type=email]')).toBeVisible();
 
     await signIn(page, APP);
+    await page.goto('/proposals');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-    await expect(page.locator('main')).toBeVisible();
     await settle(page);
 
-    await expect(page.locator('input[type=email]')).toHaveCount(0);
+    // The composer prices from the published catalogue; the save is the server's decision.
+    const clientField = page.getByLabel('اسم العميل');
+    await expect(clientField).toBeVisible({ timeout: 30000 });
+    await clientField.fill(clientName);
+    await page.getByRole('button', { name: 'احفظ المسودة' }).click();
+
+    // The list is read back from the API, not from the form that was just submitted.
+    await expect(page.getByText(clientName)).toBeVisible({ timeout: 30000 });
+
+    const db = new pg.Client(pgConnectionOptions(DATABASE_URL));
+    await db.connect();
+    try {
+      let row = null;
+      for (let attempt = 0; attempt < 40 && !row; attempt += 1) {
+        const { rows } = await db.query(
+          'select id, status, reference, total_egp from crm.commercial_proposals where workspace_id = $1 and client_name = $2',
+          [APP.workspaceId, clientName],
+        );
+        row = rows[0] ?? null;
+        if (!row) await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      expect(row, `the proposal "${clientName}" is not in the database`).toBeTruthy();
+      expect(row.status).toBe('draft');
+      expect(row.reference).toBeNull();
+      expect(Number(row.total_egp)).toBeGreaterThan(0);
+
+      await page.getByRole('button', { name: 'إصدار' }).first().click();
+      await expect(page.getByText(/CP-\d{8}-[0-9A-F]{6}/)).toBeVisible({ timeout: 30000 });
+
+      let issued = null;
+      for (let attempt = 0; attempt < 40 && !issued; attempt += 1) {
+        const { rows } = await db.query(
+          'select status, reference, issued_at from crm.commercial_proposals where id = $1',
+          [row.id],
+        );
+        if (rows[0]?.status === 'issued') issued = rows[0];
+        else await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      expect(issued, 'the proposal was never issued in the database').toBeTruthy();
+      expect(issued.reference).toMatch(/^CP-\d{8}-[0-9A-F]{6}$/);
+      expect(issued.issued_at).toBeTruthy();
+    } finally {
+      await db.end();
+    }
   });
 });

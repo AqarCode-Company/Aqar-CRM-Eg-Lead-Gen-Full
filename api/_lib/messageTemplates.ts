@@ -11,6 +11,7 @@ import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { openSecret } from './secretBox.js';
 import { graphBase } from './socialGraph.js';
 import { asRecord, text } from './socialAccounts.js';
+import { assertWritableWorkspace } from './workspaceGuard.js';
 
 export type TemplateStatus = 'pending' | 'approved' | 'rejected' | 'paused';
 export type TemplateCategory = 'utility' | 'marketing' | 'authentication';
@@ -147,6 +148,8 @@ export async function listTemplates(user: AuthUser): Promise<DbApiResult> {
  * silently shows nothing because a token is missing would read as "no templates exist".
  */
 export async function syncTemplates(user: AuthUser): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const pool = getDbPool();
   const account = await pool.query<{
     id: string;

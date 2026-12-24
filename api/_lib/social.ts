@@ -14,6 +14,7 @@ import { buildMonthPlan, monthStart, type PlanSlot } from './socialPlan.js';
 import { marketEntry, type MarketEntry } from './socialMarket.js';
 import { buildPostPrompt, parsePostDraft, type BrandVoice, type MonthBrief } from './socialContent.js';
 import { asRecord, num, text, type AccountRow } from './socialAccounts.js';
+import { assertWritableWorkspace } from './workspaceGuard.js';
 
 export interface PostRow {
   id: string;
@@ -133,6 +134,8 @@ export async function getCalendar(user: AuthUser, body: unknown): Promise<DbApiR
  * paying for a single generation.
  */
 export async function createCalendar(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const accountId = text(payload.accountId, 80);
   if (!accountId) return { status: 400, body: { code: 'no_account', error: 'Which account is this month for?' } };
@@ -144,7 +147,7 @@ export async function createCalendar(user: AuthUser, body: unknown): Promise<DbA
   const account = (
     await pool.query<AccountRow & { name_ar: string | null }>(
       `select a.*, c.name_ar from crm.social_accounts a
-         left join crm.companies c on c.id = a.company_id
+         left join crm.companies c on c.id = a.company_id and c.workspace_id = a.workspace_id
         where a.id = $1 and a.workspace_id = $2`,
       [accountId, user.uid],
     )
@@ -224,6 +227,8 @@ export async function createCalendar(user: AuthUser, body: unknown): Promise<DbA
  * nothing.
  */
 export async function generateStep(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const id = text(payload.id, 80);
   if (!id) return { status: 400, body: { code: 'no_id', error: 'Which calendar?' } };
@@ -433,6 +438,8 @@ async function resolveGenerator(
  * keeps its slot but is marked edited, so the owner can see what he changed.
  */
 export async function updatePost(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const id = text(payload.id, 80);
   if (!id) return { status: 400, body: { code: 'no_id', error: 'Which post?' } };
@@ -500,6 +507,8 @@ export async function updatePost(user: AuthUser, body: unknown): Promise<DbApiRe
  * words are agreed - the publish step is what insists on it.
  */
 export async function approvePosts(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const ids = Array.isArray(payload.ids) ? payload.ids.map((entry) => text(entry, 80)).filter(Boolean) : [];
   const single = text(payload.id, 80);
@@ -560,6 +569,8 @@ export async function approvePosts(user: AuthUser, body: unknown): Promise<DbApi
 }
 
 export async function rejectPost(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const id = text(payload.id, 80);
   if (!id) return { status: 400, body: { code: 'no_id', error: 'Which post?' } };

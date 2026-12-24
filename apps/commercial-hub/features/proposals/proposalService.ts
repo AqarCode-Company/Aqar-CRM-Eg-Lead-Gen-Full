@@ -1,0 +1,71 @@
+import { callApi } from '@aqar/api-client';
+import type { Quote } from '../websites/pricing';
+
+/**
+ * The saved commercial proposal, as the API returns it.
+ *
+ * A proposal is the priced offer a client receives. It is not the price list (that is
+ * `website-pricing-*`) and not an assistant proposal (an AI change suggestion): the price list is
+ * where its figures come from, and this is the document that leaves the building.
+ */
+export type ProposalStatus = 'draft' | 'issued' | 'accepted' | 'declined' | 'superseded';
+
+export type Proposal = {
+  id: string;
+  reference: string | null;
+  clientName: string;
+  companyId: string | null;
+  tierId: string;
+  addonIds: string[];
+  extraPages: number;
+  currency: string;
+  language: 'ar' | 'en';
+  discountKind: 'none' | 'percent' | 'amount';
+  discountValue: number | null;
+  discountReason: string | null;
+  discountActor: string | null;
+  subtotal: number;
+  discountTotal: number;
+  total: number;
+  monthlyTotal: number | null;
+  yearlyTotal: number | null;
+  validityDays: number;
+  quote: Quote;
+  status: ProposalStatus;
+  version: number;
+  supersedesId: string | null;
+  decisionReason: string | null;
+  issuedAt: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ProposalPage = { proposals: Proposal[]; hasMore: boolean; nextCursor: { updatedAt: string; id: string } | null };
+
+export type ProposalDraft = {
+  clientName: string;
+  tierId: string;
+  addonIds: string[];
+  extraPages: number;
+  language: 'ar' | 'en';
+  quote: Quote;
+};
+
+/** Everything the screen calls, behind one interface, so a test can hand in its own client. */
+export interface ProposalClient {
+  list(input?: { status?: string; search?: string; limit?: number }): Promise<ProposalPage>;
+  save(draft: ProposalDraft & { id?: string }): Promise<Proposal>;
+  issue(id: string): Promise<Proposal>;
+  decide(id: string, decision: 'accepted' | 'declined', reason?: string): Promise<Proposal>;
+  revise(id: string): Promise<Proposal>;
+}
+
+export const proposalClient: ProposalClient = {
+  list: (input = {}) => callApi<ProposalPage>('commercial-proposals', input),
+  save: async (draft) => (await callApi<{ proposal: Proposal }>('commercial-proposal-save', draft)).proposal,
+  issue: async (id) => (await callApi<{ proposal: Proposal }>('commercial-proposal-issue', { id })).proposal,
+  decide: async (id, decision, reason) =>
+    (await callApi<{ proposal: Proposal }>('commercial-proposal-decide', { id, decision, reason })).proposal,
+  revise: async (id) => (await callApi<{ proposal: Proposal }>('commercial-proposal-revise', { id })).proposal,
+};

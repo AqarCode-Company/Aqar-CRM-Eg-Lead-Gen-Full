@@ -6,7 +6,7 @@ import { useI18n } from '@aqar/i18n';
 import type { WebsiteAddon, WebsitePlan } from './types';
 import { lineLabel } from './proposal';
 import { formatNumber } from '@aqar/ui/formatting';
-import { PricingError, bareAddonId, buildQuote, promoEligible, promos, tierFloor, type PricingErrorCode, type Promo } from './pricing';
+import { PricingError, bareAddonId, buildQuote, promoEligible, promos, tierFloor, type PricingErrorCode, type Promo, MAX_EXTRA_PAGES } from './pricing';
 import { pricingCatalogueUrl } from './pricingCatalogue';
 import { ProposalSheet } from './ProposalSheet';
 import { PRESETS, type QuotePreset } from './presets';
@@ -28,6 +28,8 @@ const ERROR_KEY: Record<PricingErrorCode, string> = {
   discount_percent_over_100: 'websites.quote.error.discount_percent_over_100',
   discount_fixed_over_subtotal: 'websites.quote.error.discount_fixed_over_subtotal',
   discount_below_floor: 'websites.quote.error.discount_below_floor',
+  discount_over_published_max: 'websites.quote.error.discount_over_published_max',
+  too_many_pages: 'websites.quote.error.too_many_pages',
 };
 
 /**
@@ -227,7 +229,7 @@ export function QuoteBuilder() {
                 className="crm-control-compact"
                 type="number"
                 min={0}
-                max={60}
+                max={MAX_EXTRA_PAGES}
                 value={extraPages}
                 onChange={(event) => setExtraPages(event.target.value)}
               />

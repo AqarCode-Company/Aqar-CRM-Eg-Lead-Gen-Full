@@ -19,7 +19,7 @@ historical rather than deleted.
 | **Security policy** | [SECURITY.md](../SECURITY.md) | Scope, how to report a vulnerability privately, what happens next |
 | **Agents** | [AGENTS.md](../AGENTS.md) | The invariants and the skill routing every change follows |
 | **Architecture** | [architecture/overview.md](architecture/overview.md) | The client, the Express and Vercel adapters, the shared handlers, PostgreSQL |
-| **Database** | [database/overview.md](database/overview.md) | PostgreSQL/Neon setup, 42 paired migrations (`0000` to `0041`), isolation |
+| **Database** | [database/overview.md](database/overview.md) | PostgreSQL/Neon setup, 44 paired migrations (`0000` to `0043`), isolation |
 | **Database map** | [database/documentation-register.md](database/documentation-register.md) | Which database document is canonical, and which is historical |
 | **Security** | [security/overview.md](security/overview.md) | Auth, workspace isolation, rate limiting, secret handling |
 | **Development** | [development/setup.md](development/setup.md) | Prerequisites, installation, the dev server, verification commands |
@@ -78,6 +78,7 @@ historical rather than deleted.
 |---|---|
 | [spacing.md](./engineering/spacing.md) | The spacing scale and the primitives that apply it |
 | [motion-system.md](./engineering/motion-system.md) | Motion tokens, durations and reduced-motion behaviour |
+| [versioning.md](./engineering/versioning.md) | How the workspace packages are versioned and consumed, and the guard that holds them to it |
 | [design-migration.md](./migration/design-migration.md) | The design system migration, component by component |
 | [design-migration-final-report.md](./migration/design-migration-final-report.md) | What the migration delivered and what it did not |
 

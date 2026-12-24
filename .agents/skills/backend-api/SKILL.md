@@ -103,6 +103,7 @@ Identity, workspace derivation and the adapter's limits are settled in § *The c
 - **Request size and shape are bounded.** A handler that accepts a body without a limit, or a URL it fetches on the caller's behalf, is an SSRF or a memory exhaustion path; `/api/sheets/fetch` exists and is the shape to copy, not to bypass.
 - **Secrets never leave the server.** A provider key, a `DATABASE_URL` or `ASSISTANT_ENCRYPTION_KEY` in a response, a log, a job payload or a client bundle is a confirmed finding.
 - **Idempotency is part of the contract.** A duplicate delivery is normal traffic for a webhook and a cron retry; the handler must be safe when it happens twice, not merely when it happens once.
+- **A demo workspace is read-only, and the guard belongs where a person can reach.** A module that writes its own statements never passes through the generic write path that refuses a demo workspace, so it calls `assertWritableWorkspace` from `api/_lib/workspaceGuard.ts` before its first write. Whether a path needs the guard is a question about who can reach it: a write a signed-in person can make from a screen needs it; a webhook or ingest path is reached by an external sender, an admin path is gated by the token's scope, and a runtime path is driven by an incoming message, so those are exempt by design and not by omission. When in doubt, ask who presses the button.
 - **Untrusted input includes the model.** Retrieved records, provider responses and user prompts are data, and a tool call is an authorization decision made on the server.
 
 ## Testing and validation

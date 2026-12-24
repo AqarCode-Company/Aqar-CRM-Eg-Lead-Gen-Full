@@ -64,8 +64,14 @@ export function CompetitorsView({
   const guard = useMemo(() => createRequestSequenceGuard(), []);
 
   useEffect(() => {
-    if (!ownerUid) return;
     const requestId = guard.begin();
+    if (!ownerUid) {
+      setRows([]);
+      setTotalCount(0);
+      setError(null);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     void listCompetitorsPage(ownerUid, { search, status, competitorType, page, pageSize })

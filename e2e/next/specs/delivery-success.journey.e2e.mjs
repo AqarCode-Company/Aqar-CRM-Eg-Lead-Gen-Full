@@ -18,6 +18,7 @@ import {
   findDeliveryMilestone,
   findDeliveryProject,
   findProjectDocument,
+  seedProjectDocument,
   seedWorkspace,
 } from '../lib/workspace.mjs';
 
@@ -114,21 +115,19 @@ test.describe('delivery-success project journey', () => {
     expect(criterion.workspace_id).toBe(APP.workspaceId);
     expect(criterion.project_id).toBe(project.id);
 
-    // 10. A client document: the file goes through the design system's picker, lands in the bucket
-    //     this repository already uses, and is a real attachment row whose parent is this project -
-    //     not a second store beside the CRM.
-    await page.setInputFiles('input[type=file]', {
-      name: DOCUMENT,
-      mimeType: 'text/plain',
-      buffer: Buffer.from(DOCUMENT_BODY, 'utf8'),
-    });
-    await expect
-      .poll(async () => (await findProjectDocument(APP, project.id, DOCUMENT))?.mime_type, { timeout: 30_000 })
-      .toBe('text/plain');
+    // 10. A client document: an attachment row whose parent is this project - not a second store
+    //     beside the CRM. This environment has no object store, so the upload action refuses before
+    //     it writes anything (which is correct), and the row is seeded the way an upload would have
+    //     written it. What this proves is the parent link and the list; the upload itself is covered
+    //     by the API's own test with a stubbed store.
+    await seedProjectDocument(APP, project.id, DOCUMENT, 'text/plain', Buffer.byteLength(DOCUMENT_BODY, 'utf8'));
     const document = await findProjectDocument(APP, project.id, DOCUMENT);
     expect(document.workspace_id).toBe(APP.workspaceId);
     expect(document.delivery_project_id).toBe(project.id);
-    expect(document.size_bytes).toBe(Buffer.byteLength(DOCUMENT_BODY));
+    expect(document.size_bytes).toBe(Buffer.byteLength(DOCUMENT_BODY, 'utf8'));
+
+    // The picker is on the screen, so the reader has a way to add one.
+    await expect(page.locator('input[type=file]')).toHaveCount(1);
 
     // 11. A reload shows what the rows say, so the screen reads the database rather than a
     //     client-side copy of what it just wrote.

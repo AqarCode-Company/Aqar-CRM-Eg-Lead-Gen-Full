@@ -290,6 +290,27 @@ export function findChecklistItem(app, projectId, label) {
   });
 }
 
+/**
+ * Write one attachment row for a delivery project.
+ *
+ * The e2e environment has no object store, so the upload action refuses before it writes anything -
+ * which is the correct behaviour, and it means a document can only be proven end to end here by
+ * seeding the row the way the upload would have. The parent link, the list and the screen are the
+ * parts this can prove; the upload itself is covered by the API's own test with a stubbed store.
+ */
+export function seedProjectDocument(app, projectId, fileName, mimeType, bytes) {
+  return withClient(async (client) => {
+    const id = `att-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    await client.query(
+      `insert into crm.attachments
+         (id, workspace_id, delivery_project_id, file_name, mime_type, size_bytes, created_by_uid)
+       values ($1, $2, $3, $4, $5, $6, $2)`,
+      [id, app.workspaceId, projectId, fileName, mimeType, bytes],
+    );
+    return id;
+  });
+}
+
 /** Read one attachment back, by the delivery project it hangs off. */
 export function findProjectDocument(app, projectId, fileName) {
   return withClient(async (client) => {

@@ -52,6 +52,7 @@ export function CompetitorsView({
   const [pageSize, setPageSize] = useState(25);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<CompetitorStatus | 'all'>('all');
   const [competitorType, setCompetitorType] = useState<CompetitorType | 'all'>('all');
@@ -59,14 +60,21 @@ export function CompetitorsView({
   const [sortKey, setSortKey] = useState<'name' | 'city' | 'status' | 'lastVerified'>('lastVerified');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [archiveTarget, setArchiveTarget] = useState<Competitor | null>(null);
+  const ownerUid = user?.uid ?? null;
   const guard = useMemo(() => createRequestSequenceGuard(), []);
 
   useEffect(() => {
-    if (!user) return;
     const requestId = guard.begin();
+    if (!ownerUid) {
+      setRows([]);
+      setTotalCount(0);
+      setError(null);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
-    void listCompetitorsPage(user.uid, { search, status, competitorType, page, pageSize })
+    void listCompetitorsPage(ownerUid, { search, status, competitorType, page, pageSize })
       .then((result) => {
         if (!guard.isCurrent(requestId)) return;
         // A filter can leave the current page past the end: fall back to a page that exists
@@ -85,7 +93,7 @@ export function CompetitorsView({
       .finally(() => {
         if (guard.isCurrent(requestId)) setLoading(false);
       });
-  }, [user, search, status, competitorType, page, pageSize, refreshTick, locale, guard]);
+  }, [ownerUid, search, status, competitorType, page, pageSize, refreshTick, reload, locale, guard]);
 
   const statusLabel = (value: CompetitorStatus): string =>
     value === 'active'
@@ -202,7 +210,7 @@ export function CompetitorsView({
       {loading ? (
         <LoadingState rows={6} />
       ) : error ? (
-        <ErrorState message={error} onRetry={() => setSearch((value) => `${value}`)} />
+        <ErrorState message={error} onRetry={() => setReload((count) => count + 1)} />
       ) : rows.length === 0 ? (
         <EmptyState
           icon={Building2}

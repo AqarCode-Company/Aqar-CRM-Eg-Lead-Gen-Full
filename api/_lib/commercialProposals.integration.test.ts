@@ -113,6 +113,18 @@ integration('commercial proposals persist, issue and revise (PostgreSQL)', () =>
     expect(superseded.rows[0].decided_at).toBeInstanceOf(Date);
   });
 
+  it('answers 404, not 409 or 200, when the client supplies an id another workspace owns', async () => {
+    const refused = await proposals.commercialProposalSave(userB, {
+      id, clientName: 'شركة تانية', tierId: 'start', addonIds: [], quote: quote(),
+    });
+    expect(refused).toMatchObject({ status: 404, body: { code: 'not_found' } });
+  });
+
+  it('refuses a second revision of the same proposal', async () => {
+    const second = await proposals.commercialProposalRevise(userA, { id });
+    expect(second).toMatchObject({ status: 409, body: { code: 'already_revised' } });
+  });
+
   it('never reads or edits another workspace proposal', async () => {
     expect((await proposals.commercialProposalGet(userB, { id })).status).toBe(404);
     expect((await proposals.commercialProposalIssue(userB, { id })).status).toBe(404);

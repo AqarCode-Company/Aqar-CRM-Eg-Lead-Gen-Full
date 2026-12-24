@@ -92,6 +92,11 @@ create index if not exists commercial_proposals_workspace_company_idx
 create unique index if not exists commercial_proposals_workspace_reference_uidx
   on crm.commercial_proposals (workspace_id, reference)
   where reference is not null;
+-- One revision per proposal. Without this, two revise calls on the same proposal both create a
+-- "next version", and neither is the successor: the chain forks and the client holds two numbers.
+create unique index if not exists commercial_proposals_workspace_supersedes_uidx
+  on crm.commercial_proposals (workspace_id, supersedes_id)
+  where supersedes_id is not null;
 
 -- The table is created in this migration and holds no rows, so validation is immediate; the
 -- constraints are added NOT VALID first to keep the repository's staged-constraint pattern.

@@ -18,22 +18,11 @@
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
+import { checkQuote, type QuoteSnapshot } from './commercialQuote.js';
 
 export const PROPOSAL_STATUSES = ['draft', 'issued', 'accepted', 'declined', 'superseded'] as const;
 export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
 
-export type QuoteLine = { id: string; label: string; amount: number; kind: string; unit?: string };
-export type QuoteSnapshot = {
-  currency: string;
-  lines: QuoteLine[];
-  subtotal: number;
-  discount: { amount: number; kind: 'percent' | 'amount'; value: number; reason: string; actor: string } | null;
-  total: number;
-  monthlyTotal?: number;
-  yearlyTotal?: number;
-  validityDays: number;
-  notes: string[];
-};
 
 export type ProposalPayload = {
   id: string;
@@ -134,8 +123,6 @@ function fail(status: number, error: string, code?: string): DbApiResult {
   return { status, body: code ? { error, code } : { error } };
 }
 
-const round2 = (value: number): number => Math.round(value * 100) / 100;
-const isMoney = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 
 /** What the published price list says, for the two checks the save makes against it. */
 type PublishedPrices = { plans: Map<string, number>; addons: Map<string, number | null> };
@@ -148,100 +135,6 @@ async function publishedPrices(client: PoolClient | ReturnType<typeof getDbPool>
   return {
     plans: new Map(plans.rows.map((row) => [row.id, Number(row.price_egp)])),
     addons: new Map(addons.rows.map((row) => [row.id, row.price_egp === null ? null : Number(row.price_egp)])),
-  };
-}
-
-export type QuoteCheck =
-  | { ok: true; quote: QuoteSnapshot }
-  | { ok: false; code: 'bad_quote' | 'price_changed' | 'lines_do_not_add_up'; error: string };
-
-/**
- * The quote, checked against itself and against the published price list.
- *
- * Pure, so the same rule is testable without a database. `tierPrice` and `addonPrices` are what the
- * catalogue publishes now; a line whose amount disagrees with them means the tab priced from an older
- * list, and saving it would issue a proposal for a price the product no longer charges.
- */
-export function checkQuote(input: unknown, published: { tierPrice: number; addonPrices: Map<string, number | null> }): QuoteCheck {
-  const raw = asRecord(input);
-  const lines = Array.isArray(raw.lines) ? raw.lines.map(asRecord) : null;
-  if (!lines || lines.length === 0) return { ok: false, code: 'bad_quote', error: 'A quote needs at least one line.' };
-  const normalized: QuoteLine[] = [];
-  for (const line of lines) {
-    const id = text(line.id, 120);
-    const label = text(line.label, 300);
-    const amount = Number(line.amount);
-    const kind = text(line.kind, 20);
-    if (!id || !label || !isMoney(amount) || !kind) {
-      return { ok: false, code: 'bad_quote', error: 'Every line needs an id, a label and a non-negative amount.' };
-    }
-    normalized.push({ id, label, amount: round2(amount), kind, ...(typeof line.unit === 'string' ? { unit: line.unit } : {}) });
-  }
-  const subtotal = round2(normalized.reduce((sum, line) => sum + line.amount, 0));
-  if (!isMoney(Number(raw.subtotal)) || round2(Number(raw.subtotal)) !== subtotal) {
-    return { ok: false, code: 'lines_do_not_add_up', error: 'The subtotal is not the sum of the quote lines.' };
-  }
-
-  const tierLine = normalized.find((line) => line.kind === 'tier');
-  if (!tierLine || round2(tierLine.amount) !== round2(published.tierPrice)) {
-    return { ok: false, code: 'price_changed', error: 'The tier price changed since this quote was built. Reload the price list.' };
-  }
-  for (const line of normalized.filter((entry) => entry.kind === 'addon')) {
-    const addonId = line.id.startsWith('addon:') ? line.id : `addon:${line.id}`;
-    if (!published.addonPrices.has(addonId)) {
-      return { ok: false, code: 'price_changed', error: `The add-on ${addonId} is not on the published price list.` };
-    }
-    const publishedPrice = published.addonPrices.get(addonId) ?? null;
-    if (publishedPrice !== null && round2(line.amount) !== round2(publishedPrice)) {
-      return { ok: false, code: 'price_changed', error: 'An add-on price changed since this quote was built. Reload the price list.' };
-    }
-  }
-
-  const discountRaw = raw.discount === null || raw.discount === undefined ? null : asRecord(raw.discount);
-  let discount: QuoteSnapshot['discount'] = null;
-  let discountTotal = 0;
-  if (discountRaw) {
-    const kind = text(discountRaw.kind, 10);
-    const value = Number(discountRaw.value);
-    const reason = text(discountRaw.reason, 300);
-    const actor = text(discountRaw.actor, 160);
-    if ((kind !== 'percent' && kind !== 'amount') || !Number.isFinite(value) || value <= 0) {
-      return { ok: false, code: 'bad_quote', error: 'A discount needs a kind and a positive value.' };
-    }
-    if (!reason || !actor) {
-      return { ok: false, code: 'bad_quote', error: 'A discount needs a reason and the name of whoever gave it.' };
-    }
-    if (kind === 'percent' && value > 100) return { ok: false, code: 'bad_quote', error: 'A percentage discount cannot exceed 100.' };
-    if (kind === 'amount' && value > subtotal) return { ok: false, code: 'bad_quote', error: 'A discount cannot exceed the subtotal.' };
-    discountTotal = round2(kind === 'percent' ? (subtotal * value) / 100 : value);
-    discount = { amount: discountTotal, kind, value, reason, actor };
-  }
-  const total = round2(subtotal - discountTotal);
-  if (!isMoney(Number(raw.total)) || round2(Number(raw.total)) !== total) {
-    return { ok: false, code: 'lines_do_not_add_up', error: 'The total is not the subtotal minus the discount.' };
-  }
-  const monthlyTotal = raw.monthlyTotal === undefined || raw.monthlyTotal === null ? undefined : Number(raw.monthlyTotal);
-  const yearlyTotal = raw.yearlyTotal === undefined || raw.yearlyTotal === null ? undefined : Number(raw.yearlyTotal);
-  if ((monthlyTotal !== undefined && !isMoney(monthlyTotal)) || (yearlyTotal !== undefined && !isMoney(yearlyTotal))) {
-    return { ok: false, code: 'bad_quote', error: 'A recurring total cannot be negative.' };
-  }
-  const validityDays = Math.trunc(Number(raw.validityDays));
-  if (!Number.isFinite(validityDays) || validityDays < 1 || validityDays > 365) {
-    return { ok: false, code: 'bad_quote', error: 'Validity has to be between 1 and 365 days.' };
-  }
-  return {
-    ok: true,
-    quote: {
-      currency: text(raw.currency, 8) || 'EGP',
-      lines: normalized,
-      subtotal,
-      discount,
-      total,
-      ...(monthlyTotal === undefined ? {} : { monthlyTotal: round2(monthlyTotal) }),
-      ...(yearlyTotal === undefined ? {} : { yearlyTotal: round2(yearlyTotal) }),
-      validityDays,
-      notes: Array.isArray(raw.notes) ? raw.notes.map((note) => text(note, 500)).filter(Boolean) : [],
-    },
   };
 }
 
@@ -319,6 +212,9 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
     if (!checked.ok) return fail(checked.code === 'price_changed' ? 409 : 400, checked.error, checked.code);
     const quote = checked.quote;
 
+    // The row and its audit entry are one write: a proposal that saved without its audit row, or an
+    // audit row for a proposal that rolled back, is a record nobody can trust. Same shape as issue.
+    await client.query('begin');
     const saved = await client.query<Row>(
       `insert into crm.commercial_proposals
          (id, workspace_id, client_name, company_id, tier_id, addon_ids, extra_pages, currency, language,
@@ -354,12 +250,25 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
         quote.monthlyTotal ?? null, quote.yearlyTotal ?? null, quote.validityDays, JSON.stringify(quote), user.uid],
     );
     const row = saved.rows[0];
-    if (!row) return fail(409, 'That proposal changed while it was being saved.', 'conflict');
+    if (!row) {
+      await client.query('rollback');
+      // Why the write did not land, asked after the rollback so the answer is the committed truth:
+      // an id that belongs to nobody is a missing proposal (404), an id whose draft was issued under
+      // the caller's feet is a conflict (409). Before this, both answered 409, and an id owned by
+      // another workspace answered 409 while an unused one answered 200 - three different truths for
+      // the same "it is not yours" answer.
+      const current = await loadOwned(client, user.uid, id);
+      return current
+        ? fail(409, 'That proposal changed while it was being saved.', 'conflict')
+        : fail(404, 'No such proposal.', 'not_found');
+    }
     await recordAudit(client, user, id, existing ? 'commercial_proposal_update' : 'commercial_proposal_create',
       existing ? { status: existing.status, total: Number(existing.total_egp) } : {},
       { status: row.status, total: Number(row.total_egp), clientName }, ['client_name', 'quote', 'total_egp']);
+    await client.query('commit');
     return { status: 200, body: { proposal: toProposal(row) } };
   } catch (error) {
+    await client.query('rollback').catch(() => undefined);
     if ((error as { code?: string }).code === '23505') return fail(409, 'That proposal number is already taken.', 'reference_taken');
     throw error;
   } finally {
@@ -564,6 +473,11 @@ export async function commercialProposalRevise(user: AuthUser, body: unknown): P
     return { status: 200, body: { proposal: toProposal(draft) } };
   } catch (error) {
     await client.query('rollback').catch(() => undefined);
+    // One revision per proposal, enforced by commercial_proposals_workspace_supersedes_uidx: without
+    // it two revisions could both claim the same predecessor and neither would be the next version.
+    if ((error as { code?: string }).code === '23505') {
+      return fail(409, 'This proposal already has a revision.', 'already_revised');
+    }
     throw error;
   } finally {
     client.release();

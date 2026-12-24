@@ -247,7 +247,7 @@ export function IdeaDetailView({ ideaId }: { ideaId: string }) {
               {idea.evaluation ? (
                 <>
                   <div className="crm-row" data-wrap="false" data-justify="between">
-                    <span className="text-3xl font-semibold tabular-nums text-[var(--foreground)]">
+                    <span className="text-2xl font-semibold tabular-nums text-[var(--foreground)]">
                       {idea.evaluation.score}
                       <span className="text-sm text-[var(--muted-foreground)]"> / 100</span>
                     </span>

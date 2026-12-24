@@ -3,7 +3,7 @@ import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { resolveSessionGate } from '@aqar/permissions/session-gate';
 import { LoadingState } from '@aqar/ui/primitives';
-import { IdeaDetailView } from '../../../features/ideas/IdeaDetailView';
+import { IdeaDetailView } from '../../../../features/ideas/IdeaDetailView';
 
 /**
  * The same session contract as the ideas list: nothing data-backed renders before the session is

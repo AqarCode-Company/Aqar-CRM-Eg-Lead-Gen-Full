@@ -177,7 +177,13 @@ export async function putObject(input: {
     contentType: input.contentType,
     now: input.now,
   });
-  const put = await fetcher(signed.url, { method: 'PUT', headers: signed.headers, body: input.body });
+  // `BodyInit` takes an ArrayBuffer-backed view; a Buffer typed as `Buffer<ArrayBufferLike>` is not
+  // one, so the body goes out as the plain view over the same bytes.
+  const put = await fetcher(signed.url, {
+    method: 'PUT',
+    headers: signed.headers,
+    body: new Uint8Array(input.body.buffer, input.body.byteOffset, input.body.byteLength) as Uint8Array<ArrayBuffer>,
+  });
   if (!put.ok) return { ok: false, code: 'upload_failed', error: `The bucket answered ${put.status}.` };
   return { ok: true, key: input.key, bytes: input.body.byteLength };
 }

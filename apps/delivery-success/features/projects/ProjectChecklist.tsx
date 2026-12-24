@@ -19,6 +19,7 @@ export function ProjectChecklist({
   copy: {
     title: string;
     empty: string;
+    failed: string;
     labelField: string;
     add: string;
     states: Record<string, string>;
@@ -39,7 +40,7 @@ export function ProjectChecklist({
       setItems(await fetchChecklist(projectId));
       onError(null);
     } catch {
-      onError(copy.empty);
+      onError(copy.failed);
     } finally {
       setLoading(false);
     }
@@ -55,7 +56,7 @@ export function ProjectChecklist({
       await saveChecklistItem({ projectId, id: item.id, state });
       await load();
     } catch {
-      onError(copy.empty);
+      onError(copy.failed);
     } finally {
       setBusy(false);
     }
@@ -69,7 +70,7 @@ export function ProjectChecklist({
       setLabel('');
       await load();
     } catch {
-      onError(copy.empty);
+      onError(copy.failed);
     } finally {
       setBusy(false);
     }

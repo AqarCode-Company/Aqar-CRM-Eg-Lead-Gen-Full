@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChangeEvent, FormEvent, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react';
 import type { ReferenceDataBundle } from '../crm/types';
 
@@ -14,10 +14,14 @@ const mocks = vi.hoisted(() => ({
   quickAddCompany: vi.fn(),
   findPotentialDuplicates: vi.fn(),
   showToast: vi.fn(),
+  // One object, not a new literal per call: `useAuth` returns the session the app holds in state,
+  // so a mock that built a fresh user on every render would change the identity the dialog's
+  // effects depend on and re-run them on every pass.
+  user: { uid: 'ws-1', email: 'owner@example.test' },
 }));
 
 vi.mock('@aqar/auth', () => ({
-  useAuth: () => ({ user: { uid: 'ws-1', email: 'owner@example.test' } }),
+  useAuth: () => ({ user: mocks.user }),
 }));
 vi.mock('@aqar/i18n', () => ({
   useI18n: () => ({ t: (key: string) => key, locale: 'en' }),
@@ -71,6 +75,10 @@ const refs = {
   pipelineStages: [],
 } as unknown as ReferenceDataBundle;
 
+// This app's Vitest setup has no globals, so Testing Library cannot register its own cleanup: without
+// this, the second render in this file finds the first one still in the document.
+afterEach(cleanup);
+
 describe('QuickAddDialog', () => {
   beforeEach(() => {
     mocks.quickAddCompany.mockReset().mockResolvedValue('cmp_new');
@@ -85,7 +93,7 @@ describe('QuickAddDialog', () => {
       <QuickAddDialog open refs={refs} onClose={onClose} onCreated={onCreated} />,
     );
 
-    fireEvent.change(container.querySelector('[data-field-label="اسم الشركة / المنشأة"] input') as HTMLInputElement, {
+    fireEvent.change(container.querySelector('[data-field-label="Company Name"] input') as HTMLInputElement, {
       target: { value: '  فندق اختبار  ' },
     });
     fireEvent.submit(container.querySelector('form') as HTMLFormElement);
@@ -115,7 +123,7 @@ describe('QuickAddDialog', () => {
       <QuickAddDialog open refs={refs} onClose={onClose} onCreated={onCreated} />,
     );
 
-    fireEvent.change(container.querySelector('[data-field-label="اسم الشركة / المنشأة"] input') as HTMLInputElement, {
+    fireEvent.change(container.querySelector('[data-field-label="Company Name"] input') as HTMLInputElement, {
       target: { value: 'فندق اختبار' },
     });
     fireEvent.submit(container.querySelector('form') as HTMLFormElement);

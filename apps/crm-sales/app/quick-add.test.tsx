@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 
 /**
@@ -64,6 +64,10 @@ function Consumer() {
 function renderProvider(children: ReactNode) {
   return render(<QuickAddProvider>{children}</QuickAddProvider>);
 }
+
+// No globals in this app's Vitest setup, so Testing Library's automatic cleanup never registers:
+// without this every test in the file sees the buttons the previous test rendered.
+afterEach(cleanup);
 
 describe('the quick-add provider', () => {
   beforeEach(() => {

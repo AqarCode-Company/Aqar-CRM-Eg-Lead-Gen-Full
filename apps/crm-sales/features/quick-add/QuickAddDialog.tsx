@@ -75,7 +75,9 @@ export function QuickAddDialog({
   useEffect(() => {
     if (!open || !user || !countryId) return;
     if (companyName.trim().length < 2 && phone.trim().length < 6) {
-      setDuplicates([]);
+      // Nothing to clear: a fresh array here is a state change on every pass, which re-runs this
+      // effect for any caller whose session object is not referentially stable.
+      setDuplicates((prev) => (prev.length === 0 ? prev : []));
       return;
     }
 

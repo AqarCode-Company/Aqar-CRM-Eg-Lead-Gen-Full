@@ -7,7 +7,7 @@
 
 ## 1. Scope summary
 
-- **95 distinct tables** in schema `crm` across migrations `0000`–`0041` (independently counted at 79 through `0029`, plus `ideas` in `0034`, the nine workflow tables in `0036`, three Solution Studio tables in `0040` and three Delivery & Success tables in `0041`).
+- **96 distinct tables** in schema `crm` across migrations `0000`–`0042` (independently counted at 79 through `0029`, plus `ideas` in `0034`, the nine workflow tables in `0036`, three Solution Studio tables in `0040` and three Delivery & Success tables in `0041`, and `commercial_proposals` in `0042`).
 - **72 tables carry `workspace_id`**; 8 do not: `users`, `workspaces`, `schema_migrations`, `social_data_deletion_requests`, `website_pricing_plans`, `website_pricing_history`, `website_pricing_addons`, `website_pricing_addon_history`.
 - `workspace_id` is the verified Firebase UID. There is no membership, team or role table.
 - Soft delete (`is_deleted`) exists on `companies`, `contacts`, `opportunities` and `competitors` only.
@@ -167,6 +167,7 @@ All entries are **current canonical storage** unless marked otherwise.
 
 | Concept | Storage | Migration | Tenant scope | Notes |
 |---|---|---|---|---|
+| Commercial Proposal | `crm.commercial_proposals` | 0042 | Workspace | Client-facing priced offer with a revision chain (`draft`…`superseded`), a workspace-unique issued reference, and a quote snapshot. Priced from `website_pricing_*`; not an assistant proposal. |
 | Idea | `crm.ideas` | 0034 | Workspace | Hypothesis with its own lifecycle (`draft`…`converted`), optional sector/company, one conversion target. Not an opportunity, assistant proposal, market need or pipeline stage. |
 
 ### 2.16 Work matching

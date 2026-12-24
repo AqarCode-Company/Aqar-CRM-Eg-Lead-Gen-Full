@@ -24,7 +24,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: "(function(){try{var match=document.cookie.match(/(?:^|;\\\\s*)aqar_theme=(dark|light)(?:;|$)/);var mode=match&&match[1];if(!mode){var saved=localStorage.getItem('aqar.theme');if(saved==='dark'||saved==='light'){mode=saved;document.cookie='aqar_theme='+mode+'; path=/; max-age=31536000; samesite=lax';}}if(mode){document.documentElement.classList.toggle('dark',mode==='dark');document.documentElement.style.colorScheme=mode;}}catch(_){}})();",
+            __html: "(function(){try{var pair=document.cookie.split('; ').find(function(value){return value.indexOf('aqar_theme=')===0;});var mode=pair?pair.slice(11):null;if(!mode){var saved=localStorage.getItem('aqar.theme');if(saved==='dark'||saved==='light'){mode=saved;document.cookie='aqar_theme='+mode+'; path=/; max-age=31536000; samesite=lax';}}if(mode){document.documentElement.classList.toggle('dark',mode==='dark');document.documentElement.style.colorScheme=mode;}}catch(_){}})();",
           }}
         />
       </head>

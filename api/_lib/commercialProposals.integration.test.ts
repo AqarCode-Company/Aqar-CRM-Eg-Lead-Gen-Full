@@ -28,9 +28,11 @@ integration('commercial proposals persist, issue and revise (PostgreSQL)', () =>
       { id: 'tier:start', label: 'موقع بداية', amount: tierPrice, kind: 'tier' },
       { id: 'addon:maintenance', label: 'صيانة ودعم شهري', amount: addonPrice, kind: 'addon', unit: 'per_month' },
     ],
-    subtotal: tierPrice + addonPrice,
+    // The one-time subtotal: the per_month add-on is not part of what the client pays once, which is
+    // the definition the screen builds and the printable document prints.
+    subtotal: tierPrice,
     discount: null,
-    total: tierPrice + addonPrice,
+    total: tierPrice,
     monthlyTotal: addonPrice,
     validityDays: 14,
     notes: [],
@@ -63,12 +65,12 @@ integration('commercial proposals persist, issue and revise (PostgreSQL)', () =>
     });
     expect(saved.status).toBe(200);
     const draft = (saved.body as { proposal: { id: string; status: string; total: number; reference: string | null } }).proposal;
-    expect(draft).toMatchObject({ status: 'draft', reference: null, total: tierPrice + addonPrice });
+    expect(draft).toMatchObject({ status: 'draft', reference: null, total: tierPrice });
     id = draft.id;
 
     const read = await proposals.commercialProposalGet(userA, { id });
     expect((read.body as { proposal: { total: number; quote: { lines: unknown[] } } }).proposal).toMatchObject({
-      total: tierPrice + addonPrice,
+      total: tierPrice,
     });
     expect((read.body as { proposal: { quote: { lines: unknown[] } } }).proposal.quote.lines).toHaveLength(2);
 
@@ -89,8 +91,8 @@ integration('commercial proposals persist, issue and revise (PostgreSQL)', () =>
   it('refuses a quote priced from a list that is no longer published', async () => {
     const stale = quote();
     stale.lines[0].amount = tierPrice - 1000;
-    stale.subtotal = tierPrice + addonPrice - 1000;
-    stale.total = tierPrice + addonPrice - 1000;
+    stale.subtotal = tierPrice - 1000;
+    stale.total = tierPrice - 1000;
     const refused = await proposals.commercialProposalSave(userA, {
       clientName: 'شركة قديمة', tierId: 'start', addonIds: ['addon:maintenance'], quote: stale,
     });

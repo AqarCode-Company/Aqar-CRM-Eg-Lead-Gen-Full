@@ -28,6 +28,7 @@ const ERROR_KEY: Record<PricingErrorCode, string> = {
   discount_percent_over_100: 'websites.quote.error.discount_percent_over_100',
   discount_fixed_over_subtotal: 'websites.quote.error.discount_fixed_over_subtotal',
   discount_below_floor: 'websites.quote.error.discount_below_floor',
+  discount_over_published_max: 'websites.quote.error.discount_over_published_max',
 };
 
 /**

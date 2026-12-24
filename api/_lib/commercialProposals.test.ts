@@ -11,9 +11,10 @@ const quote = (overrides: Record<string, unknown> = {}) => ({
     { id: 'tier:start', label: 'موقع بداية', amount: 12900, kind: 'tier' },
     { id: 'addon:maintenance', label: 'صيانة', amount: 750, kind: 'addon', unit: 'per_month' },
   ],
-  subtotal: 13650,
+  // The one-time subtotal the screen builds: the 750/month line is not part of what is paid once.
+  subtotal: 12900,
   discount: null,
-  total: 13650,
+  total: 12900,
   monthlyTotal: 750,
   validityDays: 14,
   notes: [],
@@ -24,7 +25,7 @@ describe('the proposal quote check', () => {
   it('accepts a quote whose lines, subtotal and total agree with the published price list', () => {
     const checked = checkQuote(quote(), published);
     expect(checked.ok).toBe(true);
-    if (checked.ok) expect(checked.quote.total).toBe(13650);
+    if (checked.ok) expect(checked.quote.total).toBe(12900);
   });
 
   it('refuses a tier priced from a list that is no longer published', () => {
@@ -52,9 +53,9 @@ describe('the proposal quote check', () => {
 
   it('computes a percentage discount from the subtotal, not from the client', () => {
     const discount = { kind: 'percent', value: 10, reason: 'عميل قديم', actor: 'mostafa' };
-    const checked = checkQuote(quote({ discount, total: 12285 }), published);
+    const checked = checkQuote(quote({ discount, total: 11610 }), published);
     expect(checked.ok).toBe(true);
-    if (checked.ok) expect(checked.quote.discount?.amount).toBe(1365);
+    if (checked.ok) expect(checked.quote.discount?.amount).toBe(1290);
   });
 
   it('refuses a validity window outside the published bounds', () => {

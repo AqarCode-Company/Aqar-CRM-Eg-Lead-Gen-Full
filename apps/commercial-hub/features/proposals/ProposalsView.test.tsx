@@ -50,7 +50,9 @@ describe('the proposals screen', () => {
     render(<ProposalsView client={client()} />);
     await waitFor(() => expect(screen.getByText('شركة النور')).toBeTruthy());
     expect(screen.getByText(/CP-20261224-8F14E4/)).toBeTruthy();
-    expect(screen.getByText(/12,900|12900/)).toBeTruthy();
+    // The total now renders in more than one place (the row's figure and the summary), which is why
+    // this asks for at least one rather than exactly one.
+    expect(screen.getAllByText(/12,900|12900/).length).toBeGreaterThan(0);
   });
 
   it('offers the decision actions an issued proposal allows, and calls the API with that id', async () => {

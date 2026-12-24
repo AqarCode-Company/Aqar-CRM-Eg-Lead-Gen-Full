@@ -1515,7 +1515,8 @@
         "discount_not_positive": "A discount must be greater than zero.",
         "discount_percent_over_100": "A percentage discount cannot exceed 100%.",
         "discount_fixed_over_subtotal": "A fixed discount cannot exceed the subtotal.",
-        "discount_below_floor": "That discount takes the quote below the tier floor."
+        "discount_below_floor": "That discount takes the quote below the tier floor.",
+        "discount_over_published_max": "A discount cannot exceed the maximum this price list publishes."
       },
       "presets": "Start from",
       "catalogue": "Catalogue discount",

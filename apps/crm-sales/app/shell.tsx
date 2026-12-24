@@ -51,23 +51,31 @@ function Shell({ children, initialTheme }: { children: React.ReactNode; initialT
   const quickAdd = useQuickAdd();
   const navGroups = shellNavigation({ currentApp: APP, pathname, t });
   const current = navGroups.flatMap((group) => group.items).find((item) => item.active);
-  const [reminders, setReminders] = useState<WorkspaceReminders | null>(null);
+  // Reminders belong to the identity that fetched them, so the state carries its owner. A snapshot
+  // is only ever rendered for the account that asked for it: if a different account signs in on the
+  // same browser - no sign-out in between, so `user` never passes through null - the previous
+  // account's counts cannot appear beside the new one's name, not even for the frame before the new
+  // fetch resolves. Clearing alone is not enough; the owner check is what makes it impossible.
+  const [reminders, setReminders] = useState<{ owner: string; snapshot: WorkspaceReminders | null } | null>(null);
   const [remindersLoading, setRemindersLoading] = useState(false);
   const [remindersError, setRemindersError] = useState(false);
+  const reminderOwner = user?.uid ?? null;
+  const snapshot = reminders && reminders.owner === reminderOwner ? reminders.snapshot : null;
 
   useEffect(() => {
-    if (!user) {
-      setReminders(null);
+    setReminders(null);
+    if (!reminderOwner) {
       setRemindersLoading(false);
       setRemindersError(false);
       return;
     }
+    const owner = reminderOwner;
     const controller = new AbortController();
     setRemindersLoading(true);
     setRemindersError(false);
     fetchWorkspaceReminders(controller.signal)
-      .then((snapshot) => {
-        if (!controller.signal.aborted) setReminders(snapshot);
+      .then((next) => {
+        if (!controller.signal.aborted) setReminders({ owner, snapshot: next });
       })
       .catch(() => {
         if (!controller.signal.aborted) setRemindersError(true);
@@ -76,7 +84,7 @@ function Shell({ children, initialTheme }: { children: React.ReactNode; initialT
         if (!controller.signal.aborted) setRemindersLoading(false);
       });
     return () => controller.abort();
-  }, [user?.uid]);
+  }, [reminderOwner]);
 
   // Sign-in is not a workspace screen: the shell belongs on the pages behind the door, so it steps
   // aside while the session resolves and while nobody is signed in, and the gate inside renders the
@@ -93,7 +101,7 @@ function Shell({ children, initialTheme }: { children: React.ReactNode; initialT
       owner={{ name: user?.displayName || t('nav.ownerFallback'), detail: user?.email ?? undefined }}
       onSignOut={() => void signOut()}
       notifications={{
-        snapshot: reminders,
+        snapshot,
         loading: remindersLoading,
         error: remindersError,
         onViewAll: () => router.push('/activities'),

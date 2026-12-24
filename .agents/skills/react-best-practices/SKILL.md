@@ -6,14 +6,14 @@ description: Build and review React in this repository - state, effects, renderi
 
 ## Purpose and scope
 
-Owns React as a rendering model: component boundaries, state, effects, keys, forms, loading and error states, and what ships to the browser. It also owns the Next.js App Router rules for `apps/**`, because the framework and the React model are one body of knowledge here. It does not own type placement (`typescript-engineering`), layer placement (`application-architecture`), visual direction (`frontend-design`), or journey design (`frontend-product-flow-architect`).
+Owns React as a rendering model: component boundaries, state, effects, keys, forms, loading and error states, and what ships to the browser. The same model runs in both shapes of this repository, the legacy Vite app in `src/` and the seven App Router apps under `apps/`; the framework rules that surround it - which file renders a URL, the server/client boundary, metadata, caching - belong to `nextjs-app-router`, and this skill points there rather than restating them. It does not own type placement (`typescript-engineering`), layer placement (`application-architecture`), visual direction (`frontend-design`), or journey design (`frontend-product-flow-architect`).
 
 ## When to activate
 
 - Writing or changing a component, hook, context or provider.
 - A page feels slow, a bundle grows, or a list re-renders more than it should.
 - Introducing client state, a fetch, a form, a modal or a lazy boundary.
-- Working in `apps/**` once an App Router app exists: routing, data fetching, caching, streaming, server actions.
+- Working in a component under `apps/**`: a client leaf, a gate, a provider, or a feature view rendered by a server page. The framework rules around it are in `nextjs-app-router`.
 - Reviewing a diff that adds `useEffect`, `useMemo`, a context, or a client component.
 
 ## Current state, and the target
@@ -23,11 +23,12 @@ The tree decides. Read it before applying a rule.
 - **Current:** React 19 on Vite, a single client-rendered SPA. Routes are registered in `src/App.tsx`, the shell is `src/components/layout/AppShell.tsx`, features live in `src/features/<feature>`, data goes through `src/services/*` to the central API, and the browser bundle is what `vite build` produces under `dist/`.
 - **Current guards:** `src/lib/performance.guard.test.ts` asserts that CRM service code stays out of the statically loaded shell, that the authenticated shell mounts before API and reference data complete, and that a page heading renders while reference data is pending. Those are rendering decisions with tests attached; do not undo them by accident.
 - **Current tests:** component and hook tests with `@testing-library/react` beside their source, and the unit suite runs them.
-- **Target, after #203:** Next.js App Router apps under `apps/`, one per journey. Nothing in this skill describes an app that exists today; the App Router section below governs only once one does.
+- **Both shapes are real, dated 2026-12-24 at main `afb3e37`.** The legacy app is React 19 on Vite and still serves the product; the seven app directories under `apps/` are Next.js 16.5.3 and render their own routes. So the React rules below apply to components in either tree, and the question is not whether an App Router app exists but which component you are holding.
+- **The framework around an app component is `nextjs-app-router`.** Route files, the server/client boundary, `generateMetadata`, `loading.tsx` and `error.tsx`, caching and `params` are that skill's rules. Read it before changing a page or a layout in `apps/`.
 
 ## Required investigation
 
-1. Which framework am I in? `src/**` is Vite today; `apps/**` will be App Router. A pattern from one is wrong in the other.
+1. Which tree am I in? `src/**` is the Vite app that is deployed today; `apps/**` is an App Router app. A pattern from one is wrong in the other, and `nextjs-app-router` owns the second.
 2. What already renders this data? Trace the component to its service call before adding a fetch, a context or a cache.
 3. Which guard covers this area? Read `src/lib/performance.guard.test.ts` before changing the shell, the bootstrap or a provider call.
 4. What ships to the browser? `vite build` output today, `next build` output later. A dependency moved is only off the client if the build says so.
@@ -89,9 +90,9 @@ it('re-renders the list once per keystroke, not once per row', () => {
 
 Assert a bound rather than an exact count: React may render twice for a transition, and an exact number turns an optimisation into a broken test. If the count is higher than the bound, reach for `useDeferredValue` on the list or `useTransition` on the update before reaching for `memo` everywhere.
 
-**App Router, once `apps/**` exists.** Server components by default; `'use client'` on the smallest interactive leaf. Read data in a server component or a server function, not in `useEffect`. Make caching explicit (`cache`, `revalidate`, `no-store`) rather than inheriting a default. Mutations go through server actions or route handlers that pass the Firebase token to `authenticateRequest` in `api/_lib`; a server action never decodes the token or decides the workspace. States are files: `loading.tsx`, `error.tsx` (a client component), `not-found.tsx`, and Suspense around the section that actually streams. Confirm `params` and `searchParams` handling against the installed Next version rather than the shape you remember.
+**Inside an app, the component is the unit this skill governs.** A page or layout is a server component (`nextjs-app-router`); the component this skill reviews is the client leaf underneath it - the gate, the view, the form, the list. State, effects, keys and the re-render bound are the same rules as in `src/`, and the same test shape applies: `apps/crm-sales/app/(app)/routes.test.tsx` and the feature tests beside their source are where a component's behaviour is pinned.
 
-**Testing each of those.** A client component is unit-tested as today. A server component or a server action is covered through the route with a contract test or E2E, because shallow-rendering it proves nothing about production. A streaming page is checked for its pending and error states, not only its success state.
+**Testing each of those.** A client component is unit-tested beside its source, in the app's own project. A server component or a server action is covered through the route with a contract test or E2E, because shallow-rendering it proves nothing about production.
 
 ## Anti-patterns
 
@@ -103,7 +104,7 @@ Assert a bound rather than an exact count: React may render twice for a transiti
 - A spinner with no failure branch.
 - Memoising everything as a performance strategy.
 - Re-adding CRM service code to the static shell that the guard suite deliberately keeps out.
-- Describing an App Router behaviour as if the Vite app already had it.
+- Describing an App Router behaviour as if the Vite app already had it, or a Vite pattern as if an app had it.
 
 ## Security considerations
 
@@ -131,4 +132,4 @@ Assert a bound rather than an exact count: React may render twice for a transiti
 
 ## Related skills
 
-`typescript-engineering` for component typing and prop shapes, `application-architecture` for where logic lives, `frontend-design` and `web-design-guidelines` for the visual and accessibility review, `performance-and-seo` for what is measured, `testing-quality` for the command list.
+`nextjs-app-router` for the route files, the server/client boundary and the states around a component, `typescript-engineering` for component typing and prop shapes, `application-architecture` for where logic lives, `frontend-design` and `web-design-guidelines` for the visual and accessibility review, `performance-and-seo` for what is measured, `testing-quality` for the command list.

@@ -240,6 +240,12 @@ jobs:
       - name: Check for dead files
         run: pnpm run check:dead-code
 
+      # Copy-drift guard: the CRM helpers each app carries must match, and so must the root app's
+      # copy - the one the deployed Vite CRM runs. The script shipped in #354 with its npm entry and
+      # no step here, so it ran nowhere but a laptop.
+      - name: Check the CRM copies have not drifted
+        run: pnpm run check:crm-copies
+
       # The shared contracts package is generated from the server action list; a stale
       # copy is a drifted contract, so regeneration must leave the tree unchanged.
       - name: Check generated contracts are fresh

@@ -49,7 +49,15 @@ Rules that follow from having two states:
 
 Phase evidence, re-recorded at 2026-12-21, main `87a963a` (the #202 squash): pnpm, with `pnpm-lock.yaml` and `pnpm-workspace.yaml` as the only lockfile and workspace file, `packageManager` `pnpm@12.23.0`, `engines` `^24.15.0 || ^26.0.0`, no `bun.lock`, four workflows on Node 26 through `pnpm/action-setup`, and Dependabot on the npm ecosystem. The frontend has not moved: `src/App.tsx` is still the route registry, `vercel.json` still deploys a single project, and there is no `apps/` or `packages/`.
 
-This entry supersedes the first one, taken at `2c77acb`, where the same tree ran on Bun (`bun.lock`, `bun run`). The package manager flipped at `87a963a`; the frontend is due at #203. Keep the earlier entry when you re-record rather than overwriting it, so the flip stays dated, and never carry a paragraph forward without re-reading the tree.
+This entry supersedes the first one, taken at `2c77acb`, where the same tree ran on Bun (`bun.lock`, `bun run`). The package manager flipped at `87a963a`; the frontend was due at #203. Keep the earlier entry when you re-record rather than overwriting it, so the flip stays dated, and never carry a paragraph forward without re-reading the tree.
+
+Phase evidence, re-recorded at 2026-12-24, main `afb3e37`. Three things changed since the entry above, and one sentence in it is now false:
+
+- **`apps/` and `packages/` exist.** Seven app directories, each on Next.js 16.5.3 with its own `next.config.ts` and an `app/` tree, and eleven packages under `packages/`: `api-client`, `auth`, `contracts`, `design-tokens`, `i18n`, `shared-utils`, `telemetry`, `tenant-context`, `testing`, `typescript-config` and `ui`. Phase 2 of the plan has landed. The entry above ends "there is no `apps/` or `packages/`", which was true at `87a963a` and is not true now.
+- **The deployed surface has not moved.** `vercel.json` still builds the legacy `src/` to `dist`, and `src/App.tsx` is still the route registry for the product users see. So `current` in the table means "what serves the product", not "what exists in the tree": both shapes are real, and only one of them is deployed.
+- **The workspace file grew its globs.** `pnpm-workspace.yaml` now lists `apps/*` and `packages/*` and carries an `allowBuilds` allow-list; it is still the only workspace file, `pnpm-lock.yaml` is still the only lockfile, and the root `package.json` depends on eight `@aqar/*` packages through `workspace:*`.
+
+Read the table above with this entry: the Next.js row is no longer a target that does not exist, and it is not yet the deployment. `nextjs-app-router` owns the framework rules inside those apps.
 
 ## Implementation guidelines
 
@@ -73,6 +81,19 @@ Two questions place anything ambiguous: if you cannot name the second app that n
 - No cycles. Add the dependency-graph check the repository actually runs before trusting a graph you drew by hand.
 - Each package states its owner, its public API, its tests and its versioning stance (internal-only or published).
 - Config packages (`eslint-config`, `typescript-config`) export configuration, never runtime code.
+
+### pnpm workspace mechanics
+
+The workspace is pnpm and nothing else. These are the mechanics a change actually touches; `testing-quality` owns which command proves a change.
+
+- **One workspace file, one lockfile.** `pnpm-workspace.yaml` lists `apps/*` and `packages/*`; the root is the only other package. There is no per-app lockfile, and a second one is a defect rather than a convenience.
+- **Internal dependencies use the protocol.** A package or app that depends on another workspace package declares it as `workspace:*` in its own `package.json`, which is how the root already declares its eight `@aqar/*` dependencies. A path dependency or a relative import across packages is what `check:boundaries` exists to refuse.
+- **Install is a gate, not a step.** `pnpm install --frozen-lockfile` is the install CI runs. A lockfile that had to be rewritten to install is a failed gate, not a fix; commit the lockfile change deliberately, in the same PR as the `package.json` change that caused it.
+- **Install-time scripts are allow-listed.** `allowBuilds` in `pnpm-workspace.yaml` names the four packages permitted to run a build script at install time (`@firebase/util`, `esbuild`, `protobufjs`, `workerd`). A new dependency that needs one gets an entry and a reason in the PR; everything else stays blocked.
+- **A dependency goes where it is imported.** Add it to the `package.json` of the app or package that imports it, then install from the root. A dependency added to the root because it "works" ships to every consumer and hides which package actually needs it.
+- **A script runs through a filter.** `pnpm --filter @aqar/<name> <script>` runs one app's or package's script and nothing else; the CI app sweep is `pnpm --filter "./apps/*" --if-present run test`, so a directory with no `test` script is skipped rather than failed. The root scripts stay the repository's entry points and run as `pnpm <script>`.
+- **The boundary check is the enforcement.** `pnpm run check:boundaries` (`scripts/check-package-boundaries.mjs`) fails on an app importing another app, a package importing an app, an import of a package the importer does not declare, an import past a package's declared `exports`, and a relative import that escapes into another workspace package. It does not scan the legacy root application, so a green run says nothing about `src/`.
+- **The versions are pinned once.** `packageManager` is `pnpm@12.23.0` and `engines` is `^24.15.0 || ^26.0.0` in the root `package.json`. A change to either is a repository-wide change with the lockfile, CI and every app build in the same PR.
 
 ### Deployment consequences (one project, D-009)
 
@@ -142,4 +163,4 @@ The seven journeys ship as one app in one Vercel project, so the consequences ar
 
 ## Related skills
 
-`frontend-product-flow-architect` for journeys and screens, `backend-api` for the central API, `devops-vercel` for deployment, `testing-quality` for where tests live, `database-schema-design` for the data layer.
+`frontend-product-flow-architect` for journeys and screens, `nextjs-app-router` for the framework rules inside an app, `authentication-and-sessions` for the single verifier and the session, `backend-api` for the central API, `devops-vercel` for deployment, `testing-quality` for where tests live, `database-schema-design` for the data layer.

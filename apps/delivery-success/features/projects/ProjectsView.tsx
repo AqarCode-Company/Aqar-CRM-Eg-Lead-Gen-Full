@@ -51,7 +51,7 @@ export function ProjectsView({
   const activeMilestoneId = detail?.milestones.some((milestone) => milestone.id === milestoneId) ? milestoneId : '';
 
   return (
-    <main className="crm-foundation">
+    <section className="crm-foundation">
       <PageHeader eyebrow={copy.eyebrow} title={copy.title} subtitle={copy.subtitle} meta={copy.count(projects.length)} />
 
       <section className="crm-foundation-card">
@@ -244,7 +244,7 @@ export function ProjectsView({
           </div>
         </section>
       )}
-    </main>
+    </section>
   );
 }
 

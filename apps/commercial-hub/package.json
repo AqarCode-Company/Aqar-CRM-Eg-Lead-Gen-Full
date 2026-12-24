@@ -14,6 +14,7 @@
     "@aqar/auth": "workspace:*",
     "@aqar/design-tokens": "workspace:*",
     "@aqar/i18n": "workspace:*",
+    "@aqar/permissions": "workspace:*",
     "@aqar/ui": "workspace:*",
     "lucide-react": "^1.93.0",
     "next": "16.5.3",

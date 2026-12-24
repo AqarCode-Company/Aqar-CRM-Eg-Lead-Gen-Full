@@ -207,6 +207,21 @@ export function checkFonts(root = REPO_ROOT) {
       message: `${match[1]} is declared here but is not in public/. A missing file falls back to the system face without saying so.`,
     });
   }
+  // Each Next.js app serves its own public/ directory, so the root copy is not what a browser
+  // fetches when it asks an app for /fonts/...: an app without its own copy answers 404 and falls
+  // back to the system face without saying so. Every app has to carry every declared face.
+  for (const app of appDirs(root)) {
+    for (const match of tokens.matchAll(/url\('([^']+)'\)/g)) {
+      const rel = match[1].replace(/^\//, '');
+      if (existsSync(join(root, 'apps', app, 'public', rel))) continue;
+      problems.push({
+        file: `apps/${app}/public/${rel}`,
+        line: 0,
+        rule: 'missing-app-font',
+        message: `${match[1]} is declared in ${TOKEN_FILE} but apps/${app} does not serve it. A Next.js app answers /fonts from its own public/, so this one 404s and the face silently falls back.`,
+      });
+    }
+  }
   const htmlPath = join(root, 'index.html');
   if (existsSync(htmlPath)) {
     const html = readFileSync(htmlPath, 'utf8');

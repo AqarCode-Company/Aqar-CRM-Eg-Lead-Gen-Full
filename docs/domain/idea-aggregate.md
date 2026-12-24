@@ -49,9 +49,13 @@ Logical names; SQL naming follows the repository convention (`snake_case`).
 | `converted_type` | enum `research_project` / `solution` / `opportunity` | no | Set only by the conversion command. |
 | `converted_id` | text | no | Target id; unique with `converted_type` per idea. |
 | `converted_at` | timestamptz | no | One conversion per idea. |
+| `evaluation_impact` / `evaluation_confidence` / `evaluation_effort` | smallint 1–5 | no | The evaluation, added in `0044`. All three or none: a score from two of three cannot be reproduced. |
+| `evaluation_sector_id` | text, optional, same workspace | no | The sector the score was given against, from `crm.sectors`. A snapshot, not a join to `sector_id`: a score given against hotels must not read as a score against travel after the idea moves. |
+| `evaluation_notes` | text, ≤ 2000 | no | Why the criteria were scored that way. |
+| `evaluated_at` / `evaluated_by` | timestamptz / text | no | When, and who. Present exactly when the criteria are. |
 | `created_at` / `updated_at` | timestamptz | yes | Server clock. |
 
-Deliberately excluded: client PII, free-form JSON payloads, workflow status, monetary value, and any file attachment (attachments need the storage and retention design first).
+Deliberately excluded: client PII, free-form JSON payloads, workflow status and monetary value. Attachments are rows in `crm.attachments` keyed by `idea_id` (`0044`), not a field on the idea: the file lives in the repository's S3-compatible bucket and the row holds its key, its size and who uploaded it.
 
 ## 4. Lifecycle
 
@@ -99,6 +103,10 @@ Rules:
 | `idea-save` | Create or update editable fields | id?, fields | session |
 | `idea-transition` | One lifecycle transition | id, transition, reason? | session |
 | `idea-convert` | Convert a validated idea | id, targetType, target fields | session |
+| `idea-evaluate` | Score the idea on impact, confidence and effort against a sector; writes the evaluation and its audit row in one statement | id, impact, confidence, effort, notes?, sectorId? | session |
+| `audit-history` | One record's audit rows, newest first, with actor and previous/new values | entity, entityId, limit?, cursor? | session |
+| `attachments-page` | The attachments of one record, with a time-limited download link | entity, entityId, limit? | session |
+| `attachment-upload` | Store a file (≤ 5 MiB) and write its row and audit entry in one statement | entity, entityId, fileName, mimeType?, contentBase64 | session |
 
 API tokens get no Idea scope in the first version: no integration needs it, and a scope is a security contract that should be added only with a consumer.
 
@@ -134,7 +142,7 @@ API tokens get no Idea scope in the first version: no integration needs it, and 
 
 ## 11. Open questions
 
-1. Scoring: manual priority only, or an approved impact/confidence/effort method?
+1. ~~Scoring: manual priority only, or an approved impact/confidence/effort method?~~ Answered by `0044`: impact × confidence × ease (effort inverted), each 1–5, normalised to 100, recorded with the sector it was given against.
 2. Which conversion targets are needed first: opportunity (exists), research project (proposed), solution (proposed)?
 3. Should Ideas link to evidence sources directly, or only through a future ResearchProject?
 4. Is the idea list a full screen or a section inside the dashboard?

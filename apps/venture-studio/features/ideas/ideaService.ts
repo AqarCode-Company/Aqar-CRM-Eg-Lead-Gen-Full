@@ -46,6 +46,31 @@ export const IDEA_NEXT_TRANSITIONS: Record<IdeaStatus, Array<{ transition: strin
   archived: [],
 };
 
+/** A sector of the taxonomy `crm.sectors`, which is the only one this product has (decision 6). */
+export interface SectorRef {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+}
+
+/**
+ * An evaluation, or null when the idea has never been scored.
+ *
+ * The sector is the one the score was given against, and it is a snapshot: an idea moved to another
+ * sector keeps the score it earned in the first one, so two ideas in one sector are compared on the
+ * same rubric and not across it.
+ */
+export interface IdeaEvaluation {
+  impact: number;
+  confidence: number;
+  effort: number;
+  score: number;
+  sectorId: string | null;
+  notes: string | null;
+  evaluatedAt: string | null;
+  evaluatedBy: string | null;
+}
+
 export interface Idea {
   id: string;
   title: string;
@@ -67,6 +92,11 @@ export interface Idea {
   /** The conversion target's title, resolved by the server; null when the target is gone. */
   convertedTitle: string | null;
   convertedAt: string | null;
+  /** The sector the idea belongs to, resolved from the taxonomy by the server. */
+  sector: SectorRef | null;
+  evaluation: IdeaEvaluation | null;
+  /** The sector the evaluation was given in, resolved from the taxonomy. */
+  evaluationSector: SectorRef | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -118,6 +148,36 @@ export function transitionIdea(
   extra: { reason?: string; validationNotes?: string } = {},
 ): Promise<{ id: string; status: IdeaStatus }> {
   return callApi('idea-transition', { id, transition, ...extra });
+}
+
+/**
+ * Score an idea. The server stores the criteria, the sector they were given in and the audit row in
+ * one statement, so a score is never recorded without the record of who gave it.
+ */
+export function evaluateIdea(input: {
+  id: string;
+  impact: number;
+  confidence: number;
+  effort: number;
+  notes?: string;
+  /** Omit to keep the idea's own sector; null to score it without one. */
+  sectorId?: string | null;
+}): Promise<{ idea: Idea }> {
+  return callApi('idea-evaluate', input);
+}
+
+/** The sector taxonomy, read through the generic collection query. */
+export async function listSectors(): Promise<SectorRef[]> {
+  const result = await callApi<{ docs: Array<{ id: string; data: { nameAr?: string; nameEn?: string } }> }>('query', {
+    collection: 'sectors',
+    orderBy: [{ field: 'sortOrder', direction: 'asc' }],
+    limit: 200,
+  });
+  return result.docs.map((doc) => ({
+    id: doc.id,
+    nameAr: String(doc.data.nameAr ?? doc.data.nameEn ?? doc.id),
+    nameEn: String(doc.data.nameEn ?? doc.data.nameAr ?? doc.id),
+  }));
 }
 
 export function convertIdea(

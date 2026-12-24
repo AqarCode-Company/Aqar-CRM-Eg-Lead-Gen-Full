@@ -63,6 +63,20 @@ export const APPS = {
     workspaceId: 'e2e-next-growth-operations',
     email: 'e2e-growth-operations@aqarcode.test',
   },
+  'solution-studio': {
+    directory: 'apps/solution-studio',
+    packageName: '@aqar/solution-studio',
+    port: 3103,
+    workspaceId: 'e2e-next-solution-studio',
+    email: 'e2e-solution-studio@aqarcode.test',
+  },
+  'delivery-success': {
+    directory: 'apps/delivery-success',
+    packageName: '@aqar/delivery-success',
+    port: 3106,
+    workspaceId: 'e2e-next-delivery-success',
+    email: 'e2e-delivery-success@aqarcode.test',
+  },
 };
 
 /**

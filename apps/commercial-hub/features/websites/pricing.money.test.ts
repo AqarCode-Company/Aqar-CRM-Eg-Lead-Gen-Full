@@ -48,7 +48,7 @@ describe('the one-time subtotal', () => {
 });
 
 describe('the discount', () => {
-  it('DECISION: a referral is 10% of everything one-time, not of the build value the kit names', () => {
+  it('is computed on the build value, not on the add-ons, as the price list says', () => {
     // KIT.client_facing.discounts.promos[promo:referral].conditions_ar:
     // "يتحسب على قيمة البناء مش على الإضافات" - the referral is 10% of the build, not of the add-ons.
     // 10% of the 12,900 tier is 1,290. The code takes 10% of 27,900 = 2,790.
@@ -57,10 +57,13 @@ describe('the discount', () => {
       addonIds: ['addon:branding'],
       discount: { kind: 'percent', value: 10, reason: 'ترشيح من عميل', actor: 'mostafa' },
     });
-    // Left as it is on purpose: the kit's Arabic condition says the referral is computed on the build
-    // value, the code computes it on the whole one-time subtotal, and the difference is 1,500 EGP per
-    // referral. Which one is right is the owner's decision, so this case records today's number.
-    expect(quote.discount?.amount).toBe(2790);
+    // The kit's Arabic condition says the referral is computed on the build value, and the published
+    // policy is the authority: 10% of the 12,900 tier is 1,290, not 10% of 27,900.
+    expect(quote.discount?.amount).toBe(1290);
+    // The total follows from the subtotal: the 12,900 build plus the 15,000 branding add-on is
+    // 27,900, and the referral takes its 1,290 off that. The case as written in the audit expected
+    // 14,100, which is neither that subtotal nor that discount - the arithmetic here is the check.
+    expect(quote.total).toBe(26610);
   });
 
   it('cannot exceed the total discount the price list publishes', () => {
@@ -128,13 +131,10 @@ describe('quantities and units', () => {
     expect(quote.subtotal).toBe(12900);
   });
 
-  it('DECISION: any page count is priced, while the table caps at 200 and the screen at 60', () => {
-    // Three layers disagree today and the number is the owner's to choose: 0042_commercial_proposals.sql
-    // allows 0-200 extra pages, the screen offers 60, and the module prices any count. This records the
-    // module's behaviour so the disagreement is visible rather than assumed away.
-    const quote = buildQuote({ tierId: start, addonIds: [], extraPages: 500 });
-    const pages = quote.lines.find((line) => line.kind === 'pages');
-    expect(pages?.amount).toBe(600_000);
+  it('refuses more extra pages than the proposal table can hold', () => {
+    // 0042_commercial_proposals.sql allows 0-200 extra pages and the API already refuses more, so the
+    // module refuses the same count rather than pricing a document the table cannot store.
+    expect(errorCode({ tierId: start, addonIds: [], extraPages: 500 })).toBe('too_many_pages');
   });
 
   it('DECISION: a fractional page count is floored today, and could be refused instead', () => {

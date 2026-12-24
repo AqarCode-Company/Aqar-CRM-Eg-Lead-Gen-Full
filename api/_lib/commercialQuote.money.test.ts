@@ -142,16 +142,14 @@ describe('the rules the save keeps', () => {
     expect(checkQuote({ ...base, lines, subtotal: 84900, total: 84900 }, published)).toMatchObject({ ok: false, code: 'bad_quote' });
   });
 
-  it('DECISION: the tier floor is enforced in the browser only, so a hand-built 100% discount is stored', () => {
-    // Left as it is on purpose: whether the floor is a server rule, and where the floors would then
-    // live (the database, rather than only the kit JSON), is the owner's decision and not this
-    // change's. This case records today's behaviour so the gap is visible rather than assumed.
+  it('keeps the tier floor the price list publishes', () => {
+    // The floor is a server rule now: the save reads it from the published kit and refuses a total
+    // under it, instead of leaving the browser as the only thing that enforces it.
     const checked = checkQuote({
       ...base,
       discount: { kind: 'percent', value: 100, reason: 'خصم كامل', actor: 'mostafa' },
       total: 0,
-    }, published);
-    expect(checked.ok).toBe(true);
-    if (checked.ok) expect(checked.quote.total).toBe(0);
+    }, { ...published, tierFloor: 7000 });
+    expect(checked).toMatchObject({ ok: false, code: 'discount_below_floor' });
   });
 });

@@ -52,7 +52,7 @@ function text(value: unknown, max = 4000): string {
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 const isMoney = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 
-export type QuoteErrorCode = 'bad_quote' | 'price_changed' | 'lines_do_not_add_up' | 'unsupported_currency';
+export type QuoteErrorCode = 'bad_quote' | 'price_changed' | 'lines_do_not_add_up' | 'unsupported_currency' | 'discount_below_floor';
 
 export type QuoteCheck =
   | { ok: true; quote: QuoteSnapshot }
@@ -66,7 +66,10 @@ export type QuoteCheck =
  * list, and saving it would issue a proposal for a price the product no longer charges.
  */
 
-export function checkQuote(input: unknown, published: { tierPrice: number; addonPrices: Map<string, number | null> }): QuoteCheck {
+export function checkQuote(
+  input: unknown,
+  published: { tierPrice: number; addonPrices: Map<string, number | null>; tierFloor?: number | null },
+): QuoteCheck {
   const raw = asRecord(input);
   const lines = Array.isArray(raw.lines) ? raw.lines.map(asRecord) : null;
   if (!lines || lines.length === 0) return { ok: false, code: 'bad_quote', error: 'A quote needs at least one line.' };
@@ -166,6 +169,13 @@ export function checkQuote(input: unknown, published: { tierPrice: number; addon
     round2(normalized.filter((line) => (line.unit ?? '') === unit).reduce((sum, line) => sum + line.amount, 0));
   const monthlyFromLines = sumUnits('per_month');
   const yearlyFromLines = sumUnits('per_year');
+  // The tier floor is a server rule: the screen enforces it, and a payload built by hand used to be
+  // stored below it. The floor arrives from the published price kit through the caller, so this
+  // module stays free of the kit and there is still only one copy of the number.
+  const floor = published.tierFloor ?? null;
+  if (floor !== null && total < floor) {
+    return { ok: false, code: 'discount_below_floor', error: `A discount cannot take this tier below its floor of ${floor}.` };
+  }
   const monthlyTotal = monthlyFromLines > 0 ? monthlyFromLines : (raw.monthlyTotal === undefined || raw.monthlyTotal === null ? undefined : Number(raw.monthlyTotal));
   const yearlyTotal = yearlyFromLines > 0 ? yearlyFromLines : (raw.yearlyTotal === undefined || raw.yearlyTotal === null ? undefined : Number(raw.yearlyTotal));
   if ((monthlyTotal !== undefined && !isMoney(monthlyTotal)) || (yearlyTotal !== undefined && !isMoney(yearlyTotal))) {

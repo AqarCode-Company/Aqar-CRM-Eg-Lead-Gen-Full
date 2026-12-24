@@ -41,6 +41,8 @@ vi.mock('@aqar/auth', () => ({
 vi.mock('./quick-add', () => ({ useQuickAdd: () => null }));
 vi.mock('../features/crm/crmService', () => ({
   fetchWorkspaceReminders: mocks.fetchWorkspaceReminders,
+  // The shell also wires the palette's record search; this file is about the bell.
+  searchGlobalRecords: async () => [],
 }));
 
 const { AppShellHost } = await import('./shell');

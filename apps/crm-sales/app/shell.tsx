@@ -8,6 +8,7 @@ import type { Locale } from '@aqar/i18n';
 import { AppShell, shellLabels, shellNavigation } from '@aqar/ui/shell';
 import type { AppSlug } from '@aqar/ui/shell';
 import { fetchWorkspaceReminders, type WorkspaceReminders } from '../features/crm/crmService';
+import { useShellRecordSearch } from './shell-search';
 import { useQuickAdd } from './quick-add';
 
 /**
@@ -19,11 +20,17 @@ import { useQuickAdd } from './quick-add';
  * on and send every other item to the application that owns it.
  *
  * The header is the shell's. What this file adds is the session (who is signed in, and how to sign
- * out), the one thing only this application can answer - the workspace's due reminders, which this
- * application owns the screens for - and its primary action, quick add. Quick add lives here rather
- * than on a page because the legacy header carries it on every route: a call does not wait for the
- * operator to navigate first. The dialog itself is hosted by `QuickAddProvider` in `providers.tsx`,
- * above this shell, so the dashboard can open the same one the header does.
+ * out), the two things only this application can answer - the workspace's due reminders, which this
+ * application owns the screens for, and the palette's record search - and its primary action, quick
+ * add. Quick add lives here rather than on a page because the legacy header carries it on every
+ * route: a call does not wait for the operator to navigate first. The dialog itself is hosted by
+ * `QuickAddProvider` in `providers.tsx`, above this shell, so the dashboard can open the same one
+ * the header does.
+ *
+ * The palette's navigation rows come from `@aqar/ui/shell`. The records are this file's: a company
+ * or a contact typed into the palette is a server search scoped to this workspace, and choosing one
+ * opens the record the way the legacy header did - a company profile, a contact's company profile,
+ * an opportunity's board.
  */
 const APP: AppSlug = 'crm-sales';
 
@@ -62,6 +69,21 @@ function Shell({ children, initialTheme }: { children: React.ReactNode; initialT
   const [reminderRefreshTick, setReminderRefreshTick] = useState(0);
   const reminderOwner = user?.uid ?? null;
   const snapshot = reminders && reminders.owner === reminderOwner ? reminders.snapshot : null;
+
+  const search = useShellRecordSearch({
+    ownerId: reminderOwner,
+    label: t,
+    onOpen: (result) => {
+      if (result.type === 'company') {
+        router.push(`/companies/${encodeURIComponent(result.id)}`);
+      } else if (result.type === 'contact') {
+        // A contact has no route of its own; its company's profile is where it is read and edited.
+        router.push(result.companyId ? `/companies/${encodeURIComponent(result.companyId)}` : '/contacts');
+      } else {
+        router.push('/opportunities');
+      }
+    },
+  });
 
   useEffect(() => {
     const invalidateReminders = () => setReminderRefreshTick((current) => current + 1);
@@ -115,6 +137,7 @@ function Shell({ children, initialTheme }: { children: React.ReactNode; initialT
         identity: user?.email ?? undefined,
       }}
       quickAdd={{ label: t('nav.quickAdd'), onSelect: () => void quickAdd?.openQuickAdd() }}
+      palette={{ extraItems: search.extraItems, loading: search.loading, onQueryChange: search.onQueryChange }}
       linkComponent={Link}
     >
       {children}

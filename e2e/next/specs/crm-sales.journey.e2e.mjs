@@ -1,12 +1,19 @@
 /**
  * Next.js runtime journey for apps/crm-sales:
- *   signed out /companies -> sign in -> seeded workspace directory renders in Arabic RTL ->
- *   PostgreSQL confirms tenant-scoped rows exist for this app's workspace.
+ *   signed out /companies -> sign in -> seeded directory renders in Arabic RTL ->
+ *   add a company through the header's quick add -> land on its detail route ->
+ *   find the company and its first opportunity in PostgreSQL -> see it in the directory.
+ *
+ * The database step is the point, the same way it is in `competitors.journey`: a screen that shows
+ * the name the operator just typed proves the form re-rendered, not that the write landed. Quick add
+ * writes the company, its first opportunity, its contact and its note in one batch, so this reads
+ * the company back by the Arabic name the dialog filled and counts the opportunity the same batch
+ * was supposed to create.
  */
 import { expect, test } from '@playwright/test';
-import { appFor } from '../lib/config.mjs';
+import { appFor, JOURNEY_COMPANY, SEEDED_COMPANY } from '../lib/config.mjs';
 import { signIn, settle } from '../lib/session.mjs';
-import { seedWorkspace } from '../lib/workspace.mjs';
+import { countOpenOpportunitiesForCompany, findCompanyByNameAr, seedWorkspace } from '../lib/workspace.mjs';
 
 const APP = appFor('crm-sales');
 test.use({ baseURL: APP.origin });
@@ -19,16 +26,50 @@ test.describe('crm-sales companies journey', () => {
     seededCounts = seeded.counts;
   });
 
-  test('requires sign-in, loads seeded companies in Arabic RTL, and matches PostgreSQL workspace', async ({ page }) => {
+  test('requires sign-in, loads seeded companies in Arabic RTL, and adds a company through quick add', async ({ page }) => {
+    // 1. Signed out, the route shows the sign-in form - not an empty directory.
     await page.goto('/companies');
     await expect(page.locator('input[type=email]')).toBeVisible();
 
+    // 2. Sign in through the form the product shows.
     await signIn(page, APP);
+    await page.goto('/companies');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await expect(page.locator('main')).toBeVisible();
+
+    // 3. The seeded workspace is on screen: a read through the Next runtime and the real API.
+    await expect(page.getByRole('button', { name: SEEDED_COMPANY.nameAr }).first()).toBeVisible();
     await settle(page);
 
     expect(Number(seededCounts.companies)).toBeGreaterThan(0);
     await expect(page.locator('input[type=email]')).toHaveCount(0);
+
+    // 4. Quick add is a shell surface: the header carries it on the route the operator is already on.
+    await page.getByRole('button', { name: 'إضافة سريعة' }).click();
+    // Addressed the way the form names its own field: `FormField` puts the visible label on the
+    // wrapper, and a label match alone resolves to more than one node inside the dialog.
+    await page.locator('[data-field-label="اسم الشركة / المنشأة"] input').fill(JOURNEY_COMPANY.nameAr);
+    await page.getByRole('button', { name: 'حفظ وفتح الملف' }).click();
+
+    // 5. The dialog commits and the app opens the record it created.
+    await expect(page).toHaveURL(/\/companies\/[0-9a-f-]{36}$/, { timeout: 60_000 });
+    const createdId = new URL(page.url()).pathname.split('/').pop();
+    await expect(page.getByRole('heading', { name: JOURNEY_COMPANY.nameAr })).toBeVisible();
+    await settle(page);
+
+    // 6. The company is in PostgreSQL, in this app's workspace, under the id the browser navigated to.
+    const row = await findCompanyByNameAr(APP, JOURNEY_COMPANY.nameAr);
+    expect(row, `crm.companies holds no row named "${JOURNEY_COMPANY.nameAr}"`).not.toBeNull();
+    expect(row.id).toBe(createdId);
+    expect(row.workspace_id).toBe(APP.workspaceId);
+    expect(row.is_deleted).toBe(false);
+
+    // 7. The same batch created the first opportunity. Quick add exists so a new company is not a
+    // dead end in the pipeline, and this is the assertion that says the batch did both.
+    expect(await countOpenOpportunitiesForCompany(APP, createdId)).toBe(1);
+
+    // 8. The directory the user goes back to shows the row the database holds.
+    await page.goto('/companies');
+    await expect(page.getByRole('button', { name: JOURNEY_COMPANY.nameAr }).first()).toBeVisible();
   });
 });

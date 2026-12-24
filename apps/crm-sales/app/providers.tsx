@@ -4,6 +4,7 @@ import { configureApiClient, markDataLayerRejection } from '@aqar/api-client';
 import { AuthProvider, createAuthRuntime } from '@aqar/auth';
 import { I18nProvider, type Locale } from '@aqar/i18n';
 import { ToastProvider } from '@aqar/ui/toast';
+import { QuickAddProvider } from './quick-add';
 
 /**
  * The host bindings every authenticated route in this app shares: the Firebase session
@@ -46,7 +47,9 @@ export function Providers({ children, initialLocale }: { children: ReactNode; in
   return (
     <I18nProvider initialLocale={initialLocale}>
       <AuthProvider auth={runtime.auth} googleProvider={runtime.googleProvider} configured={runtime.isConfigured}>
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          <QuickAddProvider>{children}</QuickAddProvider>
+        </ToastProvider>
       </AuthProvider>
     </I18nProvider>
   );

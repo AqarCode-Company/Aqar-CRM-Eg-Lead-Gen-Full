@@ -8,6 +8,8 @@ import { ErrorState, LoadingState } from '@aqar/ui/primitives';
 import { fetchReferenceData } from '../features/crm/crmService';
 import type { ReferenceDataBundle } from '../features/crm/types';
 import { DashboardView } from '../features/dashboard/DashboardView';
+import { openDashboardRoute } from './dashboard-route';
+import { useQuickAdd } from './quick-add';
 
 /**
  * The legacy shell serves the dashboard at / and loads the workspace reference
@@ -25,6 +27,7 @@ export function DashboardGate() {
 function DashboardSession() {
   const { authReady, user } = useAuth();
   const router = useRouter();
+  const quickAdd = useQuickAdd();
   const [refs, setRefs] = useState<ReferenceDataBundle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
@@ -54,10 +57,15 @@ function DashboardSession() {
       refs={refs}
       timezone={WORKSPACE_TIMEZONE}
       refreshTick={0}
-      onNavigate={(route) => router.push(`/${route === 'follow-ups' ? 'follow-ups' : route === 'opportunities' ? 'opportunities' : route === 'activities' ? 'activities' : route === 'imports' ? 'imports' : 'reports'}`)}
+      onNavigate={(route) =>
+        openDashboardRoute(route, {
+          push: (path) => router.push(path),
+          openExternal: (url) => window.location.assign(url),
+        })
+      }
       onNavigateCompaniesWithFilter={() => router.push('/companies')}
       onSelectCompany={(companyId) => router.push(`/companies/${encodeURIComponent(companyId)}`)}
-      onOpenQuickAdd={() => router.push('/companies')}
+      onOpenQuickAdd={() => quickAdd?.openQuickAdd()}
     />
   );
 }

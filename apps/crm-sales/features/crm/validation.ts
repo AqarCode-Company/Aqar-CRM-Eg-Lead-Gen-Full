@@ -2,6 +2,25 @@ import { z } from 'zod';
 
 const idRegex = /^[a-zA-Z0-9_-]+$/;
 
+/**
+ * The quick-add form's own contract.
+ *
+ * It is narrower than `companySchema` on purpose: the dialog asks for the four things a call
+ * produces (name, sector, country, and optionally a phone or a note) and the service fills the
+ * rest - a default opportunity, a primary contact, an audit row. Validating it here means a blank
+ * name is refused before anything is written, not after a batch has already created an opportunity
+ * for a company that will never exist.
+ */
+export const quickAddSchema = z.object({
+  companyName: z.string().trim().min(1).max(200),
+  sectorId: z.string().min(1).max(128).regex(idRegex),
+  countryId: z.string().min(1).max(128).regex(idRegex),
+  governorateId: z.string().max(128).regex(idRegex).nullable().optional(),
+  phone: z.string().trim().max(40).nullable().optional(),
+  demoUrl: z.string().trim().max(500).nullable().optional(),
+  note: z.string().trim().max(1000).nullable().optional(),
+});
+
 export const opportunitySchema = z
   .object({
     companyId: z.string().min(1).max(128).regex(idRegex),

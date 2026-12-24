@@ -219,6 +219,25 @@ export function findSolutionBriefByTitle(app, title) {
   });
 }
 
+/**
+ * Read one company row back, the way the CRM journey proves quick add wrote it.
+ *
+ * The Arabic name is the column the dialog fills and the directory renders, so it is the column that
+ * ties the row in the database to the row on screen. `crm.companies` has no English name from quick
+ * add - the dialog takes one name and the service files it under the language it is written in.
+ */
+export function findCompanyByNameAr(app, nameAr) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select id, workspace_id, name_ar, sector_id, country_id, current_stage_code, is_deleted
+         from crm.companies
+        where workspace_id = $1 and name_ar = $2 and is_deleted = false`,
+      [app.workspaceId, nameAr],
+    );
+    return rows[0] ?? null;
+  });
+}
+
 /** Read one requirement back, by the brief it belongs to. */
 export function findSolutionRequirement(app, briefId, statement) {
   return withClient(async (client) => {
@@ -281,6 +300,24 @@ export function findDeliveryDeliverable(app, projectId, name) {
       [app.workspaceId, projectId, name],
     );
     return rows[0] ?? null;
+  });
+}
+
+/**
+ * How many open opportunities a company has.
+ *
+ * Quick add is supposed to land the company and its first opportunity in one write, so a company
+ * with zero opportunities is the half-created record the batch exists to prevent.
+ */
+export function countOpenOpportunitiesForCompany(app, companyId) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select count(*)::int as count
+         from crm.opportunities
+        where workspace_id = $1 and company_id = $2 and is_deleted = false`,
+      [app.workspaceId, companyId],
+    );
+    return rows[0]?.count ?? 0;
   });
 }
 

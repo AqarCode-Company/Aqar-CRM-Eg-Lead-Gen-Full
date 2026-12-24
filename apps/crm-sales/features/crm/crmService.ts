@@ -29,7 +29,7 @@ import { makeId, toDate } from './firestoreHelpers';
 import { filterCompaniesList, type CompanySortField } from './company-query';
 import { enqueueAuditLog } from './auditService';
 import { handleFirestoreError, OperationType } from './firestoreErrors';
-import { activitySchema, attachmentSchema, companySchema, contactSchema, opportunitySchema } from './validation';
+import { activitySchema, attachmentSchema, companySchema, contactSchema, opportunitySchema, quickAddSchema } from './validation';
 import { normalizePhoneNumber } from './phone';
 import { inferLocationHierarchy, qualifierForCountry } from './location';
 import { buildCompanyUpdateDiff } from './companyUpdateDiff';
@@ -1154,6 +1154,211 @@ export async function createCompany(
     return companyId;
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `workspaces/${ownerId}/companies/${companyId}`);
+  }
+}
+
+/**
+ * The call-time entry point: one company, its first opportunity, its primary contact and its opening
+ * note, written together or not at all.
+ *
+ * It is one batch because a company with no opportunity is invisible in the pipeline and a company
+ * with no contact is unworkable a minute later, when the call ends. The duplicate check runs before
+ * the batch for the same reason: a half-created company is worse than a refused one. `allowDuplicate`
+ * is the operator saying they have seen the match and it is a different business.
+ */
+export async function quickAddCompany(
+  ownerId: string,
+  actorLabel: string,
+  input: {
+    companyName: string;
+    sectorId: string;
+    countryId: string;
+    governorateId?: string | null;
+    phone?: string | null;
+    contactName?: string | null;
+    websiteStatus?: WebsiteStatus;
+    demoUrl?: string | null;
+    note?: string | null;
+    allowDuplicate?: boolean;
+  },
+  refs: ReferenceDataBundle,
+): Promise<string> {
+  const parsed = quickAddSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new ValidationAppError(
+      'يرجى إدخال اسم الشركة والقطاع والدولة',
+      parsed.error.issues[0]?.message ?? 'Invalid quick-add data',
+    );
+  }
+
+  const country = refs.countries.find((c) => c.id === parsed.data.countryId);
+  const phoneRes = normalizePhoneNumber(parsed.data.phone, country?.callingCode ?? '+20');
+  const isArabic = /[\u0600-\u06FF]/.test(parsed.data.companyName);
+  const nameAr = isArabic ? parsed.data.companyName : null;
+  const nameEn = isArabic ? null : parsed.data.companyName;
+
+  if (!input.allowDuplicate) {
+    const dups = await findPotentialDuplicates(
+      ownerId,
+      parsed.data.companyName,
+      parsed.data.countryId,
+      phoneRes.e164,
+    );
+    if (dups.length > 0) {
+      throw new ConflictAppError(
+        'تم العثور على شركة مطابقة. راجع التكرار قبل الحفظ.',
+        'Potential duplicate company detected.',
+      );
+    }
+  }
+
+  const gov = refs.regions.find((r) => r.id === parsed.data.governorateId);
+  const regionLabel = gov ? gov.nameAr : null;
+  const defaultStage =
+    refs.pipelineStages.find((s) => s.sectorId === parsed.data.sectorId && s.position === 1) ??
+    refs.pipelineStages.find((s) => s.sectorId === parsed.data.sectorId);
+
+  const companyId = makeId();
+  const oppId = makeId();
+  const contactId = makeId();
+  const activityId = makeId();
+  const cleanContactName = input.contactName?.trim() || null;
+
+  const searchParts = [
+    nameAr,
+    nameEn,
+    regionLabel,
+    gov?.nameEn,
+    phoneRes.raw,
+    phoneRes.e164,
+    cleanContactName,
+  ];
+
+  const normName =
+    normalizeArabicText(parsed.data.companyName) ||
+    parsed.data.companyName.trim().toLowerCase().slice(0, 200) ||
+    'company';
+
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(col(ownerId, 'companies'), companyId), {
+      ownerId,
+      nameAr,
+      nameEn,
+      normalizedName: normName,
+      sectorId: parsed.data.sectorId,
+      countryId: parsed.data.countryId,
+      governorateId: parsed.data.governorateId ?? null,
+      cityId: null,
+      areaId: null,
+      regionLabel,
+      propertyType: null,
+      roomCount: null,
+      address: null,
+      phone: phoneRes.raw,
+      phoneE164: phoneRes.e164,
+      email: null,
+      website: null,
+      demoUrl: parsed.data.demoUrl || null,
+      websiteStatus: input.websiteStatus ?? 'unknown',
+      sourceId: null,
+      tagIds: [],
+      currentStageCode: defaultStage?.code ?? 'new',
+      lastContactAt: parsed.data.note ? serverTimestamp() : null,
+      nextAction: null,
+      nextActionDueAt: null,
+      notes: parsed.data.note ?? null,
+      searchTokens: buildSearchTokens(searchParts),
+      searchText: buildSearchText(searchParts),
+      importBatchId: null,
+      isDeleted: false,
+      deletedAt: null,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    if (cleanContactName) {
+      batch.set(doc(col(ownerId, 'contacts'), contactId), {
+        ownerId,
+        companyId,
+        fullName: cleanContactName.slice(0, 160),
+        jobTitle: null,
+        phone: phoneRes.raw,
+        phoneE164: phoneRes.e164,
+        email: null,
+        hasWhatsapp: true,
+        preferredLanguage: isArabic ? 'ar' : 'en',
+        isPrimary: true,
+        notes: null,
+        isDeleted: false,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    batch.set(doc(col(ownerId, 'opportunities'), oppId), {
+      ownerId,
+      companyId,
+      companyName: parsed.data.companyName.slice(0, 200),
+      sectorId: parsed.data.sectorId,
+      title: `${parsed.data.companyName} — Opportunity`.slice(0, 200),
+      stageCode: defaultStage?.code ?? 'new',
+      stageId: defaultStage?.id ?? null,
+      estimatedValue: null,
+      currency: country?.currency ?? 'EGP',
+      probability: 10,
+      lostReason: null,
+      deferredUntil: null,
+      nextAction: null,
+      nextActionDueAt: null,
+      notes: parsed.data.note ?? null,
+      status: 'open',
+      importBatchId: null,
+      isDeleted: false,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    if (parsed.data.note) {
+      batch.set(doc(col(ownerId, 'activities'), activityId), {
+        ownerId,
+        companyId,
+        companyName: parsed.data.companyName.slice(0, 200),
+        contactId: cleanContactName ? contactId : null,
+        opportunityId: oppId,
+        type: 'note',
+        summary: parsed.data.note.slice(0, 1000),
+        outcome: null,
+        nextStep: null,
+        occurredAt: serverTimestamp(),
+        dueAt: null,
+        completedAt: serverTimestamp(),
+        isCompleted: true,
+        importBatchId: null,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    enqueueAuditLog(batch, ownerId, {
+      actorLabel,
+      action: 'quick_add',
+      entity: 'company',
+      entityId: companyId,
+      previousValues: null,
+      newValues: {
+        companyName: parsed.data.companyName,
+        sectorId: parsed.data.sectorId,
+        opportunityId: oppId,
+        contactId: cleanContactName ? contactId : null,
+      },
+      changedFields: ['nameAr', 'nameEn', 'sectorId', 'countryId'],
+    });
+
+    await batch.commit();
+    return companyId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `workspaces/${ownerId}/companies/${companyId}`);
   }
 }
 

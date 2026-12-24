@@ -14,6 +14,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
+import { assertWritableWorkspace } from './workspaceGuard.js';
 import { nightsOf, parseIcs, reconcile } from './channelSync.js';
 import { publicHostCheck, type HostCheck } from './skills.js';
 
@@ -228,16 +229,6 @@ async function fetchOnce(parsed: URL, fetchImpl: typeof fetch): Promise<FetchOut
   return { kind: 'failure', code: lastError };
 }
 
-async function assertWritableWorkspace(workspaceId: string): Promise<DbApiResult | null> {
-  const result = await getDbPool().query<{ is_demo: boolean }>(
-    'select is_demo from crm.workspaces where id = $1',
-    [workspaceId],
-  );
-  if (result.rows[0]?.is_demo) {
-    return fail(403, 'This is a demo workspace: it can be read but not changed.', 'DEMO_READ_ONLY');
-  }
-  return null;
-}
 
 function appUrl(): string {
   return (process.env.APP_URL ?? '').replace(/\/+$/, '');

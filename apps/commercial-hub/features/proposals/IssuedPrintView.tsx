@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { Button, LoadingState, StatusText } from '@aqar/ui/primitives';
+import { useI18n } from '@aqar/i18n';
+import { formatAppError } from '@aqar/shared-utils';
 import { ProposalSheet } from '../websites/ProposalSheet';
 import { snapshotFromProposal } from '../websites/proposalSnapshot';
 import { proposalClient, type Proposal } from './proposalService';
@@ -19,6 +21,7 @@ import { proposalClient, type Proposal } from './proposalService';
  */
 export function IssuedPrintView({ proposalId, load }: { proposalId: string; load?: (id: string) => Promise<Proposal> }) {
   const { authReady, user } = useAuth();
+  const { locale } = useI18n();
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -34,7 +37,9 @@ export function IssuedPrintView({ proposalId, load }: { proposalId: string; load
         if (live) setProposal(row);
       })
       .catch((err: unknown) => {
-        if (live) setError(err instanceof Error ? err.message : String(err));
+        // The owner's language, never the provider's own sentence: err.message can be a JSON payload
+        // or an English database string, and a screen does not put that on the glass.
+        if (live) setError(formatAppError(err, locale === 'ar' ? 'ar' : 'en'));
       })
       .finally(() => {
         if (live) setLoading(false);
@@ -42,7 +47,7 @@ export function IssuedPrintView({ proposalId, load }: { proposalId: string; load
     return () => {
       live = false;
     };
-  }, [authReady, user, proposalId, load]);
+  }, [authReady, user, proposalId, load, locale]);
 
   if (!authReady || loading) return <LoadingState rows={4} />;
   if (!user) return <LoginScreen />;

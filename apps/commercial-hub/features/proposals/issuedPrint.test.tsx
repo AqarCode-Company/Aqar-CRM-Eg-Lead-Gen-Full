@@ -3,6 +3,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@aqar/auth', () => ({ useAuth: () => ({ authReady: true, user: { uid: 'ws-1' } }) }));
+vi.mock('@aqar/i18n', () => ({ useI18n: () => ({ locale: 'ar', t: (key: string) => key }) }));
 vi.mock('@aqar/auth/login-screen', () => ({ LoginScreen: () => null }));
 
 import { KIT } from '../websites/websitesData';

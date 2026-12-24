@@ -37,6 +37,14 @@ describe('the home route renders inside the shell', () => {
     expect(existsSync('app/page.tsx')).toBe(false);
   });
 
+  it('serves the solution workspace inside the (app) group, index and one solution alike', () => {
+    // The workspace is two routes over one screen: the list, and one solution by id. Both are
+    // inside the group so both render in the shell, and both are real URLs so a solution can be
+    // sent to a colleague and reloaded.
+    expect(existsSync('app/(app)/solutions/page.tsx')).toBe(true);
+    expect(existsSync('app/(app)/solutions/[id]/page.tsx')).toBe(true);
+  });
+
   it('serves the login route outside the (app) group, where a signed-out visitor can reach it', () => {
     // The audit walks a deployed app signed out and needs a screen with a sign-in field on it. A
     // route inside the group would render the shell around the sign-in screen, or refuse to render

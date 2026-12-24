@@ -1,26 +1,31 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { redirect } from 'next/navigation';
+import { redirect, useRouter } from 'next/navigation';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import { resolveSessionGate } from '@aqar/permissions/session-gate';
 import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
 import { SolutionsView } from '../../../features/solutions/SolutionsView';
-import { fetchWorkflowTemplates, type WorkflowTemplate } from '../../../features/workflow/workflowService';
+import { fetchSolutions, saveSolution, type SolutionSummary } from '../../../features/solutions/solutionService';
 
 /**
- * Session, then data, then the screen - the order every route in this app keeps.
+ * Session, then the solutions, then the screen.
  *
- * The catalogue belongs to one identity, so the state carries the uid it was read for and renders
+ * The workspace belongs to one identity, so the state carries the uid it was read for and renders
  * only while that uid is still the signed-in one: a switch to another account cannot leave the
- * previous account's templates on screen while the new read is in flight.
+ * previous account's solutions on screen while the new read is in flight.
+ *
+ * A created solution is not patched into the list here. It is opened at its own route, which reads
+ * it back from the database - the same read a colleague following the link performs - and the list
+ * is read again when the reader comes back to it.
  */
 export function SolutionsGate() {
   const { authReady, authConfigured, user } = useAuth();
   const { locale, t } = useI18n();
+  const router = useRouter();
   const uid = user?.uid ?? null;
-  const [templates, setTemplates] = useState<{ uid: string; data: WorkflowTemplate[] } | null>(null);
+  const [solutions, setSolutions] = useState<{ uid: string; data: SolutionSummary[] } | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   const [reload, setReload] = useState(0);
   // The identity the screen is showing right now, readable from inside a promise that resolves
@@ -29,8 +34,8 @@ export function SolutionsGate() {
   currentUid.current = uid;
 
   useEffect(() => {
-    // Drop the previous identity's catalogue when the identity changes.
-    setTemplates(null);
+    // Drop the previous identity's solutions when the identity changes.
+    setSolutions(null);
     setFailure(null);
   }, [uid]);
 
@@ -38,9 +43,9 @@ export function SolutionsGate() {
     setFailure(null);
     if (!uid) return;
     let cancelled = false;
-    void fetchWorkflowTemplates()
+    void fetchSolutions()
       .then((next) => {
-        if (!cancelled && currentUid.current === uid) setTemplates({ uid, data: next });
+        if (!cancelled && currentUid.current === uid) setSolutions({ uid, data: next });
       })
       .catch((error: unknown) => {
         if (!cancelled && currentUid.current === uid) setFailure(error);
@@ -74,7 +79,20 @@ export function SolutionsGate() {
       </section>
     );
   }
-  const loaded = templates && templates.uid === uid ? templates.data : null;
+  const loaded = solutions && solutions.uid === uid ? solutions.data : null;
   if (!loaded) return <LoadingState rows={6} />;
-  return <SolutionsView templates={loaded} locale={locale} />;
+
+  return (
+    <SolutionsView
+      solutions={loaded}
+      locale={locale}
+      onCreate={(input) => {
+        void saveSolution(input)
+          .then((brief) => {
+            router.push(`/solutions/${brief.id}`);
+          })
+          .catch(setFailure);
+      }}
+    />
+  );
 }

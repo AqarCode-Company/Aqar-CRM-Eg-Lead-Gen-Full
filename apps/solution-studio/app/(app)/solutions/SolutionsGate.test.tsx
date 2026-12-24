@@ -1,16 +1,17 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ReactNode } from 'react';
 import { I18nProvider } from '@aqar/i18n';
-import type { WorkflowTemplate } from '../../../features/workflow/workflowService';
+import type { SolutionSummary } from '../../../features/solutions/solutionService';
 
 /**
  * The solutions route.
  *
- * The assertions are about the read and about what reaches the page: that nothing is read before
- * there is a session, that the catalogue the API returned is what renders - including a template
- * with no versions, which is the state a freshly created template is in - and that a failed read is
- * visible and retryable rather than an empty catalogue.
+ * The assertions are about what the route sends and reads, not about how it looks: a create goes to
+ * the API and then to the new solution's own route, which is what a colleague following a link gets.
+ * A screen that patched the created row into its own list would pass a render assertion and still
+ * leave a list that disagrees with the database.
  */
 
 const auth = vi.hoisted(() => ({
@@ -23,146 +24,133 @@ const auth = vi.hoisted(() => ({
   },
 }));
 
-const service = vi.hoisted(() => ({ fetchWorkflowTemplates: vi.fn() }));
+const service = vi.hoisted(() => ({
+  fetchSolutions: vi.fn(),
+  saveSolution: vi.fn(),
+}));
 
-vi.mock('@aqar/auth', () => ({ useAuth: () => auth.value }));
-// The gate no longer renders the sign-in screen itself: a signed-out visitor is sent to the login
-// route, so the mock throws the way next/navigation's redirect does, and the test proves the screen
-// was never reached.
 const nav = vi.hoisted(() => ({
+  push: vi.fn(),
   redirect: vi.fn((to: string) => {
     throw new Error(`redirect:${to}`);
   }),
 }));
-vi.mock('next/navigation', () => ({ redirect: nav.redirect }));
-vi.mock('../../../features/workflow/workflowService', () => ({
-  fetchWorkflowTemplates: (...args: unknown[]) => service.fetchWorkflowTemplates(...args),
+
+vi.mock('@aqar/auth', () => ({ useAuth: () => auth.value }));
+vi.mock('next/navigation', () => ({ redirect: nav.redirect, useRouter: () => ({ push: nav.push }) }));
+// The row's link is a real URL; in a plain jsdom test the anchor is what carries it.
+vi.mock('next/link', () => ({
+  default: ({ children, href, ...rest }: { children: ReactNode; href: string }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+vi.mock('../../../features/solutions/solutionService', () => ({
+  fetchSolutions: (...args: unknown[]) => service.fetchSolutions(...args),
+  saveSolution: (...args: unknown[]) => service.saveSolution(...args),
 }));
 
 const { SolutionsGate } = await import('./SolutionsGate');
 
-const templates: WorkflowTemplate[] = [
-  {
-    id: 'tpl-1',
-    templateKey: 'hotel-onboarding',
-    name: 'Hotel onboarding',
-    description: 'Handover to the client after a signed contract.',
-    createdAt: '2026-12-01T09:00:00.000Z',
-    versions: [
-      { id: 'v2', versionNo: 2, status: 'draft', createdAt: '2026-12-10T09:00:00.000Z', publishedAt: null },
-      { id: 'v1', versionNo: 1, status: 'published', createdAt: '2026-12-01T09:00:00.000Z', publishedAt: '2026-12-02T09:00:00.000Z' },
-    ],
-  },
-  {
-    id: 'tpl-2',
-    templateKey: 'empty-shape',
-    name: 'Empty shape',
-    description: '',
-    createdAt: '2026-12-11T09:00:00.000Z',
-    versions: [],
-  },
-];
+const solution = (overrides: Partial<SolutionSummary> = {}): SolutionSummary => ({
+  id: 'solution-1',
+  title: 'Hotel onboarding',
+  problem: 'Handover is manual',
+  status: 'draft',
+  feasibilityVerdict: 'unknown',
+  createdAt: '2026-12-20T09:00:00.000Z',
+  updatedAt: '2026-12-21T09:00:00.000Z',
+  requirementCount: 2,
+  riskCount: 1,
+  ...overrides,
+});
 
-function renderGate() {
-  return render(
+const renderRoute = () =>
+  render(
     <I18nProvider initialLocale="en">
       <SolutionsGate />
     </I18nProvider>,
   );
-}
 
 beforeEach(() => {
-  auth.value = {
-    authReady: true,
-    authConfigured: true,
-    user: { uid: 'owner-1', email: 'owner@aqar.dev', displayName: 'Owner One' },
-  };
-  service.fetchWorkflowTemplates.mockReset();
+  auth.value.user = { uid: 'owner-1', email: 'owner@aqar.dev', displayName: 'Owner One' };
+  service.fetchSolutions.mockReset();
+  service.saveSolution.mockReset();
+  nav.push.mockReset();
+  nav.redirect.mockClear();
 });
 
-afterEach(() => {
-  cleanup();
-  localStorage.clear();
-});
+afterEach(() => cleanup());
 
 describe('the solutions route', () => {
-  it('sends a signed-out visitor to the login route and reads nothing', () => {
-    auth.value = { ...auth.value, user: null };
-
-    expect(() => renderGate()).toThrow('redirect:/login');
-    expect(nav.redirect).toHaveBeenCalledWith('/login');
-    expect(service.fetchWorkflowTemplates).not.toHaveBeenCalled();
+  it('sends a signed-out visitor to the login route and reads nothing', async () => {
+    auth.value.user = null;
+    service.fetchSolutions.mockResolvedValue([]);
+    expect(() => renderRoute()).toThrow('redirect:/login');
+    expect(service.fetchSolutions).not.toHaveBeenCalled();
   });
 
-  it('renders every template the API returned, with its version state', async () => {
-    service.fetchWorkflowTemplates.mockResolvedValue(templates);
-
-    renderGate();
-
+  it('lists the solutions the API returned, with their status and counts', async () => {
+    service.fetchSolutions.mockResolvedValue([solution()]);
+    renderRoute();
     expect(await screen.findByText('Hotel onboarding')).toBeTruthy();
-    expect(screen.getByText('hotel-onboarding')).toBeTruthy();
-    // The published version and the newer draft are both named, in version order.
-    expect(screen.getByText(/v1 published/)).toBeTruthy();
-    expect(screen.getByText(/v2 draft/)).toBeTruthy();
-    // A template with no versions says so instead of rendering an empty line.
-    expect(screen.getByText('Empty shape')).toBeTruthy();
-    expect(screen.getByText('No version yet')).toBeTruthy();
-    expect(screen.getByText('2 templates · 1 published')).toBeTruthy();
+    expect(screen.getByText('Draft')).toBeTruthy();
+    expect(screen.getByText('2 requirements · 1 risk')).toBeTruthy();
+    // The row is a real link, so the solution can be sent to someone and reloaded.
+    expect(screen.getByRole('link', { name: 'Hotel onboarding' }).getAttribute('href')).toBe('/solutions/solution-1');
   });
 
-  it('shows the empty state, not a blank page, when the workspace has no templates', async () => {
-    service.fetchWorkflowTemplates.mockResolvedValue([]);
+  it('creates a solution with what the form sent and opens its own route', async () => {
+    service.fetchSolutions.mockResolvedValue([]);
+    service.saveSolution.mockResolvedValue(solution({ id: 'solution-9', title: 'Delivery handover' }));
+    renderRoute();
+    await screen.findByText('No solution yet. The first one starts above.');
 
-    renderGate();
+    fireEvent.change(screen.getByLabelText(/^Solution title/), { target: { value: 'Delivery handover' } });
+    fireEvent.change(screen.getByLabelText('The problem it answers'), { target: { value: 'Nothing is recorded' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Create solution' }));
+    });
 
-    expect(await screen.findByText(/no solution templates yet/i)).toBeTruthy();
-  });
-
-  it('shows the read failure and reads again when the retry is pressed', async () => {
-    service.fetchWorkflowTemplates.mockRejectedValueOnce(new Error('workflow read failed')).mockResolvedValue(templates);
-
-    renderGate();
-
-    const retry = await screen.findByRole('button', { name: 'Retry' });
-    fireEvent.click(retry);
-
-    await waitFor(() => expect(service.fetchWorkflowTemplates).toHaveBeenCalledTimes(2));
-    expect(await screen.findByText('Hotel onboarding')).toBeTruthy();
-  });
-
-  it('drops the previous account catalogue when the session changes', async () => {
-    service.fetchWorkflowTemplates.mockResolvedValue(templates);
-
-    const view = renderGate();
-    await screen.findByText('Hotel onboarding');
-
-    // B's read is held back, so the switch is observed while B is still loading.
-    let resolveList: ((value: WorkflowTemplate[]) => void) | undefined;
-    service.fetchWorkflowTemplates.mockReturnValueOnce(
-      new Promise<WorkflowTemplate[]>((resolve) => {
-        resolveList = resolve;
-      }),
+    await waitFor(() =>
+      expect(service.saveSolution).toHaveBeenCalledWith({ title: 'Delivery handover', problem: 'Nothing is recorded' }),
     );
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith('/solutions/solution-9'));
+  });
 
-    auth.value = {
-      authReady: true,
-      authConfigured: true,
-      user: { uid: 'owner-2', email: 'second@aqar.dev', displayName: 'Second' },
-    };
+  it('refuses an empty title without calling the API', async () => {
+    service.fetchSolutions.mockResolvedValue([]);
+    renderRoute();
+    await screen.findByText('No solution yet. The first one starts above.');
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Create solution' }));
+    });
+    expect(await screen.findByText('A solution title is required.')).toBeTruthy();
+    expect(service.saveSolution).not.toHaveBeenCalled();
+  });
+
+  it('drops the previous account rows when the session changes, and ignores a late response', async () => {
+    let resolveFirst: (rows: SolutionSummary[]) => void = () => {};
+    service.fetchSolutions
+      .mockImplementationOnce(() => new Promise<SolutionSummary[]>((resolve) => (resolveFirst = resolve)))
+      .mockResolvedValueOnce([solution({ id: 'solution-2', title: 'Second account solution' })]);
+    const view = renderRoute();
+
+    // The first account's read is still in flight when the session changes.
+    auth.value.user = { uid: 'owner-2', email: 'other@aqar.dev', displayName: 'Owner Two' };
     view.rerender(
       <I18nProvider initialLocale="en">
         <SolutionsGate />
       </I18nProvider>,
     );
 
-    // A's catalogue is gone rather than left on screen while B's read is in flight.
-    await waitFor(() => expect(screen.queryByText('Hotel onboarding')).toBeNull());
-    expect(screen.queryByText('hotel-onboarding')).toBeNull();
-
-    // B's own, empty catalogue is what renders when its read lands.
+    expect(await screen.findByText('Second account solution')).toBeTruthy();
     await act(async () => {
-      resolveList?.([]);
+      resolveFirst([solution({ id: 'solution-1', title: 'First account solution' })]);
     });
-    expect(await screen.findByText(/no solution templates yet/i)).toBeTruthy();
+    // The late answer belongs to the previous identity and is not rendered under the new one.
+    expect(screen.queryByText('First account solution')).toBeNull();
   });
 });

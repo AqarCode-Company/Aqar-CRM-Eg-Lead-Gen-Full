@@ -1,12 +1,30 @@
 import { callApi } from '@aqar/api-client';
 
 /**
- * The Solution Studio domain, read and written through the named-action client.
+ * The Solution Studio domain: a solution's brief, its requirements and its risks.
  *
- * The actions are the ones added for this app (api/_lib/solutions.ts, migration 0040): the brief
- * with its scope and feasibility, the requirements under it and the risks against it. Every call is
- * scoped to the authenticated workspace by the API; nothing here sends a workspace id.
+ * The actions are the ones migration 0040 created (`api/_lib/solutions.ts`):
+ * `solution-briefs-page`, `solution-brief-get`, `solution-brief-save`, `solution-requirement-save`
+ * and `solution-risk-save`. The API derives the workspace from the verified session, so nothing
+ * here sends a workspace id, and a caller cannot ask for another workspace's solution.
+ *
+ * What the actions cannot do is part of this file's contract too. The brief is created and updated
+ * through one save action, which takes the fields present in the request and leaves the rest alone.
+ * A requirement and a risk can be added, and there is no action that edits or removes one yet: the
+ * screen offers what exists rather than a button with nothing behind it.
  */
+export interface SolutionSummary {
+  id: string;
+  title: string;
+  problem: string;
+  status: string;
+  feasibilityVerdict: string;
+  createdAt: string;
+  updatedAt: string;
+  requirementCount?: number;
+  riskCount?: number;
+}
+
 export interface SolutionBrief {
   id: string;
   title: string;
@@ -39,23 +57,23 @@ export interface SolutionRisk {
   createdAt: string;
 }
 
-export interface BriefDetail {
+export interface SolutionDetail {
   brief: SolutionBrief;
   requirements: SolutionRequirement[];
   risks: SolutionRisk[];
 }
 
-export async function fetchBriefs(): Promise<SolutionBrief[]> {
+export async function fetchSolutions(): Promise<SolutionSummary[]> {
   const result = await callApi<{ briefs?: unknown }>('solution-briefs-page', {});
-  return Array.isArray(result.briefs) ? (result.briefs as SolutionBrief[]) : [];
+  return Array.isArray(result.briefs) ? (result.briefs as SolutionSummary[]) : [];
 }
 
-export async function fetchBrief(id: string): Promise<BriefDetail> {
+export async function fetchSolution(id: string): Promise<SolutionDetail> {
   const result = await callApi<{ brief?: SolutionBrief; requirements?: unknown; risks?: unknown }>(
     'solution-brief-get',
     { id },
   );
-  if (!result.brief) throw new Error('The brief was not returned.');
+  if (!result.brief) throw new Error('The solution was not returned.');
   return {
     brief: result.brief,
     requirements: Array.isArray(result.requirements) ? (result.requirements as SolutionRequirement[]) : [],
@@ -63,10 +81,16 @@ export async function fetchBrief(id: string): Promise<BriefDetail> {
   };
 }
 
-export async function saveBrief(input: {
+/**
+ * Creates a solution when `id` is absent, and updates the fields it is given when it is present.
+ *
+ * A field left out of the request is left alone by the API, so a status move sends the status and
+ * nothing else: it cannot overwrite a paragraph another save is writing at the same time.
+ */
+export async function saveSolution(input: {
   id?: string;
-  title: string;
-  problem: string;
+  title?: string;
+  problem?: string;
   proposedSolution?: string;
   scopeIncluded?: string;
   scopeExcluded?: string;

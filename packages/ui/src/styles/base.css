@@ -23,6 +23,18 @@ html { scrollbar-gutter: stable; }
   *:focus-visible { outline: var(--border-width) solid var(--accent); outline-offset: var(--focus-ring-offset); }
 }
 
+/* Invalid controls retain their error treatment in both focused and unfocused states. */
+[aria-invalid='true'] {
+  border-color: var(--error);
+  box-shadow: var(--shadow-invalid-edge);
+}
+
+[aria-invalid='true']:focus-visible,
+[aria-invalid='true']:focus {
+  border-color: var(--error);
+  box-shadow: var(--shadow-invalid-ring);
+}
+
 /* Unlayered so this shared input focus indicator wins over Tailwind's focus:outline-none utility. */
 input:focus-visible, textarea:focus-visible, select:focus-visible {
   outline: var(--focus-ring-width) solid var(--ring);
@@ -52,4 +64,60 @@ button:focus-visible:not([class*='focus-visible:']) { outline: var(--focus-ring-
    bar and draws the platform one with its arrow buttons back. */
 @supports not selector(::-webkit-scrollbar) {
   * { scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb, var(--border)) transparent; }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: var(--paper) !important;
+  }
+
+  * {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .proposal-paper,
+  .proposal-paper * {
+    visibility: visible !important;
+  }
+
+  .crm-scroll-content {
+    overflow: visible !important;
+    padding: 0 !important;
+    scrollbar-gutter: auto;
+  }
+
+  .crm-scroll-content :has(.proposal-paper) {
+    display: block !important;
+    min-block-size: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .crm-scroll-content :not(.proposal-paper, .proposal-paper *, :has(.proposal-paper)) {
+    display: none !important;
+  }
+
+  .proposal-paper {
+    position: static !important;
+    background: var(--paper) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    min-block-size: auto;
+    max-inline-size: none !important;
+    margin: 0 !important;
+    padding: var(--paper-margin) !important;
+  }
 }

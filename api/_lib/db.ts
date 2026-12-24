@@ -82,6 +82,8 @@ import {
 } from './solutions.js';
 import {
   deliveryDeliverableSave,
+  deliveryChecklistPage,
+  deliveryChecklistSave,
   deliveryProjectLink,
   deliveryMilestoneSave,
   deliveryProjectGet,
@@ -3061,6 +3063,10 @@ export async function handleDbAction(
         return await deliveryDeliverableSave(auth, payload);
       case 'delivery-project-link':
         return await deliveryProjectLink(auth, payload);
+      case 'delivery-checklist-page':
+        return await deliveryChecklistPage(auth, payload);
+      case 'delivery-checklist-save':
+        return await deliveryChecklistSave(auth, payload);
       // Commercial Hub (Application 04): the proposal, from draft to decision.
       case 'commercial-proposals':
       case 'commercial-proposal-get':

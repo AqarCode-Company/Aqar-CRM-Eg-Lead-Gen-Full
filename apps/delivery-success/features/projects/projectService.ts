@@ -21,6 +21,20 @@ export interface DeliveryProject {
   updatedAt: string;
   milestoneCount?: number;
   deliverableCount?: number;
+  /** The CRM record the project belongs to, when it has been linked. */
+  companyId?: string | null;
+  companyName?: string | null;
+  opportunityId?: string | null;
+  opportunityName?: string | null;
+}
+
+/** One line of the qualification checklist a handover is judged against. */
+export interface ChecklistItem {
+  id: string;
+  label: string;
+  state: string;
+  note: string;
+  position: number;
 }
 
 export interface DeliveryMilestone {
@@ -91,4 +105,38 @@ export async function addDeliverable(input: {
 }): Promise<DeliveryDeliverable> {
   const result = await callApi<{ deliverable: DeliveryDeliverable }>('delivery-deliverable-save', input);
   return result.deliverable;
+}
+
+/**
+ * Point the project at the company it is for and the opportunity that sold it.
+ *
+ * An absent field leaves a link alone; an empty string clears it. The API refuses a company or an
+ * opportunity this workspace does not own, so a link can never join to nothing.
+ */
+export async function linkProject(input: {
+  id: string;
+  companyId?: string;
+  opportunityId?: string;
+}): Promise<{ companyId: string | null; opportunityId: string | null }> {
+  const result = await callApi<{ project: { companyId: string | null; opportunityId: string | null } }>(
+    'delivery-project-link',
+    input,
+  );
+  return result.project;
+}
+
+export async function fetchChecklist(projectId: string): Promise<ChecklistItem[]> {
+  const result = await callApi<{ items?: unknown }>('delivery-checklist-page', { projectId });
+  return Array.isArray(result.items) ? (result.items as ChecklistItem[]) : [];
+}
+
+export async function saveChecklistItem(input: {
+  projectId: string;
+  id?: string;
+  label?: string;
+  state?: string;
+  note?: string;
+}): Promise<ChecklistItem> {
+  const result = await callApi<{ item: ChecklistItem }>('delivery-checklist-save', input);
+  return result.item;
 }

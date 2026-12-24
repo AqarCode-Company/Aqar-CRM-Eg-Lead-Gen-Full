@@ -156,8 +156,16 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
   const id = text(asRecord(body).id, 80);
   if (!id) return fail(400, 'Which project?', 'no_id');
   const pool = getDbPool();
-  const found = await pool.query<ProjectRow>(
-    `select ${PROJECT_COLUMNS} from crm.delivery_projects p where p.id = $1 and p.workspace_id = $2`,
+  // The two links are read with the project, and with the names they point at: a screen that showed
+  // only ids would make the reader go and look them up somewhere else.
+  const found = await pool.query<ProjectRow & { company_name: string | null; opportunity_name: string | null }>(
+    `select ${PROJECT_COLUMNS},
+            coalesce(c.name_ar, c.name_en, '') as company_name,
+            o.title as opportunity_name
+       from crm.delivery_projects p
+       left join crm.companies c on c.workspace_id = p.workspace_id and c.id = p.company_id
+       left join crm.opportunities o on o.workspace_id = p.workspace_id and o.id = p.opportunity_id
+      where p.id = $1 and p.workspace_id = $2`,
     [id, user.uid],
   );
   const row = found.rows[0];
@@ -177,7 +185,13 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
   return {
     status: 200,
     body: {
-      project: toProject(row),
+      project: {
+        ...toProject(row),
+        companyId: (row as unknown as { company_id: string | null }).company_id,
+        companyName: row.company_name,
+        opportunityId: (row as unknown as { opportunity_id: string | null }).opportunity_id,
+        opportunityName: row.opportunity_name,
+      },
       milestones: milestones.rows.map((item) => ({
         id: item.id,
         name: item.name,
@@ -446,4 +460,145 @@ export async function deliveryProjectLink(user: AuthUser, body: unknown): Promis
     status: 200,
     body: { project: { id: projectId, companyId: row.company_id, opportunityId: row.opportunity_id } },
   };
+}
+
+export const CHECKLIST_STATES = ['pending', 'met', 'waived'] as const;
+
+/** The checklist of one project, in the order the criteria were written. */
+export async function deliveryChecklistPage(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const projectId = text(payload.projectId, 80);
+  if (!projectId) return fail(400, 'Which project?', 'no_project');
+  const result = await getDbPool().query<{
+    id: string;
+    label: string;
+    state: string;
+    note: string;
+    position: number;
+  }>(
+    `select id, label, state, note, position
+       from crm.delivery_checklist_items
+      where workspace_id = $1 and project_id = $2
+      order by position asc, created_at asc`,
+    [user.uid, projectId],
+  );
+  return {
+    status: 200,
+    body: {
+      items: result.rows.map((row) => ({
+        id: row.id,
+        label: row.label,
+        state: row.state,
+        note: row.note,
+        position: row.position,
+      })),
+    },
+  };
+}
+
+/**
+ * Write one criterion of the checklist, and its audit row in the same statement.
+ *
+ * A checklist is what a handover is judged against, so "who said this was met, and when" is part of
+ * the record: the update and its `crm.audit_logs` insert go together, which is the rule every
+ * mutating action in this repository follows. A supplied id updates that row in this workspace; no
+ * id appends one at the end, with the position allocated under the same lock the milestones use so
+ * two adds cannot take the same number.
+ */
+export async function deliveryChecklistSave(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
+  const projectId = text(payload.projectId, 80);
+  if (!projectId) return fail(400, 'Which project?', 'no_project');
+  const label = text(payload.label, 200);
+  const id = text(payload.id, 80);
+  if (!id && !label) return fail(400, 'A criterion needs a label.', 'label_required');
+  if (overlong(payload.label, 200)) return fail(400, 'Too long: label.', 'too_long');
+  if (overlong(payload.note, 2000)) return fail(400, 'Too long: note.', 'too_long');
+  const state = oneOf(payload.state, CHECKLIST_STATES, 'pending');
+  const note = text(payload.note, 2000);
+
+  const pool = getDbPool();
+  const client = await pool.connect();
+  try {
+    await client.query('begin');
+    const project = await client.query(
+      'select 1 from crm.delivery_projects where id = $1 and workspace_id = $2 for update',
+      [projectId, user.uid],
+    );
+    if (!project.rowCount) {
+      await client.query('rollback');
+      return fail(404, 'No such project.', 'not_found');
+    }
+
+    const actor = user.email ?? user.uid;
+    let row: { id: string; label: string; state: string; note: string; position: number } | undefined;
+    if (id) {
+      const updated = await client.query<{ id: string; label: string; state: string; note: string; position: number }>(
+        `with previous as (
+           select label, state, note from crm.delivery_checklist_items
+            where workspace_id = $1 and project_id = $2 and id = $3
+         ), changed as (
+           update crm.delivery_checklist_items
+              set label = coalesce(nullif($4::text, ''), label),
+                  state = $5,
+                  note = $6,
+                  updated_at = now()
+            where workspace_id = $1 and project_id = $2 and id = $3
+            returning id, label, state, note, position
+         ), recorded as (
+           insert into crm.audit_logs
+             (id, workspace_id, actor_type, actor_label, action, entity, entity_id,
+              previous_values, new_values, changed_fields)
+           select $8, $1, 'user', $7, 'delivery_checklist_item_updated', 'delivery_checklist_items', changed.id,
+                  to_jsonb(previous), to_jsonb(changed), array['delivery_checklist_items']::text[]
+             from changed left join previous on true
+           returning id
+         )
+         select changed.* from changed`,
+        [user.uid, projectId, id, label, state, note, actor, randomUUID()],
+      );
+      row = updated.rows[0];
+      if (!row) {
+        await client.query('rollback');
+        return fail(404, 'No such criterion.', 'not_found');
+      }
+    } else {
+      const next = await client.query<{ position: number }>(
+        'select coalesce(max(position), -1) + 1 as position from crm.delivery_checklist_items where workspace_id = $1 and project_id = $2',
+        [user.uid, projectId],
+      );
+      const inserted = await client.query<{ id: string; label: string; state: string; note: string; position: number }>(
+        `with added as (
+           insert into crm.delivery_checklist_items (id, workspace_id, project_id, label, state, note, position, created_by_uid)
+           values ($1, $2, $3, $4, $5, $6, $7, $2)
+           returning id, label, state, note, position
+         ), recorded as (
+           insert into crm.audit_logs
+             (id, workspace_id, actor_type, actor_label, action, entity, entity_id,
+              previous_values, new_values, changed_fields)
+           select $9, $2, 'user', $8, 'delivery_checklist_item_added', 'delivery_checklist_items', added.id,
+                  null, to_jsonb(added), array['delivery_checklist_items']::text[]
+             from added
+           returning id
+         )
+         select * from added`,
+        [randomUUID(), user.uid, projectId, label, state, note, next.rows[0]?.position ?? 0, actor, randomUUID()],
+      );
+      row = inserted.rows[0];
+    }
+    await client.query('commit');
+    return {
+      status: 200,
+      body: {
+        item: { id: row.id, label: row.label, state: row.state, note: row.note, position: row.position },
+      },
+    };
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
 }

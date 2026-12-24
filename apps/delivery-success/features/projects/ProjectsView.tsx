@@ -12,6 +12,7 @@ import {
   projectStatusLabel,
 } from './projectLabels';
 import type { DeliveryProject, ProjectDetail } from './projectService';
+import { ProjectChecklist } from './ProjectChecklist';
 
 /**
  * The delivery chain: a project, the milestones it must reach, and the deliverables the client gets.
@@ -139,6 +140,18 @@ export function ProjectsView({
               </dd>
             </div>
             <div className="crm-row">
+              <dt className="crm-foundation-text">{copy.company}</dt>
+              <dd className="crm-foundation-text" dir="auto">
+                {detail.project.companyName || copy.notLinked}
+              </dd>
+            </div>
+            <div className="crm-row">
+              <dt className="crm-foundation-text">{copy.opportunity}</dt>
+              <dd className="crm-foundation-text" dir="auto">
+                {detail.project.opportunityName || copy.notLinked}
+              </dd>
+            </div>
+            <div className="crm-row">
               <dt className="crm-foundation-text">{copy.sla}</dt>
               <dd className="crm-foundation-text">{detail.project.slaTargetDays ?? copy.notRecorded}</dd>
             </div>
@@ -149,6 +162,21 @@ export function ProjectsView({
               </dd>
             </div>
           </dl>
+
+          <ProjectChecklist
+            projectId={detail.project.id}
+            copy={{
+              title: copy.checklist,
+              empty: copy.noChecklist,
+              labelField: copy.checklistField,
+              add: copy.addCriterion,
+              states: copy.checklistStates,
+              markMet: copy.markMet,
+              markWaived: copy.markWaived,
+              markPending: copy.markPending,
+            }}
+            onError={() => undefined}
+          />
 
           <h3 className="crm-foundation-title">{copy.milestones}</h3>
           {detail.milestones.length === 0 ? (
@@ -263,6 +291,17 @@ const COPY = {
     noProjects: 'No delivery project yet. The first one starts above.',
     open: 'Open',
     client: 'Client',
+    company: 'Company',
+    opportunity: 'Opportunity',
+    notLinked: 'Not linked yet',
+    checklist: 'Qualification checklist',
+    noChecklist: 'No criterion recorded yet.',
+    checklistField: 'Criterion',
+    addCriterion: 'Add criterion',
+    checklistStates: { pending: 'Pending', met: 'Met', waived: 'Waived' },
+    markMet: 'Met',
+    markWaived: 'Waived',
+    markPending: 'Pending',
     sla: 'SLA target (days)',
     handover: 'Handover notes',
     notRecorded: 'Not recorded yet',
@@ -292,6 +331,17 @@ const COPY = {
     noProjects: 'مفيش مشروع تسليم لسه. الأول بيبدأ من فوق.',
     open: 'افتح',
     client: 'العميل',
+    company: 'الشركة',
+    opportunity: 'الفرصة التجارية',
+    notLinked: 'لسه مش مربوط',
+    checklist: 'قائمة التأهيل',
+    noChecklist: 'مفيش بند متسجل لسه.',
+    checklistField: 'البند',
+    addCriterion: 'إضافة بند',
+    checklistStates: { pending: 'قيد الانتظار', met: 'متحقق', waived: 'متنازل عنه' },
+    markMet: 'متحقق',
+    markWaived: 'تنازل',
+    markPending: 'انتظار',
     sla: 'هدف الـSLA (أيام)',
     handover: 'ملاحظات التسليم',
     notRecorded: 'لسه مش مسجّل',

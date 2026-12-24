@@ -44,8 +44,8 @@ test.describe('delivery-success project journey', () => {
     await expect(page.getByRole('heading', { name: 'مشاريع التسليم' })).toBeVisible();
 
     // 4. Create the project.
-    await page.locator('input[aria-label="اسم المشروع"]').fill(PROJECT.name);
-    await page.locator('input[aria-label="العميل"]').fill(PROJECT.client);
+    await page.getByLabel('اسم المشروع', { exact: true }).fill(PROJECT.name);
+    await page.getByLabel('العميل', { exact: true }).fill(PROJECT.client);
     await page.getByRole('button', { name: 'أنشئ المشروع' }).click();
 
     // 5. The project row is in PostgreSQL, in this app's workspace.
@@ -57,7 +57,7 @@ test.describe('delivery-success project journey', () => {
     expect(project.client_name).toBe(PROJECT.client);
 
     // 6. The create leaves the project open; if it is not, open it the way a reader would.
-    const milestoneField = page.locator('input[aria-label="المرحلة"]');
+    const milestoneField = page.getByLabel('المرحلة', { exact: true });
     if (!(await milestoneField.isVisible())) {
       await page.getByRole('button', { name: 'افتح' }).first().click();
     }
@@ -74,7 +74,7 @@ test.describe('delivery-success project journey', () => {
 
     // 8. A deliverable against that milestone: open the picker the shared Select renders, then the
     //    option it offers, so the link is proven through the control a reader actually uses.
-    await page.locator('input[aria-label="المخرج"]').fill(DELIVERABLE);
+    await page.getByLabel('المخرج', { exact: true }).fill(DELIVERABLE);
     await page.getByRole('button', { name: 'المرحلة اللي يتبعها' }).click();
     await page.getByRole('option', { name: MILESTONE }).click();
     await page.getByRole('button', { name: 'أضف مخرج' }).click();

@@ -33,6 +33,41 @@ export const APPS = {
     workspaceId: 'e2e-next-venture-studio',
     email: 'e2e-venture-studio@aqarcode.test',
   },
+  'crm-sales': {
+    directory: 'apps/crm-sales',
+    packageName: '@aqar/crm-sales',
+    port: 3105,
+    workspaceId: 'e2e-next-crm-sales',
+    email: 'e2e-crm-sales@aqarcode.test',
+  },
+  'commercial-hub': {
+    directory: 'apps/commercial-hub',
+    packageName: '@aqar/commercial-hub',
+    port: 3104,
+    workspaceId: 'e2e-next-commercial-hub',
+    email: 'e2e-commercial-hub@aqarcode.test',
+  },
+  'growth-operations': {
+    directory: 'apps/growth-operations',
+    packageName: '@aqar/growth-operations',
+    port: 3107,
+    workspaceId: 'e2e-next-growth-operations',
+    email: 'e2e-growth-operations@aqarcode.test',
+  },
+  'solution-studio': {
+    directory: 'apps/solution-studio',
+    packageName: '@aqar/solution-studio',
+    port: 3103,
+    workspaceId: 'e2e-next-solution-studio',
+    email: 'e2e-solution-studio@aqarcode.test',
+  },
+  'delivery-success': {
+    directory: 'apps/delivery-success',
+    packageName: '@aqar/delivery-success',
+    port: 3106,
+    workspaceId: 'e2e-next-delivery-success',
+    email: 'e2e-delivery-success@aqarcode.test',
+  },
 };
 
 /**

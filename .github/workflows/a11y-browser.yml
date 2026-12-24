@@ -77,14 +77,8 @@ jobs:
       # URL - "not deployed" was never the real reason an app went unaudited, only the reason
       # nobody had started it here.
       - name: Build the applications the audit opens
-        # Only the apps with a sign-in route of their own are built here. solution-studio and
-        # delivery-success have none: their session gate renders the sign-in screen only when
-        # Firebase is configured, and a production build refuses the emulator host on purpose
-        # ("NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST is set in a production build ... a build that
-        # ships signs in with Google"), so there is no signed-out screen for this job to open in
-        # either of them. They stay excluded with that reason rather than a vague one.
         run: |
-          for app in commercial-hub crm-sales growth-operations venture-studio; do
+          for app in commercial-hub crm-sales growth-operations venture-studio market-research solution-studio delivery-success; do
             echo "building $app"
             pnpm --filter "@aqar/$app" --workspace-concurrency=1 run build
           done
@@ -110,6 +104,9 @@ jobs:
           start venture-studio 3200
           start crm-sales 3500
           start growth-operations 3700
+          start market-research 3100
+          start solution-studio 3103
+          start delivery-success 3106
 
       - name: Remove stale audit output
         run: |
@@ -126,22 +123,14 @@ jobs:
           RIG_AUTH_EMULATOR: http://127.0.0.1:9099
           A11Y_OUT: docs/a11y/a11y-audit.json
           A11Y_SHOTS: docs/a11y/screens
-          # An application is audited when it has a URL here, and excluded with a stated reason
-          # when it genuinely cannot be: the coverage gate fails a run that neither audits nor
-          # excludes an app on disk, and an exclusion nobody can see is how a gate rots. Every app
-          # in apps/ is served by this job now, so the only exclusion left is the one with a real
-          # reason. To add a new app, give it A11Y_APP_URL_<SLUG> - the directory name upper-cased
-          # with non-alphanumerics turned into underscores, e.g. A11Y_APP_URL_CRM_SALES for
-          # apps/crm-sales - start it in the step above, and delete its line from the list.
-          #
-          # A11Y_APP_ROUTES_<SLUG> names the routes to open and A11Y_APP_SIGNED_OUT_<SLUG> names
-          # the ones that are deliberately the sign-in screen. That second list matters: the audit
-          # refuses to count a login form as coverage of a protected route, so a sign-in route has
-          # to be declared rather than inferred. `/login` is the default when it is unset.
-          A11Y_APP_EXCLUDE: >-
-            delivery-success=no sign-in route of its own: its session gate renders the sign-in screen only when Firebase is configured and a production build refuses the emulator host,
-            market-research=audited in a run of its own until the shared primary button contrast is fixed: its sign-in screen measures 3.27:1 against the accent fill,
-            solution-studio=no sign-in route of its own: its session gate renders the sign-in screen only when Firebase is configured and a production build refuses the emulator host
+          # Each app is served above and audits its declared sign-in route.
+          # Protected routes must be audited with an authenticated session.
+          A11Y_APP_URL_MARKET_RESEARCH: http://127.0.0.1:3100
+          A11Y_APP_ROUTES_MARKET_RESEARCH: /login
+          A11Y_APP_URL_SOLUTION_STUDIO: http://127.0.0.1:3103
+          A11Y_APP_ROUTES_SOLUTION_STUDIO: /login
+          A11Y_APP_URL_DELIVERY_SUCCESS: http://127.0.0.1:3106
+          A11Y_APP_ROUTES_DELIVERY_SUCCESS: /login
           A11Y_APP_URL_COMMERCIAL_HUB: http://127.0.0.1:3104
           A11Y_APP_ROUTES_COMMERCIAL_HUB: /login
           A11Y_APP_URL_VENTURE_STUDIO: http://127.0.0.1:3200
@@ -161,7 +150,7 @@ jobs:
           for app in commercial-hub venture-studio crm-sales growth-operations; do
             if [ -f "/tmp/app-$app.log" ]; then cp "/tmp/app-$app.log" "docs/a11y/rig-logs/app-$app.log"; fi
           done
-          if [ -f /tmp/app-market-research.log ]; then cp /tmp/app-market-research.log docs/a11y/rig-logs/app-market-research.log; fi
+
 
       - name: Upload browser audit report and screenshots
         if: always()

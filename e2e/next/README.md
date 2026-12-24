@@ -31,6 +31,7 @@ is built so that adding one is a config entry, a spec and a baseline, not a new 
 | --- | --- |
 | `specs/competitors.journey.e2e.mjs` | Signed out, `/competitors` shows the sign-in form. Signing in lands on the seeded directory. Adding a competitor through the dialog commits, opens the record's own route, and the row is read back out of PostgreSQL under the id the browser navigated to. The directory the user returns to shows that row. |
 | `specs/competitors.visual.e2e.mjs` | The seeded directory at 1440x900 and at 390x844, and one seeded competitor record at 1440x900. |
+| `specs/competitors.surfaces.e2e.mjs` | Settings, insights, intelligence and compare each render what PostgreSQL holds for the seeded workspace: the directory count, the never-verified count, the open needs and recorded pains, and the two competitors the compare table was asked for. |
 | `specs/ideas.journey.e2e.mjs` | Signed out, `/ideas` shows the sign-in form. Signing in lands on the seeded ideas. Creating an idea through the dialog writes a draft row; submitting it with the screen's own button moves that row to `submitted` in PostgreSQL, and a reload shows what the row holds. |
 | `specs/ideas.visual.e2e.mjs` | The seeded ideas list at 1440x900 and at 390x844. |
 

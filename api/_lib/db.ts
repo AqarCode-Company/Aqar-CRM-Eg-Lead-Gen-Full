@@ -67,6 +67,20 @@ import {
 } from './workMatching.js';
 import { prospectSetStage, prospectsList, prospectsOverview } from './prospects.js';
 import { ideaConvert, ideaGet, ideaSave, ideaTransition, ideasPage } from './ideas.js';
+import {
+  solutionBriefGet,
+  solutionBriefSave,
+  solutionBriefsPage,
+  solutionRequirementSave,
+  solutionRiskSave,
+} from './solutions.js';
+import {
+  deliveryDeliverableSave,
+  deliveryMilestoneSave,
+  deliveryProjectGet,
+  deliveryProjectSave,
+  deliveryProjectsPage,
+} from './delivery.js';
 import { listTemplates, syncTemplates } from './messageTemplates.js';
 import { handleWorkflowAction } from './workflows.js';
 import {
@@ -2967,6 +2981,28 @@ export async function handleDbAction(
         return await ideaTransition(auth, payload);
       case 'idea-convert':
         return await ideaConvert(auth, payload);
+      // Solution Studio (Application 03): the brief, its requirements and its risks.
+      case 'solution-briefs-page':
+        return await solutionBriefsPage(auth, payload);
+      case 'solution-brief-get':
+        return await solutionBriefGet(auth, payload);
+      case 'solution-brief-save':
+        return await solutionBriefSave(auth, payload);
+      case 'solution-requirement-save':
+        return await solutionRequirementSave(auth, payload);
+      case 'solution-risk-save':
+        return await solutionRiskSave(auth, payload);
+      // Delivery & Success (Application 06): the project, its milestones and its deliverables.
+      case 'delivery-projects-page':
+        return await deliveryProjectsPage(auth, payload);
+      case 'delivery-project-get':
+        return await deliveryProjectGet(auth, payload);
+      case 'delivery-project-save':
+        return await deliveryProjectSave(auth, payload);
+      case 'delivery-milestone-save':
+        return await deliveryMilestoneSave(auth, payload);
+      case 'delivery-deliverable-save':
+        return await deliveryDeliverableSave(auth, payload);
       default:
         return { status: 404, body: { error: `Unknown action: ${action}` } };
     }

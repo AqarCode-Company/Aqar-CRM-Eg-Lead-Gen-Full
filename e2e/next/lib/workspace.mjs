@@ -184,6 +184,7 @@ export async function seedWorkspace(app) {
     await pinTimestamps(client, app);
     const { rows } = await client.query(
       `select
+         (select count(*) from crm.companies where workspace_id = $1 and is_deleted = false) companies,
          (select count(*) from crm.competitors where workspace_id = $1) competitors,
          (select count(*) from crm.ideas where workspace_id = $1) ideas`,
       [app.workspaceId],
@@ -205,6 +206,84 @@ export function findCompetitorByDisplayName(app, displayName) {
   });
 }
 
+/** Read one solution brief back, for the same reason. */
+export function findSolutionBriefByTitle(app, title) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select id, workspace_id, title, problem, status, feasibility_verdict, created_at
+         from crm.solution_briefs
+        where workspace_id = $1 and title = $2`,
+      [app.workspaceId, title],
+    );
+    return rows[0] ?? null;
+  });
+}
+
+/** Read one requirement back, by the brief it belongs to. */
+export function findSolutionRequirement(app, briefId, statement) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select id, workspace_id, brief_id, kind, statement, priority
+         from crm.solution_requirements
+        where workspace_id = $1 and brief_id = $2 and statement = $3`,
+      [app.workspaceId, briefId, statement],
+    );
+    return rows[0] ?? null;
+  });
+}
+
+/** Read one risk back, by the brief it belongs to. */
+export function findSolutionRisk(app, briefId, description) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select id, workspace_id, brief_id, description, severity, mitigation
+         from crm.solution_risks
+        where workspace_id = $1 and brief_id = $2 and description = $3`,
+      [app.workspaceId, briefId, description],
+    );
+    return rows[0] ?? null;
+  });
+}
+
+/** Read one delivery project back, for the same reason. */
+export function findDeliveryProject(app, name) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select id, workspace_id, name, client_name, status, health, sla_target_days, created_at
+         from crm.delivery_projects
+        where workspace_id = $1 and name = $2`,
+      [app.workspaceId, name],
+    );
+    return rows[0] ?? null;
+  });
+}
+
+/** Read one milestone back, by the project it belongs to. */
+export function findDeliveryMilestone(app, projectId, name) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select id, workspace_id, project_id, name, position, status
+         from crm.delivery_milestones
+        where workspace_id = $1 and project_id = $2 and name = $3`,
+      [app.workspaceId, projectId, name],
+    );
+    return rows[0] ?? null;
+  });
+}
+
+/** Read one deliverable back, by the project it belongs to. */
+export function findDeliveryDeliverable(app, projectId, name) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select id, workspace_id, project_id, milestone_id, name, kind, status
+         from crm.delivery_deliverables
+        where workspace_id = $1 and project_id = $2 and name = $3`,
+      [app.workspaceId, projectId, name],
+    );
+    return rows[0] ?? null;
+  });
+}
+
 /** Read one idea row back, for the same reason. */
 export function findIdeaByTitle(app, title) {
   return withClient(async (client) => {
@@ -217,3 +296,76 @@ export function findIdeaByTitle(app, title) {
     return rows[0] ?? null;
   });
 }
+
+/** Set a distinct workspace profile so a fallback cannot satisfy the settings journey. */
+export function setJourneyWorkspaceProfile(app) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `update crm.workspaces set owner_name = $2, timezone = $3 where id = $1
+       returning owner_name as "ownerName", timezone`,
+      [app.workspaceId, 'مالك اختبار الإعدادات', 'Asia/Riyadh'],
+    );
+    if (!rows[0]) throw new Error('The seeded workspace was not found.');
+    return rows[0];
+  });
+}
+
+/**
+ * The numbers the read-only market-research surfaces render, read from the same tables the API
+ * reads.
+ *
+ * Settings counts the directory, insights counts competitors nobody has verified, and intelligence
+ * counts open needs, recorded pains and open findings. Each spec compares one of these against the
+ * text on screen, so a route that renders a placeholder, a stale cache or a hard-coded zero fails
+ * here even though every unit test with a mocked service still passes.
+ */
+export function readMarketResearchFacts(app) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select
+         (select count(*) from crm.competitors
+           where workspace_id = $1 and is_deleted = false)::int as competitors,
+         (select count(*) from crm.competitors
+           where workspace_id = $1 and is_deleted = false and last_verified_at is null)::int as unverified,
+         (select count(*) from crm.market_needs
+           where workspace_id = $1 and status = 'open')::int as open_needs,
+         (select count(*) from crm.market_pains where workspace_id = $1)::int as pains,
+         (select count(*) from crm.competitor_findings
+           where workspace_id = $1 and status in ('new','reviewing'))::int as open_findings`,
+      [app.workspaceId],
+    );
+    const names = await client.query(
+      `select display_name from crm.competitors
+        where workspace_id = $1 and is_deleted = false
+        order by display_name`,
+      [app.workspaceId],
+    );
+    return { ...rows[0], names: names.rows.map((row) => row.display_name) };
+  });
+}
+
+/**
+ * One open need and one recorded pain.
+ *
+ * The seed writes competitors and ideas, but no market needs or pains, so without these two rows the
+ * intelligence assertion would tie zero to zero and prove nothing. They are written with the
+ * schema's own columns (`db/migrations/0001_competitor_intelligence.sql`), fixed ids so a rerun does
+ * not add a second copy, and the spec still reads the counts back out of the database.
+ */
+export function seedMarketIntelligence(app) {
+  return withClient(async (client) => {
+    await client.query(
+      `insert into crm.market_needs (id, workspace_id, need, gap, severity, status)
+       values ($1, $2, 'احتياج اختبار الرحلة', 'لا يوجد منافس يغطيه', 'high', 'open')
+       on conflict (id) do nothing`,
+      [`${app.workspaceId}:need:journey`, app.workspaceId],
+    );
+    await client.query(
+      `insert into crm.market_pains (id, workspace_id, pain, occurrences)
+       values ($1, $2, 'ألم اختبار الرحلة', 1)
+       on conflict (id) do nothing`,
+      [`${app.workspaceId}:pain:journey`, app.workspaceId],
+    );
+  });
+}
+

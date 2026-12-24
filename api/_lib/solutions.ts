@@ -1,0 +1,296 @@
+/**
+ * Solution Studio: the brief, its requirements and its risks.
+ *
+ * docs/architecture/general-plan.md defines Application 03 as Solution Design - Problem-to-Solution
+ * Mapping, Solution Brief, Requirements, Scope Management, Feasibility Assessment, Risk Assessment
+ * and Solution Versions. Scope and feasibility are fields on the brief: they are one assessment of
+ * one solution, and a row per assessment would have to be joined back to answer the only question
+ * the screen asks. Requirements and risks are rows, because there are many per brief.
+ *
+ * Every statement is scoped by the authenticated workspace (`user.uid`), which the API derives from
+ * the verified Firebase token - never from the request body. A brief is never deleted here; a
+ * status transition is what retires one.
+ */
+import { randomUUID } from 'node:crypto';
+import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
+
+export const BRIEF_STATUSES = ['draft', 'review', 'approved', 'archived'] as const;
+export type BriefStatus = (typeof BRIEF_STATUSES)[number];
+
+export const FEASIBILITY_VERDICTS = ['unknown', 'feasible', 'conditional', 'infeasible'] as const;
+export const REQUIREMENT_KINDS = ['functional', 'non_functional'] as const;
+export const REQUIREMENT_PRIORITIES = ['must', 'should', 'could', 'wont'] as const;
+export const RISK_SEVERITIES = ['low', 'medium', 'high'] as const;
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function text(value: unknown, max = 4000): string {
+  return typeof value === 'string' ? value.trim().slice(0, max) : '';
+}
+
+function fail(status: number, error: string, code?: string): DbApiResult {
+  return { status, body: code ? { error, code } : { error } };
+}
+
+/** One of `allowed`, or the fallback when the payload did not name one. Pure, so it is tested. */
+export function oneOf<T extends readonly string[]>(
+  value: unknown,
+  allowed: T,
+  fallback: T[number],
+): T[number] {
+  const candidate = text(value, 40);
+  return (allowed as readonly string[]).includes(candidate) ? (candidate as T[number]) : fallback;
+}
+
+export interface BriefRow {
+  id: string;
+  workspace_id: string;
+  title: string;
+  problem: string;
+  proposed_solution: string;
+  scope_included: string;
+  scope_excluded: string;
+  feasibility_verdict: string;
+  feasibility_notes: string;
+  status: string;
+  created_at: Date;
+  updated_at: Date;
+  requirement_count?: string;
+  risk_count?: string;
+}
+
+const BRIEF_COLUMNS = `b.id, b.workspace_id, b.title, b.problem, b.proposed_solution,
+  b.scope_included, b.scope_excluded, b.feasibility_verdict, b.feasibility_notes, b.status,
+  b.created_at, b.updated_at`;
+
+function toBrief(row: BriefRow) {
+  return {
+    id: row.id,
+    title: row.title,
+    problem: row.problem,
+    proposedSolution: row.proposed_solution,
+    scopeIncluded: row.scope_included,
+    scopeExcluded: row.scope_excluded,
+    feasibilityVerdict: row.feasibility_verdict,
+    feasibilityNotes: row.feasibility_notes,
+    status: row.status,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    requirementCount: row.requirement_count === undefined ? undefined : Number(row.requirement_count),
+    riskCount: row.risk_count === undefined ? undefined : Number(row.risk_count),
+  };
+}
+
+export async function solutionBriefsPage(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const params: unknown[] = [user.uid];
+  const clauses = ['b.workspace_id = $1'];
+  const status = text(payload.status, 20);
+  if (status && status !== 'all') {
+    if (!(BRIEF_STATUSES as readonly string[]).includes(status)) {
+      return fail(400, 'Unsupported brief status.', 'invalid_status');
+    }
+    params.push(status);
+    clauses.push(`b.status = $${params.length}`);
+  }
+  const limit = Math.min(Math.max(Math.trunc(Number(payload.limit)) || 50, 1), 100);
+  params.push(limit);
+  const rows = await getDbPool().query<BriefRow>(
+    `select ${BRIEF_COLUMNS},
+            (select count(*) from crm.solution_requirements r
+              where r.workspace_id = b.workspace_id and r.brief_id = b.id) as requirement_count,
+            (select count(*) from crm.solution_risks k
+              where k.workspace_id = b.workspace_id and k.brief_id = b.id) as risk_count
+       from crm.solution_briefs b
+      where ${clauses.join(' and ')}
+      order by b.updated_at desc, b.id desc
+      limit $${params.length}`,
+    params,
+  );
+  return { status: 200, body: { briefs: rows.rows.map(toBrief) } };
+}
+
+export async function solutionBriefGet(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const id = text(asRecord(body).id, 80);
+  if (!id) return fail(400, 'Which brief?', 'no_id');
+  const pool = getDbPool();
+  const found = await pool.query<BriefRow>(
+    `select ${BRIEF_COLUMNS} from crm.solution_briefs b where b.id = $1 and b.workspace_id = $2`,
+    [id, user.uid],
+  );
+  const row = found.rows[0];
+  if (!row) return fail(404, 'No such brief.', 'not_found');
+  const [requirements, risks] = await Promise.all([
+    pool.query<{ id: string; kind: string; statement: string; priority: string; created_at: Date }>(
+      `select id, kind, statement, priority, created_at from crm.solution_requirements
+        where workspace_id = $1 and brief_id = $2 order by created_at, id`,
+      [user.uid, id],
+    ),
+    pool.query<{ id: string; description: string; severity: string; mitigation: string; created_at: Date }>(
+      `select id, description, severity, mitigation, created_at from crm.solution_risks
+        where workspace_id = $1 and brief_id = $2 order by created_at, id`,
+      [user.uid, id],
+    ),
+  ]);
+  return {
+    status: 200,
+    body: {
+      brief: toBrief(row),
+      requirements: requirements.rows.map((item) => ({
+        id: item.id,
+        kind: item.kind,
+        statement: item.statement,
+        priority: item.priority,
+        createdAt: item.created_at,
+      })),
+      risks: risks.rows.map((item) => ({
+        id: item.id,
+        description: item.description,
+        severity: item.severity,
+        mitigation: item.mitigation,
+        createdAt: item.created_at,
+      })),
+    },
+  };
+}
+
+export async function solutionBriefSave(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const pool = getDbPool();
+  const requestedId = text(payload.id, 80);
+
+  const has = (key: string): boolean => Object.prototype.hasOwnProperty.call(payload, key);
+  const title = has('title') ? text(payload.title, 200) : '';
+  if (!requestedId && !title) return fail(400, 'A title is required.', 'title_required');
+
+  if (has('status') && !(BRIEF_STATUSES as readonly string[]).includes(text(payload.status, 20))) {
+    return fail(400, 'Unsupported brief status.', 'invalid_status');
+  }
+  if (has('feasibilityVerdict') && !(FEASIBILITY_VERDICTS as readonly string[]).includes(text(payload.feasibilityVerdict, 40))) {
+    return fail(400, 'Unsupported feasibility verdict.', 'invalid_feasibility_verdict');
+  }
+
+  // Update only the fields present in this request. Avoid read-then-write snapshots:
+  // concurrent partial updates to different fields must not overwrite one another.
+  if (requestedId) {
+    const values: unknown[] = [requestedId, user.uid];
+    const assignments: string[] = [];
+    const fields: Array<{ key: string; column: string; max: number }> = [
+      { key: 'title', column: 'title', max: 200 },
+      { key: 'problem', column: 'problem', max: 4000 },
+      { key: 'proposedSolution', column: 'proposed_solution', max: 4000 },
+      { key: 'scopeIncluded', column: 'scope_included', max: 4000 },
+      { key: 'scopeExcluded', column: 'scope_excluded', max: 4000 },
+      { key: 'feasibilityNotes', column: 'feasibility_notes', max: 4000 },
+      { key: 'status', column: 'status', max: 20 },
+      { key: 'feasibilityVerdict', column: 'feasibility_verdict', max: 40 },
+    ];
+    // The check constraint refuses an empty title with a 500 and a constraint name; refuse it
+    // here instead, in the API's own words. Only an explicit empty value is refused - an absent
+    // title leaves the stored one alone, which is the point of a partial update.
+    if (has('title') && !text(payload.title, 200)) {
+      return fail(400, 'A title is required.', 'title_required');
+    }
+    for (const field of fields) {
+      if (!has(field.key)) continue;
+      values.push(text(payload[field.key], field.max));
+      assignments.push(`${field.column} = $${values.length}`);
+    }
+    if (assignments.length === 0) return fail(400, 'No brief fields were supplied.', 'no_fields');
+    assignments.push('updated_at = now()');
+    const updated = await pool.query<BriefRow>(
+      `update crm.solution_briefs
+          set ${assignments.join(', ')}
+        where id = $1 and workspace_id = $2
+        returning id, workspace_id, title, problem, proposed_solution, scope_included,
+                  scope_excluded, feasibility_verdict, feasibility_notes, status, created_at, updated_at`,
+      values,
+    );
+    if (!updated.rows[0]) return fail(404, 'No such brief.', 'not_found');
+    return { status: 200, body: { brief: toBrief(updated.rows[0]) } };
+  }
+
+  const saved = await pool.query<BriefRow>(
+    `insert into crm.solution_briefs
+       (id, workspace_id, title, problem, proposed_solution, scope_included, scope_excluded,
+        feasibility_verdict, feasibility_notes, status, created_by_uid)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $2)
+     returning id, workspace_id, title, problem, proposed_solution, scope_included,
+               scope_excluded, feasibility_verdict, feasibility_notes, status, created_at, updated_at`,
+    [
+      randomUUID(),
+      user.uid,
+      title,
+      text(payload.problem, 4000),
+      text(payload.proposedSolution, 4000),
+      text(payload.scopeIncluded, 4000),
+      text(payload.scopeExcluded, 4000),
+      has('feasibilityVerdict') ? text(payload.feasibilityVerdict, 40) : 'unknown',
+      text(payload.feasibilityNotes, 4000),
+      has('status') ? text(payload.status, 20) : 'draft',
+    ],
+  );
+  return { status: 200, body: { brief: toBrief(saved.rows[0]) } };
+}
+
+export async function solutionRequirementSave(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const briefId = text(payload.briefId, 80);
+  if (!briefId) return fail(400, 'Which brief?', 'no_brief');
+  const statement = text(payload.statement, 500);
+  if (!statement) return fail(400, 'A requirement statement is required.', 'statement_required');
+  const pool = getDbPool();
+  const brief = await pool.query('select 1 from crm.solution_briefs where id = $1 and workspace_id = $2', [briefId, user.uid]);
+  if (!brief.rowCount) return fail(404, 'No such brief.', 'not_found');
+  const inserted = await pool.query<{ id: string; kind: string; statement: string; priority: string; created_at: Date }>(
+    `insert into crm.solution_requirements (id, workspace_id, brief_id, kind, statement, priority, created_by_uid)
+     values ($1, $2, $3, $4, $5, $6, $2)
+     returning id, kind, statement, priority, created_at`,
+    [
+      randomUUID(),
+      user.uid,
+      briefId,
+      oneOf(payload.kind, REQUIREMENT_KINDS, 'functional'),
+      statement,
+      oneOf(payload.priority, REQUIREMENT_PRIORITIES, 'should'),
+    ],
+  );
+  const row = inserted.rows[0];
+  return {
+    status: 200,
+    body: { requirement: { id: row.id, kind: row.kind, statement: row.statement, priority: row.priority, createdAt: row.created_at } },
+  };
+}
+
+export async function solutionRiskSave(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const briefId = text(payload.briefId, 80);
+  if (!briefId) return fail(400, 'Which brief?', 'no_brief');
+  const description = text(payload.description, 500);
+  if (!description) return fail(400, 'A risk description is required.', 'description_required');
+  const pool = getDbPool();
+  const brief = await pool.query('select 1 from crm.solution_briefs where id = $1 and workspace_id = $2', [briefId, user.uid]);
+  if (!brief.rowCount) return fail(404, 'No such brief.', 'not_found');
+  const inserted = await pool.query<{ id: string; description: string; severity: string; mitigation: string; created_at: Date }>(
+    `insert into crm.solution_risks (id, workspace_id, brief_id, description, severity, mitigation, created_by_uid)
+     values ($1, $2, $3, $4, $5, $6, $2)
+     returning id, description, severity, mitigation, created_at`,
+    [
+      randomUUID(),
+      user.uid,
+      briefId,
+      description,
+      oneOf(payload.severity, RISK_SEVERITIES, 'medium'),
+      text(payload.mitigation, 1000),
+    ],
+  );
+  const row = inserted.rows[0];
+  return {
+    status: 200,
+    body: { risk: { id: row.id, description: row.description, severity: row.severity, mitigation: row.mitigation, createdAt: row.created_at } },
+  };
+}

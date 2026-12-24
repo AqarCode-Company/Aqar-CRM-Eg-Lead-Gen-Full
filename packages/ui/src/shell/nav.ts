@@ -6,7 +6,11 @@ import {
   Building2,
   CalendarClock,
   CalendarRange,
+  ClipboardList,
   FileSpreadsheet,
+  FileText,
+  FolderKanban,
+  Layers,
   GitBranch,
   Globe,
   LayoutDashboard,
@@ -92,6 +96,10 @@ export const SHELL_ROUTES: ShellRouteGroup[] = [
       { id: 'jobs', labelKey: 'nav.jobs', icon: ListChecks, owner: 'growth-operations', path: '/jobs' },
       { id: 'social', labelKey: 'nav.social', icon: Share2, owner: 'growth-operations', path: '/social' },
       { id: 'websites', labelKey: 'nav.websites', icon: Globe, owner: 'commercial-hub', path: '/websites' },
+      { id: 'proposals', labelKey: 'nav.proposals', icon: FileText, owner: 'commercial-hub', path: '/proposals' },
+      { id: 'briefs', labelKey: 'nav.briefs', icon: ClipboardList, owner: 'solution-studio', path: '/briefs' },
+      { id: 'solutions', labelKey: 'nav.solutions', icon: Layers, owner: 'solution-studio', path: '/solutions' },
+      { id: 'projects', labelKey: 'nav.projects', icon: FolderKanban, owner: 'delivery-success', path: '/projects' },
       { id: 'channels', labelKey: 'nav.channels', icon: CalendarRange, owner: 'growth-operations', path: '/channels' },
       { id: 'matching', labelKey: 'nav.matching', icon: BriefcaseBusiness, owner: 'growth-operations', path: '/matching' },
     ],
@@ -172,9 +180,21 @@ export const SERVED: Record<AppSlug, string[]> = {
   ],
   'venture-studio': ['/ideas'],
   'commercial-hub': ['/', '/websites', '/websites/pricing', '/proposals'],
-  'delivery-success': ['/'],
-  'growth-operations': ['/'],
-  'solution-studio': ['/'],
+  'delivery-success': ['/', '/projects'],
+  // Every growth-operations screen has a route in the app now, so none of these belongs to the
+  // legacy host any more: sending the reader there would leave the application from its own sidebar.
+  'growth-operations': [
+    '/',
+    '/assistant',
+    '/campaigns',
+    '/channels',
+    '/imports',
+    '/jobs',
+    '/matching',
+    '/reports',
+    '/settings',
+  ],
+  'solution-studio': ['/', '/briefs', '/solutions', '/templates'],
 };
 
 /** Who answers a screen today. A screen no application serves is the legacy app's. */

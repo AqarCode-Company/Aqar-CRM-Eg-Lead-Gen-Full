@@ -306,15 +306,18 @@ export async function prospectsList(user: AuthUser, body: unknown): Promise<DbAp
  * pipeline and this view cannot drift apart.
  */
 export async function prospectSetStage(user: AuthUser, body: unknown): Promise<DbApiResult> {
-  const readOnly = await assertWritableWorkspace(user.uid);
-  if (readOnly) return readOnly;
   const payload = record(body);
   const companyId = text(payload.companyId, 80);
   const stageCode = text(payload.stageCode, 40);
+  // Malformed input is refused before anything touches the database, as it always was. The demo
+  // guard comes next, before the first read of tenant data, so a demo workspace cannot move a
+  // company's stage through this door.
   if (!companyId) return { status: 400, body: { code: 'no_company', error: 'Which prospect?' } };
   if (!allStageCodes().includes(stageCode)) {
     return { status: 400, body: { code: 'bad_stage', error: 'That is not a stage this view can set.' } };
   }
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const pool = getDbPool();
   const company = await pool.query<{ id: string; sector_id: string | null }>(
     'select id, sector_id from crm.companies where id = $1 and workspace_id = $2 and is_deleted = false',

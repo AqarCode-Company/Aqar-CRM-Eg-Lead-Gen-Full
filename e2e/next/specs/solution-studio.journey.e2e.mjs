@@ -2,7 +2,8 @@
  * One real journey through Solution Studio, on the Next.js runtime.
  *
  *   sign in -> create a solution through the screen -> edit its brief -> move its status ->
- *   add a requirement and a risk against it -> read every row out of PostgreSQL.
+ *   add a requirement and a risk against it -> edit and remove both -> read every row out of
+ *   PostgreSQL.
  *
  * Solution Studio has no legacy route, so there is no migrated screen to compare against: the only
  * thing that can make this app real is the chain of writes it performs and the rows those writes
@@ -29,7 +30,9 @@ const BRIEF = {
 };
 const EDITED_PROBLEM = 'التسليم بيتم على واتساب، ومفيش سجل واحد للحالة، وكل مرحلة ليها مسؤول.';
 const REQUIREMENT = 'قائمة تحقق لكل مرحلة تسليم.';
+const EDITED_REQUIREMENT = 'قائمة تحقق لكل مرحلة تسليم، موقعة من المالك.';
 const RISK = 'مالك الفندق مش متاح في أسبوع الإطلاق.';
+const EDITED_RISK = 'مالك الفندق مش متاح في أسبوع الإطلاق، والقرار بيتأخر لحد ما يرجع.';
 
 test.describe('solution-studio brief journey', () => {
   test.beforeAll(async () => {
@@ -104,11 +107,68 @@ test.describe('solution-studio brief journey', () => {
     expect(risk.workspace_id).toBe(APP.workspaceId);
     expect(risk.brief_id).toBe(brief.id);
 
-    // 11. And a reload shows what the rows say, so the screen reads the database rather than a
-    //     client-side copy of what it just wrote.
+    // 11. Editing a requirement in place. The row is found by the text it holds to open the form,
+    //     and by the field it then contains while it is open: in edit mode the statement lives in an
+    //     input's value, which a text filter cannot see.
+    await page
+      .getByRole('listitem')
+      .filter({ hasText: REQUIREMENT })
+      .getByRole('button', { name: 'عدّل' })
+      .click();
+    const editingRequirement = page.getByRole('listitem').filter({ has: page.getByLabel('المتطلب', { exact: true }) });
+    // The statement field, named by its visible label. It is not a required field, so getByLabel
+    // with exact is safe here; the trap the create form hit is the asterisk inside a required
+    // field's label.
+    await editingRequirement.getByLabel('المتطلب', { exact: true }).fill(EDITED_REQUIREMENT);
+    await editingRequirement.getByRole('button', { name: 'احفظ المتطلب' }).click();
+    await expect
+      .poll(async () => (await findSolutionRequirement(APP, brief.id, EDITED_REQUIREMENT))?.statement, { timeout: 20_000 })
+      .toBe(EDITED_REQUIREMENT);
+    // The update rewrote the row rather than inserting a second one beside it.
+    expect(await findSolutionRequirement(APP, brief.id, REQUIREMENT)).toBeNull();
+
+    // 12. Removing it takes one confirmation, and the row is gone from the database rather than
+    //     hidden on screen.
+    const editedRequirementRow = page.getByRole('listitem').filter({ hasText: EDITED_REQUIREMENT });
+    await editedRequirementRow.getByRole('button', { name: 'احذف' }).click();
+    await expect(editedRequirementRow.getByText('تحذف المتطلب ده؟')).toBeVisible();
+    // Two Remove buttons are in the row once the confirmation is open: the one that opened it and
+    // the one that carries it out, which is the last.
+    await editedRequirementRow.getByRole('button', { name: 'احذف' }).last().click();
+    await expect
+      .poll(async () => (await findSolutionRequirement(APP, brief.id, EDITED_REQUIREMENT)) === null, { timeout: 20_000 })
+      .toBe(true);
+
+    // 13. The same two actions on the risk.
+    await page
+      .getByRole('listitem')
+      .filter({ hasText: RISK })
+      .getByRole('button', { name: 'عدّل' })
+      .click();
+    const editingRisk = page.getByRole('listitem').filter({ has: page.getByLabel('الخطر', { exact: true }) });
+    await editingRisk.getByLabel('الخطر', { exact: true }).fill(EDITED_RISK);
+    await editingRisk.getByRole('button', { name: 'احفظ الخطر' }).click();
+    await expect
+      .poll(async () => (await findSolutionRisk(APP, brief.id, EDITED_RISK))?.description, { timeout: 20_000 })
+      .toBe(EDITED_RISK);
+    expect(await findSolutionRisk(APP, brief.id, RISK)).toBeNull();
+
+    const editedRiskRow = page.getByRole('listitem').filter({ hasText: EDITED_RISK });
+    await editedRiskRow.getByRole('button', { name: 'احذف' }).click();
+    await expect(editedRiskRow.getByText('تحذف الخطر ده؟')).toBeVisible();
+    await editedRiskRow.getByRole('button', { name: 'احذف' }).last().click();
+    await expect
+      .poll(async () => (await findSolutionRisk(APP, brief.id, EDITED_RISK)) === null, { timeout: 20_000 })
+      .toBe(true);
+
+    // 14. And a reload shows what the rows say, so the screen reads the database rather than a
+    //     client-side copy of what it just wrote. Both rows are gone, so the empty states are what
+    //     a reload has to show.
     await settle(page);
     await page.reload();
-    await expect(page.getByText(REQUIREMENT)).toBeVisible();
-    await expect(page.getByText(RISK)).toBeVisible();
+    await expect(page.getByText(EDITED_REQUIREMENT)).toHaveCount(0);
+    await expect(page.getByText(EDITED_RISK)).toHaveCount(0);
+    await expect(page.getByText('مفيش متطلب مسجّل لسه.')).toBeVisible();
+    await expect(page.getByText('مفيش خطر مسجّل لسه.')).toBeVisible();
   });
 });

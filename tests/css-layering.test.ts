@@ -105,11 +105,6 @@ describe('no unlayered layout declaration may override a utility', () => {
     // overridden in the first place. When this fails, the added line names the rule: move that
     // rule into a layer instead of adding it below.
     const KNOWN_UNLAYERED_LAYOUT = [
-      'base.css: ::-webkit-scrollbar-button sets display',
-      'base.css: .crm-scroll-content sets overflow',
-      'base.css: .crm-scroll-content :has(.proposal-paper) sets display',
-      'base.css: .crm-scroll-content :not(.proposal-paper, .proposal-paper *, :has(.proposal-paper)) sets display',
-      'base.css: .proposal-paper sets position',
       'primitives.css: .card-label sets display',
       'primitives.css: .crm-form-rows, .crm-fact-list sets display',
       'primitives.css: .crm-form-rows > [data-field-label] sets display',

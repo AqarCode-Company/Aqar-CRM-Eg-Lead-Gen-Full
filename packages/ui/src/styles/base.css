@@ -4,323 +4,39 @@
    from styles/primitives.css or a component from components/ui.
    ============================================================================ */
 
-/* The page scrollbar is reserved rather than appearing and disappearing. Opening a
-   dialog, a drawer or any overlay that locks scrolling therefore changes nothing about
-   the width of the layout, which is what made the screen jump when a component opened. */
-html {
-  scrollbar-gutter: stable;
-}
+html { scrollbar-gutter: stable; }
 
 @layer base {
-  html {
-    background-color: var(--canvas);
-    color: var(--foreground);
-    /* Arabic is the base: the Arabic face leads the stack, and its own leading. */
-    font-family: var(--font-arabic);
-    font-variant-numeric: var(--numeric-body);
-    color-scheme: dark;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-
-  /* English swaps the stack, not the scale: the same steps, one pixel down and with
-     the Latin leading, come from tokens.css. Inter's stylistic sets are gone with
-     Inter; Plex Sans needs none of them to read as Plex Sans. */
-  html[lang='en'] {
-    font-family: var(--font-latin);
-  }
-
-  /* Arabic is never tracked: letter-spacing severs the joins that make the script
-     readable, and the tracking scale is 0 for this language. Stated here as well as
-     in the tokens because it is a rule about the script, not a value. */
-  html[lang='ar'] {
-    letter-spacing: 0;
-  }
-
-  /* The document asks the platform for the palette it is actually painting: form controls,
-     scrollbars and the canvas a dialog dims. The tokens switch on the same class, so a light
-     page must not keep asking the browser for dark chrome. */
-  html:not(.dark) {
-    color-scheme: light;
-  }
-
-  /* Every field shows the same focus ring, in both palettes. The ring utilities the inputs carry
-     compose to a transparent shadow in this build, so the indicator is written once here, from the
-     tokens, rather than depending on a utility that resolves to nothing. */
-  input:focus-visible,
-  textarea:focus-visible,
-  select:focus-visible {
-    outline: var(--focus-ring-width) solid var(--ring);
-    outline-offset: var(--space-1);
-  }
-
-  /* Chrome paints a filled field with its own background and text colour, which on this theme is a
-     yellow box with black text in the middle of a dark card. The inset shadow paints the product's
-     surface over the browser's, and the text fill and caret are set explicitly; the transition
-     hides the repaint Chrome does when it applies the fill. */
-  input:-webkit-autofill,
-  input:-webkit-autofill:hover,
-  input:-webkit-autofill:focus {
-    -webkit-text-fill-color: var(--foreground);
-    -webkit-box-shadow: inset 0 0 0 var(--autofill-fill-spread) var(--surface);
-    caret-color: var(--foreground);
-  }
-
-  body {
-    background-color: var(--canvas);
-    color: var(--foreground);
-    min-height: var(--min-viewport);
-    overflow-x: hidden;
-  }
-
-  /* Table scroll box: the header row stays with the data, and once the body is scrolled a hairline
-     plus a soft shadow separates it from the rows passing underneath. The rule is direction
-     agnostic: it pins to the block start, so RTL mirrors without extra utilities. */
-  /* The band behind the header is solid, not translucent: a row passing underneath must never
-     show through at the header's edge, in either theme. It has one name, because the strip the
-     scrollbar gutter leaves beside the band is painted from the same value. */
-  .crm-table {
-    --table-head-bg: var(--surface-secondary);
-  }
-
-  .crm-table thead {
-    background: var(--table-head-bg);
-  }
-
-  .crm-table thead th {
-    position: sticky;
-    top: 0;
-    z-index: 5;
-    background: var(--table-head-bg);
-    box-shadow: var(--shadow-hairline);
-  }
-
-  .crm-table[data-scrolled='true'] thead th {
-    box-shadow:
-      var(--shadow-hairline),
-      var(--shadow-table-head);
-  }
-
-  /* Numbers in a table line up in a column: tabular figures are the table's default,
-     and a cell that is not a number is unaffected. */
-  .crm-table {
-    font-variant-numeric: var(--numeric-tabular);
-  }
-
-  .font-mono-tech {
-    /* Plex Mono has no Arabic glyphs: without an Arabic family in the stack the browser
-       falls back to a mismatched font and Arabic hints render with broken joins and clipped
-       descenders. Digits and Latin still come from Plex Mono. */
-    font-family: var(--font-code);
-    font-variant-numeric: var(--numeric-tabular);
-  }
-
-  .tabular-nums {
-    font-variant-numeric: var(--numeric-tabular);
-  }
-
-  *:focus-visible {
-    outline: var(--border-width) solid var(--accent);
-    outline-offset: var(--focus-ring-offset);
-  }
+  html { background-color: var(--canvas); color: var(--foreground); font-family: var(--font-arabic); font-variant-numeric: var(--numeric-body); color-scheme: dark; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  html[lang='en'] { font-family: var(--font-latin); }
+  html[lang='ar'] { letter-spacing: 0; }
+  html:not(.dark) { color-scheme: light; }
+  input:focus-visible, textarea:focus-visible, select:focus-visible { outline: var(--focus-ring-width) solid var(--ring); outline-offset: var(--space-1); }
+  input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus { -webkit-text-fill-color: var(--foreground); -webkit-box-shadow: inset 0 0 0 var(--autofill-fill-spread) var(--surface); caret-color: var(--foreground); }
+  body { background-color: var(--canvas); color: var(--foreground); min-height: var(--min-viewport); overflow-x: hidden; }
+  .crm-table { --table-head-bg: var(--surface-secondary); font-variant-numeric: var(--numeric-tabular); }
+  .crm-table thead { background: var(--table-head-bg); }
+  .crm-table thead th { position: sticky; top: 0; z-index: 5; background: var(--table-head-bg); box-shadow: var(--shadow-hairline); }
+  .crm-table[data-scrolled='true'] thead th { box-shadow: var(--shadow-hairline), var(--shadow-table-head); }
+  .font-mono-tech { font-family: var(--font-code); font-variant-numeric: var(--numeric-tabular); }
+  .tabular-nums { font-variant-numeric: var(--numeric-tabular); }
+  *:focus-visible { outline: var(--border-width) solid var(--accent); outline-offset: var(--focus-ring-offset); }
 }
 
-/* Tailwind's numeric leadings (leading-3 … leading-9) are fixed rem values, so at 13px
-   Arabic leading-3 is a 1.2 ratio and the joins close up. They are remapped here onto the
-   script-aware scale, so any that remain (the shell still writes one) follow the same
-   leading as everything else instead of a number chosen for Latin at one size. The rule is
-   unlayered on purpose: a layered one would lose to the utility it is replacing. New code
-   names the leading, and the guard refuses a numeric one in a screen or a shared control. */
-.leading-3,
-.leading-4 {
-  line-height: var(--leading-snug);
+/* Unlayered so this shared input focus indicator wins over Tailwind's focus:outline-none utility. */
+input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: var(--space-1);
 }
 
-.leading-5,
-.leading-6 {
-  line-height: var(--leading-relaxed);
-}
-
-.leading-7,
-.leading-8,
-.leading-9 {
-  line-height: var(--leading-loose);
-}
+.leading-3, .leading-4 { line-height: var(--leading-snug); }
+.leading-5, .leading-6 { line-height: var(--leading-relaxed); }
+.leading-7, .leading-8, .leading-9 { line-height: var(--leading-loose); }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    transition-duration: var(--motion-none) !important;
-    animation-duration: var(--motion-none) !important;
-  }
+  *, *::before, *::after { transition-duration: var(--motion-none) !important; animation-duration: var(--motion-none) !important; }
 }
 
-/* The scrollbar. One rule set for the whole app: the thumb alone, no arrows, in both
-   axes, in the page, in a card, in a drawer, in a table, in a code block.
-
-   The order here is the whole trick. Chromium drops ::-webkit-scrollbar entirely the
-   moment `scrollbar-width` or `scrollbar-color` is set on the same element, and falls
-   back to the platform bar, which draws an arrow button at each end. So the standard
-   properties are given only to engines that have no ::-webkit-scrollbar to style, and
-   never to a Chromium element. A surface changes the bar by setting the two custom
-   properties below, not by touching the standard ones. */
-::-webkit-scrollbar {
-  width: var(--scrollbar-size);
-  height: var(--scrollbar-size);
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-thumb, var(--border));
-  border-radius: var(--radius-pill);
-  border: var(--scrollbar-inset, 0) solid transparent;
-  background-clip: content-box;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--scrollbar-thumb-hover, var(--muted-foreground));
-  background-clip: content-box;
-}
-
-/* Chromium's end-of-bar arrow buttons. This app never wants them: no width, no height,
-   no display. Both axes inherit this, so a horizontal bar loses its arrows too. */
-::-webkit-scrollbar-button {
-  display: none;
-  width: 0;
-  height: 0;
-}
-
-::-webkit-scrollbar-corner {
-  background: transparent;
-}
-
-/* Firefox and any engine without ::-webkit-scrollbar: the same thin themed bar through
-   the standard properties, and only there. */
-@supports not selector(::-webkit-scrollbar) {
-  html,
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-thumb, var(--border)) transparent;
-  }
-}
-
-/* A modal's scroll area keeps a gutter so the content does not shift when the bar
-   appears, and it is clipped by the panel's rounded corners instead of drawing over
-   them. */
-.dialog-body {
-  scrollbar-gutter: stable;
-}
-
-/* Scrollbars inside our own surfaces are part of the design: a hair thicker, a hair
-   softer than the page bar, and inset so the thumb does not touch the content. */
-.overflow-y-auto,
-.overflow-x-auto,
-.overflow-auto,
-.crm-table,
-.crm-scroll-content,
-.crm-scroll-surface,
-.crm-code-surface {
-  --scrollbar-size: var(--scrollbar-size-surface);
-  --scrollbar-thumb: color-mix(in oklab, var(--muted-foreground) 35%, transparent);
-  --scrollbar-thumb-hover: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
-  --scrollbar-inset: var(--border-width);
-}
-
-/* Chrome paints its own resize grip in the corner of a resizable textarea: two light
-   diagonal lines that sit over the field's rounded corner and read as a stray mark on a
-   dark surface. The field keeps its resize behaviour, and the mark is drawn again from
-   the tokens so it reads as part of the field instead of the platform's bright corner. */
-textarea::-webkit-resizer {
-  width: var(--space-3);
-  height: var(--space-3);
-  border: 0;
-  background:
-    linear-gradient(135deg, transparent 0 42%, color-mix(in oklab, var(--muted-foreground) 70%, transparent) 43% 49%, transparent 50% 65%, color-mix(in oklab, var(--muted-foreground) 70%, transparent) 66% 72%, transparent 73%);
-  opacity: 0.65;
-}
-
-/* A required field the form rejected carries aria-invalid until it is filled. The ring
-   and the border come from the tokens so the state reads the same in both themes. */
-[aria-invalid='true'] {
-  border-color: var(--error);
-  box-shadow: var(--shadow-invalid-edge);
-}
-
-[aria-invalid='true']:focus-visible,
-[aria-invalid='true']:focus {
-  border-color: var(--error);
-  box-shadow: var(--shadow-invalid-ring);
-}
-
-/* Keyboard focus for every button that does not declare its own treatment.
-   The primitives and the shared controls set a ring through Tailwind; the raw buttons left in
-   the views did not, so a keyboard user tabbed through controls with no visible focus at all.
-   Scoping to buttons without a `focus-visible:` utility leaves the designed rings untouched. */
-button:focus-visible:not([class*='focus-visible:']) {
-  outline: var(--border-width) solid var(--ring);
-  outline-offset: var(--focus-ring-offset);
-}
-
-@media print {
-  @page {
-    size: A4;
-    margin: 0;
-  }
-
-  html,
-  body {
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-
-  * {
-    background: transparent !important;
-    box-shadow: none !important;
-  }
-
-  /* Every element is transparent, so the page itself is what shows: give the page paper. */
-  html,
-  body {
-    background: var(--paper) !important;
-  }
-
-  body * {
-    visibility: hidden !important;
-  }
-
-  .proposal-paper,
-  .proposal-paper * {
-    visibility: visible !important;
-  }
-
-  .crm-scroll-content {
-    overflow: visible !important;
-    padding: 0 !important;
-    scrollbar-gutter: auto;
-  }
-
-  .crm-scroll-content :has(.proposal-paper) {
-    display: block !important;
-    min-block-size: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-
-  .crm-scroll-content :not(.proposal-paper, .proposal-paper *, :has(.proposal-paper)) {
-    display: none !important;
-  }
-
-  .proposal-paper {
-    position: static !important;
-    background: var(--paper) !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    /* The sheet is the page: it fills A4 so no canvas shows under it. */
-    min-block-size: auto;
-    max-inline-size: none !important;
-    margin: 0 !important;
-    padding: var(--paper-margin) !important;
-  }
-}
+::-webkit-scrollbar { width: var(--scrollbar-size); height: var(--scrollbar-size); }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb, var(--border)); border-radius: var(--radius-pill); border: var(--scrollbar-inset, 0) solid transparent; background-clip: content-box; }

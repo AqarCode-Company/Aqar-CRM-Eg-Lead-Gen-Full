@@ -9,6 +9,7 @@ import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { matchChatbot, questionKey } from './chatbotMatcher.js';
 import { forbiddenClaim, replyMode } from './channelPolicy.js';
 import { chatbotTransaction, handToTeam, logChannelOutbound, readFaq, type ConversationState } from './chatbotRuntime.js';
+import { assertWritableWorkspace } from './workspaceGuard.js';
 
 const channelType = z.enum(['whatsapp', 'messenger', 'instagram', 'telegram']);
 const id = z.string().trim().min(1).max(100);
@@ -32,8 +33,17 @@ async function requireBot(client: Pick<PoolClient, 'query'>, workspaceId: string
   )).rows[0];
 }
 
+/** The chatbot actions that only read; every other action is a write and must pass the guard. */
+const CHATBOT_READ_ACTIONS = new Set(['chatbot-list', 'chatbot-details', 'chatbot-thread']);
+
 export async function handleChatbotAction(user: AuthUser, action: string, payload: unknown, fetcher: typeof fetch = fetch): Promise<DbApiResult> {
   const workspaceId = user.uid;
+  // A chat action can send a real message to a real person, so the demo workspace's read-only rule
+  // has to reach this dispatcher too. The reads below stay open: a demo tenant can look at its bots.
+  if (!CHATBOT_READ_ACTIONS.has(action)) {
+    const readOnly = await assertWritableWorkspace(workspaceId);
+    if (readOnly) return readOnly;
+  }
   const pool = getDbPool();
   if (action === 'chatbot-telegram-connect') return connectTelegram(user, payload, fetcher);
   if (action === 'chatbot-whatsapp-connect') return connectWhatsapp(user, payload, fetcher);

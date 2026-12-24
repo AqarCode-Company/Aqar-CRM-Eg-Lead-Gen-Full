@@ -59,15 +59,21 @@ describe('social post state transitions during publishing', () => {
   beforeEach(() => query.mockReset());
 
   it('does not edit a post after a publisher has claimed it', async () => {
+    // The demo guard reads the workspace row before the handler touches a post. That is one query
+    // more than these cases used to see, so every index below counts past it.
+    query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
     query.mockResolvedValueOnce({ rows: [post({ status: 'publishing' })], rowCount: 1 });
 
     const result = await updatePost(owner, { id: 'post-a', caption: 'Changed' });
 
     expect(result).toMatchObject({ status: 409, body: { code: 'publishing' } });
-    expect(query).toHaveBeenCalledTimes(1);
+    expect(query).toHaveBeenCalledTimes(2);
   });
 
   it('rejects a stale edit if the publisher claims the row after it was loaded', async () => {
+    // The demo guard reads the workspace row before the handler touches a post. That is one query
+    // more than these cases used to see, so every index below counts past it.
+    query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
     query
       .mockResolvedValueOnce({ rows: [post()], rowCount: 1 })
       .mockResolvedValueOnce({ rows: [], rowCount: 0 });
@@ -75,11 +81,14 @@ describe('social post state transitions during publishing', () => {
     const result = await updatePost(owner, { id: 'post-a', caption: 'Changed' });
 
     expect(result).toMatchObject({ status: 409, body: { code: 'post_changed' } });
-    expect(query.mock.calls[1][0]).toContain("status not in ('publishing', 'published')");
-    expect(query.mock.calls[1][0]).toContain('xmin::text = $11');
+    expect(query.mock.calls[2][0]).toContain("status not in ('publishing', 'published')");
+    expect(query.mock.calls[2][0]).toContain('xmin::text = $11');
   });
 
   it('refuses to approve a post already in the publishing state', async () => {
+    // The demo guard reads the workspace row before the handler touches a post. That is one query
+    // more than these cases used to see, so every index below counts past it.
+    query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
     query.mockResolvedValueOnce({ rows: [post({ status: 'publishing' })], rowCount: 1 });
 
     const result = await approvePosts(owner, { id: 'post-a' });
@@ -88,10 +97,13 @@ describe('social post state transitions during publishing', () => {
       status: 200,
       body: { approved: [], refused: [{ id: 'post-a', reason: 'publishing' }], count: 0 },
     });
-    expect(query).toHaveBeenCalledTimes(1);
+    expect(query).toHaveBeenCalledTimes(2);
   });
 
   it('uses status and row-version predicates when approving', async () => {
+    // The demo guard reads the workspace row before the handler touches a post. That is one query
+    // more than these cases used to see, so every index below counts past it.
+    query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
     query
       .mockResolvedValueOnce({ rows: [post({ status: 'draft' })], rowCount: 1 })
       .mockResolvedValueOnce({ rows: [], rowCount: 0 });
@@ -102,17 +114,20 @@ describe('social post state transitions during publishing', () => {
       status: 200,
       body: { approved: [], refused: [{ id: 'post-a', reason: 'state_changed' }], count: 0 },
     });
-    expect(query.mock.calls[1][0]).toContain("status in ('draft', 'in_review')");
-    expect(query.mock.calls[1][0]).toContain('xmin::text = $4');
+    expect(query.mock.calls[2][0]).toContain("status in ('draft', 'in_review')");
+    expect(query.mock.calls[2][0]).toContain('xmin::text = $4');
   });
 
   it('cannot reject a post once the publisher has claimed it', async () => {
+    // The demo guard reads the workspace row before the handler touches a post. That is one query
+    // more than these cases used to see, so every index below counts past it.
+    query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
     query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
 
     const result = await rejectPost(owner, { id: 'post-a', reason: 'cancelled' });
 
     expect(result).toMatchObject({ status: 409, body: { code: 'not_rejected' } });
-    expect(query.mock.calls[0][0]).toContain("status in ('draft', 'in_review', 'approved', 'scheduled')");
-    expect(query.mock.calls[0][0]).toContain('returning id');
+    expect(query.mock.calls[1][0]).toContain("status in ('draft', 'in_review', 'approved', 'scheduled')");
+    expect(query.mock.calls[1][0]).toContain('returning id');
   });
 });

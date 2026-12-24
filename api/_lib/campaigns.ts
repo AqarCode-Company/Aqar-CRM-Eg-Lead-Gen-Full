@@ -8,6 +8,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
+import { assertWritableWorkspace } from './workspaceGuard.js';
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -50,6 +51,8 @@ export async function listIcpProfiles(user: AuthUser): Promise<DbApiResult> {
 }
 
 export async function saveIcpProfile(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const name = text(payload.name).slice(0, 120);
   if (!name) return { status: 400, body: { code: 'no_name', error: 'Give the profile a name.' } };
@@ -69,6 +72,8 @@ export async function saveIcpProfile(user: AuthUser, body: unknown): Promise<DbA
 }
 
 export async function deleteIcpProfile(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const id = text(asRecord(body).id);
   if (!id) return { status: 400, body: { code: 'no_id', error: 'Which profile?' } };
   const result = await getDbPool().query('delete from crm.icp_profiles where id = $1 and workspace_id = $2', [id, user.uid]);
@@ -100,6 +105,8 @@ interface TargetInput {
 
 /** Create or update a draft campaign with its steps and targets, in one transaction. */
 export async function saveCampaign(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const name = text(payload.name).slice(0, 160);
   if (!name) return { status: 400, body: { code: 'no_name', error: 'Give the campaign a name.' } };
@@ -360,6 +367,8 @@ export async function getCampaign(user: AuthUser, body: unknown): Promise<DbApiR
 
 /** The owner's press. A campaign only runs once he approves it, and only with steps and targets. */
 export async function approveCampaign(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const id = text(asRecord(body).id);
   if (!id) return { status: 400, body: { code: 'no_id', error: 'Which campaign?' } };
   const client = await getDbPool().connect();

@@ -18,6 +18,7 @@
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
+import { assertWritableWorkspace } from './workspaceGuard.js';
 import { checkQuote, type QuoteSnapshot } from './commercialQuote.js';
 import { KIT } from '../../src/features/websites/websitesData.js';
 
@@ -180,6 +181,8 @@ export function proposalReference(id: string, issuedAt: Date): string {
 }
 
 export async function commercialProposalSave(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const pool = getDbPool();
   const requestedId = text(payload.id, 80);
@@ -341,6 +344,8 @@ export async function commercialProposalsPage(user: AuthUser, body: unknown): Pr
 }
 
 export async function commercialProposalIssue(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const id = text(asRecord(body).id, 80);
   if (!id) return fail(400, 'Which proposal?', 'no_id');
   const client = await getDbPool().connect();
@@ -397,6 +402,8 @@ export async function commercialProposalIssue(user: AuthUser, body: unknown): Pr
 }
 
 export async function commercialProposalDecide(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const id = text(payload.id, 80);
   const decision = text(payload.decision, 20);
@@ -446,6 +453,8 @@ export async function commercialProposalDecide(user: AuthUser, body: unknown): P
 
 /** A new draft of an existing proposal, one version on, pointing at the one it replaces. */
 export async function commercialProposalRevise(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const id = text(payload.id, 80);
   if (!id) return fail(400, 'Which proposal?', 'no_id');

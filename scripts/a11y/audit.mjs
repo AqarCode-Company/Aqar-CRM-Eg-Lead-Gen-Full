@@ -149,10 +149,24 @@ function configuredApps() {
       .split(',')
       .map((item) => item.trim())
       .filter(Boolean);
+    // Routes whose signed-out screen is the thing under audit. `/login` is the default because
+    // that is the route every run before this one declared; a second sign-in path has to be named
+    // here rather than guessed, so the declaration stays visible in the workflow.
+    const signedOutPaths = new Set(
+      (process.env[`A11Y_APP_SIGNED_OUT_${slug}`] ?? '/login')
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean),
+    );
     return {
       name,
       baseUrl,
-      routes: paths.map((routePath) => ({ name: `${name} ${routePath}`, path: routePath, core: true })),
+      routes: paths.map((routePath) => ({
+        name: `${name} ${routePath}`,
+        path: routePath,
+        core: true,
+        signedOut: signedOutPaths.has(routePath),
+      })),
     };
   });
 }
@@ -1041,6 +1055,7 @@ async function main() {
           status: response?.status() ?? null,
           requestedUrl,
           expectedPath: route.path,
+          signedOut: Boolean(route.signedOut),
           ...renderedState,
         });
         if (renderFailure) {
@@ -1082,6 +1097,7 @@ async function main() {
           finalUrl: renderedState.finalUrl,
           baseUrl: app.baseUrl,
           core: Boolean(route.core),
+          signedOut: Boolean(route.signedOut),
           axe,
           overflow,
           keyboard,
@@ -1089,7 +1105,9 @@ async function main() {
           smallTargets: targets,
           leaks,
         });
-        process.stdout.write(`audited app ${app.name} ${route.path}\n`);
+        process.stdout.write(
+          `audited ${route.signedOut ? 'signed-out screen' : 'app'} ${app.name} ${route.path}\n`,
+        );
       }
     } finally {
       await appPage.close();
@@ -1196,7 +1214,9 @@ function renderMarkdown(record, summary) {
   lines.push('', '## Reduced motion', '', JSON.stringify(record.reducedMotion, null, 2));
   if ((record.apps ?? []).length || (record.appsSkipped ?? []).length || (record.appsRouteFailures ?? []).length) {
     lines.push('', '## Extracted apps', '');
-    for (const item of record.apps ?? []) lines.push(`- audited ${item.name} at ${item.baseUrl}`);
+    for (const item of record.apps ?? []) {
+      lines.push(`- audited ${item.name} at ${item.baseUrl}${item.signedOut ? ' (signed-out screen)' : ''}`);
+    }
     for (const item of record.appsSkipped ?? []) lines.push(`- skipped ${item.app}: ${item.reason}`);
     for (const item of record.appsRouteFailures ?? []) lines.push(`- failed ${item.app} ${item.path}: ${item.reason} (final URL: ${item.finalUrl})`);
   }

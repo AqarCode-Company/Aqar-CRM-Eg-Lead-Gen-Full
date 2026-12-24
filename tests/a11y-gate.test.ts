@@ -75,6 +75,42 @@ describe('extracted app route render readiness', () => {
     })).toBeNull();
   });
 
+  it('accepts a sign-in route the run declares signed-out, not only the literal /login path', () => {
+    // growth-operations serves its sign-in screen at /sign-in, and solution-studio and
+    // delivery-success serve it at / through their session gate. Without the declaration those
+    // three could only ever be audited as failures, which is why they sat excluded.
+    expect(appRouteRenderFailure({
+      ...request,
+      requestedUrl: 'http://127.0.0.1:3700/sign-in',
+      expectedPath: '/sign-in',
+      finalUrl: 'http://127.0.0.1:3700/sign-in',
+      hasLoginForm: true,
+      signedOut: true,
+    })).toBeNull();
+  });
+
+  it('rejects a declared sign-in route that only renders an auth configuration placeholder', () => {
+    expect(appRouteRenderFailure({
+      ...request,
+      requestedUrl: 'http://127.0.0.1:3103/login',
+      expectedPath: '/login',
+      finalUrl: 'http://127.0.0.1:3103/login',
+      hasLoginForm: false,
+      signedOut: true,
+    })).toContain('did not render its login form');
+  });
+
+  it('still rejects a login form on a route that was not declared signed-out', () => {
+    expect(appRouteRenderFailure({
+      ...request,
+      requestedUrl: 'http://127.0.0.1:3700/sign-in',
+      expectedPath: '/sign-in',
+      finalUrl: 'http://127.0.0.1:3700/sign-in',
+      hasLoginForm: true,
+      signedOut: false,
+    })).toContain('signed-out login form');
+  });
+
   it('rejects loading placeholders instead of treating them as completed screens', () => {
     expect(appRouteRenderFailure({ ...request, hasLoading: true })).toContain('loading state');
   });
@@ -307,6 +343,25 @@ describe('the sign-in screen', () => {
   });
 });
 
+describe('coverage detail for signed-out screens', () => {
+  it('says when an app was covered by its sign-in screen and not by an authenticated route', () => {
+    const coverage = gateCoverage({
+      record: record({
+        apps: [
+          { app: 'crm-sales', path: '/login', signedOut: true },
+          { app: 'commercial-hub', path: '/login', signedOut: true },
+          { app: 'commercial-hub', path: '/proposals', signedOut: false },
+        ],
+      }),
+      appsOnDisk: ['crm-sales', 'commercial-hub'],
+      excluded: [],
+    });
+    const text = formatCoverage(coverage, { appsOnDisk: ['crm-sales', 'commercial-hub'] });
+    expect(text).toContain('audited app: crm-sales - no authenticated route, signed-out /login');
+    expect(text).toContain('audited app: commercial-hub - 1 authenticated route(s), signed-out /login');
+  });
+});
+
 describe('A11Y_APP_EXCLUDE', () => {
   it('parses bare names and name=reason entries', () => {
     expect(parseExclusions('crm-sales, market-research=not deployed yet: no URL to audit')).toEqual([
@@ -364,9 +419,13 @@ describe('the a11y workflow accounts for every app on disk', () => {
   // A folded block scalar joins its lines with spaces, which is what the workflow sets here.
   const excluded = parseExclusions(foldedBlock(workflow, 'A11Y_APP_EXCLUDE'));
 
-  it('finds the apps and the exclusion list', () => {
+  it('finds the apps, and reads the exclusion list when the workflow still has one', () => {
     expect(appsOnDisk.length).toBeGreaterThan(0);
-    expect(excluded.length).toBeGreaterThan(0);
+    // The block is optional now. Once every app is served and audited there is nothing left to
+    // exclude, and requiring a non-empty list would fail the better state rather than protect it.
+    // What still has to hold is checked below: every app is wired or named, and every named
+    // exclusion carries a reason.
+    expect(Array.isArray(excluded)).toBe(true);
   });
 
   it('gives every exclusion a reason, so the run says why the app was not audited', () => {

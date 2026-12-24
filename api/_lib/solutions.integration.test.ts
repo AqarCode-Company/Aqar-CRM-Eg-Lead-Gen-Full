@@ -42,6 +42,31 @@ integration('solution briefs: filters and partial updates (PostgreSQL)', () => {
     }
   });
 
+  it('refuses every write in a demo workspace', async () => {
+    // The generic write path refuses a demo workspace, but this module writes its own statements, so
+    // it has to repeat the check - and it did not: the brief, requirement and risk saves all went
+    // through, which is a demo workspace being edited through a door the generic path keeps shut.
+    const demoWs = `sol-demo-${run}`;
+    await pool.query(
+      'insert into crm.workspaces (id, owner_id, owner_email, is_demo) values ($1,$1,$2,true)',
+      [demoWs, `${demoWs}@example.invalid`],
+    );
+    const demoUser = { uid: demoWs, email: `${demoWs}@example.invalid`, emailVerified: true };
+
+    const brief = await solutions.solutionBriefSave(demoUser, { title: 'Demo brief' });
+    expect(brief.status).toBe(403);
+    expect((brief.body as { code?: string }).code).toBe('DEMO_READ_ONLY');
+
+    const requirement = await solutions.solutionRequirementSave(demoUser, { briefId: 'any', statement: 'x' });
+    expect(requirement.status).toBe(403);
+    const risk = await solutions.solutionRiskSave(demoUser, { briefId: 'any', description: 'x' });
+    expect(risk.status).toBe(403);
+
+    const stored = await pool.query('select count(*)::int n from crm.solution_briefs where workspace_id = $1', [demoWs]);
+    expect(stored.rows[0].n).toBe(0);
+    await pool.query('delete from crm.workspaces where id = $1', [demoWs]);
+  });
+
   it('filters the list by status without breaking the statement', async () => {
     const draft = await solutions.solutionBriefSave(userA, { title: `draft-${run}`, problem: 'p' });
     expect(draft.status).toBe(200);

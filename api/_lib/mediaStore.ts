@@ -179,13 +179,15 @@ export async function putObject(input: {
   });
   // `BodyInit` takes an ArrayBuffer-backed view; a Buffer typed as `Buffer<ArrayBufferLike>` is not
   // one, so the body goes out as the plain view over the same bytes.
-  // The signed address is the configured endpoint with the key appended, and the request only ever
-  // goes to that endpoint: a key that somehow carried a host or a scheme cannot move the request off
-  // it, and the path cannot leave the bucket it was signed for.
-  const target = new URL(signed.url);
+  // The address the request goes to is built here, from the configured endpoint and the configured
+  // bucket, with the key appended as a path and nothing else. Nothing a caller passes can supply a
+  // host, a scheme or a port. The address the signature was computed over is then checked against
+  // this one, so a key that would have changed the path is refused rather than sent.
   const configured = new URL(input.config.endpoint);
-  if (target.origin !== configured.origin || !target.pathname.startsWith(`/${input.config.bucket}/`)) {
-    return { ok: false, code: 'upload_failed', error: 'The signed address left the configured bucket.' };
+  const keyPath = input.key.split('/').map((segment) => encodeURIComponent(segment)).join('/');
+  const target = new URL(`${configured.origin}/${encodeURIComponent(input.config.bucket)}/${keyPath}`);
+  if (target.href !== signed.url) {
+    return { ok: false, code: 'upload_failed', error: 'The signed address is not the configured bucket address.' };
   }
   const put = await fetcher(target, {
     method: 'PUT',

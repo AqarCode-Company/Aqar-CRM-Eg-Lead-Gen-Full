@@ -152,7 +152,9 @@ describe('form controls come from components/ui', () => {
     expect(css).toMatch(/scrollbar-color:/);
     const offenders: string[] = [];
     for (const file of sourceFiles()) {
-      if (file.endsWith('index.css')) continue;
+      // The one place is the stylesheet entry: the legacy app's index.css and the shared
+      // packages/ui base.css the Next apps import. A component that styles its own bar still fails.
+      if (file.endsWith('index.css') || file.endsWith(join('styles', 'base.css'))) continue;
       const rel = relPath(file);
       const source = readFileSync(file, 'utf8');
       if (/::-webkit-scrollbar/.test(source)) offenders.push(`${rel} styles its own scrollbar`);

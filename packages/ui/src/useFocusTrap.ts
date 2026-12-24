@@ -34,7 +34,7 @@ export function useFocusTrap<T extends HTMLElement>(
       const selector =
         'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
       return Array.from(panel.querySelectorAll<HTMLElement>(selector)).filter(
-        (element) => element.getAttribute('aria-hidden') !== 'true',
+        (element) => element.getAttribute('aria-hidden') !== 'true' && element.tabIndex >= 0,
       );
     };
 

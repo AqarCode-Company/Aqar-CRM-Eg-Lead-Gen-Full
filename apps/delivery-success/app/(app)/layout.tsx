@@ -13,5 +13,7 @@ import { AppShellHost } from '../shell';
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const store = await cookies();
   const locale = store.get('locale')?.value === 'en' ? 'en' : 'ar';
-  return <AppShellHost initialLocale={locale}>{children}</AppShellHost>;
+  // The class the server renders is this theme, so the shell is told the same one.
+  const theme = store.get('aqar_theme')?.value === 'light' ? 'light' : 'dark';
+  return <AppShellHost initialLocale={locale} initialTheme={theme}>{children}</AppShellHost>;
 }

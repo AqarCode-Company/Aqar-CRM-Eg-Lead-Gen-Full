@@ -1,12 +1,13 @@
 'use client';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Plus } from 'lucide-react';
-import { Button } from '@aqar/ui/primitives';
+import { usePathname, useRouter } from 'next/navigation';
+import { useAuth } from '@aqar/auth';
 import { I18nProvider, useI18n } from '@aqar/i18n';
 import type { Locale } from '@aqar/i18n';
-import { AppShell, ShellLocaleSwitch, shellLabels, shellNavigation } from '@aqar/ui/shell';
+import { AppShell, shellLabels, shellNavigation } from '@aqar/ui/shell';
 import type { AppSlug } from '@aqar/ui/shell';
+import { fetchWorkspaceReminders, type WorkspaceReminders } from '../features/crm/crmService';
 import { useQuickAdd } from './quick-add';
 
 /**
@@ -17,45 +18,103 @@ import { useQuickAdd } from './quick-add';
  * it. This file says which application is rendering, so the shell can mark the page the reader is
  * on and send every other item to the application that owns it.
  *
- * The header's primary action is quick add. It lives here rather than on a page because the legacy
- * header carries it on every route: a call does not wait for the operator to navigate first. The
- * dialog itself is hosted by `QuickAddProvider` in `providers.tsx`, above this shell, so the
- * dashboard can open the same one the header does.
+ * The header is the shell's. What this file adds is the session (who is signed in, and how to sign
+ * out), the one thing only this application can answer - the workspace's due reminders, which this
+ * application owns the screens for - and its primary action, quick add. Quick add lives here rather
+ * than on a page because the legacy header carries it on every route: a call does not wait for the
+ * operator to navigate first. The dialog itself is hosted by `QuickAddProvider` in `providers.tsx`,
+ * above this shell, so the dashboard can open the same one the header does.
  */
 const APP: AppSlug = 'crm-sales';
 
-export function AppShellHost({ children, initialLocale }: { children: React.ReactNode; initialLocale: Locale }) {
+export function AppShellHost({
+  children,
+  initialLocale,
+  initialTheme,
+}: {
+  children: React.ReactNode;
+  initialLocale: Locale;
+  initialTheme?: 'light' | 'dark';
+}) {
   return (
     <I18nProvider initialLocale={initialLocale}>
-      <Shell>{children}</Shell>
+      <Shell initialTheme={initialTheme}>{children}</Shell>
     </I18nProvider>
   );
 }
 
-function QuickAddButton() {
-  const quickAdd = useQuickAdd();
-  const { t } = useI18n();
-  return (
-    <Button type="button" onClick={() => void quickAdd?.openQuickAdd()} aria-label={t('nav.quickAdd')}>
-      <Plus className="size-4" />
-      <span className="hidden sm:inline">{t('nav.quickAdd')}</span>
-    </Button>
-  );
-}
-
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ children, initialTheme }: { children: React.ReactNode; initialTheme?: 'light' | 'dark' }) {
   const pathname = usePathname() ?? '/';
+  const router = useRouter();
   const { t } = useI18n();
+  const { authReady, user, signOut } = useAuth();
+  const quickAdd = useQuickAdd();
   const navGroups = shellNavigation({ currentApp: APP, pathname, t });
   const current = navGroups.flatMap((group) => group.items).find((item) => item.active);
+  // Reminders belong to the identity that fetched them, so the state carries its owner. A snapshot
+  // is only ever rendered for the account that asked for it: if a different account signs in on the
+  // same browser - no sign-out in between, so `user` never passes through null - the previous
+  // account's counts cannot appear beside the new one's name, not even for the frame before the new
+  // fetch resolves. Clearing alone is not enough; the owner check is what makes it impossible.
+  const [reminders, setReminders] = useState<{ owner: string; snapshot: WorkspaceReminders | null } | null>(null);
+  const [remindersLoading, setRemindersLoading] = useState(false);
+  const [remindersError, setRemindersError] = useState(false);
+  const [reminderRefreshTick, setReminderRefreshTick] = useState(0);
+  const reminderOwner = user?.uid ?? null;
+  const snapshot = reminders && reminders.owner === reminderOwner ? reminders.snapshot : null;
+
+  useEffect(() => {
+    const invalidateReminders = () => setReminderRefreshTick((current) => current + 1);
+    window.addEventListener('aqar:reminders-invalidated', invalidateReminders);
+    return () => window.removeEventListener('aqar:reminders-invalidated', invalidateReminders);
+  }, []);
+
+  useEffect(() => {
+    setReminders(null);
+    if (!reminderOwner) {
+      setRemindersLoading(false);
+      setRemindersError(false);
+      return;
+    }
+    const owner = reminderOwner;
+    const controller = new AbortController();
+    setRemindersLoading(true);
+    setRemindersError(false);
+    fetchWorkspaceReminders(controller.signal)
+      .then((next) => {
+        if (!controller.signal.aborted) setReminders({ owner, snapshot: next });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setRemindersError(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setRemindersLoading(false);
+      });
+    return () => controller.abort();
+  }, [reminderOwner, reminderRefreshTick]);
+
+  // Sign-in is not a workspace screen: the shell belongs on the pages behind the door, so it steps
+  // aside while the session resolves and while nobody is signed in, and the gate inside renders the
+  // chrome-free sign-in screen.
+  if (authReady && !user) return <>{children}</>;
+
   return (
     <AppShell
+      initialTheme={initialTheme}
       brand={{ name: t('app.name'), tagline: t('app.brandTagline') }}
       navGroups={navGroups}
       title={current?.label ?? t('app.name')}
       labels={shellLabels(t)}
-      headerActions={<QuickAddButton />}
-      sidebarActions={<ShellLocaleSwitch />}
+      owner={{ name: user?.displayName || t('nav.ownerFallback'), detail: user?.email ?? undefined }}
+      onSignOut={() => void signOut()}
+      notifications={{
+        snapshot,
+        loading: remindersLoading,
+        error: remindersError,
+        onViewAll: () => router.push('/activities'),
+        identity: user?.email ?? undefined,
+      }}
+      quickAdd={{ label: t('nav.quickAdd'), onSelect: () => void quickAdd?.openQuickAdd() }}
       linkComponent={Link}
     >
       {children}

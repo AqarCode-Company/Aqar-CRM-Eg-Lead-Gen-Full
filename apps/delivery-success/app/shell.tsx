@@ -4,7 +4,7 @@ import { useAuth } from '@aqar/auth';
 import { usePathname } from 'next/navigation';
 import { I18nProvider, useI18n } from '@aqar/i18n';
 import type { Locale } from '@aqar/i18n';
-import { AppShell, ShellLocaleSwitch, shellLabels, shellNavigation } from '@aqar/ui/shell';
+import { AppShell, shellLabels, shellNavigation } from '@aqar/ui/shell';
 import type { AppSlug } from '@aqar/ui/shell';
 
 /**
@@ -17,29 +17,39 @@ import type { AppSlug } from '@aqar/ui/shell';
  */
 const APP: AppSlug = 'delivery-success';
 
-export function AppShellHost({ children, initialLocale }: { children: React.ReactNode; initialLocale: Locale }) {
+export function AppShellHost({
+  children,
+  initialLocale,
+  initialTheme,
+}: {
+  children: React.ReactNode;
+  initialLocale: Locale;
+  initialTheme?: 'light' | 'dark';
+}) {
   return (
     <I18nProvider initialLocale={initialLocale}>
-    <Shell>{children}</Shell>
+    <Shell initialTheme={initialTheme}>{children}</Shell>
     </I18nProvider>
   );
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ children, initialTheme }: { children: React.ReactNode; initialTheme?: 'light' | 'dark' }) {
   const pathname = usePathname() ?? '/';
   const { t } = useI18n();
-  const { authReady, user } = useAuth();
+  const { authReady, user, signOut } = useAuth();
   const navGroups = shellNavigation({ currentApp: APP, pathname, t });
   const current = navGroups.flatMap((group) => group.items).find((item) => item.active);
   // Keep sign-in and loading screens outside the authenticated navigation.
   if (!authReady || !user) return <>{children}</>;
   return (
     <AppShell
+      initialTheme={initialTheme}
       brand={{ name: t('app.name'), tagline: t('app.brandTagline') }}
       navGroups={navGroups}
       title={current?.label ?? t('app.name')}
       labels={shellLabels(t)}
-      sidebarActions={<ShellLocaleSwitch />}
+      owner={{ name: user?.displayName || t('nav.ownerFallback'), detail: user?.email ?? undefined }}
+      onSignOut={() => void signOut()}
       linkComponent={Link}
     >
       {children}

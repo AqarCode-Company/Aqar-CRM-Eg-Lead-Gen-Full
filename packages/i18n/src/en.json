@@ -45,6 +45,8 @@
     "orReviewAccount": "Or with a review account",
     "email": "Email",
     "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "signInWithEmail": "Sign in"
   },
   "ideas": {
@@ -1620,6 +1622,7 @@
   },
   "authError": {
     "wrongCredentials": "That email or password is not right.",
+    "invalidEmail": "That email address is not valid",
     "tooManyAttempts": "Too many attempts in a short time. Wait a moment and try again.",
     "generic": "We could not sign you in. Try again.",
     "notConfigured": "Cannot sign in: Firebase is not configured on this build."

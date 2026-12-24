@@ -1,29 +1,24 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+'use client';
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { ComponentType } from 'react';
 import { Search } from 'lucide-react';
-import { cn } from '../../lib/cn';
-import { normalizeArabicText } from '../../lib/normalization';
-import { Input } from '../ui/Primitives';
-import { useFocusTrap } from '../ui/useFocusTrap';
+import { cn, normalizeArabicText } from '@aqar/shared-utils';
+import { Input } from '../Primitives';
+import { useFocusTrap } from '../useFocusTrap';
 
-export interface PaletteItem {
+export const SHELL_PALETTE_ID = 'crm-command-palette';
+
+export interface ShellPaletteItem {
   id: string;
   label: string;
-  /** Section heading shown once above the rows that belong to it. */
   group?: string;
-  /** Trailing hint, kept for a real keyboard shortcut; never a repeated section name. */
   hint?: string;
   searchText?: string;
-  icon?: React.ComponentType<{ className?: string }>;
+  icon?: ComponentType<{ className?: string }>;
   onSelect: () => void;
 }
 
-/**
- * The header's search trigger opens this: the reference app's command palette, reduced to
- * what this app can act on - every screen, plus quick add. It filters on the same Arabic
- * normaliser the rest of the app uses, so a query typed without hamza or with a bare alef
- * still finds the screen.
- */
-export function CommandPalette({
+export function ShellCommandPalette({
   open,
   onClose,
   items,
@@ -31,30 +26,38 @@ export function CommandPalette({
   placeholder,
   emptyLabel,
   loading = false,
-  loadingLabel = 'Loading…',
+  loadingLabel = '…',
   onQueryChange,
+  id = SHELL_PALETTE_ID,
 }: {
   open: boolean;
   onClose: () => void;
-  items: PaletteItem[];
+  items: ShellPaletteItem[];
   title: string;
   placeholder: string;
   emptyLabel: string;
   loading?: boolean;
   loadingLabel?: string;
   onQueryChange?: (query: string) => void;
+  id?: string;
 }) {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const activeOptionRef = useRef<HTMLButtonElement | null>(null);
+  const onQueryChangeRef = useRef(onQueryChange);
   const panelRef = useFocusTrap<HTMLDivElement>(open);
-  const listId = React.useId();
+  const listId = useId();
 
   const filtered = useMemo(() => {
     const q = normalizeArabicText(query);
     if (!q) return items;
     return items.filter((item) => normalizeArabicText([item.label, item.searchText ?? ''].join(' ')).includes(q));
   }, [items, query]);
+
+  useEffect(() => {
+    onQueryChangeRef.current = onQueryChange;
+  }, [onQueryChange]);
 
   useEffect(() => {
     if (!open) {
@@ -78,12 +81,16 @@ export function CommandPalette({
 
   useEffect(() => {
     setActive(0);
-    onQueryChange?.(query);
-  }, [query, onQueryChange]);
+    onQueryChangeRef.current?.(query);
+  }, [query]);
+
+  useEffect(() => {
+    activeOptionRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [active, filtered.length]);
 
   if (!open) return null;
 
-  const choose = (item: PaletteItem | undefined) => {
+  const choose = (item: ShellPaletteItem | undefined) => {
     if (!item) return;
     item.onSelect();
     onClose();
@@ -97,7 +104,7 @@ export function CommandPalette({
       }}
     >
       <div
-        id="crm-command-palette"
+        id={id}
         ref={panelRef}
         tabIndex={-1}
         role="dialog"
@@ -138,52 +145,37 @@ export function CommandPalette({
         </div>
 
         <div id={listId} role="listbox" aria-label={title} className="max-h-80 overflow-y-auto p-1.5">
-          {loading && (
-            <div role="status" aria-live="polite" className="px-3 py-2 text-xs text-[var(--muted-foreground)]">
-              {loadingLabel}
-            </div>
-          )}
+          {loading && <div role="status" aria-live="polite" className="px-3 py-2 text-xs text-[var(--muted-foreground)]">{loadingLabel}</div>}
           {filtered.length === 0 && !loading ? (
-            <div className="px-3 py-6 text-center text-xs text-[var(--muted-foreground)]">
-              {emptyLabel}
-            </div>
+            <div className="px-3 py-6 text-center text-xs text-[var(--muted-foreground)]">{emptyLabel}</div>
           ) : (
             filtered.map((item, index) => {
               const Icon = item.icon;
               const showGroup = Boolean(item.group) && filtered[index - 1]?.group !== item.group;
               return (
-                <React.Fragment key={item.id}>
-                {showGroup && (
-                  <div
-                    role="presentation"
-                    className="px-2.5 pb-1 pt-2 text-3xs font-medium tracking-wide text-[var(--muted-foreground)]"
+                <Fragment key={item.id}>
+                  {showGroup && <div role="presentation" className="px-2.5 pb-1 pt-2 text-3xs font-medium tracking-wide text-[var(--muted-foreground)]">{item.group}</div>}
+                  <button
+                    ref={index === active ? activeOptionRef : undefined}
+                    id={`${listId}-opt-${index}`}
+                    type="button"
+                    role="option"
+                    tabIndex={-1}
+                    aria-selected={index === active}
+                    onMouseEnter={() => setActive(index)}
+                    onClick={() => choose(item)}
+                    className={cn(
+                      'flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-start text-sm transition-colors',
+                      index === active
+                        ? 'bg-[var(--surface-secondary)] text-[var(--foreground)]'
+                        : 'text-[var(--foreground)]',
+                    )}
                   >
-                    {item.group}
-                  </div>
-                )}
-                <button
-                  id={`${listId}-opt-${index}`}
-                  type="button"
-                  role="option"
-                  aria-selected={index === active}
-                  onMouseEnter={() => setActive(index)}
-                  onClick={() => choose(item)}
-                  className={cn(
-                    'flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-start text-sm transition-colors',
-                    index === active
-                      ? 'bg-[var(--surface-secondary)] text-[var(--foreground)]'
-                      : 'text-[var(--foreground)]',
-                  )}
-                >
-                  {Icon && <Icon className="size-4 shrink-0 text-[var(--muted-foreground)]" />}
-                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                  {item.hint && (
-                    <span className="shrink-0 font-mono-tech text-3xs text-[var(--muted-foreground)]">
-                      {item.hint}
-                    </span>
-                  )}
-                </button>
-                </React.Fragment>
+                    {Icon && <Icon className="size-4 shrink-0 text-[var(--muted-foreground)]" />}
+                    <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                    {item.hint && <span className="shrink-0 font-mono-tech text-3xs text-[var(--muted-foreground)]">{item.hint}</span>}
+                  </button>
+                </Fragment>
               );
             })
           )}

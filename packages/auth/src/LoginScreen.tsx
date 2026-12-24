@@ -1,114 +1,93 @@
 'use client';
-import { useState } from 'react';
-import { Lock, ShieldCheck } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
 import { useAuth } from './session';
 import { useI18n } from '@aqar/i18n';
 import { Button, FormField, Input } from '@aqar/ui/primitives';
 import { Form } from '@aqar/ui/form';
+import { AuthShell } from '@aqar/ui/auth';
 
 export function LoginScreen() {
   const { signInWithGoogle, signInWithEmail, signingIn, authError } = useAuth();
-  const { t, locale, setLocale } = useI18n();
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  // The provider stores a key for its own refusals; anything else is already a sentence.
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const authMessage = authError?.startsWith('authError.') ? t(authError) : authError;
 
+  useEffect(() => {
+    if (authError) setPassword('');
+  }, [authError]);
+
   return (
-    <div className="flex min-h-dvh w-full min-w-0 flex-col justify-between bg-[var(--canvas)] p-6 text-[var(--foreground)]">
-      <header className="flex items-center justify-between max-w-5xl w-full min-w-0 mx-auto">
-        <div className="flex items-center gap-2.5">
-          <div className="crm-card h-9 w-9 flex items-center justify-center text-[var(--accent-text)] font-mono-tech text-sm font-semibold">
-            AC
-          </div>
-          <span className="text-sm font-semibold tracking-tight">{t('app.name')}</span>
+    <AuthShell>
+      <div className="crm-stack" data-space="relaxed">
+        <div className="crm-row text-xs text-[var(--muted-foreground)]" data-wrap="false">
+          <Lock className="size-3.5 shrink-0 text-[var(--accent-text)]" aria-hidden="true" />
+          <span className="min-w-0 break-words">{t('app.privateWorkspace')}</span>
         </div>
+        <h1 className="crm-page-title text-balance">{t('app.signInTitle')}</h1>
+        <p className="crm-page-subtitle">{t('app.signInSubtitle')}</p>
+      </div>
 
-        <button
-          type="button"
-          onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
-          className="h-9 px-3.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-secondary)] transition-colors duration-150 cursor-pointer"
-        >
-          {locale === 'ar' ? 'English' : 'العربية'}
-        </button>
-      </header>
+      {authMessage ? <div role="alert" className="crm-auth-alert">{authMessage}</div> : null}
 
-      <main className="max-w-md w-full min-w-0 mx-auto crm-card p-7 space-y-6">
-        <div className="crm-stack">
-          <div className="crm-row min-w-0 text-xs text-[var(--muted-foreground)]" data-wrap="false">
-            <Lock className="w-3.5 h-3.5 shrink-0 text-[var(--accent-text)]" />
-            <span className="min-w-0 break-words">{t('app.privateWorkspace')}</span>
-          </div>
-          <h1 className="text-xl font-semibold tracking-tight text-[var(--foreground)] text-balance">
-            {t('app.signInTitle')}
-          </h1>
-          <p className="text-sm text-[var(--muted-foreground)] leading-relaxed">
-            {t('app.signInSubtitle')}
-          </p>
-        </div>
+      <Button onClick={signInWithGoogle} loading={signingIn} disabled={signingIn} className="w-full" data-a11y-auth="submit">
+        {signingIn ? t('app.signingIn') : t('app.signInWithGoogle')}
+      </Button>
 
-        {authMessage && (
-          <div role="alert" className="rounded-lg border border-[var(--error)]/40 bg-[var(--error-muted)] p-3 text-xs leading-relaxed text-[var(--error-text)]">
-            {authMessage}
-          </div>
-        )}
-
-        <Button
-          onClick={signInWithGoogle}
-          loading={signingIn}
-          className="w-full"
-        >
-          {signingIn ? t('app.signingIn') : t('app.signInWithGoogle')}
-        </Button>
-
-        {/* The reviewer a Meta review sends here signs in with an address and password made for that
-            review. It is a second door, not a replacement: the owner keeps signing in with Google. */}
-        <Form
-          className="space-y-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void signInWithEmail(email, password);
-          }}
-        >
-          <div className="crm-row text-2xs text-[var(--muted-foreground)]" data-wrap="false" data-space="loose">
-            <span className="h-px flex-1 bg-[var(--border)]" />
-            <span>{t('app.orReviewAccount')}</span>
-            <span className="h-px flex-1 bg-[var(--border)]" />
-          </div>
-          <FormField label={t('app.email')}>
+      <Form
+        className="crm-auth-form"
+        data-a11y-auth="form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void signInWithEmail(email, password);
+        }}
+      >
+        <div className="crm-auth-divider"><span>{t('app.orReviewAccount')}</span></div>
+        <FormField label={t('app.email')} data-a11y-auth="field">
+          <Input
+            type="email"
+            autoComplete="username"
+            dir="ltr"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            disabled={signingIn}
+            required
+          />
+        </FormField>
+        <FormField label={t('app.password')} data-a11y-auth="field">
+          <div className="crm-field-action" dir="ltr">
             <Input
-              type="email"
-              autoComplete="username"
-              dir="ltr"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-            />
-          </FormField>
-          <FormField label={t('app.password')}>
-            <Input
-              type="password"
+              type={passwordVisible ? 'text' : 'password'}
               autoComplete="current-password"
               dir="ltr"
+              className="pe-[var(--space-8)]"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
+              disabled={signingIn}
               required
             />
-          </FormField>
-          <Button type="submit" loading={signingIn} className="w-full" variant="secondary">
-            {t('app.signInWithEmail')}
-          </Button>
-        </Form>
+            <button
+              type="button"
+              aria-label={passwordVisible ? t('app.hidePassword') : t('app.showPassword')}
+              className="crm-field-action-button"
+              onClick={() => setPasswordVisible((visible) => !visible)}
+              disabled={signingIn}
+            >
+              {passwordVisible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            </button>
+          </div>
+        </FormField>
+        <Button type="submit" loading={signingIn} disabled={signingIn} className="w-full" variant="secondary">
+          {t('app.signInWithEmail')}
+        </Button>
+      </Form>
 
-        <div className="border-t border-[var(--border)] pt-4 flex items-start gap-2.5 text-xs text-[var(--muted-foreground)]">
-          <ShieldCheck className="w-4 h-4 text-[var(--accent-text)] shrink-0 mt-0.5" />
-          <span>{t('app.accessNote')}</span>
-        </div>
-      </main>
-
-      <footer className="max-w-5xl w-full mx-auto text-center text-xs text-[var(--muted-foreground)]">
-        {t('app.footer')}
-      </footer>
-    </div>
+      <div className="crm-auth-footer" data-a11y-auth="footer">
+        <ShieldCheck className="size-4 shrink-0 text-[var(--accent-text)]" aria-hidden="true" />
+        <span>{t('app.accessNote')}</span>
+      </div>
+    </AuthShell>
   );
 }

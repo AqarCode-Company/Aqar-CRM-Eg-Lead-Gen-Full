@@ -62,7 +62,10 @@ function ActivitiesSession({ mode }: { mode: 'activities' | 'follow-ups' }) {
       mode={mode}
       timezone={timezone}
       refreshTick={refreshTick}
-      onDataChanged={() => setRefreshTick((current) => current + 1)}
+      onDataChanged={() => {
+        setRefreshTick((current) => current + 1);
+        window.dispatchEvent(new Event('aqar:reminders-invalidated'));
+      }}
       onSelectCompany={(companyId) => router.push(`/companies/${encodeURIComponent(companyId)}`)}
     />
   );

@@ -45,6 +45,16 @@
     "orReviewAccount": "Or with a review account",
     "email": "Email",
     "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "forgotPassword": "Forgot your password?",
+    "resetTitle": "Reset your password",
+    "resetSubtitle": "Enter your account email and we will send you a link to set a new password.",
+    "resetSend": "Send reset link",
+    "resetSentTitle": "Check your email",
+    "resetSentBody": "If that address has an account, a reset link is on its way to:",
+    "resetBackToSignIn": "Back to sign in",
+    "sending": "Sending…",
     "signInWithEmail": "Sign in"
   },
   "ideas": {
@@ -110,8 +120,8 @@
   "home": {
     "title": "Overview",
     "subtitle": "Campaign performance, channel status and the social calendar.",
-    "emptyTitle": "Start with a workspace area",
-    "emptyBody": "Manage campaigns, review channel sync, plan social content, and explore reports from the screens below."
+    "emptyTitle": "This workspace has no activity yet",
+    "emptyBody": "Campaign results, channel sync status and the social calendar appear here once the first campaign runs. Until then, start from one of these screens."
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -1620,6 +1630,7 @@
   },
   "authError": {
     "wrongCredentials": "That email or password is not right.",
+    "invalidEmail": "That email address is not valid",
     "tooManyAttempts": "Too many attempts in a short time. Wait a moment and try again.",
     "generic": "We could not sign you in. Try again.",
     "notConfigured": "Cannot sign in: Firebase is not configured on this build."
@@ -1752,5 +1763,11 @@
       "implemented": "Implemented",
       "excluded": "Excluded"
     }
+  },
+  "resetError": {
+    "notConfigured": "Sending a reset link is not available on this build: Firebase is not configured.",
+    "invalidEmail": "That email address is not valid.",
+    "tooManyAttempts": "Too many attempts in a short time. Try again in a few minutes.",
+    "generic": "Could not send the reset link. Try again."
   }
 }

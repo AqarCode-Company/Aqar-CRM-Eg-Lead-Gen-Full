@@ -96,6 +96,7 @@ export function spacingFindings(record) {
     return [{ where: 'the record', region: 'spacing', property: 'measurement', value: null, message: 'no spacing measurements in the record: the audit did not run the spacing pass' }];
   }
   const pages = [
+    { where: 'the sign-in screen', page: spacing.auth },
     { where: 'the legacy app', page: spacing.legacy },
     ...(spacing.apps ?? []).map((entry) => ({ where: `${entry.app} ${entry.path}`, page: entry })),
   ];

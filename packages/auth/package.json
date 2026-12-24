@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./login-screen": "./src/LoginScreen.tsx"
+    "./login-screen": "./src/LoginScreen.tsx",
+    "./reset-password-screen": "./src/ResetPasswordScreen.tsx"
   },
   "dependencies": {
     "@aqar/i18n": "workspace:*",

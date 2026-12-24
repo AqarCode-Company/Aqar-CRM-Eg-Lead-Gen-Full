@@ -9,6 +9,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
+  sendPasswordResetEmail,
   signInWithPopup,
   signOut as firebaseSignOut,
   type Auth,
@@ -25,6 +26,15 @@ export interface AuthContextValue {
   authError: string | null;
   signInWithGoogle: () => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
+  /**
+   * Ask the provider to email a reset link. Resolves when the request was accepted - not when the
+   * address exists: with enumeration protection on, an unknown address is accepted the same way, so
+   * the screen says "if that address has an account" rather than confirming one.
+   *
+   * Resolves `false` when the runtime is not configured - nothing was sent, so the caller must not
+   * show its success state - and throws on a provider refusal, after recording the wording key.
+   */
+  sendPasswordReset: (email: string) => Promise<boolean>;
   signOut: () => Promise<void>;
 }
 
@@ -112,6 +122,36 @@ export function AuthProvider({
     [auth, configured],
   );
 
+  const sendPasswordReset = useCallback(
+    async (email: string) => {
+      if (!configured) {
+        setAuthError('authError.notConfigured');
+        return false;
+      }
+      setSigningIn(true);
+      setAuthError(null);
+      try {
+        await sendPasswordResetEmail(auth, email.trim());
+        return true;
+      } catch (err) {
+        const code = (err as { code?: string }).code ?? '';
+        const raw = (err as { message?: string }).message ?? String(err);
+        // A malformed address is the one case the reader can fix, so it gets its own sentence.
+        const messageAr = /invalid-email/.test(code)
+          ? 'authError.invalidEmail'
+          : /too-many-requests/.test(code)
+            ? 'authError.tooManyAttempts'
+            : 'authError.generic';
+        setAuthError(messageAr);
+        if (raw && typeof console !== 'undefined') console.error('Password reset failed:', code || raw);
+        throw err;
+      } finally {
+        setSigningIn(false);
+      }
+    },
+    [auth, configured],
+  );
+
   const signOut = useCallback(async () => {
     if (!configured) return;
     await firebaseSignOut(auth);
@@ -130,15 +170,14 @@ export function AuthProvider({
       authError,
       signInWithGoogle,
       signInWithEmail,
+      sendPasswordReset,
       signOut,
     }),
-    [user, authReady, configured, signingIn, authError, signInWithGoogle, signInWithEmail, signOut],
+    [user, authReady, configured, signingIn, authError, signInWithGoogle, signInWithEmail, sendPasswordReset, signOut],
   );
 
   return (
-    <AuthContext.Provider
-      value={value}
-    >
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );

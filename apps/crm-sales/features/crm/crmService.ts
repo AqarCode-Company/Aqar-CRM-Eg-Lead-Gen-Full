@@ -172,6 +172,49 @@ export async function listActivities(
   return snap.docs.map((d) => mapActivity(d.id, d.data()));
 }
 
+/**
+ * The workspace's due reminders, for the shell's bell.
+ *
+ * The shell owns the panel; this owns the question it asks. It is the same `notifications` action
+ * the legacy shell calls, so the two headers count the same activities: unfinished follow-ups
+ * inside the next seven days, split into overdue, due today and the rest. The API derives the
+ * workspace from the verified token, so no owner id is passed.
+ */
+export interface WorkspaceReminders {
+  overdueCount: number;
+  dueTodayCount: number;
+  upcomingCount: number;
+  items: Array<{ id: string; summary: string; companyName?: string | null; dueAt?: Date | null }>;
+}
+
+export async function fetchWorkspaceReminders(signal?: AbortSignal): Promise<WorkspaceReminders> {
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+  const next7Days = new Date(endOfToday.getTime() + 7 * 86400000);
+  const result = await callApi<{
+    overdueCount?: number;
+    dueTodayCount?: number;
+    upcomingCount?: number;
+    items?: Array<{ id: string; data: DocumentData }>;
+  }>('notifications', {
+    startOfToday: startOfToday.toISOString(),
+    endOfToday: endOfToday.toISOString(),
+    next7Days: next7Days.toISOString(),
+  }, signal);
+  return {
+    overdueCount: Number(result.overdueCount ?? 0),
+    dueTodayCount: Number(result.dueTodayCount ?? 0),
+    upcomingCount: Number(result.upcomingCount ?? 0),
+    items: (result.items ?? []).map((item) => ({
+      id: item.id,
+      summary: String(item.data.summary ?? ''),
+      companyName: item.data.companyName ? String(item.data.companyName) : null,
+      dueAt: item.data.dueAt ? toDate(item.data.dueAt) : null,
+    })),
+  };
+}
+
 export async function completeFollowUpAndScheduleNext(
   ownerId: string,
   actorLabel: string,

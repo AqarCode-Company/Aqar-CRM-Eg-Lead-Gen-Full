@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { cookies } from 'next/headers';
+import { THEME_COOKIE, resolveTheme } from '@aqar/ui/shell';
 import { AppShellHost } from '../shell';
 
 /**
@@ -9,6 +11,8 @@ import { AppShellHost } from '../shell';
  * adds the shell, so a route added at `app/` is bare by default and putting it here is the
  * deliberate act that gives it the shell.
  */
-export default function AppLayout({ children }: { children: ReactNode }) {
-  return <AppShellHost>{children}</AppShellHost>;
+export default async function AppLayout({ children }: { children: ReactNode }) {
+  const store = await cookies();
+  const initialTheme = resolveTheme(store.get(THEME_COOKIE)?.value);
+  return <AppShellHost initialTheme={initialTheme}>{children}</AppShellHost>;
 }

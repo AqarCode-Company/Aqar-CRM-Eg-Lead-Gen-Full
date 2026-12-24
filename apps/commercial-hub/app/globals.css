@@ -10,6 +10,9 @@
 
 /* Tailwind v4 stops automatic source scanning at this app directory; include shared UI. */
 @source '../../../packages/ui/src';
+/* The shared packages render JSX too: a utility class written in one of them is not generated
+   unless the app that renders it scans it. */
+@source '../../../packages/auth/src';
 /* The proposal sheet is a printed page centred inside its column. */
 .proposal-paper {
   margin-inline: auto;

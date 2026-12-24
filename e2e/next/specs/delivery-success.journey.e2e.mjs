@@ -38,6 +38,7 @@ test.describe('delivery-success project journey', () => {
 
     // 2. Sign in through the form the product shows.
     await signIn(page, APP);
+    await page.goto('/projects');
 
     // 3. The screen is the delivery workspace.
     await expect(page.getByRole('heading', { name: 'مشاريع التسليم' })).toBeVisible();

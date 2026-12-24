@@ -2,9 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Plus } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
-import { Button } from '@aqar/ui/primitives';
 import { I18nProvider, useI18n } from '@aqar/i18n';
 import type { Locale } from '@aqar/i18n';
 import { AppShell, shellLabels, shellNavigation } from '@aqar/ui/shell';
@@ -37,22 +35,12 @@ export function AppShellHost({ children, initialLocale }: { children: React.Reac
   );
 }
 
-function QuickAddButton() {
-  const quickAdd = useQuickAdd();
-  const { t } = useI18n();
-  return (
-    <Button type="button" onClick={() => void quickAdd?.openQuickAdd()} aria-label={t('nav.quickAdd')}>
-      <Plus className="size-4" />
-      <span className="hidden sm:inline">{t('nav.quickAdd')}</span>
-    </Button>
-  );
-}
-
 function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? '/';
   const router = useRouter();
   const { t } = useI18n();
   const { authReady, user, signOut } = useAuth();
+  const quickAdd = useQuickAdd();
   const navGroups = shellNavigation({ currentApp: APP, pathname, t });
   const current = navGroups.flatMap((group) => group.items).find((item) => item.active);
   const [reminders, setReminders] = useState<WorkspaceReminders | null>(null);
@@ -102,8 +90,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         onViewAll: () => router.push('/activities'),
         identity: user?.email ?? undefined,
       }}
-      headerActions={<QuickAddButton />}
-      sidebarActions={<ShellLocaleSwitch />}
+      quickAdd={{ label: t('nav.quickAdd'), onSelect: () => void quickAdd?.openQuickAdd() }}
       linkComponent={Link}
     >
       {children}

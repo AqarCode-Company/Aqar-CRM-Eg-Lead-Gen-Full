@@ -38,6 +38,7 @@ import { loadSkillsForPrompt } from './assistantSkills.js';
 import { enrichFromWebsite, newSession, type FetchSession } from './webTools.js';
 import { renderSkillsForPrompt, selectSkills } from './skills.js';
 import { encryptionConfigured, openSecret, sealSecret } from './secretBox.js';
+import { assertWritableWorkspace } from './workspaceGuard.js';
 
 export const FREE_TIER = { perDayNew: 50, perMinute: 20, perDayWithCredits: 1000 };
 
@@ -191,6 +192,8 @@ export async function getAssistantSettings(user: AuthUser): Promise<DbApiResult>
 }
 
 export async function updateAssistantSettings(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const providerId = payload.providerId === undefined ? undefined : str(payload.providerId, 120) || null;
   const modelId = payload.modelId === undefined ? undefined : str(payload.modelId, 200) || null;
@@ -254,6 +257,8 @@ export async function saveAssistantProvider(
   body: unknown,
   fetcher: typeof fetch = fetch,
 ): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const id = str(payload.id, 120);
   const kind = providerKind(payload.kind);
@@ -393,6 +398,8 @@ export async function retestAssistantProvider(
 }
 
 export async function setProviderOptions(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const id = str(payload.id, 120);
   if (!id) return { status: 400, body: { error: 'A provider id is required.' } };
@@ -415,6 +422,8 @@ export async function setProviderOptions(user: AuthUser, body: unknown): Promise
 }
 
 export async function deleteAssistantProvider(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const id = str(asRecord(body).id, 120);
   if (!id) return { status: 400, body: { error: 'A provider id is required.' } };
   await getDbPool().query(

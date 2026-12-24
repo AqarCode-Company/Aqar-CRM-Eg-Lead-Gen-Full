@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { DbApiResult } from './db.js';
 import { decideTransition, validateTemplate } from './workflowMachine.js';
+import { assertWritableWorkspace } from './workspaceGuard.js';
 
 export type JsonRecord = Record<string, unknown>;
 type StageInput = {
@@ -941,7 +942,16 @@ async function reopenWorkflow(pool: Pool, workspaceId: string, payload: JsonReco
   });
 }
 
+/** The workflow actions that only read; every other action is a write and must pass the guard. */
+const WORKFLOW_READ_ACTIONS = new Set(['workflow-template-list', 'workflow-instance-get']);
+
 export async function handleWorkflowAction(pool: Pool, workspaceId: string, action: string, payload: JsonRecord): Promise<DbApiResult> {
+  // The demo workspace is read-only, and a workflow action can start work or move a record, so it
+  // asks the shared guard first. The two reads stay open.
+  if (!WORKFLOW_READ_ACTIONS.has(action)) {
+    const readOnly = await assertWritableWorkspace(workspaceId);
+    if (readOnly) return readOnly;
+  }
   try {
     switch (action) {
       case 'workflow-template-list':

@@ -12,6 +12,7 @@
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
+import { assertWritableWorkspace } from './workspaceGuard.js';
 
 export const IDEA_STATUSES = [
   'draft',
@@ -264,6 +265,8 @@ export async function ideaGet(user: AuthUser, body: unknown): Promise<DbApiResul
 }
 
 export async function ideaSave(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const pool = getDbPool();
   const requestedId = text(payload.id, 80);
@@ -342,6 +345,8 @@ export async function ideaSave(user: AuthUser, body: unknown): Promise<DbApiResu
 }
 
 export async function ideaTransition(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const id = text(payload.id, 80);
   const transition = text(payload.transition, 30);
@@ -409,6 +414,8 @@ export async function ideaTransition(user: AuthUser, body: unknown): Promise<DbA
 }
 
 export async function ideaConvert(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const id = text(payload.id, 80);
   const targetType = text(payload.targetType, 30);

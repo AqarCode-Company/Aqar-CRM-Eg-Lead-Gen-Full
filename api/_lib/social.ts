@@ -144,7 +144,7 @@ export async function createCalendar(user: AuthUser, body: unknown): Promise<DbA
   const account = (
     await pool.query<AccountRow & { name_ar: string | null }>(
       `select a.*, c.name_ar from crm.social_accounts a
-         left join crm.companies c on c.id = a.company_id
+         left join crm.companies c on c.id = a.company_id and c.workspace_id = a.workspace_id
         where a.id = $1 and a.workspace_id = $2`,
       [accountId, user.uid],
     )

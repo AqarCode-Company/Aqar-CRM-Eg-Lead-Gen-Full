@@ -79,7 +79,17 @@ export function LoginScreen() {
             </button>
           </div>
         </FormField>
-        <Button type="submit" loading={signingIn} disabled={signingIn} className="w-full" variant="secondary">
+        {/* The route is the same in every application, so the shared screen can link to it. */}
+        <a className="crm-auth-back" href="/reset-password">
+          {t('app.forgotPassword')}
+        </a>
+        <Button
+          type="submit"
+          loading={signingIn}
+          disabled={signingIn}
+          className="w-full"
+          variant="secondary"
+        >
           {t('app.signInWithEmail')}
         </Button>
       </Form>

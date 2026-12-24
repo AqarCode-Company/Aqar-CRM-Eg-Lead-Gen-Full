@@ -112,6 +112,43 @@ describe('sign-in renders outside the workspace shell', () => {
     }
   });
 
+  it('gives every application a password-reset route beside its sign-in route', () => {
+    // The reset screen is public, so it lives outside `(app)` and is reachable from the card. A
+    // sign-in route without one would leave the "forgot password" link dead in that application.
+    expect(authRoutes()).toHaveLength(7);
+
+    const missing = appNames()
+      .map((app) => join(APPS_DIR, app, 'app', 'reset-password', 'page.tsx'))
+      .filter((path) => !existsSync(path));
+
+    expect(missing.map((path) => relative(ROOT, path))).toEqual([]);
+  });
+
+  it('keeps the reset route out of the shell and inside the auth layout', () => {
+    const resetRoutes = appNames()
+      .map((app) => join(APPS_DIR, app, 'app', 'reset-password', 'page.tsx'))
+      .filter((path) => existsSync(path));
+
+    const failures = resetRoutes.flatMap((path) => {
+      const source = readFileSync(path, 'utf8');
+      const problems: string[] = [];
+      if (/from '@aqar\/ui\/shell'/.test(source)) problems.push('imports the workspace shell');
+      if (!source.includes('ResetPasswordScreen')) problems.push('does not render the shared reset screen');
+      return problems.map((problem) => `${relative(ROOT, path)}: ${problem}`);
+    });
+
+    expect(failures).toEqual([]);
+  });
+
+  it('links the sign-in card to the reset route it can always reach', () => {
+    const loginScreen = readFileSync(join(ROOT, 'packages', 'auth', 'src', 'LoginScreen.tsx'), 'utf8');
+
+    // One path for all seven applications: the sign-in route is `/sign-in` in Growth & Operations,
+    // so a per-app href under it would be a dead link in one of them.
+    expect(loginScreen).toContain('href="/reset-password"');
+    expect(loginScreen).toContain("t('app.forgotPassword')");
+  });
+
   it('fails the wrong change: a host that keeps its chrome while signed out', () => {
     const source = readFileSync(shellHosts()[0], 'utf8');
     expect(shellProblems(source)).toEqual([]);

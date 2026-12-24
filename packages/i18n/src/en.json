@@ -47,6 +47,14 @@
     "password": "Password",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
+    "forgotPassword": "Forgot your password?",
+    "resetTitle": "Reset your password",
+    "resetSubtitle": "Enter your account email and we will send you a link to set a new password.",
+    "resetSend": "Send reset link",
+    "resetSentTitle": "Check your email",
+    "resetSentBody": "If that address has an account, a reset link is on its way to:",
+    "resetBackToSignIn": "Back to sign in",
+    "sending": "Sending…",
     "signInWithEmail": "Sign in"
   },
   "ideas": {
@@ -1755,5 +1763,11 @@
       "implemented": "Implemented",
       "excluded": "Excluded"
     }
+  },
+  "resetError": {
+    "notConfigured": "Sending a reset link is not available on this build: Firebase is not configured.",
+    "invalidEmail": "That email address is not valid.",
+    "tooManyAttempts": "Too many attempts in a short time. Try again in a few minutes.",
+    "generic": "Could not send the reset link. Try again."
   }
 }

@@ -30,8 +30,11 @@ export interface AuthContextValue {
    * Ask the provider to email a reset link. Resolves when the request was accepted - not when the
    * address exists: with enumeration protection on, an unknown address is accepted the same way, so
    * the screen says "if that address has an account" rather than confirming one.
+   *
+   * Resolves `false` when the runtime is not configured - nothing was sent, so the caller must not
+   * show its success state - and throws on a provider refusal, after recording the wording key.
    */
-  sendPasswordReset: (email: string) => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<boolean>;
   signOut: () => Promise<void>;
 }
 
@@ -123,12 +126,13 @@ export function AuthProvider({
     async (email: string) => {
       if (!configured) {
         setAuthError('authError.notConfigured');
-        throw new Error('Authentication is not configured');
+        return false;
       }
       setSigningIn(true);
       setAuthError(null);
       try {
         await sendPasswordResetEmail(auth, email.trim());
+        return true;
       } catch (err) {
         const code = (err as { code?: string }).code ?? '';
         const raw = (err as { message?: string }).message ?? String(err);

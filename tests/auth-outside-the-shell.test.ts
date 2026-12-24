@@ -60,10 +60,10 @@ function shellProblems(source: string): string[] {
 
 function routeProblems(source: string): string[] {
   const problems: string[] = [];
-  if (/from '@aqar\/ui\/shell'/.test(source)) {
+  if (/from\s+['"]@aqar\/ui(?:\/shell)?['"]/.test(source)) {
     problems.push('imports the workspace shell');
   }
-  if (/<AppShell|AuthShell/.test(source) === false && !/LoginScreen|LoginGate|SignInGate/.test(source)) {
+  if (/<AppShell|<ShellFrame|AuthShell/.test(source) === false && !/LoginScreen|LoginGate|SignInGate/.test(source)) {
     problems.push('renders neither the sign-in screen nor the auth layout');
   }
   return problems;

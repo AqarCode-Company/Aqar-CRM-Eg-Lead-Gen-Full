@@ -219,6 +219,65 @@ export function findIdeaByTitle(app, title) {
   });
 }
 
+/**
+ * The numbers the read-only market-research surfaces render, read from the same tables the API
+ * reads.
+ *
+ * Settings counts the directory, insights counts competitors nobody has verified, and intelligence
+ * counts open needs, recorded pains and open findings. Each spec compares one of these against the
+ * text on screen, so a route that renders a placeholder, a stale cache or a hard-coded zero fails
+ * here even though every unit test with a mocked service still passes.
+ */
+export function readMarketResearchFacts(app) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select
+         (select count(*) from crm.competitors
+           where workspace_id = $1 and is_deleted = false)::int as competitors,
+         (select count(*) from crm.competitors
+           where workspace_id = $1 and is_deleted = false and last_verified_at is null)::int as unverified,
+         (select count(*) from crm.market_needs
+           where workspace_id = $1 and status = 'open')::int as open_needs,
+         (select count(*) from crm.market_pains where workspace_id = $1)::int as pains,
+         (select count(*) from crm.competitor_findings
+           where workspace_id = $1 and status in ('new','reviewing'))::int as open_findings`,
+      [app.workspaceId],
+    );
+    const names = await client.query(
+      `select display_name from crm.competitors
+        where workspace_id = $1 and is_deleted = false
+        order by display_name`,
+      [app.workspaceId],
+    );
+    return { ...rows[0], names: names.rows.map((row) => row.display_name) };
+  });
+}
+
+/**
+ * One open need and one recorded pain.
+ *
+ * The seed writes competitors and ideas, but no market needs or pains, so without these two rows the
+ * intelligence assertion would tie zero to zero and prove nothing. They are written with the
+ * schema's own columns (`db/migrations/0001_competitor_intelligence.sql`), fixed ids so a rerun does
+ * not add a second copy, and the spec still reads the counts back out of the database.
+ */
+export function seedMarketIntelligence(app) {
+  return withClient(async (client) => {
+    await client.query(
+      `insert into crm.market_needs (id, workspace_id, need, gap, severity, status)
+       values ($1, $2, 'احتياج اختبار الرحلة', 'لا يوجد منافس يغطيه', 'high', 'open')
+       on conflict (id) do nothing`,
+      [`${app.workspaceId}:need:journey`, app.workspaceId],
+    );
+    await client.query(
+      `insert into crm.market_pains (id, workspace_id, pain, occurrences)
+       values ($1, $2, 'ألم اختبار الرحلة', 1)
+       on conflict (id) do nothing`,
+      [`${app.workspaceId}:pain:journey`, app.workspaceId],
+    );
+  });
+}
+
 /** Set a distinct workspace profile so a fallback cannot satisfy the settings journey. */
 export function setJourneyWorkspaceProfile(app) {
   return withClient(async (client) => {

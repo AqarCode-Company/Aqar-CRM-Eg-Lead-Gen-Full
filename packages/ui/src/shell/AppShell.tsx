@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentType, ElementType, ReactNode } from 'react';
-import { ChevronRight, Menu, Plus, X } from 'lucide-react';
+import { ArrowRight, ChevronRight, Menu, Plus, X } from 'lucide-react';
 import { useI18n } from '@aqar/i18n';
 import { ShellBrand, ShellFrame } from './ShellFrame';
 import { ShellCommandPalette, SHELL_PALETTE_ID, type ShellPaletteItem } from './ShellCommandPalette';
@@ -372,7 +372,12 @@ export function AppShell({
                     aria-label={`${group.title} · ${open ? t('nav.collapseSection') : t('nav.expandSection')}`}
                     className="grid size-6 shrink-0 place-items-center rounded-md text-[var(--muted-foreground)] outline-none transition-colors hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                   >
-                    <ChevronRight
+                    {/* An arrow, and it turns: pointing at the section's items when they are open and
+                        along the reading direction when they are closed. Not a chevron and not a
+                        static glyph, so the state is readable from the control itself. */}
+                    <ArrowRight
+                      aria-hidden="true"
+                      data-section-arrow={open ? 'open' : 'closed'}
                       className={`size-3.5 transition-transform duration-150 ${open ? 'rotate-90' : 'rtl:rotate-180'}`}
                     />
                   </button>

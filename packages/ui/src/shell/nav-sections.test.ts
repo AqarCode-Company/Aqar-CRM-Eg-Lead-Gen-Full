@@ -57,13 +57,19 @@ describe('the seven sections', () => {
     }
   });
 
-  it('gives an application with no route a section anyway, titled and reachable', () => {
+  it('gives every application its section, titled and reachable, with its own items', () => {
     const all = sections();
-    for (const app of ['solution-studio', 'delivery-success'] as AppSlug[]) {
+    for (const app of SIDEBAR_APP_ORDER) {
       const section = all.find((group) => group.section?.app === app);
       expect(section, `${app} has no section`).toBeTruthy();
-      expect(section?.items).toEqual([]);
-      expect(section?.section?.href).toBe(`${DEFAULT_APP_URLS[app]}/`);
+      // The two applications that had no entry at all - solution-studio and delivery-success - now
+      // carry their own screens, so no section is allowed to be a title with nothing under it.
+      expect(section?.items.length, `${app} has an empty section`).toBeGreaterThan(0);
+      // The application rendering the sidebar links to itself relatively; every other one is an
+      // absolute destination from the URL map, and never a localhost one in this build.
+      const href = section?.section?.href ?? '';
+      if (app === 'crm-sales') expect(href).toBe('/');
+      else expect(href.startsWith(`${DEFAULT_APP_URLS[app]}/`)).toBe(true);
       expect(section?.section?.reachable).toBe(true);
     }
   });

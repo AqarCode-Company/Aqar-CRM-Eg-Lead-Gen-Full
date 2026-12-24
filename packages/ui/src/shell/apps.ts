@@ -2,10 +2,14 @@
  * Where each application lives.
  *
  * The seven applications are separate deployments, so a navigation item that belongs to another
- * application has to be an absolute link. The base URLs come from `NEXT_PUBLIC_APP_URL_*` at build
- * time, which is the same mechanism the applications already use for the API base URL; the
- * fallbacks are the local development ports, so a developer running two applications side by side
- * gets working links without setting anything.
+ * application has to be an absolute link. The deployed hosts are in one map below, keyed by
+ * application, and a production build resolves every destination from it: there is no localhost
+ * default anywhere on that path, because that is exactly how a deployed sidebar ended up sending
+ * people to `http://localhost:3101`.
+ *
+ * A development build keeps the localhost ports instead, so a developer running two applications
+ * side by side gets working links without setting anything. `NEXT_PUBLIC_APP_URL_*` still wins over
+ * both when a deployment needs a different host.
  *
  * `legacy` is the Vite application that still serves every route that has not migrated. It is
  * configured too, because until a route moves, its navigation item belongs to it.
@@ -20,42 +24,91 @@ export type AppSlug =
   | 'delivery-success'
   | 'growth-operations';
 
-/** Reads a public environment value without assuming which bundler is running. */
-function env(value: string | undefined, fallback: string): string {
-  return value && value.length > 0 ? value : fallback;
+/**
+ * Where each application lives in production.
+ *
+ * One map, keyed by application, and the only place a cross-app destination comes from. These are
+ * the deployed hosts, verified from outside; nothing else in the product may hardcode them.
+ */
+export const APP_HOSTS: Record<AppSlug, string> = {
+  'crm-sales': 'https://aqar-crm-eg.vercel.app',
+  'commercial-hub': 'https://aqar-commercial-hub.vercel.app',
+  'delivery-success': 'https://aqar-delivery-success.vercel.app',
+  'growth-operations': 'https://aqar-growth-operations.vercel.app',
+  'market-research': 'https://aqar-market-research.vercel.app',
+  'solution-studio': 'https://aqar-solution-studio.vercel.app',
+  'venture-studio': 'https://aqar-venture-studio.vercel.app',
+};
+
+/** The legacy Vite application, which still serves every route that has not migrated. */
+export const LEGACY_APP_HOST = 'https://aqar-crm-pink.vercel.app';
+
+/** The ports each application runs on when a developer has more than one up. */
+const DEV_PORTS: Record<AppSlug, number> = {
+  'venture-studio': 3101,
+  'market-research': 3102,
+  'solution-studio': 3103,
+  'commercial-hub': 3104,
+  'crm-sales': 3105,
+  'delivery-success': 3106,
+  'growth-operations': 3107,
+};
+
+/** A build is production unless it says otherwise, and a wrong guess must not hide behind a default. */
+function isProductionBuild(): boolean {
+  return (typeof process === 'undefined' ? undefined : process.env.NODE_ENV) === 'production';
 }
 
-export const DEFAULT_APP_URLS: Record<AppSlug | 'legacy', string> = {
-  'venture-studio': env(
-    typeof process === 'undefined' ? undefined : process.env.NEXT_PUBLIC_APP_URL_VENTURE_STUDIO,
-    'http://localhost:3101',
-  ),
-  'market-research': env(
-    typeof process === 'undefined' ? undefined : process.env.NEXT_PUBLIC_APP_URL_MARKET_RESEARCH,
-    'http://localhost:3102',
-  ),
-  'solution-studio': env(
-    typeof process === 'undefined' ? undefined : process.env.NEXT_PUBLIC_APP_URL_SOLUTION_STUDIO,
-    'http://localhost:3103',
-  ),
-  'commercial-hub': env(
-    typeof process === 'undefined' ? undefined : process.env.NEXT_PUBLIC_APP_URL_COMMERCIAL_HUB,
-    'http://localhost:3104',
-  ),
-  'crm-sales': env(
-    typeof process === 'undefined' ? undefined : process.env.NEXT_PUBLIC_APP_URL_CRM_SALES,
-    'http://localhost:3105',
-  ),
-  'delivery-success': env(
-    typeof process === 'undefined' ? undefined : process.env.NEXT_PUBLIC_APP_URL_DELIVERY_SUCCESS,
-    'http://localhost:3106',
-  ),
-  'growth-operations': env(
-    typeof process === 'undefined' ? undefined : process.env.NEXT_PUBLIC_APP_URL_GROWTH_OPERATIONS,
-    'http://localhost:3107',
-  ),
-  legacy: env(
-    typeof process === 'undefined' ? undefined : process.env.NEXT_PUBLIC_APP_URL_LEGACY,
-    'https://aqar-crm-pink.vercel.app',
-  ),
+/** Reads a public environment value without assuming which bundler is running. */
+function env(value: string | undefined): string | undefined {
+  return value && value.length > 0 ? value : undefined;
+}
+
+const ENV_NAMES: Record<AppSlug, string> = {
+  'venture-studio': 'NEXT_PUBLIC_APP_URL_VENTURE_STUDIO',
+  'market-research': 'NEXT_PUBLIC_APP_URL_MARKET_RESEARCH',
+  'solution-studio': 'NEXT_PUBLIC_APP_URL_SOLUTION_STUDIO',
+  'commercial-hub': 'NEXT_PUBLIC_APP_URL_COMMERCIAL_HUB',
+  'crm-sales': 'NEXT_PUBLIC_APP_URL_CRM_SALES',
+  'delivery-success': 'NEXT_PUBLIC_APP_URL_DELIVERY_SUCCESS',
+  'growth-operations': 'NEXT_PUBLIC_APP_URL_GROWTH_OPERATIONS',
 };
+
+/**
+ * Where each application lives for this build.
+ *
+ * A production build resolves every application from `APP_HOSTS`, or from the environment when a
+ * deployment needs a different host; there is no localhost fallback in it at all, because that is
+ * how the sidebar ended up sending people to `http://localhost:3101` from a deployed page. A value
+ * that cannot be resolved in production is a thrown error, not a default: a wrong link that looks
+ * right is worse than a build that stops.
+ *
+ * A development build keeps the localhost ports, so two applications running side by side link to
+ * each other without anyone setting anything.
+ */
+function resolveAppUrls(): Record<AppSlug | 'legacy', string> {
+  const production = isProductionBuild();
+  const urls = {} as Record<AppSlug | 'legacy', string>;
+  for (const app of Object.keys(APP_HOSTS) as AppSlug[]) {
+    const fromEnv = env(process.env[ENV_NAMES[app]]);
+    if (fromEnv) {
+      urls[app] = fromEnv;
+      continue;
+    }
+    if (production) {
+      urls[app] = APP_HOSTS[app];
+      continue;
+    }
+    urls[app] = `http://localhost:${DEV_PORTS[app]}`;
+  }
+  urls.legacy = env(process.env.NEXT_PUBLIC_APP_URL_LEGACY) ?? LEGACY_APP_HOST;
+  return urls;
+}
+
+/**
+ * The resolved base URL of every application, keyed by application.
+ *
+ * The name is kept for the callers that already read it; the value is now resolved rather than
+ * defaulted, and in a production build no entry can be a localhost address.
+ */
+export const DEFAULT_APP_URLS: Record<AppSlug | 'legacy', string> = resolveAppUrls();

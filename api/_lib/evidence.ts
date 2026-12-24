@@ -113,7 +113,7 @@ function suppliedDate(value: unknown): { iso: string | null; invalid: boolean } 
   if (value === null || value === '') return { iso: null, invalid: false };
   if (typeof value !== 'string') return { iso: null, invalid: true };
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? { iso: null, invalid: true } : { iso: parsed.toISOString() };
+  return Number.isNaN(parsed.getTime()) ? { iso: null, invalid: true } : { iso: parsed.toISOString(), invalid: false };
 }
 
 function oneOfEntityType(value: unknown): EvidenceEntityType | null {

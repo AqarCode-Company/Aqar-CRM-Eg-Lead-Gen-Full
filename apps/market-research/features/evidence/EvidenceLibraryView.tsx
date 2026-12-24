@@ -340,7 +340,7 @@ export function EvidenceLibraryView() {
                     href={source.url}
                     target="_blank"
                     rel="noreferrer noopener"
-                    className="mt-0.5 inline-flex items-center gap-1 break-all text-2xs text-[var(--accent-text)] hover:underline"
+                    className="mt-1 inline-flex items-center gap-1 break-all text-2xs text-[var(--accent-text)] hover:underline"
                   >
                     {source.url}
                     <ExternalLink aria-hidden className="h-3 w-3 shrink-0" />
@@ -372,7 +372,7 @@ export function EvidenceLibraryView() {
                   {source.citations.map((citation) => (
                     <li
                       key={citation.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border)] px-3 py-2 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-input)] border border-[var(--border)] px-3 py-2 text-xs"
                     >
                       <span className="min-w-0">
                         <span className="font-medium">{citation.label ?? citation.entityId}</span>

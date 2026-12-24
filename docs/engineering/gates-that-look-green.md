@@ -41,3 +41,22 @@ state is cleared. Where the data is legitimately outside a gate, key it to its o
 (`{ owner, snapshot }`, rendered only when `owner === uid`) as `WebsiteAddonsEditor` does with
 `addonsOwnerUid`, and clear it on identity change as well. Keying alone makes a stale frame
 impossible rather than unlikely.
+
+## A red that isn't yours: the suite run from the wrong directory
+
+Several tests in this repo scan paths relative to `process.cwd()` - `api/_lib/imports.test.ts`,
+`api/_lib/dbActions.test.ts`, `api/_lib/socialTenancy.test.ts`, and the `packages/ui` tests that read
+`packages/i18n/src/ar.json`. Run from inside the package (`cd api && npx vitest run`) they fail with
+`ENOENT: no such file or directory, scandir 'api'`, which reads exactly like a broken import graph
+and is nothing of the sort.
+
+Run the suites from the repository root. If a handful of tests fail in a way that mentions a path
+that plainly exists, check the working directory before reading the failure as a defect - and never
+report one of these as a red without saying where you ran it.
+
+## A merge that silently does not happen
+
+The merge API rejects a short sha with `The sha parameter must be exactly 40 characters`. It is not a
+no-op with a warning: the call returns an error, the pull request stays open, and a script that only
+checks the HTTP status looks successful. Always take `head.sha` from the pull request and pass the
+full forty characters, and confirm `main` actually moved afterwards rather than trusting the call.

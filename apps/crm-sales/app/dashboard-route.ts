@@ -9,7 +9,8 @@ import { DEFAULT_APP_URLS } from '@aqar/ui/shell';
  * effects as arguments instead of reaching for `window` and the router itself - which is what makes
  * it testable without a browser or a Next.js runtime.
  */
-export const GROWTH_OPERATIONS = DEFAULT_APP_URLS['growth-operations'];
+// A deployment variable someone types with a trailing slash would otherwise build `//imports`.
+export const GROWTH_OPERATIONS = DEFAULT_APP_URLS['growth-operations'].replace(/\/$/, '');
 
 export interface DashboardRouteActions {
   /** Navigate inside this application. */

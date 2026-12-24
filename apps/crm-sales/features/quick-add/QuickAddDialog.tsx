@@ -127,9 +127,7 @@ export function QuickAddDialog({
         },
         refs,
       );
-      showToast(
-        locale === 'ar' ? 'تمت إضافة الشركة بنجاح' : 'Company added successfully',
-      );
+      showToast(t('quickAdd.saved'));
       setCompanyName('');
       setPhone('');
       setContactName('');
@@ -155,6 +153,7 @@ export function QuickAddDialog({
       title={t('quickAdd.title')}
       subtitle={t('quickAdd.subtitle')}
       maxWidthClass="max-w-lg"
+      closeLabel={t('common.close')}
       footer={
         <div className="crm-row" data-justify="end">
           <Button variant="secondary" size="sm" type="button" onClick={onClose}>
@@ -177,20 +176,17 @@ export function QuickAddDialog({
     >
       <Form id="quick-add-form" onSubmit={(e) => void handleSubmit(e, false)} className="crm-stack">
         {errorMsg && (
-          <div className="crm-alert" data-tone="error">
+          <div className="crm-alert" data-tone="error" role="alert">
             {errorMsg}
           </div>
         )}
 
-        <FormField
-          label={locale === 'ar' ? 'اسم الشركة / المنشأة' : 'Company Name'}
-          required
-        >
+        <FormField label={t('quickAdd.companyName')} required>
           <Input
             autoFocus
             value={companyName}
             onChange={(e) => setCompanyName(e.target.value)}
-            placeholder={locale === 'ar' ? 'مثال: فندق النيل جاردن' : 'e.g. Nile Garden Hotel'}
+            placeholder={t('quickAdd.companyNamePlaceholder')}
             required
           />
         </FormField>
@@ -251,7 +247,7 @@ export function QuickAddDialog({
             <Input
               value={contactName}
               onChange={(e) => setContactName(e.target.value)}
-              placeholder={locale === 'ar' ? 'اسم المسؤول (اختياري)' : 'Contact person (optional)'}
+              placeholder={t('quickAdd.contactNamePlaceholder')}
             />
           </FormField>
 
@@ -282,16 +278,12 @@ export function QuickAddDialog({
           <Textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder={
-              locale === 'ar'
-                ? 'ملخص سريع للمكالمة أو الاحتياج الرقمي...'
-                : 'Quick call note or digital need...'
-            }
+            placeholder={t('quickAdd.notePlaceholder')}
           />
         </FormField>
 
         {duplicates.length > 0 && (
-          <div className="crm-inset" data-tone="warning">
+          <div className="crm-inset" data-tone="warning" aria-live="polite">
             <div className="crm-row text-xs font-semibold text-[var(--warning-text)]" data-wrap="false">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{t('companies.duplicateWarning')}</span>
@@ -323,12 +315,9 @@ export function QuickAddDialog({
               <Checkbox
                 checked={allowDuplicate}
                 onCheckedChange={setAllowDuplicate}
+                aria-label={t('quickAdd.confirmDuplicate')}
               />
-              <span>
-                {locale === 'ar'
-                  ? 'أؤكد أن هذه منشأة مختلفة وأرغب في حفظها'
-                  : 'Confirm this is a distinct company and save anyway'}
-              </span>
+              <span>{t('quickAdd.confirmDuplicate')}</span>
             </label>
           </div>
         )}

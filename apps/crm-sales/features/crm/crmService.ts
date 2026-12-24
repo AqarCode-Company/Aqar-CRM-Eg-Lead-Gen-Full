@@ -1162,9 +1162,14 @@ export async function createCompany(
  * note, written together or not at all.
  *
  * It is one batch because a company with no opportunity is invisible in the pipeline and a company
- * with no contact is unworkable a minute later, when the call ends. The duplicate check runs before
- * the batch for the same reason: a half-created company is worse than a refused one. `allowDuplicate`
- * is the operator saying they have seen the match and it is a different business.
+ * with no contact is unworkable a minute later, when the call ends. `allowDuplicate` is the operator
+ * saying they have seen the match and it is a different business.
+ *
+ * The duplicate check is advisory, not a guarantee: it reads, then the batch writes, so two operators
+ * (or one in two tabs) can both pass the check and both write. What it prevents is the ordinary case
+ * of the same hotel being entered twice in a day by the same person. Making it a guarantee would take
+ * a transaction over a per-workspace uniqueness document keyed by the normalised name, which this
+ * path does not do.
  */
 export async function quickAddCompany(
   ownerId: string,
@@ -1222,7 +1227,7 @@ export async function quickAddCompany(
   const oppId = makeId();
   const contactId = makeId();
   const activityId = makeId();
-  const cleanContactName = input.contactName?.trim() || null;
+  const cleanContactName = parsed.data.contactName || null;
 
   const searchParts = [
     nameAr,
@@ -1260,7 +1265,7 @@ export async function quickAddCompany(
       email: null,
       website: null,
       demoUrl: parsed.data.demoUrl || null,
-      websiteStatus: input.websiteStatus ?? 'unknown',
+      websiteStatus: parsed.data.websiteStatus ?? 'unknown',
       sourceId: null,
       tagIds: [],
       currentStageCode: defaultStage?.code ?? 'new',
@@ -1281,7 +1286,7 @@ export async function quickAddCompany(
       batch.set(doc(col(ownerId, 'contacts'), contactId), {
         ownerId,
         companyId,
-        fullName: cleanContactName.slice(0, 160),
+        fullName: cleanContactName,
         jobTitle: null,
         phone: phoneRes.raw,
         phoneE164: phoneRes.e164,

@@ -513,7 +513,13 @@
     "title": "Quick Add Company",
     "subtitle": "Fast call-time entry with duplicate check, default opportunity, and initial note.",
     "saveAndOpen": "Save & Open Profile",
-    "saveAndClose": "Save"
+    "saveAndClose": "Save",
+    "companyName": "Company name",
+    "companyNamePlaceholder": "e.g. Nile Garden Hotel",
+    "contactNamePlaceholder": "Contact person (optional)",
+    "notePlaceholder": "Quick call note or digital need...",
+    "confirmDuplicate": "Confirm this is a distinct company and save anyway",
+    "saved": "Company added successfully"
   },
   "email": {
     "composeTitle": "Send & Log Email",

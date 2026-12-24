@@ -33,8 +33,46 @@ function text(value: unknown, max = 4000): string {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
 }
 
+/**
+ * True when a supplied string is longer than the column allows.
+ *
+ * `text()` truncates so that a value always fits, but a title cut from 250 characters to 200 is
+ * stored as words the author did not write, and the screen then shows the shortened version back as
+ * if it were theirs. A save that is handed a longer value refuses it instead.
+ */
+export function overlong(value: unknown, max: number): boolean {
+  return typeof value === 'string' && value.trim().length > max;
+}
+
 function fail(status: number, error: string, code?: string): DbApiResult {
   return { status, body: code ? { error, code } : { error } };
+}
+
+/**
+ * The brief's text fields, with the column each writes and the length it allows. The update path
+ * builds its assignments from this list, and the length check reads the same list, so a field
+ * cannot be added to one without the other.
+ */
+const BRIEF_TEXT_FIELDS: ReadonlyArray<{ key: string; column: string; max: number }> = [
+  { key: 'title', column: 'title', max: 200 },
+  { key: 'problem', column: 'problem', max: 4000 },
+  { key: 'proposedSolution', column: 'proposed_solution', max: 4000 },
+  { key: 'scopeIncluded', column: 'scope_included', max: 4000 },
+  { key: 'scopeExcluded', column: 'scope_excluded', max: 4000 },
+  { key: 'feasibilityNotes', column: 'feasibility_notes', max: 4000 },
+  { key: 'status', column: 'status', max: 20 },
+  { key: 'feasibilityVerdict', column: 'feasibility_verdict', max: 40 },
+];
+
+/** The refusal for a set of overlong fields, or null when every named field fits. */
+function tooLongFailure(
+  payload: Record<string, unknown>,
+  fields: ReadonlyArray<{ key: string; max: number }>,
+): DbApiResult | null {
+  const overlongFields = fields
+    .filter((field) => Object.prototype.hasOwnProperty.call(payload, field.key) && overlong(payload[field.key], field.max))
+    .map((field) => field.key);
+  return overlongFields.length ? fail(400, `Too long: ${overlongFields.join(', ')}.`, 'too_long') : null;
 }
 
 /** One of `allowed`, or the fallback when the payload did not name one. Pure, so it is tested. */
@@ -178,21 +216,18 @@ export async function solutionBriefSave(user: AuthUser, body: unknown): Promise<
     return fail(400, 'Unsupported feasibility verdict.', 'invalid_feasibility_verdict');
   }
 
+  // A value longer than its column is refused, not shortened: the check constraint would answer
+  // with a 500 and a constraint name, and a truncation answers 200 with words the author never
+  // wrote. This covers the create path below as well as the update.
+  const tooLong = tooLongFailure(payload, BRIEF_TEXT_FIELDS);
+  if (tooLong) return tooLong;
+
   // Update only the fields present in this request. Avoid read-then-write snapshots:
   // concurrent partial updates to different fields must not overwrite one another.
   if (requestedId) {
     const values: unknown[] = [requestedId, user.uid];
     const assignments: string[] = [];
-    const fields: Array<{ key: string; column: string; max: number }> = [
-      { key: 'title', column: 'title', max: 200 },
-      { key: 'problem', column: 'problem', max: 4000 },
-      { key: 'proposedSolution', column: 'proposed_solution', max: 4000 },
-      { key: 'scopeIncluded', column: 'scope_included', max: 4000 },
-      { key: 'scopeExcluded', column: 'scope_excluded', max: 4000 },
-      { key: 'feasibilityNotes', column: 'feasibility_notes', max: 4000 },
-      { key: 'status', column: 'status', max: 20 },
-      { key: 'feasibilityVerdict', column: 'feasibility_verdict', max: 40 },
-    ];
+    const fields = BRIEF_TEXT_FIELDS;
     // The check constraint refuses an empty title with a 500 and a constraint name; refuse it
     // here instead, in the API's own words. Only an explicit empty value is refused - an absent
     // title leaves the stored one alone, which is the point of a partial update.
@@ -249,6 +284,8 @@ export async function solutionRequirementSave(user: AuthUser, body: unknown): Pr
   if (!briefId) return fail(400, 'Which brief?', 'no_brief');
   const statement = text(payload.statement, 500);
   if (!statement) return fail(400, 'A requirement statement is required.', 'statement_required');
+  const tooLong = tooLongFailure(payload, [{ key: 'statement', max: 500 }]);
+  if (tooLong) return tooLong;
   const pool = getDbPool();
   const brief = await pool.query('select 1 from crm.solution_briefs where id = $1 and workspace_id = $2', [briefId, user.uid]);
   if (!brief.rowCount) return fail(404, 'No such brief.', 'not_found');
@@ -280,6 +317,11 @@ export async function solutionRiskSave(user: AuthUser, body: unknown): Promise<D
   if (!briefId) return fail(400, 'Which brief?', 'no_brief');
   const description = text(payload.description, 500);
   if (!description) return fail(400, 'A risk description is required.', 'description_required');
+  const tooLong = tooLongFailure(payload, [
+    { key: 'description', max: 500 },
+    { key: 'mitigation', max: 1000 },
+  ]);
+  if (tooLong) return tooLong;
   const pool = getDbPool();
   const brief = await pool.query('select 1 from crm.solution_briefs where id = $1 and workspace_id = $2', [briefId, user.uid]);
   if (!brief.rowCount) return fail(404, 'No such brief.', 'not_found');

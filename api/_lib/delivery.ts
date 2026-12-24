@@ -30,10 +30,41 @@ function text(value: unknown, max = 4000): string {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
 }
 
+/**
+ * True when a supplied string is longer than the column allows.
+ *
+ * `text()` truncates so that a value always fits, but a name cut from 250 characters to 200 is
+ * stored as words the author did not write, and the screen then shows the shortened version back as
+ * if it were theirs. A save that is handed a longer value refuses it instead.
+ */
+export function overlong(value: unknown, max: number): boolean {
+  return typeof value === 'string' && value.trim().length > max;
+}
+
+/**
+ * The text fields a save accepts, with the length each is allowed. The refusal is generated from
+ * this list rather than written out per field, so a field added here is checked everywhere.
+ */
+const PROJECT_TEXT_FIELDS: ReadonlyArray<readonly [key: string, max: number]> = [
+  ['name', 200],
+  ['clientName', 200],
+  ['handoverNotes', 4000],
+];
+
+/** A milestone and a deliverable carry one text field, and it is the same length as a project name. */
+const NAME_TEXT_FIELDS: ReadonlyArray<readonly [key: string, max: number]> = [['name', 200]];
+
 function fail(status: number, error: string, code?: string): DbApiResult {
   return { status, body: code ? { error, code } : { error } };
 }
 
+/** The refusal for a set of overlong fields, or null when every named field fits. */
+function tooLongFailure(payload: Record<string, unknown>, fields: ReadonlyArray<readonly [key: string, max: number]>) {
+  const overlongFields = fields
+    .filter(([key, max]) => key in payload && overlong(payload[key], max))
+    .map(([key]) => key);
+  return overlongFields.length ? fail(400, `Too long: ${overlongFields.join(', ')}.`, 'too_long') : null;
+}
 /** One of `allowed`, or the fallback when the payload did not name one. Pure, so it is tested. */
 export function oneOf<T extends readonly string[]>(
   value: unknown,
@@ -96,6 +127,11 @@ export async function deliveryProjectsPage(user: AuthUser, body: unknown): Promi
   const clauses = ['p.workspace_id = $1'];
   const status = text(payload.status, 20);
   if (status && status !== 'all') {
+    // A typo used to reach the query and come back as an empty list, which reads as "no projects".
+    // Refusing it here is what solutions.ts already does with its status filter.
+    if (!(PROJECT_STATUSES as readonly string[]).includes(status)) {
+      return fail(400, 'Unsupported project status.', 'invalid_status');
+    }
     params.push(status);
     clauses.push(`p.status = $${params.length}`);
   }
@@ -171,11 +207,19 @@ export async function deliveryProjectSave(user: AuthUser, body: unknown): Promis
   if ('name' in payload && !text(payload.name, 200)) {
     return fail(400, 'A project name is required.', 'name_required');
   }
+  const tooLong = tooLongFailure(payload, PROJECT_TEXT_FIELDS);
+  if (tooLong) return tooLong;
   const sla = Number(payload.slaTargetDays);
   const slaDays = Number.isFinite(sla) && sla >= 1 && sla <= 2147483647 ? Math.trunc(sla) : null;
   // A field the request names must be usable. An explicit empty value clears the column, which is a
   // decision; a malformed one used to be written as null, which silently deleted what was stored.
   const invalid = [
+    // A status or a health the request names must be one the schema allows. Falling back wrote the
+    // default over the stored value and answered 200, so an update to an unknown status silently
+    // reset a project from in_progress to planned. An absent field still falls back, which is the
+    // point of a partial update.
+    'status' in payload && !(PROJECT_STATUSES as readonly string[]).includes(text(payload.status, 40)) ? 'status' : '',
+    'health' in payload && !(PROJECT_HEALTH as readonly string[]).includes(text(payload.health, 40)) ? 'health' : '',
     'startedAt' in payload && text(payload.startedAt, 40) && !isoOrNull(payload.startedAt) ? 'startedAt' : '',
     'dueAt' in payload && text(payload.dueAt, 40) && !isoOrNull(payload.dueAt) ? 'dueAt' : '',
     'slaTargetDays' in payload && text(payload.slaTargetDays, 20) && slaDays === null ? 'slaTargetDays' : '',
@@ -227,6 +271,8 @@ export async function deliveryMilestoneSave(user: AuthUser, body: unknown): Prom
   if (!projectId) return fail(400, 'Which project?', 'no_project');
   const name = text(payload.name, 200);
   if (!name) return fail(400, 'A milestone name is required.', 'name_required');
+  const tooLong = tooLongFailure(payload, NAME_TEXT_FIELDS);
+  if (tooLong) return tooLong;
   const readOnly = await assertWritableWorkspace(user.uid);
   if (readOnly) return readOnly;
   const pool = getDbPool();
@@ -294,6 +340,8 @@ export async function deliveryDeliverableSave(user: AuthUser, body: unknown): Pr
   if (!projectId) return fail(400, 'Which project?', 'no_project');
   const name = text(payload.name, 200);
   if (!name) return fail(400, 'A deliverable name is required.', 'name_required');
+  const tooLong = tooLongFailure(payload, NAME_TEXT_FIELDS);
+  if (tooLong) return tooLong;
   const readOnly = await assertWritableWorkspace(user.uid);
   if (readOnly) return readOnly;
   const pool = getDbPool();

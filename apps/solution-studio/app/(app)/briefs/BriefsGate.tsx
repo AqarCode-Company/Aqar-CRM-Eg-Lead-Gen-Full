@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { redirect } from 'next/navigation';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
@@ -23,38 +23,55 @@ import {
  * Every write goes through the API and is followed by a re-read rather than a local mutation: what
  * the screen shows is what the database holds, which is the only way the next reader - and the
  * journey test - can trust it.
+ *
+ * Everything loaded here belongs to one identity. The state carries the uid it was read for and the
+ * screen renders it only while that uid is still the signed-in one, so a sign-out or a switch to
+ * another account cannot show the previous account's briefs - or the open brief, its requirements
+ * and its risks - for even one frame. A detail request that was already in flight is dropped when
+ * it lands under a different identity, rather than rendered into the new session.
  */
 export function BriefsGate() {
   const { authReady, authConfigured, user } = useAuth();
   const { locale, t } = useI18n();
-  const [briefs, setBriefs] = useState<SolutionBrief[] | null>(null);
-  const [detail, setDetail] = useState<BriefDetail | null>(null);
+  const uid = user?.uid ?? null;
+  const [briefs, setBriefs] = useState<{ uid: string; data: SolutionBrief[] } | null>(null);
+  const [detail, setDetail] = useState<{ uid: string; data: BriefDetail } | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   const [reload, setReload] = useState(0);
+  // The identity the screen is showing right now, readable from inside a promise that resolves
+  // later. A ref rather than state, because the check has to see the current value immediately.
+  const currentUid = useRef<string | null>(uid);
+  currentUid.current = uid;
 
   useEffect(() => {
-    if (!user) {
-      setBriefs(null);
-      setDetail(null);
-      setFailure(null);
-      return;
-    }
-    let cancelled = false;
+    // Drop the previous identity's data when the identity changes.
+    setBriefs(null);
+    setDetail(null);
     setFailure(null);
+  }, [uid]);
+
+  useEffect(() => {
+    // A list refresh after creating a brief must keep the newly opened detail.
+    setFailure(null);
+    if (!uid) return;
+    let cancelled = false;
     void fetchBriefs()
       .then((next) => {
-        if (!cancelled) setBriefs(next);
+        if (!cancelled && currentUid.current === uid) setBriefs({ uid, data: next });
       })
       .catch((error: unknown) => {
-        if (!cancelled) setFailure(error);
+        if (!cancelled && currentUid.current === uid) setFailure(error);
       });
     return () => {
       cancelled = true;
     };
-  }, [user, reload]);
+  }, [uid, reload]);
 
-  const open = useCallback(async (id: string) => {
-    setDetail(await fetchBrief(id));
+  const open = useCallback(async (id: string, forUid: string) => {
+    const next = await fetchBrief(id);
+    // A response that arrives after the session changed is not this session's to render.
+    if (currentUid.current !== forUid) return;
+    setDetail({ uid: forUid, data: next });
   }, []);
 
   const gate = resolveSessionGate({ authReady, user, authConfigured });
@@ -81,34 +98,38 @@ export function BriefsGate() {
       </main>
     );
   }
-  if (!briefs) return <LoadingState rows={6} />;
+  const loaded = briefs && briefs.uid === uid ? briefs.data : null;
+  if (!loaded) return <LoadingState rows={6} />;
 
   return (
     <BriefsView
-      briefs={briefs}
-      detail={detail}
+      briefs={loaded}
+      detail={detail && detail.uid === uid ? detail.data : null}
       locale={locale}
       onOpenBrief={(id) => {
-        void open(id).catch(setFailure);
+        if (!uid) return;
+        void open(id, uid).catch(setFailure);
       }}
       onCreateBrief={(input) => {
         void saveBrief(input)
           .then(async (brief) => {
             setReload((count) => count + 1);
-            await open(brief.id);
+            if (uid) await open(brief.id, uid);
           })
           .catch(setFailure);
       }}
       onAddRequirement={(input) => {
-        if (!detail) return;
-        void addRequirement({ ...input, briefId: detail.brief.id })
-          .then(() => open(detail.brief.id))
+        const openBriefId = detail && detail.uid === uid ? detail.data.brief.id : null;
+        if (!openBriefId || !uid) return;
+        void addRequirement({ ...input, briefId: openBriefId })
+          .then(() => open(openBriefId, uid))
           .catch(setFailure);
       }}
       onAddRisk={(input) => {
-        if (!detail) return;
-        void addRisk({ ...input, briefId: detail.brief.id })
-          .then(() => open(detail.brief.id))
+        const openBriefId = detail && detail.uid === uid ? detail.data.brief.id : null;
+        if (!openBriefId || !uid) return;
+        void addRisk({ ...input, briefId: openBriefId })
+          .then(() => open(openBriefId, uid))
           .catch(setFailure);
       }}
     />

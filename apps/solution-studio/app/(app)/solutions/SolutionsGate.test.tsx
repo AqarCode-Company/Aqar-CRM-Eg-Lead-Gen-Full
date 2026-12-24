@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '@aqar/i18n';
 import type { WorkflowTemplate } from '../../../features/workflow/workflowService';
@@ -128,5 +128,41 @@ describe('the solutions route', () => {
 
     await waitFor(() => expect(service.fetchWorkflowTemplates).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('Hotel onboarding')).toBeTruthy();
+  });
+
+  it('drops the previous account catalogue when the session changes', async () => {
+    service.fetchWorkflowTemplates.mockResolvedValue(templates);
+
+    const view = renderGate();
+    await screen.findByText('Hotel onboarding');
+
+    // B's read is held back, so the switch is observed while B is still loading.
+    let resolveList: ((value: WorkflowTemplate[]) => void) | undefined;
+    service.fetchWorkflowTemplates.mockReturnValueOnce(
+      new Promise<WorkflowTemplate[]>((resolve) => {
+        resolveList = resolve;
+      }),
+    );
+
+    auth.value = {
+      authReady: true,
+      authConfigured: true,
+      user: { uid: 'owner-2', email: 'second@aqar.dev', displayName: 'Second' },
+    };
+    view.rerender(
+      <I18nProvider initialLocale="en">
+        <SolutionsGate />
+      </I18nProvider>,
+    );
+
+    // A's catalogue is gone rather than left on screen while B's read is in flight.
+    await waitFor(() => expect(screen.queryByText('Hotel onboarding')).toBeNull());
+    expect(screen.queryByText('hotel-onboarding')).toBeNull();
+
+    // B's own, empty catalogue is what renders when its read lands.
+    await act(async () => {
+      resolveList?.([]);
+    });
+    expect(await screen.findByText(/no solution templates yet/i)).toBeTruthy();
   });
 });

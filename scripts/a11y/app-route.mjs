@@ -5,6 +5,12 @@
  * A successful HTTP response alone is not proof that a protected route rendered: Next.js can
  * redirect the root to a protected page that then renders LoginScreen. That screen must not be
  * counted as coverage of the authenticated app.
+ *
+ * A route the run declares signed-out (`signedOut: true`, from A11Y_APP_SIGNED_OUT_<SLUG>) is the
+ * exception, and only that route: its sign-in screen is the screen under audit, so rendering the
+ * login form there is the expected result rather than a gate. The declaration is per route and
+ * visible in the run output, so a protected route cannot inherit it by accident. `/login` stays
+ * signed-out by default, which is what every run before this one relied on.
  */
 export function appRouteRenderFailure({
   status,
@@ -15,6 +21,7 @@ export function appRouteRenderFailure({
   hasLoginForm,
   hasLoading,
   bodyText = '',
+  signedOut = false,
 }) {
   if (!Number.isInteger(status)) return 'navigation returned no HTTP response';
   if (status < 200 || status >= 400) return `navigation returned HTTP ${status}`;
@@ -37,7 +44,7 @@ export function appRouteRenderFailure({
       return `rendered ${final.pathname} instead of the expected route ${expected.pathname}`;
     }
   }
-  const isExplicitLoginRoute = expectedPath && final.pathname.replace(/\/$/, '') === '/login';
+  const isExplicitLoginRoute = signedOut || (expectedPath && final.pathname.replace(/\/$/, '') === '/login');
   if (hasLoginForm && !isExplicitLoginRoute) {
     return 'rendered the signed-out login form instead of the authenticated app route';
   }

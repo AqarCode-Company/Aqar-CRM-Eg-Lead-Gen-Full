@@ -75,6 +75,31 @@ describe('extracted app route render readiness', () => {
     })).toBeNull();
   });
 
+  it('accepts a sign-in route the run declares signed-out, not only the literal /login path', () => {
+    // growth-operations serves its sign-in screen at /sign-in, and solution-studio and
+    // delivery-success serve it at / through their session gate. Without the declaration those
+    // three could only ever be audited as failures, which is why they sat excluded.
+    expect(appRouteRenderFailure({
+      ...request,
+      requestedUrl: 'http://127.0.0.1:3700/sign-in',
+      expectedPath: '/sign-in',
+      finalUrl: 'http://127.0.0.1:3700/sign-in',
+      hasLoginForm: true,
+      signedOut: true,
+    })).toBeNull();
+  });
+
+  it('still rejects a login form on a route that was not declared signed-out', () => {
+    expect(appRouteRenderFailure({
+      ...request,
+      requestedUrl: 'http://127.0.0.1:3700/sign-in',
+      expectedPath: '/sign-in',
+      finalUrl: 'http://127.0.0.1:3700/sign-in',
+      hasLoginForm: true,
+      signedOut: false,
+    })).toContain('signed-out login form');
+  });
+
   it('rejects loading placeholders instead of treating them as completed screens', () => {
     expect(appRouteRenderFailure({ ...request, hasLoading: true })).toContain('loading state');
   });
@@ -304,6 +329,25 @@ describe('the sign-in screen', () => {
     });
     expect(gate.ok).toBe(false);
     expect(gate.lines.join('\n')).toContain('label');
+  });
+});
+
+describe('coverage detail for signed-out screens', () => {
+  it('says when an app was covered by its sign-in screen and not by an authenticated route', () => {
+    const coverage = gateCoverage({
+      record: record({
+        apps: [
+          { app: 'crm-sales', path: '/login', signedOut: true },
+          { app: 'commercial-hub', path: '/login', signedOut: true },
+          { app: 'commercial-hub', path: '/proposals', signedOut: false },
+        ],
+      }),
+      appsOnDisk: ['crm-sales', 'commercial-hub'],
+      excluded: [],
+    });
+    const text = formatCoverage(coverage, { appsOnDisk: ['crm-sales', 'commercial-hub'] });
+    expect(text).toContain('audited app: crm-sales - no authenticated route, signed-out /login');
+    expect(text).toContain('audited app: commercial-hub - 1 authenticated route(s), signed-out /login');
   });
 });
 

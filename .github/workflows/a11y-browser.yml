@@ -70,25 +70,41 @@ jobs:
           RIG_PGPORT: 55432
           RIG_APP_PORT: 3000
 
-      # The audit is not only the legacy app's any more: the two applications with the most shell
-      # on screen are built and started here, so their 1440px captures and their axe results come
-      # out of the same run that already drives a browser, instead of from a developer machine.
-      - name: Build the application the audit opens
-        run: pnpm --filter @aqar/commercial-hub --workspace-concurrency=1 run build
-
-      - name: Start the application the audit opens
+      # The audit is not only the legacy app's any more. Every application in apps/ is built and
+      # served here, on its own port, so the screens a pull request changes are rendered and
+      # measured instead of only the legacy shell around them. A URL in A11Y_APP_URL_<SLUG> is what
+      # makes an app audited, and a local port served by this job is a URL - "not deployed" was
+      # never the real reason an app went unaudited, only the reason nobody had started it here.
+      - name: Build the applications the audit opens
         run: |
-          (cd apps/commercial-hub && setsid nohup pnpm exec next start -p 3104 > /tmp/app-commercial-hub.log 2>&1 &)
-          for attempt in $(seq 1 60); do
-            if curl -fsS -o /dev/null http://127.0.0.1:3104/; then
-              echo "the application is answering"
-              exit 0
-            fi
-            sleep 2
+          for app in commercial-hub crm-sales delivery-success growth-operations solution-studio venture-studio; do
+            echo "building $app"
+            pnpm --filter "@aqar/$app" --workspace-concurrency=1 run build
           done
-          echo "an application did not become ready; its log follows" >&2
-          tail -n 60 /tmp/app-commercial-hub.log >&2
-          exit 1
+
+      - name: Start the applications the audit opens
+        run: |
+          start() {
+            app="$1"
+            port="$2"
+            (cd "apps/$app" && setsid nohup pnpm exec next start -p "$port" > "/tmp/app-$app.log" 2>&1 &)
+            for attempt in $(seq 1 60); do
+              if curl -fsS -o /dev/null "http://127.0.0.1:$port/"; then
+                echo "$app is answering on $port"
+                return 0
+              fi
+              sleep 2
+            done
+            echo "$app did not become ready; its log follows" >&2
+            tail -n 60 "/tmp/app-$app.log" >&2
+            return 1
+          }
+          start commercial-hub 3104
+          start venture-studio 3200
+          start solution-studio 3300
+          start crm-sales 3500
+          start delivery-success 3600
+          start growth-operations 3700
 
       - name: Remove stale audit output
         run: |
@@ -106,23 +122,34 @@ jobs:
           A11Y_OUT: docs/a11y/a11y-audit.json
           A11Y_SHOTS: docs/a11y/screens
           # An application is audited when it has a URL here, and excluded with a stated reason
-          # when it does not: the coverage gate fails a run that neither audits nor excludes an app
-          # on disk, and an exclusion nobody can see is how a gate rots. Two of the seven are
-          # served by this job and audited for real - the foundation shell, which is the shared
-          # shell with nothing else on the page, and Market Research's competitor directory, which
-          # is a migrated screen inside it. The rest are not deployed yet and say so. When one is
-          # deployed, give it a URL here - A11Y_APP_URL_<SLUG>, the directory name upper-cased with
-          # non-alphanumerics turned into underscores, e.g. A11Y_APP_URL_CRM_SALES for
-          # apps/crm-sales - and delete its line from the exclusion list.
+          # when it genuinely cannot be: the coverage gate fails a run that neither audits nor
+          # excludes an app on disk, and an exclusion nobody can see is how a gate rots. Every app
+          # in apps/ is served by this job now, so the only exclusion left is the one with a real
+          # reason. To add a new app, give it A11Y_APP_URL_<SLUG> - the directory name upper-cased
+          # with non-alphanumerics turned into underscores, e.g. A11Y_APP_URL_CRM_SALES for
+          # apps/crm-sales - start it in the step above, and delete its line from the list.
+          #
+          # A11Y_APP_ROUTES_<SLUG> names the routes to open and A11Y_APP_SIGNED_OUT_<SLUG> names
+          # the ones that are deliberately the sign-in screen. That second list matters: the audit
+          # refuses to count a login form as coverage of a protected route, so a sign-in route has
+          # to be declared rather than inferred. `/login` is the default when it is unset.
           A11Y_APP_EXCLUDE: >-
-            crm-sales=not deployed yet: no URL to audit,
-            delivery-success=not deployed yet: no URL to audit,
-            growth-operations=not deployed yet: no URL to audit,
-            market-research=audited in a run of its own until the shared primary button contrast is fixed: its sign-in screen measures 3.27:1 against the accent fill,
-            solution-studio=not deployed yet: no URL to audit,
-            venture-studio=not deployed yet: no URL to audit
+            market-research=audited in a run of its own until the shared primary button contrast is fixed: its sign-in screen measures 3.27:1 against the accent fill
           A11Y_APP_URL_COMMERCIAL_HUB: http://127.0.0.1:3104
           A11Y_APP_ROUTES_COMMERCIAL_HUB: /login
+          A11Y_APP_URL_VENTURE_STUDIO: http://127.0.0.1:3200
+          A11Y_APP_ROUTES_VENTURE_STUDIO: /login
+          A11Y_APP_URL_SOLUTION_STUDIO: http://127.0.0.1:3300
+          A11Y_APP_ROUTES_SOLUTION_STUDIO: /
+          A11Y_APP_SIGNED_OUT_SOLUTION_STUDIO: /
+          A11Y_APP_URL_CRM_SALES: http://127.0.0.1:3500
+          A11Y_APP_ROUTES_CRM_SALES: /login
+          A11Y_APP_URL_DELIVERY_SUCCESS: http://127.0.0.1:3600
+          A11Y_APP_ROUTES_DELIVERY_SUCCESS: /
+          A11Y_APP_SIGNED_OUT_DELIVERY_SUCCESS: /
+          A11Y_APP_URL_GROWTH_OPERATIONS: http://127.0.0.1:3700
+          A11Y_APP_ROUTES_GROWTH_OPERATIONS: /sign-in
+          A11Y_APP_SIGNED_OUT_GROWTH_OPERATIONS: /sign-in
 
       - name: Capture local rig logs
         if: always()
@@ -130,7 +157,9 @@ jobs:
           mkdir -p docs/a11y/rig-logs
           if [ -f /tmp/rig-app.log ]; then cp /tmp/rig-app.log docs/a11y/rig-logs/app.log; fi
           if [ -f /tmp/rig-emulator.log ]; then cp /tmp/rig-emulator.log docs/a11y/rig-logs/auth-emulator.log; fi
-          if [ -f /tmp/app-commercial-hub.log ]; then cp /tmp/app-commercial-hub.log docs/a11y/rig-logs/app-commercial-hub.log; fi
+          for app in commercial-hub venture-studio solution-studio crm-sales delivery-success growth-operations; do
+            if [ -f "/tmp/app-$app.log" ]; then cp "/tmp/app-$app.log" "docs/a11y/rig-logs/app-$app.log"; fi
+          done
           if [ -f /tmp/app-market-research.log ]; then cp /tmp/app-market-research.log docs/a11y/rig-logs/app-market-research.log; fi
 
       - name: Upload browser audit report and screenshots

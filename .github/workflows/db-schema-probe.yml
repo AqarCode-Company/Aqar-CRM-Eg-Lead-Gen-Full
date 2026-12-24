@@ -18,10 +18,13 @@ jobs:
     name: Count rows in the new tables
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
     steps:
+      # The production credential is scoped to the two steps that read it. On the job it would be in
+      # the environment of every step, the pnpm install included, and an install runs dependency
+      # lifecycle scripts that have no business seeing it.
       - name: Require the database secret
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           set -euo pipefail
           test -n "$DATABASE_URL" || { echo "::error title=No database secret::DATABASE_URL is not configured."; exit 1; }
@@ -49,6 +52,8 @@ jobs:
 
       # Read only: a count per table, and the column list of the one table 0043 altered.
       - name: Count
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           node --input-type=module <<'NODE'
           import pg from 'pg';

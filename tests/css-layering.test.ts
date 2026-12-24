@@ -77,7 +77,7 @@ function readRules(file: string): Rule[] {
         rules.push({
           selector: top.selector,
           layered,
-          printOnly: stack.some((entry) => entry.at && /^@media\\s+print\\b/.test(entry.selector)),
+          printOnly: stack.some((entry) => entry.at && /^@media\s+print\b/.test(entry.selector)),
           properties: [declaration[1]],
         });
       }

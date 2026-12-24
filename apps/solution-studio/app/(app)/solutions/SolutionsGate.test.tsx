@@ -26,7 +26,15 @@ const auth = vi.hoisted(() => ({
 const service = vi.hoisted(() => ({ fetchWorkflowTemplates: vi.fn() }));
 
 vi.mock('@aqar/auth', () => ({ useAuth: () => auth.value }));
-vi.mock('@aqar/auth/login-screen', () => ({ LoginScreen: () => <p>sign-in-screen</p> }));
+// The gate no longer renders the sign-in screen itself: a signed-out visitor is sent to the login
+// route, so the mock throws the way next/navigation's redirect does, and the test proves the screen
+// was never reached.
+const nav = vi.hoisted(() => ({
+  redirect: vi.fn((to: string) => {
+    throw new Error(`redirect:${to}`);
+  }),
+}));
+vi.mock('next/navigation', () => ({ redirect: nav.redirect }));
 vi.mock('../../../features/workflow/workflowService', () => ({
   fetchWorkflowTemplates: (...args: unknown[]) => service.fetchWorkflowTemplates(...args),
 }));
@@ -78,12 +86,11 @@ afterEach(() => {
 });
 
 describe('the solutions route', () => {
-  it('reads nothing and shows the sign-in screen when signed out', async () => {
+  it('sends a signed-out visitor to the login route and reads nothing', () => {
     auth.value = { ...auth.value, user: null };
 
-    renderGate();
-
-    expect(await screen.findByText('sign-in-screen')).toBeTruthy();
+    expect(() => renderGate()).toThrow('redirect:/login');
+    expect(nav.redirect).toHaveBeenCalledWith('/login');
     expect(service.fetchWorkflowTemplates).not.toHaveBeenCalled();
   });
 

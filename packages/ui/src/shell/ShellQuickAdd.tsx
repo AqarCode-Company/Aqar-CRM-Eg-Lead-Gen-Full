@@ -14,6 +14,7 @@ export function ShellQuickAdd({ label, onSelect }: { label: string; onSelect: ()
     <button
       type="button"
       onClick={onSelect}
+      aria-label={label}
       data-shell-control="quick-add"
       className="inline-flex items-center gap-2 rounded-xl bg-[var(--primary)] px-3 py-2 text-sm font-medium text-[var(--primary-foreground)] shadow-sm transition-opacity hover:opacity-90"
     >

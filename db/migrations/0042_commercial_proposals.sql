@@ -63,7 +63,7 @@ create table if not exists crm.commercial_proposals (
     check ((status = 'draft' and reference is null and issued_at is null)
         or (status <> 'draft' and reference is not null and issued_at is not null)),
   constraint commercial_proposals_decided_ck
-    check ((status in ('accepted', 'declined')) = (decided_at is not null)),
+    check (status = 'superseded' or ((status in ('accepted', 'declined')) = (decided_at is not null))),
   constraint commercial_proposals_declined_reason_ck
     check (status <> 'declined' or (decision_reason is not null and btrim(decision_reason) <> '')),
   -- A revision has to name the proposal it revises.

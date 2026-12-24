@@ -119,7 +119,10 @@ export function ShellNotifications({
             </div>
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={() => {
+                setOpen(false);
+                openerRef.current?.focus();
+              }}
               aria-label={t('app.closeNotifications')}
               className="grid size-8 place-items-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--surface-secondary)]"
             >

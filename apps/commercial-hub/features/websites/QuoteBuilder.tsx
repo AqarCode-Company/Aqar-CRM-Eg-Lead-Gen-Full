@@ -9,6 +9,7 @@ import { formatNumber } from '@aqar/ui/formatting';
 import { PricingError, bareAddonId, buildQuote, promoEligible, promos, tierFloor, type PricingErrorCode, type Promo, MAX_EXTRA_PAGES } from './pricing';
 import { pricingCatalogueUrl } from './pricingCatalogue';
 import { ProposalSheet } from './ProposalSheet';
+import { snapshotFromQuote } from './proposalSnapshot';
 import { PRESETS, type QuotePreset } from './presets';
 import { KIT, addonPriceRange, addonUnitSuffix } from './websitesData';
 
@@ -191,10 +192,29 @@ export function QuoteBuilder() {
     setExtraPages(String(preset.extraPages));
   };
 
+  // The sheet prints a snapshot, not a live quote: the same shape the reprint route builds from a
+  // stored row, so there is one renderer and one place that decides what the document says.
+  const sheetSnapshot = useMemo(
+    () =>
+      quote.value
+        ? snapshotFromQuote({
+        quote: quote.value,
+        tierId,
+        addonIds,
+        extraPages: Number(extraPages) || 0,
+        clientName,
+        lang: proposalLang,
+        ...(user?.uid ? { workspaceId: user.uid } : {}),
+          })
+        : null,
+    [quote.value, tierId, addonIds, extraPages, clientName, proposalLang, user?.uid],
+  );
+
   if (!published) return <div className="crm-stack" role={priceError ? 'alert' : 'status'}>
     <p>{priceError ? (locale === 'ar' ? 'الأسعار المنشورة مش متاحة دلوقتي.' : 'Published prices are temporarily unavailable.') : (locale === 'ar' ? 'جاري تحميل الأسعار المنشورة' : 'Loading published prices')}</p>
     {priceError && <Button type="button" variant="outline" onClick={() => { setPriceError(false); setPriceRetry((n) => n + 1); }}>{locale === 'ar' ? 'جرّب تاني' : 'Try again'}</Button>}
   </div>;
+
   return (
     <div className="section-stack">
       <Card className="card-anatomy print:hidden">
@@ -397,15 +417,7 @@ export function QuoteBuilder() {
               </div>
             </CardContent>
           </Card>
-          <ProposalSheet
-            quote={quote.value}
-            tierId={tierId}
-            addonIds={addonIds}
-            extraPages={Number(extraPages) || 0}
-            clientName={clientName}
-            lang={proposalLang}
-            workspaceId={user?.uid}
-          />
+          {sheetSnapshot ? <ProposalSheet snapshot={sheetSnapshot} /> : null}
         </>
       ) : null}
     </div>

@@ -41,6 +41,7 @@ const { saveReplyDraft } = await import('./socialInbox.js');
 const { saveSocialAccount } = await import('./socialAccounts.js');
 const { publishPost } = await import('./socialPublish.js');
 const { commercialProposalSave } = await import('./commercialProposals.js');
+const { prospectSetStage } = await import('./prospects.js');
 
 
 
@@ -48,6 +49,13 @@ describe('every self-writing module asks the shared demo guard', () => {
   it('channel feeds', async () => {
     assertWritableWorkspace.mockClear();
     const result = await channelFeedAdd(user, { name: 'feed', url: 'https://example.invalid/feed.xml' } as never);
+    expect(assertWritableWorkspace).toHaveBeenCalledWith('workspace-1');
+    expect(result.status).toBe(403);
+  });
+
+  it('prospects', async () => {
+    assertWritableWorkspace.mockClear();
+    const result = await prospectSetStage(user, { companyId: 'company-1', stageCode: 'contacted' } as never);
     expect(assertWritableWorkspace).toHaveBeenCalledWith('workspace-1');
     expect(result.status).toBe(403);
   });

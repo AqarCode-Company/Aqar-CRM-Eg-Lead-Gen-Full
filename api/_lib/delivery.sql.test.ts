@@ -44,7 +44,7 @@ const pool = {
 
 vi.mock('./db.js', () => ({ getDbPool: () => pool }));
 
-const { deliveryMilestoneSave, deliveryProjectSave } = await import('./delivery.js');
+const { deliveryDeliverableSave, deliveryMilestoneSave, deliveryProjectSave, deliveryProjectsPage } = await import('./delivery.js');
 
 const user = { uid: 'workspace-1', email: 'owner@example.invalid', emailVerified: true };
 const projectRow = {
@@ -138,5 +138,117 @@ describe('a demo workspace', () => {
 
     // Nothing was written: no update and no insert reached the pool.
     expect(recorded.some((entry) => /^\s*(update|insert into) crm\.delivery/.test(entry.sql))).toBe(false);
+  });
+});
+
+describe('a status or a health the request names', () => {
+  it('refuses a status the schema does not allow instead of writing the fallback', async () => {
+    const result = await deliveryProjectSave(user as never, { id: 'project-1', status: 'in-progress' });
+
+    expect(result.status).toBe(400);
+    expect((result.body as { code?: string }).code).toBe('invalid_field');
+    expect((result.body as { error: string }).error).toContain('status');
+    // Refused before any write: an update would have stored 'planned' over the stored status.
+    expect(recorded.some((entry) => /^\s*update crm\.delivery_projects/.test(entry.sql))).toBe(false);
+  });
+
+  it('refuses an unknown health the same way', async () => {
+    const result = await deliveryProjectSave(user as never, { id: 'project-1', health: 'yellow' });
+
+    expect(result.status).toBe(400);
+    expect((result.body as { code?: string }).code).toBe('invalid_field');
+    expect((result.body as { error: string }).error).toContain('health');
+    expect(recorded.some((entry) => /^\s*update crm\.delivery_projects/.test(entry.sql))).toBe(false);
+  });
+
+  it('still writes a value the schema allows', async () => {
+    const result = await deliveryProjectSave(user as never, { id: 'project-1', status: 'in_progress' });
+
+    expect(result.status).toBe(200);
+    const update = recorded.find((entry) => /^\s*update crm\.delivery_projects/.test(entry.sql));
+    expect(update?.sql).toContain('status = $');
+    expect(update?.params).toContain('in_progress');
+  });
+
+  it('keeps the fallback for a field the request does not name', async () => {
+    const result = await deliveryProjectSave(user as never, { id: 'project-1', name: 'Renamed' });
+
+    expect(result.status).toBe(200);
+    const update = recorded.find((entry) => /^\s*update crm\.delivery_projects/.test(entry.sql));
+    // Only the named field is assigned; status and health are left as the row holds them.
+    expect(update?.sql).not.toContain('status = $');
+    expect(update?.sql).not.toContain('health = $');
+  });
+});
+
+describe('a value longer than its column', () => {
+  it('refuses a project name that would be stored shortened', async () => {
+    const result = await deliveryProjectSave(user as never, { id: 'project-1', name: 'x'.repeat(201) });
+
+    expect(result.status).toBe(400);
+    expect((result.body as { code?: string }).code).toBe('too_long');
+    expect((result.body as { error: string }).error).toContain('name');
+    expect(recorded.some((entry) => /^\s*update crm\.delivery_projects/.test(entry.sql))).toBe(false);
+  });
+
+  it('refuses an overlong client name and handover note on create, before inserting', async () => {
+    const client = await deliveryProjectSave(user as never, { name: 'Dahab', clientName: 'c'.repeat(201) });
+    expect(client.status).toBe(400);
+    expect((client.body as { code?: string }).code).toBe('too_long');
+
+    const notes = await deliveryProjectSave(user as never, { name: 'Dahab', handoverNotes: 'n'.repeat(4001) });
+    expect(notes.status).toBe(400);
+    expect((notes.body as { error: string }).error).toContain('handoverNotes');
+
+    expect(recorded.some((entry) => /^\s*insert into crm\.delivery_projects/.test(entry.sql))).toBe(false);
+  });
+
+  it('keeps a name at the limit exactly as it was sent', async () => {
+    const name = 'y'.repeat(200);
+    const result = await deliveryProjectSave(user as never, { id: 'project-1', name });
+
+    expect(result.status).toBe(200);
+    const update = recorded.find((entry) => /^\s*update crm\.delivery_projects/.test(entry.sql));
+    expect(update?.params).toContain(name);
+  });
+
+  it('refuses an overlong milestone or deliverable name', async () => {
+    const milestone = await deliveryMilestoneSave(user as never, { projectId: 'project-1', name: 'm'.repeat(201) });
+    expect(milestone.status).toBe(400);
+    expect((milestone.body as { code?: string }).code).toBe('too_long');
+
+    const deliverable = await deliveryDeliverableSave(user as never, { projectId: 'project-1', name: 'd'.repeat(201) });
+    expect(deliverable.status).toBe(400);
+    expect((deliverable.body as { code?: string }).code).toBe('too_long');
+
+    expect(recorded.some((entry) => /^\s*insert into crm\.delivery_(milestones|deliverables)/.test(entry.sql))).toBe(false);
+  });
+});
+
+describe('the project list filter', () => {
+  it('refuses a status the schema does not allow instead of returning an empty list', async () => {
+    const result = await deliveryProjectsPage(user as never, { status: 'in-progress' });
+
+    expect(result.status).toBe(400);
+    expect((result.body as { code?: string }).code).toBe('invalid_status');
+    // Refused before the statement was built, so a typo cannot read as "no projects".
+    expect(recorded).toHaveLength(0);
+  });
+
+  it('binds a status the schema allows as a parameter', async () => {
+    const result = await deliveryProjectsPage(user as never, { status: 'in_progress' });
+
+    expect(result.status).toBe(200);
+    expect(recorded[0].sql).toContain('p.status = $2');
+    expect(recorded[0].params.slice(0, 2)).toEqual(['workspace-1', 'in_progress']);
+  });
+
+  it('leaves the statement unfiltered for "all" and for an absent status', async () => {
+    await deliveryProjectsPage(user as never, { status: 'all' });
+    expect(recorded[0].sql).not.toContain('p.status =');
+
+    recorded.length = 0;
+    await deliveryProjectsPage(user as never, {});
+    expect(recorded[0].sql).not.toContain('p.status =');
   });
 });

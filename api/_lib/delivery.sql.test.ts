@@ -12,12 +12,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const recorded: Array<{ sql: string; params: unknown[] }> = [];
 let existingProject: Record<string, unknown> | null = null;
+let demoWorkspace = false;
 
 const pool = {
   query: async (sql: string, params?: unknown[]) => {
     recorded.push({ sql, params: params ?? [] });
     if (/^\s*select p\.id/.test(sql)) return { rows: existingProject ? [existingProject] : [], rowCount: existingProject ? 1 : 0 };
     if (/^\s*select coalesce\(max\(position\)/.test(sql)) return { rows: [{ position: 3 }], rowCount: 1 };
+    if (/^\s*select is_demo from crm\.workspaces/.test(sql)) {
+      return { rows: [{ is_demo: demoWorkspace }], rowCount: 1 };
+    }
     if (/^\s*select 1 from crm\.delivery_projects/.test(sql)) {
       return { rows: existingProject ? [{ '?column?': 1 }] : [], rowCount: existingProject ? 1 : 0 };
     }
@@ -61,6 +65,7 @@ const projectRow = {
 beforeEach(() => {
   recorded.length = 0;
   existingProject = { ...projectRow };
+  demoWorkspace = false;
 });
 
 describe('a malformed field on a project save', () => {
@@ -117,5 +122,21 @@ describe('milestone position allocation', () => {
 
     expect(result.status).toBe(404);
     expect(recorded.some((entry) => /^\s*insert into crm\.delivery_milestones/.test(entry.sql))).toBe(false);
+  });
+});
+
+describe('a demo workspace', () => {
+  it('is read-only, the way the rest of the API treats it', async () => {
+    demoWorkspace = true;
+
+    const project = await deliveryProjectSave(user as never, { name: 'Demo project' });
+    expect(project.status).toBe(403);
+    expect((project.body as { code?: string }).code).toBe('DEMO_READ_ONLY');
+
+    const milestone = await deliveryMilestoneSave(user as never, { projectId: 'project-1', name: 'Kickoff' });
+    expect(milestone.status).toBe(403);
+
+    // Nothing was written: no update and no insert reached the pool.
+    expect(recorded.some((entry) => /^\s*(update|insert into) crm\.delivery/.test(entry.sql))).toBe(false);
   });
 });

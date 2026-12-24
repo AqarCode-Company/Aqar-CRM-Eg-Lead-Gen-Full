@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { useI18n } from '@aqar/i18n';
@@ -21,38 +21,51 @@ import {
  *
  * Every write goes through the API and is followed by a re-read rather than a local mutation: what
  * the screen shows is what the database holds, which is what the journey test reads back.
+ *
+ * Everything loaded here belongs to one identity. The state carries the uid it was read for and the
+ * screen renders it only while that uid is still the signed-in one, so a sign-out or a switch to
+ * another account cannot show the previous account's projects for even one frame. A detail request
+ * that was already in flight is dropped when it lands under a different identity, rather than
+ * rendered into the new session.
  */
 export function ProjectsGate() {
   const { authReady, authConfigured, user } = useAuth();
   const { locale, t } = useI18n();
-  const [projects, setProjects] = useState<DeliveryProject[] | null>(null);
-  const [detail, setDetail] = useState<ProjectDetail | null>(null);
+  const uid = user?.uid ?? null;
+  const [projects, setProjects] = useState<{ uid: string; data: DeliveryProject[] } | null>(null);
+  const [detail, setDetail] = useState<{ uid: string; data: ProjectDetail } | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   const [reload, setReload] = useState(0);
+  // The identity the screen is showing right now, readable from inside a promise that resolves
+  // later. A ref rather than state, because the check has to see the current value immediately.
+  const currentUid = useRef<string | null>(uid);
+  currentUid.current = uid;
 
   useEffect(() => {
-    if (!user) {
-      setProjects(null);
-      setDetail(null);
-      setFailure(null);
-      return;
-    }
-    let cancelled = false;
+    // Whatever was loaded belongs to the previous identity: drop it before anything else runs, so a
+    // switch shows a loading state rather than the last account's rows.
+    setProjects(null);
+    setDetail(null);
     setFailure(null);
+    if (!uid) return;
+    let cancelled = false;
     void fetchProjects()
       .then((next) => {
-        if (!cancelled) setProjects(next);
+        if (!cancelled && currentUid.current === uid) setProjects({ uid, data: next });
       })
       .catch((error: unknown) => {
-        if (!cancelled) setFailure(error);
+        if (!cancelled && currentUid.current === uid) setFailure(error);
       });
     return () => {
       cancelled = true;
     };
-  }, [user, reload]);
+  }, [uid, reload]);
 
-  const open = useCallback(async (id: string) => {
-    setDetail(await fetchProject(id));
+  const open = useCallback(async (id: string, forUid: string) => {
+    const next = await fetchProject(id);
+    // A response that arrives after the session changed is not this session's to render.
+    if (currentUid.current !== forUid) return;
+    setDetail({ uid: forUid, data: next });
   }, []);
 
   if (!authReady) return <LoadingState rows={6} />;
@@ -78,34 +91,38 @@ export function ProjectsGate() {
       </main>
     );
   }
-  if (!projects) return <LoadingState rows={6} />;
+  const loaded = projects && projects.uid === uid ? projects.data : null;
+  if (!loaded) return <LoadingState rows={6} />;
 
   return (
     <ProjectsView
-      projects={projects}
-      detail={detail}
+      projects={loaded}
+      detail={detail && detail.uid === uid ? detail.data : null}
       locale={locale}
       onOpenProject={(id) => {
-        void open(id).catch(setFailure);
+        if (!uid) return;
+        void open(id, uid).catch(setFailure);
       }}
       onCreateProject={(input) => {
         void saveProject(input)
           .then(async (project) => {
             setReload((count) => count + 1);
-            await open(project.id);
+            if (uid) await open(project.id, uid);
           })
           .catch(setFailure);
       }}
       onAddMilestone={(input) => {
-        if (!detail) return;
-        void addMilestone({ ...input, projectId: detail.project.id })
-          .then(() => open(detail.project.id))
+        const openProjectId = detail && detail.uid === uid ? detail.data.project.id : null;
+        if (!openProjectId || !uid) return;
+        void addMilestone({ ...input, projectId: openProjectId })
+          .then(() => open(openProjectId, uid))
           .catch(setFailure);
       }}
       onAddDeliverable={(input) => {
-        if (!detail) return;
-        void addDeliverable({ ...input, projectId: detail.project.id })
-          .then(() => open(detail.project.id))
+        const openProjectId = detail && detail.uid === uid ? detail.data.project.id : null;
+        if (!openProjectId || !uid) return;
+        void addDeliverable({ ...input, projectId: openProjectId })
+          .then(() => open(openProjectId, uid))
           .catch(setFailure);
       }}
     />

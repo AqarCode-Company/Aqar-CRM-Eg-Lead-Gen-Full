@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '@aqar/i18n';
 import type { DeliveryProject, ProjectDetail } from '../../../features/projects/projectService';
@@ -196,5 +196,45 @@ describe('the delivery projects route', () => {
         milestoneId: null,
       }),
     );
+  });
+
+  it('drops the previous account rows when the session changes, and ignores a late response', async () => {
+    const view = renderGate();
+    await screen.findByText(/Dahab onboarding/);
+
+    // Open A's project with the response held back, so it lands after the switch.
+    let resolveLate: ((value: ProjectDetail) => void) | undefined;
+    service.fetchProject.mockReturnValueOnce(
+      new Promise<ProjectDetail>((resolve) => {
+        resolveLate = resolve;
+      }),
+    );
+    const [openButton] = screen.getAllByRole('button', { name: 'Open' });
+    if (!openButton) throw new Error('the project list rendered no Open button');
+    fireEvent.click(openButton);
+
+    // Switch the session to another account. Its list is a different read, and empty.
+    auth.value = {
+      authReady: true,
+      authConfigured: true,
+      user: { uid: 'owner-2', email: 'second@aqar.dev', displayName: 'Second' },
+    };
+    service.fetchProjects.mockResolvedValue([]);
+    view.rerender(
+      <I18nProvider initialLocale="en">
+        <ProjectsGate />
+      </I18nProvider>,
+    );
+
+    // A's project is gone rather than left on screen while B's read is in flight.
+    await waitFor(() => expect(screen.queryByText(/Dahab onboarding/)).toBeNull());
+    expect(await screen.findByText(/No delivery project yet/)).toBeTruthy();
+
+    // The late response for A lands now, and it must not render into B's session.
+    await act(async () => {
+      resolveLate?.(detail);
+    });
+    expect(screen.queryByText('1. Kickoff')).toBeNull();
+    expect(service.fetchProjects).toHaveBeenCalledTimes(2);
   });
 });

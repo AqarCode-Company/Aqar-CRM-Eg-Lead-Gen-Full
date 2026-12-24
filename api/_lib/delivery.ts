@@ -33,6 +33,25 @@ function fail(status: number, error: string, code?: string): DbApiResult {
   return { status, body: code ? { error, code } : { error } };
 }
 
+/**
+ * The demo workspace is read-only.
+ *
+ * The generic write path in db.ts refuses every table for a demo workspace, but a module that
+ * writes its own statements does not go through it. api/_lib/channelFeeds.ts and
+ * api/_lib/workMatching.ts repeat the same check for the same reason; this follows them rather
+ * than inventing a different rule.
+ */
+async function assertWritableWorkspace(workspaceId: string): Promise<DbApiResult | null> {
+  const result = await getDbPool().query<{ is_demo: boolean }>(
+    'select is_demo from crm.workspaces where id = $1',
+    [workspaceId],
+  );
+  if (result.rows[0]?.is_demo) {
+    return fail(403, 'This is a demo workspace: it can be read but not changed.', 'DEMO_READ_ONLY');
+  }
+  return null;
+}
+
 /** One of `allowed`, or the fallback when the payload did not name one. Pure, so it is tested. */
 export function oneOf<T extends readonly string[]>(
   value: unknown,
@@ -164,6 +183,8 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
 export async function deliveryProjectSave(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
   const pool = getDbPool();
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const requestedId = text(payload.id, 80);
   if ('name' in payload && !text(payload.name, 200)) {
     return fail(400, 'A project name is required.', 'name_required');
@@ -224,6 +245,8 @@ export async function deliveryMilestoneSave(user: AuthUser, body: unknown): Prom
   if (!projectId) return fail(400, 'Which project?', 'no_project');
   const name = text(payload.name, 200);
   if (!name) return fail(400, 'A milestone name is required.', 'name_required');
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const pool = getDbPool();
   // The position is allocated under a lock on the project row. Reading max(position) and inserting
   // in two separate statements lets two concurrent adds read the same number and collide; the lock
@@ -289,6 +312,8 @@ export async function deliveryDeliverableSave(user: AuthUser, body: unknown): Pr
   if (!projectId) return fail(400, 'Which project?', 'no_project');
   const name = text(payload.name, 200);
   if (!name) return fail(400, 'A deliverable name is required.', 'name_required');
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const pool = getDbPool();
   const project = await pool.query('select 1 from crm.delivery_projects where id = $1 and workspace_id = $2', [projectId, user.uid]);
   if (!project.rowCount) return fail(404, 'No such project.', 'not_found');

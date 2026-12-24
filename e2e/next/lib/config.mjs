@@ -54,6 +54,24 @@ export const APPS = {
     workspaceId: 'e2e-next-growth-operations',
     email: 'e2e-growth-operations@aqarcode.test',
   },
+  // The last two. A journey for an app the harness does not declare cannot run at all: `appFor`
+  // throws before the browser opens, so the spec fails on its first line and proves nothing. The
+  // five above are the ports the repository already uses; these two take the next free ones, clear
+  // of the API on 3000, the Auth emulator on 9099 and PostgreSQL on 55432.
+  'solution-studio': {
+    directory: 'apps/solution-studio',
+    packageName: '@aqar/solution-studio',
+    port: 3300,
+    workspaceId: 'e2e-next-solution-studio',
+    email: 'e2e-solution-studio@aqarcode.test',
+  },
+  'delivery-success': {
+    directory: 'apps/delivery-success',
+    packageName: '@aqar/delivery-success',
+    port: 3600,
+    workspaceId: 'e2e-next-delivery-success',
+    email: 'e2e-delivery-success@aqarcode.test',
+  },
 };
 
 /**

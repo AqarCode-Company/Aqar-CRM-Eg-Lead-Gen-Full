@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { GitBranch } from 'lucide-react';
 import { formatAppError } from '@aqar/shared-utils';
 import { useI18n } from '@aqar/i18n';
@@ -42,6 +42,7 @@ export function WorkflowsView() {
   const [error, setError] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [versionId, setVersionId] = useState('');
+  const startRequest = useRef<{ input: string; key: string } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -80,14 +81,19 @@ export function WorkflowsView() {
   const start = async () => {
     const chosen = versionId || published[0]?.version.id || '';
     if (!chosen || !title.trim()) return;
+    const input = JSON.stringify([chosen, title.trim()]);
+    if (startRequest.current?.input !== input) {
+      startRequest.current = { input, key: newIdempotencyKey() };
+    }
     setBusy(true);
     try {
       const started = await startWorkflow({
         templateVersionId: chosen,
         title: title.trim(),
-        idempotencyKey: newIdempotencyKey(),
+        idempotencyKey: startRequest.current.key,
       });
       setInstance(await getWorkflowInstance(started.id));
+      startRequest.current = null;
       setTitle('');
       setError(null);
     } catch (err) {

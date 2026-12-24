@@ -73,7 +73,7 @@ describe('the workspace routes render inside the shell', () => {
     const header = Array.from(container.querySelectorAll('.crm-shell-header [data-shell-control]')).map(
       (node) => node.getAttribute('data-shell-control'),
     );
-    expect(header).toEqual(['search', 'notifications', 'theme']);
+    expect(header).toEqual(['search', 'notifications', 'theme', 'quick-add']);
     const footer = Array.from(container.querySelectorAll('.crm-shell-sidebar [data-shell-control]')).map(
       (node) => node.getAttribute('data-shell-control'),
     );

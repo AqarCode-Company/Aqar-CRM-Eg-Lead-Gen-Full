@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import { handleDbAction, handlePublicWebsitePricing } from '../_lib/db.js';
-import { readJsonBody, sendJson } from '../_lib/http.js';
+import { applyCors, readJsonBody, sendJson } from '../_lib/http.js';
 
 /**
  * The one function behind every /api/db/<action> route. Vercel Hobby allows 12 functions per
@@ -11,6 +11,7 @@ export default async function handler(
   req: IncomingMessage & { body?: unknown; query?: Record<string, string | string[] | undefined> },
   res: ServerResponse,
 ) {
+  if (applyCors(req, res)) return;
   const requestStartedAt = Date.now();
   const setDbApiTiming = () => {
     // Expose aggregate server processing time for browser waterfall attribution.

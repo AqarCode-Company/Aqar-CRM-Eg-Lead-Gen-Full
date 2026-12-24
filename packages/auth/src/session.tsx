@@ -5,7 +5,7 @@
  * stays independent of the host's environment. Error values are translation keys, never provider
  * sentences: the screen words them.
  */
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -153,20 +153,24 @@ export function AuthProvider({
     await firebaseSignOut(auth);
   }, [auth, configured]);
 
+  // Keep the context identity stable when auth state has not changed.
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      authReady,
+      authConfigured: configured,
+      signingIn,
+      authError,
+      signInWithGoogle,
+      signInWithEmail,
+      sendPasswordReset,
+      signOut,
+    }),
+    [user, authReady, configured, signingIn, authError, signInWithGoogle, signInWithEmail, sendPasswordReset, signOut],
+  );
+
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        authReady,
-        authConfigured: configured,
-        signingIn,
-        authError,
-        signInWithGoogle,
-        signInWithEmail,
-        sendPasswordReset,
-        signOut,
-      }}
-    >
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );

@@ -7,10 +7,12 @@
  */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
+  getRedirectResult,
   onAuthStateChanged,
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
   signInWithPopup,
+  signInWithRedirect,
   signOut as firebaseSignOut,
   type Auth,
   type GoogleAuthProvider,
@@ -40,6 +42,17 @@ export interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+/**
+ * Whether the browser refused the popup rather than the person closing it.
+ *
+ * `auth/popup-blocked` is the browser's own refusal; `auth/popup-closed-by-user` and
+ * `auth/cancelled-popup-request` are the person's, and those must not send anyone through a
+ * redirect they did not ask for.
+ */
+function isPopupBlocked(err: unknown): boolean {
+  return typeof err === 'object' && err !== null && (err as { code?: unknown }).code === 'auth/popup-blocked';
+}
+
 export function AuthProvider({
   children,
   auth,
@@ -63,6 +76,13 @@ export function AuthProvider({
       setAuthReady(true);
       return;
     }
+    // A redirect sign-in comes back to this page with the answer in the URL. Reading it here is
+    // what completes the session after the browser leaves and returns; without it the trip ends on
+    // a signed-out screen and the person has to try again.
+    void getRedirectResult(auth).catch((err: unknown) => {
+      setAuthError('authError.generic');
+      if (err instanceof Error && typeof console !== 'undefined') console.error('Google redirect sign-in failed:', err.message);
+    });
     const unsub = onAuthStateChanged(auth, (nextUser) => {
       setUser(nextUser);
       setAuthReady(true);
@@ -78,8 +98,23 @@ export function AuthProvider({
     setSigningIn(true);
     setAuthError(null);
     try {
+      // Nothing is awaited before this call. A popup opened after an await has lost its connection
+      // to the click, and the browser refuses it as if it were never asked for; that refusal is
+      // auth/popup-blocked, and it happens for every account rather than for one.
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
+      if (isPopupBlocked(err)) {
+        // The same provider and the same account by the other road. The session lands when the
+        // browser comes back, which the redirect result above reads.
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectErr) {
+          if (redirectErr instanceof Error && typeof console !== 'undefined') {
+            console.error('Google redirect sign-in failed:', redirectErr.message);
+          }
+        }
+      }
       // The provider's wording never reaches the screen; the card says it in Arabic from this key.
       setAuthError('authError.generic');
       if (err instanceof Error && typeof console !== 'undefined') console.error('Google sign-in failed:', err.message);

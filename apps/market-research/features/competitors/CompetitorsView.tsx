@@ -62,14 +62,18 @@ export function CompetitorsView({
   const [sortKey, setSortKey] = useState<'name' | 'city' | 'status' | 'lastVerified'>('lastVerified');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [archiveTarget, setArchiveTarget] = useState<Competitor | null>(null);
+  const ownerUid = user?.uid ?? null;
   const guard = useMemo(() => createRequestSequenceGuard(), []);
 
   useEffect(() => {
-    if (!user) return;
+    // Keyed to the id, not to the `user` object: an object dependency re-runs this read whenever
+    // the provider hands back a new value for any reason, and a read that re-runs on every render
+    // is a request storm the screen never asked for.
+    if (!ownerUid) return;
     const requestId = guard.begin();
     setLoading(true);
     setError(null);
-    void listCompetitorsPage(user.uid, { search, status, competitorType, page, pageSize })
+    void listCompetitorsPage(ownerUid, { search, status, competitorType, page, pageSize })
       .then((result) => {
         if (!guard.isCurrent(requestId)) return;
         // A filter can leave the current page past the end: fall back to a page that exists
@@ -88,7 +92,7 @@ export function CompetitorsView({
       .finally(() => {
         if (guard.isCurrent(requestId)) setLoading(false);
       });
-  }, [user, search, status, competitorType, page, pageSize, refreshTick, reload, locale, guard]);
+  }, [ownerUid, search, status, competitorType, page, pageSize, refreshTick, reload, locale, guard]);
 
   const statusLabel = (value: CompetitorStatus): string =>
     value === 'active'

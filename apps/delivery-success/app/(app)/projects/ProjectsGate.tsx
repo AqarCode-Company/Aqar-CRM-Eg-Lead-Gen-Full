@@ -42,10 +42,14 @@ export function ProjectsGate() {
   currentUid.current = uid;
 
   useEffect(() => {
-    // Whatever was loaded belongs to the previous identity: drop it before anything else runs, so a
-    // switch shows a loading state rather than the last account's rows.
+    // Drop the previous identity's data when the identity changes.
     setProjects(null);
     setDetail(null);
+    setFailure(null);
+  }, [uid]);
+
+  useEffect(() => {
+    // A list refresh after creating a project must keep the newly opened detail.
     setFailure(null);
     if (!uid) return;
     let cancelled = false;

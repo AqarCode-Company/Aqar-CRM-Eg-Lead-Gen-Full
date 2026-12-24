@@ -107,17 +107,20 @@ test.describe('solution-studio brief journey', () => {
     expect(risk.workspace_id).toBe(APP.workspaceId);
     expect(risk.brief_id).toBe(brief.id);
 
-    // 11. Editing a requirement in place. The section is found by its heading and the row inside
-    //     it by role, not by its text: once the row is in edit mode the statement lives in an
+    // 11. Editing a requirement in place. The row is found by the text it holds to open the form,
+    //     and by the field it then contains while it is open: in edit mode the statement lives in an
     //     input's value, which a text filter cannot see.
-    const requirements = page.locator('section').filter({ has: page.getByRole('heading', { name: /^المتطلبات/ }) });
-    const requirementRow = requirements.getByRole('listitem');
-    await requirementRow.getByRole('button', { name: 'عدّل' }).click();
+    await page
+      .getByRole('listitem')
+      .filter({ hasText: REQUIREMENT })
+      .getByRole('button', { name: 'عدّل' })
+      .click();
+    const editingRequirement = page.getByRole('listitem').filter({ has: page.getByLabel('المتطلب', { exact: true }) });
     // The statement field, named by its visible label. It is not a required field, so getByLabel
     // with exact is safe here; the trap the create form hit is the asterisk inside a required
     // field's label.
-    await requirementRow.getByLabel('المتطلب', { exact: true }).fill(EDITED_REQUIREMENT);
-    await requirementRow.getByRole('button', { name: 'احفظ المتطلب' }).click();
+    await editingRequirement.getByLabel('المتطلب', { exact: true }).fill(EDITED_REQUIREMENT);
+    await editingRequirement.getByRole('button', { name: 'احفظ المتطلب' }).click();
     await expect
       .poll(async () => (await findSolutionRequirement(APP, brief.id, EDITED_REQUIREMENT))?.statement, { timeout: 20_000 })
       .toBe(EDITED_REQUIREMENT);
@@ -126,29 +129,34 @@ test.describe('solution-studio brief journey', () => {
 
     // 12. Removing it takes one confirmation, and the row is gone from the database rather than
     //     hidden on screen.
-    await requirementRow.getByRole('button', { name: 'احذف' }).click();
-    await expect(requirementRow.getByText('تحذف المتطلب ده؟')).toBeVisible();
+    const editedRequirementRow = page.getByRole('listitem').filter({ hasText: EDITED_REQUIREMENT });
+    await editedRequirementRow.getByRole('button', { name: 'احذف' }).click();
+    await expect(editedRequirementRow.getByText('تحذف المتطلب ده؟')).toBeVisible();
     // Two Remove buttons are in the row once the confirmation is open: the one that opened it and
     // the one that carries it out, which is the last.
-    await requirementRow.getByRole('button', { name: 'احذف' }).last().click();
+    await editedRequirementRow.getByRole('button', { name: 'احذف' }).last().click();
     await expect
       .poll(async () => (await findSolutionRequirement(APP, brief.id, EDITED_REQUIREMENT)) === null, { timeout: 20_000 })
       .toBe(true);
 
     // 13. The same two actions on the risk.
-    const risks = page.locator('section').filter({ has: page.getByRole('heading', { name: /^المخاطر/ }) });
-    const riskRow = risks.getByRole('listitem');
-    await riskRow.getByRole('button', { name: 'عدّل' }).click();
-    await riskRow.getByLabel('الخطر', { exact: true }).fill(EDITED_RISK);
-    await riskRow.getByRole('button', { name: 'احفظ الخطر' }).click();
+    await page
+      .getByRole('listitem')
+      .filter({ hasText: RISK })
+      .getByRole('button', { name: 'عدّل' })
+      .click();
+    const editingRisk = page.getByRole('listitem').filter({ has: page.getByLabel('الخطر', { exact: true }) });
+    await editingRisk.getByLabel('الخطر', { exact: true }).fill(EDITED_RISK);
+    await editingRisk.getByRole('button', { name: 'احفظ الخطر' }).click();
     await expect
       .poll(async () => (await findSolutionRisk(APP, brief.id, EDITED_RISK))?.description, { timeout: 20_000 })
       .toBe(EDITED_RISK);
     expect(await findSolutionRisk(APP, brief.id, RISK)).toBeNull();
 
-    await riskRow.getByRole('button', { name: 'احذف' }).click();
-    await expect(riskRow.getByText('تحذف الخطر ده؟')).toBeVisible();
-    await riskRow.getByRole('button', { name: 'احذف' }).last().click();
+    const editedRiskRow = page.getByRole('listitem').filter({ hasText: EDITED_RISK });
+    await editedRiskRow.getByRole('button', { name: 'احذف' }).click();
+    await expect(editedRiskRow.getByText('تحذف الخطر ده؟')).toBeVisible();
+    await editedRiskRow.getByRole('button', { name: 'احذف' }).last().click();
     await expect
       .poll(async () => (await findSolutionRisk(APP, brief.id, EDITED_RISK)) === null, { timeout: 20_000 })
       .toBe(true);

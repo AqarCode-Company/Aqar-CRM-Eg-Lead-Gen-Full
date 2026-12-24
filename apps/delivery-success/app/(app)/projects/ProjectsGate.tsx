@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { redirect } from 'next/navigation';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
+import { resolveSessionGate } from '@aqar/permissions/session-gate';
 import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
 import { ProjectsView } from '../../../features/projects/ProjectsView';
@@ -72,8 +73,9 @@ export function ProjectsGate() {
     setDetail({ uid: forUid, data: next });
   }, []);
 
-  if (!authReady) return <LoadingState rows={6} />;
-  if (!authConfigured) {
+  const gate = resolveSessionGate({ authReady, user, authConfigured });
+  if (gate.state === 'loading') return <LoadingState rows={6} />;
+  if (gate.state === 'unconfigured') {
     return (
       <main className="crm-foundation">
         <section className="crm-foundation-card">
@@ -83,7 +85,7 @@ export function ProjectsGate() {
       </main>
     );
   }
-  if (!user) redirect('/login');
+  if (gate.state === 'signed-out') redirect('/login');
   if (failure) {
     return (
       <main className="crm-foundation">

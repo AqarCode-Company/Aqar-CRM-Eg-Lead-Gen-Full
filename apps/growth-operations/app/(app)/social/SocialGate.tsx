@@ -1,6 +1,7 @@
 'use client';
 import { useAuth } from '@aqar/auth';
 import { redirect } from 'next/navigation';
+import { resolveSessionGate } from '@aqar/permissions/session-gate';
 import { LoadingState } from '@aqar/ui/primitives';
 import { SocialView } from '../../../features/social/SocialView';
 
@@ -13,7 +14,13 @@ export function SocialGate() {
 
 function SocialSession() {
   const { authReady, user } = useAuth();
-  if (!authReady) return <LoadingState rows={6} />;
-  if (!user) redirect('/sign-in');
+  const gate = resolveSessionGate({ authReady, user });
+  if (gate.state !== 'ready') {
+    // Signed out goes to the sign-in route; the unconfigured state this app never reports
+    // shows the loading state rather than a data route. `!== 'ready'` is what narrows the
+    // union, so the code below can read the signed-in principal without a cast.
+    if (gate.state === 'signed-out') redirect('/sign-in');
+    return <LoadingState rows={6} />;
+  }
   return <SocialView />;
 }

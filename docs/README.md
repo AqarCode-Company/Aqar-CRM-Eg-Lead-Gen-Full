@@ -78,6 +78,7 @@ historical rather than deleted.
 |---|---|
 | [spacing.md](./engineering/spacing.md) | The spacing scale and the primitives that apply it |
 | [motion-system.md](./engineering/motion-system.md) | Motion tokens, durations and reduced-motion behaviour |
+| [versioning.md](./engineering/versioning.md) | How the workspace packages are versioned and consumed, and the guard that holds them to it |
 | [design-migration.md](./migration/design-migration.md) | The design system migration, component by component |
 | [design-migration-final-report.md](./migration/design-migration-final-report.md) | What the migration delivered and what it did not |
 

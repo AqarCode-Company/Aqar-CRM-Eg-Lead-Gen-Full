@@ -7,7 +7,8 @@
  * update; this reads the row from the database the API writes to, so it fails when the write, the
  * issue or the number does not land.
  */
-import { Client } from 'pg';
+import pg from 'pg';
+import { pgConnectionOptions } from '../../../api/_lib/pgConnectionOptions.js';
 import { expect, test } from '@playwright/test';
 import { appFor, DATABASE_URL } from '../lib/config.mjs';
 import { signIn, settle } from '../lib/session.mjs';
@@ -42,7 +43,7 @@ test.describe('commercial-hub proposals journey', () => {
     // The list is read back from the API, not from the form that was just submitted.
     await expect(page.getByText(clientName)).toBeVisible({ timeout: 30000 });
 
-    const db = new Client({ connectionString: DATABASE_URL, ssl: false });
+    const db = new pg.Client(pgConnectionOptions(DATABASE_URL));
     await db.connect();
     try {
       let row = null;

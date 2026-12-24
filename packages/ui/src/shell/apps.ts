@@ -54,54 +54,68 @@ const DEV_PORTS: Record<AppSlug, number> = {
   'growth-operations': 3107,
 };
 
-/** A build is production unless it says otherwise, and a wrong guess must not hide behind a default. */
+/**
+ * Reads a `NEXT_PUBLIC_*` value without assuming which bundler is running.
+ *
+ * The reference has to stay a static member expression - `process.env.NEXT_PUBLIC_APP_URL_CRM_SALES`
+ * and not `process.env[name]` - because that is the form Next replaces at build time. The guard is
+ * for the browser, where `process` does not exist at all.
+ */
+function publicEnv(read: () => string | undefined): string | undefined {
+  try {
+    const value = read();
+    return value && value.length > 0 ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * A build is production unless it says, in so many words, that it is development.
+ *
+ * The asymmetry is deliberate: a build whose environment cannot be read must land on the deployed
+ * hosts, never on a localhost port, because a wrong link that looks right is worse than one that
+ * is obviously wrong.
+ */
 function isProductionBuild(): boolean {
-  return (typeof process === 'undefined' ? undefined : process.env.NODE_ENV) === 'production';
+  return publicEnv(() => process.env.NODE_ENV) !== 'development';
 }
 
-/** Reads a public environment value without assuming which bundler is running. */
-function env(value: string | undefined): string | undefined {
-  return value && value.length > 0 ? value : undefined;
-}
-
-const ENV_NAMES: Record<AppSlug, string> = {
-  'venture-studio': 'NEXT_PUBLIC_APP_URL_VENTURE_STUDIO',
-  'market-research': 'NEXT_PUBLIC_APP_URL_MARKET_RESEARCH',
-  'solution-studio': 'NEXT_PUBLIC_APP_URL_SOLUTION_STUDIO',
-  'commercial-hub': 'NEXT_PUBLIC_APP_URL_COMMERCIAL_HUB',
-  'crm-sales': 'NEXT_PUBLIC_APP_URL_CRM_SALES',
-  'delivery-success': 'NEXT_PUBLIC_APP_URL_DELIVERY_SUCCESS',
-  'growth-operations': 'NEXT_PUBLIC_APP_URL_GROWTH_OPERATIONS',
+/**
+ * The override each application's deployment may set, read the way a bundler can replace it.
+ *
+ * These are static member expressions on purpose: a computed lookup would survive into the client
+ * bundle and find nothing there.
+ */
+const APP_URL_OVERRIDES: Record<AppSlug, string | undefined> = {
+  'crm-sales': publicEnv(() => process.env.NEXT_PUBLIC_APP_URL_CRM_SALES),
+  'commercial-hub': publicEnv(() => process.env.NEXT_PUBLIC_APP_URL_COMMERCIAL_HUB),
+  'delivery-success': publicEnv(() => process.env.NEXT_PUBLIC_APP_URL_DELIVERY_SUCCESS),
+  'growth-operations': publicEnv(() => process.env.NEXT_PUBLIC_APP_URL_GROWTH_OPERATIONS),
+  'market-research': publicEnv(() => process.env.NEXT_PUBLIC_APP_URL_MARKET_RESEARCH),
+  'solution-studio': publicEnv(() => process.env.NEXT_PUBLIC_APP_URL_SOLUTION_STUDIO),
+  'venture-studio': publicEnv(() => process.env.NEXT_PUBLIC_APP_URL_VENTURE_STUDIO),
 };
 
 /**
  * Where each application lives for this build.
  *
- * A production build resolves every application from `APP_HOSTS`, or from the environment when a
- * deployment needs a different host; there is no localhost fallback in it at all, because that is
- * how the sidebar ended up sending people to `http://localhost:3101` from a deployed page. A value
- * that cannot be resolved in production is a thrown error, not a default: a wrong link that looks
- * right is worse than a build that stops.
- *
- * A development build keeps the localhost ports, so two applications running side by side link to
- * each other without anyone setting anything.
+ * A production build resolves every application from `APP_HOSTS`, or from the deployment's override
+ * when it sets one; there is no localhost fallback on that path at all, because that is how the
+ * sidebar ended up sending people to `http://localhost:3101` from a deployed page. A development
+ * build keeps the localhost ports, so two applications running side by side link to each other
+ * without anyone setting anything.
  */
 function resolveAppUrls(): Record<AppSlug | 'legacy', string> {
   const production = isProductionBuild();
   const urls = {} as Record<AppSlug | 'legacy', string>;
   for (const app of Object.keys(APP_HOSTS) as AppSlug[]) {
-    const fromEnv = env(process.env[ENV_NAMES[app]]);
-    if (fromEnv) {
-      urls[app] = fromEnv;
-      continue;
-    }
-    if (production) {
-      urls[app] = APP_HOSTS[app];
-      continue;
-    }
-    urls[app] = `http://localhost:${DEV_PORTS[app]}`;
+    const override = APP_URL_OVERRIDES[app];
+    if (override) urls[app] = override;
+    else if (production) urls[app] = APP_HOSTS[app];
+    else urls[app] = `http://localhost:${DEV_PORTS[app]}`;
   }
-  urls.legacy = env(process.env.NEXT_PUBLIC_APP_URL_LEGACY) ?? LEGACY_APP_HOST;
+  urls.legacy = publicEnv(() => process.env.NEXT_PUBLIC_APP_URL_LEGACY) ?? LEGACY_APP_HOST;
   return urls;
 }
 

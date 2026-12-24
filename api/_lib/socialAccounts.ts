@@ -13,6 +13,7 @@
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { encryptionConfigured, openSecret, sealSecret } from './secretBox.js';
+import { assertWritableWorkspace } from './workspaceGuard.js';
 import {
   exchangeCodeForToken,
   exchangeLongLivedToken,
@@ -124,6 +125,8 @@ export async function listSocialAccounts(user: AuthUser): Promise<DbApiResult> {
 
 /** Create the row, or update the parts of it the owner controls: the client, the name, the voice. */
 export async function saveSocialAccount(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const id = text(payload.id, 80) || randomUUID();
   const platform = text(payload.platform, 40) as Platform;
@@ -171,6 +174,8 @@ export async function saveSocialAccount(user: AuthUser, body: unknown): Promise<
  * the difference between a connection that is real and one that only looks connected.
  */
 export async function connectSocialAccount(user: AuthUser, body: unknown, fetcher: typeof fetch = fetch): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const id = text(payload.id, 80);
   if (!id) return { status: 400, body: { code: 'no_id', error: 'Which account?' } };
@@ -254,6 +259,8 @@ export async function accountToken(
 }
 
 export async function disconnectSocialAccount(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const id = text(asRecord(body).id, 80);
   if (!id) return { status: 400, body: { code: 'no_id', error: 'Which account?' } };
   const result = await getDbPool().query(
@@ -396,6 +403,8 @@ export function oauthRetryUrl(state: string, errorDescription: string): string |
 
 /** The URL the owner is sent to, for the account he is connecting. */
 export async function oauthStart(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const id = text(payload.id, 80);
   const appId = process.env.META_APP_ID;

@@ -19,6 +19,7 @@ import {
   uploadUnpublishedPagePhoto,
 } from './socialGraph.js';
 import type { PostRow } from './social.js';
+import { assertWritableWorkspace } from './workspaceGuard.js';
 
 interface PublishablePost extends PostRow {
   row_version: string;
@@ -274,6 +275,8 @@ async function publishAndRecord(
 
 /** Publish now, at the owner's press. Only an approved or scheduled post may go out. */
 export async function publishPost(user: AuthUser, body: unknown, fetcher: typeof fetch = fetch): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const id = text(asRecord(body).id, 80);
   if (!id) return { status: 400, body: { code: 'no_id', error: 'Which post?' } };
   const post = await loadPublishable(user.uid, id);
@@ -306,6 +309,8 @@ export async function publishPost(user: AuthUser, body: unknown, fetcher: typeof
  * independent of the screen, and this file does not assume one exists.
  */
 export async function tick(user: AuthUser, body: unknown, fetcher: typeof fetch = fetch): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const limit = Math.max(1, Math.min(10, Math.round(num(asRecord(body).limit) ?? 3)));
   const due = (
     await getDbPool().query<{ id: string }>(

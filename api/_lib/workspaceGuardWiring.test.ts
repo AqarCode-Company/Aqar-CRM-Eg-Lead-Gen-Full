@@ -36,6 +36,12 @@ const { handleChatbotAction } = await import('./chatbotAdmin.js');
 const { handleWorkflowAction } = await import('./workflows.js');
 
 const refused = (result: { status: number }) => expect(result.status).toBe(403);
+const { createCalendar } = await import('./social.js');
+const { saveReplyDraft } = await import('./socialInbox.js');
+const { saveSocialAccount } = await import('./socialAccounts.js');
+const { publishPost } = await import('./socialPublish.js');
+const { commercialProposalSave } = await import('./commercialProposals.js');
+
 
 
 describe('every self-writing module asks the shared demo guard', () => {
@@ -124,6 +130,36 @@ describe('every self-writing module asks the shared demo guard', () => {
   it('workflows', async () => {
     assertWritableWorkspace.mockClear();
     refused(await handleWorkflowAction({} as never, 'workspace-1', 'workflow-start', {} as never));
+    expect(assertWritableWorkspace).toHaveBeenCalledWith('workspace-1');
+  });
+
+  it('social calendars', async () => {
+    assertWritableWorkspace.mockClear();
+    refused(await createCalendar(user, { accountId: 'account-1', month: '2026-12' } as never));
+    expect(assertWritableWorkspace).toHaveBeenCalledWith('workspace-1');
+  });
+
+  it('social inbox drafts', async () => {
+    assertWritableWorkspace.mockClear();
+    refused(await saveReplyDraft(user, { id: 'reply-1', body: 'hi' } as never));
+    expect(assertWritableWorkspace).toHaveBeenCalledWith('workspace-1');
+  });
+
+  it('social accounts', async () => {
+    assertWritableWorkspace.mockClear();
+    refused(await saveSocialAccount(user, { platform: 'instagram_business', displayName: 'page' } as never));
+    expect(assertWritableWorkspace).toHaveBeenCalledWith('workspace-1');
+  });
+
+  it('social publishing', async () => {
+    assertWritableWorkspace.mockClear();
+    refused(await publishPost(user, { id: 'post-1' }, vi.fn() as unknown as typeof fetch));
+    expect(assertWritableWorkspace).toHaveBeenCalledWith('workspace-1');
+  });
+
+  it('commercial proposals', async () => {
+    assertWritableWorkspace.mockClear();
+    refused(await commercialProposalSave(user, { clientName: 'client', tierId: 'start' } as never));
     expect(assertWritableWorkspace).toHaveBeenCalledWith('workspace-1');
   });
 });

@@ -64,6 +64,9 @@ describe('social publishing claims', () => {
     };
 
     query.mockImplementation(async (sql: string, params: unknown[] = []) => {
+      // The demo guard reads the workspace row before the publisher touches a post; a real workspace
+      // answers with no demo row, so the write proceeds.
+      if (sql.includes('select is_demo from crm.workspaces')) return { rows: [], rowCount: 0 };
       if (sql.includes('select id, workspace_id from crm.social_posts')) {
         return {
           rows: [
@@ -110,6 +113,8 @@ describe('social publishing claims', () => {
   it('does not publish manually when another actor changes the post before claim', async () => {
     const post = publishablePost({ status: 'approved' });
     query.mockImplementation(async (sql: string) => {
+      // The demo guard reads the workspace row first; a real workspace answers with no demo row.
+      if (sql.includes('select is_demo from crm.workspaces')) return { rows: [], rowCount: 0 };
       if (sql.includes('from crm.social_posts p join crm.social_accounts')) {
         return { rows: [post], rowCount: 1 };
       }

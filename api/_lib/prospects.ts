@@ -7,6 +7,7 @@
  * those codes in both tables, so the pipeline screens and this one never disagree.
  */
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
+import { assertWritableWorkspace } from './workspaceGuard.js';
 
 /** His four words, over the eight stage codes. Changing a bucket is this constant and nothing else. */
 export const PROSPECT_BUCKETS = {
@@ -305,6 +306,8 @@ export async function prospectsList(user: AuthUser, body: unknown): Promise<DbAp
  * pipeline and this view cannot drift apart.
  */
 export async function prospectSetStage(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = record(body);
   const companyId = text(payload.companyId, 80);
   const stageCode = text(payload.stageCode, 40);

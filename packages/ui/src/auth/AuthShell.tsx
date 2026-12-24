@@ -16,11 +16,16 @@ import { ShellLocaleSwitch } from '../shell/ShellLocaleSwitch';
  * product does not grow a second lockup on its own front door. Everything here is composed from
  * tokens: the column centres on the viewport, the card is the one card, and the rhythm inside it
  * is the stack's, so the spacing guard measures the same numbers it measures everywhere else.
+ *
+ * The column is a `<main>`: taking the sign-in screen out of the shell took the only main
+ * landmark these routes had, and a page whose content sits in no landmark is worse for a
+ * screen reader than one inside a shell. The element is the layout's outer box, so it adds
+ * no box of its own and the measured regions do not move.
  */
 export function AuthShell({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   return (
-    <div className="crm-auth">
+    <main className="crm-auth">
       <div className="crm-auth-brand">
         <ShellBrand name={t('app.name')} tagline={t('app.brandTagline')} />
         <ShellLocaleSwitch variant="plain" />
@@ -29,6 +34,6 @@ export function AuthShell({ children }: { children: ReactNode }) {
         {children}
       </div>
       <p className="crm-auth-note">{t('app.footer')}</p>
-    </div>
+    </main>
   );
 }

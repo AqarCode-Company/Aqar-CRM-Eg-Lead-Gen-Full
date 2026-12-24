@@ -55,6 +55,26 @@ describe('the auth layout', () => {
     expect(card?.className).toContain('crm-auth-card');
   });
 
+  it('is the page main landmark, and the card sits inside it', () => {
+    const { container } = render(
+      <I18nProvider>
+        <AuthShell>
+          <p>form goes here</p>
+        </AuthShell>
+      </I18nProvider>,
+    );
+
+    // Taking the sign-in screen out of the shell took the only main landmark these routes had, and
+    // `scripts/a11y/app-route.mjs` fails a route that renders none. Exactly one, so a second main
+    // nested inside this one fails here rather than passing as "a landmark exists".
+    const mains = container.querySelectorAll('main');
+    expect(mains).toHaveLength(1);
+    const main = mains[0];
+    expect(main.className).toContain('crm-auth');
+    expect(main.querySelector('[data-a11y-auth="card"]')).not.toBeNull();
+    expect(main.textContent).toContain('form goes here');
+  });
+
   it('keeps the shared brand lockup and the language switch', () => {
     const { container } = render(
       <I18nProvider>

@@ -59,8 +59,15 @@ function Shell({ children, initialTheme }: { children: React.ReactNode; initialT
   const [reminders, setReminders] = useState<{ owner: string; snapshot: WorkspaceReminders | null } | null>(null);
   const [remindersLoading, setRemindersLoading] = useState(false);
   const [remindersError, setRemindersError] = useState(false);
+  const [reminderRefreshTick, setReminderRefreshTick] = useState(0);
   const reminderOwner = user?.uid ?? null;
   const snapshot = reminders && reminders.owner === reminderOwner ? reminders.snapshot : null;
+
+  useEffect(() => {
+    const invalidateReminders = () => setReminderRefreshTick((current) => current + 1);
+    window.addEventListener('aqar:reminders-invalidated', invalidateReminders);
+    return () => window.removeEventListener('aqar:reminders-invalidated', invalidateReminders);
+  }, []);
 
   useEffect(() => {
     setReminders(null);
@@ -84,7 +91,7 @@ function Shell({ children, initialTheme }: { children: React.ReactNode; initialT
         if (!controller.signal.aborted) setRemindersLoading(false);
       });
     return () => controller.abort();
-  }, [reminderOwner]);
+  }, [reminderOwner, reminderRefreshTick]);
 
   // Sign-in is not a workspace screen: the shell belongs on the pages behind the door, so it steps
   // aside while the session resolves and while nobody is signed in, and the gate inside renders the

@@ -385,3 +385,65 @@ export async function deliveryDeliverableSave(user: AuthUser, body: unknown): Pr
     },
   };
 }
+
+/**
+ * Point a project at the company it is for, and at the opportunity that sold it.
+ *
+ * `client_name` was a string someone typed, so a project could not be opened from the company it
+ * belongs to and could not be counted against the deal that produced it. This is the link, and it
+ * is a deliberate clear as well: a supplied empty value unsets the link, an absent field leaves it
+ * alone, and a value the workspace does not own is refused rather than written and discovered later
+ * by a join that finds nothing.
+ */
+export async function deliveryProjectLink(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
+  const projectId = text(payload.id, 80);
+  if (!projectId) return fail(400, 'Which project?', 'no_project');
+
+  const companySupplied = Object.prototype.hasOwnProperty.call(payload, 'companyId');
+  const opportunitySupplied = Object.prototype.hasOwnProperty.call(payload, 'opportunityId');
+  if (!companySupplied && !opportunitySupplied) {
+    return fail(400, 'Nothing to link.', 'no_link');
+  }
+  const companyId = companySupplied ? text(payload.companyId, 80) || null : undefined;
+  const opportunityId = opportunitySupplied ? text(payload.opportunityId, 80) || null : undefined;
+
+  const pool = getDbPool();
+  // Both parents are checked in one statement, so a link is never written against a company the
+  // workspace does not own, and the project is confirmed to be the workspace's own before either.
+  const found = await pool.query<{ company_ok: boolean; opportunity_ok: boolean }>(
+    `select
+       ($2::text is null or exists (
+          select 1 from crm.companies where workspace_id = $1 and id = $2)) as company_ok,
+       ($3::text is null or exists (
+          select 1 from crm.opportunities where workspace_id = $1 and id = $3)) as opportunity_ok
+     from crm.delivery_projects
+     where workspace_id = $1 and id = $4`,
+    [user.uid, companyId ?? null, opportunityId ?? null, projectId],
+  );
+  if (!found.rowCount) return fail(404, 'That project is not in this workspace.', 'not_found');
+  const checks = found.rows[0];
+  if (companyId !== undefined && companyId !== null && !checks.company_ok) {
+    return fail(400, 'That company is not in this workspace.', 'bad_company');
+  }
+  if (opportunityId !== undefined && opportunityId !== null && !checks.opportunity_ok) {
+    return fail(400, 'That opportunity is not in this workspace.', 'bad_opportunity');
+  }
+
+  const updated = await pool.query<{ company_id: string | null; opportunity_id: string | null }>(
+    `update crm.delivery_projects
+        set company_id = case when $3 then $4::text else company_id end,
+            opportunity_id = case when $5 then $6::text else opportunity_id end,
+            updated_at = now()
+      where workspace_id = $1 and id = $2
+      returning company_id, opportunity_id`,
+    [user.uid, projectId, companySupplied, companyId ?? null, opportunitySupplied, opportunityId ?? null],
+  );
+  const row = updated.rows[0];
+  return {
+    status: 200,
+    body: { project: { id: projectId, companyId: row.company_id, opportunityId: row.opportunity_id } },
+  };
+}

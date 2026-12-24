@@ -33,6 +33,7 @@ test.describe('crm-sales companies journey', () => {
 
     // 2. Sign in through the form the product shows.
     await signIn(page, APP);
+    await page.goto('/companies');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await expect(page.locator('main')).toBeVisible();
 

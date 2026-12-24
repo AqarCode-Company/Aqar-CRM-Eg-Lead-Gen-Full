@@ -42,6 +42,8 @@ test.describe('solution-studio brief journey', () => {
 
     // 2. Sign in through the form the product shows.
     await signIn(page, APP);
+    // The login route lands on the app home; return to the requested workspace screen.
+    await page.goto('/briefs');
 
     // 3. The screen is the brief workspace, on the workspace this session owns.
     await expect(page.getByRole('heading', { name: 'موجزات الحلول' })).toBeVisible();

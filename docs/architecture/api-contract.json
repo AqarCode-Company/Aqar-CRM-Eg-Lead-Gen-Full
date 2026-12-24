@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T20:21:25.949Z",
+  "generatedAt": "2026-12-24T21:03:18.256Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -1703,6 +1703,54 @@
         403
       ],
       "literalStatus": 403
+    },
+    {
+      "action": "evidence-library-page",
+      "handler": "evidenceLibraryPage",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "evidence-source-save",
+      "handler": "evidenceSourceSave",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "evidence-link-save",
+      "handler": "evidenceLinkSave",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "evidence-link-delete",
+      "handler": "evidenceLinkDelete",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "solution-brief-provenance",
+      "handler": "solutionBriefProvenance",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "solution-brief-link-proposal",
+      "handler": "solutionBriefLinkProposal",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
     }
   ],
   "collections": [

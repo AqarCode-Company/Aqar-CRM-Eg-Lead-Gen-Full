@@ -87,6 +87,13 @@ import {
   deliveryProjectSave,
   deliveryProjectsPage,
 } from './delivery.js';import { handleCommercialProposalAction } from './commercialProposals.js';
+import {
+  evidenceLibraryPage,
+  evidenceLinkDelete,
+  evidenceLinkSave,
+  evidenceSourceSave,
+} from './evidence.js';
+import { solutionBriefLinkProposal, solutionBriefProvenance } from './solutionProvenance.js';
 import { listTemplates, syncTemplates } from './messageTemplates.js';
 import { handleWorkflowAction } from './workflows.js';
 import {
@@ -3060,6 +3067,20 @@ export async function handleDbAction(
         if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
         if (action === 'commercial-proposal-save') await ensureWorkspaceFor(auth);
         return await handleCommercialProposalAction(auth, action, payload);
+      // Market Research (Application 02): the evidence library over 0001 and 0038.
+      case 'evidence-library-page':
+        return await evidenceLibraryPage(auth, payload);
+      case 'evidence-source-save':
+        return await evidenceSourceSave(auth, payload);
+      case 'evidence-link-save':
+        return await evidenceLinkSave(auth, payload);
+      case 'evidence-link-delete':
+        return await evidenceLinkDelete(auth, payload);
+      // Solution Studio (Application 03): the proposal a brief produced, from 0045.
+      case 'solution-brief-provenance':
+        return await solutionBriefProvenance(auth, payload);
+      case 'solution-brief-link-proposal':
+        return await solutionBriefLinkProposal(auth, payload);
       default:
         return { status: 404, body: { error: `Unknown action: ${action}` } };
     }

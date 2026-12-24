@@ -44,8 +44,8 @@ test.describe('delivery-success project journey', () => {
     await expect(page.getByRole('heading', { name: 'مشاريع التسليم' })).toBeVisible();
 
     // 4. Create the project.
-    await page.locator('input[aria-label="اسم المشروع"]').fill(PROJECT.name);
-    await page.locator('input[aria-label="العميل"]').fill(PROJECT.client);
+    await page.getByLabel('اسم المشروع').fill(PROJECT.name);
+    await page.getByLabel('العميل').fill(PROJECT.client);
     await page.getByRole('button', { name: 'أنشئ المشروع' }).click();
 
     // 5. The project row is in PostgreSQL, in this app's workspace.

@@ -74,9 +74,9 @@ function problems(source: string, rules: Array<{ token: string; why: string }>, 
 
 /** Everything wrong with one host file, so a failure names the file and the control. */
 function layoutProblems(source: string): string[] {
-  const activeCode = source.replace(/\\/\\*[\\s\\S]*?\\*\\//g, '').replace(/\\/\\/.*$/gm, '');
+  const activeCode = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   const failures = problems(activeCode, REQUIRED_IN_LAYOUT, 'require');
-  if (!/resolveTheme\\(\\s*store\\.get\\(THEME_COOKIE\\)\\?\\.value\\s*\\)/.test(activeCode)) {
+  if (!/resolveTheme\(\s*store\.get\(THEME_COOKIE\)\?\.value\s*\)/.test(activeCode)) {
     failures.push('missing live cookie-to-theme resolver call');
   }
   return failures;

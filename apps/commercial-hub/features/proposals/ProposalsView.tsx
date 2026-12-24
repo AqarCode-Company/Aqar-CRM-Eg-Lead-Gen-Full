@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, Select, StatusText } from '@aqar/ui/primitives';
+import { Checkbox } from '@aqar/ui/choice';
 import { useI18n } from '@aqar/i18n';
 import { formatNumber } from '@aqar/ui/formatting';
 import { PageHeader } from '@aqar/ui/layout';
@@ -163,17 +164,15 @@ export function ProposalsView({ client = proposalClient }: { client?: ProposalCl
             <div className="text-xs font-medium text-[var(--muted-foreground)]">{ar ? 'إضافات' : 'Add-ons'}</div>
             <div className="crm-grid-2">
               {(published?.addons ?? []).map((addon) => (
-                <label key={addon.id} className="flex items-center gap-[var(--space-2)] text-sm">
-                  <input
-                    type="checkbox"
-                    checked={addonIds.includes(addon.id)}
-                    disabled={addon.priceEgp === null}
-                    onChange={(event) => setAddonIds((previous) => event.target.checked
-                      ? [...previous, addon.id]
-                      : previous.filter((id) => id !== addon.id))}
-                  />
-                  <span>{ar ? addon.nameAr : addon.nameEn}</span>
-                </label>
+                <Checkbox
+                  key={addon.id}
+                  checked={addonIds.includes(addon.id)}
+                  disabled={addon.priceEgp === null}
+                  onChange={(event) => setAddonIds((previous) => event.target.checked
+                    ? [...previous, addon.id]
+                    : previous.filter((id) => id !== addon.id))}
+                  label={ar ? addon.nameAr : addon.nameEn}
+                />
               ))}
             </div>
           </div>

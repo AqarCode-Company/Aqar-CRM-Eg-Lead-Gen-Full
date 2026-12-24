@@ -7,6 +7,14 @@ import { Button, FormField, Input } from '@aqar/ui/primitives';
 import { Form } from '@aqar/ui/form';
 import { AuthShell } from '@aqar/ui/auth';
 
+/** The provider's refusal keys, said in this screen's words rather than the sign-in screen's. */
+const RESET_ERROR_KEYS: Record<string, string> = {
+  'authError.notConfigured': 'resetError.notConfigured',
+  'authError.invalidEmail': 'resetError.invalidEmail',
+  'authError.tooManyAttempts': 'resetError.tooManyAttempts',
+  'authError.generic': 'resetError.generic',
+};
+
 /**
  * Requesting a password reset.
  *
@@ -30,8 +38,14 @@ export function ResetPasswordScreen({
   const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
-  // The provider stores a key for its own refusals; anything else is already a sentence.
-  const message = authError?.startsWith('authError.') ? t(authError) : authError;
+  // The provider records the same keys for every screen that calls it, but the words are not the
+  // same words: "I can't sign in" is wrong on a screen whose whole job is sending a link. So the
+  // keys are mapped into this screen's own namespace, and an unmapped one falls back to its generic.
+  const message = authError
+    ? authError.startsWith('authError.')
+      ? t(RESET_ERROR_KEYS[authError] ?? 'resetError.generic')
+      : authError
+    : null;
 
   if (sentTo) {
     return (

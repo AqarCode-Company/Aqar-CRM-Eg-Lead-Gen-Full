@@ -54,6 +54,20 @@ describe('@aqar/auth ResetPasswordScreen', () => {
     expect(screen.queryByRole('button', { name: 'أرسل رابط إعادة التعيين' })).toBeNull();
   });
 
+  it('says the runtime is not set up in its own words when nothing can be sent', async () => {
+    auth.sendPasswordReset.mockResolvedValueOnce(false);
+    auth.authError = 'authError.notConfigured';
+    renderScreen();
+
+    fireEvent.change(screen.getByLabelText('البريد الإلكتروني'), { target: { value: 'mostafa@example.com' } });
+    fireEvent.submit(screen.getByRole('button', { name: 'أرسل رابط إعادة التعيين' }).closest('form') as HTMLFormElement);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('إرسال رابط إعادة التعيين غير متاح');
+    // "I can't sign in" is the wrong sentence on a screen whose job is sending a link.
+    expect(alert.textContent).not.toContain('أسجّل دخول');
+  });
+
   it('words a provider refusal instead of showing the key, and keeps the form', async () => {
     auth.sendPasswordReset.mockRejectedValueOnce(new Error('invalid-email'));
     auth.authError = 'authError.invalidEmail';
@@ -64,7 +78,8 @@ describe('@aqar/auth ResetPasswordScreen', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).not.toContain('authError.invalidEmail');
-    expect((alert.textContent ?? '').length).toBeGreaterThan(10);
+    expect(alert.textContent).toContain('صيغة البريد الإلكتروني غير صحيحة');
+    expect(alert.textContent).not.toContain('أسجّل دخول');
     expect(screen.getByRole('button', { name: 'أرسل رابط إعادة التعيين' })).toBeTruthy();
   });
 

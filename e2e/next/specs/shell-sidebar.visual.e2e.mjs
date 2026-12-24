@@ -40,10 +40,14 @@ test.describe('shell sidebar', () => {
     await settle(page);
 
     // The chevron is its own control beside the title link, so opening a section cannot navigate.
-    // It is named after the section and what the click will do.
+    // Its name says what the click will do, which means the name changes once it is open: a locator
+    // built from the name matches a different button after the click and reads back "false". The
+    // control is held by the id it controls instead, which does not move.
     const expand = page.getByRole('button', { name: /توسيع القسم$/ }).first();
+    const controls = await expand.getAttribute('aria-controls');
+    expect(controls).toBeTruthy();
     await expand.click();
-    await expect(expand).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator(`[aria-controls="${controls}"]`)).toHaveAttribute('aria-expanded', 'true');
     await settle(page);
 
     await expect(page).toHaveScreenshot('shell-sidebar-ar-desktop-expanded.png');

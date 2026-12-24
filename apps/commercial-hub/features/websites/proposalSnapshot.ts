@@ -151,8 +151,8 @@ function isoDateInZone(date: Date, timeZone = 'Africa/Cairo'): string {
 
 /** Add calendar days to a YYYY-MM-DD civil date without depending on the host timezone. */
 function addDays(iso: string, days: number): string {
-  const [year, month, day] = iso.split('-').map(Number);
-  const anchor = new Date(Date.UTC(year, (month ?? 1) - 1, day ?? 1, 12));
+  const [year = 1970, month = 1, day = 1] = iso.split('-').map(Number);
+  const anchor = new Date(Date.UTC(year, month - 1, day, 12));
   anchor.setUTCDate(anchor.getUTCDate() + days);
   return anchor.toISOString().slice(0, 10);
 }

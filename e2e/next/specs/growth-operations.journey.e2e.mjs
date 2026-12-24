@@ -40,8 +40,16 @@ test.describe('growth-operations reports journey', () => {
     const ownerName = page.getByLabel(locale === 'ar' ? 'اسم المالك' : 'Owner Display Name');
     await expect(ownerName).toHaveValue(profile.ownerName);
 
-    // The timezone select is the one holding the seeded zone, and it is the zone that is selected.
-    const timezone = page.getByRole('combobox').filter({ hasText: profile.timezone });
+    // The timezone control is the shared Select: a button-based combobox, not a native select, so
+    // `toHaveValue` does not apply to it. Its trigger renders the label of the option that is
+    // selected and nothing else, so pinning the control by its label and asserting the selected
+    // label is the selection: a screen that kept its own default renders that other zone's label
+    // here and fails. The label is also what proves this is the timezone control and not the
+    // language or page-size select beside it.
+    const timezone = page.getByRole('combobox', {
+      name: locale === 'ar' ? 'المنطقة الزمنية' : 'Default Timezone',
+    });
     await expect(timezone).toBeVisible();
+    await expect(timezone).toContainText(profile.timezone);
   });
 });

@@ -25,8 +25,11 @@ describe('delivery field guards', () => {
     for (const status of DELIVERABLE_STATUSES) expect(oneOf(status, DELIVERABLE_STATUSES, 'pending')).toBe(status);
   });
 
-  it('falls back rather than passing an unknown value to the database', () => {
-    expect(oneOf('delivering', PROJECT_STATUSES, 'planned')).toBe('planned');
+  it('falls back only for a field the request did not name', () => {
+    // An absent field keeps what the row already holds. A field the request does name must be
+    // usable: the save handlers refuse an unknown value with a 400 rather than writing the
+    // fallback over the stored one (delivery.sql.test.ts proves that on the handler itself).
+    expect(oneOf(undefined, PROJECT_STATUSES, 'planned')).toBe('planned');
     expect(oneOf(undefined, PROJECT_HEALTH, 'unknown')).toBe('unknown');
     expect(oneOf('  red  ', PROJECT_HEALTH, 'unknown')).toBe('red');
   });

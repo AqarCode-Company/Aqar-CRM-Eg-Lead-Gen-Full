@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '@aqar/i18n';
 import type { BriefDetail, SolutionBrief } from '../../../features/briefs/briefService';
@@ -143,5 +143,58 @@ describe('the briefs route', () => {
       }),
     );
     await waitFor(() => expect(service.fetchBrief).toHaveBeenCalledWith('brief-1'));
+  });
+
+  it('drops the previous account rows when the session changes, and ignores a late response', async () => {
+    const view = renderGate();
+    await screen.findByText('Hotel onboarding');
+
+    // Open A's brief with the response held back, so it lands after the switch.
+    let resolveDetail: ((value: BriefDetail) => void) | undefined;
+    service.fetchBrief.mockReturnValueOnce(
+      new Promise<BriefDetail>((resolve) => {
+        resolveDetail = resolve;
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+
+    // B's list read is held back too, so the switch is observed while B is still loading rather
+    // than after its empty list has already replaced A's rows.
+    let resolveList: ((value: SolutionBrief[]) => void) | undefined;
+    service.fetchBriefs.mockReturnValueOnce(
+      new Promise<SolutionBrief[]>((resolve) => {
+        resolveList = resolve;
+      }),
+    );
+
+    // Switch the session to another account.
+    auth.value = {
+      authReady: true,
+      authConfigured: true,
+      user: { uid: 'owner-2', email: 'second@aqar.dev', displayName: 'Second' },
+    };
+    view.rerender(
+      <I18nProvider initialLocale="en">
+        <BriefsGate />
+      </I18nProvider>,
+    );
+
+    // A's brief is gone rather than left on screen while B's read is in flight.
+    await waitFor(() => expect(screen.queryByText('Hotel onboarding')).toBeNull());
+
+    // B's empty list lands.
+    await act(async () => {
+      resolveList?.([]);
+    });
+    expect(await screen.findByText(/No brief yet/)).toBeTruthy();
+
+    // A's detail lands now, and it must not render into B's session: neither the brief nor the
+    // requirement rows that came with it.
+    await act(async () => {
+      resolveDetail?.(detail);
+    });
+    expect(screen.queryByText('A checklist per stay')).toBeNull();
+    expect(screen.queryByText('Handover is manual')).toBeNull();
+    expect(service.fetchBriefs).toHaveBeenCalledTimes(2);
   });
 });

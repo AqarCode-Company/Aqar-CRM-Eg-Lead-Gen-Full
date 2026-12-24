@@ -13,22 +13,28 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  */
 
 const recorded: Array<{ sql: string; params: unknown[] }> = [];
+/** The row a brief write returns, when a test wants to see what a successful save stored. */
+let savedBrief: Record<string, unknown> | null = null;
 
 const pool = {
   query: async (sql: string, params?: unknown[]) => {
     recorded.push({ sql, params: params ?? [] });
+    if (/^\s*(update|insert into) crm\.solution_briefs/.test(sql)) {
+      return { rows: savedBrief ? [savedBrief] : [], rowCount: savedBrief ? 1 : 0 };
+    }
     return { rows: [], rowCount: 0 };
   },
 };
 
 vi.mock('./db.js', () => ({ getDbPool: () => pool }));
 
-const { solutionBriefsPage } = await import('./solutions.js');
+const { solutionBriefSave, solutionBriefsPage, solutionRequirementSave, solutionRiskSave } = await import('./solutions.js');
 
 const user = { uid: 'workspace-1', email: 'owner@example.invalid', emailVerified: true };
 
 beforeEach(() => {
   recorded.length = 0;
+  savedBrief = null;
 });
 
 describe('the brief list statement', () => {
@@ -61,5 +67,79 @@ describe('the brief list statement', () => {
     await solutionBriefsPage(user as never, { status: 'draft' });
     expect(recorded[0].sql).toContain('b.workspace_id = $1');
     expect(recorded[0].params[0]).toBe('workspace-1');
+  });
+});
+
+describe('a value longer than its column', () => {
+  const briefRow = {
+    id: 'brief-1',
+    workspace_id: 'workspace-1',
+    title: 'Hotel onboarding',
+    problem: '',
+    proposed_solution: '',
+    scope_included: '',
+    scope_excluded: '',
+    feasibility_verdict: 'unknown',
+    feasibility_notes: '',
+    status: 'draft',
+    created_at: new Date('2026-12-24T00:00:00.000Z'),
+    updated_at: new Date('2026-12-24T00:00:00.000Z'),
+  };
+
+  it('refuses an overlong title on update instead of storing a shortened one', async () => {
+    const result = await solutionBriefSave(user as never, { id: 'brief-1', title: 'x'.repeat(201) });
+
+    expect(result.status).toBe(400);
+    expect((result.body as { code?: string }).code).toBe('too_long');
+    expect((result.body as { error: string }).error).toContain('title');
+    // Refused before any write: a truncation would have answered 200 with 200 of the 201 characters.
+    expect(recorded.some((entry) => /^\s*(update|insert into) crm\.solution_briefs/.test(entry.sql))).toBe(false);
+  });
+
+  it('refuses an overlong title on create, before inserting', async () => {
+    const result = await solutionBriefSave(user as never, { title: 'x'.repeat(201) });
+
+    expect(result.status).toBe(400);
+    expect((result.body as { code?: string }).code).toBe('too_long');
+    expect(recorded.some((entry) => /^\s*insert into crm\.solution_briefs/.test(entry.sql))).toBe(false);
+  });
+
+  it('keeps a title at the limit exactly as it was sent', async () => {
+    const title = 'y'.repeat(200);
+    savedBrief = { ...briefRow, title };
+
+    const result = await solutionBriefSave(user as never, { id: 'brief-1', title });
+
+    expect(result.status).toBe(200);
+    expect((result.body as { brief: { title: string } }).brief.title).toBe(title);
+    const update = recorded.find((entry) => /^\s*update crm\.solution_briefs/.test(entry.sql));
+    expect(update?.params).toContain(title);
+  });
+
+  it('refuses an overlong requirement statement and an overlong risk, before inserting either', async () => {
+    const requirement = await solutionRequirementSave(user as never, {
+      briefId: 'brief-1',
+      statement: 's'.repeat(501),
+    });
+    expect(requirement.status).toBe(400);
+    expect((requirement.body as { code?: string }).code).toBe('too_long');
+    expect((requirement.body as { error: string }).error).toContain('statement');
+
+    const description = await solutionRiskSave(user as never, {
+      briefId: 'brief-1',
+      description: 'd'.repeat(501),
+    });
+    expect(description.status).toBe(400);
+    expect((description.body as { error: string }).error).toContain('description');
+
+    const mitigation = await solutionRiskSave(user as never, {
+      briefId: 'brief-1',
+      description: 'Vendor lock-in',
+      mitigation: 'm'.repeat(1001),
+    });
+    expect(mitigation.status).toBe(400);
+    expect((mitigation.body as { error: string }).error).toContain('mitigation');
+
+    expect(recorded.some((entry) => /^\s*insert into crm\.solution_(requirements|risks)/.test(entry.sql))).toBe(false);
   });
 });

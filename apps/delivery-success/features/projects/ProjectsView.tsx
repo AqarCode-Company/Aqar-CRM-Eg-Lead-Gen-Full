@@ -13,6 +13,7 @@ import {
 } from './projectLabels';
 import type { DeliveryProject, ProjectDetail } from './projectService';
 import { ProjectChecklist } from './ProjectChecklist';
+import { ProjectDocuments } from './ProjectDocuments';
 
 /**
  * The delivery chain: a project, the milestones it must reach, and the deliverables the client gets.
@@ -178,6 +179,18 @@ export function ProjectsView({
             onError={() => undefined}
           />
 
+          <ProjectDocuments
+            projectId={detail.project.id}
+            copy={{
+              title: copy.documents,
+              empty: copy.noDocuments,
+              upload: copy.uploadDocument,
+              tooLarge: copy.documentTooLarge,
+              failed: copy.documentFailed,
+            }}
+            onError={() => undefined}
+          />
+
           <h3 className="crm-foundation-title">{copy.milestones}</h3>
           {detail.milestones.length === 0 ? (
             <p className="crm-foundation-text">{copy.noMilestones}</p>
@@ -294,6 +307,11 @@ const COPY = {
     company: 'Company',
     opportunity: 'Opportunity',
     notLinked: 'Not linked yet',
+    documents: 'Client documents',
+    noDocuments: 'No document uploaded yet.',
+    uploadDocument: 'Upload a document',
+    documentTooLarge: (limit: string) => `That file is larger than ${limit}.`,
+    documentFailed: 'The document could not be uploaded.',
     checklist: 'Qualification checklist',
     noChecklist: 'No criterion recorded yet.',
     checklistField: 'Criterion',
@@ -334,6 +352,11 @@ const COPY = {
     company: 'الشركة',
     opportunity: 'الفرصة التجارية',
     notLinked: 'لسه مش مربوط',
+    documents: 'مستندات العميل',
+    noDocuments: 'مفيش مستند مرفوع لسه.',
+    uploadDocument: 'ارفع مستند',
+    documentTooLarge: (limit: string) => `الملف أكبر من ${limit}.`,
+    documentFailed: 'المستند مرفوعش.',
     checklist: 'قائمة التأهيل',
     noChecklist: 'مفيش بند متسجل لسه.',
     checklistField: 'البند',

@@ -47,6 +47,8 @@ export function ProjectsView({
   const [deliverableKind, setDeliverableKind] = useState('document');
   const [milestoneId, setMilestoneId] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
+  const [checklistError, setChecklistError] = useState<string | null>(null);
+  const [documentError, setDocumentError] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   // The picker belongs to the project that is open. A milestone from a project the reader has since
   // left is not a choice for this one, so it is treated as unset rather than carried across.
@@ -169,6 +171,7 @@ export function ProjectsView({
             copy={{
               title: copy.checklist,
               empty: copy.noChecklist,
+              failed: copy.checklistFailed,
               labelField: copy.checklistField,
               add: copy.addCriterion,
               states: copy.checklistStates,
@@ -176,8 +179,9 @@ export function ProjectsView({
               markWaived: copy.markWaived,
               markPending: copy.markPending,
             }}
-            onError={() => undefined}
+            onError={setChecklistError}
           />
+          {checklistError && <p role="alert" className="crm-foundation-text">{checklistError}</p>}
 
           <ProjectDocuments
             projectId={detail.project.id}
@@ -188,8 +192,9 @@ export function ProjectsView({
               tooLarge: copy.documentTooLarge,
               failed: copy.documentFailed,
             }}
-            onError={() => undefined}
+            onError={setDocumentError}
           />
+          {documentError && <p role="alert" className="crm-foundation-text">{documentError}</p>}
 
           <h3 className="crm-foundation-title">{copy.milestones}</h3>
           {detail.milestones.length === 0 ? (
@@ -314,6 +319,7 @@ const COPY = {
     documentFailed: 'The document could not be uploaded.',
     checklist: 'Qualification checklist',
     noChecklist: 'No criterion recorded yet.',
+    checklistFailed: 'The checklist could not be loaded or saved. Try again.',
     checklistField: 'Criterion',
     addCriterion: 'Add criterion',
     checklistStates: { pending: 'Pending', met: 'Met', waived: 'Waived' },
@@ -359,6 +365,7 @@ const COPY = {
     documentFailed: 'المستند مرفوعش.',
     checklist: 'قائمة التأهيل',
     noChecklist: 'مفيش بند متسجل لسه.',
+    checklistFailed: 'تعذر تحميل قائمة التأهيل أو حفظها. جرّب تاني.',
     checklistField: 'البند',
     addCriterion: 'إضافة بند',
     checklistStates: { pending: 'قيد الانتظار', met: 'متحقق', waived: 'متنازل عنه' },

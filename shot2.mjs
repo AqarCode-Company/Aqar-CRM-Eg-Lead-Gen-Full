@@ -1,0 +1,20 @@
+import { chromium } from '@playwright/test';
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 420, height: 900 } });
+await page.goto('http://127.0.0.1:3210/login', { waitUntil: 'networkidle' });
+const btn = page.locator('[data-a11y-auth="submit"]');
+await btn.waitFor({ timeout: 30000 });
+await btn.screenshot({ path: '/tmp/btn-ar.png' });
+const measure = async (label) => {
+  await btn.evaluate((el, text) => { el.textContent = text; }, label);
+  await page.waitForTimeout(250);
+  const m = await btn.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth, sh: el.scrollHeight, ch: el.clientHeight }));
+  return m;
+};
+console.log('ar', JSON.stringify(await measure('الدخول عبر حساب Google')));
+await btn.screenshot({ path: '/tmp/btn-ar.png' });
+console.log('ar-long', JSON.stringify(await measure('الدخول عبر حساب Google إلى مساحة العمل الخاصة بالشركة')));
+await btn.screenshot({ path: '/tmp/btn-ar-long.png' });
+console.log('en', JSON.stringify(await measure('Continue with Google')));
+await btn.screenshot({ path: '/tmp/btn-en.png' });
+await browser.close();

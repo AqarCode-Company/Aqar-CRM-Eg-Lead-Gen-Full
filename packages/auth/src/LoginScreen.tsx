@@ -32,7 +32,19 @@ export function LoginScreen() {
 
       {authMessage ? <div role="alert" className="crm-auth-alert">{authMessage}</div> : null}
 
-      <Button onClick={signInWithGoogle} loading={signingIn} disabled={signingIn} className="w-full" data-a11y-auth="submit">
+      <Button
+        onClick={signInWithGoogle}
+        loading={signingIn}
+        disabled={signingIn}
+        // The label is Arabic and long, and the button is as wide as the card. A nowrap label runs
+        // out of the pill and is clipped at the edge; this lets it wrap inside the button and the
+        // button grow to hold it, in either direction.
+        className="w-full h-auto min-h-10 min-w-0 py-[var(--space-2)] text-center leading-snug"
+        // The primitive sets `whitespace-nowrap` on every button; a utility in the same group does
+        // not reliably beat it, and the label has to wrap for a long one to stay inside the pill.
+        style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}
+        data-a11y-auth="submit"
+      >
         {signingIn ? t('app.signingIn') : t('app.signInWithGoogle')}
       </Button>
 

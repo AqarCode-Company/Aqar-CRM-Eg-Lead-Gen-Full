@@ -28,10 +28,14 @@ test.describe('shell sidebar', () => {
   test('renders the seven application sections in Arabic RTL at desktop size', async ({ page }) => {
     await page.goto('/');
     await signIn(page, APP);
-    await expect(page.getByRole('navigation').first()).toBeVisible();
+    // The sidebar is the subject, so the sidebar is the image. A full-page screenshot would put the
+    // dashboard in it, and the dashboard carries seeded counts and a chart that move for reasons
+    // that have nothing to do with the navigation.
+    const sidebar = page.locator('aside.crm-shell-sidebar');
+    await expect(sidebar).toBeVisible();
     await settle(page);
 
-    await expect(page).toHaveScreenshot('shell-sidebar-ar-desktop.png');
+    await expect(sidebar).toHaveScreenshot('shell-sidebar-ar-desktop.png');
   });
 
   test('opens a collapsed section without leaving the page', async ({ page }) => {
@@ -50,6 +54,6 @@ test.describe('shell sidebar', () => {
     await expect(page.locator(`[aria-controls="${controls}"]`)).toHaveAttribute('aria-expanded', 'true');
     await settle(page);
 
-    await expect(page).toHaveScreenshot('shell-sidebar-ar-desktop-expanded.png');
+    await expect(page.locator('aside.crm-shell-sidebar')).toHaveScreenshot('shell-sidebar-ar-desktop-expanded.png');
   });
 });

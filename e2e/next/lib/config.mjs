@@ -139,6 +139,11 @@ export const JOURNEY_COMPANY = {
   nameAr: 'شركة اختبار الإضافة السريعة',
 };
 
+export const JOURNEY_COMPETITOR = {
+  nameAr: 'منافس اختبار الرحلة',
+  city: 'طنطا',
+};
+
 export const JOURNEY_IDEA = {
   title: 'فكرة اختبار الرحلة',
   summary: 'فرضية أنشأها اختبار المتصفح للتأكد من أن الكتابة تصل إلى قاعدة البيانات.',

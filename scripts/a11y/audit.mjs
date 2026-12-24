@@ -928,7 +928,8 @@ async function spacingPass(page, options = {}) {
           .filter(([, value]) => !scale.includes(value))
           .map(([property, value]) => ({ property, value }));
         found.push({
-          region: elements.length > 1 ? `${target.region} ${index + 1}` : target.region,
+          region: target.region,
+          elementIndex: elements.length > 1 ? index + 1 : undefined,
           selector: target.selector,
           optional: Boolean(target.optional),
           values,

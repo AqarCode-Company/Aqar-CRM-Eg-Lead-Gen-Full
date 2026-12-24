@@ -73,6 +73,10 @@ jobs:
       # bundle - so it lives in repository variables, not secrets. The build does not fail without
       # it, which is why it is passed explicitly here: a bundle built without it renders a shell
       # nobody can sign in to.
+      # The build script, not a bare `vite build`: Vercel runs package.json's `build` (check-style-layer,
+      # vite build, generate-public-seo, verify-build-assets) and the mirror has to reproduce it
+      # exactly, or the two surfaces diverge in a way no gate would catch. Node is pinned to 26 for
+      # the same reason: a different Node is how a build that works in Vercel fails here.
       - name: Build
         env:
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}

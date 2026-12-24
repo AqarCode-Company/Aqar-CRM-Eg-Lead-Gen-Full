@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { existsSync } from 'node:fs';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 
 /**
@@ -21,6 +21,19 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/prospects',
   useRouter: () => ({ push: () => {} }),
 }));
+// The shell reads the session, so the group needs one: without it the header has no identity and
+// no sign-out to render. `signedIn` lets a test flip it, which is the state the next case is about.
+const session = vi.hoisted(() => ({ signedIn: true }));
+vi.mock('@aqar/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@aqar/auth')>()),
+  useAuth: () => ({
+    authReady: true,
+    user: session.signedIn
+      ? { uid: 'user-1', displayName: 'Mostafa', email: 'mostafa@example.com' }
+      : null,
+    signOut: () => {},
+  }),
+}));
 vi.mock('next/link', () => ({
   default: ({ children, href, ...rest }: { children: ReactNode; href: string }) => (
     <a href={href} {...rest}>
@@ -35,6 +48,11 @@ const { default: WorkspaceLayout } = await import('./layout');
 const WORKSPACE_ROUTES = ['activities', 'companies', 'contacts', 'follow-ups', 'opportunities', 'prospects'];
 
 describe('the workspace routes render inside the shell', () => {
+  beforeEach(() => {
+    cleanup();
+    session.signedIn = true;
+  });
+
   it.each(WORKSPACE_ROUTES)('%s is inside the (app) group, not at the root of app/', (route) => {
     expect(existsSync(`app/(app)/${route}/page.tsx`)).toBe(true);
     expect(existsSync(`app/${route}/page.tsx`)).toBe(false);
@@ -47,5 +65,30 @@ describe('the workspace routes render inside the shell', () => {
     expect(container.querySelector('.crm-shell-nav')).toBeTruthy();
     expect(container.querySelector('.crm-shell-footer')).toBeTruthy();
     expect(screen.getByText('route content')).toBeTruthy();
+
+    // The header is the shell's, controls included: the search trigger, the reminders bell this
+    // application can answer for, the theme switch and the quick add the host does not have, then
+    // the language switch and sign out in the sidebar footer. A control going missing again fails
+    // here rather than in a screenshot.
+    const header = Array.from(container.querySelectorAll('.crm-shell-header [data-shell-control]')).map(
+      (node) => node.getAttribute('data-shell-control'),
+    );
+    expect(header).toEqual(['search', 'notifications', 'theme']);
+    const footer = Array.from(container.querySelectorAll('.crm-shell-sidebar [data-shell-control]')).map(
+      (node) => node.getAttribute('data-shell-control'),
+    );
+    expect(footer).toEqual(['locale', 'sign-out']);
+  });
+
+  it('renders no chrome around the sign-in screen when nobody is signed in', async () => {
+    session.signedIn = false;
+    const { container } = render(await WorkspaceLayout({ children: <div>route content</div> }));
+
+    // The shell belongs on the pages behind the door: a signed-out route renders the sign-in screen
+    // on its own, with no header, sidebar, footer or breadcrumb beside the form.
+    expect(container.querySelector('.crm-shell-header')).toBeNull();
+    expect(container.querySelector('.crm-shell-sidebar')).toBeNull();
+    expect(container.querySelector('.crm-shell-footer')).toBeNull();
+    expect(screen.getAllByText('route content').length).toBeGreaterThan(0);
   });
 });

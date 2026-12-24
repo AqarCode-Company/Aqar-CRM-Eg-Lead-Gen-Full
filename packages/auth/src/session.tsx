@@ -9,6 +9,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
+  sendPasswordResetEmail,
   signInWithPopup,
   signOut as firebaseSignOut,
   type Auth,
@@ -25,6 +26,12 @@ export interface AuthContextValue {
   authError: string | null;
   signInWithGoogle: () => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
+  /**
+   * Ask the provider to email a reset link. Resolves when the request was accepted - not when the
+   * address exists: with enumeration protection on, an unknown address is accepted the same way, so
+   * the screen says "if that address has an account" rather than confirming one.
+   */
+  sendPasswordReset: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -112,6 +119,35 @@ export function AuthProvider({
     [auth, configured],
   );
 
+  const sendPasswordReset = useCallback(
+    async (email: string) => {
+      if (!configured) {
+        setAuthError('authError.notConfigured');
+        return;
+      }
+      setSigningIn(true);
+      setAuthError(null);
+      try {
+        await sendPasswordResetEmail(auth, email.trim());
+      } catch (err) {
+        const code = (err as { code?: string }).code ?? '';
+        const raw = (err as { message?: string }).message ?? String(err);
+        // A malformed address is the one case the reader can fix, so it gets its own sentence.
+        const messageAr = /invalid-email/.test(code)
+          ? 'authError.invalidEmail'
+          : /too-many-requests/.test(code)
+            ? 'authError.tooManyAttempts'
+            : 'authError.generic';
+        setAuthError(messageAr);
+        if (raw && typeof console !== 'undefined') console.error('Password reset failed:', code || raw);
+        throw err;
+      } finally {
+        setSigningIn(false);
+      }
+    },
+    [auth, configured],
+  );
+
   const signOut = useCallback(async () => {
     if (!configured) return;
     await firebaseSignOut(auth);
@@ -127,6 +163,7 @@ export function AuthProvider({
         authError,
         signInWithGoogle,
         signInWithEmail,
+        sendPasswordReset,
         signOut,
       }}
     >

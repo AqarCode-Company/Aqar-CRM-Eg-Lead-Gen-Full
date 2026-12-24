@@ -31,7 +31,8 @@ The CSS for the whole shell was already shared by all seven. What was missing wa
 `packages/ui/src/shell`:
 
 - `ShellFrame.tsx` - the frame, `ShellFooter` and `ShellBrand`. `@aqar/ui/legal/shell-frame` still resolves, as a re-export, so the public pages and the product share one frame.
-- `AppShell.tsx` - the signed-in shell. What differs between applications is a parameter: `brand`, `navGroups`, `activeHref`, `title`, `owner`, `headerSearch`, `headerActions`, `sidebarActions`, `linkComponent`, `collapseKey`, `labels`.
+- `AppShell.tsx` - the signed-in shell. What differs between applications is a parameter: `brand`, `navGroups`, `activeHref`, `title`, `owner`, `onSignOut`, `search`, `palette`, `theme`, `notifications`, `quickAdd`, `localeSwitch`, `linkComponent`, `collapseKey`, `labels`. `headerSearch`, `headerActions` and `sidebarActions` remain as escape hatches for a control that is one application's, and no host passes them.
+- The header's controls, promoted from the legacy host so every application renders the same bar: `ShellSearchTrigger` (the pill and its ⌘K hint), `ShellCommandPalette` (the ⌘K dialog, filled with the navigation the shell already renders plus the host's own rows), `ShellThemeToggle` and `theme.ts` (the `aqar.theme` key, the `aqar_theme` cookie the Next server renders the class from, and the switch itself), `ShellNotifications` (the bell, the three counts and the panel, from a snapshot the host passes), `ShellQuickAdd`, and `ShellSignOut`. `ShellLocaleSwitch` was already here.
 - `shellLabels(t)` - the seven shell strings, mapped once.
 - `ShellLocaleSwitch.tsx` - the language control.
 
@@ -40,7 +41,11 @@ Each application renders it from its own layout through an `app/shell.tsx` that 
 ## Two rules that keep it one shell
 
 - **An application's navigation lists the routes that application serves today**, not the legacy app's 19. A nav item that 404s is worse than a short nav; when a route moves, it is added to that application's table.
-- **A difference is a parameter, not a fork.** If an application needs a header control, it passes it through `headerSearch`, `headerActions` or `sidebarActions`. A second copy of the shell in an app is the failure this inventory was written to prevent.
+- **A difference is a parameter, not a fork.** A header control the shell already carries is a prop the host fills with its own data (`owner`, `onSignOut`, `notifications`, `quickAdd`, `palette`). A control that is genuinely one application's goes through `headerSearch`, `headerActions` or `sidebarActions`. A second copy of the shell in an app is the failure this inventory was written to prevent, and `tests/shell-header-parity.test.ts` fails a host that paints its own header or drops the session controls.
+
+## What the first promotion left behind, and what fixed it
+
+The shell was lifted out of the legacy app with the frame but without the controls inside it, so six applications rendered a bar with a menu button and nothing else while the legacy app kept its search trigger, reminders bell, theme switch, quick add, identity, language switch and sign out. The parity work put the controls in the shell and the data in the host: every application now renders the search trigger, the palette, the theme switch, the identity, the language switch and sign out, and two controls render only where there is something real behind them - the reminders bell in CRM & Sales, which owns the activities it counts, and quick add, which no application has a create flow for yet.
 
 ## One navigation, rendered by eight hosts
 

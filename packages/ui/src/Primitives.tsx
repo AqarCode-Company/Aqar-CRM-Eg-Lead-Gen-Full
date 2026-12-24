@@ -196,13 +196,14 @@ export function FormField({
   error,
   children,
   className = '',
+  ...props
 }: {
   label: string;
   required?: boolean;
   error?: string | null;
   children: React.ReactNode;
   className?: string;
-}) {
+} & React.HTMLAttributes<HTMLDivElement>) {
   // The visible label has to reach the control itself: a bare <label> next to an input is not a
   // name for it, so a screen reader announced these fields by their placeholder or not at all.
   const labelId = React.useId();
@@ -217,7 +218,7 @@ export function FormField({
       })
     : children;
   return (
-    <div className={cn('flex flex-col gap-[var(--card-label-gap)]', className)} data-field-label={label}>
+    <div className={cn('flex flex-col gap-[var(--card-label-gap)]', className)} data-field-label={label} {...props}>
       <label id={labelId} className="text-xs font-medium text-[var(--muted-foreground)]">
         {label}
         {/* The marker is drawn inside the label, and the control is named by that label through
@@ -249,7 +250,7 @@ export const Input = React.forwardRef<
       className={cn(
         variant === 'bare'
           ? 'h-9 w-full bg-transparent px-0 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/70 focus:outline-none disabled:opacity-50'
-          : 'h-9 w-full rounded-lg border border-[var(--input)] bg-[var(--canvas)] px-3 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/60 transition-all duration-150 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20 focus:outline-none disabled:opacity-50',
+          : 'h-9 w-full rounded-lg border border-[var(--input)] bg-[var(--canvas)] px-3 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/60 transition-all duration-150 focus:border-[var(--accent)] focus:ring-2 focus:ring-[color-mix(in_oklab,var(--accent)_45%,transparent)] focus:outline-none disabled:opacity-50',
         isNumber &&
           '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none',
         className,

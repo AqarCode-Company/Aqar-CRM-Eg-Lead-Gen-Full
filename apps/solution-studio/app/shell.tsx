@@ -4,7 +4,7 @@ import { useAuth } from '@aqar/auth';
 import { usePathname } from 'next/navigation';
 import { I18nProvider, useI18n } from '@aqar/i18n';
 import type { Locale } from '@aqar/i18n';
-import { AppShell, ShellLocaleSwitch, shellLabels, shellNavigation } from '@aqar/ui/shell';
+import { AppShell, shellLabels, shellNavigation } from '@aqar/ui/shell';
 import type { AppSlug } from '@aqar/ui/shell';
 
 /**
@@ -28,7 +28,7 @@ export function AppShellHost({ children, initialLocale }: { children: React.Reac
 function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? '/';
   const { t } = useI18n();
-  const { authReady, user } = useAuth();
+  const { authReady, user, signOut } = useAuth();
   const navGroups = shellNavigation({ currentApp: APP, pathname, t });
   const current = navGroups.flatMap((group) => group.items).find((item) => item.active);
   // Keep sign-in and loading screens outside the authenticated navigation.
@@ -39,7 +39,8 @@ function Shell({ children }: { children: React.ReactNode }) {
       navGroups={navGroups}
       title={current?.label ?? t('app.name')}
       labels={shellLabels(t)}
-      sidebarActions={<ShellLocaleSwitch />}
+      owner={{ name: user?.displayName || t('nav.ownerFallback'), detail: user?.email ?? undefined }}
+      onSignOut={() => void signOut()}
       linkComponent={Link}
     >
       {children}

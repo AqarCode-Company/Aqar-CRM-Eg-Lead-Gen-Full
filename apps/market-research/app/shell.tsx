@@ -1,8 +1,9 @@
 'use client';
 import Link from 'next/link';
+import { useAuth } from '@aqar/auth';
 import { usePathname } from 'next/navigation';
 import { useI18n } from '@aqar/i18n';
-import { AppShell, ShellLocaleSwitch, shellLabels, shellNavigation } from '@aqar/ui/shell';
+import { AppShell, shellLabels, shellNavigation } from '@aqar/ui/shell';
 import type { AppSlug } from '@aqar/ui/shell';
 
 /**
@@ -24,15 +25,21 @@ export function AppShellHost({ children }: { children: React.ReactNode }) {
 function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? '/';
   const { t } = useI18n();
+  const { authReady, user, signOut } = useAuth();
   const navGroups = shellNavigation({ currentApp: APP, pathname, t });
   const current = navGroups.flatMap((group) => group.items).find((item) => item.active);
+  // Sign-in is not a workspace screen: the shell belongs on the pages behind the door, so it steps
+  // aside while the session resolves and while nobody is signed in, and the gate inside renders the
+  // chrome-free sign-in screen.
+  if (authReady && !user) return <>{children}</>;
   return (
     <AppShell
       brand={{ name: t('app.name'), tagline: t('app.brandTagline') }}
       navGroups={navGroups}
       title={current?.label ?? t('app.name')}
       labels={shellLabels(t)}
-      sidebarActions={<ShellLocaleSwitch />}
+      owner={{ name: user?.displayName || t('nav.ownerFallback'), detail: user?.email ?? undefined }}
+      onSignOut={() => void signOut()}
       linkComponent={Link}
     >
       {children}

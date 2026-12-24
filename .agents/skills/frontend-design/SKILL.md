@@ -129,9 +129,19 @@ The design system is enforced, not suggested. These are the paths that exist tod
   routes stay outside it. Public legal pages also stay outside `(app)`, but use `LegalShell` /
   `PublicShell` with their own public chrome; they are not bare pages.
 - **A screen never paints a `<header>`, `<nav>` or `<footer>` of its own.** The frame owns them, and
-  a second one is a second product. Header controls that depend on data (search, notifications,
-  theme, quick-add) are slots the host fills - `headerSearch`, `headerActions`, `sidebarActions` -
-  not a second header.
+  a second one is a second product. The header's controls are the shell's too: `AppShell` renders the
+  search trigger and its palette, the theme switch, the reminders bell, the quick add, the signed-in
+  identity, the language switch and sign out, in the legacy order. A host supplies only what it alone
+  knows - `owner`, `onSignOut`, `palette.extraItems`, `notifications`, `quickAdd` - and a control whose
+  data it does not have is not rendered, never rendered empty. `headerSearch`, `headerActions` and
+  `sidebarActions` remain as escape hatches for a control that is genuinely one application's; a host
+  that fills them is forking the header, and `tests/shell-header-parity.test.ts` fails it.
+- **Sign-in renders outside the shell.** `/login` and `/sign-in` sit outside the `(app)` group, and a
+  shell host steps aside when nobody is signed in, so the form is never framed by a header, a sidebar
+  or a footer. `packages/ui/src/auth/AuthShell.tsx` is that screen's layout - the brand lockup, the
+  card, the product line, centred - and `@aqar/auth`'s `LoginScreen` renders inside it. The five
+  regions it marks with `data-a11y-auth` (`card`, `form`, `field`, `submit`, `footer`) are measured
+  against the spacing scale on the signed-out route; all five are required.
 - Per-app differences belong to the information architecture, not the visual language: two apps may
   show different information; they may not look like two products.
 

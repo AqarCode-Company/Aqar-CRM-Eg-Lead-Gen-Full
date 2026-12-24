@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { I18nProvider, useI18n } from '@aqar/i18n';
 import type { Locale } from '@aqar/i18n';
 import { useAuth } from '@aqar/auth';
-import { AppShell, ShellLocaleSwitch, shellLabels, shellNavigation } from '@aqar/ui/shell';
+import { AppShell, shellLabels, shellNavigation } from '@aqar/ui/shell';
 import type { AppSlug } from '@aqar/ui/shell';
 
 /**
@@ -31,7 +31,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   // The shell is the product's chrome, and a visitor who has not signed in has not earned it. The
   // routes inside this group render their own login screen when there is no user, so the shell
   // steps out of the way and lets that screen be the whole page.
-  const { authReady, user } = useAuth();
+  const { authReady, user, signOut } = useAuth();
   const navGroups = shellNavigation({ currentApp: APP, pathname, t });
   const current = navGroups.flatMap((group) => group.items).find((item) => item.active);
   if (!authReady || !user) return <>{children}</>;
@@ -41,7 +41,8 @@ function Shell({ children }: { children: React.ReactNode }) {
       navGroups={navGroups}
       title={current?.label ?? t('app.name')}
       labels={shellLabels(t)}
-      sidebarActions={<ShellLocaleSwitch />}
+      owner={{ name: user?.displayName || t('nav.ownerFallback'), detail: user?.email ?? undefined }}
+      onSignOut={() => void signOut()}
       linkComponent={Link}
     >
       {children}

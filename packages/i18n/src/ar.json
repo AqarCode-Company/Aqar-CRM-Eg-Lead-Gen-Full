@@ -45,6 +45,8 @@
     "orReviewAccount": "أو بحساب مراجعة",
     "email": "البريد الإلكتروني",
     "password": "كلمة السر",
+    "showPassword": "إظهار كلمة السر",
+    "hidePassword": "إخفاء كلمة السر",
     "signInWithEmail": "تسجيل الدخول"
   },
   "ideas": {
@@ -1612,6 +1614,7 @@
   },
   "authError": {
     "wrongCredentials": "البريد أو كلمة السر غلط.",
+    "invalidEmail": "صيغة البريد الإلكتروني غير صحيحة",
     "tooManyAttempts": "محاولات كتير في وقت قصير. استنى شوية وجرّب تاني.",
     "generic": "مقدرناش نسجل الدخول. جرّب تاني.",
     "notConfigured": "مش قادر أسجّل دخول: إعداد Firebase مش مكتمل على النسخة دي."

@@ -803,7 +803,13 @@ async function setLocale(page, locale) {
 }
 
 async function setTheme(page, theme) {
-  await page.evaluate((value) => localStorage.setItem('aqar.theme', value), theme);
+  // Both places the shell reads: the legacy app reads localStorage, and a Next.js application
+  // renders the class on <html> from the cookie, so setting one alone would audit the other theme
+  // while the record said this one.
+  await page.evaluate((value) => {
+    localStorage.setItem('aqar.theme', value);
+    document.cookie = `aqar_theme=${value}; path=/; max-age=31536000; samesite=lax`;
+  }, theme);
 }
 
 async function shoot(page, name, direction) {
@@ -858,7 +864,24 @@ const SPACING_TARGETS = [
 const CONTENT_REGIONS = new Set(['card', 'action row']);
 
 /**
- * Measures every shell region, card and action row on one page.
+ * The sign-in screen's five regions, marked in the markup with `data-a11y-auth`.
+ *
+ * The sign-in screen sits outside the workspace shell, so none of the regions above exist on it and
+ * the pass used to skip it entirely: the one screen every reader has to pass through was the one
+ * screen whose spacing nothing measured. These five are required, not optional - a region the page
+ * does not carry is a finding, because a screen that quietly loses its form is not a pass.
+ */
+const AUTH_SPACING_TARGETS = [
+  { region: 'auth card', selector: '[data-a11y-auth="card"]' },
+  { region: 'auth form', selector: '[data-a11y-auth="form"]' },
+  { region: 'auth field', selector: '[data-a11y-auth="field"]' },
+  { region: 'auth submit', selector: '[data-a11y-auth="submit"]' },
+  { region: 'auth footer', selector: '[data-a11y-auth="footer"]' },
+];
+
+/**
+ * Measures the shell regions, the card and the action row on one page - or the targets it is given,
+ * such as the sign-in screen's five regions.
  *
  * `contentRegionsOptional` relaxes the page-content regions for the extracted apps. The shared
  * shell is what every app route has in common, and it is what this pass exists to hold to the
@@ -866,21 +889,27 @@ const CONTENT_REGIONS = new Set(['card', 'action row']);
  * over that would push the next person to drop the screen from the audit instead of looking at it.
  * The legacy pages still measure both regions, so a selector that stops matching still fails there.
  */
-async function spacingPass(page, { contentRegionsOptional = false } = {}) {
+async function spacingPass(page, options = {}) {
+  const { targets: passedTargets, contentRegionsOptional = false } = Array.isArray(options)
+    ? { targets: options }
+    : options;
+  const base = passedTargets ?? SPACING_TARGETS;
   const targets = contentRegionsOptional
-    ? SPACING_TARGETS.map((target) => (CONTENT_REGIONS.has(target.region) ? { ...target, optional: true } : target))
-    : SPACING_TARGETS;
+    ? base.map((target) => (CONTENT_REGIONS.has(target.region) ? { ...target, optional: true } : target))
+    : base;
   return page.evaluate(
     ({ targets, scale }) => {
       const px = (value) => Math.round(Number.parseFloat(value) || 0);
       const found = [];
       const missing = [];
       for (const target of targets) {
-        const element = document.querySelector(target.selector);
-        if (!element) {
+        // Every match, not just the first: the sign-in form has two fields and both are measured.
+        const elements = Array.from(document.querySelectorAll(target.selector));
+        if (elements.length === 0) {
           if (!target.optional) missing.push(target.region);
           continue;
         }
+        for (const [index, element] of elements.entries()) {
         const style = getComputedStyle(element);
         const values = {
           'padding-top': px(style.paddingTop),
@@ -898,7 +927,14 @@ async function spacingPass(page, { contentRegionsOptional = false } = {}) {
         const offScale = Object.entries(values)
           .filter(([, value]) => !scale.includes(value))
           .map(([property, value]) => ({ property, value }));
-        found.push({ region: target.region, selector: target.selector, optional: Boolean(target.optional), values, offScale });
+        found.push({
+          region: elements.length > 1 ? `${target.region} ${index + 1}` : target.region,
+          selector: target.selector,
+          optional: Boolean(target.optional),
+          values,
+          offScale,
+        });
+        }
       }
       return { found, missing };
     },
@@ -926,10 +962,12 @@ async function main() {
   await loginPage.evaluate(() => {
     localStorage.removeItem('aqarcode_crm_locale');
     localStorage.removeItem('aqar.theme');
+    document.cookie = 'aqar_theme=; path=/; max-age=0';
   });
   await loginPage.reload({ waitUntil: 'networkidle2' });
   await loginPage.waitForSelector('input[type=email]', { timeout: 30000 });
   const loginAxe = await runAxe(loginPage);
+  const loginSpacing = await spacingPass(loginPage, AUTH_SPACING_TARGETS);
   const loginKeyboard = await keyboardWalk(loginPage);
   const loginOverflow = [];
   for (const width of WIDTHS) loginOverflow.push(await overflowAt(loginPage, width));
@@ -1058,7 +1096,14 @@ async function main() {
   }
   await setTheme(page, 'dark');
 
-  record.spacing = { scale: SPACING_SCALE, targets: SPACING_TARGETS.map(({ region, optional }) => ({ region, optional: Boolean(optional) })), legacy: await spacingPass(page), apps: [] };
+  record.spacing = {
+    scale: SPACING_SCALE,
+    targets: SPACING_TARGETS.map(({ region, optional }) => ({ region, optional: Boolean(optional) })),
+    authTargets: AUTH_SPACING_TARGETS.map(({ region }) => ({ region, optional: false })),
+    legacy: await spacingPass(page),
+    auth: loginSpacing,
+    apps: [],
+  };
 
   // Extracted apps, one page per app so the legacy session, locale and theme are untouched. The
   // app's own routes are audited with the same passes and recorded in the same shape; a missing

@@ -1,14 +1,10 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Bell, Building2, GitBranch, Languages, LogOut, Plus, Search, Moon, Sun, Users, X } from 'lucide-react';
-import { Sparkles } from 'lucide-react';
+import { Building2, GitBranch, Users } from 'lucide-react';
 import { useAuth } from '../../firebase/AuthProvider';
 import { useI18n } from '../../i18n/I18nContext';
-import { Tooltip } from '../ui/Tooltip';
-import { AppShell as SharedAppShell, shellNavigation } from '@aqar/ui/shell';
-import type { ShellNavGroup } from '@aqar/ui/shell';
-import { CommandPalette, type PaletteItem } from './CommandPalette';
-import { applyTheme, readTheme, type ThemeMode } from '../../lib/theme';
+import { AppShell as SharedAppShell, shellLabels, shellNavigation } from '@aqar/ui/shell';
+import type { ShellNavGroup, ShellPaletteItem } from '@aqar/ui/shell';
 import { createAbortableRequestController, createRequestSequenceGuard } from '../../lib/requestSequence';
 import type { GlobalSearchResult, NotificationSnapshot } from '../../services/crmService';
 import { useTenant } from '@aqar/tenant-context';
@@ -45,10 +41,14 @@ interface AppShellProps {
 }
 
 /**
- * The navigation is `@aqar/ui/shell`'s, not this file's: the same table the seven applications
- * render, so the legacy app and the applications cannot drift into two sidebars. What this host
- * adds is the one thing only it has - its routes are state, not URLs - so each item calls
- * `onNavigate` instead of linking.
+ * The legacy host's shell wiring.
+ *
+ * The chrome is `@aqar/ui/shell`'s, controls included: the search trigger, the command palette, the
+ * reminders bell, the theme switch, the quick add, the identity block, the language switch and sign
+ * out are the shell's components, rendered in the shell's order, so the seven applications that
+ * render the same shell cannot drift into a different header. What stays here is the one thing only
+ * this host has - its data: global search results, the reminders snapshot, and quick add opening the
+ * legacy modal. Its routes are state rather than URLs, so each navigation item is a callback.
  */
 
 export function AppShell({
@@ -61,14 +61,12 @@ export function AppShell({
 }: AppShellProps) {
   const workspace = useTenant();
   const { user, signOut } = useAuth();
-  const { t, locale, setLocale } = useI18n();
-  const [paletteOpen, setPaletteOpen] = useState(false);
+  const { t } = useI18n();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<GlobalSearchResult[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchAbort] = useState(createAbortableRequestController);
   const [searchGuard] = useState(createRequestSequenceGuard);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationSnapshot | null>(null);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationsError, setNotificationsError] = useState(false);
@@ -76,19 +74,8 @@ export function AppShell({
   const [notificationsGuard] = useState(createRequestSequenceGuard);
 
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) {
-        event.preventDefault();
-        setPaletteOpen(true);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-
-  useEffect(() => {
     const query = searchQuery.trim();
-    if (!paletteOpen || query.length < 2 || !user) {
+    if (query.length < 2 || !user) {
       searchAbort.abort();
       searchGuard.invalidate();
       setSearchResults([]);
@@ -115,7 +102,7 @@ export function AppShell({
       searchAbort.abort();
       searchGuard.invalidate();
     };
-  }, [paletteOpen, searchQuery, user?.uid]);
+  }, [searchQuery, user?.uid]);
 
   const loadNotifications = async () => {
     if (!user) return;
@@ -143,23 +130,6 @@ export function AppShell({
     };
   }, [user?.uid, refreshTick]);
 
-  useEffect(() => {
-    if (!notificationsOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setNotificationsOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [notificationsOpen]);
-
-  const [theme, setTheme] = useState<ThemeMode>(readTheme);
-
-  const toggleTheme = () => {
-    const next: ThemeMode = theme === 'dark' ? 'light' : 'dark';
-    setTheme(next);
-    applyTheme(next);
-  };
-
   const navGroups: ShellNavGroup[] = shellNavigation({
     currentApp: 'legacy',
     activeId: activeRoute,
@@ -167,253 +137,45 @@ export function AppShell({
     t,
   });
 
-  const paletteItems: PaletteItem[] = [
-    ...searchResults.map((result) => ({
-      id: `search-${result.type}-${result.id}`,
-      label: result.label,
-      searchText: result.secondary ?? '',
-      group: t('app.searchResults'),
-      hint: t(`app.searchType.${result.type}`),
-      icon: result.type === 'company' ? Building2 : result.type === 'contact' ? Users : GitBranch,
-      onSelect: () => {
-        if (result.type === 'company' || (result.type === 'contact' && result.companyId)) {
-          onSelectCompany(result.companyId ?? result.id);
-        } else {
-          onNavigate(result.type === 'contact' ? 'contacts' : 'opportunities');
-        }
-      },
-    })),
-    ...navGroups.flatMap((group) =>
-      group.items.map((entry) => ({
-        id: entry.id,
-        label: entry.label,
-        group: group.title,
-        icon: entry.icon,
-        onSelect: () => onNavigate(entry.id as NavRoute),
-      })),
-    ),
-    {
-      id: 'quick-add',
-      label: t('nav.quickAdd'),
-      group: t('common.add'),
-      icon: Plus,
-      onSelect: onOpenQuickAdd,
+  const paletteItems: ShellPaletteItem[] = searchResults.map((result) => ({
+    id: `search-${result.type}-${result.id}`,
+    label: result.label,
+    searchText: result.secondary ?? '',
+    group: t('app.searchResults'),
+    hint: t(`app.searchType.${result.type}`),
+    icon: result.type === 'company' ? Building2 : result.type === 'contact' ? Users : GitBranch,
+    onSelect: () => {
+      if (result.type === 'company' || (result.type === 'contact' && result.companyId)) {
+        onSelectCompany(result.companyId ?? result.id);
+      } else {
+        onNavigate(result.type === 'contact' ? 'contacts' : 'opportunities');
+      }
     },
-  ];
+  }));
+
   const activeRouteLabel = navGroups
     .flatMap((group) => group.items)
     .find((entry) => entry.active)?.label ?? t('nav.dashboard');
-  const notificationCount = (notifications?.overdueCount ?? 0) +
-    (notifications?.dueTodayCount ?? 0) + (notifications?.upcomingCount ?? 0);
 
   return (
-    <>
-      <SharedAppShell
-        brand={{ name: t('app.name'), tagline: t('app.brandTagline') }}
-        navGroups={navGroups}
-        title={activeRouteLabel}
-        owner={{ name: user?.displayName || t('nav.ownerFallback'), detail: user?.email ?? undefined }}
-        labels={{
-          skipToContent: t('app.skipToContent'),
-          navigation: t('nav.mainNavigation'),
-          openNavigation: t('app.openNavigation'),
-          closeNavigation: t('app.closeNavigation'),
-          collapseSidebar: t('app.collapseSidebar'),
-          expandSidebar: t('app.expandSidebar'),
-        }}
-        headerSearch={
-          <button
-            type="button"
-            onClick={() => setPaletteOpen(true)}
-            aria-label={`${t('app.searchTrigger')} ⌘K`}
-            aria-expanded={paletteOpen}
-            aria-controls="crm-command-palette"
-            aria-keyshortcuts="Meta+K Control+K"
-            className="flex min-w-0 max-w-sm flex-1 items-center gap-3 rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] bg-[color-mix(in_oklab,var(--muted)_40%,transparent)] px-3 py-2 text-start transition-all hover:border-[color-mix(in_oklab,var(--ring)_40%,transparent)] hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-          >
-            <Search className="size-4 shrink-0 text-[var(--muted-foreground)]" />
-            <span className="truncate text-sm text-[var(--muted-foreground)]">
-              {t('app.searchTrigger')}
-            </span>
-            <kbd
-              aria-hidden="true"
-              className="ms-auto hidden rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1 font-mono-tech text-3xs text-[var(--muted-foreground)] sm:block"
-            >
-              ⌘K
-            </kbd>
-          </button>
-        }
-        headerActions={
-          <>
-            <div className="relative">
-              <Tooltip label={t('app.notifications')}>
-                <button
-                  type="button"
-                  onClick={() => setNotificationsOpen((open) => !open)}
-                  aria-label={`${t('app.notifications')}: ${notificationCount}`}
-                  aria-expanded={notificationsOpen}
-                  aria-controls="crm-notifications-panel"
-                  className="relative grid size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)]"
-                >
-                  <Bell className="size-4" />
-                  {notificationCount > 0 && (
-                    <span
-                      aria-live="polite"
-                      className="absolute -end-1 -top-1 min-w-4 rounded-full bg-[var(--error)] px-1 text-center font-mono-tech text-3xs text-white"
-                    >
-                      {notificationCount > 99 ? '99+' : notificationCount}
-                    </span>
-                  )}
-                </button>
-              </Tooltip>
-              {notificationsOpen && (
-                <div
-                  id="crm-notifications-panel"
-                  role="dialog"
-                  aria-label={t('app.notificationsTitle')}
-                  className="absolute end-0 top-full z-[var(--z-menu)] mt-2 w-[var(--menu-width)] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--popover)] shadow-[var(--shadow-popover)]"
-                >
-                  <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-3">
-                    <div>
-                      <div className="text-sm font-semibold text-[var(--foreground)]">{t('app.notificationsTitle')}</div>
-                      <div className="text-3xs text-[var(--muted-foreground)]">{workspace.ownerName || workspace.ownerEmail}</div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setNotificationsOpen(false)}
-                      aria-label={t('app.closeNotifications')}
-                      className="grid size-8 place-items-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--surface-secondary)]"
-                    >
-                      <X className="size-4" />
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2 border-b border-[var(--border)] p-2">
-                    <div className="rounded-lg bg-[var(--surface-secondary)] p-2">
-                      <div className="font-mono-tech text-base font-semibold text-[var(--error-text)]">{notifications?.overdueCount ?? 0}</div>
-                      <div className="text-3xs text-[var(--muted-foreground)]">{t('app.overdue')}</div>
-                    </div>
-                    <div className="rounded-lg bg-[var(--surface-secondary)] p-2">
-                      <div className="font-mono-tech text-base font-semibold text-[var(--foreground)]">{notifications?.dueTodayCount ?? 0}</div>
-                      <div className="text-3xs text-[var(--muted-foreground)]">{t('app.dueToday')}</div>
-                    </div>
-                    <div className="rounded-lg bg-[var(--surface-secondary)] p-2">
-                      <div className="font-mono-tech text-base font-semibold text-[var(--foreground)]">{notifications?.upcomingCount ?? 0}</div>
-                      <div className="text-3xs text-[var(--muted-foreground)]">{t('app.upcoming')}</div>
-                    </div>
-                  </div>
-                  <div className="max-h-72 overflow-y-auto p-2">
-                    {notificationsLoading ? (
-                      <div role="status" className="px-3 py-4 text-center text-xs text-[var(--muted-foreground)]">{t('common.loading')}</div>
-                    ) : notificationsError ? (
-                      <div className="px-3 py-4 text-center text-xs text-[var(--error-text)]">{t('app.notificationsError')}</div>
-                    ) : (notifications?.items.length ?? 0) === 0 ? (
-                      <div className="px-3 py-4 text-center text-xs text-[var(--muted-foreground)]">{t('app.notificationsEmpty')}</div>
-                    ) : (
-                      notifications?.items.map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => {
-                            setNotificationsOpen(false);
-                            onNavigate('activities');
-                          }}
-                          className="flex w-full items-start gap-2 rounded-xl px-3 py-2 text-start transition-colors hover:bg-[var(--surface-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-                        >
-                          <span className="mt-1 size-2 shrink-0 rounded-full bg-[var(--warning)]" />
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-xs font-medium text-[var(--foreground)]">{item.summary}</span>
-                            <span className="block truncate text-3xs text-[var(--muted-foreground)]">{item.companyName}</span>
-                          </span>
-                          <span className="shrink-0 font-mono-tech text-3xs text-[var(--muted-foreground)]">
-                            {item.dueAt
-                              ? new Intl.DateTimeFormat(
-                                  locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB-u-nu-latn',
-                                  { dateStyle: 'short', timeStyle: 'short' },
-                                ).format(item.dueAt)
-                              : ''}
-                          </span>
-                        </button>
-                      ))
-                    )}
-                  </div>
-                  <div className="border-t border-[var(--border)] p-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNotificationsOpen(false);
-                        onNavigate('activities');
-                      }}
-                      className="w-full rounded-lg px-2 py-2 text-xs font-medium text-[var(--primary-text)] hover:bg-[var(--surface-secondary)]"
-                    >
-                      {t('app.viewAllReminders')}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-            <Tooltip label={theme === 'dark' ? t('app.switchToLight') : t('app.switchToDark')}>
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={theme === 'dark' ? t('app.switchToLight') : t('app.switchToDark')}
-                className="grid size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)]"
-              >
-                {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
-              </button>
-            </Tooltip>
-            <button
-              type="button"
-              onClick={onOpenQuickAdd}
-              className="inline-flex items-center gap-2 rounded-xl bg-[var(--primary)] px-3 py-2 text-sm font-medium text-[var(--primary-foreground)] shadow-sm transition-opacity hover:opacity-90"
-            >
-              <Plus className="size-4" />
-              <span className="hidden sm:inline">{t('nav.quickAdd')}</span>
-            </button>
-          </>
-        }
-        sidebarActions={
-          <>
-            <Tooltip
-              label={locale === 'ar' ? t('app.switchToEnglish') : t('app.switchToArabic')}
-              side="top"
-            >
-              <button
-                type="button"
-                onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
-                aria-label={`${locale === 'ar' ? 'EN' : 'AR'} — ${locale === 'ar' ? t('app.switchToEnglish') : t('app.switchToArabic')}`}
-                className="flex h-8 flex-1 items-center justify-center gap-2 rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] px-3 text-2xs font-semibold text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)]"
-              >
-                <Languages className="size-4 shrink-0" />
-                <span className="font-mono uppercase">{locale === 'ar' ? 'en' : 'ar'}</span>
-              </button>
-            </Tooltip>
-            <Tooltip label={t('app.signOut')} side="top">
-              <button
-                type="button"
-                onClick={() => void signOut()}
-                aria-label={t('app.signOut')}
-                className="grid size-8 shrink-0 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[var(--error-muted)] hover:text-[var(--error-text)]"
-              >
-                <LogOut className="size-4" />
-              </button>
-            </Tooltip>
-          </>
-        }
-      >
-        {children}
-      </SharedAppShell>
-
-      <CommandPalette
-        open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
-        items={paletteItems}
-        onQueryChange={setSearchQuery}
-        loading={searchLoading}
-        loadingLabel={t('common.loading')}
-        title={t('app.paletteTitle')}
-        placeholder={t('app.searchTrigger')}
-        emptyLabel={t('app.paletteEmpty')}
-      />
-    </>
+    <SharedAppShell
+      brand={{ name: t('app.name'), tagline: t('app.brandTagline') }}
+      navGroups={navGroups}
+      title={activeRouteLabel}
+      labels={shellLabels(t)}
+      owner={{ name: user?.displayName || t('nav.ownerFallback'), detail: user?.email ?? undefined }}
+      onSignOut={() => void signOut()}
+      palette={{ extraItems: paletteItems, loading: searchLoading, onQueryChange: setSearchQuery }}
+      quickAdd={{ label: t('nav.quickAdd'), onSelect: onOpenQuickAdd }}
+      notifications={{
+        snapshot: notifications,
+        loading: notificationsLoading,
+        error: notificationsError,
+        onViewAll: () => onNavigate('activities'),
+        identity: workspace.ownerName || workspace.ownerEmail,
+      }}
+    >
+      {children}
+    </SharedAppShell>
   );
 }

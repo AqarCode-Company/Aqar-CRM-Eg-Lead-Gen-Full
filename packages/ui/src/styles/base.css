@@ -37,6 +37,35 @@ html {
     letter-spacing: 0;
   }
 
+  /* The document asks the platform for the palette it is actually painting: form controls,
+     scrollbars and the canvas a dialog dims. The tokens switch on the same class, so a light
+     page must not keep asking the browser for dark chrome. */
+  html:not(.dark) {
+    color-scheme: light;
+  }
+
+  /* Every field shows the same focus ring, in both palettes. The ring utilities the inputs carry
+     compose to a transparent shadow in this build, so the indicator is written once here, from the
+     tokens, rather than depending on a utility that resolves to nothing. */
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: var(--focus-ring-width) solid var(--ring);
+    outline-offset: var(--space-1);
+  }
+
+  /* Chrome paints a filled field with its own background and text colour, which on this theme is a
+     yellow box with black text in the middle of a dark card. The inset shadow paints the product's
+     surface over the browser's, and the text fill and caret are set explicitly; the transition
+     hides the repaint Chrome does when it applies the fill. */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--foreground);
+    -webkit-box-shadow: inset 0 0 0 var(--autofill-fill-spread) var(--surface);
+    caret-color: var(--foreground);
+  }
+
   body {
     background-color: var(--canvas);
     color: var(--foreground);

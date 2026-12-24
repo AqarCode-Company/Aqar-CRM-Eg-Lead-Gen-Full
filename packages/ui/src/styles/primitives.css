@@ -1098,6 +1098,106 @@ table > thead > tr > th,
     gap: var(--space-2);
     padding: var(--space-3);
   }
+  /* The sign-in screen: the brand, the card, the product line - centred on the viewport and
+     nothing else. It renders before a session exists, so it never sits inside the workspace shell;
+     the spacing here is measured against the same 4/8/12/16/24/32 scale as every shell region. */
+  .crm-auth {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: var(--space-6);
+    min-block-size: var(--min-viewport);
+    padding: var(--space-4);
+    background: var(--canvas);
+    color: var(--foreground);
+  }
+  /* The lockup and the language switch are one group, centred over the card. Pushed to opposite
+     ends of the column they read as two stray pieces - the switch floated alone at the edge of the
+     page - which is what it did before this row became a group. */
+  .crm-auth-brand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    inline-size: min(100%, var(--auth-card-width));
+    min-inline-size: 0;
+  }
+  .crm-auth-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--space-4);
+    inline-size: min(100%, var(--auth-card-width));
+    min-inline-size: 0;
+    padding: var(--space-6);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--card);
+    box-shadow: var(--shadow-card);
+  }
+  /* A field with a control inside it, the password reveal. The field reserves the room with its
+     own end padding - the control's width plus its inset - so the text never runs underneath it,
+     and the control's inset is on the same scale as everything else in the card. */
+  .crm-field-action {
+    position: relative;
+    display: grid;
+    min-inline-size: 0;
+  }
+  .crm-field-action-button {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: 0;
+    transform: translateY(-50%);
+  }
+
+  .crm-auth-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+  .crm-auth-alert {
+    padding: var(--space-3);
+    border: var(--border-width) solid color-mix(in oklab, var(--error) 40%, transparent);
+    border-radius: var(--radius);
+    background: var(--error-muted);
+    color: var(--error-text);
+    font-size: var(--text-xs);
+    line-height: var(--leading-relaxed);
+  }
+  .crm-auth-divider {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--muted-foreground);
+    font-size: var(--text-2xs);
+  }
+  .crm-auth-divider::before,
+  .crm-auth-divider::after {
+    content: '';
+    flex: 1;
+    block-size: var(--border-width);
+    background: var(--border);
+  }
+  .crm-auth-footer {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
+    padding-block-start: var(--space-4);
+    border-block-start: var(--border-width) solid var(--border);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+  }
+  .crm-auth-note {
+    margin: 0;
+    max-inline-size: var(--auth-card-width);
+    text-align: center;
+    color: var(--muted-foreground);
+    font-size: var(--text-2xs);
+  }
+
   .crm-shell-brand {
     display: flex;
     min-inline-size: 0;
@@ -1199,4 +1299,39 @@ table > thead > tr > th,
     background: transparent;
     box-shadow: none;
   }
+}
+
+/* ============================================================================
+   The field with an action inside it - the password reveal.
+
+   These rules sit outside the component layer on purpose: the input primitive carries its own
+   padding utilities, and a layered rule would lose to them, leaving the value to run underneath
+   the control. Unlayered, they win, and the room the control needs is the field's own decision
+   rather than something each screen re-invents.
+   ============================================================================ */
+.crm-field-action input {
+  padding-inline-end: var(--space-8);
+}
+
+.crm-field-action-button {
+  display: grid;
+  place-items: center;
+  inline-size: var(--space-8);
+  block-size: var(--space-8);
+  border-radius: var(--radius-input);
+  color: var(--muted-foreground);
+}
+
+.crm-field-action-button:hover {
+  color: var(--foreground);
+  background: var(--surface-secondary);
+}
+
+.crm-field-action-button:disabled {
+  opacity: 0.5;
+}
+
+.crm-field-action-button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: calc(var(--space-1) * -1);
 }

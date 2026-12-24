@@ -90,6 +90,21 @@ rather than rendering bare.
   each shell region, the card and the action row in a real browser; `scripts/a11y/gate.mjs` fails a
   value outside the scale, a required region it did not find, and an optional region that no page in
   the run had. The scale is parsed out of `tokens.css`, so the guard cannot drift from the tokens.
+- The sign-in screen has its own pass, because it has no shell regions to measure and used to be
+  skipped entirely: the one screen every reader passes through was the one nothing measured, which
+  is how a card padded at 28px shipped. `LoginScreen` marks five regions with `data-a11y-auth` -
+  `card`, `form`, `field` (each label and input pair), `submit`, `footer` - and the audit measures
+  them on the signed-out route. All five are required: a region the page does not carry is a
+  finding, not a skip.
+
+## The sign-in screen
+
+Sign-in is not a workspace screen: it renders before a session exists, so it has no header, no
+sidebar, no footer and no breadcrumb. `packages/ui/src/auth/AuthShell.tsx` writes that layout once -
+the brand lockup, the card, the product line, centred - and `@aqar/auth`'s `LoginScreen` renders the
+form inside it, so a `/login` route and a gate that finds no user get the same screen. A shell host
+steps aside when nobody is signed in, and `tests/auth-outside-the-shell.test.ts` fails a host that
+keeps rendering its chrome around the form.
 
 When a guard fails, fix the screen. An exception is a line in the baseline carrying the reason and
 an exit condition, and the number may only go down.

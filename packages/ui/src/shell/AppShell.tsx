@@ -1,8 +1,16 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentType, ElementType, ReactNode } from 'react';
-import { ChevronRight, Menu, X } from 'lucide-react';
+import { ChevronRight, Menu, Plus, X } from 'lucide-react';
+import { useI18n } from '@aqar/i18n';
 import { ShellBrand, ShellFrame } from './ShellFrame';
+import { ShellCommandPalette, SHELL_PALETTE_ID, type ShellPaletteItem } from './ShellCommandPalette';
+import { ShellLocaleSwitch } from './ShellLocaleSwitch';
+import { ShellNotifications, type ShellNotificationSnapshot } from './ShellNotifications';
+import { ShellQuickAdd } from './ShellQuickAdd';
+import { ShellSearchTrigger } from './ShellSearchTrigger';
+import { ShellSignOut } from './ShellSignOut';
+import { ShellThemeToggle } from './ShellThemeToggle';
 import { Tooltip } from '../Tooltip';
 import { useFocusTrap } from '../useFocusTrap';
 
@@ -14,17 +22,22 @@ import { useFocusTrap } from '../useFocusTrap';
  * chrome at all. This is that shell, lifted out unchanged: the same class strings, the same
  * regions, the same mobile drawer contract, the same skip link.
  *
- * What differs between applications is a parameter, not a second copy:
- *   - `brand`, `navGroups`, `title`, `owner` and the labels are the application's own;
- *   - `headerSearch`, `headerActions` and `sidebarActions` are slots, because one application's
- *     header carries a command palette, a notification panel, a theme switch and a quick-add, and
- *     another's carries a language switch and nothing else;
- *   - `linkComponent` lets a router own the navigation: the shell renders an `<a>` unless the host
- *     hands it its own link, and a navigation that is a callback renders a `<button>`.
+ * The header's controls are the shell's, not the host's. The legacy header carried a search
+ * trigger, a reminders bell, a theme switch and a quick add, and its sidebar footer carried the
+ * signed-in identity, the language switch and sign out; the first promotion of this component took
+ * the frame and left the controls behind, so the seven applications rendered an almost empty bar.
+ * Each control is now a component here, rendered in the legacy order, and a host supplies only what
+ * it alone can know:
+ *   - `owner` and `onSignOut` - the session;
+ *   - `palette.extraItems` and `palette.onQueryChange` - its own search results;
+ *   - `notifications` - its reminders, if it has a source for them;
+ *   - `quickAdd` - its create action, if it has one.
+ * A control whose data a host does not have is not rendered, rather than rendered empty: a bell
+ * that can only ever say "nothing due" is worse than no bell.
  *
- * The shell owns nothing else: no data, no session, no route table. A host that has those keeps
- * them and passes the result in, which is what keeps this component out of every application's
- * service layer.
+ * `headerSearch`, `headerActions` and `sidebarActions` remain as escape hatches for a control that
+ * is genuinely one application's, and the seven hosts pass none of them - a host that fills them is
+ * forking the header, which is the drift this module exists to prevent.
  */
 
 export interface ShellNavItem {
@@ -56,6 +69,24 @@ export interface ShellLabels {
   expandSidebar: string;
 }
 
+/** The host's own rows in the command palette: search results, an action. */
+export interface ShellPaletteOptions {
+  extraItems?: ShellPaletteItem[];
+  loading?: boolean;
+  loadingLabel?: string;
+  onQueryChange?: (query: string) => void;
+}
+
+/** The host's reminders. Omit it and the shell renders no bell. */
+export interface ShellNotificationsOptions {
+  snapshot: ShellNotificationSnapshot | null;
+  loading: boolean;
+  error: boolean;
+  onViewAll: () => void;
+  /** Who the reminders belong to, shown under the panel's title. */
+  identity?: string;
+}
+
 export interface AppShellProps {
   brand: { name: string; tagline?: string };
   navGroups: ShellNavGroup[];
@@ -64,13 +95,29 @@ export interface AppShellProps {
   /** The current screen's name, shown in the header's trail. */
   title: string;
   labels: ShellLabels;
-  /** Who is signed in, for the sidebar footer. Omit for a shell with no session. */
+  /** Who is signed in, for the sidebar footer and the header trail. Omit for a shell with no session. */
   owner?: { name?: string; detail?: string };
-  /** The search or palette trigger, if the host has one. */
+  /** Sign out, rendered in the sidebar footer. Omit it and the shell renders no sign-out control. */
+  onSignOut?: () => void;
+  /** The search trigger and the palette. On by default; `false` for a host with no navigation to search. */
+  search?: boolean;
+  /** The host's own palette rows and its query callback. */
+  palette?: ShellPaletteOptions;
+  /** Where a palette row that is a route should navigate. Defaults to a full page load. */
+  onNavigate?: (href: string) => void;
+  /** The theme switch. On by default: every host renders both palettes. */
+  theme?: boolean;
+  /** The one primary action in the header. Omit it and the shell renders no quick add. */
+  quickAdd?: { label: string; onSelect: () => void };
+  /** The reminders bell. Omit it and the shell renders no bell. */
+  notifications?: ShellNotificationsOptions;
+  /** The language switch in the sidebar footer. On by default. */
+  localeSwitch?: boolean;
+  /** Escape hatch: a search trigger of the host's own instead of the shell's. */
   headerSearch?: ReactNode;
-  /** The host's own header controls: notifications, theme, a primary action. */
+  /** Escape hatch: extra header controls, after the shell's own. */
   headerActions?: ReactNode;
-  /** The host's own sidebar footer controls: language, sign out. */
+  /** Escape hatch: extra sidebar footer controls, after the shell's own. */
   sidebarActions?: ReactNode;
   /** The footer row. On by default: the app shell has always rendered it. */
   footer?: boolean;
@@ -96,6 +143,14 @@ export function AppShell({
   title,
   labels,
   owner,
+  onSignOut,
+  search = true,
+  palette,
+  onNavigate,
+  theme = true,
+  quickAdd,
+  notifications,
+  localeSwitch = true,
   headerSearch,
   headerActions,
   sidebarActions,
@@ -105,8 +160,10 @@ export function AppShell({
   mainId = 'crm-main',
   children,
 }: AppShellProps) {
+  const { t } = useI18n();
   const Link: ElementType = linkComponent ?? 'a';
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const menuButtonRef = useRef<HTMLElement | null>(null);
   const mobileNavigationRef = useFocusTrap<HTMLElement>(mobileMenuOpen, menuButtonRef);
   const [collapsed, setCollapsed] = useState<boolean>(() => readCollapsed(collapseKey));
@@ -132,6 +189,45 @@ export function AppShell({
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [activeHref]);
+
+  // Cmd/Ctrl+K opens the palette, as it did in the legacy shell.
+  useEffect(() => {
+    if (!search) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        setPaletteOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [search]);
+
+  const closePalette = useMemo(() => () => setPaletteOpen(false), []);
+
+  // Every screen the sidebar lists is in the palette, plus the host's own rows, plus quick add -
+  // the legacy order.
+  const paletteItems: ShellPaletteItem[] = [
+    ...(palette?.extraItems ?? []),
+    ...navGroups.flatMap((group) =>
+      group.items.map((item) => ({
+        id: `nav-${item.id}`,
+        label: item.label,
+        group: group.title,
+        icon: item.icon,
+        onSelect: () => {
+          if (item.onSelect) {
+            item.onSelect();
+          } else if (item.href) {
+            (onNavigate ?? ((href: string) => window.location.assign(href)))(item.href);
+          }
+        },
+      })),
+    ),
+    ...(quickAdd
+      ? [{ id: 'quick-add', label: quickAdd.label, group: t('common.add'), icon: Plus, onSelect: quickAdd.onSelect }]
+      : []),
+  ];
 
   const sidebarContent = (isCollapsed: boolean) => (
     <nav aria-label={labels.navigation} className="crm-shell-nav">
@@ -218,7 +314,7 @@ export function AppShell({
         ))}
       </div>
 
-      {(owner || sidebarActions) && (
+      {(owner || sidebarActions || localeSwitch || onSignOut) && (
         <div className="shrink-0 border-t border-[color-mix(in_oklab,var(--border)_60%,transparent)] p-2">
           {!isCollapsed && owner ? (
             <div className="mb-2 px-1">
@@ -230,8 +326,10 @@ export function AppShell({
               ) : null}
             </div>
           ) : null}
-          {sidebarActions ? (
+          {localeSwitch || onSignOut || sidebarActions ? (
             <div className={`flex items-center gap-2 ${isCollapsed ? 'flex-col' : ''}`}>
+              {localeSwitch ? <ShellLocaleSwitch /> : null}
+              {onSignOut ? <ShellSignOut onSignOut={onSignOut} /> : null}
               {sidebarActions}
             </div>
           ) : null}
@@ -241,89 +339,128 @@ export function AppShell({
   );
 
   return (
-    <ShellFrame
-      footer={footer}
-      skipLabel={labels.skipToContent}
-      mainId={mainId}
-      sidebar={
-        <>
-          {/* Phones and tablets: the sidebar is a drawer over a scrim, and it closes on
-              navigation or Escape. From lg up it is a column of the shell. */}
-          {mobileMenuOpen && (
-            <div className="crm-shell-scrim" onClick={() => setMobileMenuOpen(false)} />
-          )}
-          <aside
-            id={`${mainId}-navigation`}
-            ref={mobileNavigationRef}
-            role={mobileMenuOpen ? 'dialog' : undefined}
-            aria-label={labels.navigation}
-            aria-modal={mobileMenuOpen || undefined}
-            tabIndex={-1}
-            data-print="hide"
-            className={`crm-shell-sidebar ${
-              collapsed ? 'lg:w-[var(--sidebar-width-collapsed)]' : 'lg:w-[var(--sidebar-width)]'
-            } ${
-              mobileMenuOpen
-                ? 'w-64 translate-x-0'
-                : '-translate-x-full rtl:translate-x-full lg:translate-x-0 rtl:lg:translate-x-0'
-            } ${mobileMenuOpen ? '' : 'crm-shell-sidebar-closed'}`}
-          >
-            {sidebarContent(collapsed)}
-          </aside>
-        </>
-      }
-      header={
-        <>
-          <div className="flex shrink-0 items-center gap-2">
-            <Tooltip label={labels.openNavigation} side="bottom">
-              <button
-                type="button"
-                ref={(node) => {
-                  menuButtonRef.current = node;
-                }}
-                onClick={() => setMobileMenuOpen(true)}
-                aria-label={labels.openNavigation}
-                aria-haspopup="dialog"
-                aria-expanded={mobileMenuOpen}
-                aria-controls={`${mainId}-navigation`}
-                className="grid size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] lg:hidden"
-              >
-                <Menu className="size-4" />
-              </button>
-            </Tooltip>
-            <Tooltip
-              label={collapsed ? labels.expandSidebar : labels.collapseSidebar}
-              side="bottom"
+    <>
+      <ShellFrame
+        footer={footer}
+        skipLabel={labels.skipToContent}
+        mainId={mainId}
+        sidebar={
+          <>
+            {/* Phones and tablets: the sidebar is a drawer over a scrim, and it closes on
+                navigation or Escape. From lg up it is a column of the shell. */}
+            {mobileMenuOpen && (
+              <div className="crm-shell-scrim" onClick={() => setMobileMenuOpen(false)} />
+            )}
+            <aside
+              id={`${mainId}-navigation`}
+              ref={mobileNavigationRef}
+              role={mobileMenuOpen ? 'dialog' : undefined}
+              aria-label={labels.navigation}
+              aria-modal={mobileMenuOpen || undefined}
+              tabIndex={-1}
+              data-print="hide"
+              className={`crm-shell-sidebar ${
+                collapsed ? 'lg:w-[var(--sidebar-width-collapsed)]' : 'lg:w-[var(--sidebar-width)]'
+              } ${
+                mobileMenuOpen
+                  ? 'w-64 translate-x-0'
+                  : '-translate-x-full rtl:translate-x-full lg:translate-x-0 rtl:lg:translate-x-0'
+              } ${mobileMenuOpen ? '' : 'crm-shell-sidebar-closed'}`}
             >
-              <button
-                type="button"
-                onClick={() => setCollapsed((current) => !current)}
-                aria-label={collapsed ? labels.expandSidebar : labels.collapseSidebar}
-                className="hidden size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] lg:grid"
+              {sidebarContent(collapsed)}
+            </aside>
+          </>
+        }
+        header={
+          <>
+            <div className="flex shrink-0 items-center gap-2">
+              <Tooltip label={labels.openNavigation} side="bottom">
+                <button
+                  type="button"
+                  ref={(node) => {
+                    menuButtonRef.current = node;
+                  }}
+                  onClick={() => setMobileMenuOpen(true)}
+                  aria-label={labels.openNavigation}
+                  aria-haspopup="dialog"
+                  aria-expanded={mobileMenuOpen}
+                  aria-controls={`${mainId}-navigation`}
+                  className="grid size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] lg:hidden"
+                >
+                  <Menu className="size-4" />
+                </button>
+              </Tooltip>
+              <Tooltip
+                label={collapsed ? labels.expandSidebar : labels.collapseSidebar}
+                side="bottom"
               >
-                <Menu className="size-4" />
-              </button>
-            </Tooltip>
-          </div>
+                <button
+                  type="button"
+                  onClick={() => setCollapsed((current) => !current)}
+                  aria-label={collapsed ? labels.expandSidebar : labels.collapseSidebar}
+                  className="hidden size-8 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)] transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] lg:grid"
+                >
+                  <Menu className="size-4" />
+                </button>
+              </Tooltip>
+            </div>
 
-          {headerSearch}
+            {headerSearch ??
+              (search ? (
+                <ShellSearchTrigger
+                  label={t('app.searchTrigger')}
+                  open={paletteOpen}
+                  onOpen={() => setPaletteOpen(true)}
+                  controlsId={SHELL_PALETTE_ID}
+                />
+              ) : null)}
 
-          <div className="hidden min-w-0 flex-1 items-center gap-2 ps-2 text-xs text-[var(--muted-foreground)] md:flex">
-            {owner?.name ? (
-              <>
-                <span className="max-w-36 truncate font-medium text-[var(--foreground)]">{owner.name}</span>
-                <ChevronRight className="size-3 shrink-0" />
-              </>
+            <div className="hidden min-w-0 flex-1 items-center gap-2 ps-2 text-xs text-[var(--muted-foreground)] md:flex">
+              {owner?.name ? (
+                <>
+                  <span className="max-w-36 truncate font-medium text-[var(--foreground)]">{owner.name}</span>
+                  <ChevronRight className="size-3 shrink-0" />
+                </>
+              ) : null}
+              <span className="truncate">{title}</span>
+            </div>
+
+            {notifications || theme || quickAdd || headerActions ? (
+              <div className="flex shrink-0 items-center gap-2">
+                {notifications ? (
+                  <ShellNotifications
+                    snapshot={notifications.snapshot}
+                    loading={notifications.loading}
+                    error={notifications.error}
+                    onViewAll={notifications.onViewAll}
+                    identity={notifications.identity}
+                  />
+                ) : null}
+                {theme ? <ShellThemeToggle /> : null}
+                {quickAdd ? <ShellQuickAdd label={quickAdd.label} onSelect={quickAdd.onSelect} /> : null}
+                {headerActions}
+              </div>
             ) : null}
-            <span className="truncate">{title}</span>
-          </div>
+          </>
+        }
+      >
+        <div className="crm-route-content min-w-0">{children}</div>
+      </ShellFrame>
 
-          {headerActions ? <div className="flex shrink-0 items-center gap-2">{headerActions}</div> : null}
-        </>
-      }
-    >
-      <div className="crm-route-content min-w-0">{children}</div>
-    </ShellFrame>
+      {search ? (
+        <ShellCommandPalette
+          open={paletteOpen}
+          onClose={closePalette}
+          items={paletteItems}
+          title={t('app.paletteTitle')}
+          placeholder={t('app.searchTrigger')}
+          emptyLabel={t('app.paletteEmpty')}
+          loading={palette?.loading ?? false}
+          loadingLabel={palette?.loadingLabel ?? t('common.loading')}
+          onQueryChange={palette?.onQueryChange}
+        />
+      ) : null}
+    </>
   );
 }
 

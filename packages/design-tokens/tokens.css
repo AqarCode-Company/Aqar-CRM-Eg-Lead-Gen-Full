@@ -218,6 +218,10 @@
   --card-header-gap: var(--space-3);
   --card-row-gap: var(--space-2);
   --card-label-gap: var(--space-1);
+  /* How far a browser's autofill paint is covered: an inset shadow larger than any field. */
+  --autofill-fill-spread: 100vmax;
+  /* The sign-in card: one column, wide enough for the form and no wider. */
+  --auth-card-width: 26rem;
   --section-gap: var(--space-6);
 
   /* The shell frame. Each region is a panel: the gutter is the space between the window
@@ -472,6 +476,8 @@ html[lang='en'] {
      layer uses. They are tokens because a second value would be a second look. */
   --hairline: 1px;
   --border-width: 1px;
+  /* A focus ring is thicker than a border: it has to be seen at a glance. */
+  --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
   --motion-none: 0.01ms;
   --scrollbar-size: 6px;

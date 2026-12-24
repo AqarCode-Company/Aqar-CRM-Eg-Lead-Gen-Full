@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T23:03:37.064Z",
+  "generatedAt": "2026-12-24T18:57:59.596Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -1491,6 +1491,178 @@
       "requestBody": null,
       "documentedStatuses": [],
       "literalStatus": null
+    },
+    {
+      "action": "solution-briefs-page",
+      "handler": "solutionBriefsPage",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "solution-brief-get",
+      "handler": "solutionBriefGet",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "solution-brief-save",
+      "handler": "solutionBriefSave",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "solution-requirement-save",
+      "handler": "solutionRequirementSave",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "solution-requirement-update",
+      "handler": "solutionRequirementUpdate",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "solution-requirement-delete",
+      "handler": "solutionRequirementDelete",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "solution-risk-save",
+      "handler": "solutionRiskSave",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "solution-risk-update",
+      "handler": "solutionRiskUpdate",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "solution-risk-delete",
+      "handler": "solutionRiskDelete",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "delivery-projects-page",
+      "handler": "deliveryProjectsPage",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "delivery-project-get",
+      "handler": "deliveryProjectGet",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "delivery-project-save",
+      "handler": "deliveryProjectSave",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "delivery-milestone-save",
+      "handler": "deliveryMilestoneSave",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "delivery-deliverable-save",
+      "handler": "deliveryDeliverableSave",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "commercial-proposals",
+      "handler": "handleCommercialProposalAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "commercial-proposal-get",
+      "handler": "handleCommercialProposalAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "commercial-proposal-save",
+      "handler": "handleCommercialProposalAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "commercial-proposal-issue",
+      "handler": "handleCommercialProposalAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "commercial-proposal-decide",
+      "handler": "handleCommercialProposalAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "commercial-proposal-revise",
+      "handler": "handleCommercialProposalAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
     }
   ],
   "collections": [

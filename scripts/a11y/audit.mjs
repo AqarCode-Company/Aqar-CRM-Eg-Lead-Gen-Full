@@ -28,6 +28,13 @@
  *
  *   A11Y_APP_URL_<SLUG>      base URL of the running app, e.g. A11Y_APP_URL_CRM=http://127.0.0.1:3100
  *   A11Y_APP_ROUTES_<SLUG>   comma-separated paths to audit, default "/"
+ *   A11Y_APP_SIGNIN_<SLUG>   the app's own sign-in route, e.g. /login. The audit signs in there with
+ *                            RIG_EMAIL/RIG_PASSWORD before it opens the app's other routes, so what
+ *                            it measures is the screen behind the sign-in screen rather than the
+ *                            sign-in screen again. An app whose session cannot be established fails
+ *                            the coverage gate by name; it is never reported as audited.
+ *   A11Y_APP_SIGNED_OUT_<SLUG> comma-separated routes that are deliberately the sign-in screen; they
+ *                            are audited before the sign-in, default "/login"
  *   A11Y_APP_EXCLUDE        comma-separated app names this run deliberately does not audit, each
  *                            optionally `name=reason`, e.g. `crm-sales=not deployed yet`. The reason
  *                            is printed with the exclusion, so the output says what is not covered
@@ -54,6 +61,7 @@ import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { evaluateGate, parseExclusions } from './gate.mjs';
 import { appRouteRenderFailure } from './app-route.mjs';
+import { signInToApp } from './app-session.mjs';
 
 const require = createRequire(import.meta.url);
 const AXE_PATH = require.resolve('axe-core/axe.min.js');
@@ -158,9 +166,16 @@ function configuredApps() {
         .map((item) => item.trim())
         .filter(Boolean),
     );
+    // The app's own sign-in route, when this run declares one. Signing in is what puts the audit
+    // behind the sign-in screen; an app with no value here is audited signed out exactly as before,
+    // and a protected route it declares then fails the coverage gate by name instead of being
+    // counted as the sign-in screen.
+    const signInPath = (process.env[`A11Y_APP_SIGNIN_${slug}`] ?? '').trim();
     return {
       name,
+      slug,
       baseUrl,
+      signInPath,
       routes: paths.map((routePath) => ({
         name: `${name} ${routePath}`,
         path: routePath,
@@ -836,8 +851,25 @@ const SPACING_TARGETS = [
   { region: 'action row', selector: '.crm-page-actions, .crm-runtime-actions, .crm-page-header', optional: true },
 ];
 
-/** Measures every shell region, card and action row on one page. */
-async function spacingPass(page) {
+/**
+ * The regions that are page content rather than the shared shell: a card, an action row. They are
+ * measured on every legacy page, and on an app route only when the route happens to render one.
+ */
+const CONTENT_REGIONS = new Set(['card', 'action row']);
+
+/**
+ * Measures every shell region, card and action row on one page.
+ *
+ * `contentRegionsOptional` relaxes the page-content regions for the extracted apps. The shared
+ * shell is what every app route has in common, and it is what this pass exists to hold to the
+ * scale; an app screen can legitimately be a table with no card on it, and failing the whole run
+ * over that would push the next person to drop the screen from the audit instead of looking at it.
+ * The legacy pages still measure both regions, so a selector that stops matching still fails there.
+ */
+async function spacingPass(page, { contentRegionsOptional = false } = {}) {
+  const targets = contentRegionsOptional
+    ? SPACING_TARGETS.map((target) => (CONTENT_REGIONS.has(target.region) ? { ...target, optional: true } : target))
+    : SPACING_TARGETS;
   return page.evaluate(
     ({ targets, scale }) => {
       const px = (value) => Math.round(Number.parseFloat(value) || 0);
@@ -870,7 +902,7 @@ async function spacingPass(page) {
       }
       return { found, missing };
     },
-    { targets: SPACING_TARGETS, scale: SPACING_SCALE },
+    { targets, scale: SPACING_SCALE },
   );
 }
 
@@ -886,7 +918,7 @@ async function main() {
   page.on('pageerror', (error) => consoleErrors.push(String(error).slice(0, 200)));
 
   // The login screen is audited signed out, so it gets its own page.
-  const record = { generatedAt: new Date().toISOString(), appUrl: APP_URL, publicRoutes: [], routes: [], routesSkipped: [], apps: [], appsSkipped: [], appsRouteFailures: [], login: null, dialogs: [], kanban: null, reducedMotion: null };
+  const record = { generatedAt: new Date().toISOString(), appUrl: APP_URL, publicRoutes: [], routes: [], routesSkipped: [], apps: [], appsSkipped: [], appsSessions: [], appsRouteFailures: [], login: null, dialogs: [], kanban: null, reducedMotion: null };
 
   const loginPage = await browser.newPage();
   await loginPage.setViewport({ width: 1440, height: 900 });
@@ -1039,75 +1071,120 @@ async function main() {
     }
     const appPage = await browser.newPage();
     await appPage.setViewport({ width: 1440, height: 900 });
-    try {
-      for (const route of app.routes) {
-        await appPage.setViewport({ width: 1440, height: 900 });
-        const requestedUrl = new URL(route.path, app.baseUrl).toString();
-        const response = await appPage.goto(requestedUrl, { waitUntil: 'networkidle2' });
-        const renderedState = await appPage.evaluate(() => ({
-          finalUrl: location.href,
-          hasMain: Boolean(document.querySelector('main')),
-          hasLoginForm: Boolean(document.querySelector('input[type="email"]') && document.querySelector('input[type="password"]')),
-          hasLoading: Boolean(document.querySelector('[aria-busy="true"], [role="progressbar"], [data-a11y-loading="true"]')),
-          bodyText: (document.body?.innerText ?? '').slice(0, 800),
-        }));
-        const renderFailure = appRouteRenderFailure({
-          status: response?.status() ?? null,
-          requestedUrl,
-          expectedPath: route.path,
-          signedOut: Boolean(route.signedOut),
-          ...renderedState,
-        });
-        if (renderFailure) {
-          record.appsRouteFailures.push({
-            app: app.name,
-            path: route.path,
-            finalUrl: renderedState.finalUrl,
-            reason: renderFailure,
-          });
-          process.stdout.write(`failed app route ${app.name} ${route.path}: ${renderFailure}\n`);
-          continue;
-        }
-        const axe = await runAxe(appPage);
-        const overflow = [];
-        for (const width of WIDTHS) overflow.push(await overflowAt(appPage, width));
-        await appPage.setViewport({ width: 1440, height: 900 });
-        const keyboard = await keyboardWalk(appPage);
-        const unnamed = await accessibilityTree(appPage);
-        const targets = await smallTargets(appPage);
-        const leaks = await translationLeaks(appPage, NAMESPACES);
-        // Public auth routes intentionally render outside the authenticated shell. Audit their
-        // accessibility and responsive behavior, and measure app-shell spacing only after a session exists.
-        if (!renderedState.hasLoginForm) {
-          record.spacing.apps.push({ app: app.name, path: route.path, ...(await spacingPass(appPage)) });
-        } else {
-          // Loud on purpose. A signed-out route has no shell to measure, so skipping the pass is
-          // honest; a page that should have a shell and rendered a login form instead would lose
-          // the measurement silently, which is the failure this must never hide. The annotation
-          // shows in the run summary and the record carries it beside the measurements.
-          const note = `skipped the shell pass on ${app.name} ${route.path}: signed-out route, no app shell to measure`;
-          record.spacing.skipped = [...(record.spacing.skipped ?? []), { app: app.name, path: route.path, reason: 'signed-out route, no app shell to measure' }];
-          process.stdout.write(`::warning::${note}\n`);
-        }
-        await shoot(appPage, slug(route.name), 'rtl');
-        record.apps.push({
+
+    // One route, on a page that already carries whatever session this app needs. Extracted so the
+    // signed-out screen and the screens behind it run the identical passes: the only difference
+    // between them is whether a session exists, and that is decided before the route opens.
+    const auditAppRoute = async (route) => {
+      await appPage.setViewport({ width: 1440, height: 900 });
+      const requestedUrl = new URL(route.path, app.baseUrl).toString();
+      const response = await appPage.goto(requestedUrl, { waitUntil: 'networkidle2' });
+      const renderedState = await appPage.evaluate(() => ({
+        finalUrl: location.href,
+        hasMain: Boolean(document.querySelector('main')),
+        hasLoginForm: Boolean(document.querySelector('input[type="email"]') && document.querySelector('input[type="password"]')),
+        hasLoading: Boolean(document.querySelector('[aria-busy="true"], [role="progressbar"], [data-a11y-loading="true"]')),
+        bodyText: (document.body?.innerText ?? '').slice(0, 800),
+      }));
+      const renderFailure = appRouteRenderFailure({
+        status: response?.status() ?? null,
+        requestedUrl,
+        expectedPath: route.path,
+        signedOut: Boolean(route.signedOut),
+        ...renderedState,
+      });
+      if (renderFailure) {
+        record.appsRouteFailures.push({
           app: app.name,
-          name: route.name,
           path: route.path,
           finalUrl: renderedState.finalUrl,
-          baseUrl: app.baseUrl,
-          core: Boolean(route.core),
-          signedOut: Boolean(route.signedOut),
-          axe,
-          overflow,
-          keyboard,
-          unnamed,
-          smallTargets: targets,
-          leaks,
+          reason: renderFailure,
         });
-        process.stdout.write(
-          `audited ${route.signedOut ? 'signed-out screen' : 'app'} ${app.name} ${route.path}\n`,
-        );
+        process.stdout.write(`failed app route ${app.name} ${route.path}: ${renderFailure}\n`);
+        return;
+      }
+      const axe = await runAxe(appPage);
+      const overflow = [];
+      for (const width of WIDTHS) overflow.push(await overflowAt(appPage, width));
+      await appPage.setViewport({ width: 1440, height: 900 });
+      const keyboard = await keyboardWalk(appPage);
+      const unnamed = await accessibilityTree(appPage);
+      const targets = await smallTargets(appPage);
+      const leaks = await translationLeaks(appPage, NAMESPACES);
+      // Public auth routes intentionally render outside the authenticated shell. Audit their
+      // accessibility and responsive behavior, and measure app-shell spacing only after a session exists.
+      if (!renderedState.hasLoginForm) {
+        record.spacing.apps.push({ app: app.name, path: route.path, ...(await spacingPass(appPage, { contentRegionsOptional: true })) });
+      } else {
+        // Loud on purpose. A signed-out route has no shell to measure, so skipping the pass is
+        // honest; a page that should have a shell and rendered a login form instead would lose
+        // the measurement silently, which is the failure this must never hide. The annotation
+        // shows in the run summary and the record carries it beside the measurements.
+        const note = `skipped the shell pass on ${app.name} ${route.path}: signed-out route, no app shell to measure`;
+        record.spacing.skipped = [...(record.spacing.skipped ?? []), { app: app.name, path: route.path, reason: 'signed-out route, no app shell to measure' }];
+        process.stdout.write(`::warning::${note}\n`);
+      }
+      await shoot(appPage, slug(route.name), 'rtl');
+      record.apps.push({
+        app: app.name,
+        name: route.name,
+        path: route.path,
+        finalUrl: renderedState.finalUrl,
+        baseUrl: app.baseUrl,
+        core: Boolean(route.core),
+        signedOut: Boolean(route.signedOut),
+        signedIn: !route.signedOut,
+        axe,
+        overflow,
+        keyboard,
+        unnamed,
+        smallTargets: targets,
+        leaks,
+      });
+      process.stdout.write(
+        `audited ${route.signedOut ? 'signed-out screen' : 'signed-in screen'} ${app.name} ${route.path}\n`,
+      );
+    };
+
+    try {
+      // The signed-out screens first, on a page with no session: a sign-in screen is only the
+      // sign-in screen before anyone has signed in.
+      for (const route of app.routes.filter((item) => item.signedOut)) await auditAppRoute(route);
+
+      // Then the session, then the screens behind it. A sign-in that does not take is recorded
+      // against every route it was meant to unlock, so the coverage gate fails and names it. The
+      // alternative - opening each route anyway - measures the sign-in screen once per route and
+      // reports the app as covered, which is the failure this pass exists to stop.
+      const signedInRoutes = app.routes.filter((item) => !item.signedOut);
+      if (signedInRoutes.length > 0) {
+        const failure = app.signInPath
+          ? await signInToApp(appPage, {
+              baseUrl: app.baseUrl,
+              loginPath: app.signInPath,
+              email: EMAIL,
+              password: PASSWORD,
+            })
+          : `no sign-in route declared: set A11Y_APP_SIGNIN_${app.slug} so the audit can reach the screens behind the sign-in screen, or declare the route signed-out`;
+        record.appsSessions.push({
+          app: app.name,
+          loginPath: app.signInPath || null,
+          signedIn: failure === null,
+          ...(failure ? { reason: failure } : {}),
+        });
+        if (failure) {
+          for (const route of signedInRoutes) {
+            record.appsRouteFailures.push({
+              app: app.name,
+              path: route.path,
+              finalUrl: appPage.url(),
+              reason: `not audited, the app session was not established: ${failure}`,
+            });
+            process.stdout.write(`failed app route ${app.name} ${route.path}: ${failure}\n`);
+          }
+        } else {
+          process.stdout.write(`submitted the sign-in form on ${app.name} at ${app.signInPath}\n`);
+          for (const route of signedInRoutes) await auditAppRoute(route);
+        }
       }
     } finally {
       await appPage.close();
@@ -1164,6 +1241,8 @@ function summarize(record) {
     translationLeaks: all.reduce((total, route) => total + (route.leaks ?? []).filter((leak) => leak.kind === 'translation-key').length, 0),
     dottedIdentifiers: all.reduce((total, route) => total + (route.leaks ?? []).filter((leak) => leak.kind === 'dotted-identifier').length, 0),
     appsAudited: (record.apps ?? []).length,
+    appsSignedIn: (record.apps ?? []).filter((item) => item.signedIn).map((item) => item.app),
+    appsSessions: (record.appsSessions ?? []).map((item) => ({ app: item.app, loginPath: item.loginPath, signedIn: item.signedIn, reason: item.reason })),
     appsSkipped: (record.appsSkipped ?? []).map((item) => item.app),
     appsRouteFailures: (record.appsRouteFailures ?? []).map((item) => ({ app: item.app, path: item.path, reason: item.reason })),
     routesSkipped: (record.routesSkipped ?? []).map((item) => item.name),
@@ -1212,10 +1291,17 @@ function renderMarkdown(record, summary) {
   for (const dialog of record.dialogs) lines.push(`- ${JSON.stringify(dialog)}`);
   lines.push('', '## Kanban without a drag', '', JSON.stringify(record.kanban, null, 2));
   lines.push('', '## Reduced motion', '', JSON.stringify(record.reducedMotion, null, 2));
-  if ((record.apps ?? []).length || (record.appsSkipped ?? []).length || (record.appsRouteFailures ?? []).length) {
+  if ((record.apps ?? []).length || (record.appsSkipped ?? []).length || (record.appsSessions ?? []).length || (record.appsRouteFailures ?? []).length) {
     lines.push('', '## Extracted apps', '');
     for (const item of record.apps ?? []) {
-      lines.push(`- audited ${item.name} at ${item.baseUrl}${item.signedOut ? ' (signed-out screen)' : ''}`);
+      lines.push(
+        `- audited ${item.name} at ${item.baseUrl}${item.signedOut ? ' (signed-out screen)' : item.signedIn ? ' (signed in)' : ''}`,
+      );
+    }
+    for (const item of record.appsSessions ?? []) {
+      lines.push(
+        `- session for ${item.app}: ${item.signedIn ? 'sign-in accepted' : 'sign-in refused'} at ${item.loginPath ?? 'no sign-in route declared'}${item.reason ? ` - ${item.reason}` : ''}`,
+      );
     }
     for (const item of record.appsSkipped ?? []) lines.push(`- skipped ${item.app}: ${item.reason}`);
     for (const item of record.appsRouteFailures ?? []) lines.push(`- failed ${item.app} ${item.path}: ${item.reason} (final URL: ${item.finalUrl})`);

@@ -30,7 +30,7 @@ jobs:
   browser-audit:
     name: Browser accessibility and responsive audit
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -70,31 +70,40 @@ jobs:
           RIG_PGPORT: 55432
           RIG_APP_PORT: 3000
 
-      # The audit is not only the legacy app's any more. The applications with a sign-in route are
-      # built and served here, on their own ports, so the screens a pull request changes are
-      # rendered and measured instead of only the legacy shell around them. A URL in
-      # A11Y_APP_URL_<SLUG> is what makes an app audited, and a local port served by this job is a
-      # URL - "not deployed" was never the real reason an app went unaudited, only the reason
-      # nobody had started it here.
-      - name: Build the applications the audit opens
+      # The audit is not only the legacy app's any more. Every application is served here, on its
+      # own port, so the screens a pull request changes are rendered and measured instead of only
+      # the legacy shell around them. A URL in A11Y_APP_URL_<SLUG> is what makes an app audited, and
+      # a local port served by this job is a URL.
+      #
+      # They are served in development, the way the Next.js journey harness serves them
+      # (e2e/next/playwright.config.mjs), because that is the only mode in which the audit can get a
+      # session: packages/auth and api/_lib/authEmulator.ts both refuse to point a production build
+      # at a local emulator, on purpose, so that a build which ships can never learn to trust
+      # 127.0.0.1. The production build of every app stays a gate of its own in ci.yml; this job
+      # measures rendered screens, and a dev server renders the same screens with a session the
+      # audit can obtain by signing in.
+      - name: Start the applications the audit opens
         env:
+          # Read at boot by each app's next.config: the app calls /api/db on its own origin, and the
+          # rewrite forwards that to the platform API on :3000, so the browser never makes a
+          # cross-origin request.
+          NEXT_E2E_API_ORIGIN: http://127.0.0.1:3000
           NEXT_PUBLIC_FIREBASE_API_KEY: a11y-audit-placeholder
           NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: demo-aqarcode.firebaseapp.com
           NEXT_PUBLIC_FIREBASE_PROJECT_ID: demo-aqarcode
           NEXT_PUBLIC_FIREBASE_APP_ID: 1:000000000000:web:a11yaudit
-        run: |
-          for app in commercial-hub crm-sales growth-operations venture-studio market-research solution-studio delivery-success; do
-            echo "building $app"
-            pnpm --filter "@aqar/$app" --workspace-concurrency=1 run build
-          done
-
-      - name: Start the applications the audit opens
+          # The emulator the rig already started on :9099, and the one value a production build
+          # refuses. Each app signs in as the rig user, whose workspace the rig seeded.
+          NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
         run: |
           start() {
             app="$1"
             port="$2"
-            (cd "apps/$app" && setsid nohup pnpm exec next start -p "$port" > "/tmp/app-$app.log" 2>&1 &)
-            for attempt in $(seq 1 60); do
+            # Next's own CLI, not `pnpm run dev -- ...`: pnpm forwards the `--` to the script and Next
+            # reads it as a project directory.
+            (cd "apps/$app" && setsid nohup node ./node_modules/next/dist/bin/next dev \
+              --hostname 127.0.0.1 --port "$port" > "/tmp/app-$app.log" 2>&1 &)
+            for attempt in $(seq 1 90); do
               if curl -fsS -o /dev/null "http://127.0.0.1:$port/"; then
                 echo "$app is answering on $port"
                 return 0
@@ -105,13 +114,13 @@ jobs:
             tail -n 60 "/tmp/app-$app.log" >&2
             return 1
           }
+          start market-research 3100
+          start solution-studio 3103
           start commercial-hub 3104
+          start delivery-success 3106
           start venture-studio 3200
           start crm-sales 3500
           start growth-operations 3700
-          start market-research 3100
-          start solution-studio 3103
-          start delivery-success 3106
 
       - name: Remove stale audit output
         run: |
@@ -128,22 +137,32 @@ jobs:
           RIG_AUTH_EMULATOR: http://127.0.0.1:9099
           A11Y_OUT: docs/a11y/a11y-audit.json
           A11Y_SHOTS: docs/a11y/screens
-          # Each app is served above and audits its declared sign-in route.
-          # Protected routes must be audited with an authenticated session.
+          # Each app is served above. A11Y_APP_SIGNIN_<SLUG> is the app's own sign-in route: the
+          # audit opens it, signs in with the rig account, and only then opens the app's other
+          # routes, so what it measures is the screen behind the sign-in screen rather than the
+          # sign-in screen once per route. A sign-in that does not take fails the coverage gate and
+          # names the app; it is never reported as an app that was audited.
           A11Y_APP_URL_MARKET_RESEARCH: http://127.0.0.1:3100
-          A11Y_APP_ROUTES_MARKET_RESEARCH: /login
+          A11Y_APP_ROUTES_MARKET_RESEARCH: /login,/competitors
+          A11Y_APP_SIGNIN_MARKET_RESEARCH: /login
           A11Y_APP_URL_SOLUTION_STUDIO: http://127.0.0.1:3103
-          A11Y_APP_ROUTES_SOLUTION_STUDIO: /login
-          A11Y_APP_URL_DELIVERY_SUCCESS: http://127.0.0.1:3106
-          A11Y_APP_ROUTES_DELIVERY_SUCCESS: /login
+          A11Y_APP_ROUTES_SOLUTION_STUDIO: /login,/briefs,/solutions
+          A11Y_APP_SIGNIN_SOLUTION_STUDIO: /login
           A11Y_APP_URL_COMMERCIAL_HUB: http://127.0.0.1:3104
-          A11Y_APP_ROUTES_COMMERCIAL_HUB: /login
+          A11Y_APP_ROUTES_COMMERCIAL_HUB: /login,/,/websites,/websites/pricing
+          A11Y_APP_SIGNIN_COMMERCIAL_HUB: /login
+          A11Y_APP_URL_DELIVERY_SUCCESS: http://127.0.0.1:3106
+          A11Y_APP_ROUTES_DELIVERY_SUCCESS: /login,/projects
+          A11Y_APP_SIGNIN_DELIVERY_SUCCESS: /login
           A11Y_APP_URL_VENTURE_STUDIO: http://127.0.0.1:3200
-          A11Y_APP_ROUTES_VENTURE_STUDIO: /login
+          A11Y_APP_ROUTES_VENTURE_STUDIO: /login,/ideas
+          A11Y_APP_SIGNIN_VENTURE_STUDIO: /login
           A11Y_APP_URL_CRM_SALES: http://127.0.0.1:3500
-          A11Y_APP_ROUTES_CRM_SALES: /login
+          A11Y_APP_ROUTES_CRM_SALES: /login,/companies,/opportunities
+          A11Y_APP_SIGNIN_CRM_SALES: /login
           A11Y_APP_URL_GROWTH_OPERATIONS: http://127.0.0.1:3700
-          A11Y_APP_ROUTES_GROWTH_OPERATIONS: /sign-in
+          A11Y_APP_ROUTES_GROWTH_OPERATIONS: /sign-in,/jobs,/campaigns
+          A11Y_APP_SIGNIN_GROWTH_OPERATIONS: /sign-in
           A11Y_APP_SIGNED_OUT_GROWTH_OPERATIONS: /sign-in
 
       - name: Capture local rig logs
@@ -152,7 +171,7 @@ jobs:
           mkdir -p docs/a11y/rig-logs
           if [ -f /tmp/rig-app.log ]; then cp /tmp/rig-app.log docs/a11y/rig-logs/app.log; fi
           if [ -f /tmp/rig-emulator.log ]; then cp /tmp/rig-emulator.log docs/a11y/rig-logs/auth-emulator.log; fi
-          for app in commercial-hub venture-studio crm-sales growth-operations; do
+          for app in market-research solution-studio commercial-hub delivery-success venture-studio crm-sales growth-operations; do
             if [ -f "/tmp/app-$app.log" ]; then cp "/tmp/app-$app.log" "docs/a11y/rig-logs/app-$app.log"; fi
           done
 

@@ -123,7 +123,7 @@ export function AuthProvider({
     async (email: string) => {
       if (!configured) {
         setAuthError('authError.notConfigured');
-        return;
+        throw new Error('Authentication is not configured');
       }
       setSigningIn(true);
       setAuthError(null);

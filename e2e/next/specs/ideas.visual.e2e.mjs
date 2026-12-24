@@ -60,7 +60,8 @@ test.describe('idea detail', () => {
     await signIn(page, APP);
     const seeded = page.locator('.crm-panel').filter({ hasText: SEEDED_IDEA.title });
     await expect(seeded).toBeVisible();
-    await seeded.getByRole('link', { name: 'فتح' }).click();
+    // The card's link to the record, by the words the card carries: ideas.detail.open.
+    await seeded.getByRole('link', { name: 'عرض السجل' }).click();
     await expect(page.getByRole('heading', { name: SEEDED_IDEA.title })).toBeVisible();
     await settle(page);
 

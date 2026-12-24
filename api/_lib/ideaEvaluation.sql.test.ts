@@ -17,8 +17,10 @@ let evaluatedRow: Record<string, unknown> | null = null;
 const pool = {
   query: async (sql: string, params?: unknown[]) => {
     recorded.push({ sql, params: params ?? [] });
-    if (/insert into crm\.audit_logs/.test(sql)) return { rows: [], rowCount: 1 };
+    // The evaluation statement carries both the update and the audit insert, so the CTE is matched
+    // before the audit insert is: an audit-only statement is the one with no `with previous as`.
     if (/with previous as/.test(sql)) return { rows: evaluatedRow ? [evaluatedRow] : [], rowCount: evaluatedRow ? 1 : 0 };
+    if (/insert into crm\.audit_logs/.test(sql)) return { rows: [], rowCount: 1 };
     return { rows: [], rowCount: 0 };
   },
 };

@@ -179,7 +179,15 @@ export async function putObject(input: {
   });
   // `BodyInit` takes an ArrayBuffer-backed view; a Buffer typed as `Buffer<ArrayBufferLike>` is not
   // one, so the body goes out as the plain view over the same bytes.
-  const put = await fetcher(signed.url, {
+  // The signed address is the configured endpoint with the key appended, and the request only ever
+  // goes to that endpoint: a key that somehow carried a host or a scheme cannot move the request off
+  // it, and the path cannot leave the bucket it was signed for.
+  const target = new URL(signed.url);
+  const configured = new URL(input.config.endpoint);
+  if (target.origin !== configured.origin || !target.pathname.startsWith(`/${input.config.bucket}/`)) {
+    return { ok: false, code: 'upload_failed', error: 'The signed address left the configured bucket.' };
+  }
+  const put = await fetcher(target, {
     method: 'PUT',
     headers: signed.headers,
     body: new Uint8Array(input.body.buffer, input.body.byteOffset, input.body.byteLength) as Uint8Array<ArrayBuffer>,

@@ -19,6 +19,8 @@ const pool = {
       return { rows: parentFound ? [{ '?column?': 1 }] : [], rowCount: parentFound ? 1 : 0 };
     }
     if (/with parent as/.test(sql)) return { rows: insertedRow ? [insertedRow] : [], rowCount: insertedRow ? 1 : 0 };
+    // The page read. It has to come after the insert, whose statement also names the table.
+    if (/from crm\.attachments/.test(sql)) return { rows: [row], rowCount: 1 };
     return { rows: [], rowCount: 0 };
   },
 };

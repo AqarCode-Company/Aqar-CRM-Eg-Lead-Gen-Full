@@ -33,6 +33,15 @@ export const APPS = {
     workspaceId: 'e2e-next-venture-studio',
     email: 'e2e-venture-studio@aqarcode.test',
   },
+  // Built from its definition rather than migrated: it has no legacy route, so this is the first
+  // journey its screens have ever had.
+  'solution-studio': {
+    directory: 'apps/solution-studio',
+    packageName: '@aqar/solution-studio',
+    port: 3103,
+    workspaceId: 'e2e-next-solution-studio',
+    email: 'e2e-solution-studio@aqarcode.test',
+  },
   'crm-sales': {
     directory: 'apps/crm-sales',
     packageName: '@aqar/crm-sales',

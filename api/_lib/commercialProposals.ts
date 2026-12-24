@@ -20,6 +20,7 @@ import type { PoolClient } from 'pg';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { checkQuote, type QuoteSnapshot } from './commercialQuote.js';
 import { KIT } from '../../src/features/websites/websitesData.js';
+import { vatSnapshotFrom } from './proposalTax.js';
 
 export const PROPOSAL_STATUSES = ['draft', 'issued', 'accepted', 'declined', 'superseded'] as const;
 export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
@@ -44,6 +45,8 @@ export type ProposalPayload = {
   total: number;
   monthlyTotal: number | null;
   yearlyTotal: number | null;
+  /** The tax line as it stood when the proposal was issued; null on a draft. */
+  vat: { ratePercent: number | null; lineApplies: boolean; registrationNumber: string | null } | null;
   validityDays: number;
   quote: QuoteSnapshot;
   status: ProposalStatus;
@@ -59,7 +62,8 @@ export type ProposalPayload = {
 const COLUMNS = `id, reference, client_name, company_id, tier_id, addon_ids, extra_pages, currency,
   language, discount_kind, discount_value, discount_reason, discount_actor, subtotal_egp,
   discount_egp, total_egp, monthly_egp, yearly_egp, validity_days, quote, status, version,
-  supersedes_id, decision_reason, issued_at, decided_at, created_at, updated_at`;
+  supersedes_id, decision_reason, issued_at, decided_at, created_at, updated_at,
+  vat_rate_percent, vat_line_applies, vat_registration_number`;
 
 type Row = {
   id: string; reference: string | null; client_name: string; company_id: string | null; tier_id: string;
@@ -67,6 +71,7 @@ type Row = {
   discount_kind: 'none' | 'percent' | 'amount'; discount_value: string | null;
   discount_reason: string | null; discount_actor: string | null; subtotal_egp: string;
   discount_egp: string; total_egp: string; monthly_egp: string | null; yearly_egp: string | null;
+  vat_rate_percent?: string | number | null; vat_line_applies?: boolean | null; vat_registration_number?: string | null;
   validity_days: number; quote: QuoteSnapshot; status: ProposalStatus; version: number;
   supersedes_id: string | null; decision_reason: string | null; issued_at: Date | null;
   decided_at: Date | null; created_at: Date; updated_at: Date;
@@ -96,6 +101,15 @@ function toProposal(row: Row): ProposalPayload {
     yearlyTotal: num(row.yearly_egp),
     validityDays: row.validity_days,
     quote: row.quote,
+    // Stored at issue, so a reprint shows the tax line the client was given.
+    vat:
+      row.vat_line_applies === null || row.vat_line_applies === undefined
+        ? null
+        : {
+            ratePercent: row.vat_rate_percent === null || row.vat_rate_percent === undefined ? null : Number(row.vat_rate_percent),
+            lineApplies: Boolean(row.vat_line_applies),
+            registrationNumber: row.vat_registration_number ?? null,
+          },
     status: row.status,
     version: row.version,
     supersedesId: row.supersedes_id,
@@ -357,13 +371,25 @@ export async function commercialProposalIssue(user: AuthUser, body: unknown): Pr
       await client.query('rollback');
       return fail(409, `This proposal is ${row.status}; only a draft is issued.`, 'not_draft');
     }
+    const vat = vatSnapshotFrom(KIT.client_facing?.tax);
     const issuedAt = new Date();
     const updated = await client.query<Row>(
       `update crm.commercial_proposals
-          set status = 'issued', reference = $3, issued_at = $4, updated_at = now()
+          set status = 'issued', reference = $3, issued_at = $4, updated_at = now(),
+              vat_rate_percent = $5, vat_line_applies = $6, vat_registration_number = $7
         where id = $1 and workspace_id = $2 and status = 'draft'
         returning ${COLUMNS}`,
-      [id, user.uid, proposalReference(row.id, issuedAt), issuedAt],
+      [
+        id,
+        user.uid,
+        proposalReference(row.id, issuedAt),
+        issuedAt,
+        // The tax line as it stands at this moment, stored on the row so a reprint cannot show
+        // figures the issued proposal never held.
+        vat.ratePercent,
+        vat.lineApplies,
+        vat.registrationNumber,
+      ],
     );
     const issued = updated.rows[0];
     if (!issued) {

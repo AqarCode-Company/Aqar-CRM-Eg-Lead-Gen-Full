@@ -50,7 +50,11 @@ test.describe('solution-studio brief journey', () => {
     await expect(page.getByRole('heading', { name: 'الحلول', exact: true })).toBeVisible();
 
     // 4. Create a solution with what the form offers.
-    await page.getByLabel('عنوان الحل', { exact: true }).fill(BRIEF.title);
+    // FormField draws a required field's asterisk inside the <label>, so Playwright's getByLabel
+    // compares against "عنوان الحل*" and an exact match cannot succeed. The accessible name is the
+    // label text alone, which is what getByRole reads. The delivery-success journey documents the
+    // same trap.
+    await page.getByRole('textbox', { name: 'عنوان الحل', exact: true }).fill(BRIEF.title);
     await page.getByLabel('المشكلة اللي بيحلها', { exact: true }).fill(BRIEF.problem);
     await page.getByRole('button', { name: 'أنشئ الحل' }).click();
 

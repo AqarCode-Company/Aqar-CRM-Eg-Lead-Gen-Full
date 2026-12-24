@@ -134,6 +134,8 @@ test.describe('delivery-success project journey', () => {
     await settle(page);
     await page.reload();
     await expect(page.getByText(PROJECT.name)).toBeVisible();
+    // A reload lands on the list, so the project is opened again before its record is read.
+    await page.getByRole('button', { name: 'افتح' }).first().click();
     await expect(page.getByText(CRITERION)).toBeVisible();
   });
 });

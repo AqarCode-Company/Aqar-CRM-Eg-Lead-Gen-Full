@@ -28,7 +28,7 @@ describe('@aqar/auth LoginScreen', () => {
     expect(screen.getByRole('heading', { name: 'تسجيل الدخول إلى AqarCode CRM' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'الدخول عبر حساب Google' })).toBeTruthy();
     expect(screen.getByLabelText('البريد الإلكتروني')).toBeTruthy();
-    expect(screen.getByLabelText('كلمة السر')).toBeTruthy();
+    expect(screen.getByLabelText('كلمة السر', { selector: 'input' })).toBeTruthy();
   });
 
   it('starts Google sign-in from the primary button', () => {

@@ -18,13 +18,27 @@ jobs:
     name: Count rows in the new tables
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
     steps:
-      - name: Require the database secret
+      # The production credential is scoped to the two steps that read it. On the job it would be in
+      # the environment of every step, the pnpm install included, and an install runs dependency
+      # lifecycle scripts that have no business seeing it.
+      - name: Require the database secret, pointed at the approved host
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           set -euo pipefail
           test -n "$DATABASE_URL" || { echo "::error title=No database secret::DATABASE_URL is not configured."; exit 1; }
+          # The same host guard db-migrations runs, for the same reason: a probe holding a production
+          # credential must refuse to query a database it was not meant to reach. A secret edited to
+          # the wrong host is otherwise indistinguishable from a correct run, and this job's only
+          # output is a count nobody would question.
+          node --input-type=module -e '
+            const url = new URL(process.env.DATABASE_URL);
+            if (url.hostname !== "ep-dark-bread-bda1lab7-pooler.c-8.us-east-2.aws.neon.tech") {
+              throw new Error("DATABASE_URL does not point to the approved Neon database host.");
+            }
+            console.log("Target database host verified.");
+          '
 
       - name: Check out main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -49,6 +63,8 @@ jobs:
 
       # Read only: a count per table, and the column list of the one table 0043 altered.
       - name: Count
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           node --input-type=module <<'NODE'
           import pg from 'pg';

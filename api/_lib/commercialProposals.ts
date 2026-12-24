@@ -473,11 +473,6 @@ export async function commercialProposalRevise(user: AuthUser, body: unknown): P
     return { status: 200, body: { proposal: toProposal(draft) } };
   } catch (error) {
     await client.query('rollback').catch(() => undefined);
-    // One revision per proposal, enforced by commercial_proposals_workspace_supersedes_uidx: without
-    // it two revisions could both claim the same predecessor and neither would be the next version.
-    if ((error as { code?: string }).code === '23505') {
-      return fail(409, 'This proposal already has a revision.', 'already_revised');
-    }
     throw error;
   } finally {
     client.release();

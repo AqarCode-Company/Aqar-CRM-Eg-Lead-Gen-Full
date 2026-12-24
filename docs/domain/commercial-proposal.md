@@ -17,8 +17,10 @@ attributed discount, a total, a validity window, and a number once it is issued.
 
 `draft` → `issued` (a reference is assigned, and a predecessor revision becomes `superseded`) →
 `accepted` | `declined` (a decline must say why). `revise` creates the next draft version, pointing at
-the proposal it replaces; the original keeps its own status until the revision is issued. One
-revision per proposal is enforced by a unique index, so the version chain cannot fork.
+the proposal it replaces; the original keeps its own status until the revision is issued. Two drafts may be started from
+the same proposal, because a draft can be abandoned and there is no delete; what cannot happen is
+two successors. Issuing a revision supersedes its predecessor in the same transaction, and the
+second issue of a competing revision is refused (`409 revision_conflict`).
 
 ## What the server enforces
 

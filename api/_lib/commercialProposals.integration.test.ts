@@ -97,16 +97,25 @@ integration('commercial proposals persist, issue and revise (PostgreSQL)', () =>
     expect(refused).toMatchObject({ status: 409, body: { code: 'price_changed' } });
   });
 
-  it('revises an accepted proposal into the next draft version, and leaves the original alone', async () => {
+  it('revises an accepted proposal, and only one of two competing revisions can replace it', async () => {
     const revised = await proposals.commercialProposalRevise(userA, { id });
     const draft = (revised.body as { proposal: { id: string; version: number; status: string; supersedesId: string } }).proposal;
     expect(draft).toMatchObject({ version: 2, status: 'draft', supersedesId: id });
     const original = await pool.query<{ status: string }>('select status from crm.commercial_proposals where id = $1', [id]);
     expect(original.rows[0].status).toBe('accepted');
+    // A second revise is allowed: a draft can be abandoned, and a refused one would block the
+    // proposal forever because there is no delete. The invariant is one *successor*, enforced when a
+    // revision is issued, so this refusal is the interesting one.
     const competing = await proposals.commercialProposalRevise(userA, { id });
     const competingId = (competing.body as { proposal: { id: string } }).proposal.id;
     expect((await proposals.commercialProposalIssue(userA, { id: draft.id })).status).toBe(200);
-    expect((await proposals.commercialProposalIssue(userA, { id: competingId })).status).toBe(409);
+    expect(await proposals.commercialProposalIssue(userA, { id: competingId })).toMatchObject({
+      status: 409, body: { code: 'revision_conflict' },
+    });
+    // Nothing was written by the refused issue: the losing draft is still a draft with no number.
+    const losing = await pool.query<{ status: string; reference: string | null }>(
+      'select status, reference from crm.commercial_proposals where id = $1', [competingId]);
+    expect(losing.rows[0]).toMatchObject({ status: 'draft', reference: null });
     const superseded = await pool.query<{ status: string; decided_at: Date }>(
       'select status, decided_at from crm.commercial_proposals where id = $1', [id]);
     expect(superseded.rows[0].status).toBe('superseded');
@@ -118,11 +127,6 @@ integration('commercial proposals persist, issue and revise (PostgreSQL)', () =>
       id, clientName: 'شركة تانية', tierId: 'start', addonIds: [], quote: quote(),
     });
     expect(refused).toMatchObject({ status: 404, body: { code: 'not_found' } });
-  });
-
-  it('refuses a second revision of the same proposal', async () => {
-    const second = await proposals.commercialProposalRevise(userA, { id });
-    expect(second).toMatchObject({ status: 409, body: { code: 'already_revised' } });
   });
 
   it('never reads or edits another workspace proposal', async () => {

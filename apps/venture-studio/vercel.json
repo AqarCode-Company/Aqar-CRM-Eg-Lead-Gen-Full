@@ -1,4 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "outputDirectory": ".next"
+  "outputDirectory": ".next",
+  "rewrites": [
+    {
+      "source": "/__/auth/:path*",
+      "destination": "https://studio-2123897958-2fe94.firebaseapp.com/__/auth/:path*"
+    }
+  ]
 }

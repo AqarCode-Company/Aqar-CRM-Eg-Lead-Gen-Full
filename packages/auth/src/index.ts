@@ -83,9 +83,28 @@ export function resolveAuthEmulatorUrl(
  * missing, and every sign-in is refused while `isConfigured` is false. A placeholder API key keeps
  * the Auth handle constructible; nothing reaches the network with it.
  */
+/**
+ * The authDomain the SDK should talk to.
+ *
+ * The project's own `firebaseapp.com` domain puts the sign-in helper on a different origin from the
+ * app. A browser that partitions storage cannot read the popup's answer back across that boundary,
+ * and the SDK reports `popup-closed-by-user` or `popup-blocked` for an account that did nothing
+ * wrong. Each app proxies `/__/auth` to that domain in its `vercel.json`, so the helper is reachable
+ * on the app's own origin; pointing `authDomain` there keeps the popup, the handler and the app on
+ * one origin, which is the arrangement Firebase's redirect best-practices page asks for.
+ *
+ * An `authDomain` that is not the shared default is left exactly as configured: a project that has
+ * already moved its auth domain is not second-guessed here.
+ */
+function sameOriginAuthDomain(configured: string | undefined): string | undefined {
+  if (!configured || typeof window === 'undefined') return configured;
+  if (!configured.endsWith('.firebaseapp.com')) return configured;
+  return window.location.host;
+}
+
 export function createAuthRuntime(input: AuthRuntimeInput): AuthRuntime {
   const names = { ...DEFAULT_NAMES, ...input.envNames };
-  const config = input.config;
+  const config = { ...input.config, authDomain: sameOriginAuthDomain(input.config.authDomain) };
 
   const required = [
     [names.apiKey, config.apiKey],

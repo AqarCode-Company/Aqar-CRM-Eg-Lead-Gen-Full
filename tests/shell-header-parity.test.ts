@@ -121,7 +121,7 @@ describe('every application renders the one header', () => {
     const source = readFileSync(layoutFiles()[0], 'utf8');
     expect(layoutProblems(source)).toEqual([]);
     const broken = source.replace(
-      /const theme = resolveTheme\\(store\\.get\\(THEME_COOKIE\\)\\?\\.value\\);/,
+      /const theme = resolveTheme\(store\.get\(THEME_COOKIE\)\?\.value\);/,
       "const theme = 'dark';",
     );
     expect(layoutProblems(broken).join(' ')).toContain('live cookie-to-theme resolver call');

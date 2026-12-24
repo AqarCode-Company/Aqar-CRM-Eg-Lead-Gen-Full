@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { redirect } from 'next/navigation';
 import { useAuth } from '@aqar/auth';
-import { LoginScreen } from '@aqar/auth/login-screen';
 import { useI18n } from '@aqar/i18n';
 import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
@@ -79,7 +79,7 @@ export function ProjectsGate() {
       </main>
     );
   }
-  if (!user) return <LoginScreen />;
+  if (!user) redirect('/login');
   if (failure) {
     return (
       <main className="crm-foundation">

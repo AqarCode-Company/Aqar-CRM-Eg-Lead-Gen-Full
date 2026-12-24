@@ -32,7 +32,12 @@ const service = vi.hoisted(() => ({
 }));
 
 vi.mock('@aqar/auth', () => ({ useAuth: () => auth.value }));
-vi.mock('@aqar/auth/login-screen', () => ({ LoginScreen: () => <p>sign-in-screen</p> }));
+const nav = vi.hoisted(() => ({
+  redirect: vi.fn((to: string) => {
+    throw new Error(`redirect:${to}`);
+  }),
+}));
+vi.mock('next/navigation', () => ({ redirect: nav.redirect }));
 vi.mock('../../../features/projects/projectService', () => ({
   fetchProjects: (...args: unknown[]) => service.fetchProjects(...args),
   fetchProject: (...args: unknown[]) => service.fetchProject(...args),
@@ -92,12 +97,11 @@ afterEach(() => {
 });
 
 describe('the delivery projects route', () => {
-  it('reads nothing and shows the sign-in screen when signed out', async () => {
+  it('sends a signed-out visitor to the login route and reads nothing', () => {
     auth.value = { ...auth.value, user: null };
 
-    renderGate();
-
-    expect(await screen.findByText('sign-in-screen')).toBeTruthy();
+    expect(() => renderGate()).toThrow('redirect:/login');
+    expect(nav.redirect).toHaveBeenCalledWith('/login');
     expect(service.fetchProjects).not.toHaveBeenCalled();
   });
 

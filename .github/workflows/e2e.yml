@@ -1,11 +1,29 @@
 name: End-to-end journey
 
-# Not on every pull request, on purpose. This job boots the whole stack the app runs on - Postgres,
-# the Firebase Auth emulator, the Express server - and drives a real Chrome through it, which takes
-# minutes rather than seconds and needs a browser that a unit test does not. The unit, contract and
-# PostgreSQL integration suites still gate every pull request in ci.yml; this one proves the product
-# works end to end, and runs nightly and on demand before a release.
+# It runs on a pull request that can change what it proves. A nightly-only gate cannot fail a merge:
+# #371 landed 43 seconds after its third red dispatch of this workflow, and no check on the pull
+# request could see any of them. So the Next.js runtime job now triggers on a pull request whose
+# paths can move it, on a dispatch, and on the nightly cron.
+#
+# The Vite job stays off pull requests, on purpose. Its subject is the legacy app, whose inputs
+# ci.yml already covers, and it boots the whole stack - Postgres, the Firebase Auth emulator, the
+# Express server - and drives a real Chrome through it. A second runner per push is not worth the
+# minutes when the same code is already gated.
 on:
+  pull_request:
+    paths:
+      - "apps/**"
+      - "api/**"
+      - "packages/**"
+      - "e2e/**"
+      - "db/**"
+      - "scripts/apply-schema.mjs"
+      - "scripts/apply-migrations.mjs"
+      - "scripts/seed-dev-workspace.mjs"
+      - "firebase.json"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/e2e.yml"
   workflow_dispatch:
     inputs:
       # Only for the Next.js runtime job. The only sanctioned way to produce a baseline in CI's own
@@ -29,6 +47,8 @@ concurrency:
 jobs:
   journey:
     name: One journey, end to end
+    # The legacy app's journey, kept off pull requests: see the note above the trigger.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

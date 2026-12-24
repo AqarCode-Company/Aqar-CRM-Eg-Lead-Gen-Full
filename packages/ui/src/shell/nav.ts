@@ -115,6 +115,40 @@ export const SHELL_ROUTES: ShellRouteGroup[] = [
  * them. Adding a route here is what moves its nav item from the legacy app to the new one - and it
  * is also what makes that item able to show itself as the current page.
  */
+/**
+ * The order the seven applications appear in the sidebar.
+ *
+ * The order is a product decision, not something the route table can supply: an application with
+ * no route of its own still has a place in the list, so the list of applications has to be written
+ * down. `SIDEBAR_APP_ORDER` is that one place, and it is typed against `AppSlug`, so adding an
+ * eighth application does not silently leave it out of the sidebar - it fails to typecheck here.
+ */
+export const SIDEBAR_APP_ORDER: AppSlug[] = [
+  'crm-sales',
+  'commercial-hub',
+  'solution-studio',
+  'market-research',
+  'venture-studio',
+  'growth-operations',
+  'delivery-success',
+];
+
+/**
+ * Each application's name, in the reader's language.
+ *
+ * A section is titled with the application it belongs to, so the seven names are the one piece of
+ * the sidebar that cannot come from the route table.
+ */
+export const APP_TITLE_KEYS: Record<AppSlug, string> = {
+  'crm-sales': 'nav.apps.crmSales',
+  'commercial-hub': 'nav.apps.commercialHub',
+  'solution-studio': 'nav.apps.solutionStudio',
+  'market-research': 'nav.apps.marketResearch',
+  'venture-studio': 'nav.apps.ventureStudio',
+  'growth-operations': 'nav.apps.growthOperations',
+  'delivery-success': 'nav.apps.deliverySuccess',
+};
+
 export const SERVED: Record<AppSlug, string[]> = {
   // Every CRM screen has moved: the app has a route for each one, so leaving them on the legacy
   // host would send the reader out of the application from its own sidebar.
@@ -165,14 +199,34 @@ export interface ShellNavigationOptions {
   /** The navigation callback, for that host. */
   onSelect?: (routeId: string) => void;
   t: (path: string) => string;
-  appUrls?: Record<AppSlug | 'legacy', string>;
+  /**
+   * Where each application answers. Widened from a complete map to a partial one so a deployment
+   * that does not configure an application says so by leaving it out, instead of being handed a
+   * localhost URL that is dead outside a developer's machine.
+   */
+  appUrls?: Partial<Record<AppSlug | 'legacy', string>>;
+}
+
+/** A URL that is actually configured: absent, empty and whitespace all mean "no application here". */
+function isConfigured(url: string | undefined): url is string {
+  return typeof url === 'string' && url.trim().length > 0;
 }
 
 /**
- * The navigation as the shell renders it, for one application at one path.
+ * The navigation as the shell renders it: one section per application, in `SIDEBAR_APP_ORDER`.
  *
- * An item is a link when another application serves it and a callback when the host navigates by
- * state. `active` is true only for the item the host is actually on.
+ * A section is titled with its application's name and holds exactly the routes that application
+ * owns, so the list under a title is derived from the route table rather than kept beside it. Two
+ * of the seven applications have no route yet - `solution-studio` and `delivery-success` - and
+ * they appear with a title and no items, which is the difference between an application nobody can
+ * reach and one whose entry point is its own home screen.
+ *
+ * A route with no application - the design-system reference - is not one of the seven sections, so
+ * it keeps a plain group of its own after them.
+ *
+ * `ShellNavGroup` is unchanged for a host that builds its own groups: `title` and `items` still
+ * carry everything the sidebar used to read, and `section` is the part that turns a group into a
+ * titled, collapsible application section.
  */
 export function shellNavigation({
   currentApp,
@@ -182,21 +236,69 @@ export function shellNavigation({
   t,
   appUrls = DEFAULT_APP_URLS,
 }: ShellNavigationOptions): ShellNavGroup[] {
-  return SHELL_ROUTES.map((group) => ({
-    title: t(group.titleKey),
-    items: group.items.map((route): ShellNavItem => {
-      const host = routeHost(route);
-      const isHere = host === currentApp;
-      const active = currentApp === 'legacy'
-        ? route.id === activeId
-        : isHere && (pathname === route.path || (route.path !== '/' && pathname.startsWith(`${route.path}/`)));
-      const base = { id: route.id, label: t(route.labelKey), icon: route.icon, active };
-      if (currentApp === 'legacy') {
-        return { ...base, onSelect: onSelect ? () => onSelect(route.id) : undefined };
-      }
-      if (isHere) return { ...base, href: route.path };
-      const url = appUrls[host];
-      return { ...base, href: joinUrl(url, route.path), externalApp: host };
-    }),
-  }));
+  const itemFor = (route: ShellRoute): ShellNavItem => {
+    const host = routeHost(route);
+    const isHere = host === currentApp;
+    const active = currentApp === 'legacy'
+      ? route.id === activeId
+      : isHere && (pathname === route.path || (route.path !== '/' && pathname.startsWith(`${route.path}/`)));
+    const base = { id: route.id, label: t(route.labelKey), icon: route.icon, active };
+    if (currentApp === 'legacy') {
+      return { ...base, onSelect: onSelect ? () => onSelect(route.id) : undefined };
+    }
+    if (isHere) return { ...base, href: route.path };
+    const url = appUrls[host];
+    // An application with no configured URL keeps its items in the list, marked unavailable, so
+    // the section still says what belongs to it instead of silently dropping it.
+    if (!isConfigured(url)) return { ...base, unavailable: true };
+    return { ...base, href: joinUrl(url, route.path), externalApp: host };
+  };
+
+  const itemsByApp = new Map<AppSlug, ShellNavItem[]>(SIDEBAR_APP_ORDER.map((app) => [app, []]));
+  const platform: ShellNavItem[] = [];
+  for (const group of SHELL_ROUTES) {
+    for (const route of group.items) {
+      const item = itemFor(route);
+      if (route.owner === 'platform') platform.push(item);
+      else itemsByApp.get(route.owner)?.push(item);
+    }
+  }
+
+  // The application the reader is in. The legacy host has no application of its own, so the
+  // section that holds the route it is showing stands in for it; a legacy screen outside the
+  // route table marks no section, and every section then starts collapsed.
+  const legacyRoute = currentApp === 'legacy'
+    ? SHELL_ROUTES.flatMap((group) => group.items).find((route) => route.id === activeId)
+    : undefined;
+  const currentSection: AppSlug | 'legacy' = currentApp !== 'legacy'
+    ? currentApp
+    : legacyRoute && legacyRoute.owner !== 'platform'
+      ? legacyRoute.owner
+      : 'legacy';
+
+  const sections: ShellNavGroup[] = SIDEBAR_APP_ORDER.map((app) => {
+    const items = itemsByApp.get(app) ?? [];
+    const current = app === currentSection;
+    const base = appUrls[app];
+    // Inside the application that renders the shell, a route is a path and always resolves; out
+    // of it, a link needs that application's URL to resolve at all.
+    const reachable = current || isConfigured(base);
+    const first = items.find((item) => item.href);
+    const href = first?.href ?? (reachable && base ? (current ? '/' : joinUrl(base, '/')) : undefined);
+    return {
+      title: t(APP_TITLE_KEYS[app]),
+      items,
+      section: {
+        app,
+        current,
+        reachable,
+        href,
+        external: href ? !href.startsWith('/') : false,
+      },
+    };
+  });
+
+  return platform.length > 0
+    ? [...sections, { title: t('nav.platform'), items: platform }]
+    : sections;
 }

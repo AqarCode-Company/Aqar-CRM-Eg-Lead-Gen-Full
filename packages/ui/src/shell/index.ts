@@ -10,6 +10,7 @@ export type {
   ShellLabels,
   ShellNavGroup,
   ShellNavItem,
+  ShellNavSection,
   ShellNotificationsOptions,
   ShellPaletteOptions,
 } from './AppShell';
@@ -28,5 +29,5 @@ export type { ThemeMode } from './theme';
 export { ShellBrand, ShellFooter, ShellFrame } from './ShellFrame';
 export { DEFAULT_APP_URLS } from './apps';
 export type { AppSlug } from './apps';
-export { SERVED, SHELL_ROUTES, routeHost, shellNavigation } from './nav';
+export { APP_TITLE_KEYS, SERVED, SHELL_ROUTES, SIDEBAR_APP_ORDER, routeHost, shellNavigation } from './nav';
 export type { RouteHost, RouteOwner, ShellNavigationOptions, ShellRoute, ShellRouteGroup } from './nav';

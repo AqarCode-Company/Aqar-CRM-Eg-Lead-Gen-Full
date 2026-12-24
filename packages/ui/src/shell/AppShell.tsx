@@ -54,11 +54,38 @@ export interface ShellNavItem {
   active?: boolean;
   /** The application this item links to, when it is not the one rendering it. */
   externalApp?: string;
+  /**
+   * The item belongs in the list but cannot be followed, because the application that answers it
+   * has no URL configured in this deployment. Rendered as a disabled row rather than a dead link.
+   */
+  unavailable?: boolean;
+}
+
+/**
+ * What turns a group into one application's section: its name in the list, whether it is the
+ * application the reader is in, and where its title goes.
+ *
+ * A section without `section` is a plain group, which is what a host that builds its own
+ * navigation still gets.
+ */
+export interface ShellNavSection {
+  /** The application slug this section belongs to. */
+  app: string;
+  /** True for the application rendering the shell: its section opens by default. */
+  current: boolean;
+  /** Where the title navigates - the application's first route. Omitted when nothing resolves. */
+  href?: string;
+  /** True when following the title leaves this application. */
+  external?: boolean;
+  /** False when the application has no configured URL, so its links cannot be followed. */
+  reachable: boolean;
 }
 
 export interface ShellNavGroup {
   title: string;
   items: ShellNavItem[];
+  /** Present when this group is one application's section rather than a plain list. */
+  section?: ShellNavSection;
 }
 
 export interface ShellLabels {
@@ -127,6 +154,8 @@ export interface AppShellProps {
   linkComponent?: ElementType;
   /** Where the collapsed state is remembered. Distinct per application. */
   collapseKey?: string;
+  /** Where the open and closed sections are remembered for the session. */
+  sectionsKey?: string;
   mainId?: string;
   children: ReactNode;
 }
@@ -136,6 +165,28 @@ function readCollapsed(key: string): boolean {
     return localStorage.getItem(key) === 'true';
   } catch {
     return false;
+  }
+}
+
+/**
+ * Which sections the reader has opened or closed, remembered for the session.
+ *
+ * The memory is a session one on purpose: a section someone opened to look at another application
+ * is a detour, not a preference, and it should not still be open a week later. Navigating between
+ * applications is a full page load here, so the record has to outlive the document to survive it.
+ */
+function readSections(key: string): Record<string, boolean> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.sessionStorage.getItem(key);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return Object.fromEntries(
+      Object.entries(parsed as Record<string, unknown>).filter((entry): entry is [string, boolean] => typeof entry[1] === 'boolean'),
+    );
+  } catch {
+    return {};
   }
 }
 
@@ -161,6 +212,7 @@ export function AppShell({
   footer = true,
   linkComponent,
   collapseKey = 'aqar.sidebar.collapsed',
+  sectionsKey = 'aqar.sidebar.sections',
   mainId = 'crm-main',
   children,
 }: AppShellProps) {
@@ -171,6 +223,24 @@ export function AppShell({
   const menuButtonRef = useRef<HTMLElement | null>(null);
   const mobileNavigationRef = useFocusTrap<HTMLElement>(mobileMenuOpen, menuButtonRef);
   const [collapsed, setCollapsed] = useState<boolean>(() => readCollapsed(collapseKey));
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => readSections(sectionsKey));
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.sessionStorage.setItem(sectionsKey, JSON.stringify(openSections));
+    } catch {
+      /* a blocked storage API must not break the shell */
+    }
+  }, [sectionsKey, openSections]);
+
+  /**
+   * A section's state is the reader's if they have touched it, and the default otherwise: the
+   * application they are in is open, every other application is closed.
+   */
+  const sectionOpen = (section: ShellNavSection): boolean => openSections[section.app] ?? section.current;
+  const toggleSection = (section: ShellNavSection) =>
+    setOpenSections((current) => ({ ...current, [section.app]: !(current[section.app] ?? section.current) }));
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -254,14 +324,69 @@ export function AppShell({
       </div>
 
       <div className="crm-shell-nav-body">
-        {navGroups.map((group) => (
-          <div key={group.title} className="crm-shell-nav-group">
+        {navGroups.map((group) => {
+          const section = group.section;
+          const open = section ? sectionOpen(section) : true;
+          const listId = section ? `${mainId}-section-${section.app}` : undefined;
+          const titleId = section ? `${listId}-title` : undefined;
+          return (
+          <div key={section?.app ?? group.title} className="crm-shell-nav-group">
             {isCollapsed ? (
               <div className="mx-2 my-1 h-px bg-[color-mix(in_oklab,var(--border)_50%,transparent)]" />
+            ) : section ? (
+              /*
+               * An application's section: its name, which goes to the application's first route,
+               * and a disclosure beside it that opens and closes the list without navigating. The
+               * two are siblings, so the chevron is its own control with its own focus stop rather
+               * than something nested inside the link.
+               */
+              <div className="flex items-center gap-1">
+                {section.href && section.reachable ? (
+                  <Link
+                    href={section.href}
+                    id={titleId}
+                    aria-current={section.current ? 'page' : undefined}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`crm-shell-nav-title min-w-0 flex-1 truncate rounded-lg px-1 py-1 outline-none hover:text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] ${
+                      section.current ? 'text-[var(--foreground)]' : ''
+                    }`}
+                  >
+                    {group.title}
+                  </Link>
+                ) : (
+                  <span
+                    id={titleId}
+                    aria-disabled="true"
+                    title={t('nav.unavailable')}
+                    className="crm-shell-nav-title min-w-0 flex-1 cursor-not-allowed truncate px-1 py-1 opacity-60"
+                  >
+                    {group.title}
+                  </span>
+                )}
+                {group.items.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => toggleSection(section)}
+                    aria-expanded={open}
+                    aria-controls={listId}
+                    aria-label={`${group.title} · ${open ? t('nav.collapseSection') : t('nav.expandSection')}`}
+                    className="grid size-6 shrink-0 place-items-center rounded-md text-[var(--muted-foreground)] outline-none transition-colors hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                  >
+                    <ChevronRight
+                      className={`size-3.5 transition-transform duration-150 ${open ? 'rotate-90' : 'rtl:rotate-180'}`}
+                    />
+                  </button>
+                ) : null}
+              </div>
             ) : (
               <p className="crm-shell-nav-title">{group.title}</p>
             )}
-            <ul className="space-y-1">
+            <ul
+              id={listId}
+              aria-labelledby={section ? titleId : undefined}
+              hidden={!open}
+              className="space-y-1"
+            >
               {group.items.map((item) => {
                 const active = item.active ?? item.id === activeHref;
                 const Icon = item.icon;
@@ -280,7 +405,18 @@ export function AppShell({
                     ? 'bg-[color-mix(in_oklab,var(--primary)_10%,transparent)] text-[var(--accent-text-strong)] ring-1 ring-[color-mix(in_oklab,var(--primary)_20%,transparent)]'
                     : 'text-[var(--muted-foreground)] hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)]'
                 }`;
-                const rendered = item.href ? (
+                const rendered = item.unavailable ? (
+                  // Shown, not linked: the application that answers this route has no URL in this
+                  // deployment, so the row says so instead of sending the reader to a dead host.
+                  <span
+                    aria-disabled="true"
+                    title={t('nav.unavailable')}
+                    className={`${className} cursor-not-allowed opacity-60`}
+                  >
+                    {body}
+                    {!isCollapsed && <span className="sr-only">{t('nav.unavailable')}</span>}
+                  </span>
+                ) : item.href ? (
                   <Link
                     href={item.href}
                     aria-current={active ? 'page' : undefined}
@@ -316,7 +452,8 @@ export function AppShell({
               })}
             </ul>
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {(owner || sidebarActions || localeSwitch || onSignOut) && (

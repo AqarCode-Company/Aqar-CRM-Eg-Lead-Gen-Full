@@ -151,7 +151,20 @@
     "websites": "المواقع",
     "channels": "مزامنة القنوات",
     "style": "دليل الاستايل",
-    "matching": "مطابقة الشغل"
+    "matching": "مطابقة الشغل",
+    "apps": {
+      "crmSales": "المبيعات",
+      "commercialHub": "المركز التجاري",
+      "solutionStudio": "استوديو الحلول",
+      "marketResearch": "أبحاث السوق",
+      "ventureStudio": "استوديو المشاريع",
+      "growthOperations": "النمو والعمليات",
+      "deliverySuccess": "التسليم والنجاح"
+    },
+    "platform": "المنصة",
+    "expandSection": "توسيع القسم",
+    "collapseSection": "طي القسم",
+    "unavailable": "الرابط غير متاح"
   },
   "common": {
     "save": "حفظ",

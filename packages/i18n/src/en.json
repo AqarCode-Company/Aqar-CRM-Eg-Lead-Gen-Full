@@ -151,7 +151,20 @@
     "websites": "Websites",
     "channels": "Channel sync",
     "style": "Style guide",
-    "matching": "Work matching"
+    "matching": "Work matching",
+    "apps": {
+      "crmSales": "CRM Sales",
+      "commercialHub": "Commercial Hub",
+      "solutionStudio": "Solution Studio",
+      "marketResearch": "Market Research",
+      "ventureStudio": "Venture Studio",
+      "growthOperations": "Growth Operations",
+      "deliverySuccess": "Delivery Success"
+    },
+    "platform": "Platform",
+    "expandSection": "Expand section",
+    "collapseSection": "Collapse section",
+    "unavailable": "Link unavailable"
   },
   "common": {
     "save": "Save",

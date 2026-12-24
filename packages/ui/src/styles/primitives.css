@@ -1313,25 +1313,27 @@ table > thead > tr > th,
   padding-inline-end: var(--space-8);
 }
 
-.crm-field-action-button {
-  display: grid;
-  place-items: center;
-  inline-size: var(--space-8);
-  block-size: var(--space-8);
-  border-radius: var(--radius-input);
-  color: var(--muted-foreground);
-}
+@layer components {
+  .crm-field-action-button {
+    display: grid;
+    place-items: center;
+    inline-size: var(--space-8);
+    block-size: var(--space-8);
+    border-radius: var(--radius-input);
+    color: var(--muted-foreground);
+  }
 
-.crm-field-action-button:hover {
-  color: var(--foreground);
-  background: var(--surface-secondary);
-}
+  .crm-field-action-button:hover {
+    color: var(--foreground);
+    background: var(--surface-secondary);
+  }
 
-.crm-field-action-button:disabled {
-  opacity: 0.5;
-}
+  .crm-field-action-button:disabled {
+    opacity: 0.5;
+  }
 
-.crm-field-action-button:focus-visible {
-  outline: var(--focus-ring-width) solid var(--ring);
-  outline-offset: calc(var(--space-1) * -1);
+  .crm-field-action-button:focus-visible {
+    outline: var(--focus-ring-width) solid var(--ring);
+    outline-offset: calc(var(--space-1) * -1);
+  }
 }

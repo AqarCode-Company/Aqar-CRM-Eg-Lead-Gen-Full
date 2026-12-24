@@ -7,7 +7,7 @@
 
 ## 1. Scope summary
 
-- **92 distinct tables** in schema `crm` across migrations `0000`–`0041` (independently counted at 79 through `0029`, plus `ideas` in `0034`, the nine workflow tables in `0036` and the three Delivery & Success tables in `0041`).
+- **95 distinct tables** in schema `crm` across migrations `0000`–`0041` (independently counted at 79 through `0029`, plus `ideas` in `0034`, the nine workflow tables in `0036`, three Solution Studio tables in `0040` and three Delivery & Success tables in `0041`).
 - **72 tables carry `workspace_id`**; 8 do not: `users`, `workspaces`, `schema_migrations`, `social_data_deletion_requests`, `website_pricing_plans`, `website_pricing_history`, `website_pricing_addons`, `website_pricing_addon_history`.
 - `workspace_id` is the verified Firebase UID. There is no membership, team or role table.
 - Soft delete (`is_deleted`) exists on `companies`, `contacts`, `opportunities` and `competitors` only.

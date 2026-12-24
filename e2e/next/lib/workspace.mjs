@@ -206,6 +206,45 @@ export function findCompetitorByDisplayName(app, displayName) {
   });
 }
 
+/** Read one solution brief back, for the same reason. */
+export function findSolutionBriefByTitle(app, title) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select id, workspace_id, title, problem, status, feasibility_verdict, created_at
+         from crm.solution_briefs
+        where workspace_id = $1 and title = $2`,
+      [app.workspaceId, title],
+    );
+    return rows[0] ?? null;
+  });
+}
+
+/** Read one requirement back, by the brief it belongs to. */
+export function findSolutionRequirement(app, briefId, statement) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select id, workspace_id, brief_id, kind, statement, priority
+         from crm.solution_requirements
+        where workspace_id = $1 and brief_id = $2 and statement = $3`,
+      [app.workspaceId, briefId, statement],
+    );
+    return rows[0] ?? null;
+  });
+}
+
+/** Read one risk back, by the brief it belongs to. */
+export function findSolutionRisk(app, briefId, description) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select id, workspace_id, brief_id, description, severity, mitigation
+         from crm.solution_risks
+        where workspace_id = $1 and brief_id = $2 and description = $3`,
+      [app.workspaceId, briefId, description],
+    );
+    return rows[0] ?? null;
+  });
+}
+
 /** Read one delivery project back, for the same reason. */
 export function findDeliveryProject(app, name) {
   return withClient(async (client) => {
@@ -255,6 +294,19 @@ export function findIdeaByTitle(app, title) {
       [app.workspaceId, title],
     );
     return rows[0] ?? null;
+  });
+}
+
+/** Set a distinct workspace profile so a fallback cannot satisfy the settings journey. */
+export function setJourneyWorkspaceProfile(app) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `update crm.workspaces set owner_name = $2, timezone = $3 where id = $1
+       returning owner_name as "ownerName", timezone`,
+      [app.workspaceId, 'مالك اختبار الإعدادات', 'Asia/Riyadh'],
+    );
+    if (!rows[0]) throw new Error('The seeded workspace was not found.');
+    return rows[0];
   });
 }
 
@@ -317,15 +369,3 @@ export function seedMarketIntelligence(app) {
   });
 }
 
-/** Set a distinct workspace profile so a fallback cannot satisfy the settings journey. */
-export function setJourneyWorkspaceProfile(app) {
-  return withClient(async (client) => {
-    const { rows } = await client.query(
-      `update crm.workspaces set owner_name = $2, timezone = $3 where id = $1
-       returning owner_name as "ownerName", timezone`,
-      [app.workspaceId, 'مالك اختبار الإعدادات', 'Asia/Riyadh'],
-    );
-    if (!rows[0]) throw new Error('The seeded workspace was not found.');
-    return rows[0];
-  });
-}

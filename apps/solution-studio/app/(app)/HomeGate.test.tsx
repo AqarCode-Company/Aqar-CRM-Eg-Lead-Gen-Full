@@ -29,7 +29,15 @@ const api = vi.hoisted(() => ({
 }));
 
 vi.mock('@aqar/auth', () => ({ useAuth: () => auth.value }));
-vi.mock('@aqar/auth/login-screen', () => ({ LoginScreen: () => <p>sign-in-screen</p> }));
+// The gate no longer renders the sign-in screen itself: a signed-out visitor is sent to the login
+// route, so the mock throws the way next/navigation's redirect does, and the test proves the screen
+// was never reached.
+const nav = vi.hoisted(() => ({
+  redirect: vi.fn((to: string) => {
+    throw new Error(`redirect:${to}`);
+  }),
+}));
+vi.mock('next/navigation', () => ({ redirect: nav.redirect }));
 vi.mock('@aqar/api-client', () => ({ doc: api.doc, getDoc: api.getDoc }));
 
 const { HomeGate } = await import('./HomeGate');
@@ -68,12 +76,11 @@ afterEach(() => {
 });
 
 describe('the home route gate', () => {
-  it('shows the sign-in screen and reads nothing when nobody is signed in', async () => {
+  it('sends a signed-out visitor to the login route and reads nothing', () => {
     auth.value = { ...auth.value, user: null };
 
-    renderGate();
-
-    expect(await screen.findByText('sign-in-screen')).toBeTruthy();
+    expect(() => renderGate()).toThrow('redirect:/login');
+    expect(nav.redirect).toHaveBeenCalledWith('/login');
     expect(api.getDoc).not.toHaveBeenCalled();
   });
 

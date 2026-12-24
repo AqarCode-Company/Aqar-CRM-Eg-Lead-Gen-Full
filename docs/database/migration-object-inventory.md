@@ -68,7 +68,7 @@ The base schema and competitor migration establish the following important links
 
 ## 3. High-value table groups
 
-The migration chain defines 92 tables across migrations 0000–0040 (0028–0033, 0035, 0037 and 0038 add constraints/indexes only; 0034 adds `ideas`, 0036 adds nine workflow tables and 0040 adds three Delivery & Success tables). The checked-in db/schema.sql is a 34-table snapshot and is not a substitute for applying the full migration chain; see the relational ownership map.
+The migration chain defines 95 tables across migrations 0000–0041 (0028–0033, 0035, 0037 and 0038 add constraints/indexes only; 0034 adds `ideas`, 0036 adds nine workflow tables, 0040 adds three Solution Studio tables and 0041 adds three Delivery & Success tables). The checked-in db/schema.sql is a 34-table snapshot and is not a substitute for applying the full migration chain; see the relational ownership map.
 
 ### CRM and reference data
 `workspaces`, `users`, `companies`, `contacts`, `opportunities`, `pipeline_stages`, `activities`, `attachments`, `sectors`, `countries`, `regions`, `sources`, `tags`, `saved_views`, `audit_logs`, `api_tokens`.

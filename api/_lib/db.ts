@@ -75,6 +75,13 @@ import {
   solutionRiskSave,
 } from './solutions.js';
 import { handleCommercialProposalAction } from './commercialProposals.js';
+import {
+  deliveryDeliverableSave,
+  deliveryMilestoneSave,
+  deliveryProjectGet,
+  deliveryProjectSave,
+  deliveryProjectsPage,
+} from './delivery.js';
 import { listTemplates, syncTemplates } from './messageTemplates.js';
 import { handleWorkflowAction } from './workflows.js';
 import {
@@ -2996,6 +3003,17 @@ export async function handleDbAction(
         if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
         if (action === 'commercial-proposal-save') await ensureWorkspaceFor(auth);
         return await handleCommercialProposalAction(auth, action, payload);
+      // Delivery & Success (Application 06): the project, its milestones and its deliverables.
+      case 'delivery-projects-page':
+        return await deliveryProjectsPage(auth, payload);
+      case 'delivery-project-get':
+        return await deliveryProjectGet(auth, payload);
+      case 'delivery-project-save':
+        return await deliveryProjectSave(auth, payload);
+      case 'delivery-milestone-save':
+        return await deliveryMilestoneSave(auth, payload);
+      case 'delivery-deliverable-save':
+        return await deliveryDeliverableSave(auth, payload);
       default:
         return { status: 404, body: { error: `Unknown action: ${action}` } };
     }

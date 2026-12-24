@@ -160,6 +160,11 @@ export const DB_ACTIONS = [
   "commercial-proposal-issue",
   "commercial-proposal-decide",
   "commercial-proposal-revise",
+  "delivery-projects-page",
+  "delivery-project-get",
+  "delivery-project-save",
+  "delivery-milestone-save",
+  "delivery-deliverable-save",
 ] as const;
 
 export type DbAction = (typeof DB_ACTIONS)[number];

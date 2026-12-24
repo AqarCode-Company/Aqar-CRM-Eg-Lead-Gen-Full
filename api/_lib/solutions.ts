@@ -85,6 +85,25 @@ function toBrief(row: BriefRow) {
   };
 }
 
+/**
+ * The demo workspace is read-only.
+ *
+ * The generic write path in db.ts refuses every table for a demo workspace, but a module that writes
+ * its own statements does not go through it. api/_lib/channelFeeds.ts, workMatching.ts and
+ * delivery.ts repeat the same check for the same reason; this follows them rather than inventing a
+ * different rule.
+ */
+async function assertWritableWorkspace(workspaceId: string): Promise<DbApiResult | null> {
+  const result = await getDbPool().query<{ is_demo: boolean }>(
+    'select is_demo from crm.workspaces where id = $1',
+    [workspaceId],
+  );
+  if (result.rows[0]?.is_demo) {
+    return fail(403, 'This is a demo workspace: it can be read but not changed.', 'DEMO_READ_ONLY');
+  }
+  return null;
+}
+
 export async function solutionBriefsPage(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
   const params: unknown[] = [user.uid];
@@ -161,6 +180,8 @@ export async function solutionBriefGet(user: AuthUser, body: unknown): Promise<D
 export async function solutionBriefSave(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
   const pool = getDbPool();
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const requestedId = text(payload.id, 80);
 
   const has = (key: string): boolean => Object.prototype.hasOwnProperty.call(payload, key);
@@ -239,6 +260,8 @@ export async function solutionBriefSave(user: AuthUser, body: unknown): Promise<
 
 export async function solutionRequirementSave(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const briefId = text(payload.briefId, 80);
   if (!briefId) return fail(400, 'Which brief?', 'no_brief');
   const statement = text(payload.statement, 500);
@@ -268,6 +291,8 @@ export async function solutionRequirementSave(user: AuthUser, body: unknown): Pr
 
 export async function solutionRiskSave(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const briefId = text(payload.briefId, 80);
   if (!briefId) return fail(400, 'Which brief?', 'no_brief');
   const description = text(payload.description, 500);

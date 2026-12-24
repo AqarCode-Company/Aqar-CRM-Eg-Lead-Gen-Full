@@ -2,7 +2,7 @@
 
 ## Current baseline
 
-- `main` currently contains 45 up migrations through `0044`, each with a paired down file. Recount both the target branch and open pull requests when selecting a new number. The verified object counts are in `docs/database/discovery.md`; `docs/database/documentation-register.md` records which database document to trust for what.
+- `main` currently contains 45 up migrations through `0045`, each with a paired down file. Recount both the target branch and open pull requests when selecting a new number. The verified object counts are in `docs/database/discovery.md`; `docs/database/documentation-register.md` records which database document to trust for what.
 - Every listed up migration has a paired `.down.sql` file.
 - `package.json` exposes `db:migrate:dry`, `db:migrate`, and `db:apply`.
 - CI starts PostgreSQL 16, applies migrations, then runs database integration suites.

@@ -27,7 +27,6 @@ export function ShellLocaleSwitch({ variant = 'sidebar' }: { variant?: 'sidebar'
       <button
         type="button"
         onClick={() => setLocale(next)}
-        aria-label={label}
         className="shrink-0 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-2xs font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--surface-secondary)] hover:text-[var(--foreground)]"
       >
         {locale === 'ar' ? 'English' : 'العربية'}

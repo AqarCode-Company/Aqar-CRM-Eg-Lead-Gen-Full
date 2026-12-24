@@ -77,6 +77,11 @@ jobs:
       # URL - "not deployed" was never the real reason an app went unaudited, only the reason
       # nobody had started it here.
       - name: Build the applications the audit opens
+        env:
+          NEXT_PUBLIC_FIREBASE_API_KEY: a11y-audit-placeholder
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: demo-aqarcode.firebaseapp.com
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: demo-aqarcode
+          NEXT_PUBLIC_FIREBASE_APP_ID: 1:000000000000:web:a11yaudit
         run: |
           for app in commercial-hub crm-sales growth-operations venture-studio market-research solution-studio delivery-success; do
             echo "building $app"

@@ -45,6 +45,9 @@ export function appRouteRenderFailure({
     }
   }
   const isExplicitLoginRoute = signedOut || (expectedPath && final.pathname.replace(/\/$/, '') === '/login');
+  if (isExplicitLoginRoute && !hasLoginForm) {
+    return 'declared sign-in route did not render its login form';
+  }
   if (hasLoginForm && !isExplicitLoginRoute) {
     return 'rendered the signed-out login form instead of the authenticated app route';
   }

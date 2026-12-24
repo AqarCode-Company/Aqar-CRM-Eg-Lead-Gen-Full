@@ -89,6 +89,17 @@ describe('extracted app route render readiness', () => {
     })).toBeNull();
   });
 
+  it('rejects a declared sign-in route that only renders an auth configuration placeholder', () => {
+    expect(appRouteRenderFailure({
+      ...request,
+      requestedUrl: 'http://127.0.0.1:3103/login',
+      expectedPath: '/login',
+      finalUrl: 'http://127.0.0.1:3103/login',
+      hasLoginForm: false,
+      signedOut: true,
+    })).toContain('did not render its login form');
+  });
+
   it('still rejects a login form on a route that was not declared signed-out', () => {
     expect(appRouteRenderFailure({
       ...request,

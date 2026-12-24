@@ -94,6 +94,13 @@ describe('sign-in renders outside the workspace shell', () => {
     expect(failures).toEqual([]);
   });
 
+  it('rejects shell chrome imported from either public UI entrypoint', () => {
+    const wrappedFromRoot = `import { ShellFrame } from "@aqar/ui";\nimport { LoginScreen } from '@aqar/auth/login-screen';\nexport default function Page() { return <ShellFrame><LoginScreen /></ShellFrame>; }`;
+    const wrappedFromShell = `import { AppShell } from '@aqar/ui/shell';\nimport { LoginScreen } from '@aqar/auth/login-screen';\nexport default function Page() { return <AppShell><LoginScreen /></AppShell>; }`;
+    expect(routeProblems(wrappedFromRoot).join(' ')).toContain('imports the workspace shell');
+    expect(routeProblems(wrappedFromShell).join(' ')).toContain('imports the workspace shell');
+  });
+
   it('renders the form inside the auth layout, from the one component every caller uses', () => {
     const loginScreen = readFileSync(join(ROOT, 'packages', 'auth', 'src', 'LoginScreen.tsx'), 'utf8');
 

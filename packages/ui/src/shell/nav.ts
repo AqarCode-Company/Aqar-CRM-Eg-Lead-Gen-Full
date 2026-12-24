@@ -100,6 +100,7 @@ export const SHELL_ROUTES: ShellRouteGroup[] = [
       { id: 'briefs', labelKey: 'nav.briefs', icon: ClipboardList, owner: 'solution-studio', path: '/briefs' },
       { id: 'solutions', labelKey: 'nav.solutions', icon: Layers, owner: 'solution-studio', path: '/solutions' },
       { id: 'projects', labelKey: 'nav.projects', icon: FolderKanban, owner: 'delivery-success', path: '/projects' },
+      { id: 'workflows', labelKey: 'nav.workflows', icon: GitBranch, owner: 'growth-operations', path: '/workflows' },
       { id: 'channels', labelKey: 'nav.channels', icon: CalendarRange, owner: 'growth-operations', path: '/channels' },
       { id: 'matching', labelKey: 'nav.matching', icon: BriefcaseBusiness, owner: 'growth-operations', path: '/matching' },
     ],
@@ -193,6 +194,7 @@ export const SERVED: Record<AppSlug, string[]> = {
     '/matching',
     '/reports',
     '/settings',
+    '/workflows',
   ],
   'solution-studio': ['/', '/briefs', '/solutions', '/templates'],
 };

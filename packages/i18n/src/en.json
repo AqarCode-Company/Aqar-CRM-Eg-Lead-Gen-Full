@@ -226,7 +226,8 @@
     "platform": "Platform",
     "expandSection": "Expand section",
     "collapseSection": "Collapse section",
-    "unavailable": "Link unavailable"
+    "unavailable": "Link unavailable",
+    "workflows": "Workflows"
   },
   "common": {
     "save": "Save",
@@ -1844,5 +1845,17 @@
     "invalidEmail": "That email address is not valid.",
     "tooManyAttempts": "Too many attempts in a short time. Try again in a few minutes.",
     "generic": "Could not send the reset link. Try again."
+  },
+  "workflows": {
+    "title": "Workflows",
+    "subtitle": "The templates, the instances running from them, and the stage each one has reached.",
+    "templates": "Templates",
+    "empty": "No workflow template yet.",
+    "emptyHint": "Start from the validation template the API ships, then edit it.",
+    "seed": "Create the validation template",
+    "start": "Start a workflow",
+    "version": "Published version",
+    "instanceTitle": "Workflow title",
+    "startAction": "Start"
   }
 }

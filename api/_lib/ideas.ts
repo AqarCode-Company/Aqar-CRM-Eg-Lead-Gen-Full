@@ -89,7 +89,8 @@ function fail(status: number, error: string, code?: string): DbApiResult {
 const IDEA_COLUMNS = `id, title, summary, problem_statement, hypothesis, target_audience,
   expected_value, origin, origin_detail, sector_id, company_id, priority, status,
   decision_reason, validation_notes, converted_type, converted_id, converted_at,
-  created_at, updated_at`;
+  evaluation_impact, evaluation_confidence, evaluation_effort, evaluation_sector_id,
+  evaluation_notes, evaluated_at, evaluated_by, created_at, updated_at`;
 
 interface IdeaRow {
   id: string;
@@ -110,9 +111,35 @@ interface IdeaRow {
   converted_type: string | null;
   converted_id: string | null;
   converted_at: Date | null;
+  evaluation_impact: number | null;
+  evaluation_confidence: number | null;
+  evaluation_effort: number | null;
+  evaluation_sector_id: string | null;
+  evaluation_notes: string | null;
+  evaluated_at: Date | null;
+  evaluated_by: string | null;
   created_at: Date;
   updated_at: Date;
 }
+
+/**
+ * The evaluation score: impact x confidence x ease, each 1-5, normalised to 0-100.
+ *
+ * The three criteria are the ones the aggregate already reasons about - what the idea is worth, how
+ * sure anyone is, and how much work it takes - and the formula is written down here rather than
+ * stored, so a score cannot drift from the criteria it was computed from. Effort is inverted (`6 -
+ * effort`) because a cheap idea scores higher, which is what the number is for.
+ *
+ * Raw range is 1..125; the normalised value is what the screen shows, to one decimal.
+ */
+export function ideaScore(impact: number, confidence: number, effort: number): number {
+  const raw = impact * confidence * (6 - effort);
+  return Math.round((raw / 125) * 1000) / 10;
+}
+
+/** The criteria scale, and the refusal when a supplied value is outside it. */
+export const EVALUATION_MIN = 1;
+export const EVALUATION_MAX = 5;
 
 function toIdea(row: IdeaRow) {
   return {
@@ -134,6 +161,21 @@ function toIdea(row: IdeaRow) {
     convertedType: row.converted_type,
     convertedId: row.converted_id,
     convertedAt: row.converted_at,
+    // The evaluation is one object or null: a screen that has to check three columns before it can
+    // render a score is a screen that will one day render half of one.
+    evaluation:
+      row.evaluation_impact === null || row.evaluation_confidence === null || row.evaluation_effort === null
+        ? null
+        : {
+            impact: row.evaluation_impact,
+            confidence: row.evaluation_confidence,
+            effort: row.evaluation_effort,
+            score: ideaScore(row.evaluation_impact, row.evaluation_confidence, row.evaluation_effort),
+            sectorId: row.evaluation_sector_id,
+            notes: row.evaluation_notes,
+            evaluatedAt: row.evaluated_at,
+            evaluatedBy: row.evaluated_by,
+          },
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -161,6 +203,38 @@ async function withConvertedTitles(workspaceId: string, ideas: IdeaPayload[]) {
     ...idea,
     convertedTitle: idea.convertedId ? titles.get(idea.convertedId) ?? null : null,
   }));
+}
+
+/**
+ * The sector taxonomy a screen needs to say what an idea was scored against.
+ *
+ * `crm.sectors` is the only industry taxonomy in the schema (decision 6), so both the idea's own
+ * sector and the sector its evaluation was given in resolve through it - one query per page, the
+ * same way the conversion target's title does.
+ */
+async function withSectors(workspaceId: string, ideas: IdeaPayload[]) {
+  const ids = new Set<string>();
+  for (const idea of ideas) {
+    if (idea.sectorId) ids.add(idea.sectorId);
+    const evaluationSector = idea.evaluation?.sectorId;
+    if (evaluationSector) ids.add(evaluationSector);
+  }
+  if (ids.size === 0) return ideas.map((idea) => ({ ...idea, sector: null, evaluationSector: null }));
+  const found = await getDbPool().query<{ id: string; name_ar: string; name_en: string }>(
+    `select id, name_ar, name_en from crm.sectors where workspace_id = $1 and id = any($2::text[])`,
+    [workspaceId, [...ids]],
+  );
+  const byId = new Map(found.rows.map((row) => [row.id, { id: row.id, nameAr: row.name_ar, nameEn: row.name_en }]));
+  return ideas.map((idea) => ({
+    ...idea,
+    sector: idea.sectorId ? byId.get(idea.sectorId) ?? null : null,
+    evaluationSector: idea.evaluation?.sectorId ? byId.get(idea.evaluation.sectorId) ?? null : null,
+  }));
+}
+
+/** The payload a screen reads: the idea, its conversion target's title and its sector names. */
+async function withNames(workspaceId: string, ideas: IdeaPayload[]) {
+  return withSectors(workspaceId, await withConvertedTitles(workspaceId, ideas));
 }
 
 async function recordAudit(
@@ -244,7 +318,7 @@ export async function ideasPage(user: AuthUser, body: unknown): Promise<DbApiRes
   return {
     status: 200,
     body: {
-      ideas: await withConvertedTitles(user.uid, page.map(toIdea)),
+      ideas: await withNames(user.uid, page.map(toIdea)),
       hasMore,
       nextCursor: hasMore && last ? { updatedAt: last.updated_at, id: last.id } : null,
     },
@@ -260,7 +334,7 @@ export async function ideaGet(user: AuthUser, body: unknown): Promise<DbApiResul
   );
   const row = found.rows[0];
   if (!row) return fail(404, 'No such idea.', 'not_found');
-  const [idea] = await withConvertedTitles(user.uid, [toIdea(row)]);
+  const [idea] = await withNames(user.uid, [toIdea(row)]);
   return { status: 200, body: { idea } };
 }
 
@@ -491,4 +565,111 @@ export async function ideaConvert(user: AuthUser, body: unknown): Promise<DbApiR
   } finally {
     client.release();
   }
+}
+
+/**
+ * Score an idea against the sector taxonomy.
+ *
+ * The three criteria are stored on the idea and the sector the score was given in is stored with
+ * them. An idea can be re-pointed at another sector later, and a score of 74 given against hotels is
+ * not a score of 74 against travel: the snapshot is what keeps the two from being confused. When the
+ * request does not name a sector, the idea's own sector is recorded, and an idea with no sector is
+ * scored without one - `sector_id` is optional by decision 6, and a screen that demanded it would be
+ * enforcing something the aggregate does not.
+ *
+ * The evaluation and its audit row are one statement. Two of this repository's requirement and risk
+ * actions write no audit row at all, which is how a requirement disappears with nothing recorded;
+ * here the `update` and the `insert into crm.audit_logs` are two CTEs of a single statement, so a
+ * failure leaves neither, and the audit row cannot be forgotten by a later edit.
+ */
+export async function ideaEvaluate(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
+  const payload = asRecord(body);
+  const id = text(payload.id, 80);
+  if (!id) return fail(400, 'Which idea?', 'no_id');
+
+  const criteria = {} as Record<'impact' | 'confidence' | 'effort', number>;
+  for (const key of ['impact', 'confidence', 'effort'] as const) {
+    const value = Number(payload[key]);
+    if (!Number.isInteger(value) || value < EVALUATION_MIN || value > EVALUATION_MAX) {
+      return fail(400, `Score ${key} from ${EVALUATION_MIN} to ${EVALUATION_MAX}.`, 'invalid_criteria');
+    }
+    criteria[key] = value;
+  }
+  if (typeof payload.notes === 'string' && payload.notes.trim().length > 2000) {
+    return fail(400, 'Too long: notes.', 'too_long');
+  }
+  const notes = nullableText(payload.notes, 2000);
+
+  const sectorSupplied = Object.prototype.hasOwnProperty.call(payload, 'sectorId');
+  const sectorId = sectorSupplied ? nullableText(payload.sectorId, 80) : null;
+  if (sectorId) {
+    const found = await getDbPool().query('select 1 from crm.sectors where id = $1 and workspace_id = $2', [
+      sectorId,
+      user.uid,
+    ]);
+    if (!found.rowCount) return fail(400, 'Unknown sector.', 'bad_sector');
+  }
+
+  const actor = user.email ?? user.uid;
+  const result = await getDbPool().query<IdeaRow & { audit_rows: number }>(
+    `with previous as (
+       select evaluation_impact, evaluation_confidence, evaluation_effort,
+              evaluation_sector_id, evaluation_notes
+         from crm.ideas
+        where id = $1 and workspace_id = $2
+     ), evaluated as (
+       update crm.ideas
+          set evaluation_impact = $3,
+              evaluation_confidence = $4,
+              evaluation_effort = $5,
+              evaluation_sector_id = coalesce($6, sector_id),
+              evaluation_notes = $7,
+              evaluated_at = now(),
+              evaluated_by = $8,
+              updated_at = now()
+        where id = $1 and workspace_id = $2
+        returning ${IDEA_COLUMNS}
+     ), logged as (
+       insert into crm.audit_logs
+         (id, workspace_id, actor_type, actor_label, action, entity, entity_id,
+          previous_values, new_values, changed_fields)
+       select $9, $2, 'user', $8, 'idea_evaluated', 'idea', evaluated.id,
+              jsonb_build_object(
+                'impact', previous.evaluation_impact,
+                'confidence', previous.evaluation_confidence,
+                'effort', previous.evaluation_effort,
+                'sectorId', previous.evaluation_sector_id,
+                'notes', previous.evaluation_notes),
+              jsonb_build_object(
+                'impact', evaluated.evaluation_impact,
+                'confidence', evaluated.evaluation_confidence,
+                'effort', evaluated.evaluation_effort,
+                'sectorId', evaluated.evaluation_sector_id,
+                'notes', evaluated.evaluation_notes),
+              array['evaluation_impact', 'evaluation_confidence', 'evaluation_effort',
+                    'evaluation_sector_id', 'evaluation_notes']::text[]
+         from evaluated
+         join previous on true
+       returning id
+     )
+     select evaluated.*, (select count(*)::int from logged) as audit_rows
+       from evaluated`,
+    [
+      id,
+      user.uid,
+      criteria.impact,
+      criteria.confidence,
+      criteria.effort,
+      sectorId,
+      notes,
+      actor,
+      randomUUID(),
+    ],
+  );
+
+  const row = result.rows[0];
+  if (!row) return fail(404, 'No such idea.', 'not_found');
+  return { status: 200, body: { idea: toIdea(row) } };
 }

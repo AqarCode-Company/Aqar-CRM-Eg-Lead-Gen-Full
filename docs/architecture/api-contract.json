@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T18:57:59.596Z",
+  "generatedAt": "2026-12-24T20:21:25.949Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -1491,6 +1491,46 @@
       "requestBody": null,
       "documentedStatuses": [],
       "literalStatus": null
+    },
+    {
+      "action": "idea-evaluate",
+      "handler": "ideaEvaluate",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "audit-history",
+      "handler": "auditHistoryPage",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "attachments-page",
+      "handler": "attachmentsPage",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "attachment-upload",
+      "handler": "attachmentUpload",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
     },
     {
       "action": "solution-briefs-page",

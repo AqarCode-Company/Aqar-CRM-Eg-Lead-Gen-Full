@@ -39,3 +39,32 @@ test.describe('ideas list', () => {
     await expect(page).toHaveScreenshot('ideas-list-ar-phone.png');
   });
 });
+
+/**
+ * The record's own screen, opened the way a person opens it: from the seeded idea's card in the
+ * list, not by a URL with an id typed into it.
+ *
+ * What this captures is the seeded idea's evaluation tab as the seed leaves it: the score card
+ * before anyone has scored it, and the two tabs beside it carrying no badge. The populated states
+ * are not captured, because the seed writes no evaluation, no audit entry and no attachment for an
+ * idea; a baseline of a scored evaluation needs the seed to score one first, and capturing an
+ * invented state would hold still something no run produces.
+ */
+test.describe('idea detail', () => {
+  test.beforeAll(async () => {
+    await seedWorkspace(APP);
+  });
+
+  test('renders the seeded idea at desktop size', async ({ page }) => {
+    await page.goto('/ideas');
+    await signIn(page, APP);
+    const seeded = page.locator('.crm-panel').filter({ hasText: SEEDED_IDEA.title });
+    await expect(seeded).toBeVisible();
+    // The card's link to the record, by the words the card carries: ideas.detail.open.
+    await seeded.getByRole('link', { name: 'عرض السجل' }).click();
+    await expect(page.getByRole('heading', { name: SEEDED_IDEA.title })).toBeVisible();
+    await settle(page);
+
+    await expect(page).toHaveScreenshot('ideas-detail-ar-desktop.png');
+  });
+});

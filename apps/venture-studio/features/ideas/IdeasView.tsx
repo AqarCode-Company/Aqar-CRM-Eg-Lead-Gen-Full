@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowRightCircle, Lightbulb, Pencil, Plus } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowRightCircle, Eye, Lightbulb, Pencil, Plus } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import { formatAppError } from '@aqar/shared-utils';
@@ -308,6 +309,11 @@ export function IdeasView() {
                     : ''}
                 </div>
                 <div className="crm-row" data-wrap="true">
+                  {/* The record's own screen: its evaluation, its audit history and its attachments. */}
+                  <Link href={`/ideas/${encodeURIComponent(idea.id)}`} className="crm-tile">
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>{t('ideas.detail.open')}</span>
+                  </Link>
                   <Button variant="secondary" size="sm" onClick={() => openEdit(idea)}>
                     <Pencil className="w-3.5 h-3.5" />
                     <span>{t('common.edit')}</span>

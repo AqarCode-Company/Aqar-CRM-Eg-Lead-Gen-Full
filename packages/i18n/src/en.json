@@ -115,7 +115,65 @@
       "value": "Expected value"
     },
     "loadMore": "Load more",
-    "opportunitiesFailed": "Could not load the opportunities."
+    "opportunitiesFailed": "Could not load the opportunities.",
+    "detail": {
+      "open": "Open record",
+      "back": "Back to ideas",
+      "subtitle": "The idea's evaluation, its change history and its attachments.",
+      "notFound": "This idea does not exist",
+      "sections": "Idea record sections"
+    },
+    "evaluation": {
+      "tab": "Evaluation",
+      "current": "Current evaluation",
+      "none": "This idea has not been scored yet.",
+      "score": "Score this idea",
+      "impact": "Impact",
+      "confidence": "Confidence",
+      "effort": "Effort",
+      "sector": "Sector",
+      "noSector": "No sector",
+      "scoredAgainst": "Scored against",
+      "notes": "Evaluation notes",
+      "preview": "Resulting score",
+      "formula": "Score = impact × confidence × (6 − effort), each 1 to 5, normalised to 100.",
+      "save": "Save evaluation",
+      "saved": "Evaluation saved",
+      "verdictHigh": "High priority",
+      "verdictMid": "Needs review",
+      "verdictLow": "Low priority"
+    },
+    "history": {
+      "tab": "History",
+      "empty": "No changes recorded on this idea",
+      "failed": "The change history could not be loaded.",
+      "by": "By",
+      "actions": {
+        "idea_submit": "Submitted for review",
+        "idea_review": "Review started",
+        "idea_validate": "Validated",
+        "idea_reject": "Rejected",
+        "idea_park": "Parked",
+        "idea_reopen": "Reopened",
+        "idea_archive": "Archived",
+        "idea_convert": "Converted to an opportunity",
+        "idea_evaluated": "Evaluated",
+        "attachment_uploaded": "Attachment added"
+      }
+    },
+    "attachments": {
+      "tab": "Attachments",
+      "upload": "Upload an attachment",
+      "choose": "Choose a file or drop it here",
+      "hint": "Up to {size}. The file is stored in object storage and recorded in the idea's history.",
+      "uploading": "Uploading…",
+      "uploaded": "Attachment uploaded",
+      "empty": "No attachments on this idea",
+      "failed": "The attachments could not be loaded.",
+      "open": "Open",
+      "unavailable": "The file cannot be opened here",
+      "tooLarge": "The file is larger than the limit."
+    }
   },
   "home": {
     "title": "Overview",

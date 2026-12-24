@@ -66,7 +66,9 @@ import {
   workProfileSave,
 } from './workMatching.js';
 import { prospectSetStage, prospectsList, prospectsOverview } from './prospects.js';
-import { ideaConvert, ideaGet, ideaSave, ideaTransition, ideasPage } from './ideas.js';
+import { ideaConvert, ideaEvaluate, ideaGet, ideaSave, ideaTransition, ideasPage } from './ideas.js';
+import { auditHistoryPage } from './auditHistory.js';
+import { attachmentUpload, attachmentsPage } from './attachments.js';
 import {
   solutionBriefGet,
   solutionBriefSave,
@@ -192,6 +194,9 @@ const DB_ACTION_RATE_LIMITS: Record<string, { max: number; windowSeconds: number
   'social-tick': { max: 60, windowSeconds: 600 },
   'job-step': { max: 120, windowSeconds: 600 },
   'templates-sync': { max: 30, windowSeconds: 600 },
+  // An upload costs a bucket write and up to 5 MiB of memory; the cap is generous for a person
+  // attaching files to an idea and low enough that the action cannot be used as free storage.
+  'attachment-upload': { max: 120, windowSeconds: 600 },
   'social-replies-sync': { max: 30, windowSeconds: 600 },
   'social-metrics-sync': { max: 30, windowSeconds: 600 },
   'social-ads-sync': { max: 30, windowSeconds: 600 },
@@ -3001,6 +3006,21 @@ export async function handleDbAction(
         return await ideaTransition(auth, payload);
       case 'idea-convert':
         return await ideaConvert(auth, payload);
+      // Idea evaluation, its audit history and its attachments. Each mutating action writes its own
+      // audit row in the same statement; none of them is open to an API token, because an Idea scope
+      // is a security contract this repository has not defined (docs/domain/idea-aggregate.md §6).
+      case 'idea-evaluate':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await ideaEvaluate(auth, payload);
+      case 'audit-history':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await auditHistoryPage(auth, payload);
+      case 'attachments-page':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await attachmentsPage(auth, payload);
+      case 'attachment-upload':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await attachmentUpload(auth, payload);
       // Solution Studio (Application 03): the brief, its requirements and its risks.
       case 'solution-briefs-page':
         return await solutionBriefsPage(auth, payload);

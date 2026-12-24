@@ -4,8 +4,8 @@
   "skill_count": 44,
   "catalogued_count": 44,
   "totals": {
-    "english_lines": 7874,
-    "arabic_lines": 6787,
+    "english_lines": 7875,
+    "arabic_lines": 6788,
     "without_arabic": 0
   },
   "skills": [
@@ -100,13 +100,13 @@
       "description": "Implement or review authenticated Aqar CRM APIs, shared handlers, provider callbacks, assistant tools, or background jobs, and keep identity, authorization and SQL in the one place that owns them.",
       "english": {
         "path": ".agents/skills/backend-api/SKILL.md",
-        "lines": 126,
-        "bytes": 12535
+        "lines": 127,
+        "bytes": 13211
       },
       "arabic": {
         "path": ".agents/skills/backend-api/SKILL.ar.md",
-        "lines": 129,
-        "bytes": 15949
+        "lines": 130,
+        "bytes": 16826
       },
       "catalogued": true,
       "catalog_use": "The server path: adapters, shared handlers, SQL placement, retries and conflicts, and the central API when several apps call it"

@@ -25,3 +25,5 @@ alter table crm.delivery_projects drop constraint if exists delivery_projects_wo
 alter table crm.delivery_projects
   drop column if exists opportunity_id,
   drop column if exists company_id;
+
+alter table crm.opportunities drop constraint if exists opportunities_workspace_id_uidx;

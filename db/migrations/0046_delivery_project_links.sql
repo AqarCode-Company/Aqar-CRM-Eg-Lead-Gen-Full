@@ -24,6 +24,12 @@ alter table crm.delivery_projects
   add column if not exists company_id text,
   add column if not exists opportunity_id text;
 
+-- A workspace-qualified foreign key needs the pair to be unique on the referenced table, and
+-- `crm.opportunities` has only its primary key on `id`. The constraint is additive and changes no
+-- row; it is what lets the link below be checked in the same workspace rather than by id alone.
+alter table crm.opportunities
+  add constraint opportunities_workspace_id_uidx unique (workspace_id, id);
+
 alter table crm.delivery_projects
   add constraint delivery_projects_workspace_company_fk
   foreign key (workspace_id, company_id) references crm.companies (workspace_id, id)

@@ -304,6 +304,39 @@ export function findDeliveryDeliverable(app, projectId, name) {
 }
 
 /**
+ * The primary contact a quick-add wrote, read back the same way as the company.
+ *
+ * The dialog does not show the contact after saving, so a batch that wrote the company and dropped
+ * the contact would look identical on screen. This is the row that proves it did not.
+ */
+export function findContactForCompany(app, companyId) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select id, workspace_id, company_id, full_name, is_primary, is_deleted
+         from crm.contacts
+        where workspace_id = $1 and company_id = $2 and is_deleted = false`,
+      [app.workspaceId, companyId],
+    );
+    return rows[0] ?? null;
+  });
+}
+
+/** The audit row the same batch wrote for the company, by the id it names. */
+export function findAuditLogForEntity(app, entityId) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select id, workspace_id, action, entity, entity_id, actor_label
+         from crm.audit_logs
+        where workspace_id = $1 and entity_id = $2
+        order by created_at desc
+        limit 1`,
+      [app.workspaceId, entityId],
+    );
+    return rows[0] ?? null;
+  });
+}
+
+/**
  * How many open opportunities a company has.
  *
  * Quick add is supposed to land the company and its first opportunity in one write, so a company

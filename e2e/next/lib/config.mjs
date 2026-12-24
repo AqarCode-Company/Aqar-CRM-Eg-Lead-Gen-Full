@@ -137,6 +137,9 @@ export const SEEDED_COMPANY = {
 /** The company the CRM journey creates through the header's quick add. */
 export const JOURNEY_COMPANY = {
   nameAr: 'شركة اختبار الإضافة السريعة',
+  // The batch writes the primary contact as well, and the journey reads that row back: it is one of
+  // the two documents the operator cannot see fail.
+  contactName: 'مسؤول اختبار الرحلة',
 };
 
 export const JOURNEY_COMPETITOR = {

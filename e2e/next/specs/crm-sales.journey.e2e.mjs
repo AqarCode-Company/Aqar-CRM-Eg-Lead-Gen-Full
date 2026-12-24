@@ -13,7 +13,13 @@
 import { expect, test } from '@playwright/test';
 import { appFor, JOURNEY_COMPANY, SEEDED_COMPANY } from '../lib/config.mjs';
 import { signIn, settle } from '../lib/session.mjs';
-import { countOpenOpportunitiesForCompany, findCompanyByNameAr, seedWorkspace } from '../lib/workspace.mjs';
+import {
+  countOpenOpportunitiesForCompany,
+  findAuditLogForEntity,
+  findCompanyByNameAr,
+  findContactForCompany,
+  seedWorkspace,
+} from '../lib/workspace.mjs';
 
 const APP = appFor('crm-sales');
 test.use({ baseURL: APP.origin });
@@ -49,6 +55,7 @@ test.describe('crm-sales companies journey', () => {
     // Addressed the way the form names its own field: `FormField` puts the visible label on the
     // wrapper, and a label match alone resolves to more than one node inside the dialog.
     await page.locator('[data-field-label="اسم الشركة / المنشأة"] input').fill(JOURNEY_COMPANY.nameAr);
+    await page.locator('[data-field-label="الاسم الكامل"] input').fill(JOURNEY_COMPANY.contactName);
     await page.getByRole('button', { name: 'حفظ وفتح الملف' }).click();
 
     // 5. The dialog commits and the app opens the record it created.
@@ -67,6 +74,21 @@ test.describe('crm-sales companies journey', () => {
     // 7. The same batch created the first opportunity. Quick add exists so a new company is not a
     // dead end in the pipeline, and this is the assertion that says the batch did both.
     expect(await countOpenOpportunitiesForCompany(APP, createdId)).toBe(1);
+
+    // 7b. And the two documents the operator cannot see fail. The contact never appears on the
+    // screen after saving, and the audit row is never shown at all, so a batch that wrote the
+    // company and silently dropped either one would look identical in the browser.
+    const contact = await findContactForCompany(APP, createdId);
+    expect(contact, `crm.contacts holds no contact for ${createdId}`).not.toBeNull();
+    expect(contact.full_name).toBe(JOURNEY_COMPANY.contactName);
+    expect(contact.is_primary).toBe(true);
+    expect(contact.workspace_id).toBe(APP.workspaceId);
+
+    const audit = await findAuditLogForEntity(APP, createdId);
+    expect(audit, `crm.audit_logs holds no row for ${createdId}`).not.toBeNull();
+    expect(audit.action).toBe('quick_add');
+    expect(audit.entity).toBe('company');
+    expect(audit.workspace_id).toBe(APP.workspaceId);
 
     // 8. The directory the user goes back to shows the row the database holds.
     await page.goto('/companies');

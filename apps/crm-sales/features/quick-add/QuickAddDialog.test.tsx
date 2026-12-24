@@ -93,7 +93,7 @@ describe('QuickAddDialog', () => {
       <QuickAddDialog open refs={refs} onClose={onClose} onCreated={onCreated} />,
     );
 
-    fireEvent.change(container.querySelector('[data-field-label="Company Name"] input') as HTMLInputElement, {
+    fireEvent.change(container.querySelector('[data-field-label="quickAdd.companyName"] input') as HTMLInputElement, {
       target: { value: '  فندق اختبار  ' },
     });
     fireEvent.submit(container.querySelector('form') as HTMLFormElement);
@@ -123,7 +123,7 @@ describe('QuickAddDialog', () => {
       <QuickAddDialog open refs={refs} onClose={onClose} onCreated={onCreated} />,
     );
 
-    fireEvent.change(container.querySelector('[data-field-label="Company Name"] input') as HTMLInputElement, {
+    fireEvent.change(container.querySelector('[data-field-label="quickAdd.companyName"] input') as HTMLInputElement, {
       target: { value: 'فندق اختبار' },
     });
     fireEvent.submit(container.querySelector('form') as HTMLFormElement);

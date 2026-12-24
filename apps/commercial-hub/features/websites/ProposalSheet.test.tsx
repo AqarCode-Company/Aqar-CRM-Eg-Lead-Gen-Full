@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ProposalSheet, formatProposalDate } from './ProposalSheet';
+import { snapshotFromQuote } from './proposalSnapshot';
 import type { Quote } from './pricing';
 
 /**
@@ -33,13 +34,15 @@ const publishedQuote: Quote = {
 function renderSheet(lang: 'ar' | 'en', quote: Quote = publishedQuote) {
   return render(
     <ProposalSheet
-      quote={quote}
-      tierId="tier:t1-start"
-      addonIds={[]}
-      extraPages={0}
-      clientName="Acme"
-      lang={lang}
-      workspaceId="ws-1"
+      snapshot={snapshotFromQuote({
+        quote,
+        tierId: 'tier:t1-start',
+        addonIds: [],
+        extraPages: 0,
+        clientName: 'Acme',
+        lang,
+        workspaceId: 'ws-1',
+      })}
     />,
   );
 }
@@ -156,14 +159,16 @@ describe('the tax line an issued proposal carries', () => {
     // show the number the client was given rather than the number the kit carries now.
     render(
       <ProposalSheet
-        quote={publishedQuote}
-        tierId="tier:t1-start"
-        addonIds={[]}
-        extraPages={0}
-        clientName="Acme"
-        lang="en"
-        workspaceId="ws-1"
-        vat={{ ratePercent: 12, lineApplies: false, registrationNumber: null }}
+        snapshot={snapshotFromQuote({
+          quote: publishedQuote,
+          tierId: 'tier:t1-start',
+          addonIds: [],
+          extraPages: 0,
+          clientName: 'Acme',
+          lang: 'en',
+          workspaceId: 'ws-1',
+          vat: { ratePercent: 12, lineApplies: false, registrationNumber: null },
+        })}
       />,
     );
     expect(screen.getByText(/\(12%\)/)).toBeTruthy();
@@ -173,14 +178,16 @@ describe('the tax line an issued proposal carries', () => {
   it('prints the registration number stored at issue when a VAT line applied', () => {
     render(
       <ProposalSheet
-        quote={publishedQuote}
-        tierId="tier:t1-start"
-        addonIds={[]}
-        extraPages={0}
-        clientName="Acme"
-        lang="en"
-        workspaceId="ws-1"
-        vat={{ ratePercent: 14, lineApplies: true, registrationNumber: 'EG-123-456' }}
+        snapshot={snapshotFromQuote({
+          quote: publishedQuote,
+          tierId: 'tier:t1-start',
+          addonIds: [],
+          extraPages: 0,
+          clientName: 'Acme',
+          lang: 'en',
+          workspaceId: 'ws-1',
+          vat: { ratePercent: 14, lineApplies: true, registrationNumber: 'EG-123-456' },
+        })}
       />,
     );
     expect(screen.getByText(/EG-123-456/)).toBeTruthy();

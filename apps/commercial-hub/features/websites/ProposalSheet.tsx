@@ -1,7 +1,7 @@
-import { useMemo } from 'react';
 import type { Quote } from './pricing';
-import { buildProposal, lineLabel, type ProposalDoc } from './proposal';
-import { KIT, addonUnitSuffix } from './websitesData';
+import { lineLabel } from './proposal';
+import { addonUnitSuffix } from './websitesData';
+import type { Lang, ProposalSnapshot, StoredVat } from './proposalSnapshot';
 
 /**
  * The proposal the client actually reads, in Arabic or English.
@@ -12,8 +12,6 @@ import { KIT, addonUnitSuffix } from './websitesData';
  * no one can look up. The discount prints with its reason and the name of whoever gave it, because a
  * client who sees a deduction with no explanation asks about it.
  */
-type Lang = 'ar' | 'en';
-
 const COPY: Record<Lang, Record<string, string>> = {
   ar: {
     documentTitle: 'عرض سعر',
@@ -44,6 +42,8 @@ const COPY: Record<Lang, Record<string, string>> = {
     draftBadge: 'مسودة — لم يصدر بعد',
     draftNote: 'العرض ده مسودة. الرقم بيتصدر لما العرض يتسجل، ومش بيظهر قبل ده.',
     prepared: 'أُعِدّ في',
+    paymentNotStored: 'جدول الدفع لم يُحفظ على العرض الصادر، فلا يُطبع هنا بدلًا من قراءته من قائمة الأسعار الحالية.',
+    scopeNotStored: 'نطاق العمل لم يُحفظ على العرض الصادر، فلا يُطبع هنا بدلًا من قراءته من الكتالوج الحالي.',
   },
   en: {
     documentTitle: 'Proposal',
@@ -74,6 +74,8 @@ const COPY: Record<Lang, Record<string, string>> = {
     draftBadge: 'Draft — not issued',
     draftNote: 'This is a draft. A reference is issued when the proposal is saved, and none is printed before that.',
     prepared: 'Prepared',
+    paymentNotStored: 'The payment schedule was not stored on the issued proposal, so it is not printed here rather than read from today\'s price list.',
+    scopeNotStored: 'The scope was not stored on the issued proposal, so it is not printed here rather than read from today\'s catalogue.',
   },
 };
 
@@ -118,19 +120,6 @@ export const formatProposalDate = (iso: string, lang: Lang): string =>
 
 const formatDate = formatProposalDate;
 
-/**
- * The tax line as the issued proposal holds it.
- *
- * A draft has no snapshot, so it prints what the price list says today. An issued proposal prints
- * what was stored when it was issued: a reprint after a registration is published, or after the rate
- * changes, must show the numbers the client was given, not the ones the kit carries now.
- */
-export interface StoredVat {
-  ratePercent: number | null;
-  lineApplies: boolean;
-  registrationNumber: string | null;
-}
-
 function vatLine(stored: StoredVat | null | undefined, copy: Record<string, string>): string {
   const base = copy.vat ?? '';
   if (!stored) return base;
@@ -142,52 +131,18 @@ function vatLine(stored: StoredVat | null | undefined, copy: Record<string, stri
   return `${base} ${stored.registrationNumber}`;
 }
 
-export function ProposalSheet({
-  quote,
-  tierId,
-  addonIds,
-  extraPages,
-  vat,
-  clientName,
-  lang,
-  workspaceId,
-}: {
-  quote: Quote;
-  tierId: string;
-  addonIds: string[];
-  extraPages: number;
-  /** The tax line stored on the row when it was issued; null for a draft that has never been issued. */
-  vat?: StoredVat | null;
-  clientName: string;
-  lang: Lang;
-  /** The workspace the quote belongs to; it is part of the reference, so two workspaces never share one. */
-  workspaceId?: string;
-}) {
+export function ProposalSheet({ snapshot }: { snapshot: ProposalSnapshot }) {
+  const { quote, lang, clientName } = snapshot;
   const copy = COPY[lang];
-  const tier = KIT.tiers.find((entry) => entry.id === tierId);
-  const doc: ProposalDoc = useMemo(
-    () =>
-      buildProposal({
-        quote,
-        tierId,
-        addonIds,
-        extraPages,
-        issuedOn: new Date(),
-        clientKey: clientName,
-        ...(workspaceId ? { workspaceId } : {}),
-      }),
-    // Number is stable for the same client + quote shape on the same day, inside this workspace.
-    [quote, tierId, addonIds, extraPages, clientName, workspaceId],
-  );
+  const doc = snapshot;
   const currency = copy.currency;
   // The published tier line carries the scope the owner actually sells - including edits made in the
   // price list - in both languages. The kit's own tier is only the fallback for a tier the published
   // catalogue has not got; before this, English proposals printed no scope at all and Arabic printed
   // the kit's bullets even when the published tier said something else.
   const tierLine = quote.lines.find((line) => line.kind === 'tier');
-  const scope: string[] = (lang === 'ar'
-    ? tierLine?.includesAr ?? tier?.includes_ar
-    : tierLine?.includesEn ?? tier?.includes_en) ?? [];
+  const scope: string[] = snapshot.scopeItems;
+  const facts = snapshot.scopeFacts;
 
   return (
     <article
@@ -237,7 +192,7 @@ export function ProposalSheet({
         <h3 className="text-sm font-semibold text-[var(--foreground)]">{copy.scope}</h3>
         {/* The price row prints the published name from the quote, so the heading above the scope uses
             the same source: one document must not carry two names for the tier it prices. */}
-        <div className="mt-[var(--space-1)] text-sm text-[var(--foreground)]">{tierLine ? lineLabel(tierLine, lang) : (lang === 'ar' ? tier?.name_ar ?? tier?.name : tier?.name ?? tier?.name_ar)}</div>
+        <div className="mt-[var(--space-1)] text-sm text-[var(--foreground)]">{snapshot.tierName}</div>
         {scope.length ? (
           <ul className="mt-[var(--space-2)] list-disc space-y-[var(--space-1)] ps-[var(--space-6)] text-sm text-[var(--foreground)]">
             {scope.map((item) => (
@@ -246,9 +201,10 @@ export function ProposalSheet({
           </ul>
         ) : (
           <ul className="mt-[var(--space-2)] list-disc space-y-[var(--space-1)] ps-[var(--space-6)] text-sm text-[var(--foreground)]">
-            {tier?.pages ? <li>{`${copy.pages}: ${tier.pages.min ?? 0}–${tier.pages.max ?? 0}`}</li> : null}
-            {tier?.timeline_days ? <li>{`${copy.timeline}: ${tier.timeline_days} ${copy.days}`}</li> : null}
-            {tier?.revisions ? <li>{`${copy.revisions}: ${tier.revisions} ${copy.rounds}`}</li> : null}
+            {snapshot.scopeMissing ? <li>{copy.scopeNotStored}</li> : null}
+            {facts.pages ? <li>{facts.pages}</li> : null}
+            {facts.timeline ? <li>{facts.timeline}</li> : null}
+            {facts.revisions ? <li>{facts.revisions}</li> : null}
             {quote.lines
               .filter((line) => line.kind === 'addon')
               .map((line) => (
@@ -329,14 +285,16 @@ export function ProposalSheet({
       <section className="mt-[var(--space-5)]">
         <h3 className="text-sm font-semibold text-[var(--foreground)]">{copy.payment}</h3>
         <ul className="mt-[var(--space-1)] space-y-[var(--space-1)] text-sm text-[var(--foreground)]">
-          {doc.paymentStages.map((stage) => (
-            <li key={stage.stage}>{`${stage.percent}% ${copy[STAGE_LABEL[stage.stage] ?? 'stageLaunch']}`}</li>
-          ))}
+          {doc.paymentStages
+            ? doc.paymentStages.map((stage) => (
+                <li key={stage.stage}>{`${stage.percent}% ${copy[STAGE_LABEL[stage.stage] ?? 'stageLaunch']}`}</li>
+              ))
+            : <li>{copy.paymentNotStored}</li>}
         </ul>
       </section>
 
       <div className="mt-[var(--space-5)] border-t border-[var(--border)] pt-[var(--space-3)] text-xs text-[var(--muted-foreground)]">
-        <p>{vatLine(vat, copy)}</p>
+        <p>{vatLine(snapshot.vat, copy)}</p>
         {quote.notes.length ? (
           <div className="mt-[var(--space-2)]">
             <div className="font-medium text-[var(--foreground)]">{copy.notes}</div>

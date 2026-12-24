@@ -13,6 +13,7 @@ const proposal: Proposal = {
   discountKind: 'none', discountValue: null, discountReason: null, discountActor: null,
   subtotal: 12900, discountTotal: 0, total: 12900, monthlyTotal: null, yearlyTotal: null,
   validityDays: 14, quote: { currency: 'EGP', lines: [], subtotal: 12900, discount: null, total: 12900, validityDays: 14, notes: [] },
+  vat: { ratePercent: 14, lineApplies: false, registrationNumber: null },
   status: 'issued', version: 1, supersedesId: null, decisionReason: null,
   issuedAt: '2026-12-24T08:00:00.000Z', decidedAt: null,
   createdAt: '2026-12-24T07:00:00.000Z', updatedAt: '2026-12-24T08:00:00.000Z',
@@ -21,6 +22,7 @@ const proposal: Proposal = {
 function client(overrides: Partial<ProposalClient> = {}): ProposalClient {
   return {
     list: async () => ({ proposals: [proposal], hasMore: false, nextCursor: null }),
+    get: async () => proposal,
     save: async () => proposal,
     issue: async () => proposal,
     decide: async () => proposal,

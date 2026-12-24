@@ -240,6 +240,19 @@ export function ProposalsView({ client = proposalClient }: { client?: ProposalCl
                     {(proposal.status === 'issued' || proposal.status === 'accepted' || proposal.status === 'declined') && (
                       <Button size="sm" variant="outline" onClick={() => act(() => client.revise(proposal.id))}>{ar ? 'مراجعة' : 'Revise'}</Button>
                     )}
+                    {/* The document the client holds: a link, not a button, because it is a route
+                        that can be sent, bookmarked and printed again next month. */}
+                    {/* The document the client holds. A route, so it can be printed again next
+                        month from the row rather than from today's price list. */}
+                    {proposal.reference && proposal.status !== 'draft' && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => window.open(`/proposals/${encodeURIComponent(proposal.id)}/print`, '_blank', 'noopener')}
+                      >
+                        {ar ? 'النسخة الصادرة' : 'Issued copy'}
+                      </Button>
+                    )}
                   </div>
                 </div>
               </div>

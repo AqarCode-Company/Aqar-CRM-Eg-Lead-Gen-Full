@@ -31,6 +31,11 @@ export type Proposal = {
   yearlyTotal: number | null;
   validityDays: number;
   quote: Quote;
+  /**
+   * The tax line stored when the proposal was issued. Null for a draft that has never been issued,
+   * which is what makes a reprint print the tax line the client was given rather than today's.
+   */
+  vat: { ratePercent: number | null; lineApplies: boolean; registrationNumber: string | null } | null;
   status: ProposalStatus;
   version: number;
   supersedesId: string | null;
@@ -55,6 +60,8 @@ export type ProposalDraft = {
 /** Everything the screen calls, behind one interface, so a test can hand in its own client. */
 export interface ProposalClient {
   list(input?: { status?: string; search?: string; limit?: number }): Promise<ProposalPage>;
+  /** One proposal, by id. The reprint route reads the stored row and nothing else. */
+  get(id: string): Promise<Proposal>;
   save(draft: ProposalDraft & { id?: string }): Promise<Proposal>;
   issue(id: string): Promise<Proposal>;
   decide(id: string, decision: 'accepted' | 'declined', reason?: string): Promise<Proposal>;
@@ -63,6 +70,7 @@ export interface ProposalClient {
 
 export const proposalClient: ProposalClient = {
   list: (input = {}) => callApi<ProposalPage>('commercial-proposals', input),
+  get: async (id) => (await callApi<{ proposal: Proposal }>('commercial-proposal-get', { id })).proposal,
   save: async (draft) => (await callApi<{ proposal: Proposal }>('commercial-proposal-save', draft)).proposal,
   issue: async (id) => (await callApi<{ proposal: Proposal }>('commercial-proposal-issue', { id })).proposal,
   decide: async (id, decision, reason) =>

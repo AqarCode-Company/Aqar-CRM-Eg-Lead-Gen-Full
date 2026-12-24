@@ -15,7 +15,7 @@ export function SolutionsView({ templates, locale }: { templates: WorkflowTempla
   const published = templates.filter((template) => template.versions.some((version) => version.status === 'published'));
 
   return (
-    <main className="crm-foundation">
+    <section className="crm-foundation">
       <PageHeader
         eyebrow={copy.eyebrow}
         title={copy.title}
@@ -57,7 +57,7 @@ export function SolutionsView({ templates, locale }: { templates: WorkflowTempla
         </ul>
       )}
       <p className="crm-foundation-text crm-foundation-accent">{copy.readOnly}</p>
-    </main>
+    </section>
   );
 }
 

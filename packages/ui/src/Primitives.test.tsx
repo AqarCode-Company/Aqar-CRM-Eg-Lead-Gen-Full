@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
-import { FormField, Input } from './Primitives';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ErrorState, FormField, Input } from './Primitives';
 
 /**
  * A required field keeps its visible marker and drops it from the accessible name.
@@ -47,5 +47,42 @@ describe('a required field', () => {
 
     expect(container.querySelector('label span')).toBeNull();
     expect(screen.getByRole('textbox', { name: 'العميل' })).toBeTruthy();
+  });
+});
+
+/**
+ * An error state always offers the way out.
+ *
+ * The primitive used to render its retry button only when the caller passed both onRetry and
+ * retryLabel. Twelve call sites passed the handler and no label, so the customer saw a red bar
+ * naming a failure with nothing to press. The label now falls back to the dictionary, and these
+ * cases fail on the old behaviour because no button was rendered at all.
+ */
+describe('an error state', () => {
+  it('offers the retry control when the caller passes a handler and no label', () => {
+    render(<ErrorState message="تعذر تحميل الشركات" onRetry={() => {}} />);
+
+    expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeTruthy();
+  });
+
+  it('runs the handler when the control is pressed', () => {
+    const onRetry = vi.fn();
+    render(<ErrorState message="تعذر تحميل الشركات" onRetry={onRetry} />);
+
+    screen.getByRole('button', { name: 'إعادة المحاولة' }).click();
+
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the caller's own words when it passes a label", () => {
+    render(<ErrorState message="تعذر التحميل" onRetry={() => {}} retryLabel="جرّب تاني" />);
+
+    expect(screen.getByRole('button', { name: 'جرّب تاني' })).toBeTruthy();
+  });
+
+  it('renders no control when there is nothing to retry', () => {
+    render(<ErrorState message="تعذر التحميل" />);
+
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });

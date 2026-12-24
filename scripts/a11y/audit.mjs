@@ -1127,7 +1127,7 @@ async function main() {
       const response = await appPage.goto(requestedUrl, { waitUntil: 'networkidle2' });
       const renderedState = await appPage.evaluate(() => ({
         finalUrl: location.href,
-        hasMain: Boolean(document.querySelector('main')),
+        mainCount: document.querySelectorAll('main').length,
         hasLoginForm: Boolean(document.querySelector('input[type="email"]') && document.querySelector('input[type="password"]')),
         hasLoading: Boolean(document.querySelector('[aria-busy="true"], [role="progressbar"], [data-a11y-loading="true"]')),
         bodyText: (document.body?.innerText ?? '').slice(0, 800),

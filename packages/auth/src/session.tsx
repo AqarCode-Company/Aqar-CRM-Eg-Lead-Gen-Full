@@ -153,7 +153,10 @@ export function AuthProvider({
     await firebaseSignOut(auth);
   }, [auth, configured]);
 
-  // Keep the context identity stable when auth state has not changed.
+  // One value object per change, not one per render. Without this every consumer that puts
+  // `user` in an effect's dependency list re-runs that effect whenever the provider renders for
+  // any reason at all - which is how a screen refetches its whole table on an unrelated state
+  // change, and how a retry button that bumps a counter ends up firing five requests.
   const value = useMemo<AuthContextValue>(
     () => ({
       user,

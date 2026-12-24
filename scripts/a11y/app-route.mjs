@@ -17,7 +17,7 @@ export function appRouteRenderFailure({
   requestedUrl,
   expectedPath,
   finalUrl,
-  hasMain,
+  mainCount,
   hasLoginForm,
   hasLoading,
   bodyText = '',
@@ -52,7 +52,15 @@ export function appRouteRenderFailure({
     return 'rendered the signed-out login form instead of the authenticated app route';
   }
   if (hasLoading) return 'still rendered a loading state; route content did not settle';
-  if (!hasMain) return 'did not render a main landmark for the requested app route';
+  // One main landmark per page. `document.querySelector('main')` answered "is there at least one",
+  // which a page with two mains passes, so a page that nested a second main inside the shell's main
+  // was counted as rendered and as compliant. The count is what the page has to answer.
+  if (!Number.isInteger(mainCount) || mainCount < 1) {
+    return 'did not render a main landmark for the requested app route';
+  }
+  if (mainCount > 1) {
+    return `rendered ${mainCount} main landmarks for one route; a page has exactly one main`;
+  }
 
   const normalizedBody = String(bodyText).replace(/\s+/g, ' ').trim();
   if (/application error: a client-side exception|internal server error/i.test(normalizedBody)) {

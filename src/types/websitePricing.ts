@@ -58,6 +58,28 @@ export function addonUnitSuffix(unit: string | undefined, locale: 'ar' | 'en'): 
   return '';
 }
 
+/**
+ * The published floor for each tier, in EGP, and the VAT block, exactly as the kit export carries
+ * them.
+ *
+ * They live here for the same reason addonUnitSuffix does: the API needs them, and the API must not
+ * reach `src/features/websites/websitesData.ts`, whose first line imports the kit JSON. A JSON
+ * import in an ESM function bundle throws as the graph loads and takes every route down with it,
+ * which is what happened on 17 and 24 December. `src/types/websitePricing.test.ts` fails if these
+ * drift from the kit, so the copy cannot go stale without someone seeing it.
+ */
+export const publishedTierFloors: readonly { tier: string; price: number }[] = [
+  { tier: 't1-start', price: 7000 },
+  { tier: 't2-dashboard', price: 20000 },
+  { tier: 't3-store', price: 45000 },
+];
+
+export const publishedVat = {
+  rate_percent: 14,
+  vat_registration_number: null as string | null,
+  vat_line_applies: false,
+};
+
 export function addonPriceRange(addon: { price_low?: number | null; price_default?: number | null; price_high?: number | null }): {
   low: number | null;
   high: number | null;

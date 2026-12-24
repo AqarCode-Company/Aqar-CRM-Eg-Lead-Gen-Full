@@ -43,7 +43,7 @@ describe('extracted app route render readiness', () => {
     expectedPath: '/competitors',
     finalUrl: 'http://127.0.0.1:3102/competitors',
     status: 200,
-    hasMain: true,
+    mainCount: 1,
     hasLoginForm: false,
     hasLoading: false,
     bodyText: 'Competitors directory',
@@ -117,7 +117,15 @@ describe('extracted app route render readiness', () => {
 
   it('rejects HTTP errors and pages without a main landmark', () => {
     expect(appRouteRenderFailure({ ...request, status: 404 })).toContain('HTTP 404');
-    expect(appRouteRenderFailure({ ...request, hasMain: false })).toContain('main landmark');
+    expect(appRouteRenderFailure({ ...request, mainCount: 0 })).toContain('main landmark');
+  });
+
+  it('rejects a route that rendered more than one main landmark', () => {
+    // `Boolean(document.querySelector('main'))` answered "is there one", so a page that nested a
+    // second main inside the shell's main passed this check and was counted as covered.
+    expect(appRouteRenderFailure({ ...request, mainCount: 2 }))
+      .toBe('rendered 2 main landmarks for one route; a page has exactly one main');
+    expect(appRouteRenderFailure({ ...request, mainCount: 3 })).toContain('3 main landmarks');
   });
 
   it('rejects redirects away from the app origin', () => {

@@ -20,7 +20,7 @@ import type { PoolClient } from 'pg';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 import { checkQuote, type QuoteSnapshot } from './commercialQuote.js';
-import { KIT } from '../../src/features/websites/websitesData.js';
+import { publishedTierFloors, publishedVat } from '../../src/types/websitePricing.js';
 import { vatSnapshotFrom } from './proposalTax.js';
 
 export const PROPOSAL_STATUSES = ['draft', 'issued', 'accepted', 'declined', 'superseded'] as const;
@@ -143,10 +143,9 @@ function fail(status: number, error: string, code?: string): DbApiResult {
 /** What the published price list says, for the two checks the save makes against it. */
 type PublishedPrices = { plans: Map<string, number>; addons: Map<string, number | null> };
 
-/** The published floor for a tier, from the same kit the screen reads. */
+/** The published floor for a tier, from the kit's own values in src/types/websitePricing.ts. */
 function publishedTierFloor(tierId: string): number | null {
-  const floors = KIT.client_facing?.discounts?.tier_floors ?? [];
-  const match = floors.find((floor) => `tier:${floor.tier}` === tierId || floor.tier === tierId);
+  const match = publishedTierFloors.find((floor) => `tier:${floor.tier}` === tierId || floor.tier === tierId);
   return match ? Number(match.price) : null;
 }
 
@@ -376,7 +375,7 @@ export async function commercialProposalIssue(user: AuthUser, body: unknown): Pr
       await client.query('rollback');
       return fail(409, `This proposal is ${row.status}; only a draft is issued.`, 'not_draft');
     }
-    const vat = vatSnapshotFrom(KIT.client_facing?.tax);
+    const vat = vatSnapshotFrom(publishedVat);
     const issuedAt = new Date();
     const updated = await client.query<Row>(
       `update crm.commercial_proposals

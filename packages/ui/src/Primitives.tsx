@@ -1816,14 +1816,21 @@ export function ErrorState({
 }: {
   message: string;
   onRetry?: () => void;
+  /**
+   * Optional. When a caller has no words of its own the dictionary supplies "retry", in the
+   * language the page is already in, so a control that offers a way out is never silently
+   * dropped. Twelve call sites passed onRetry without a label and rendered no button at all.
+   */
   retryLabel?: string;
 }) {
+  const { t } = useOptionalI18n();
+  const label = retryLabel ?? t('common.retry');
   return (
     <div className="rounded-xl border border-[var(--error)]/40 bg-[var(--error-muted)] p-4 flex items-center justify-between gap-4">
       <p className="text-sm text-[var(--error-text)]">{message}</p>
-      {onRetry && retryLabel && (
+      {onRetry && (
         <Button variant="secondary" size="sm" onClick={onRetry}>
-          {retryLabel}
+          {label}
         </Button>
       )}
     </div>

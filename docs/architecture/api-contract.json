@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T22:00:20.976Z",
+  "generatedAt": "2026-12-24T22:47:57.242Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -1771,6 +1771,62 @@
     {
       "action": "solution-brief-link-proposal",
       "handler": "solutionBriefLinkProposal",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "solution-features-page",
+      "handler": "solutionFeaturesPage",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "solution-feature-save",
+      "handler": "solutionFeatureSave",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "solution-feature-delete",
+      "handler": "solutionFeatureDelete",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "solution-blueprint-get",
+      "handler": "solutionBlueprintGet",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "solution-blueprint-save",
+      "handler": "solutionBlueprintSave",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "solution-blueprint-step-save",
+      "handler": "solutionBlueprintStepSave",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "solution-blueprint-step-delete",
+      "handler": "solutionBlueprintStepDelete",
       "auth": "session-or-api-token",
       "requestBody": null,
       "documentedStatuses": [],

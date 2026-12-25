@@ -183,6 +183,13 @@ export const DB_ACTIONS = [
   "evidence-link-delete",
   "solution-brief-provenance",
   "solution-brief-link-proposal",
+  "solution-features-page",
+  "solution-feature-save",
+  "solution-feature-delete",
+  "solution-blueprint-get",
+  "solution-blueprint-save",
+  "solution-blueprint-step-save",
+  "solution-blueprint-step-delete",
 ] as const;
 
 export type DbAction = (typeof DB_ACTIONS)[number];

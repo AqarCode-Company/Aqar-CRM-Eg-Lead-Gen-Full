@@ -97,6 +97,17 @@ import {
   evidenceSourceSave,
 } from './evidence.js';
 import { solutionBriefLinkProposal, solutionBriefProvenance } from './solutionProvenance.js';
+// Solution Studio features and the delivery blueprint (migration 0047). One import line, added by
+// the feature/blueprint lane; the dispatch for it is the single appended block at the end of the switch.
+import {
+  solutionBlueprintGet,
+  solutionBlueprintSave,
+  solutionBlueprintStepDelete,
+  solutionBlueprintStepSave,
+  solutionFeatureDelete,
+  solutionFeatureSave,
+  solutionFeaturesPage,
+} from './solutionBlueprint.js';
 import { listTemplates, syncTemplates } from './messageTemplates.js';
 import { handleWorkflowAction } from './workflows.js';
 import {
@@ -3091,6 +3102,27 @@ export async function handleDbAction(
         return await solutionBriefProvenance(auth, payload);
       case 'solution-brief-link-proposal':
         return await solutionBriefLinkProposal(auth, payload);
+      // ---------------------------------------------------------------------------------------
+      // Solution Studio: features and the delivery blueprint (migration 0047). Appended by the
+      // feature/blueprint lane so a rebase of the switch is an append rather than a merge. These
+      // seven actions are: solution-features-page, solution-feature-save, solution-feature-delete,
+      // solution-blueprint-get, solution-blueprint-save, solution-blueprint-step-save and
+      // solution-blueprint-step-delete.
+      // ---------------------------------------------------------------------------------------
+      case 'solution-features-page':
+        return await solutionFeaturesPage(auth, payload);
+      case 'solution-feature-save':
+        return await solutionFeatureSave(auth, payload);
+      case 'solution-feature-delete':
+        return await solutionFeatureDelete(auth, payload);
+      case 'solution-blueprint-get':
+        return await solutionBlueprintGet(auth, payload);
+      case 'solution-blueprint-save':
+        return await solutionBlueprintSave(auth, payload);
+      case 'solution-blueprint-step-save':
+        return await solutionBlueprintStepSave(auth, payload);
+      case 'solution-blueprint-step-delete':
+        return await solutionBlueprintStepDelete(auth, payload);
       default:
         return { status: 404, body: { error: `Unknown action: ${action}` } };
     }

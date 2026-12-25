@@ -34,7 +34,7 @@ export function SolutionBlueprintPanel({ briefId, locale }: { briefId: string; l
     void load().catch((err: unknown) => { if (active) setError(formatAppError(err, locale)); });
     return () => { active = false; };
   }, [load, locale]);
-  const run = async (action: string, payload: Record<string, unknown>) => {
+  const run = async (action: 'solution-feature-save' | 'solution-blueprint-save' | 'solution-blueprint-step-save', payload: Record<string, unknown>) => {
     setBusy(true);
     setError(null);
     try {

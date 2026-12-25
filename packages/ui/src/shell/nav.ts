@@ -90,6 +90,7 @@ export const SHELL_ROUTES: ShellRouteGroup[] = [
     titleKey: 'nav.groupIntelligence',
     items: [
       { id: 'competitors', labelKey: 'nav.competitors', icon: Radar, owner: 'market-research', path: '/competitors' },
+      { id: 'opportunity-discovery', labelKey: 'nav.opportunityDiscovery', icon: Radar, owner: 'venture-studio', path: '/opportunity-discovery' },
       { id: 'ideas', labelKey: 'nav.ideas', icon: Lightbulb, owner: 'venture-studio', path: '/ideas' },
       { id: 'assistant', labelKey: 'nav.assistant', icon: Sparkles, owner: 'growth-operations', path: '/assistant' },
       { id: 'campaigns', labelKey: 'nav.campaigns', icon: Send, owner: 'growth-operations', path: '/campaigns' },
@@ -179,7 +180,7 @@ export const SERVED: Record<AppSlug, string[]> = {
     '/competitors/insights',
     '/competitors/settings',
   ],
-  'venture-studio': ['/ideas'],
+  'venture-studio': ['/ideas', '/opportunity-discovery'],
   'commercial-hub': ['/', '/websites', '/websites/pricing', '/proposals'],
   'delivery-success': ['/', '/projects'],
   // Every growth-operations screen has a route in the app now, so none of these belongs to the

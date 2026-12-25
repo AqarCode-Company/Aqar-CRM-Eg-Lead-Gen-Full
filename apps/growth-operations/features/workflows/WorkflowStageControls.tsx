@@ -49,7 +49,7 @@ export function WorkflowStageControls({ instance, onChange }: {
       </Button>)}
       {instance.approvalRequired && <Button variant="secondary" disabled={busy} onClick={() => withInputs('workflow-approval-request')}>
         {ar ? 'طلب اعتماد' : 'Request approval'}
-      </Button>
+      </Button>}
     </div>
     {pending.length > 0 && <FormField label={ar ? 'ملاحظة القرار' : 'Decision note'}>
       <Input value={note} onChange={(e) => setNote(e.target.value)} />

@@ -122,9 +122,9 @@ describe('an application with no URL configured', () => {
 
     expect(section?.section?.reachable).toBe(false);
     expect(section?.section?.href).toBeUndefined();
-    expect(section?.items.map((item) => item.id)).toEqual(['ideas']);
+    expect(section?.items.map((item) => item.id)).toEqual(['opportunity-discovery', 'ideas']);
     expect(section?.items[0]?.href).toBeUndefined();
-    expect(section?.items[0]?.unavailable).toBe(true);
+    expect(section?.items.every((item) => item.unavailable)).toBe(true);
   });
 
   it('still resolves the links of the application rendering the shell, which are paths', () => {

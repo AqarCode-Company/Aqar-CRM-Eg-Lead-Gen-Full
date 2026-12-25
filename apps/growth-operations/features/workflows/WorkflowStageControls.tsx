@@ -47,7 +47,7 @@ export function WorkflowStageControls({ instance, onChange }: {
         onClick={() => withInputs('workflow-transition', { transitionKey: transition.key })}>
         {ar ? 'انتقال إلى' : 'Move to'} {transition.targetName}
       </Button>)}
-      <Button variant="secondary" disabled={busy} onClick={() => withInputs('workflow-approval-request')}>
+      {instance.approvalRequired && <Button variant="secondary" disabled={busy} onClick={() => withInputs('workflow-approval-request')}>
         {ar ? 'طلب اعتماد' : 'Request approval'}
       </Button>
     </div>

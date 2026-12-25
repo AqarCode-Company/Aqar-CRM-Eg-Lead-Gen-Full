@@ -12,6 +12,7 @@ import {
   addMilestone,
   fetchProject,
   fetchProjects,
+  linkProject,
   saveProject,
   type DeliveryProject,
   type ProjectDetail,
@@ -116,6 +117,12 @@ export function ProjectsGate() {
             if (uid) await open(project.id, uid);
           })
           .catch(setFailure);
+      }}
+      onLinkProject={async (links) => {
+        const openProjectId = detail && detail.uid === uid ? detail.data.project.id : null;
+        if (!openProjectId || !uid) return;
+        await linkProject({ id: openProjectId, ...links });
+        await open(openProjectId, uid);
       }}
       onAddMilestone={(input) => {
         const openProjectId = detail && detail.uid === uid ? detail.data.project.id : null;

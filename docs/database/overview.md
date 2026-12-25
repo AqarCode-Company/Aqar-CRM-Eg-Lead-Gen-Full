@@ -11,7 +11,7 @@
 
 ## Migrations (`db/migrations/`)
 
-The repository uses versioned SQL migrations (`0000` through `0047`), each paired with a `.down.sql` rollback script. Migration `0034` adds the Ideas domain, `0035` validates the API rate-limit workspace FK, `0036` adds the workflow foundation, `0037` tenant-qualifies competitor/evidence references, `0038` adds capability-specific evidence links, `0039` tenant-qualifies seeded constant ids, and `0040` adds the Solution Studio brief, requirements and risks tables, and `0041` adds the Delivery & Success project, milestone and deliverable tables, `0042` adds the Commercial Hub proposal table, `0043` stores the tax line a proposal was issued under, `0045` links a solution brief to the commercial proposal it produced, `0046` links a delivery project to the company and the opportunity that sold it and adds the qualification checklist, and `0047` adds the Solution Studio feature and delivery blueprint tables:
+The repository uses versioned SQL migrations (`0000` through `0048`), each paired with a `.down.sql` rollback script. Migration `0034` adds the Ideas domain, `0035` validates the API rate-limit workspace FK, `0036` adds the workflow foundation, `0037` tenant-qualifies competitor/evidence references, `0038` adds capability-specific evidence links, `0039` tenant-qualifies seeded constant ids, and `0040` adds the Solution Studio brief, requirements and risks tables, and `0041` adds the Delivery & Success project, milestone and deliverable tables, `0042` adds the Commercial Hub proposal table, `0043` stores the tax line a proposal was issued under, `0045` links a solution brief to the commercial proposal it produced, `0046` links a delivery project to the company and the opportunity that sold it and adds the qualification checklist, and `0047` adds the Solution Studio feature and delivery blueprint tables:
 
 - `0000_base_schema.sql` — Core CRM tables
 - `0001_competitor_intelligence.sql` — Competitor intelligence module
@@ -36,6 +36,7 @@ The repository uses versioned SQL migrations (`0000` through `0047`), each paire
 - `0043_proposal_vat_snapshot` — Stores the tax line a proposal was issued under, so a reprint shows the figures the client was given
 - `0045_brief_proposal_link` — Adds the column, the workspace-qualified foreign key and the indexes that record which commercial proposal a solution brief produced
 - `0046_delivery_project_links` — Links a delivery project to the company and the opportunity it is for, adds the qualification checklist, and makes a project a parent of the attachments the CRM already stores
+- `0048_blueprint_step_order` — Makes step positions deferrable for atomic swaps.
 - `0047_solution_features_and_blueprint` — Adds the solution feature, the one delivery blueprint per brief and its ordered steps, with the handoff link to a delivery project
 
 

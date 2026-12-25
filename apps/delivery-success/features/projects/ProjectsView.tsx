@@ -12,6 +12,7 @@ import {
   projectStatusLabel,
 } from './projectLabels';
 import type { DeliveryProject, ProjectDetail } from './projectService';
+import { ProjectLinks } from './ProjectLinks';
 import { ProjectChecklist } from './ProjectChecklist';
 import { ProjectDocuments } from './ProjectDocuments';
 
@@ -30,6 +31,7 @@ export function ProjectsView({
   onCreateProject,
   onAddMilestone,
   onAddDeliverable,
+  onLinkProject,
 }: {
   projects: DeliveryProject[];
   detail: ProjectDetail | null;
@@ -37,6 +39,7 @@ export function ProjectsView({
   onOpenProject: (id: string) => void;
   onCreateProject: (input: { name: string; clientName: string }) => void;
   onAddMilestone: (input: { name: string }) => void;
+  onLinkProject: (links: { companyId?: string; opportunityId?: string }) => Promise<void>;
   onAddDeliverable: (input: { name: string; kind: string; milestoneId: string | null }) => void;
 }) {
   const copy = COPY[locale];
@@ -166,6 +169,7 @@ export function ProjectsView({
             </div>
           </dl>
 
+          <ProjectLinks key={detail.project.id} project={detail.project} locale={locale} onSave={onLinkProject} />
           <ProjectChecklist
             projectId={detail.project.id}
             copy={{

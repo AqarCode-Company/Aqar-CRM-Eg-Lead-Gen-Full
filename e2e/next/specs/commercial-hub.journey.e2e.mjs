@@ -60,6 +60,7 @@ test.describe('commercial-hub proposals journey', () => {
       expect(row.reference).toBeNull();
       expect(Number(row.total_egp)).toBeGreaterThan(0);
 
+      await page.getByRole('button', { name: 'اعتماد داخلي' }).first().click();
       await page.getByRole('button', { name: 'إصدار' }).first().click();
       await expect(page.getByText(/CP-\d{8}-[0-9A-F]{6}/)).toBeVisible({ timeout: 30000 });
 

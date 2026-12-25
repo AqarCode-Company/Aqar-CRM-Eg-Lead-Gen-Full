@@ -44,6 +44,7 @@ export interface WorkflowInstance {
   runs?: WorkflowStageRun[];
   version: number;
   currentStageName: string;
+  approvalRequired: boolean;
   transitions?: Array<{ key: string; targetName: string; requiredInputs: string[] }>;
   approvals?: Array<{ id: string; status: string }>;
   assignments?: Array<{ assigneeUid: string; status: string }>;

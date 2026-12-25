@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Radar } from 'lucide-react';
 import { useI18n } from '@aqar/i18n';
@@ -20,22 +20,25 @@ export function OpportunityDiscoveryView() {
   const [items, setItems] = useState<Idea[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const request = useRef(0);
   const load = useCallback(async (cursor: IdeaPage['nextCursor'] = null) => {
+    const current = ++request.current;
     setLoading(true);
     try {
       const next = await listIdeas({ status: 'validated', search: search.trim() || undefined, sectorId: sector.trim() || undefined, cursor, limit: 50 });
+      if (current !== request.current) return;
       setItems((previous) => cursor ? [...previous, ...next.ideas] : next.ideas);
       setPage(next);
       setError(null);
     } catch (err) {
-      setError(formatAppError(err, locale));
+      if (current === request.current) setError(formatAppError(err, locale));
     } finally {
-      setLoading(false);
+      if (current === request.current) setLoading(false);
     }
   }, [search, sector, locale]);
   useEffect(() => {
     const timer = setTimeout(() => void load(), 300);
-    return () => clearTimeout(timer);
+    return () => { clearTimeout(timer); request.current += 1; };
   }, [load]);
   return <section className="crm-foundation">
     <PageHeader title={copy.title} subtitle={copy.subtitle} />

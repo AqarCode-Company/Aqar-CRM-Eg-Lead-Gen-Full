@@ -48,6 +48,11 @@ export function SolutionBlueprintPanel({ briefId, locale }: { briefId: string; l
       setBusy(false);
     }
   };
+  const swap = (index: number, offset: number) => {
+    const step = steps[index];
+    const other = steps[index + offset];
+    if (step && other) void run('solution-blueprint-step-save', { id: step.id, swapWithId: other.id });
+  };
   return <section className="crm-foundation-card">
     <h2 className="crm-foundation-title">{copy.features}</h2>
     {error && <p role="alert">{error}</p>}
@@ -59,8 +64,8 @@ export function SolutionBlueprintPanel({ briefId, locale }: { briefId: string; l
       <ol className="crm-stack">
         {steps.map((step, index) => <li key={step.id} className="crm-row">
           <span>{step.name}</span>
-          <Button type="button" variant="secondary" disabled={busy || index === 0} onClick={() => void run('solution-blueprint-step-save', { id: step.id, swapWithId: steps[index - 1].id })}>{copy.up}</Button>
-          <Button type="button" variant="secondary" disabled={busy || index === steps.length - 1} onClick={() => void run('solution-blueprint-step-save', { id: step.id, swapWithId: steps[index + 1].id })}>{copy.down}</Button>
+          <Button type="button" variant="secondary" disabled={busy || index === 0} onClick={() => swap(index, -1)}>{copy.up}</Button>
+          <Button type="button" variant="secondary" disabled={busy || index === steps.length - 1} onClick={() => swap(index, 1)}>{copy.down}</Button>
         </li>)}
       </ol>
       <FormField label={copy.step}><Input value={name} onChange={(e) => setName(e.target.value)} /></FormField>

@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, Select, StatusText } from '@aqar/ui/primitives';
 import { Checkbox } from '@aqar/ui/choice';
+import { callApi } from '@aqar/api-client';
+import { CommercialCatalogPicker } from './CommercialCatalogPicker';
 import { useI18n } from '@aqar/i18n';
 import { formatNumber } from '@aqar/ui/formatting';
 import { PageHeader } from '@aqar/ui/layout';
@@ -141,6 +143,10 @@ export function ProposalsView({ client = proposalClient }: { client?: ProposalCl
         ? 'العرض اللي بيتبعت للعميل: باقة وسعر وخصم برقم عرض صادر.'
         : 'The offer the client receives: a tier, a price and a discount, under an issued number.'} />
 
+      {published && <CommercialCatalogPicker plans={published.plans} addons={published.addons} onPick={(kind, id) => {
+        if (kind === 'package') { setTierId(id); setAddonIds([]); }
+        else setAddonIds((previous) => previous.includes(id) ? previous : [...previous, id]);
+      }} />}
       <Card className="card-anatomy">
         <CardHeader><CardTitle>{ar ? 'عرض جديد' : 'New proposal'}</CardTitle></CardHeader>
         <CardContent className="card-rows">
@@ -230,7 +236,10 @@ export function ProposalsView({ client = proposalClient }: { client?: ProposalCl
                     <span className="font-mono-tech tabular-nums"> · {formatNumber(proposal.total)} {proposal.currency}</span>
                   </div>
                   <div className="flex flex-wrap gap-[var(--space-2)]">
-                    {proposal.status === 'draft' && <Button size="sm" onClick={() => act(() => client.issue(proposal.id))}>{ar ? 'إصدار' : 'Issue'}</Button>}
+                    {proposal.status === 'draft' && (proposal.internalApprovedAt
+                      ? <Button size="sm" onClick={() => act(() => client.issue(proposal.id))}>{ar ? 'إصدار' : 'Issue'}</Button>
+                      : <Button size="sm" onClick={() => act(async () => (await callApi<{ proposal: Proposal }>('commercial-proposal-save', { id: proposal.id, internalApproval: true })).proposal)}>{ar ? 'اعتماد داخلي' : 'Approve internally'}</Button>
+                    )}
                     {proposal.status === 'issued' && (
                       <>
                         <Button size="sm" variant="secondary" onClick={() => act(() => client.decide(proposal.id, 'accepted'))}>{ar ? 'قبول' : 'Accept'}</Button>

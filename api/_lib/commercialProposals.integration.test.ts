@@ -74,6 +74,8 @@ integration('commercial proposals persist, issue and revise (PostgreSQL)', () =>
     });
     expect((read.body as { proposal: { quote: { lines: unknown[] } } }).proposal.quote.lines).toHaveLength(2);
 
+    expect(await proposals.commercialProposalIssue(userA, { id })).toMatchObject({ status: 409, body: { code: 'approval_required' } });
+    expect((await proposals.commercialProposalSave(userA, { id, internalApproval: true })).status).toBe(200);
     const issued = await proposals.commercialProposalIssue(userA, { id });
     const reference = (issued.body as { proposal: { reference: string } }).proposal.reference;
     expect(reference).toMatch(/^CP-\d{8}-[0-9A-F]{6}$/);
@@ -110,6 +112,8 @@ integration('commercial proposals persist, issue and revise (PostgreSQL)', () =>
     // revision is issued, so this refusal is the interesting one.
     const competing = await proposals.commercialProposalRevise(userA, { id });
     const competingId = (competing.body as { proposal: { id: string } }).proposal.id;
+    expect((await proposals.commercialProposalSave(userA, { id: draft.id, internalApproval: true })).status).toBe(200);
+    expect((await proposals.commercialProposalSave(userA, { id: competingId, internalApproval: true })).status).toBe(200);
     expect((await proposals.commercialProposalIssue(userA, { id: draft.id })).status).toBe(200);
     expect(await proposals.commercialProposalIssue(userA, { id: competingId })).toMatchObject({
       status: 409, body: { code: 'revision_conflict' },

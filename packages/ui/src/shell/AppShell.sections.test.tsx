@@ -201,7 +201,7 @@ describe('a section whose application has no URL', () => {
     expect(list.textContent).toContain(label('nav.ideas'));
 
     // The row says it cannot be followed, and it is not an anchor: nothing points at a dead host.
-    const row = list.querySelector('[aria-disabled="true"]');
+    const row = Array.from(list.querySelectorAll('[aria-disabled="true"]')).find((item) => item.textContent?.includes(label('nav.ideas')));
     expect(row?.getAttribute('title')).toBe(label('nav.unavailable'));
     expect(row?.textContent).toContain(label('nav.ideas'));
     expect(list.querySelector('a')).toBeNull();

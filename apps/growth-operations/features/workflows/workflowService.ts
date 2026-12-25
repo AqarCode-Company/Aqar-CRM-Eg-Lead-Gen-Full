@@ -28,7 +28,7 @@ export interface WorkflowTemplate {
 export interface WorkflowStageRun {
   id: string;
   stageKey: string;
-  name: string;
+  stageName: string;
   status: string;
   enteredAt: string | null;
   exitedAt: string | null;
@@ -41,7 +41,12 @@ export interface WorkflowInstance {
   templateVersionId: string;
   startedAt: string | null;
   completedAt: string | null;
-  stages?: WorkflowStageRun[];
+  runs?: WorkflowStageRun[];
+  version: number;
+  currentStageName: string;
+  transitions?: Array<{ key: string; targetName: string; requiredInputs: string[] }>;
+  approvals?: Array<{ id: string; status: string }>;
+  assignments?: Array<{ assigneeUid: string; status: string }>;
   currentStage?: WorkflowStageRun | null;
 }
 

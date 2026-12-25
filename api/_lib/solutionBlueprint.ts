@@ -61,8 +61,15 @@ export function oneOf<T extends readonly string[]>(value: unknown, allowed: T, f
 /** A positive whole number of days, or null. A value that is not one is refused by the caller. */
 export function estimateDaysOrNull(value: unknown): number | null {
   if (value === null || value === undefined || value === '') return null;
+  if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return null;
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed > 0 && parsed <= 2147483647 ? parsed : null;
+}
+
+function parsePosition(value: unknown): number | null {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return null;
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= 0 && parsed <= 2147483647 ? parsed : null;
 }
 
 /** The columns a feature row reads back, so the API's answer and the audit's `new_values` agree. */
@@ -473,7 +480,7 @@ export async function solutionBlueprintStepSave(user: AuthUser, body: unknown): 
   const pool = getDbPool();
   const id = text(payload.id, 80);
 
-  if (has('estimateDays') && text(payload.estimateDays, 20) && estimateDaysOrNull(payload.estimateDays) === null) {
+  if (has('estimateDays') && payload.estimateDays !== null && payload.estimateDays !== undefined && payload.estimateDays !== '' && estimateDaysOrNull(payload.estimateDays) === null) {
     return fail(400, 'Invalid value for estimateDays.', 'invalid_field');
   }
 
@@ -496,8 +503,8 @@ export async function solutionBlueprintStepSave(user: AuthUser, body: unknown): 
       assignments.push(`${column} = $${values.length}`);
     }
     if (has('position')) {
-      const position = Math.trunc(Number(payload.position));
-      if (!Number.isInteger(position) || position < 0) return fail(400, 'Invalid value for position.', 'invalid_field');
+      const position = parsePosition(payload.position);
+      if (position === null) return fail(400, 'Invalid value for position.', 'invalid_field');
       values.push(position);
       assignments.push(`position = $${values.length}`);
     }
@@ -566,8 +573,8 @@ export async function solutionBlueprintStepSave(user: AuthUser, body: unknown): 
     );
     if (!feature.rowCount) return fail(400, 'Unknown feature for this brief.', 'bad_feature');
   }
-  const suppliedPosition = has('position') ? Math.trunc(Number(payload.position)) : null;
-  if (suppliedPosition !== null && (!Number.isInteger(suppliedPosition) || suppliedPosition < 0)) {
+  const suppliedPosition = has('position') ? parsePosition(payload.position) : null;
+  if (has('position') && suppliedPosition === null) {
     return fail(400, 'Invalid value for position.', 'invalid_field');
   }
   const audit = auditValues(user, 'solution_blueprint_step_create', 'solution_blueprint_step');

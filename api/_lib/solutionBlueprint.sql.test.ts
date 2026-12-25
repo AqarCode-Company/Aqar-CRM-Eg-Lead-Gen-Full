@@ -153,3 +153,17 @@ describe('a blueprint step is appended under a lock', () => {
     expect((result.body as { step: { position: number } }).step.position).toBe(2);
   });
 });
+
+describe('blueprint step input validation', () => {
+  it.each([0, -1, 1.5, 'invalid', false])('rejects invalid estimates %s', async (estimateDays) => {
+    const result = await solutionBlueprintStepSave(user, { blueprintId: 'blueprint-1', name: 'Discovery', estimateDays });
+    expect(result.status).toBe(400);
+    expect(writes()).toHaveLength(0);
+  });
+
+  it.each([-1, 1.5, 'invalid', null, false])('rejects invalid positions %s', async (position) => {
+    const result = await solutionBlueprintStepSave(user, { blueprintId: 'blueprint-1', name: 'Discovery', position });
+    expect(result.status).toBe(400);
+    expect(writes()).toHaveLength(0);
+  });
+});

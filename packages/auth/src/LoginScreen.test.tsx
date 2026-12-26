@@ -8,6 +8,9 @@ const auth = vi.hoisted(() => ({
   signInWithEmail: vi.fn(async () => {}),
   signingIn: false,
   authError: null as string | null,
+  // The screen holds the Google button until the redirect check of a previous trip has settled;
+  // every test that is not about that wait starts from the settled state.
+  redirectChecked: true,
 }));
 
 vi.mock('./session', () => ({ useAuth: () => auth }));
@@ -35,6 +38,14 @@ describe('@aqar/auth LoginScreen', () => {
     render(<I18nProvider><LoginScreen /></I18nProvider>);
     fireEvent.click(screen.getByRole('button', { name: 'الدخول عبر حساب Google' }));
     expect(auth.signInWithGoogle).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds the Google button until the redirect check has settled', () => {
+    auth.redirectChecked = false;
+    render(<I18nProvider><LoginScreen /></I18nProvider>);
+    const button = screen.getByRole('button', { name: 'الدخول عبر حساب Google' }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    auth.redirectChecked = true;
   });
 
   it('reveals and re-hides the password, renaming the control with its state', () => {

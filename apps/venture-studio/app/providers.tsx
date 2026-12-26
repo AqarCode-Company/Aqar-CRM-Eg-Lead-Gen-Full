@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createAuthRuntime, AuthProvider, useAuth, type AuthRuntime } from '@aqar/auth';
 import { configureApiClient, doc, getDoc, serverTimestamp, setDoc, type DbHandle } from '@aqar/api-client';
 import { I18nProvider, useI18n, type Locale } from '@aqar/i18n';
@@ -180,16 +180,19 @@ export function WorkspaceBootstrap({ children }: { children: ReactNode }) {
 }
 
 export function AppProviders({ children, initialLocale }: { children: ReactNode; initialLocale: Locale }) {
-  const [runtime, setRuntime] = useState<AuthRuntime | null>(null);
-  const [runtimeFailed, setRuntimeFailed] = useState(false);
-
-  useEffect(() => {
+  // Built during render, the way the other six applications build it. Creating the runtime in an
+  // effect made this the only app whose AuthProvider - and with it the redirect check that the
+  // session runs on mount - appeared a render late, behind a loading screen. The session's sign-in
+  // control is held until that check settles, so the check has to exist from the first commit, not
+  // one commit later.
+  const runtime = useMemo<AuthRuntime | null>(() => {
     try {
-      setRuntime(initializeAuthRuntime());
+      return initializeAuthRuntime();
     } catch {
-      setRuntimeFailed(true);
+      return null;
     }
   }, []);
+  const runtimeFailed = runtime === null;
 
   if (runtimeFailed) {
     return (

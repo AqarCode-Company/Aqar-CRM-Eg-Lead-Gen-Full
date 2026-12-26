@@ -7,6 +7,8 @@ import { I18nProvider } from '@aqar/i18n';
 /**
  * The front page talks to the customer, not about the stack.
  *
+ * The view is tested on its own: whether anyone may see it at all is the gate's test, next to it.
+ *
  * It shipped as a scaffold card reading "Growth & Operations", "Campaigns, social, channels,
  * automation and analytics foundation" and "Next.js App Router · pnpm workspace · shared packages"
  * - the repository's own vocabulary, in English, inside a document that is `lang="ar" dir="rtl"`.
@@ -17,7 +19,7 @@ vi.mock('next/link', () => ({
   default: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
 
-const { default: HomePage } = await import('./page');
+const { GrowthHomeView } = await import('../../features/home/HomeView');
 
 /** Words that belong to the repository rather than to the product. */
 const BUILD_VOCABULARY = ['pnpm', 'Next.js', 'App Router', 'foundation', 'scaffold', 'monorepo'];
@@ -25,7 +27,7 @@ const BUILD_VOCABULARY = ['pnpm', 'Next.js', 'App Router', 'foundation', 'scaffo
 const renderHome = () =>
   render(
     <I18nProvider initialLocale="en">
-      <HomePage />
+      <GrowthHomeView />
     </I18nProvider>,
   );
 

@@ -1,0 +1,14 @@
+# Groups the merged pull requests in GitHub's generated release notes, by the labels that
+# .github/labels.json defines and pr-labeler.yml applies.
+changelog:
+  categories:
+    - title: New
+      labels: ["type: feature"]
+    - title: Fixed
+      labels: ["type: bug"]
+    - title: Dependencies
+      labels: ["dependencies"]
+    - title: Documentation
+      labels: ["type: docs"]
+    - title: Everything else
+      labels: ["*"]

@@ -1,7 +1,8 @@
 # Package Versioning Policy
 
 **Status:** current. Verified against `main` at `7aa1577` on 2026-12-24, with twelve packages under
-`packages/`. It covers how the workspace packages are versioned and consumed; it does not cover the
+`packages/`. It covers how the workspace packages are versioned and consumed, and how the
+repository is released; it does not cover the
 deployment, which `docs/deployment/overview.md` owns, or the phase gate, which
 `docs/architecture/general-plan.md` and D-009 own.
 
@@ -9,7 +10,7 @@ deployment, which `docs/deployment/overview.md` owns, or the phase gate, which
 
 Every package under `packages/` is internal to this repository. It is `private: true`, it stays at
 version `0.0.0`, it is consumed through the `workspace:*` protocol, and it is versioned by the
-repository's own history rather than by a release. There is no release pipeline, no changelog per
+repository's own history rather than by a release. There is no release pipeline for packages, no changelog per
 package, and no publish step: adding one before a package has an external consumer would be
 machinery maintained for nobody.
 
@@ -56,10 +57,32 @@ Two events would, and neither has happened:
 Until then, a version number other than `0.0.0` in `packages/` is a mistake: the guard fails on it,
 and the fix is to set it back rather than to invent a release.
 
+## Repository releases
+
+The repository as a whole is released, and the Git tag is the only place its version is written.
+Package manifests stay at `0.0.0`, so there is no second number to keep in step.
+
+| Tag | Meaning |
+|---|---|
+| `v2.0.0` | The start of the v2 line, 2026-12-27, released while the migration in [#200](https://github.com/AqarCode-Company/Aqar-CRM-Eg-Lead-Gen-Full/issues/200) continues (D-015) |
+| `v2.0.N` | Fixes only |
+| `v2.N.0` | New features |
+| `v3.0.0` | An upgrade that needs manual work beyond the normal migrations |
+| `-beta.N`, `-rc.N` | A pre-release of the version it precedes. GitHub marks it as a pre-release |
+
+To release:
+
+1. Write `docs/releases/<tag>.md` and merge it. A final version needs it; a pre-release can go out
+   with GitHub's generated list alone.
+2. Wait for CI on that `main` commit, then run the **Prepare GitHub release** workflow with the tag.
+3. Read the draft and publish it. Publishing deploys nothing and applies no migration.
+
+A published tag is never moved or reused. A mistake is corrected by the next number.
+
 ## What this policy deliberately does not do
 
-- It does not add a changelog, a changesets tool, or a release workflow. Those serve published
-  packages; none of these are published.
+- It does not add a changelog or release workflow per package, or a changesets tool. Those serve
+  published packages; none of these are published.
 - It does not version the seven apps. They are ownership boundaries inside one deployable
   application (D-009), and a version on a directory that ships with the whole app would describe
   nothing.

@@ -49,6 +49,7 @@ export const DB_ACTIONS = [
   "write",
   "board",
   "dashboard",
+  "reference-data",
   "global-search",
   "notifications",
   "competitor-overview",

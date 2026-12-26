@@ -107,6 +107,30 @@ region no longer under regression.
 Text rasterisation is pinned in the browser as well - no hinting, no LCD sub-pixel colour, no
 sub-pixel positioning, one colour profile - so the same page draws the same pixels on every runner.
 
+## Locators: the landmark by id, never by tag
+
+`page.locator('main')` is a strict-mode locator, and Playwright resolves it once: two matches fail
+immediately instead of being waited out. Two `<main>` elements is not a bug in an app here -
+`app/loading.tsx` is a route-level fallback and it sits *above* `(app)/layout.tsx`, so while a
+streamed navigation is in flight its bare `<main>` is still in the document next to the shell's
+`<main id="crm-main">`, and a locator resolved inside that window sees both.
+
+That is what turned run 171 (7d5c25d, #431) red on a page that was correct:
+
+```
+Error: expect(locator).toBeVisible() failed
+Locator: locator('main')
+Error: strict mode violation: locator('main') resolved to 2 elements:
+    1) <main>…</main>
+    2) <main id='crm-main' tabindex='-1' class='crm-shell-scroll crm-scroll-content'>…</main>
+```
+
+The other 18 tests on that head passed, the branch changed no crm-sales file, and the run started
+four seconds later on another head was green. So the rule is mechanical, and `scripts/check-harness-locators.mjs`
+enforces it before the job installs anything: assert `#crm-main`. The id is the shell's own landmark
+(`ShellFrame`, `mainId`), which is also the stronger assertion - it says the shell rendered, not
+that some `<main>` somewhere is visible.
+
 ## What this does not cover yet
 
 * The other five apps. `crm-sales` is next: it needs its own workspace entry in `lib/config.mjs`, a

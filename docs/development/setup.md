@@ -37,6 +37,7 @@ pnpm run dev
 - `pnpm run typecheck` — TypeScript check for client
 - `pnpm run typecheck:server` — TypeScript check for server
 - `pnpm run lint` — ESLint for `firestore.rules`
+- `pnpm run lint:workspace` — Oxlint for `apps/` and `packages/`
 - `pnpm run check:style` — Style-layer baseline check
 - `pnpm run check:docs` — Internal Markdown link & structure check
 - `pnpm run check:db-schema` — Compare `src/types/crm.ts` with the live columns (needs `DATABASE_URL`)

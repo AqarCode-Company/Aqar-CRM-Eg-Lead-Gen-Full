@@ -10,13 +10,11 @@ import {
   serverTimestamp,
   setDoc,
   startAfter,
-  Timestamp,
   where,
   type DbHandle,
   type QueryDocumentSnapshot,
   writeBatch,
 } from '@aqar/api-client';
-import Papa from 'papaparse';
 import { parseCsvOffMainThread } from './csvParse';
 import { seedDocumentId } from '../crm/seedService';
 import { parseXlsxOffMainThread } from './xlsxParse';
@@ -26,7 +24,6 @@ import { inferLocationHierarchy } from '../crm/location';
 import { buildSearchText, buildSearchTokens, normalizeArabicText } from '@aqar/shared-utils';
 import { extractPhoneCandidates } from '../crm/phone';
 import type {
-  Company,
   ImportBatch,
   ImportRow,
   ImportSourceType,
@@ -503,7 +500,7 @@ function splitBilingualName(rawName: string): { nameAr: string | null; nameEn: s
   }
 
   // Handle "Elzaeem Hotel فندق الزعيم" pattern
-  const mixedMatch = cleaned.match(/^([A-Za-z0-9\s\-&'./]+?)\s+([\u0600-\u06FF][\u0600-\u06FF\s0-9\-]+)$/);
+  const mixedMatch = cleaned.match(/^([A-Za-z0-9\s\-&'./]+?)\s+([\u0600-\u06FF][\u0600-\u06FF\s0-9-]+)$/);
   if (mixedMatch) {
     return {
       nameEn: (mixedMatch[1] ?? '').trim(),

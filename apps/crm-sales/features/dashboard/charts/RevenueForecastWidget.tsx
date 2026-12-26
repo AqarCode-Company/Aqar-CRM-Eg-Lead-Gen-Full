@@ -34,16 +34,6 @@ export function RevenueForecastWidget({
   const { t, locale } = useI18n();
   const { forecast, primaryCurrency } = metrics;
 
-  const stageNameMap = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const s of refs.pipelineStages) {
-      if (!map.has(s.code)) {
-        map.set(s.code, locale === 'ar' ? s.nameAr : s.nameEn);
-      }
-    }
-    return map;
-  }, [refs.pipelineStages, locale]);
-
   const maxStageWeighted = useMemo(() => {
     let max = 0;
     for (const st of forecast.byStage) {

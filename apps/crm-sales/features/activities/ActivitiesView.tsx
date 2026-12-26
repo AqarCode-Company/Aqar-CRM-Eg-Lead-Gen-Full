@@ -2,8 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { FormRows, Page, PanelCard, RecordRow, Row, Stack } from '@aqar/ui/layout';
 import { Form } from '@aqar/ui/form';
 import {
-  ArrowDownWideNarrow,
-  ArrowUpNarrowWide,
   CalendarClock,
   CheckCircle2,
 } from 'lucide-react';

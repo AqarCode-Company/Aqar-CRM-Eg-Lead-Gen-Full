@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Grid, Page, PanelCard } from '@aqar/ui/layout';
 import {
-  ArrowDownWideNarrow,
-  ArrowUpNarrowWide,
   BookmarkPlus,
   Building2,
   ChevronDown,

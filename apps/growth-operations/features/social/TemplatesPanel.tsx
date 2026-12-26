@@ -21,23 +21,6 @@ import { SocialNotice } from './SocialNotice';
  * today. A template that is not approved is drawn as not approved and never as ready.
  */
 
-/**
- * Meta refuses with a code, and the owner should read a sentence. The codes we have seen are
- * translated; anything else says plainly that Meta refused and leaves the code in the log, not in
- * the sentence.
- */
-const REASON_KEYS = [
-  'CONTENT_TOO_PROMOTIONAL',
-  'PROMOTIONAL_CONTENT',
-  'INCORRECT_CATEGORY',
-  'INVALID_FORMAT',
-  'INVALID_PARAMETER',
-  'PARAMETER_MISMATCH',
-  'MISSING_VARIABLE',
-  'ABUSIVE_CONTENT',
-] as const;
-
-
 const STATUS_TONE: Record<MessageTemplate['status'], 'success' | 'warning' | 'danger' | 'neutral'> = {
   approved: 'success',
   pending: 'warning',

@@ -87,7 +87,7 @@ export function CampaignsView() {
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
+    void (async () => {
       try {
         const [nextSignals, nextProfiles, nextSources] = await Promise.all([
           fetchCampaignSignals(),

@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -9,11 +7,6 @@ import { ShellNotifications } from './ShellNotifications';
 import { useTheme } from './useTheme';
 
 afterEach(cleanup);
-
-const DICTIONARY = JSON.parse(readFileSync(join(process.cwd(), 'packages/i18n/src/ar.json'), 'utf8'));
-function label(path: string): string {
-  return path.split('.').reduce<unknown>((node, key) => (node as Record<string, unknown>)?.[key], DICTIONARY) as string;
-}
 
 /**
  * The two things the review asked for.

@@ -7,7 +7,6 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  X,
 } from 'lucide-react';
 import { cn } from '@aqar/shared-utils';
 import { Tooltip } from './Tooltip';

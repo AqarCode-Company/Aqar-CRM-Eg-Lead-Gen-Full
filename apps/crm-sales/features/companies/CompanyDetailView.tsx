@@ -210,7 +210,6 @@ export function CompanyDetailView({
   const resolvedLoc = resolveCompanyLocation(company, refs, locale);
   const source = refs.sources.find((s) => s.id === company.sourceId);
   const sectorStages = refs.pipelineStages.filter((s) => s.sectorId === company.sectorId);
-  const currentStage = sectorStages.find((s) => s.code === company.currentStageCode);
   const companyTags = refs.tags.filter((tg) => company.tagIds.includes(tg.id));
 
   const primaryPhone = company.phoneE164 || company.phone || contacts[0]?.phoneE164 || contacts[0]?.phone;

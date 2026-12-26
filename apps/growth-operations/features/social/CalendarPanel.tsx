@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PenLine, Sparkles } from 'lucide-react';
-import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, Progress, Select, StatusText, Textarea } from '@aqar/ui/primitives';
+import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, Progress, Select, Textarea } from '@aqar/ui/primitives';
 import { MonthField } from '@aqar/ui/month-field';
 import { useI18n } from '@aqar/i18n';
 import {

@@ -140,6 +140,11 @@ jobs:
       - name: Lint Firebase security rules
         run: pnpm run lint
 
+      # Oxlint, not ESLint: typescript-eslint cannot load against TypeScript 7 (D-014). The command
+      # runs a negative control first, so it cannot pass with the type-aware rules not loaded.
+      - name: Lint applications and packages
+        run: pnpm run lint:workspace
+
       # The integration suites need the schema, not just a server: they read real tables.
       - name: Verify migration dry-run performs no database writes
         if: env.FULL_GATE == 'true'

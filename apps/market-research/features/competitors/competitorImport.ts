@@ -203,8 +203,8 @@ export function parseCapabilityCell(raw: string | null | undefined): CapabilityC
   const note = noteMatch?.[1]?.trim() ?? null;
   const head = text.replace(/[（(][^)）]*[)）]/g, '').trim();
 
-  if (/^نعم/u.test(head)) return { state: 'yes', note };
-  if (/^لا/u.test(head)) return { state: 'no', note };
+  if (head.startsWith('نعم')) return { state: 'yes', note };
+  if (head.startsWith('لا')) return { state: 'no', note };
   if (/جزئي/u.test(head)) return { state: 'partial', note };
   if (/عربون/u.test(head)) return { state: 'partial', note: note ?? head };
   if (/عبر مزود|حسب الاتفاق|حسب الطلب/u.test(head)) return { state: 'partial', note: note ?? head };

@@ -345,7 +345,7 @@ export function buildPrompt(input: { builderId: string; tierId: string; stackId:
  */
 // A backticked fragment is taken whole, so a guard's `using (true)` never gets split into two runs
 // that then order themselves against each other.
-const LATIN_RUN = /`[^`]*`|[A-Za-z0-9][A-Za-z0-9 .,;:'"\/&+%#@=<>|_\-–—:]*/g;
+const LATIN_RUN = /`[^`]*`|[A-Za-z0-9][A-Za-z0-9 .,;:'"/&+%#@=<>|_\-–—:]*/g;
 
 export function promptLines(prompt: string): string[] {
   return prompt.split('\n').map((line) =>

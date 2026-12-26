@@ -161,6 +161,7 @@ See `.env.example` for the complete list and inline notes.
 | `pnpm run typecheck` | Run TypeScript type-check (`tsc --noEmit`) |
 | `pnpm run typecheck:server` | Run TypeScript type-check for server (`tsconfig.server.json`) |
 | `pnpm run lint` | Lint `firestore.rules` with ESLint (`--max-warnings=0`) |
+| `pnpm run lint:workspace` | Lint `apps/` and `packages/` with Oxlint, type-aware rules included |
 | `pnpm run check:style` | Verify style-layer baseline (`scripts/check-style-layer.mjs`) |
 | `pnpm run check:docs` | Validate internal Markdown links and documentation structure |
 | `pnpm run db:migrate` | Apply pending PostgreSQL migrations (`--dry-run` via `db:migrate:dry`) |

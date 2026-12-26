@@ -11,8 +11,6 @@ import { parseCsvOffMainThread } from './csvParse';
  * The first two fail against the old fallback behaviour: they resolve with rows instead of
  * rejecting.
  */
-type Listener = ((event: never) => void) | null;
-
 class StubWorker {
   static instances: StubWorker[] = [];
   static behaviour: 'error-event' | 'error-message' | 'result' = 'error-event';

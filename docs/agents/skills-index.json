@@ -679,12 +679,12 @@
       "english": {
         "path": ".agents/skills/typescript-engineering/SKILL.md",
         "lines": 98,
-        "bytes": 10308
+        "bytes": 10370
       },
       "arabic": {
         "path": ".agents/skills/typescript-engineering/SKILL.ar.md",
         "lines": 96,
-        "bytes": 12679
+        "bytes": 12787
       },
       "catalogued": true,
       "catalog_use": "TypeScript strictness, boundary typing, type placement, error shapes, and what the compiler actually enforces today"

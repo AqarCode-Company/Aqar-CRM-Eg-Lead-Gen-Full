@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Check, X } from 'lucide-react';
-import { Button, Card, CardContent, CardHeader, CardTitle, StatusText } from '@aqar/ui/primitives';
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@aqar/ui/primitives';
 import { useI18n } from '@aqar/i18n';
 import {
   approvePosts,

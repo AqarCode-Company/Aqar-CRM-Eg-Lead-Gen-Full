@@ -2,8 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Grid, Page, PanelCard } from '@aqar/ui/layout';
 import { motion } from 'motion/react';
 import {
-  ArrowDownWideNarrow,
-  ArrowUpNarrowWide,
   Download,
   Mail,
   MessageSquare,
@@ -22,7 +20,6 @@ import type { Contact } from '../crm/types';
 import { useToast } from '@aqar/ui/toast';
 import { Tooltip } from '@aqar/ui';
 import {
-  DURATION,
   SPRING_LIFT,
   enterFrom,
   enterFromReduced,
@@ -491,7 +488,6 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                   key={ct.id}
                   contact={ct}
                   companyLabel={companyNameMap.get(ct.companyId)}
-                  locale={locale}
                   t={t}
                   onSelectCompany={onSelectCompany}
                 />
@@ -521,13 +517,11 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
 export function ContactGridCard({
   contact,
   companyLabel,
-  locale,
   t,
   onSelectCompany,
 }: {
   contact: Contact;
   companyLabel: string | undefined;
-  locale: 'ar' | 'en';
   t: (path: string) => string;
   onSelectCompany: (companyId: string) => void;
 }) {

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { LoadingState } from '@aqar/ui/primitives';
 import { FilePicker } from '@aqar/ui/file-picker';
-import { listProjectDocuments, uploadProjectDocument, type ProjectDocument } from './projectDocuments';
+import { listProjectDocuments, uploadProjectDocument, type ProjectDocument } from './projectDocumentService';
 
 /**
  * The client documents of one project.

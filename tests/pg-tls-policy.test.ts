@@ -76,7 +76,9 @@ describe('the PostgreSQL TLS rule', () => {
       .filter((file) => file !== self)
       .filter((file) => /rejectUnauthorized:\s*false/.test(readFileSync(file, 'utf8')));
     expect(offenders.map((file) => relative(ROOT, file))).toEqual([]);
-  });
+    // Both tests read the whole source tree, which on a loaded or CI machine takes more than the
+    // default 5s. The scan is the point of the test, so give it an explicit budget.
+  }, 60_000);
 
   it('is the only TLS answer in the tree: no source file hands a raw URL to a pg client', () => {
     // `new pg.Client({ connectionString: ... })` without the shared options lets the driver read
@@ -93,5 +95,5 @@ describe('the PostgreSQL TLS rule', () => {
       }
     }
     expect(offenders).toEqual([]);
-  });
+  }, 60_000);
 });

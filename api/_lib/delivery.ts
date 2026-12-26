@@ -158,8 +158,15 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
   const pool = getDbPool();
   // The two links are read with the project, and with the names they point at: a screen that showed
   // only ids would make the reader go and look them up somewhere else.
-  const found = await pool.query<ProjectRow & { company_name: string | null; opportunity_name: string | null }>(
-    `select ${PROJECT_COLUMNS},
+  const found = await pool.query<
+    ProjectRow & {
+      company_id: string | null;
+      opportunity_id: string | null;
+      company_name: string | null;
+      opportunity_name: string | null;
+    }
+  >(
+    `select ${PROJECT_COLUMNS}, p.company_id, p.opportunity_id,
             coalesce(c.name_ar, c.name_en, '') as company_name,
             o.title as opportunity_name
        from crm.delivery_projects p
@@ -187,9 +194,9 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
     body: {
       project: {
         ...toProject(row),
-        companyId: (row as unknown as { company_id: string | null }).company_id,
+        companyId: row.company_id,
         companyName: row.company_name,
-        opportunityId: (row as unknown as { opportunity_id: string | null }).opportunity_id,
+        opportunityId: row.opportunity_id,
         opportunityName: row.opportunity_name,
       },
       milestones: milestones.rows.map((item) => ({

@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@aqar/auth';
 import { I18nProvider, useI18n } from '@aqar/i18n';
 import type { Locale } from '@aqar/i18n';
-import { AppShell, shellLabels, shellNavigation } from '@aqar/ui/shell';
+import { AppShell, SignedOutFrame, shellLabels, shellNavigation } from '@aqar/ui/shell';
 import type { AppSlug } from '@aqar/ui/shell';
 import { fetchWorkspaceReminders, type WorkspaceReminders } from '../features/crm/crmService';
 import { useShellRecordSearch } from './shell-search';
@@ -118,7 +118,7 @@ function Shell({ children, initialTheme }: { children: React.ReactNode; initialT
   // Sign-in is not a workspace screen: the shell belongs on the pages behind the door, so it steps
   // aside while the session resolves and while nobody is signed in, and the gate inside renders the
   // chrome-free sign-in screen.
-  if (authReady && !user) return <>{children}</>;
+  if (authReady && !user) return <SignedOutFrame>{children}</SignedOutFrame>;
 
   return (
     <AppShell

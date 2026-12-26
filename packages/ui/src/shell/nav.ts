@@ -111,7 +111,6 @@ export const SHELL_ROUTES: ShellRouteGroup[] = [
       { id: 'imports', labelKey: 'nav.imports', icon: FileSpreadsheet, owner: 'growth-operations', path: '/imports' },
       { id: 'reports', labelKey: 'nav.reports', icon: BarChart3, owner: 'growth-operations', path: '/reports' },
       { id: 'settings', labelKey: 'nav.settings', icon: Settings, owner: 'growth-operations', path: '/settings' },
-      { id: 'style', labelKey: 'nav.style', icon: Palette, owner: 'platform', path: '/style' },
     ],
   },
 ];

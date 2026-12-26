@@ -19,7 +19,7 @@ jobs:
     container:
       image: semgrep/semgrep
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Custom rules only (semgrep/): no registry access, so no token is needed.
       - name: Scan with the repository rules
         run: semgrep scan --config semgrep --error --quiet

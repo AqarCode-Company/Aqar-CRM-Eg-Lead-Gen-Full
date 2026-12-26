@@ -11,6 +11,7 @@ import type { Quote } from '../websites/pricing';
 export type ProposalStatus = 'draft' | 'issued' | 'accepted' | 'declined' | 'superseded';
 
 export type Proposal = {
+  internalApprovedAt?: string | null;
   id: string;
   reference: string | null;
   clientName: string;

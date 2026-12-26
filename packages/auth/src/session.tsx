@@ -26,6 +26,16 @@ export interface AuthContextValue {
   authConfigured: boolean;
   signingIn: boolean;
   authError: string | null;
+  /**
+   * True once the redirect result of a previous trip has been read.
+   *
+   * `getRedirectResult` and `signInWithPopup` share one popup/redirect resolver inside the SDK. A
+   * popup started while the redirect check is still in flight is torn down by that check, and the
+   * SDK reports the teardown as `auth/popup-closed-by-user` - so the first press after a page load
+   * fails with a message about the person closing a window they did not close, and the second press
+   * works because the check has finished. The sign-in control waits for this flag instead.
+   */
+  redirectChecked: boolean;
   signInWithGoogle: () => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   /**
@@ -68,21 +78,26 @@ export function AuthProvider({
   const [authReady, setAuthReady] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [redirectChecked, setRedirectChecked] = useState(false);
 
   useEffect(() => {
     // With no usable config there is nobody to hear from, and subscribing would only log provider
     // noise. The screen is told it is ready with no user, and the sign-in card says why.
     if (!configured) {
       setAuthReady(true);
+      setRedirectChecked(true);
       return;
     }
     // A redirect sign-in comes back to this page with the answer in the URL. Reading it here is
     // what completes the session after the browser leaves and returns; without it the trip ends on
     // a signed-out screen and the person has to try again.
-    void getRedirectResult(auth).catch((err: unknown) => {
-      setAuthError('authError.generic');
-      if (err instanceof Error && typeof console !== 'undefined') console.error('Google redirect sign-in failed:', err.message);
-    });
+    void getRedirectResult(auth)
+      .catch((err: unknown) => {
+        setAuthError('authError.generic');
+        if (err instanceof Error && typeof console !== 'undefined') console.error('Google redirect sign-in failed:', err.message);
+      })
+      // Whatever the answer, the check is over: only then may a popup start.
+      .finally(() => setRedirectChecked(true));
     const unsub = onAuthStateChanged(auth, (nextUser) => {
       setUser(nextUser);
       setAuthReady(true);
@@ -203,12 +218,13 @@ export function AuthProvider({
       authConfigured: configured,
       signingIn,
       authError,
+      redirectChecked,
       signInWithGoogle,
       signInWithEmail,
       sendPasswordReset,
       signOut,
     }),
-    [user, authReady, configured, signingIn, authError, signInWithGoogle, signInWithEmail, sendPasswordReset, signOut],
+    [user, authReady, configured, signingIn, authError, redirectChecked, signInWithGoogle, signInWithEmail, sendPasswordReset, signOut],
   );
 
   return (

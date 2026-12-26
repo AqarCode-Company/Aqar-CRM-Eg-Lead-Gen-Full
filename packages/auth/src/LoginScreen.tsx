@@ -8,7 +8,7 @@ import { Form } from '@aqar/ui/form';
 import { AuthShell } from '@aqar/ui/auth';
 
 export function LoginScreen() {
-  const { signInWithGoogle, signInWithEmail, signingIn, authError } = useAuth();
+  const { signInWithGoogle, signInWithEmail, signingIn, authError, redirectChecked } = useAuth();
   const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -35,7 +35,9 @@ export function LoginScreen() {
       <Button
         onClick={signInWithGoogle}
         loading={signingIn}
-        disabled={signingIn}
+        // Disabled until the redirect check of the previous trip has settled: a popup started
+        // before it is torn down by that check, and the person is told they closed the window.
+        disabled={signingIn || !redirectChecked}
         // The label is Arabic and long, and the button is as wide as the card. A nowrap label runs
         // out of the pill and is clipped at the edge; this lets it wrap inside the button and the
         // button grow to hold it, in either direction.

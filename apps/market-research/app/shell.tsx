@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useAuth } from '@aqar/auth';
 import { usePathname } from 'next/navigation';
 import { useI18n } from '@aqar/i18n';
-import { AppShell, shellLabels, shellNavigation } from '@aqar/ui/shell';
+import { AppShell, SignedOutFrame, shellLabels, shellNavigation } from '@aqar/ui/shell';
 import type { AppSlug } from '@aqar/ui/shell';
 
 /**
@@ -37,7 +37,7 @@ function Shell({ children, initialTheme }: { children: React.ReactNode; initialT
   // Sign-in is not a workspace screen: the shell belongs on the pages behind the door, so it steps
   // aside while the session resolves and while nobody is signed in, and the gate inside renders the
   // chrome-free sign-in screen.
-  if (authReady && !user) return <>{children}</>;
+  if (authReady && !user) return <SignedOutFrame>{children}</SignedOutFrame>;
   return (
     <AppShell
       initialTheme={initialTheme}

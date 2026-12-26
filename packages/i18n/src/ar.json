@@ -1857,6 +1857,17 @@
     "start": "ابدأ سير عمل",
     "version": "النسخة المنشورة",
     "instanceTitle": "عنوان سير العمل",
-    "startAction": "ابدأ"
+    "startAction": "ابدأ",
+    "stageActions": "إجراءات المرحلة",
+    "moveTo": "انتقال إلى {stage}",
+    "complete": "إنهاء سير العمل",
+    "requestApproval": "طلب اعتماد",
+    "approvalPending": "في طلب اعتماد مستني قرار.",
+    "decisionNote": "ملاحظة القرار",
+    "approve": "اعتماد",
+    "reject": "رفض",
+    "fieldRequired": "الحقل ده مطلوب.",
+    "fieldNumber": "اكتب رقم صحيح.",
+    "choose": "اختار"
   }
 }

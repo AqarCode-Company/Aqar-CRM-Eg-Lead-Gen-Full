@@ -45,6 +45,13 @@ integration('workspace workflow foundation (PostgreSQL)', () => {
     expect(started.status).toBe(201);
     const instance = (started.body as { instance: { id: string; version: number; currentStageKey: string } }).instance;
     expect(instance.currentStageKey).toBe('define-problem');
+    // What the stage controls render: this stage's own inputs, and the edges that leave it.
+    expect(instance).toMatchObject({
+      approvalRequired: false,
+      isTerminal: false,
+      inputSchema: { problem_statement: { type: 'string', required: true } },
+      transitions: [{ key: 'problem-defined', targetName: 'Collect evidence', requiredInputs: ['problem_statement'] }],
+    });
     const duplicateStart = await call('workflow-start', { templateVersionId: seed.versionId, title: 'Problem validation pilot', idempotencyKey: startKey });
     expect((duplicateStart.body as { idempotent: boolean }).idempotent).toBe(true);
 

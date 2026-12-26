@@ -226,6 +226,7 @@ async function instanceSnapshot(client: Pool | PoolClient, workspaceId: string, 
   const instance = await client.query(
     `select i.id, i.title, i.status, i.version, i.template_version_id as "templateVersionId",
             i.current_stage_id as "currentStageId", s.stage_key as "currentStageKey", s.name as "currentStageName",
+            s.approval_required as "approvalRequired",
             i.started_at as "startedAt", i.completed_at as "completedAt", i.paused_at as "pausedAt"
        from crm.workflow_instances i
        join crm.workflow_stage_definitions s
@@ -260,7 +261,17 @@ async function instanceSnapshot(client: Pool | PoolClient, workspaceId: string, 
        from crm.workflow_approvals where workspace_id = $1 and workflow_instance_id = $2 order by requested_at, id`,
     [workspaceId, instanceId],
   );
-  return { ...instance.rows[0], runs: runs.rows, assignments: assignments.rows, approvals: approvals.rows, events: events.rows };
+  const transitions = await client.query(
+    `select t.transition_key as "key", s.name as "targetName", t.required_input_keys as "requiredInputs"
+       from crm.workflow_transition_rules t
+       join crm.workflow_stage_definitions s on s.workspace_id = t.workspace_id
+         and s.template_version_id = t.template_version_id and s.id = t.to_stage_id
+      where t.workspace_id = $1 and t.template_version_id = $2 and t.from_stage_id = $3
+      order by t.transition_key`,
+    [workspaceId, instance.rows[0].templateVersionId, instance.rows[0].currentStageId],
+  );
+  return { ...instance.rows[0], runs: runs.rows, assignments: assignments.rows, approvals: approvals.rows,
+    events: events.rows, transitions: transitions.rows };
 }
 
 async function createTemplate(pool: Pool, workspaceId: string, payload: JsonRecord): Promise<DbApiResult> {

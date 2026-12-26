@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { WorkflowStageControls } from './WorkflowStageControls';
 import { GitBranch } from 'lucide-react';
 import { formatAppError } from '@aqar/shared-utils';
 import { useI18n } from '@aqar/i18n';
@@ -183,12 +184,13 @@ export function WorkflowsView() {
                   {instance.status}
                 </StatusText>
               </div>
-              {instance.stages && instance.stages.length > 0 && (
+              <WorkflowStageControls instance={instance} onChange={setInstance} />
+              {instance.runs && instance.runs.length > 0 && (
                 <ul className="crm-stack">
-                  {instance.stages.map((stage) => (
+                  {instance.runs.map((stage) => (
                     <li className="crm-row" data-justify="between" key={stage.id}>
                       <span className="crm-foundation-text" dir="auto">
-                        {stage.name}
+                        {stage.stageName}
                       </span>
                       <StatusText tone={stage.status === 'completed' ? 'success' : 'info'}>
                         {stage.status}

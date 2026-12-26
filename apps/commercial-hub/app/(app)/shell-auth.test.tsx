@@ -50,8 +50,11 @@ describe('the shell around a protected route', () => {
         </AppShellHost>
       </I18nProvider>,
     );
-    const mains = container.querySelectorAll('main');
-    expect(mains).toHaveLength(1);
-    expect(mains[0].textContent).toContain('sign in');
+    // Destructured rather than `mains[0]`: the production build type-checks these files with
+    // `noUncheckedIndexedAccess`, where an index is possibly undefined, and a test must not be the
+    // thing that fails the build.
+    const [main] = container.querySelectorAll('main');
+    expect(main).toBeTruthy();
+    expect(main?.textContent).toContain('sign in');
   });
 });

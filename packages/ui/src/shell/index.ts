@@ -17,6 +17,7 @@ export type {
 export { ShellCommandPalette, SHELL_PALETTE_ID } from './ShellCommandPalette';
 export type { ShellPaletteItem } from './ShellCommandPalette';
 export { ShellLocaleSwitch } from './ShellLocaleSwitch';
+export { MainLandmarkScope, SignedOutFrame, useInsideMainLandmark } from './SignedOutFrame';
 export { ShellNotifications } from './ShellNotifications';
 export type { ShellNotificationItem, ShellNotificationSnapshot } from './ShellNotifications';
 export { ShellQuickAdd } from './ShellQuickAdd';

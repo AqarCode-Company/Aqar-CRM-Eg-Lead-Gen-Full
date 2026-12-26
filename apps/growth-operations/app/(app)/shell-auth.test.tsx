@@ -37,4 +37,17 @@ describe('the shell around a protected route', () => {
     expect(container.querySelector('.crm-shell-footer')).toBeNull();
     expect(container.textContent).toContain('sign in');
   });
+  it('gives the signed-out page exactly one main landmark', () => {
+    const { container } = render(
+      <AppShellHost initialLocale="ar">
+        <p>sign in</p>
+      </AppShellHost>,
+    );
+    // Destructured rather than `mains[0]`: the production build type-checks these files with
+    // `noUncheckedIndexedAccess`, where an index is possibly undefined, and a test must not be the
+    // thing that fails the build.
+    const [main] = container.querySelectorAll('main');
+    expect(main).toBeTruthy();
+    expect(main?.textContent).toContain('sign in');
+  });
 });

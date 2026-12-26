@@ -77,7 +77,7 @@ test.describe('commercial-hub proposals journey', () => {
       expect(approved, 'internal approval was not persisted in PostgreSQL').toBeTruthy();
 
       await page.getByRole('button', { name: 'إصدار' }).first().click();
-      await expect(page.getByText(/CP-\\d{8}-[0-9A-F]{6}/)).toBeVisible({ timeout: 30000 });
+      await expect(page.getByText(/CP-\d{8}-[0-9A-F]{6}/)).toBeVisible({ timeout: 30000 });
 
       let issued = null;
       for (let attempt = 0; attempt < 40 && !issued; attempt += 1) {
@@ -89,7 +89,7 @@ test.describe('commercial-hub proposals journey', () => {
         else await new Promise((resolve) => setTimeout(resolve, 250));
       }
       expect(issued, 'the proposal was never issued in the database').toBeTruthy();
-      expect(issued.reference).toMatch(/^CP-\\d{8}-[0-9A-F]{6}$/);
+      expect(issued.reference).toMatch(/^CP-\d{8}-[0-9A-F]{6}$/);
       expect(issued.issued_at).toBeTruthy();
     } finally {
       await db.end();

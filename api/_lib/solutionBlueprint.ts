@@ -484,6 +484,38 @@ export async function solutionBlueprintStepSave(user: AuthUser, body: unknown): 
     return fail(400, 'Invalid value for estimateDays.', 'invalid_field');
   }
 
+  if (has('swapWithId')) {
+    const otherId = text(payload.swapWithId, 80);
+    if (!id || !otherId || id === otherId) return fail(400, 'Choose two different steps.', 'invalid_steps');
+    const swapped = await pool.query<StepRow>(
+      `with locked as materialized (
+         select s.* from crm.solution_blueprint_steps s
+          where s.workspace_id = $1 and s.id in ($2, $3)
+            and s.blueprint_id = (select blueprint_id from crm.solution_blueprint_steps
+                                    where workspace_id = $1 and id = $2)
+          order by s.id for update
+       ), written as (
+         update crm.solution_blueprint_steps s
+            set position = other.position, updated_at = now()
+           from locked own join locked other on own.id <> other.id
+          where s.id = own.id and s.workspace_id = $1 and (select count(*) from locked) = 2
+          returning s.*
+       ), audited as (
+         insert into crm.audit_logs
+           (id, workspace_id, actor_type, actor_label, action, entity, entity_id,
+            previous_values, new_values, changed_fields)
+         select gen_random_uuid()::text, w.workspace_id, 'user', $4,
+                'solution_blueprint_step_update', 'solution_blueprint_step', w.id,
+                to_jsonb(l), to_jsonb(w), array['position', 'updated_at']
+           from written w join locked l on l.id = w.id
+       )
+       select ${STEP_COLUMNS} from written`,
+      [user.uid, id, otherId, user.email ?? user.uid],
+    );
+    if (swapped.rows.length !== 2) return fail(404, 'Both steps must belong to the same blueprint.', 'not_found');
+    return { status: 200, body: { steps: swapped.rows.map(toStep) } };
+  }
+
   if (id) {
     const stored = await pool.query<{ brief_id: string }>(
       'select brief_id from crm.solution_blueprint_steps where id = $1 and workspace_id = $2',

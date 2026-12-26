@@ -15,6 +15,7 @@ let featureDeliveredByStep = false;
 const pool = {
   query: async (sql: string, params?: unknown[]) => {
     recorded.push({ sql, params: params ?? [] });
+    if (/^\s*with locked as/.test(sql)) return { rows: [{ id: 'a', position: 1 }, { id: 'b', position: 0 }], rowCount: 2 };
     if (/^\s*select is_demo from crm\.workspaces/.test(sql)) return { rows: [{ is_demo: false }], rowCount: 1 };
     if (/^\s*select 1 from crm\.solution_briefs/.test(sql)) return { rows: [{ '?column?': 1 }], rowCount: 1 };
     if (/^\s*select 1 from crm\.solution_blueprint_steps/.test(sql)) {
@@ -165,5 +166,21 @@ describe('blueprint step input validation', () => {
     const result = await solutionBlueprintStepSave(user, { blueprintId: 'blueprint-1', name: 'Discovery', position });
     expect(result.status).toBe(400);
     expect(writes()).toHaveLength(0);
+  });
+});
+
+describe('blueprint step swaps', () => {
+  it('swaps two positions in one statement and records both audit rows', async () => {
+    const result = await solutionBlueprintStepSave(user, { id: 'a', swapWithId: 'b' });
+    expect(result.status).toBe(200);
+    const swap = recorded.find((entry) => /^\s*with locked as/.test(entry.sql));
+    expect(swap?.params.slice(0, 3)).toEqual(['workspace-1', 'a', 'b']);
+    expect(swap?.sql).toContain('set position = other.position');
+    expect(swap?.sql).toContain('insert into crm.audit_logs');
+  });
+
+  it('refuses a step swapped with itself', async () => {
+    const result = await solutionBlueprintStepSave(user, { id: 'a', swapWithId: 'a' });
+    expect(result.status).toBe(400);
   });
 });

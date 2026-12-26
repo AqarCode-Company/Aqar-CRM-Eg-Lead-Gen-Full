@@ -16,6 +16,7 @@ import {
   riskSeverityOptions,
   statusMoveLabel,
 } from './solutionLabels';
+import { SolutionBlueprintPanel } from './SolutionBlueprintPanel';
 import type { SolutionBrief, SolutionDetail } from './solutionService';
 
 /** The brief's editable fields, as the form holds them. */
@@ -555,6 +556,7 @@ export function SolutionDetailView({
         </div>
       </section>
 
+      <SolutionBlueprintPanel key={brief.id} briefId={brief.id} locale={locale} />
     </section>
   );
 }

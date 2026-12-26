@@ -1856,6 +1856,17 @@
     "start": "Start a workflow",
     "version": "Published version",
     "instanceTitle": "Workflow title",
-    "startAction": "Start"
+    "startAction": "Start",
+    "stageActions": "Stage actions",
+    "moveTo": "Move to {stage}",
+    "complete": "Complete the workflow",
+    "requestApproval": "Request approval",
+    "approvalPending": "An approval request is waiting for a decision.",
+    "decisionNote": "Decision note",
+    "approve": "Approve",
+    "reject": "Reject",
+    "fieldRequired": "This field is required.",
+    "fieldNumber": "Enter a valid number.",
+    "choose": "Choose"
   }
 }

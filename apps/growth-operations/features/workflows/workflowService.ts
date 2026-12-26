@@ -30,8 +30,17 @@ export interface WorkflowStageRun {
   stageKey: string;
   stageName: string;
   status: string;
+  inputData?: Record<string, unknown>;
   enteredAt: string | null;
   exitedAt: string | null;
+}
+
+/** One input the template defined for a stage, in the shape the server validates it. */
+export interface WorkflowInputField {
+  type: 'string' | 'number' | 'boolean';
+  required?: boolean;
+  maxLength?: number;
+  enum?: Array<string | number | boolean>;
 }
 
 export interface WorkflowInstance {
@@ -45,8 +54,10 @@ export interface WorkflowInstance {
   version: number;
   currentStageName: string;
   approvalRequired: boolean;
+  isTerminal: boolean;
+  inputSchema: Record<string, WorkflowInputField>;
   transitions?: Array<{ key: string; targetName: string; requiredInputs: string[] }>;
-  approvals?: Array<{ id: string; status: string }>;
+  approvals?: Array<{ id: string; status: string; stageRunId: string }>;
   assignments?: Array<{ assigneeUid: string; status: string }>;
   currentStage?: WorkflowStageRun | null;
 }

@@ -184,7 +184,7 @@ export function WorkflowsView() {
                   {instance.status}
                 </StatusText>
               </div>
-              <WorkflowStageControls instance={instance} onChange={setInstance} />
+              <WorkflowStageControls key={instance.runs?.find((run) => run.status === 'active')?.id ?? instance.id} instance={instance} onChange={setInstance} />
               {instance.runs && instance.runs.length > 0 && (
                 <ul className="crm-stack">
                   {instance.runs.map((stage) => (

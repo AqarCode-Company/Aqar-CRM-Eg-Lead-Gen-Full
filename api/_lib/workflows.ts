@@ -226,7 +226,7 @@ async function instanceSnapshot(client: Pool | PoolClient, workspaceId: string, 
   const instance = await client.query(
     `select i.id, i.title, i.status, i.version, i.template_version_id as "templateVersionId",
             i.current_stage_id as "currentStageId", s.stage_key as "currentStageKey", s.name as "currentStageName",
-            s.approval_required as "approvalRequired",
+            s.approval_required as "approvalRequired", s.is_terminal as "isTerminal", s.input_schema as "inputSchema",
             i.started_at as "startedAt", i.completed_at as "completedAt", i.paused_at as "pausedAt"
        from crm.workflow_instances i
        join crm.workflow_stage_definitions s

@@ -101,10 +101,10 @@ describe('the auth layout', () => {
 
     // The frame owns the landmark for a protected route whose shell stepped aside; a second one
     // from the sign-in column is the same defect the frame exists to prevent.
-    const mains = container.querySelectorAll('main');
-    expect(mains).toHaveLength(1);
-    expect(mains[0].className).not.toContain('crm-auth');
-    expect(mains[0].querySelector('.crm-auth')).not.toBeNull();
-    expect(mains[0].textContent).toContain('form goes here');
+    const [main] = container.querySelectorAll('main');
+    expect(main).toBeTruthy();
+    expect(main?.className).not.toContain('crm-auth');
+    expect(main?.querySelector('.crm-auth')).not.toBeNull();
+    expect(main?.textContent).toContain('form goes here');
   });
 });

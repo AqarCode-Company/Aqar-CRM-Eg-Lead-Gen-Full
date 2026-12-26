@@ -47,4 +47,41 @@ describe.skipIf(!databaseUrl)('delivery projects and tenant boundaries (PostgreS
     expect(row.rows[0]).toMatchObject({ client_name: 'Updated client', health: 'green' });
     expect((await delivery.deliveryDeliverableSave(userA, { projectId: id, milestoneId, name: 'Document' })).status).toBe(200);
   });
+
+  /** A project linked to a company and an opportunity of workspace A, and a reader for its links. */
+  async function linkedProject() {
+    const companyId = `company-${randomUUID()}`;
+    const opportunityId = `opportunity-${randomUUID()}`;
+    await pool.query(
+      `insert into crm.companies (id, workspace_id, name_en, sector_id, country_id) values ($1, $2, 'Client', 'sector', 'eg')`,
+      [companyId, wsA],
+    );
+    await pool.query(
+      `insert into crm.opportunities (id, workspace_id, company_id, title, stage_code, sector_id)
+       values ($1, $2, $3, 'Deal', 'stage', 'sector')`,
+      [opportunityId, wsA, companyId],
+    );
+    const created = await delivery.deliveryProjectSave(userA, { name: 'Linked project' });
+    const id = (created.body as { project: { id: string } }).project.id;
+    expect((await delivery.deliveryProjectLink(userA, { id, companyId, opportunityId })).status).toBe(200);
+    const links = async () => {
+      const read = await delivery.deliveryProjectGet(userA, { id });
+      expect(read.status).toBe(200);
+      return (read.body as { project: { companyId: string | null; opportunityId: string | null } }).project;
+    };
+    return { id, companyId, opportunityId, links };
+  }
+
+  it('returns the ids of the saved links, and refuses another workspace', async () => {
+    const { id, companyId, opportunityId, links } = await linkedProject();
+    expect(await links()).toMatchObject({
+      companyId,
+      companyName: 'Client',
+      opportunityId,
+      opportunityName: 'Deal',
+    });
+    expect((await delivery.deliveryProjectGet(userB, { id })).status).toBe(404);
+    expect((await delivery.deliveryProjectLink(userA, { id, companyId: '' })).status).toBe(200);
+    expect(await links()).toMatchObject({ companyId: null, opportunityId });
+  });
 });

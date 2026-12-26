@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRightCircle, Eye, Lightbulb, Pencil, Plus } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
@@ -98,39 +98,51 @@ export function IdeasView() {
   const [cursor, setCursor] = useState<{ updatedAt: string; id: string } | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  // Each load supersedes the one before it: a slow answer for an earlier filter must not replace, or
+  // be appended to, the list the current filter shows.
+  const latestRequest = useRef(0);
 
   const load = useCallback(async () => {
+    const requestId = ++latestRequest.current;
+    // The page in flight, if any, belongs to the list being replaced.
+    setLoadingMore(false);
     setLoading(true);
     setError(null);
     try {
       const page = await listIdeas({ status: filter === 'all' ? undefined : filter, limit: 50 });
+      if (latestRequest.current !== requestId) return;
       setIdeas(page.ideas);
       setCursor(page.nextCursor);
       setHasMore(page.hasMore);
     } catch (err) {
-      setError(formatAppError(err, locale));
+      if (latestRequest.current === requestId) setError(formatAppError(err, locale));
     } finally {
-      setLoading(false);
+      if (latestRequest.current === requestId) setLoading(false);
     }
   }, [filter, locale]);
 
   useEffect(() => {
     void load();
+    return () => {
+      latestRequest.current += 1;
+    };
   }, [load]);
 
   /** The list is paged: without this, a workspace with more than 50 matching ideas hides the rest. */
   const loadMore = async () => {
     if (!cursor) return;
+    const requestId = latestRequest.current;
     setLoadingMore(true);
     try {
       const page = await listIdeas({ status: filter === 'all' ? undefined : filter, limit: 50, cursor });
+      if (latestRequest.current !== requestId) return;
       setIdeas((current) => [...current, ...page.ideas]);
       setCursor(page.nextCursor);
       setHasMore(page.hasMore);
     } catch (err) {
-      showToast(formatAppError(err, locale), 'error');
+      if (latestRequest.current === requestId) showToast(formatAppError(err, locale), 'error');
     } finally {
-      setLoadingMore(false);
+      if (latestRequest.current === requestId) setLoadingMore(false);
     }
   };
 

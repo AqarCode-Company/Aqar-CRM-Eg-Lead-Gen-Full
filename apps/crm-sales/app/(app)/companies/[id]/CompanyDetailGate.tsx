@@ -8,15 +8,15 @@ import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
 import { fetchReferenceData } from '../../../../features/crm/crmService';
 import type { ReferenceDataBundle } from '../../../../features/crm/types';
+import { useWorkspaceTimezone } from '../../../../features/crm/useWorkspaceTimezone';
 import { CompanyDetailView } from '../../../../features/companies/CompanyDetailView';
+import { useQuickAdd } from '../../../quick-add';
 
 /**
  * The legacy shell serves /companies/:id after sign-in and loads the workspace
  * reference data first. The back action returns to the directory, as the
  * legacy shell's state does.
  */
-const WORKSPACE_TIMEZONE = 'Africa/Cairo';
-
 export function CompanyDetailGate() {
   return <CompanyDetailSession />;
 }
@@ -24,10 +24,12 @@ export function CompanyDetailGate() {
 function CompanyDetailSession() {
   const { authReady, user } = useAuth();
   const router = useRouter();
+  const quickAdd = useQuickAdd();
   const params = useParams<{ id: string }>();
   const companyId = typeof params?.id === 'string' ? decodeURIComponent(params.id) : '';
   const [refs, setRefs] = useState<ReferenceDataBundle | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const workspaceTimezone = useWorkspaceTimezone(user?.uid);
   const [reload, setReload] = useState(0);
   const [refreshTick, setRefreshTick] = useState(0);
 
@@ -54,13 +56,16 @@ function CompanyDetailSession() {
   // can read the signed-in principal without a cast.
   if (gate.state !== 'ready') return <LoginScreen />;
   if (error) return <ErrorState message={error} onRetry={() => setReload((n) => n + 1)} />;
-  if (!refs) return <LoadingState rows={6} />;
+  if (workspaceTimezone.error) {
+    return <ErrorState message={workspaceTimezone.error} onRetry={workspaceTimezone.retry} />;
+  }
+  if (!refs || !workspaceTimezone.timezone) return <LoadingState rows={6} />;
   return (
     <CompanyDetailView
       companyId={companyId}
       refs={refs}
-      timezone={WORKSPACE_TIMEZONE}
-      refreshTick={refreshTick}
+      timezone={workspaceTimezone.timezone}
+      refreshTick={refreshTick + (quickAdd?.dataVersion ?? 0)}
       onDataChanged={() => setRefreshTick((current) => current + 1)}
       onBack={() => router.push('/companies')}
     />

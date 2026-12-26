@@ -8,7 +8,9 @@ import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
 import { fetchReferenceData } from '../../../features/crm/crmService';
 import type { ReferenceDataBundle } from '../../../features/crm/types';
+import { useWorkspaceTimezone } from '../../../features/crm/useWorkspaceTimezone';
 import { CompaniesView } from '../../../features/companies/CompaniesView';
+import { useQuickAdd } from '../../quick-add';
 
 /**
  * The legacy shell renders /companies after sign-in and loads the workspace
@@ -16,8 +18,6 @@ import { CompaniesView } from '../../../features/companies/CompaniesView';
  * reference data, then the view. The company detail route arrives in the next
  * slice; the navigation target is already the canonical URL.
  */
-const WORKSPACE_TIMEZONE = 'Africa/Cairo';
-
 export function CompaniesGate() {
   return <CompaniesSession />;
 }
@@ -25,8 +25,10 @@ export function CompaniesGate() {
 function CompaniesSession() {
   const { authReady, user } = useAuth();
   const router = useRouter();
+  const quickAdd = useQuickAdd();
   const [refs, setRefs] = useState<ReferenceDataBundle | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const workspaceTimezone = useWorkspaceTimezone(user?.uid);
   const [reload, setReload] = useState(0);
   const [refreshTick, setRefreshTick] = useState(0);
 
@@ -53,14 +55,17 @@ function CompaniesSession() {
   // can read the signed-in principal without a cast.
   if (gate.state !== 'ready') return <LoginScreen />;
   if (error) return <ErrorState message={error} onRetry={() => setReload((n) => n + 1)} />;
-  if (!refs) return <LoadingState rows={6} />;
+  if (workspaceTimezone.error) {
+    return <ErrorState message={workspaceTimezone.error} onRetry={workspaceTimezone.retry} />;
+  }
+  if (!refs || !workspaceTimezone.timezone) return <LoadingState rows={6} />;
   return (
     <CompaniesView
       refs={refs}
       pageSize={25}
-      timezone={WORKSPACE_TIMEZONE}
+      timezone={workspaceTimezone.timezone}
       initialFilters={{}}
-      refreshTick={refreshTick}
+      refreshTick={refreshTick + (quickAdd?.dataVersion ?? 0)}
       onDataChanged={() => setRefreshTick((current) => current + 1)}
       onSelectCompany={(companyId) => router.push(`/companies/${encodeURIComponent(companyId)}`)}
     />

@@ -64,8 +64,8 @@ export function lineLabel(line: PriceLine, lang: 'ar' | 'en'): string {
   return lang === 'ar' ? `${count} صفحة زيادة` : `${count} extra page${count === 1 ? '' : 's'}`;
 }
 
-/** YYYY-MM-DD in the given IANA timezone (default Africa/Cairo). Avoids UTC day-boundary shifts. */
-function isoDateInZone(date: Date, timeZone: string = 'Africa/Cairo'): string {
+/** YYYY-MM-DD in the given IANA timezone. Avoids UTC day-boundary shifts. */
+function isoDateInZone(date: Date, timeZone: string): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',
@@ -121,8 +121,8 @@ export function buildProposal(input: {
   clientKey: string;
   /** The workspace the quote belongs to; part of the reference, so two workspaces never share one. */
   workspaceId?: string;
-  /** IANA timezone used for issuedOn / validUntil. Defaults to Africa/Cairo. */
-  timeZone?: string;
+  /** The workspace's IANA timezone, used for issuedOn / validUntil. */
+  timeZone: string;
 }): ProposalDoc {
   const {
     quote,
@@ -132,7 +132,7 @@ export function buildProposal(input: {
     issuedOn,
     clientKey,
     workspaceId,
-    timeZone = 'Africa/Cairo',
+    timeZone,
   } = input;
 
   const tier = KIT.tiers.find((entry) => entry.id === tierId);

@@ -9,6 +9,7 @@ import { ErrorState, LoadingState } from '@aqar/ui/primitives';
 import { fetchReferenceData } from '../../../features/crm/crmService';
 import type { ReferenceDataBundle } from '../../../features/crm/types';
 import { OpportunitiesView } from '../../../features/opportunities/OpportunitiesView';
+import { useQuickAdd } from '../../quick-add';
 
 /**
  * The legacy shell loads the workspace reference data before rendering the
@@ -22,6 +23,7 @@ export function OpportunitiesGate() {
 function OpportunitiesSession() {
   const { authReady, user } = useAuth();
   const router = useRouter();
+  const quickAdd = useQuickAdd();
   const [refs, setRefs] = useState<ReferenceDataBundle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
@@ -54,7 +56,7 @@ function OpportunitiesSession() {
   return (
     <OpportunitiesView
       refs={refs}
-      refreshTick={refreshTick}
+      refreshTick={refreshTick + (quickAdd?.dataVersion ?? 0)}
       onDataChanged={() => setRefreshTick((current) => current + 1)}
       onSelectCompany={(companyId) => router.push(`/companies/${encodeURIComponent(companyId)}`)}
     />

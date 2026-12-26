@@ -8,6 +8,7 @@ import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
 import { fetchReferenceData } from '../features/crm/crmService';
 import type { ReferenceDataBundle } from '../features/crm/types';
+import { useWorkspaceTimezone } from '../features/crm/useWorkspaceTimezone';
 import { DashboardView } from '../features/dashboard/DashboardView';
 import { openDashboardRoute } from './dashboard-route';
 import { useQuickAdd } from './quick-add';
@@ -19,8 +20,6 @@ import { useQuickAdd } from './quick-add';
  * companies route arrives in a later slice, and the dashboard's filter
  * arguments will deep-link there once it does.
  */
-const WORKSPACE_TIMEZONE = 'Africa/Cairo';
-
 export function DashboardGate() {
   return <DashboardSession />;
 }
@@ -31,6 +30,7 @@ function DashboardSession() {
   const quickAdd = useQuickAdd();
   const [refs, setRefs] = useState<ReferenceDataBundle | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const workspaceTimezone = useWorkspaceTimezone(user?.uid);
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
@@ -56,12 +56,15 @@ function DashboardSession() {
   // can read the signed-in principal without a cast.
   if (gate.state !== 'ready') return <LoginScreen />;
   if (error) return <ErrorState message={error} onRetry={() => setReload((n) => n + 1)} />;
-  if (!refs) return <LoadingState rows={6} />;
+  if (workspaceTimezone.error) {
+    return <ErrorState message={workspaceTimezone.error} onRetry={workspaceTimezone.retry} />;
+  }
+  if (!refs || !workspaceTimezone.timezone) return <LoadingState rows={6} />;
   return (
     <DashboardView
       refs={refs}
-      timezone={WORKSPACE_TIMEZONE}
-      refreshTick={0}
+      timezone={workspaceTimezone.timezone}
+      refreshTick={quickAdd?.dataVersion ?? 0}
       onNavigate={(route) =>
         openDashboardRoute(route, {
           push: (path) => router.push(path),

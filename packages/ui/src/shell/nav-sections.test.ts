@@ -74,12 +74,13 @@ describe('the seven sections', () => {
     }
   });
 
-  it('keeps the design-system route, which belongs to no application, in a group after them', () => {
+  it('keeps the design-system route out of the sidebar until something serves it', () => {
+    // The style guide screen exists in the repository, but no deployed surface serves /style: the
+    // legacy Vite application that did is gone, and the seven Next applications have no such route.
+    // A sidebar entry that lands on a 404 is worse than no entry, so the item is gone until a route
+    // comes back; the copy key stays in the dictionaries for that day.
     const all = sections();
-    const style = all.find((group) => group.items.some((item) => item.id === 'style'));
-
-    expect(style?.section).toBeUndefined();
-    expect(all.indexOf(style!)).toBe(7);
+    expect(all.some((group) => group.items.some((item) => item.id === 'style'))).toBe(false);
   });
 });
 

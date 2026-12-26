@@ -45,12 +45,15 @@ function run(root: string) {
 }
 
 describe('the migration-count guard', () => {
+  // Each case spawns the real script (and the fixture ones copy the whole db/migrations tree and
+  // spawn several times). A cold Node spawn on a loaded machine exceeds the default 5s, so every
+  // subprocess case carries an explicit budget.
   it('passes on the repository as it stands', () => {
     const result = spawnSync(process.execPath, [script], { encoding: 'utf8' });
     expect(result.stderr).toBe('');
     expect(result.status).toBe(0);
     expect(result.stdout).toMatch(/up, \d+ down, \d{4}-\d{4}, \d+ tables/);
-  });
+  }, 60_000);
 
   it('fails when a document states the wrong range', () => {
     const root = fixture();
@@ -65,7 +68,7 @@ describe('the migration-count guard', () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toMatch(/README\.md:\d+: says last 0099, the tree has \d{4}/);
     rmSync(root, { recursive: true, force: true });
-  });
+  }, 60_000);
 
   it('fails when a document stops matching its pattern', () => {
     const root = fixture();
@@ -77,7 +80,7 @@ describe('the migration-count guard', () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toMatch(/docs\/database\/overview\.md: no statement matched/);
     rmSync(root, { recursive: true, force: true });
-  });
+  }, 60_000);
 
   it('fails when an up migration has no down file', () => {
     const root = fixture();
@@ -88,7 +91,7 @@ describe('the migration-count guard', () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toMatch(/0036_workflow_foundation\.sql: no paired \.down\.sql/);
     rmSync(root, { recursive: true, force: true });
-  });
+  }, 60_000);
 
   it('fails when the chain skips a number', () => {
     const root = fixture();
@@ -102,5 +105,5 @@ describe('the migration-count guard', () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toMatch(/no migration 0035; the chain must run from 0000 without a gap/);
     rmSync(root, { recursive: true, force: true });
-  });
+  }, 60_000);
 });

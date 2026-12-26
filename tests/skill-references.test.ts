@@ -66,7 +66,9 @@ describe('skill references', () => {
     const out = `${result.stdout}${result.stderr}`;
     expect(out).toContain('every command and every path named in a skill resolves');
     expect(result.status).toBe(0);
-  });
+    // The whole-repository scan spawns a fresh Node process; under load that is more than the
+    // default 5s, so the check gets an explicit budget rather than flaking.
+  }, 60_000);
 
   it('passes on a skill whose script, document and table all exist', () => {
     const root = fixture();

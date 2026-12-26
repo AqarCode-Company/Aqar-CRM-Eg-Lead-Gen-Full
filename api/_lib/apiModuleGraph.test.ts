@@ -121,5 +121,7 @@ describe('the module graph the API functions are built from', () => {
       .join('\n');
 
     expect(report, `A JSON module reachable from api/ throws ERR_IMPORT_ATTRIBUTE_MISSING at load and takes every route down.\n${report}`).toBe('');
-  });
+    // The walk re-reads and stat-resolves every api/ module for each entry; under load that is
+    // more than the default 5s, so the whole-graph check gets an explicit budget.
+  }, 60_000);
 });

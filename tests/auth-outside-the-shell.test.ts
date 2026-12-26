@@ -45,12 +45,16 @@ function authRoutes(): string[] {
  * The signed-out early return, in either shape the tree uses: step aside once the session resolves
  * with no user, or step aside until it resolves and while it is empty.
  */
-const SIGNED_OUT_RETURN = /if \((!authReady \|\| !user|authReady && !user)\) return <>\{children\}<\/>;/;
+const SIGNED_OUT_RETURN =
+  /if \((!authReady \|\| !user|authReady && !user)\) return (?:<>\{children\}<\/>|<SignedOutFrame>\{children\}<\/SignedOutFrame>);/;
 
 function shellProblems(source: string): string[] {
   const problems: string[] = [];
   if (!SIGNED_OUT_RETURN.test(source)) {
     problems.push('does not step aside when signed out, so the shell renders around the sign-in screen');
+  }
+  if (!/SignedOutFrame/.test(source)) {
+    problems.push('steps aside into nothing, so the signed-out page has no main landmark');
   }
   if (source.includes('<LoginScreen')) {
     problems.push('renders the sign-in screen itself; the gate inside the group owns that');

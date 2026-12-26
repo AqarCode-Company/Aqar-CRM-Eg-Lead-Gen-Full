@@ -5,8 +5,9 @@ import { join, relative } from 'node:path';
 /**
  * One main landmark per page, in the source.
  *
- * A page renders exactly one `<main>`. The shell owns it (`ShellFrame`), the sign-in screen owns
- * its own (`AuthShell`), and the bare routes that render without a shell own theirs
+ * A page renders exactly one `<main>`. The shell owns it (`ShellFrame`), the signed-out frame owns
+ * it when the shell steps aside (`SignedOutFrame`), the sign-in screen owns its own (`AuthShell`,
+ * which steps down to a column when the frame is above it), and the bare routes own theirs
  * (`loading.tsx`, `error.tsx`, `not-found.tsx`, and the app that still lives outside the shell).
  * Every other component renders *inside* one of those, so a `<main>` in a screen, a gate or a
  * feature view is a second landmark on the page it lands on.
@@ -25,6 +26,8 @@ const SHARED_UI_DIR = join(ROOT, 'packages', 'ui', 'src');
 const ALLOWED: Record<string, string> = {
   'packages/ui/src/shell/ShellFrame.tsx': 'the signed-in shell: the one main every app route scrolls in',
   'packages/ui/src/auth/AuthShell.tsx': 'the sign-in screen, which renders outside the shell',
+  'packages/ui/src/shell/SignedOutFrame.tsx':
+    'the frame the shell steps aside into, so a signed-out protected route still has one main',
   'apps/venture-studio/app/venture-studio-home.tsx': 'venture-studio home renders without the shell',
   'apps/venture-studio/app/providers.tsx': 'the runtime status screen renders without the shell',
 };

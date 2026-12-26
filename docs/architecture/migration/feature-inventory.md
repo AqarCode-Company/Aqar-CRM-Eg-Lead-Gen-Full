@@ -53,12 +53,14 @@ The inspected source has 21 `src/features/*` modules. Nineteen modules own route
 | Shared dialogs, forms, focus and feedback primitives | Reused by the owning feature screens | Shared Platform — UI packages | Keep feature state, validation and API payload ownership colocated with the feature; use the component inventory before extraction. |
 | Attachments, audit, telemetry and provider adapters | Cross-feature backend capabilities, sometimes surfaced in a business screen | Shared Platform/backend | Keep SQL, tenant checks, audit writes and provider secrets in the modular monolith backend. |
 
-## Empty target applications
+## Applications with no legacy counterpart
 
-| Target application | Current feature inventory | Gate before adding a feature |
+Re-read on 2026-12-27 at `main` `cd1fadf`. Both were empty at the source baseline above; neither has a screen in the legacy `src/` app, so there is no parity to prove, only the feature itself.
+
+| Target application | Current feature inventory | Evidence |
 |---|---|---|
-| Solution Studio | No current route, feature module, canonical Solution entity or handler verified. | Approve the domain boundary, owner, API contract and acceptance row before implementation. |
-| Delivery & Success | No dedicated delivery, onboarding or support feature/aggregate verified. | Decide the post-sale lifecycle and ownership before adding screens or tables. |
+| Solution Studio | Solution briefs with requirements, scope, risks, features and blueprint, and reusable templates: `/solutions`, `/solutions/:id`, `/briefs`, `/templates`. | `apps/solution-studio/features`, `api/_lib/solutions.ts`, `api/_lib/solutionBlueprint.ts`, migrations 0040, 0047 and 0048. |
+| Delivery & Success | Delivery projects with milestones, deliverables, documents, checklist, and links to a company and an opportunity: `/projects`. Support cases, account-level health, escalation, renewal and expansion are deferred. | Scope approved in [D-013](../../decisions/decision-log.md); `apps/delivery-success/features/projects`, `api/_lib/delivery.ts`, migrations 0041 and 0046. |
 
 Venture Studio, Market Research, Commercial Hub, CRM & Sales and Growth & Operations already have current feature owners listed above. Their future capabilities remain separate from the existing feature inventory until implementation evidence exists.
 

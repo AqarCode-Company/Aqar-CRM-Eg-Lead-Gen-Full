@@ -12,6 +12,7 @@ import { ProposalSheet } from './ProposalSheet';
 import { snapshotFromQuote } from './proposalSnapshot';
 import { PRESETS, type QuotePreset } from './presets';
 import { KIT, addonPriceRange, addonUnitSuffix } from './websitesData';
+import { useWorkspaceTimezone } from '../workspace/useWorkspaceTimezone';
 
 /**
  * A quote, built from the price list and nothing else.
@@ -59,6 +60,8 @@ export function QuoteBuilder() {
   const { t, locale } = useI18n();
   // The quote's reference is workspace-scoped, so the sheet is told which workspace it is printing for.
   const { user } = useAuth();
+  // The sheet prints civil dates, so there is no sheet until the workspace's timezone is known.
+  const timeZone = useWorkspaceTimezone(user?.uid);
   const tiers = KIT.tiers;
   const [published, setPublished] = useState<{ plans: WebsitePlan[]; addons: WebsiteAddon[] } | null>(null);
   const [priceError, setPriceError] = useState(false);
@@ -196,7 +199,7 @@ export function QuoteBuilder() {
   // stored row, so there is one renderer and one place that decides what the document says.
   const sheetSnapshot = useMemo(
     () =>
-      quote.value
+      quote.value && timeZone
         ? snapshotFromQuote({
         quote: quote.value,
         tierId,
@@ -204,10 +207,11 @@ export function QuoteBuilder() {
         extraPages: Number(extraPages) || 0,
         clientName,
         lang: proposalLang,
+        timeZone,
         ...(user?.uid ? { workspaceId: user.uid } : {}),
           })
         : null,
-    [quote.value, tierId, addonIds, extraPages, clientName, proposalLang, user?.uid],
+    [quote.value, tierId, addonIds, extraPages, clientName, proposalLang, user?.uid, timeZone],
   );
 
   if (!published) return <div className="crm-stack" role={priceError ? 'alert' : 'status'}>

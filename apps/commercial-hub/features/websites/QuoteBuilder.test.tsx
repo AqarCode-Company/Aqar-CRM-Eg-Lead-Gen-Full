@@ -6,6 +6,8 @@ const auth = vi.hoisted(() => ({ uid: 'first-account' }));
 
 vi.mock('@aqar/auth', () => ({ useAuth: () => ({ user: { uid: auth.uid } }) }));
 vi.mock('@aqar/i18n', () => ({ useI18n: () => ({ locale: 'en', t: (key: string) => key }) }));
+const timezone = vi.hoisted(() => ({ value: 'Africa/Cairo' as string | null }));
+vi.mock('../workspace/useWorkspaceTimezone', () => ({ useWorkspaceTimezone: () => timezone.value }));
 
 import { QuoteBuilder } from './QuoteBuilder';
 import { promos } from './pricing';
@@ -26,6 +28,8 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   auth.uid = 'first-account';
+  timezone.value = 'Africa/Cairo';
+  vi.useRealTimers();
 });
 
 /**
@@ -170,5 +174,25 @@ describe('the add-on a promotion names', () => {
     const notice = screen.getByText(/promotion needs/);
     expect(notice.textContent).toContain('Maintenance');
     expect(notice.textContent).not.toContain('maintenance');
+  });
+});
+
+describe('the dates on the draft sheet', () => {
+  it('prints them in the workspace zone, and prints no sheet before that zone is known', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // The 17th in London, already the 18th in Riyadh.
+    vi.setSystemTime(new Date('2026-12-17T22:30:00.000Z'));
+    timezone.value = null;
+    const { rerender } = render(<QuoteBuilder />);
+    await screen.findByPlaceholderText('websites.proposal.clientPlaceholder');
+    expect(screen.queryByText(/ديسمبر 2026/)).toBeNull();
+
+    timezone.value = 'Asia/Riyadh';
+    rerender(<QuoteBuilder />);
+    expect(screen.getAllByText('18 ديسمبر 2026').length).toBeGreaterThan(0);
+
+    timezone.value = 'Europe/London';
+    rerender(<QuoteBuilder />);
+    expect(screen.getAllByText('17 ديسمبر 2026').length).toBeGreaterThan(0);
   });
 });

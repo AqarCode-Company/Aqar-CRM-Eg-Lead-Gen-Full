@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { I18nProvider, useI18n } from '@aqar/i18n';
 import type { Locale } from '@aqar/i18n';
 import { useAuth } from '@aqar/auth';
-import { AppShell, shellLabels, shellNavigation } from '@aqar/ui/shell';
+import { AppShell, SignedOutFrame, shellLabels, shellNavigation } from '@aqar/ui/shell';
 import type { AppSlug } from '@aqar/ui/shell';
 
 /**
@@ -42,7 +42,7 @@ function Shell({ children, initialTheme }: { children: React.ReactNode; initialT
   const { authReady, user, signOut } = useAuth();
   const navGroups = shellNavigation({ currentApp: APP, pathname, t });
   const current = navGroups.flatMap((group) => group.items).find((item) => item.active);
-  if (!authReady || !user) return <>{children}</>;
+  if (!authReady || !user) return <SignedOutFrame>{children}</SignedOutFrame>;
   return (
     <AppShell
       initialTheme={initialTheme}

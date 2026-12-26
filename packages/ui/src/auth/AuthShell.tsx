@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useI18n } from '@aqar/i18n';
 import { ShellBrand } from '../shell/ShellFrame';
 import { ShellLocaleSwitch } from '../shell/ShellLocaleSwitch';
+import { useInsideMainLandmark } from '../shell/SignedOutFrame';
 
 /**
  * The authentication screen's own layout: the brand, the form, and nothing else.
@@ -24,8 +25,13 @@ import { ShellLocaleSwitch } from '../shell/ShellLocaleSwitch';
  */
 export function AuthShell({ children }: { children: ReactNode }) {
   const { t } = useI18n();
+  // Inside the signed-out frame the page already has its main landmark, and two of them is the
+  // defect the frame exists to prevent. The column keeps every class and every box; only the
+  // element changes, so the audit measures the same regions either way.
+  const insideMainLandmark = useInsideMainLandmark();
+  const Root = insideMainLandmark ? 'div' : 'main';
   return (
-    <main className="crm-auth">
+    <Root className="crm-auth">
       <div className="crm-auth-brand">
         <ShellBrand name={t('app.name')} tagline={t('app.brandTagline')} />
         <ShellLocaleSwitch variant="plain" />
@@ -34,6 +40,6 @@ export function AuthShell({ children }: { children: ReactNode }) {
         {children}
       </div>
       <p className="crm-auth-note">{t('app.footer')}</p>
-    </main>
+    </Root>
   );
 }

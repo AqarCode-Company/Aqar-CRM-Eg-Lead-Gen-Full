@@ -3,6 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { I18nProvider } from '@aqar/i18n';
 import { AuthShell } from './AuthShell';
+import { SignedOutFrame } from '../shell/SignedOutFrame';
 
 /**
  * The sign-in screen's contract.
@@ -86,5 +87,24 @@ describe('the auth layout', () => {
 
     expect(container.querySelector('.crm-shell-brand')).not.toBeNull();
     expect(screen.getByRole('button', { name: /English|العربية|التبديل/ })).toBeTruthy();
+  });
+  it('steps down to a plain column inside the signed-out frame, so the page has one main', () => {
+    const { container } = render(
+      <I18nProvider>
+        <SignedOutFrame>
+          <AuthShell>
+            <p>form goes here</p>
+          </AuthShell>
+        </SignedOutFrame>
+      </I18nProvider>,
+    );
+
+    // The frame owns the landmark for a protected route whose shell stepped aside; a second one
+    // from the sign-in column is the same defect the frame exists to prevent.
+    const mains = container.querySelectorAll('main');
+    expect(mains).toHaveLength(1);
+    expect(mains[0].className).not.toContain('crm-auth');
+    expect(mains[0].querySelector('.crm-auth')).not.toBeNull();
+    expect(mains[0].textContent).toContain('form goes here');
   });
 });

@@ -4,7 +4,8 @@
 # monorepo push used to start a build on every project and the Hobby plan allows 100 deployments
 # per team per rolling day. This workflow replaces that fan-out with an explicit map: a change under
 # apps/<name> deploys that app, a change to shared code or the root config deploys the front door
-# (aqar-crm-eg) and the API (aqar-api), and a push that changes none of them deploys nothing.
+# (aqar-crm-eg) and the API (aqar-api), a change under api/ deploys the API, and a push that changes
+# none of them deploys nothing.
 #
 # Required repository secrets (Settings > Secrets and variables > Actions):
 #   VERCEL_TOKEN              a Vercel access token with deploy rights on the team
@@ -68,17 +69,22 @@ jobs:
           for dir in apps/*/; do
             name=$(basename "$dir")
             if printf '%s\n' "$changed" | grep -q "^apps/$name/"; then
-              apps="$apps \"$name\""
+              apps="$apps $name"
             fi
           done
           # Shared code or the root configuration affects the front door and the API.
           if printf '%s\n' "$changed" | grep -Eq '^(packages/|vercel\.json|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig)'; then
-            apps="$apps \"crm-sales\" \"api\""
+            apps="$apps crm-sales api"
           fi
-          apps=$(printf '%s' "$apps" | tr ' ' '\n' | sed '/^$/d' | sort -u | tr '\n' ' ')
-          json=$(printf '%s' "$apps" | tr ' ' '\n' | sed '/^$/d' | sed 's/.*/"&"/' | paste -sd, -)
-          echo "apps=[$json]" >> "$GITHUB_OUTPUT"
-          echo "Changed apps: ${json:-none}"
+          # The handlers in api/ are what the aqar-api project serves.
+          if printf '%s\n' "$changed" | grep -q '^api/'; then
+            apps="$apps api"
+          fi
+          # jq does the quoting. Names quoted by hand and then quoted again made invalid JSON, and
+          # the deploy matrix failed to start for every push that changed an app.
+          json=$(jq -nc --arg apps "$apps" '$apps | split(" ") | map(select(. != "")) | unique')
+          echo "apps=$json" >> "$GITHUB_OUTPUT"
+          echo "Changed apps: $json"
 
   deploy:
     name: Deploy ${{ matrix.app }}

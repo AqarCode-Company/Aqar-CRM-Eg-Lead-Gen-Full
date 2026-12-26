@@ -37,4 +37,14 @@ describe('the shell around a protected route', () => {
     expect(container.querySelector('.crm-shell-footer')).toBeNull();
     expect(container.textContent).toContain('sign in');
   });
+  it('gives the signed-out page exactly one main landmark', () => {
+    const { container } = render(
+      <AppShellHost initialLocale="ar">
+        <p>sign in</p>
+      </AppShellHost>,
+    );
+    const mains = container.querySelectorAll('main');
+    expect(mains).toHaveLength(1);
+    expect(mains[0].textContent).toContain('sign in');
+  });
 });

@@ -164,7 +164,7 @@ export async function solutionBriefGet(user: AuthUser, body: unknown): Promise<D
   );
   const row = found.rows[0];
   if (!row) return fail(404, 'No such brief.', 'not_found');
-  const [requirements, risks] = await Promise.all([
+  const [requirements, risks, versions] = await Promise.all([
     pool.query<{ id: string; kind: string; statement: string; priority: string; created_at: Date }>(
       `select id, kind, statement, priority, created_at from crm.solution_requirements
         where workspace_id = $1 and brief_id = $2 order by created_at, id`,
@@ -175,11 +175,16 @@ export async function solutionBriefGet(user: AuthUser, body: unknown): Promise<D
         where workspace_id = $1 and brief_id = $2 order by created_at, id`,
       [user.uid, id],
     ),
+    pool.query<{ id: string; version_no: number; kind: string; label: string; snapshot: unknown; created_at: Date }>(
+      `select id, version_no, kind, label, snapshot, created_at from crm.solution_brief_versions
+        where workspace_id = $1 and brief_id = $2 order by version_no desc limit 100`, [user.uid, id],
+    ),
   ]);
   return {
     status: 200,
     body: {
       brief: toBrief(row),
+      versions: versions.rows.map((v) => ({ id: v.id, versionNo: v.version_no, kind: v.kind, label: v.label, snapshot: v.snapshot, createdAt: v.created_at })),
       requirements: requirements.rows.map((item) => ({
         id: item.id,
         kind: item.kind,
@@ -203,6 +208,7 @@ export async function solutionBriefSave(user: AuthUser, body: unknown): Promise<
   const pool = getDbPool();
   const readOnly = await assertWritableWorkspace(user.uid);
   if (readOnly) return readOnly;
+  if (payload.captureVersion !== undefined) return captureSolutionVersion(user, asRecord(payload.captureVersion));
   const requestedId = text(payload.id, 80);
 
   const has = (key: string): boolean => Object.prototype.hasOwnProperty.call(payload, key);
@@ -515,4 +521,56 @@ export async function solutionRiskDelete(user: AuthUser, body: unknown): Promise
   );
   if (!removed.rows[0]) return fail(404, 'No such risk.', 'not_found');
   return { status: 200, body: { deleted: removed.rows[0].id } };
+}
+
+/** Capture the saved brief and its related records as an immutable comparison point. */
+async function captureSolutionVersion(user: AuthUser, input: Record<string, unknown>): Promise<DbApiResult> {
+  const briefId = text(input.briefId, 80);
+  const label = text(input.label, 200);
+  const kind = text(input.kind, 20);
+  if (!briefId || !label || !['version', 'alternative'].includes(kind)) {
+    return fail(400, 'A brief, label and version or alternative kind are required.', 'invalid_version');
+  }
+  const client = await getDbPool().connect();
+  try {
+    await client.query('begin');
+    const brief = await client.query('select 1 from crm.solution_briefs where workspace_id = $1 and id = $2 for update', [user.uid, briefId]);
+    if (!brief.rowCount) {
+      await client.query('rollback');
+      return fail(404, 'No such brief.', 'not_found');
+    }
+    const result = await client.query<{ id: string; version_no: number }>(
+      `insert into crm.solution_brief_versions
+         (id, workspace_id, brief_id, version_no, kind, label, snapshot, created_by_uid)
+       select $3, $1, $2,
+         (select coalesce(max(version_no), 0) + 1 from crm.solution_brief_versions where workspace_id = $1 and brief_id = $2),
+         $4, $5, jsonb_build_object(
+           'brief', (select to_jsonb(b) from crm.solution_briefs b where b.workspace_id = $1 and b.id = $2),
+           'requirements', (select coalesce(jsonb_agg(to_jsonb(r) order by r.created_at, r.id), '[]'::jsonb)
+             from crm.solution_requirements r where r.workspace_id = $1 and r.brief_id = $2),
+           'risks', (select coalesce(jsonb_agg(to_jsonb(r) order by r.created_at, r.id), '[]'::jsonb)
+             from crm.solution_risks r where r.workspace_id = $1 and r.brief_id = $2),
+           'features', (select coalesce(jsonb_agg(to_jsonb(f) order by f.created_at, f.id), '[]'::jsonb)
+             from crm.solution_features f where f.workspace_id = $1 and f.brief_id = $2),
+           'blueprint', (select to_jsonb(p) from crm.solution_blueprints p where p.workspace_id = $1 and p.brief_id = $2),
+           'steps', (select coalesce(jsonb_agg(to_jsonb(s) order by s.position), '[]'::jsonb)
+             from crm.solution_blueprint_steps s where s.workspace_id = $1 and s.brief_id = $2)
+         ), $1
+       returning id, version_no`,
+      [user.uid, briefId, randomUUID(), kind, label],
+    );
+    const saved = result.rows[0];
+    await client.query(
+      `insert into crm.audit_logs (id, workspace_id, actor_type, actor_label, action, entity, entity_id, new_values, changed_fields)
+       values ($1, $2, 'user', $3, 'solution_brief_version_create', 'solution_brief_version', $4, $5::jsonb, array['label','kind','version_no'])`,
+      [randomUUID(), user.uid, user.email ?? user.uid, saved.id, JSON.stringify({ label, kind, version_no: saved.version_no })],
+    );
+    await client.query('commit');
+    return { status: 200, body: { version: { id: saved.id, versionNo: saved.version_no } } };
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
 }

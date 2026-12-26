@@ -30,6 +30,7 @@ export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
 export type ProposalPayload = {
   id: string;
   reference: string | null;
+  internalApprovedAt: string | null;
   clientName: string;
   companyId: string | null;
   tierId: string;
@@ -64,9 +65,10 @@ const COLUMNS = `id, reference, client_name, company_id, tier_id, addon_ids, ext
   language, discount_kind, discount_value, discount_reason, discount_actor, subtotal_egp,
   discount_egp, total_egp, monthly_egp, yearly_egp, validity_days, quote, status, version,
   supersedes_id, decision_reason, issued_at, decided_at, created_at, updated_at,
-  vat_rate_percent, vat_line_applies, vat_registration_number`;
+  vat_rate_percent, vat_line_applies, vat_registration_number, internal_approved_at, internal_approved_by`;
 
 type Row = {
+  internal_approved_at?: Date | null; internal_approved_by?: string | null;
   id: string; reference: string | null; client_name: string; company_id: string | null; tier_id: string;
   addon_ids: string[]; extra_pages: number; currency: string; language: 'ar' | 'en';
   discount_kind: 'none' | 'percent' | 'amount'; discount_value: string | null;
@@ -84,6 +86,7 @@ function toProposal(row: Row): ProposalPayload {
   return {
     id: row.id,
     reference: row.reference,
+    internalApprovedAt: row.internal_approved_at?.toISOString() ?? null,
     clientName: row.client_name,
     companyId: row.company_id,
     tierId: row.tier_id,
@@ -198,6 +201,8 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
   if (readOnly) return readOnly;
   const payload = asRecord(body);
   const pool = getDbPool();
+  if (payload.catalogEntry !== undefined) return saveCommercialCatalogEntry(user, asRecord(payload.catalogEntry));
+  if (payload.internalApproval === true) return approveCommercialProposal(user, text(payload.id, 80));
   const requestedId = text(payload.id, 80);
   const id = requestedId || randomUUID();
 
@@ -270,6 +275,7 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
          yearly_egp = excluded.yearly_egp,
          validity_days = excluded.validity_days,
          quote = excluded.quote,
+         internal_approved_at = null, internal_approved_by = null,
          updated_at = now()
        where crm.commercial_proposals.workspace_id = excluded.workspace_id
          and crm.commercial_proposals.status = 'draft'
@@ -346,9 +352,18 @@ export async function commercialProposalsPage(user: AuthUser, body: unknown): Pr
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
   const last = page[page.length - 1];
+  const catalog = payload.includeCatalog === true ? await getDbPool().query<{ id: string; kind: string; source_id: string; name_ar: string; name_en: string; price_egp: number | null }>(
+    `select e.id, e.kind, e.source_id, coalesce(p.name_ar, a.name_ar) as name_ar,
+            coalesce(p.name_en, a.name_en) as name_en, coalesce(p.price_egp, a.price_egp) as price_egp
+       from crm.commercial_catalog_entries e
+       left join crm.website_pricing_plans p on e.kind = 'package' and p.id = e.source_id
+       left join crm.website_pricing_addons a on e.kind in ('product', 'service') and a.id = e.source_id
+      where e.workspace_id = $1 and (p.id is not null or a.id is not null) order by e.kind, e.source_id`, [user.uid],
+  ) : null;
   return {
     status: 200,
     body: {
+      ...(catalog ? { catalog: catalog.rows.map((e) => ({ id: e.id, kind: e.kind, sourceId: e.source_id, nameAr: e.name_ar, nameEn: e.name_en, priceEgp: e.price_egp })) } : {}),
       proposals: page.map(toProposal),
       hasMore,
       nextCursor: hasMore && last ? { updatedAt: last.updated_at, id: last.id } : null,
@@ -374,6 +389,10 @@ export async function commercialProposalIssue(user: AuthUser, body: unknown): Pr
     if (row.status !== 'draft') {
       await client.query('rollback');
       return fail(409, `This proposal is ${row.status}; only a draft is issued.`, 'not_draft');
+    }
+    if (!row.internal_approved_at) {
+      await client.query('rollback');
+      return fail(409, 'Internal approval is required before issuing this proposal.', 'approval_required');
     }
     const vat = vatSnapshotFrom(publishedVat);
     const issuedAt = new Date();
@@ -545,4 +564,44 @@ export async function handleCommercialProposalAction(auth: AuthUser, action: str
     default:
       return fail(404, 'Unknown proposal action.', 'unknown_action');
   }
+}
+
+async function saveCommercialCatalogEntry(user: AuthUser, input: Record<string, unknown>): Promise<DbApiResult> {
+  const kind = text(input.kind, 20);
+  const sourceId = text(input.sourceId, 80);
+  if (!['product', 'service', 'package'].includes(kind) || !sourceId) return fail(400, 'Invalid catalog entry.', 'invalid_catalog');
+  const pool = getDbPool();
+  const source = await pool.query(kind === 'package'
+    ? 'select 1 from crm.website_pricing_plans where id = $1'
+    : 'select 1 from crm.website_pricing_addons where id = $1', [sourceId]);
+  if (!source.rowCount) return fail(400, 'The published price item does not exist.', 'bad_source');
+  const saved = await pool.query<{ id: string }>(
+    `insert into crm.commercial_catalog_entries (id, workspace_id, kind, source_id) values ($1, $2, $3, $4)
+     on conflict (workspace_id, kind, source_id) do update set source_id = excluded.source_id returning id`,
+    [randomUUID(), user.uid, kind, sourceId],
+  );
+  return { status: 200, body: { catalogEntry: saved.rows[0] } };
+}
+
+async function approveCommercialProposal(user: AuthUser, id: string): Promise<DbApiResult> {
+  if (!id) return fail(400, 'Which proposal?', 'no_id');
+  const client = await getDbPool().connect();
+  try {
+    await client.query('begin');
+    const updated = await client.query<Row>(
+      `update crm.commercial_proposals set internal_approved_at = now(), internal_approved_by = $3, updated_at = now()
+        where id = $1 and workspace_id = $2 and status = 'draft' returning ${COLUMNS}`,
+      [id, user.uid, user.uid],
+    );
+    if (!updated.rows[0]) {
+      await client.query('rollback');
+      return fail(409, 'Only a draft can be approved.', 'not_draft');
+    }
+    await recordAudit(client, user, id, 'commercial_proposal_internal_approve', {}, { internalApproved: true }, ['internal_approved_at']);
+    await client.query('commit');
+    return { status: 200, body: { proposal: toProposal(updated.rows[0]) } };
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined);
+    throw error;
+  } finally { client.release(); }
 }

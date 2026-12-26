@@ -67,6 +67,26 @@ integration('solution briefs: filters and partial updates (PostgreSQL)', () => {
     await pool.query('delete from crm.workspaces where id = $1', [demoWs]);
   });
 
+  it('captures a version that later edits do not change, and only in its own workspace', async () => {
+    const saved = await solutions.solutionBriefSave(userA, { title: `versioned-${run}`, problem: 'before' });
+    const briefId = (saved.body as { brief: { id: string } }).brief.id;
+    await solutions.solutionRequirementSave(userA, { briefId, statement: 'Arabic invoices' });
+
+    const captureVersion = { briefId, label: 'First', kind: 'version' };
+    expect((await solutions.solutionBriefSave(userB, { captureVersion })).status).toBe(404);
+    expect((await solutions.solutionBriefSave(userA, { captureVersion: { ...captureVersion, kind: 'other' } })).status).toBe(400);
+    expect((await solutions.solutionBriefSave(userA, { captureVersion })).body).toMatchObject({ version: { versionNo: 1 } });
+
+    await solutions.solutionBriefSave(userA, { id: briefId, problem: 'after' });
+    expect((await solutions.solutionBriefSave(userA, { captureVersion: { ...captureVersion, label: 'Second', kind: 'alternative' } })).body)
+      .toMatchObject({ version: { versionNo: 2 } });
+
+    const read = await solutions.solutionBriefGet(userA, { id: briefId });
+    const versions = (read.body as { versions: Array<{ versionNo: number; kind: string; snapshot: { brief: { problem: string }; requirements: unknown[] } }> }).versions;
+    expect(versions.map((v) => [v.versionNo, v.kind, v.snapshot.brief.problem])).toEqual([[2, 'alternative', 'after'], [1, 'version', 'before']]);
+    expect(versions[1].snapshot.requirements).toHaveLength(1);
+  });
+
   it('filters the list by status without breaking the statement', async () => {
     const draft = await solutions.solutionBriefSave(userA, { title: `draft-${run}`, problem: 'p' });
     expect(draft.status).toBe(200);

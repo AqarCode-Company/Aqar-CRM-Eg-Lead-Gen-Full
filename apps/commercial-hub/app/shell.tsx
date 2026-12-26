@@ -6,7 +6,7 @@ import { useAuth } from '@aqar/auth';
 import { LoadingState } from '@aqar/ui/primitives';
 import { I18nProvider, useI18n } from '@aqar/i18n';
 import type { Locale } from '@aqar/i18n';
-import { AppShell, shellLabels, shellNavigation } from '@aqar/ui/shell';
+import { AppShell, SignedOutFrame, shellLabels, shellNavigation } from '@aqar/ui/shell';
 import type { AppSlug } from '@aqar/ui/shell';
 
 /**
@@ -43,7 +43,7 @@ function Shell({ children, initialTheme }: { children: React.ReactNode; initialT
 
   // Keep the shell mounted while Firebase resolves so signed-in visitors do not see a chrome
   // layout shift. Only strip it after auth confirms that the visitor is signed out.
-  if (authReady && !user) return <>{children}</>;
+  if (authReady && !user) return <SignedOutFrame>{children}</SignedOutFrame>;
 
   return (
     <AppShell

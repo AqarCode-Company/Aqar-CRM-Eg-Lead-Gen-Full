@@ -13,6 +13,11 @@ vi.mock('@aqar/i18n', () => ({
 vi.mock('@aqar/ui/primitives', () => ({ LoadingState: () => <div>Resolving shell auth</div> }));
 vi.mock('@aqar/ui/shell', () => ({
   AppShell: ({ children }: { children: React.ReactNode }) => <div data-testid="app-shell">{children}</div>,
+  // The signed-out frame, reduced to what this test needs to see: the page's content with none of
+  // the shell's chrome. It is a div here, not the module's <main>, because this file sits in an app
+  // scope where the source rule allows a landmark only where one is owned; the landmark itself is
+  // asserted against the real module in (app)/shell-auth.test.tsx.
+  SignedOutFrame: ({ children }: { children: React.ReactNode }) => <div data-testid="signed-out-frame">{children}</div>,
   ShellLocaleSwitch: () => null,
   shellLabels: () => ({}),
   shellNavigation: () => [],
@@ -47,5 +52,6 @@ describe('Commercial Hub shell auth boundary', () => {
     render(<AppShellHost initialLocale="ar"><div>Sign in required</div></AppShellHost>);
     expect(screen.queryByTestId('app-shell')).toBeNull();
     expect(screen.getByText('Sign in required')).toBeTruthy();
+    expect(screen.getByTestId('signed-out-frame').textContent).toContain('Sign in required');
   });
 });

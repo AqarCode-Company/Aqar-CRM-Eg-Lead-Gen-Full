@@ -26,7 +26,10 @@ test.describe('growth-operations reports journey', () => {
 
     await signIn(page, APP);
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-    await expect(page.locator('main')).toBeVisible();
+    // The shell's own landmark, by id: see the note in `crm-sales.journey.e2e.mjs`. A tag locator is
+    // strict-mode, and the route-level loading fallback paints a second `<main>` while a streamed
+    // navigation is in flight.
+    await expect(page.locator('#crm-main')).toBeVisible();
     await settle(page);
 
     await expect(page.locator('input[type=email]')).toHaveCount(0);

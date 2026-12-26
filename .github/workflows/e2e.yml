@@ -119,6 +119,15 @@ jobs:
         with:
           persist-credentials: false
 
+      # Before anything is installed, because it costs about a second and it is the one class of
+      # failure that reads as a broken product: `page.locator('main')` is a strict-mode locator, and
+      # while a streamed navigation is in flight the route-level loading fallback's `<main>` sits in
+      # the document next to the shell's `<main id="crm-main">`. Two matches is an immediate failure,
+      # not a state Playwright waits out - that is what turned run 171 (#431) red on a correct page.
+      # The shell owns the landmark and gives it an id; the harness asserts the id.
+      - name: Check the harness asserts landmarks, not tags
+        run: node scripts/check-harness-locators.mjs
+
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:

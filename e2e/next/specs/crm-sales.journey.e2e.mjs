@@ -41,7 +41,14 @@ test.describe('crm-sales companies journey', () => {
     await signIn(page, APP);
     await page.goto('/companies');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-    await expect(page.locator('main')).toBeVisible();
+    // The shell's landmark, by the id it owns (`ShellFrame`, mainId `crm-main`) - not by its tag.
+    // `locator('main')` is a strict-mode locator, and `app/loading.tsx` is a route-level fallback that
+    // sits *above* `(app)/layout.tsx`: while a streamed navigation is in flight its bare `<main>` is
+    // still in the document next to `<main id="crm-main">`, the locator resolves to two, and
+    // Playwright fails on the first resolution instead of waiting for one. Run 171 on #431 failed
+    // here for exactly that reason, on a page that was correct. The id is also the stronger
+    // assertion: it says the shell rendered, not that some `<main>` somewhere is visible.
+    await expect(page.locator('#crm-main')).toBeVisible();
 
     // 3. The seeded workspace is on screen: a read through the Next runtime and the real API.
     await expect(page.getByRole('button', { name: SEEDED_COMPANY.nameAr }).first()).toBeVisible();

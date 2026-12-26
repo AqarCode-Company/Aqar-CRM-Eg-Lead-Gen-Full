@@ -547,16 +547,35 @@ function mapOpportunity(id: string, d: DocumentData): Opportunity {
   };
 }
 
+/**
+ * A reference set, in the shape the callers already read: `{ id, data() }`.
+ *
+ * The batched action returns plain wire documents; the screens were written against Firestore's
+ * snapshot shape, and this keeps every one of those call sites unchanged.
+ */
+interface ReferenceWireDoc {
+  id: string;
+  data: Record<string, unknown>;
+}
+
+function referenceSnapshot(docs: ReferenceWireDoc[] | undefined) {
+  return { docs: (docs ?? []).map((doc) => ({ id: doc.id, data: () => doc.data as DocumentData })) };
+}
+
 export async function fetchReferenceData(ownerId: string): Promise<ReferenceDataBundle> {
   try {
-    const [secSnap, ctrSnap, regSnap, stgSnap, srcSnap, tagSnap] = await Promise.all([
-      getDocs(query(col(ownerId, 'sectors'), limit(100))),
-      getDocs(query(col(ownerId, 'countries'), limit(100))),
-      getDocs(query(col(ownerId, 'regions'), limit(500))),
-      getDocs(query(col(ownerId, 'pipelineStages'), limit(300))),
-      getDocs(query(col(ownerId, 'sources'), limit(100))),
-      getDocs(query(col(ownerId, 'tags'), limit(200))),
-    ]);
+    // One request for all six sets. Six parallel `query` calls was the fan-out that made a cold
+    // dashboard pay the whole function path six times over, queue on the same pool, and let the
+    // slowest of them outlive its socket. The server answers this action from a single statement.
+    const reference = await callApi<Record<string, ReferenceWireDoc[]>>('reference-data', {});
+    const [secSnap, ctrSnap, regSnap, stgSnap, srcSnap, tagSnap] = [
+      referenceSnapshot(reference.sectors),
+      referenceSnapshot(reference.countries),
+      referenceSnapshot(reference.regions),
+      referenceSnapshot(reference.pipelineStages),
+      referenceSnapshot(reference.sources),
+      referenceSnapshot(reference.tags),
+    ];
 
     const sectors: Sector[] = secSnap.docs
       .map((s) => {

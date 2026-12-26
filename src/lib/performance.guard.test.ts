@@ -22,6 +22,43 @@ function functionBody(source: string, start: string, end: string): string {
   return source.slice(startIndex, endIndex);
 }
 
+describe('the dashboard reference fan-out', () => {
+  // Last night's failure, in the shape it had: the dashboard asked for six reference sets as six
+  // parallel `query` requests (twelve across its two consumers). Cold, every one of them paid the
+  // whole function path and they queued on the same pool; the slowest outlived its socket and the
+  // screen showed nothing. One request answers all six, and this is the guard that keeps it one.
+  const services = [
+    join('src', 'services', 'crmService.ts'),
+    join('apps', 'crm-sales', 'features', 'crm', 'crmService.ts'),
+    join('apps', 'growth-operations', 'features', 'crm', 'crmService.ts'),
+  ];
+
+  it('reads every reference set in one request', () => {
+    for (const service of services) {
+      const source = readSource(service);
+      const body = functionBody(source, 'export async function fetchReferenceData(', '// =====');
+
+      expect(body, `${service} still reads a set on its own`).not.toContain('getDocs(');
+      expect(body.match(/'reference-data'/g) ?? [], `${service} batches the read`).toHaveLength(1);
+    }
+  });
+
+  it('answers the batched read from one statement, scoped to the caller', () => {
+    const handler = functionBody(dbSource, 'async function runReferenceData(', 'async function runCount(');
+    expect(handler.match(/client\.query/g) ?? []).toHaveLength(1);
+    expect(handler).toContain('[user.uid]');
+    const sets = functionBody(dbSource, 'const REFERENCE_SETS = [', 'async function runReferenceData(');
+    for (const collection of ['sectors', 'countries', 'regions', 'pipelineStages', 'sources', 'tags']) {
+      expect(sets).toContain(`collection: '${collection}'`);
+    }
+  });
+
+  it('keeps the per-collection query action for the callers that want one set', () => {
+    expect(dbSource).toContain("case 'query':");
+    expect(dbSource).toContain('async function runQuery(');
+  });
+});
+
 describe('authenticated CRM read-path performance guards', () => {
   it('performs explicit workspace bootstrap upserts in one database round trip', () => {
     const bootstrap = functionBody(

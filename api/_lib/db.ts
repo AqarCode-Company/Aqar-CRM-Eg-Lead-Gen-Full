@@ -817,6 +817,51 @@ async function runGet(user: AuthUser, body: QueryBody & { id?: unknown }): Promi
   return { status: 200, body: { doc: row ? rowToDoc(row.doc) : null } };
 }
 
+/**
+ * Every reference set the dashboard needs, in one round trip.
+ *
+ * The dashboard fans out to sectors, countries, regions, pipeline stages, sources and tags before it
+ * can paint a form. Each used to be its own `query` request, so a cold load made six parallel calls
+ * (twelve with the second consumer), and on a cold function every one of them paid the full path and
+ * queued on the same pool - the slowest of them outliving its socket. Nothing about the data needs
+ * six round trips: they are six small reads of the same workspace, and one statement returns them.
+ *
+ * The per-collection `query` action is untouched. This is an addition for the screens that want the
+ * whole set, not a replacement for the callers that want one collection.
+ */
+const REFERENCE_SETS = [
+  { key: 'sectors', collection: 'sectors', limit: 100 },
+  { key: 'countries', collection: 'countries', limit: 100 },
+  { key: 'regions', collection: 'regions', limit: 500 },
+  { key: 'pipelineStages', collection: 'pipelineStages', limit: 300 },
+  { key: 'sources', collection: 'sources', limit: 100 },
+  { key: 'tags', collection: 'tags', limit: 200 },
+] as const;
+
+async function runReferenceData(user: AuthUser): Promise<DbApiResult> {
+  const client = getPool();
+  // One statement, six scalar subqueries, one round trip. The limit per set is the same bound the
+  // individual reads used, so a workspace cannot pull more rows through this door than through the
+  // one it replaces.
+  const selects = REFERENCE_SETS.map((set) => {
+    const { table, scope } = resolveCollection(set.collection);
+    const limit = Math.min(set.limit, MAX_LIMIT);
+    return `(select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb)
+               from (select * from crm.${table} t where t.${scope} = $1 limit ${limit}) t) as ${toSnake(set.key)}`;
+  });
+  const result = await client.query<Record<string, Array<Record<string, unknown>>>>(
+    `select ${selects.join(',\n       ')}`,
+    [user.uid],
+  );
+  const row = result.rows[0] ?? {};
+  const body: Record<string, unknown> = {};
+  for (const set of REFERENCE_SETS) {
+    const docs = (row[toSnake(set.key)] ?? []) as Array<Record<string, unknown>>;
+    body[set.key] = docs.map((document) => rowToDoc(document));
+  }
+  return { status: 200, body };
+}
+
 async function runCount(user: AuthUser, body: QueryBody): Promise<DbApiResult> {
   const { table, scope } = resolveCollection(body.collection);
   const client = getPool();
@@ -2811,6 +2856,8 @@ export async function handleDbAction(
         return await runBoard(auth);
       case 'dashboard':
         return await runDashboard(auth, payload as DashboardBody);
+      case 'reference-data':
+        return await runReferenceData(auth);
       case 'global-search':
         return await runGlobalSearch(auth, payload as GlobalSearchBody);
       case 'notifications':

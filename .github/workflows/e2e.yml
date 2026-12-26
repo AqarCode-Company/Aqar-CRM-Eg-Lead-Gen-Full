@@ -105,6 +105,28 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+      # The object store the attachments are written to. Without one, `attachment-upload` answers
+      # media_not_configured before it writes anything - correct behaviour, but it means the upload
+      # path could never be exercised here and only production ever ran it. This speaks the same S3
+      # API the API already signs for.
+      #
+      # The image is the last published MinIO build, archived under `bitnamilegacy`. `minio/minio`
+      # and `minio/mc` are gone: the registry answers 401 for every tag on both, so the service could
+      # never have pulled and the bucket step could never have run. 2025.7.23 is a real release tag
+      # served for amd64 and arm64, and it is immutable, unlike `latest` on an archive.
+      #
+      # The bucket is created by the server at startup (`MINIO_DEFAULT_BUCKETS`), so the job needs no
+      # client image at all. The readiness probe is a step below, not a container health check: the
+      # health check runs inside the image, which ships neither `mc` nor `curl`, so it could only ever
+      # fail.
+      minio:
+        image: bitnamilegacy/minio:2025.7.23-debian-12-r5
+        env:
+          MINIO_ROOT_USER: aqar-e2e
+          MINIO_ROOT_PASSWORD: aqar-e2e-secret
+          MINIO_DEFAULT_BUCKETS: aqar-e2e
+        ports:
+          - 9000:9000
     env:
       # A throwaway database that lives and dies with the job, and an Auth emulator on loopback.
       # Nothing here can reach a real workspace.
@@ -113,6 +135,13 @@ jobs:
       FIREBASE_API_KEY: fake-api-key
       FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
       NEXT_E2E_AUTH_EMULATOR_HOST: 127.0.0.1:9099
+      # The same five names the API reads, pointed at the MinIO service above. They are what makes
+      # an attachment upload a real PUT in this job rather than a refusal.
+      S3_ENDPOINT: http://127.0.0.1:9000
+      S3_REGION: us-east-1
+      S3_BUCKET: aqar-e2e
+      S3_ACCESS_KEY_ID: aqar-e2e
+      S3_SECRET_ACCESS_KEY: aqar-e2e-secret
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -127,6 +156,34 @@ jobs:
       # The shell owns the landmark and gives it an id; the harness asserts the id.
       - name: Check the harness asserts landmarks, not tags
         run: node scripts/check-harness-locators.mjs
+
+      # A bucket has to exist before anything can be written to it, and "the container started" is not
+      # "it can sign a request". The runner has curl and the image does not, so the probe lives here.
+      - name: Wait for the object store and its bucket
+        run: |
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS -m 2 http://127.0.0.1:9000/minio/health/live > /dev/null; then
+              echo "object store is live (attempt $attempt)"
+              ready=1
+              break
+            fi
+            echo "object store not live yet (attempt $attempt)"
+            sleep 2
+          done
+          if [ "$ready" != "1" ]; then
+            echo "the object store never answered /minio/health/live" >&2
+            exit 1
+          fi
+          # The server created the bucket from MINIO_DEFAULT_BUCKETS. An anonymous GET on a bucket
+          # that exists answers 403 (access denied); a bucket that is missing answers 404.
+          code=$(curl -s -o /dev/null -w '%{http_code}' -m 5 "http://127.0.0.1:9000/$S3_BUCKET")
+          if [ "$code" != "403" ]; then
+            echo "bucket $S3_BUCKET is not there: anonymous GET answered $code, expected 403" >&2
+            exit 1
+          fi
+          echo "bucket $S3_BUCKET is ready"
+
 
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1

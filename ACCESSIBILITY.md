@@ -26,7 +26,7 @@ been recorded, so do not describe the product as conformant.
 
 Two checks run on every pull request, and they catch different things.
 
-- `tests/a11y-static.test.ts` runs inside `pnpm run test`. It reads the source under `src/` and fails on
+- `tests/a11y-static.test.ts` runs inside `pnpm run test`. It reads the source under `apps/` and `packages/ui` and fails on
   the failures that come back when someone copies an old screen: an image with no `alt`, a click
   handler on a bare `div` or `span` with no role and no tabindex, a positive `tabindex`, `outline-none`
   with no replacement focus style, a fill colour token used as text, and a progress bar with no name.
@@ -35,14 +35,13 @@ Two checks run on every pull request, and they catch different things.
 - `pnpm run audit:a11y` (`scripts/a11y/audit.mjs`) drives Chrome through Puppeteer against the local rig
   and records, per route: axe violations, page-level overflow at 320, 375, 768, 1024, 1280 and 1440,
   the first 30 tab stops and whether each draws a focus ring, interactive nodes with no accessible
-  name, targets under 24x24 CSS pixels, a dialog pass, the Kanban board without a drag, and a
+  name, targets under 24x24 CSS pixels, a dialog pass, and a
   reduced-motion pass. It writes `docs/a11y/a11y-audit.md`, `docs/a11y/a11y-audit.json` and screenshots at 1440
-  and 375 under `docs/a11y/screens`, in both directions. The screenshots are not committed.
+  and 375 under `docs/a11y/screens`, in both directions. The JSON and the screenshots are not committed.
 
-The most recent recorded run is [docs/a11y/a11y-audit.md](./docs/a11y/a11y-audit.md), generated 2026-12-18 against
-39 screens: no serious or critical axe findings and no horizontal overflow, 14 interactive nodes with
-no accessible name, 404 targets under 24x24, and a Kanban check that recorded Enter on the focused
-next-stage button not changing the displayed stage. Those numbers are that run's, not a standing claim;
+The most recent recorded run is [docs/a11y/a11y-audit.md](./docs/a11y/a11y-audit.md), generated 2026-12-27 on
+77 screens and variants of the seven applications: no serious or critical axe findings, no horizontal
+overflow, no control without an accessible name, and 696 targets under 24x24. Those numbers are that run's, not a standing claim;
 the file is regenerated each time the audit runs.
 
 ## Contributor expectations
@@ -86,12 +85,9 @@ regression test where one can be written, and the browser audit for what a rende
 
 ## Known limitations
 
-- Interactive nodes with no accessible name remain: 14 in the 2026-12-18 run, listed per screen in the
-  audit report.
-- Touch targets under 24x24 CSS pixels remain: 404 in the same run. The audit counts them per screen;
-  they are not all fixed.
-- The Kanban board's next-stage button did not change the displayed stage on Enter in that run, though
-  every card had the action and was reachable.
+- Touch targets under 24x24 CSS pixels remain: 696 across the 77 screens and variants of the 2026-12-27
+  run. The audit counts them per screen; they are not all fixed.
+- Moving a card on the opportunities board is checked by a browser journey, not by this audit.
 - Screen-reader behaviour is verified through the accessibility tree for names and roles, not through a
   spoken walkthrough with a screen-reader user.
 - No third-party or assistive-technology audit has been commissioned.

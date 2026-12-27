@@ -9,7 +9,7 @@
  *   3. POST /api/db/companies-page           the company the proposal is prepared for
  *
  * The document itself - the quote arithmetic and the proposal layout - is built in the browser by
- * `src/features/websites/pricing.ts` and `proposal.ts`, so its cost belongs to the browser budget in
+ * `apps/commercial-hub`, so its cost belongs to the browser budget in
  * `performance-and-seo`. What is measured here is the server work that feeds it.
  *
  *   TEST_TYPE=load VUS=20 k6 run loadtest/journeys/proposal-quote.js

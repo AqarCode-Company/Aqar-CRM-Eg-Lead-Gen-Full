@@ -64,8 +64,8 @@ describe('the app shell', () => {
   });
 
   it('puts the saved theme on <html>, dark unless the cookie says light', async () => {
-    // The apps rendered the light palette because nothing put the class on the document; the
-    // legacy app opens dark, so a header that matched in markup still looked like another product.
+    // The apps once rendered the light palette because nothing put the class on the document, while
+    // the product opens dark.
     const dark = await RootLayout({ children: <div /> });
     expect(dark.props.className).toBe('dark');
 

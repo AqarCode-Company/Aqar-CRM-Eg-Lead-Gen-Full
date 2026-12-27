@@ -30,6 +30,7 @@ describe('the deploy layout', () => {
     const walk = (dir: string) => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const full = path.join(dir, entry.name);
+        if (entry.name === 'node_modules' || entry.name === '.next') continue;
         if (entry.isDirectory()) walk(full);
         else if (/\.(ts|tsx)$/.test(entry.name) && !entry.name.includes('.test.')) {
           const text = fs.readFileSync(full, 'utf8');
@@ -38,7 +39,8 @@ describe('the deploy layout', () => {
         }
       }
     };
-    walk(path.join(root, 'src'));
+    walk(path.join(root, 'apps'));
+    walk(path.join(root, 'packages'));
     expect(called.size).toBeGreaterThan(20);
     const missing = [...called].filter((name) => !handled.has(name));
     expect(missing).toEqual([]);

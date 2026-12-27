@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Bring up the local screenshot rig with one command: Postgres, schema, auth emulator, one verified user,
-# a seeded throwaway workspace, and the app on :3000.
+# a seeded throwaway workspace, and the API on :3000. The applications are started beside it, see
+# docs/development/e2e.md.
 #
 #   scripts/rig-up.sh            # start everything, print how to sign in
 #   scripts/rig-up.sh --reset    # wipe the local database first
@@ -74,33 +75,24 @@ curl -s -X POST "http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/account
 log "seed"
 DATABASE_URL="$DATABASE_URL" node scripts/seed-dev-workspace.mjs --workspace "$UID_" --email "$EMAIL" --force
 
-# 6. The app, with the emulator wired in.
-log "app on :${APP_PORT}"
-# src/firebase/config.ts refuses to start without an app id: it throws "Firebase Auth is not
-# configured" when the api key, the project id or the app id is missing, and the rig only ever set
-# the first two, so the app served an empty page while the script reported "Rig is up". The value is
-# a placeholder the emulator never reads.
+# 6. The API, with the emulator wired in.
+log "API on :${APP_PORT}"
 cat > /tmp/rig.env <<ENV
-export VITE_FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099
 export FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099
 export FIREBASE_API_KEY=fake-api-key
-export VITE_FIREBASE_API_KEY=fake-api-key
-export VITE_FIREBASE_PROJECT_ID=${PROJECT}
-export VITE_FIREBASE_AUTH_DOMAIN=${PROJECT}.firebaseapp.com
-export VITE_FIREBASE_APP_ID=fake-app-id
 export FIREBASE_PROJECT_ID=${PROJECT}
 export DATABASE_URL="${DATABASE_URL}"
 ENV
-if ! curl -sf -m 2 "http://127.0.0.1:${APP_PORT}/" >/dev/null; then
+if ! curl -sf -m 2 "http://127.0.0.1:${APP_PORT}/api/health" >/dev/null; then
   ( . /tmp/rig.env && cd "$ROOT" && setsid nohup npm run dev > /tmp/rig-app.log 2>&1 < /dev/null & )
-  for _ in $(seq 1 60); do curl -sf -m 2 "http://127.0.0.1:${APP_PORT}/" >/dev/null && break; sleep 1; done
+  for _ in $(seq 1 60); do curl -sf -m 2 "http://127.0.0.1:${APP_PORT}/api/health" >/dev/null && break; sleep 1; done
 fi
 
 cat <<DONE
 
 Rig is up.
-  app        http://127.0.0.1:${APP_PORT}
-  sign in    ${EMAIL} / ${PASSWORD}  (the email form, not the Google button)
+  API        http://127.0.0.1:${APP_PORT}
+  sign in    ${EMAIL} / ${PASSWORD}  (in any application, with the email form)
   database   ${DATABASE_URL}
   workspace  ${UID_}
   logs       /tmp/rig-app.log, /tmp/rig-emulator.log, ${PGDATA}.log

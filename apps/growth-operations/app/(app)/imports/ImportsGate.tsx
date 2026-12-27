@@ -12,8 +12,9 @@ import { ImportsView } from '../../../features/imports/ImportsView';
 import { useWorkspaceTimezone } from '../../../features/workspace/useWorkspaceTimezone';
 
 /**
- * The legacy shell renders /imports after sign-in with the reference data loaded,
- * because the import mapping offers sectors, regions and stages. The gate keeps that order.
+ * Nothing data-backed before the session is ready, and the sign-in screen instead of a business
+ * route when signed out.
+ * The reference data loads first, because the import mapping offers sectors, regions and stages.
  */
 
 export function ImportsGate() {

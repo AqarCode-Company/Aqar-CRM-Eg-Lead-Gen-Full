@@ -22,7 +22,7 @@ Owns the framework in `apps/**`: which file renders which URL, what runs on the 
 Re-read the tree; this is a snapshot at `main` `afb3e37` on 2026-12-24, not a description of the framework in general.
 
 - **Next.js 16.5.3 in all seven apps**, each with `dev`, `build`, `start` and `typecheck` scripts, and `test` in five of them. Every app has `app/layout.tsx`, `app/error.tsx`, `app/loading.tsx` and `app/not-found.tsx`, and its own `next.config.ts`.
-- **One Vercel project per application** (D-017). Each directory under `apps/` builds and deploys on its own, over one shared API. The legacy client still serves people until the owner sets a date, so keep a legacy route working until its parity record passes.
+- **One Vercel project per application** (D-017). Each directory under `apps/` builds and deploys on its own, over one shared API. There is no other client.
 - **The root layout is a Server Component that reads the locale cookie** and writes `<html lang dir>` from it, and exports `metadata` with `robots: { index: false, follow: false }` in all seven apps.
 - **`apps/crm-sales` keeps the authenticated product in the `(app)` route group**: `apps/crm-sales/app/(app)/layout.tsx` is a Server Component that reads the cookie and renders `AppShellHost`; the sign-in route and the four legal routes sit outside the group and bring their own chrome.
 - **The client boundary is one file, not scattered.** Five apps mount their providers in `app/providers.tsx`; in `apps/crm-sales` that file carries `'use client'` and mounts the Firebase session, the API client configuration, i18n and toasts. Route pages stay server components and delegate to a feature gate.
@@ -33,7 +33,7 @@ Re-read the tree; this is a snapshot at `main` `afb3e37` on 2026-12-24, not a de
 ## Required investigation
 
 1. Which app owns this URL? Read the ownership matrix and `frontend-product-flow-architect` before creating a route; a route in the wrong app is a duplication, not a new screen.
-2. Is the legacy route still serving it? Read `src/App.tsx` and the route registry before you move anything: both surfaces run until parity is recorded.
+2. Does an application already serve it? Read `SERVED` in `packages/ui/src/shell/nav.ts` and the `page.tsx` files before you add or move anything.
 3. Where does the data come from? Trace the gate or the page to `@aqar/api-client` or a server read. A route that fetches in an effect when a server read exists is a regression, not a shortcut.
 4. Which layout chain wraps it? The root layout, then the group layout. A page that paints its own header or sidebar is a second shell.
 5. What is the cookie doing here? Locale comes from the `locale` cookie in a server layout and in `generateMetadata`; a client-only read of it is the hydration mismatch `apps/crm-sales/app/login/page.tsx` was written to avoid.
@@ -72,12 +72,12 @@ Re-read the tree; this is a snapshot at `main` `afb3e37` on 2026-12-24, not a de
 
 ### Adding a route, in the order the work happens
 
-1. Name the owning app and the URL, and confirm the legacy route that serves it today.
+1. Name the owning app and the URL, and confirm no other application serves it.
 2. Create `page.tsx` as a Server Component; export `generateMetadata` with the Arabic and English pair, reading the locale the same way its siblings do.
 3. Render a gate: `'use client'`, `useAuth` from `@aqar/auth`, `LoadingState` until `authReady`, `LoginScreen` when signed out, the feature view when signed in. The shape is `apps/crm-sales/app/(app)/prospects/ProspectsGate.tsx`; do not invent a second one.
 4. Wire the feature to `@aqar/api-client` with the typed action from `@aqar/contracts`; do not call `fetch` against `/api/db` by hand.
 5. Add the route's own `loading.tsx`, `error.tsx` or `not-found.tsx` only where the inherited ones are wrong for it.
-6. Record the parity row before the legacy route is removed: same URL, same API actions, same authorization outcome, same states, same metadata in both languages.
+6. When a route moves between applications, prove the new one first: same API actions, same authorization outcome, same states, same metadata in both languages. Then redirect the old address.
 
 ### Cookies, params and search params
 
@@ -133,7 +133,7 @@ Keep it typed (`NextConfig`) and keep it empty of production rewrites, redirects
 
 ## Definition of done
 
-- The route lives in the app that owns it, and the legacy route's parity row is written before anything is removed.
+- The route lives in the app that owns it, and a moved route has a redirect from its old address.
 - Pages and layouts are Server Components; the client boundary is a leaf, and only serialisable data crosses it.
 - The route carries its metadata in both languages and the states it needs.
 - The cookie, params and search-param handling match the installed version and the sibling routes.

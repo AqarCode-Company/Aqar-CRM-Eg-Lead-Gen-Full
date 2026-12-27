@@ -12,9 +12,9 @@ import type { ReferenceDataBundle, Workspace } from '../../../features/crm/types
 import { SettingsView } from '../../../features/settings/SettingsView';
 
 /**
- * The legacy shell renders /settings after sign-in with the workspace record and
- * its reference data already loaded. This gate keeps that order: session,
- * workspace + reference data, then the view.
+ * Nothing data-backed before the session is ready, and the sign-in screen instead of a business
+ * route when signed out.
+ * The workspace record and its reference data load before the view.
  */
 export function SettingsGate() {
   return (

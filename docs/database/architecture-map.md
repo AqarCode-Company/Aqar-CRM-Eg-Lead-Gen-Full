@@ -7,9 +7,9 @@
 ## 1. Layers
 
 ```
-browser (React 19 + Vite)
-  src/services/*.ts                 ← service layer, keeps the Firestore call shape
-  src/services/pgClient.ts          ← translates collection/doc/query calls into POST /api/db/<action>
+browser (React 19, Next.js)
+  apps/*/features/**/*Service.ts     ← service layer, keeps the Firestore call shape
+  packages/api-client/src/index.ts   ← translates collection/doc/query calls into POST /api/db/<action>
         │  Authorization: Bearer <Firebase ID token>   or   aqc_<token>
         ▼
 api/db/[action].ts (Vercel)   |   server.ts (Express)
@@ -126,7 +126,7 @@ Rules the generic path holds, which a new write path has to match:
 | Tenant boundary | `tests/integration/dbTenantBoundary.postgres.test.ts`, 33 cases, isolated `security_test` database | Yes (`TENANT_BOUNDARY_TEST_DATABASE_URL`) |
 | Migration replay | `scripts/verify-migrations-dry-run.mjs` against a fresh database | Yes |
 | Integrity audit | `scripts/audit-tenant-integrity.mjs`, read-only | Yes |
-| End to end | `e2e/journey.mjs` | Yes, through the app |
+| End to end | `e2e/next/specs/*.e2e.mjs` | Yes, through the applications |
 | Green-run guard | `scripts/assert-db-suites.mjs` fails CI when integration suites skipped | Reads the vitest report |
 
 A suite that skips itself because the database variables are missing is the failure mode this repository already built a guard against. Any new database test must be visible to `assert-db-suites.mjs`.

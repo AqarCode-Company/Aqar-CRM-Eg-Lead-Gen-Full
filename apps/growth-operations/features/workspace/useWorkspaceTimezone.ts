@@ -14,11 +14,8 @@ export const FALLBACK_TIMEZONE = 'Africa/Cairo';
 /**
  * The active workspace's timezone, or the named fallback when no workspace is present.
  *
- * The value comes from `@aqar/tenant-context`, which carries the workspace the host supplies. No
- * extracted app mounts that provider yet - the workspace bootstrap is still the legacy shell's
- * job - so today this returns the fallback everywhere. It is written this way so that the day the
- * provider is mounted the screens follow the workspace without another sweep: the hard-coded
- * string is gone from the gates either way.
+ * The value comes from `@aqar/tenant-context`, which carries the workspace the host supplies. An
+ * application that mounts no provider gets the fallback.
  */
 export function useWorkspaceTimezone(): string {
   const workspace = useOptionalTenant();

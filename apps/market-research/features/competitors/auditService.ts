@@ -3,7 +3,7 @@ import { collection, doc, serverTimestamp, WriteBatch, type DbHandle } from '@aq
 /** The shared client is stateless; the handle is the token the Firestore-shaped API expects. */
 const db: DbHandle = { kind: 'postgres-api' };
 
-/** Mirrors ActorType in the legacy CRM types; the audit trail stores the same literals. */
+/** Mirrors ActorType in the CRM types; the audit trail stores the same literals. */
 type ActorType = 'user' | 'api' | 'assistant' | 'system';
 import { makeId, sanitizeMapForFirestore } from './firestoreHelpers';
 

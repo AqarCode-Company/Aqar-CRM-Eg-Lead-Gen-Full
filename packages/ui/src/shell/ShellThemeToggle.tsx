@@ -8,10 +8,8 @@ import type { ThemeMode } from './theme';
 /**
  * The theme control in the header.
  *
- * It was the legacy shell's (its header actions, lines 354-363): the same bordered icon button,
- * the same Sun when the page is dark and Moon when it is light, the same two labels. It lives in
- * the shell because every application has both palettes and the switch belongs to the chrome, not
- * to a screen - and because no application had it at all.
+ * A Sun when the page is dark and a Moon when it is light. It lives in the shell because every
+ * application has both palettes and the switch belongs to the chrome, not to a screen.
  */
 export function ShellThemeToggle({ initialTheme }: { initialTheme?: ThemeMode } = {}) {
   const { t } = useI18n();

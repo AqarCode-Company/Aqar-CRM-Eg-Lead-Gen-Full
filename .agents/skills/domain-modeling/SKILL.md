@@ -22,7 +22,7 @@ Owns what the product's concepts mean, which context owns each one, how they rel
 
 ## The contexts this product already contains
 
-These are the real feature areas in `src/features/`, grouped by what they own. The grouping is a working map, not a decision that each one is a separate bounded context.
+These are the real feature areas in `apps/*/features/`, grouped by what they own. The grouping is a working map, not a decision that each one is a separate bounded context.
 
 | Context | Features | Owns |
 |---|---|---|
@@ -48,7 +48,7 @@ Read the arrows as "depends on, in language and data, not in code".
 
 ## Required investigation
 
-1. Which context is this in, and does it already exist? Search `src/features/`, the ownership matrix and the workflow catalogue before inventing a name.
+1. Which context is this in, and does it already exist? Search `apps/*/features/`, the ownership matrix and the workflow catalogue before inventing a name.
 2. What does the canonical term already mean here? `docs/agents/domain.md` is the vocabulary; a synonym in a new screen is a future contradiction.
 3. Who owns the record this one points at? If the answer is "nobody yet", ownership is the decision to make first.
 4. What is the lifecycle: which states exist, which transitions are allowed, what is terminal, and what happens to children.
@@ -116,7 +116,7 @@ A section that cannot be filled is the reason the table does not exist yet.
 
 ```bash
 rg -o -i "create table (if not exists )?crm\.[a-z_]+" db/migrations | sed 's/.*crm\.//' | sort -u   # 92 declarations at 64f5087
-DATABASE_URL="..." pnpm run check:db-schema    # live columns against src/types/crm.ts
+DATABASE_URL="..." pnpm run check:db-schema    # live columns against apps/growth-operations/features/crm/types.ts
 rg -n "<Term>" src api packages docs           # the rename sweep
 pnpm run check:db-counts                       # when the write-up states a count
 ```

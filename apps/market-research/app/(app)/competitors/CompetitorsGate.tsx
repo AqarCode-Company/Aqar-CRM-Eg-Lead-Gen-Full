@@ -8,10 +8,8 @@ import { CompetitorsView } from '../../../features/competitors/CompetitorsView';
 import { useDataRefresh } from './DataRefresh';
 
 /**
- * The legacy shell renders nothing data-backed until the session is ready, and the
- * sign-in screen instead of a business route when signed out. This gate keeps the
- * same contract for the migrated directory route. Opening a competitor navigates to
- * its detail URL, as the legacy `/competitors/:id` state does.
+ * Nothing data-backed before the session is ready, and the sign-in screen instead of a business
+ * route when signed out.
  */
 export function CompetitorsGate() {
   const { authReady, user } = useAuth();

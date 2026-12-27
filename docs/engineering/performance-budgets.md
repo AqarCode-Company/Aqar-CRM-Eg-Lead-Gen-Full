@@ -74,7 +74,7 @@ connections for the whole scan.
 
 | Cache | Where | Owner | Invalidation | State |
 | --- | --- | --- | --- | --- |
-| API responses | `api/db/[action].ts`, `server.ts` | `backend-api` | none: `no-store`, asserted by `src/lib/performance.guard.test.ts` | in place |
+| API responses | `api/db/[action].ts`, `server.ts` | `backend-api` | none: `no-store`, asserted by `tests/performance-guard.test.ts` | in place |
 | `tableColumns()` | `api/_lib/db.ts` | `database-performance` | per process; a schema change needs a new process | in place |
 | Firebase token verification | `api/_lib/firebaseTokenCache.ts` | `security-review` | 5-minute TTL, and the token's own `exp` less a 30 s skew | in place |
 | Hashed build assets | `vercel.json` `headers` | `devops-vercel` | content hash in the filename, `immutable` for a year | in place |

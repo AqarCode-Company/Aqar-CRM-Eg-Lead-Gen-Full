@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Compare the interfaces in src/types/crm.ts with the live columns in the crm schema.
+ * Compare the interfaces in apps/growth-operations/features/crm/types.ts with the live columns in the crm schema.
  *
  * Read-only: it selects column names and nothing else. It needs DATABASE_URL like every other database
  * script, so it runs in CI and on any machine instead of only where a hand-written path happened to exist.
@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { pgConnectionOptions } from '../api/_lib/pgConnectionOptions.js';
 
-const typesPath = fileURLToPath(new URL('../src/types/crm.ts', import.meta.url));
+const typesPath = fileURLToPath(new URL('../apps/growth-operations/features/crm/types.ts', import.meta.url));
 const types = fs.readFileSync(typesPath, 'utf8');
 
 const url = process.env.DATABASE_URL;

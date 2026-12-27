@@ -12,7 +12,7 @@ export const LEGAL = {
   /** His address. Meta review asks for a reachable contact on each page, and this is the one he chose. */
   supportEmail: 'aqarcodecompany@gmail.com',
   updated: '17 ديسمبر 2026',
-  appUrl: 'https://aqar-crm-pink.vercel.app',
+  appUrl: 'https://aqar-crm-eg.vercel.app',
 } as const;
 
 export const LEGAL_LINKS = [

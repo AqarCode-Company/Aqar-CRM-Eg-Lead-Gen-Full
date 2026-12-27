@@ -31,7 +31,7 @@
 - **الـpool أربعة اتصالات لكل نسخة.** `getPool` في `api/_lib/db.ts` يضبط `max: 4` و`idleTimeoutMillis: 30_000` و`connectionTimeoutMillis: 10_000`، ويعدّ خطأ الـpool بدل أن يتركه ينهي العملية.
 - **طلب واحد قد يريد الـpool كله.** `runDashboard` يصدر تسعة استعلامات مقيسة عبر `Promise.all` على الـpool، بعد upsert مساحة العمل، فقراءة لوحة واحدة قد تشغل الاتصالات الأربعة كلها. والمعالج يسجّل العدد لكل طلب في `[dashboard-summary]` بحقل `queryCount`.
 - **لا شيء يضبط `statement_timeout`.** الاستعلام البطيء يحتفظ باتصاله حتى ينتهي أو تُنهى الدالة عند مدة المنصة، 300 ثانية افتراضيًا.
-- **لا تخزين HTTP، وهذا مقصود.** `api/db/[action].ts` و`server.ts` يضبطان `Cache-Control: no-store`، و`src/lib/performance.guard.test.ts` يؤكد أن المحوّل يحتفظ به. والذاكرات الموجودة داخل العملية: `tableColumns()` تخزّن `information_schema` لكل عملية، وذاكرة رمز Firebase محدودة بـTTL خمس دقائق وبانتهاء الرمز نفسه.
+- **لا تخزين HTTP، وهذا مقصود.** `api/db/[action].ts` و`server.ts` يضبطان `Cache-Control: no-store`، و`tests/performance-guard.test.ts` يؤكد أن المحوّل يحتفظ به. والذاكرات الموجودة داخل العملية: `tableColumns()` تخزّن `information_schema` لكل عملية، وذاكرة رمز Firebase محدودة بـTTL خمس دقائق وبانتهاء الرمز نفسه.
 - **النسخ مشتركة.** دوال Vercel تعمل بـfluid compute، حيث تعمل عدة استدعاءات في نسخة واحدة وبالتالي في pool واحد.
 - **لا اختبار حمل بعد.** `load-testing` تشحن العدّة؛ وإلى أن يعمل تشغيل على البيئة المحلية، عمود القياس أدناه فارغ ويقول ذلك.
 
@@ -189,7 +189,7 @@ from crm.companies where workspace_id = 'SEEDED_WORKSPACE_ID';"
 
 | الذاكرة | المكان | المالك | الإبطال | الحالة |
 | --- | --- | --- | --- | --- |
-| ردود الـAPI | `api/db/[action].ts`، `server.ts` | `backend-api` | لا شيء: `no-store`، مؤكد في `src/lib/performance.guard.test.ts` | قائم |
+| ردود الـAPI | `api/db/[action].ts`، `server.ts` | `backend-api` | لا شيء: `no-store`، مؤكد في `tests/performance-guard.test.ts` | قائم |
 | `tableColumns()` | `api/_lib/db.ts` | `database-performance` | لكل عملية؛ تغيير المخطط يحتاج عملية جديدة | قائم |
 | التحقق من رمز Firebase | `api/_lib/firebaseTokenCache.ts` | `security-review` | TTL خمس دقائق، وانتهاء `exp` للرمز ناقص 30 ثانية | قائم |
 | أصول البناء المبصومة | `headers` في `vercel.json` | `devops-vercel` | بصمة المحتوى في اسم الملف، `immutable` لسنة | قائم |
@@ -260,7 +260,7 @@ from crm.companies where workspace_id = 'SEEDED_WORKSPACE_ID';"
 | الذاكرة آمنة | سطرها في السجل: المالك، والإبطال، والقراءة التي تُظهرها قديمة |
 | رقم السعة حقيقي | تشغيل بلغه، أو نموذج كل مُدخلاته قياس |
 
-- `pnpm run test` يبقي الحراس البنيوية صادقة: `src/lib/performance.guard.test.ts` يحمل عشرة تأكيدات عن مسار القراءة، وادعاء ميزانية يخالف واحدًا منها ادعاء عن مسار تغيّر.
+- `pnpm run test` يبقي الحراس البنيوية صادقة: `tests/performance-guard.test.ts` يحمل عشرة تأكيدات عن مسار القراءة، وادعاء ميزانية يخالف واحدًا منها ادعاء عن مسار تغيّر.
 - `node scripts/check-alerts.mjs` يثبت أن التنبيه الذي تجلس الميزانية تحته ما يزال يُقيَّم، على قياسات ملتقطة.
 - قل أي هذه عمل، وعلى أي التزام، وأيها ما يزال افتراضًا.
 

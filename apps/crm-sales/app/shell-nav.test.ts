@@ -6,8 +6,8 @@ import { DEFAULT_APP_URLS, shellNavigation } from '@aqar/ui/shell';
  *
  * `SERVED` in `@aqar/ui/shell` is the one table that decides whether a sidebar item is a route
  * inside this application or a link out to whichever host answers it. With crm-sales listed for only
- * `/`, the application rendered six routes nobody could reach: every item sent the reader back to
- * the legacy app, which is the app looking unfinished while the routes behind it work.
+ * `/`, the application rendered six routes nobody could reach: every item sent the reader to
+ * another host, which is the app looking unfinished while the routes behind it work.
  *
  * This asserts the other direction, item by item, because a navigation table is easy to edit and a
  * route that exists but is unreachable looks exactly like a route that was never built.

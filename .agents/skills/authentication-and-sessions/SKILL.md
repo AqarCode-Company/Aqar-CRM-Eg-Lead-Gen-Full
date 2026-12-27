@@ -111,7 +111,7 @@ The emulator exists for the disposable local rig (`docs/development/dev-rig.md`)
 
 ## Anti-patterns
 
-- A second `verifyIdToken`, a local JWT decode, or `JSON.parse(atob(token.split('.')[1]))` anywhere in `src/` or `apps/`.
+- A second `verifyIdToken`, a local JWT decode, or `JSON.parse(atob(token.split('.')[1]))` anywhere in `apps/` or `packages/`.
 - Trusting `workspaceId`, `ownerId` or `uid` from a request body, a header or a query parameter.
 - Reading the session inside `packages/auth` from `process.env`, which makes one package behave differently per host.
 - Storing an ID token in `localStorage` for convenience, or putting one in a URL.

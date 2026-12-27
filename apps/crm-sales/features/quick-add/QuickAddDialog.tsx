@@ -14,7 +14,7 @@ import { Button, Checkbox, Dialog, FormField, Input, Select, Textarea } from '@a
 import { Form } from '@aqar/ui/form';
 
 /**
- * The call-time entry point, ported from the legacy app's `QuickAddDialog`.
+ * The call-time entry point.
  *
  * It is deliberately smaller than the company form: while the phone is still in the operator's hand
  * the dialog asks for the company, the sector, the country and - if they already have them - the

@@ -6,9 +6,8 @@ export interface CompanyStageSummary {
 }
 
 /**
- * The detail screen needs each linked company's pipeline stage for its links tab. This is the
- * same ids-in read the legacy CRM service issues through the Firestore-shaped client, sent as
- * the `query` action it translates to; the server scopes the rows to the verified workspace.
+ * The detail screen needs each linked company's pipeline stage for its links tab. It is
+ * sent as the `query` action; the server scopes the rows to the verified workspace.
  */
 export async function listCompaniesByIds(companyIds: string[]): Promise<CompanyStageSummary[]> {
   const ids = Array.from(new Set(companyIds.filter(Boolean))).slice(0, 500);

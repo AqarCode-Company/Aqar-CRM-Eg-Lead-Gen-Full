@@ -6,8 +6,8 @@ import { describe, expect, it } from 'vitest';
  * Static SEO guard.
  *
  * The application is an authenticated product, not a marketing site. It must stay out of the
- * index: every app's root layout sets `robots: { index: false, follow: false }`, and the public
- * legal pages are generated separately by `scripts/generate-public-seo.mjs`. This test reads the
+ * index: every app's root layout sets `robots: { index: false, follow: false }`. The public legal
+ * pages are the exception, and `apps/crm-sales/app/legal.test.tsx` holds them. This test reads the
  * root layouts from disk, the same way `a11y-static.test.ts` reads every scope, so an eighth app
  * is covered the day it lands and a layout that loses the flag fails here by name.
  */
@@ -50,12 +50,5 @@ describe('the application stays out of the index', () => {
       }
     }
     expect(missing, 'add robots: { index: false, follow: false } and a title to every app root layout').toEqual([]);
-  });
-
-  it('the public SEO generator writes the legal pages and a robots.txt', () => {
-    const generator = readFileSync(join(process.cwd(), 'scripts', 'generate-public-seo.mjs'), 'utf8');
-    for (const token of ['noindex', 'robots.txt']) {
-      expect(generator, `scripts/generate-public-seo.mjs must reference ${token}`).toContain(token);
-    }
   });
 });

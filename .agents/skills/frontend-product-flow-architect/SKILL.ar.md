@@ -31,20 +31,11 @@
 - دورة Universal Business Lifecycle في roadmap مقترحة؛ وجودها في الخطة لا يثبت أنها مطبقة.
 
 اقرأ خريطة المسارات والخدمات، ومصفوفة ملكية المجال، وكتالوج سير العمل، وتقييم الحالة الحالية، وخطة الطريق، والـbacklog، وكود الـfeatures ذات الصلة قبل اقتراح شاشة. ابدأ بهذه الوثائق:
-- [خريطة الواجهة والخلفية](../../../docs/architecture/frontend-to-backend-dependency-map.md)
 - [مصفوفة ملكية المجال](../../../docs/architecture/domain-ownership-matrix.md)
 - [كتالوج سير العمل](../../../docs/architecture/workflows-catalog-and-diagrams.md)
 - [نظرة عامة على المعمارية](../../../docs/architecture/overview.md)
 - [خطة المنصة الشاملة](../../../docs/roadmap/universal-platform-evolution-plan.md)
 - [قائمة التنفيذ](../../../docs/architecture/execution-backlog.md)
-- [خط أساس رحلات الواجهة](../../../docs/architecture/frontend-business-journey-baseline.md)
-- [خريطة رحلات العمل](../../../docs/architecture/frontend-business-journey-map.md)
-- [مصفوفة مسؤولية شاشات الواجهة](../../../docs/architecture/frontend-screen-responsibility-matrix.md)
-- [هندسة تنقل الواجهة](../../../docs/architecture/frontend-navigation-architecture.md)
-- [مصفوفة قرارات تقديم الواجهة](../../../docs/architecture/ui-presentation-decision-matrix.md)
-- [سجل قرارات دمج الشاشات](../../../docs/architecture/frontend-screen-consolidation-register.md)
-- [جرد إعادة استخدام مكونات الواجهة](../../../docs/architecture/frontend-component-reuse-inventory.md)
-- [مصفوفة التفاعل والحالات](../../../docs/architecture/frontend-interaction-state-matrix.md)
 
 أعد جرد المسارات والخدمات من الشجرة لا من المستندات وحدها، وسجّل الفرع والـcommit الذي فحصته. ومستند يصف مسارًا لم تعد الشجرة تحمله نتيجة تُبلَّغ لا مصدر.
 
@@ -60,7 +51,7 @@
 - قبل تغيير route، افحص الروابط المباشرة والعميقة وسجل المتصفح والتنقل ومستدعي الـfeature والاختبارات، وحافظ على التوافق عند الحاجة.
 - لا تحذف وظائف أو تدمج مفاهيم مجال غير مترابطة لمجرد تقليل الصفحات.
 - لا تجعل حالة الخادم والصفحة والـdrawer/modal والحالة العامة مصادر حقيقة متنافسة.
-- حافظ على أنماط React/Vite ونظام التصميم والإتاحة والاستجابة وRTL العربي وLTR الإنجليزي.
+- حافظ على أنماط App Router ونظام التصميم والإتاحة والاستجابة وRTL العربي وLTR الإنجليزي.
 - ضع أنواع المجال داخل feature المالكة وprops المكوّن بجانبه وفق مهارتي domain-modeling وreact-best-practices.
 - أعمال الواجهة لا تمنح تفويضًا لتغيير schema أو الصلاحيات أو بيانات الإنتاج أو أنظمة خارجية.
 
@@ -129,10 +120,10 @@
 
 - **تطبيق واحد لكل مسار.** كل مسار وحالة متداخلة تنتمي لتطبيق واحد بالضبط. خريطة route-to-app من مخرجات #201، وهذا الـskill يحكم ألا يُطالب مسار مرتين وألا يبقى مسار بلا مالك. واستخدم `workspace-architecture` لقرار الموضع نفسه.
 - **الرحلة العابرة للتطبيقات تسليم لا دمج.** Idea ← Research ← Solution ← Proposal ← Opportunity ← Delivery تعبر عدة تطبيقات. كل عبور يسمّي وجهته ويحمل المعرّف والنية فقط ويعيد المستخدم إلى موضعه. لا تدمج تطبيقين لتفادي التسليم، ولا تكرر شاشة في تطبيقين لتبقي المستخدم "داخل" تطبيق واحد.
-- **الروابط العامة تنجو من التقسيم.** `/privacy-policy` و`/terms` و`/data-deletion` و`/data-deletion/confirmed` محوّلة في `vercel.json` ومسجلة في `src/App.tsx` اليوم؛ والنقل إما يحافظ على كل مسار في التطبيق المالك أو يشحن تحويلًا من المضيف والمسار القديمين. الرابط العميق الذي نشره المستخدم عقد.
+- **الروابط العامة تنجو من التقسيم.** `/privacy-policy` و`/terms` و`/data-deletion` و`/data-deletion/confirmed` يخدمها `apps/crm-sales`؛ والنقل إما يحافظ على كل مسار في التطبيق المالك أو يشحن تحويلًا من المضيف والمسار القديمين. الرابط العميق الذي نشره المستخدم عقد.
 - **روابط التطبيقات متحقق منها.** رابط العودة يُفحص مقابل قائمة نطاقات مسموحة. ولا يُحمل token أو جلسة أو معرّف مساحة عمل في الـquery string لتنجح عملية التسليم.
 - **نموذج تنقل واحد لكل تطبيق مع مبدّل.** كل تطبيق يملك تنقل رحلته ويعرض الطريقة نفسها للعودة إلى الآخرين. تكرار التنقل العام كاملًا داخل كل تطبيق يصنع ستة مصادر حقيقة لقائمة واحدة.
-- **التكافؤ قبل الحذف.** لا تُحذف شاشة من التطبيق القديم قبل وجود سجل تكافؤها: المسار والحالات المتداخلة، وإجراءات الـAPI المستدعاة، والتفويض، وحالات الخطأ والفراغ، والوصول، والتوطين، وتغطية E2E. وحتى ذلك الحين يبقى الاثنان ويعمل المسار القديم.
+- **التكافؤ قبل الحذف.** لا تنتقل شاشة من تطبيق إلى آخر قبل وجود سجل تكافؤها: المسار والحالات المتداخلة، وإجراءات الـAPI المستدعاة، والتفويض، وحالات الخطأ والفراغ، والوصول، والتوطين، وتغطية E2E. وحتى ذلك الحين يعمل المسار القديم، وبعده يُحوَّل.
 - **رحلة التطبيق ليست إعادة تصميم.** نقل شاشة ليس إذنًا بتغيير معمارية معلوماتها. وإن احتاجت الرحلة إعادة تشكيل فهذا تغيير منفصل معتمد بدليله.
 
 ### جرد المسارات من الشجرة
@@ -141,14 +132,13 @@
 
 ```bash
 git log -1 --format='%h %cs'                                                 # الـref الذي أُخذ عنده الجرد
-sed -n '/export type NavRoute =/,/;/p' src/components/layout/AppShell.tsx     # مسارات التطبيق القديم
-sed -n '/const ROUTE_PATHS/,/};/p' src/App.tsx                               # المسار -> الرابط
 rg --files apps -g page.tsx | sort                                          # مسارات التطبيقات السبعة
+sed -n '/export const SERVED/,/^};/p' packages/ui/src/shell/nav.ts              # أي تطبيق يخدم كل مسار
 rg -n "shellNavigation" packages/ui/src                                      # جدول التنقل المشترك
-jq -r '.rewrites[].source' vercel.json                                       # الروابط العامة وrewrite الـAPI وfallback الـSPA
+jq -r '.rewrites[].source' vercel.json                                       # تحويلات الـAPI
 ```
 
-على `64f5087` (2026-12-22) يطبع هذا 20 قيمة `NavRoute`، و23 ملف `page.tsx`، وستة مصادر rewrite. أعد العدّ؛ ولا تنقل الرقم معك.
+اذكر الأعداد التي طُبعت عند الـref المسجّل؛ ولا تنقل رقمًا معك.
 
 ### مجموعة الوسوم المغلقة
 
@@ -167,15 +157,15 @@ jq -r '.rewrites[].source' vercel.json                                       # �
 
 ### جدول الشاشة والرحلة والتطبيق المالك
 
-سطر لكل مسار. انسخه في المصفوفة القائمة ولا تنشئ كتالوجًا ثانيًا: `docs/architecture/frontend-screen-responsibility-matrix.md` و`frontend-navigation-architecture.md` يحملان هذه الأعمدة أصلًا، ومستند التنقل آخر تحقق عند `2c77acb`.
+سطر لكل مسار. أبقه في تقرير الجرد؛ والسجل الدائم لمالك كل شاشة هو `docs/architecture/domain-ownership-matrix.md`.
 
 | الشاشة | المسار أو الرابط | الرحلة | التطبيق المالك | الوسم | المصدر |
 |---|---|---|---|---|---|
-| Companies | `/companies` | نواة CRM: إيجاد شركة وفتحها | `src/` القديم حتى ينقلها #201 | `[verified]` | `src/App.tsx` `ROUTE_PATHS` |
+| Companies | `/companies` | نواة CRM: إيجاد شركة وفتحها | `apps/crm-sales` | `[verified]` | `apps/crm-sales/app/(app)/companies/page.tsx` |
 
-- **التطبيق المالك** واحد من `apps/crm-sales` أو `apps/commercial-hub` أو `apps/growth-operations` أو `apps/market-research` أو `apps/solution-studio` أو `apps/venture-studio` أو `apps/delivery-success`، أو `src/` القديم لمسار لم ينتقل. سطر واحد ومالك واحد؛ ومسار بملكين عيب.
+- **التطبيق المالك** واحد من `apps/crm-sales` أو `apps/commercial-hub` أو `apps/growth-operations` أو `apps/market-research` أو `apps/solution-studio` أو `apps/venture-studio` أو `apps/delivery-success`. سطر واحد ومالك واحد؛ ومسار بملكين عيب.
 - **الرحلة** مهمة العمل، لا اسم المسار.
-- كل قيمة `NavRoute` وكل `page.tsx` تحت `apps/` يظهر في سطر واحد بالضبط.
+- كل مسار في `SERVED` وكل `page.tsx` تحت `apps/` يظهر في سطر واحد بالضبط.
 
 ### النجاح أو الفشل
 
@@ -192,7 +182,7 @@ jq -r '.rewrites[].source' vercel.json                                       # �
 - تكرار الشاشة في تطبيقين ليبقى المستخدم «داخل» أحدهما.
 - دمج تطبيقين لتفادي تسمية تسليم.
 - حمل token أو session أو معرّف مساحة عمل في query string ليعمل التسليم.
-- إزالة المسار القديم قبل وجود سجل التكافؤ.
+- إزالة مسار قبل أن يكون لبديله سجل تكافؤ.
 - استخدام نقل المسار إذنًا لإعادة تصميم معمارية المعلومات.
 - اختراع استخدام أو قياس أو نتائج بحث أو سلوك منتج.
 

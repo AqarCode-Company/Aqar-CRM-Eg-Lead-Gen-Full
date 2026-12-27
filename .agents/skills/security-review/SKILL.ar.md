@@ -128,7 +128,7 @@ node scripts/assert-db-suites.mjs                       # الـsuite المتخ
 
 **حدود الثقة الموجودة في هذا الكود.**
 
-1. **المتصفح إلى الخادم.** `src/` يُصرّف في حزمة، وكل قيمة ببادئة `VITE_` عامة. والعبور المشروع الوحيد طلب موثق إلى `api/` يحمل Firebase ID token أو API token في `Authorization: Bearer`.
+1. **المتصفح إلى الخادم.** `apps/` يُصرّف في حزم، وكل قيمة ببادئة `NEXT_PUBLIC_` عامة. والعبور المشروع الوحيد طلب موثق إلى `api/` يحمل Firebase ID token أو API token في `Authorization: Bearer`.
 2. **الخادم إلى مزود الهوية.** `verifyIdToken` في `api/_lib/db.ts` يستدعي Identity Toolkit. والفشل هناك مسار توفر، وليس سببًا لقبول token غير متحقق.
 3. **الخادم إلى PostgreSQL.** اعتماد واحد `DATABASE_URL` بحقوق كاملة على مخطط `crm` وبلا row-level security. والعزل مفروض بالتطبيق مع مفاتيح أجنبية مركبة، فالمعالج الذي يُسقط شرط مساحة العمل هو الحدّ كله.
 4. **الخادم إلى المزودين.** الـwebhooks الواردة (Meta وResend وTelegram) تُوثَّق بالتوقيع أو verify token؛ والنشر الصادر أثر جانبي ذو حالة، والمهلة فيه نتيجة ملتبسة لا فشل.

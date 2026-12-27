@@ -15,11 +15,7 @@ import { openDashboardRoute } from './dashboard-route';
 import { useQuickAdd } from './quick-add';
 
 /**
- * The legacy shell serves the dashboard at / and loads the workspace reference
- * data before rendering it. This gate keeps that order: session, reference
- * data, then the view. Navigation targets are the canonical legacy URLs; the
- * companies route arrives in a later slice, and the dashboard's filter
- * arguments will deep-link there once it does.
+ * The dashboard at /. The order is session, workspace reference data, then the view.
  */
 export function DashboardGate() {
   return <DashboardSession />;

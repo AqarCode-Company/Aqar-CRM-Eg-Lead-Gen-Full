@@ -18,7 +18,7 @@
 
 **Demo workspace.** The generic write path refuses it, but a function that writes its own statement has to ask by itself. A reviewer signed in to the demo could create an API token, decide or submit an assistant proposal, turn a company website into a proposal, and import a skill. Applying a proposal was refused, but as a server error. All six now answer 403, and `api/_lib/demoReadOnly.integration.test.ts` holds them. Syncing ads was closed the same way; it is switched off in this build. Three writes stay open on purpose: revoking a token, because ending access is always allowed; the assistant's own conversation; and the stored list of a provider's models.
 
-**Browser headers.** Every application and the legacy client now send `X-Content-Type-Options`, `X-Frame-Options`, a `Content-Security-Policy` with `frame-ancestors`, `base-uri` and `object-src`, `Referrer-Policy` and `Permissions-Policy`. The policy does not restrict scripts yet: that needs a nonce on the framework's inline scripts and a list of the Firebase hosts, tried on a live site first.
+**Browser headers.** Every application and the API send `X-Content-Type-Options`, `X-Frame-Options`, a `Content-Security-Policy` with `frame-ancestors`, `base-uri` and `object-src`, `Referrer-Policy` and `Permissions-Policy`. The policy does not restrict scripts yet: that needs a nonce on the framework's inline scripts and a list of the Firebase hosts, tried on a live site first.
 
 Known and unchanged: the findings in [non-db-api-endpoints-and-trust-boundaries.md](../security/non-db-api-endpoints-and-trust-boundaries.md) about recording email events and carrying out data-deletion requests.
 
@@ -39,4 +39,4 @@ It does not audit every screen. The browser journeys under `e2e/next` add an Eng
 
 The browser audit now records layout shift and the time of the largest paint for each application screen, in the Loading table of its report. Layout shift compares between runs. The paint time comes from a development server, so it only shows a screen that is far slower than the others.
 
-Production numbers need the deployed sites and a signed-in person. They belong to the final readiness review, together with the target in [performance-lcp-remediation.md](./performance-lcp-remediation.md): 2.5 seconds at the 75th percentile.
+Production numbers need the deployed sites and a signed-in person. They belong to the final readiness review, together with the target in the [performance budgets](../engineering/performance-budgets.md): 2.5 seconds at the 75th percentile.

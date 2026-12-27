@@ -38,9 +38,6 @@ They share one sign-in provider, one navigation, one design system, one API and 
 | [`delivery-success`](apps/delivery-success) | Projects, onboarding, milestones and deliverables after the sale |
 | [`growth-operations`](apps/growth-operations) | Campaigns, social, channels, imports, workflows, jobs, the AI assistant and settings |
 
-> [!NOTE]
-> The earlier single-page application in `src/` still runs beside them and is what a rollback returns to. It takes no new features. What has to happen before it is removed is in the [reconciliation](docs/architecture/migration/reconciliation.md#4-removing-src).
-
 ## Architecture
 
 ```mermaid
@@ -69,7 +66,7 @@ You need Node.js 24.15 or 26, [pnpm](https://pnpm.io) 12, a PostgreSQL 16 databa
 pnpm install --frozen-lockfile
 cp .env.example .env        # DATABASE_URL and the Firebase values
 pnpm run db:migrate         # create the schema
-pnpm run dev                # the API and the legacy client, on http://localhost:3000
+pnpm run dev                # the API, on http://localhost:3000
 ```
 
 Then start an application beside it:
@@ -92,7 +89,6 @@ e2e/ tests/    browser journeys, and unit and contract tests
 scripts/       checks, generators, seeds and the local rig
 docs/          documentation, indexed in docs/README.md
 .agents/       skills that coding agents follow, routed from AGENTS.md
-src/           the legacy application
 ```
 
 ## Quality

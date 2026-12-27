@@ -14,9 +14,8 @@ import { useWorkspaceTimezone } from '../../../features/crm/useWorkspaceTimezone
 import { useQuickAdd } from '../../quick-add';
 
 /**
- * The legacy shell loads the workspace reference data before rendering the
- * opportunities board, and renders the board only after sign-in. This gate
- * keeps that order: session, reference data, then the view.
+ * Nothing data-backed before the session is ready, and the sign-in screen instead of a business
+ * route when signed out. The workspace reference data loads before the view.
  */
 export function OpportunitiesGate() {
   return <OpportunitiesSession />;

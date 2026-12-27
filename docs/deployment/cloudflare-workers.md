@@ -6,43 +6,20 @@
 
 ## Shape
 
-One Worker serves the whole product, the same way one Vercel project does:
-
-| Piece | Where it comes from |
-| --- | --- |
-| The client | `dist/`, produced by the existing `pnpm run build` (Vite). Uploaded as static assets. |
-| The API | `worker/index.ts`, which runs the existing handlers in `api/` through a Node-shaped adapter. |
-| Client routes | `not_found_handling: single-page-application`, so `/companies/<id>` answers `index.html`. |
-
-`wrangler.jsonc` at the repository root owns this: `main` is `worker/index.ts`, `assets.directory`
-is `./dist`, `assets.binding` is `ASSETS`, and `assets.run_worker_first` is `["/api/*"]` so an API
-request always reaches code and never an asset.
-
-The Vercel build is untouched. `vercel.json` still builds `dist/` from `src/` and routes `/api/*` to
-the functions in `api/`. Nothing in this shape reads or changes it.
+One Worker, `aqar-crm`, runs the API: `worker/index.ts` calls the existing handlers in `api/` through a
+Node-shaped adapter. It serves no page and uploads no asset; the applications are on Vercel.
+`wrangler.jsonc` at the repository root owns this. Nothing here reads or changes the Vercel projects.
 
 ## Project settings on the Worker
 
 | Setting | Value |
 | --- | --- |
-| Root directory | `/` (the repository root - the pnpm workspace is here) |
-| Build command | `pnpm run build` |
+| Root directory | `/` (the repository root, because the pnpm workspace is here) |
+| Build command | none |
 | Deploy command | `npx wrangler deploy` |
-| Build variables | none |
 
-The root directory stays at `/` because the build needs the workspace: `pnpm install` resolves the
-`@aqar/*` packages from the lockfile at the root, and `vite build` reads `vite.config.ts` there.
-Pointing the root directory at a package is what the current build error asks for, and it is the
-wrong answer for this repository - there is no package that builds the whole app.
-
-`wrangler` needs to be a dependency of the root package so `npx wrangler deploy` resolves the same
-version in CI and locally. Add it with the package manager rather than by hand, so the lockfile is
-updated by the tool:
-
-```
-pnpm add -D wrangler@4
-pnpm add @neondatabase/serverless
-```
+`wrangler` and `@neondatabase/serverless` are dependencies of the root package, so CI and a local
+deploy resolve the same versions.
 
 ## Environment
 
@@ -52,8 +29,7 @@ pnpm add @neondatabase/serverless
 | `METRICS_TOKEN` | yes | Bearer token for `/api/metrics`. Without it the endpoint answers 401 on Workers, because there is no loopback caller there. |
 | `FIREBASE_*` / provider keys already used by `api/_lib` | yes | The same values the Vercel project holds. |
 
-Nothing here is public. There is no `NEXT_PUBLIC_*` equivalent in this app: the client talks to
-`/api/*` on its own origin.
+Nothing here is public.
 
 ## Database: the driver swap, and what it does not change
 
@@ -79,7 +55,7 @@ Why WebSockets rather than the driver's HTTP mode: `api/_lib/db.ts` runs interac
 request and cannot keep a transaction on one session.
 
 What was checked in the data layer before choosing this: no `SET`, no `set_config`, no
-`current_setting`, no `PREPARE`, no `LISTEN`, no temporary tables in `api/` or `src/` (the only
+`current_setting`, no `PREPARE`, no `LISTEN`, no temporary tables in `api/` (the only
 temporary tables in the tree are in `api/_lib/dbPagination.integration.test.ts`, which talks to a
 local database through its own `pg` Pool). The only session-scoped objects are the two
 transaction-scoped advisory locks above, both issued on a client taken from `pool.connect()` inside
@@ -107,17 +83,9 @@ It does not carry server-sent events, streaming a body to the client before the 
 `for await (const chunk of req)`. No handler in `api/` uses those today; a new one that does would
 need a real change here rather than a silent one.
 
-Two behaviours differ from the Express host on purpose:
-
-- An unknown `/api/*` path answers `404`, never the SPA. Express answered `index.html` for some of
-  these, which made a wrong request look like a page that worked.
-- `/api/metrics` requires `METRICS_TOKEN`. Express allowed a loopback caller without one; a Worker
-  has no loopback.
-
 ## Two behaviours that differ from the Express host, on purpose
 
-- An unknown `/api/*` path answers `404`, never the SPA. Express answered `index.html` for some of
-  these, which made a wrong request look like a page that worked.
+- Any path outside the route table answers `404`.
 - `/api/metrics` requires `METRICS_TOKEN`. Express allowed a loopback caller without one; a Worker
   has no loopback.
 
@@ -129,11 +97,6 @@ Two behaviours differ from the Express host on purpose:
   fetch entry needs its own proof rather than a hopeful call. Until then those three paths are
   unthrottled on Workers. The database-backed limiter in `db.ts` (`consumeApiRateLimit`) is the one
   that holds across instances and is unaffected by the host.
-- **Static assets carry no `X-Robots-Tag`.** Express sets `noindex, nofollow` on everything except
-  `/privacy-policy`, `/terms` and `/data-deletion`. With `run_worker_first: ["/api/*"]` the Worker
-  never sees a non-API request, so it cannot add the header; only API responses get it. Serving the
-  client from Workers would need an `_headers` file in the assets directory to keep the current
-  noindex policy.
 - **`process.env`.** `db.ts` and the handlers read `process.env`, not the `env` argument. With
   `nodejs_compat` on this compatibility date, `process.env` carries the Worker's text bindings and
   secrets, which is what makes the unchanged data layer work. That is the one claim here that only

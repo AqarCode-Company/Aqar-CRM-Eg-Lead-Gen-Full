@@ -1,19 +1,21 @@
 #!/usr/bin/env node
 /**
- * Route-by-route accessibility and responsive audit of the running CRM.
+ * Route-by-route accessibility and responsive audit of the running applications.
  *
- * It drives a real Chrome against the local rig (scripts/rig-up.sh), signs in through the
- * real login form, and for every route records:
+ * It drives a real Chrome against the local rig (scripts/rig-up.sh) and the applications started
+ * beside it, signs in through each application's own form, and for every route records:
  *
  *   * axe-core violations (WCAG 2.0/2.1 A and AA, plus best-practice as advisory),
- *   * page-level horizontal overflow at 320, 375, 768, 1024, 1280 and 1440,
+ *   * page-level horizontal overflow at every width in WIDTHS,
  *   * a keyboard walk: the first 30 Tab stops, whether each stop draws a visible focus ring,
  *     and whether anything focusable is hidden from assistive technology,
  *   * the accessibility tree, for interactive nodes with no accessible name,
  *   * touch targets under 24x24 CSS pixels,
- *   * a dialog pass (focus moves in, Tab stays inside, Escape returns focus to the opener),
- *   * the Kanban board, to prove a card can change stage without a drag,
- *   * a reduced-motion pass.
+ *   * the spacing of the shared shell and of the sign-in screen, against the token scale.
+ *
+ * Then a dialog pass (focus moves in, Tab stays inside, Escape returns focus to the opener) and a
+ * reduced-motion pass on the screens named in DIALOGS. Moving a card without a mouse is proved by
+ * the CRM & Sales browser journeys in e2e/next, not here.
  *
  * Output: docs/a11y/a11y-audit.json (the full record), docs/a11y/a11y-audit.md (the same, readable),
  * and JPEG screenshots under docs/a11y/screens.
@@ -22,12 +24,14 @@
  *   scripts/rig-up.sh                     # once, in another shell
  *   node scripts/a11y/audit.mjs           # or: pnpm run audit:a11y
  *
- * The extracted apps (#203 and the seven-app split) live outside `src/` and `api/`, so this script
- * finds them on disk instead of listing them: every directory under `apps/` is a candidate, and an
- * app is audited only when its base URL is configured.
+ * Every directory under `apps/` is a candidate, and an app is audited only when its base URL is
+ * configured. .github/workflows/a11y-browser.yml is the working example.
  *
- *   A11Y_APP_URL_<SLUG>      base URL of the running app, e.g. A11Y_APP_URL_CRM=http://127.0.0.1:3100
- *   A11Y_APP_ROUTES_<SLUG>   comma-separated paths to audit, default "/"
+ *   A11Y_APP_URL_<SLUG>      base URL of the running app, e.g. A11Y_APP_URL_CRM_SALES=http://127.0.0.1:3500
+ *   A11Y_APP_ROUTES_<SLUG>   comma-separated paths to audit, default "/". `:companyId` and
+ *                            `:competitorId` are filled from the rig workspace.
+ *   A11Y_APP_CORE_<SLUG>     comma-separated paths, out of the ones above, that are audited again in
+ *                            English (left to right) and in the light theme
  *   A11Y_APP_SIGNIN_<SLUG>   the app's own sign-in route, e.g. /login. The audit signs in there with
  *                            RIG_EMAIL/RIG_PASSWORD before it opens the app's other routes, so what
  *                            it measures is the screen behind the sign-in screen rather than the
@@ -37,7 +41,7 @@
  *                            are audited before the sign-in, default "/login"
  *   A11Y_APP_PUBLIC_<SLUG>   comma-separated routes that need no account, e.g. /offer. They are
  *                            audited before the sign-in too, and fail if they show a login form
- *   A11Y_APP_EXCLUDE        comma-separated app names this run deliberately does not audit, each
+ *   A11Y_APP_EXCLUDE         comma-separated app names this run deliberately does not audit, each
  *                            optionally `name=reason`, e.g. `crm-sales=not deployed yet`. The reason
  *                            is printed with the exclusion, so the output says what is not covered
  *                            and why instead of leaving it to be inferred from a missing line.
@@ -45,11 +49,10 @@
  * An app with no base URL is recorded as skipped, and a skipped app fails the run unless it is
  * named in A11Y_APP_EXCLUDE. Coverage is a gate of its own: a required app cannot be skipped into a
  * green run, an exclusion has to be explicit and is printed, and a run that audited nothing at all
- * fails because an empty result is a broken run rather than a clean one. With no `apps/` directory
- * the legacy routes are the whole coverage and the output says so in one line.
+ * fails because an empty result is a broken run rather than a clean one.
  *
- * Environment: APP_URL, RIG_EMAIL, RIG_PASSWORD, CHROME_PATH, A11Y_OUT, A11Y_SHOTS, and the
- * per-app variables above.
+ * Environment: APP_URL (the API), RIG_EMAIL, RIG_PASSWORD, CHROME_PATH, A11Y_OUT, A11Y_SHOTS, and
+ * the per-app variables above.
  *
  * Exit code: 0 when every audited route is free of serious and critical axe findings, 1 when one is
  * present. Moderate and minor findings, unnamed controls, small targets and translation leaks are
@@ -103,47 +106,20 @@ function resolves(dotted) {
 const SHOT_WIDTHS = [1440, 375];
 const TAB_STOPS = 30;
 
-/** Every screen the issue names, plus the dialogs and the boards that hang off them. */
-const ROUTES = [
-  { name: 'Dashboard', path: '/', core: true },
-  { name: 'Companies (table)', path: '/companies', core: true },
-  { name: 'Company detail', path: '/companies/:companyId', core: true },
-  { name: 'Contacts', path: '/contacts', core: true },
-  { name: 'Opportunities (board)', path: '/opportunities', core: true },
-  { name: 'Activities', path: '/activities' },
-  { name: 'Follow-ups', path: '/follow-ups', core: true },
-  { name: 'Imports', path: '/imports', core: true },
-  { name: 'Reports', path: '/reports', core: true },
-  { name: 'Settings', path: '/settings', core: true },
-  { name: 'Prospects', path: '/prospects' },
-  { name: 'Ideas', path: '/ideas' },
-  { name: 'Competitors', path: '/competitors' },
-  { name: 'Competitor detail', path: '/competitors/:competitorId' },
-  { name: 'Assistant', path: '/assistant' },
-  { name: 'Campaigns', path: '/campaigns' },
-  { name: 'Jobs', path: '/jobs' },
-  { name: 'Social', path: '/social' },
-  { name: 'Websites', path: '/websites' },
-  { name: 'Website pricing', path: '/websites/pricing' },
-  { name: 'Channels', path: '/channels' },
-  { name: 'Work matching', path: '/matching' },
-  { name: 'Style guide', path: '/style' },
-];
-
-const PUBLIC_ROUTES = [
-  { name: 'Privacy policy', path: '/privacy-policy' },
-  { name: 'Terms of use', path: '/terms' },
-  { name: 'Data deletion', path: '/data-deletion' },
-  { name: 'Data deletion confirmation', path: '/data-deletion/confirmed' },
-];
+/** The dialogs opened with the keyboard, by app. `width` opens the page at a phone size. */
+const DIALOGS = {
+  'crm-sales': [
+    { path: '/privacy-policy', opener: 'فتح القائمة', width: 375 },
+    { path: '/companies', opener: 'إضافة سريعة' },
+    { path: '/companies', opener: 'إضافة شركة' },
+  ],
+};
 
 /**
- * Every directory under `apps/` is a candidate, described in the same shape as the route lists
- * above: a name, a path and whether it is required. Nothing is audited until that app's base URL
- * is configured, so an app that has not been deployed yet, or a checkout without `apps/`, cannot
- * fail the job and cannot pretend to have passed it either.
+ * Every directory under `apps/` is a candidate. Nothing is audited until that app's base URL is
+ * configured, and the coverage gate then says which app was left out.
  */
-function configuredApps() {
+function configuredApps(ids) {
   let names = [];
   try {
     names = readdirSync(path.join(process.cwd(), 'apps'), { withFileTypes: true })
@@ -154,40 +130,30 @@ function configuredApps() {
   }
   return names.sort().map((name) => {
     const slug = name.replace(/[^a-zA-Z0-9]+/g, '_').toUpperCase();
+    const list = (setting, fallback = '') =>
+      (process.env[`A11Y_APP_${setting}_${slug}`] ?? fallback)
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean);
     const baseUrl = (process.env[`A11Y_APP_URL_${slug}`] ?? '').trim().replace(/\/$/, '');
-    const paths = (process.env[`A11Y_APP_ROUTES_${slug}`] ?? '/')
-      .split(',')
-      .map((item) => item.trim())
-      .filter(Boolean);
-    // Routes whose signed-out screen is the thing under audit. `/login` is the default because
-    // that is the route every run before this one declared; a second sign-in path has to be named
-    // here rather than guessed, so the declaration stays visible in the workflow.
-    const signedOutPaths = new Set(
-      (process.env[`A11Y_APP_SIGNED_OUT_${slug}`] ?? '/login')
-        .split(',')
-        .map((item) => item.trim())
-        .filter(Boolean),
-    );
-    const publicPaths = new Set(
-      (process.env[`A11Y_APP_PUBLIC_${slug}`] ?? '')
-        .split(',')
-        .map((item) => item.trim())
-        .filter(Boolean),
-    );
-    // The app's own sign-in route, when this run declares one. Signing in is what puts the audit
-    // behind the sign-in screen; an app with no value here is audited signed out exactly as before,
-    // and a protected route it declares then fails the coverage gate by name instead of being
-    // counted as the sign-in screen.
+    // Routes whose signed-out screen is the thing under audit. A second sign-in path has to be named
+    // rather than guessed, so the declaration stays visible in the workflow.
+    const signedOutPaths = new Set(list('SIGNED_OUT', '/login'));
+    const publicPaths = new Set(list('PUBLIC'));
+    const corePaths = new Set(list('CORE'));
+    // The app's own sign-in route. An app with no value here is audited signed out, and a protected
+    // route it declares then fails the coverage gate by name instead of being counted as the
+    // sign-in screen.
     const signInPath = (process.env[`A11Y_APP_SIGNIN_${slug}`] ?? '').trim();
     return {
       name,
       slug,
       baseUrl,
       signInPath,
-      routes: paths.map((routePath) => ({
+      routes: list('ROUTES', '/').map((routePath) => ({
         name: `${name} ${routePath}`,
-        path: routePath,
-        core: true,
+        path: routePath.replace(':companyId', ids.companyId ?? '').replace(':competitorId', ids.competitorId ?? ''),
+        core: corePaths.has(routePath),
         signedOut: signedOutPaths.has(routePath) || publicPaths.has(routePath),
         publicPage: publicPaths.has(routePath),
       })),
@@ -195,51 +161,9 @@ function configuredApps() {
   });
 }
 
-/**
- * Coverage used to be decided here as well as in gate.mjs. The two checks disagreed about shape and
- * printed the coverage twice, so the audit now asks gate.mjs once: gateCoverage/evaluateGate own
- * what coverage means, and this file only supplies the record.
- */
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function signInThroughTheForm(page) {
-  const pageErrors = [];
-  page.on('pageerror', (error) => pageErrors.push(String(error).slice(0, 240)));
-  await page.goto(APP_URL + '/', { waitUntil: 'networkidle2' });
-  await page.waitForSelector('input[type=email]', { timeout: 30000 });
-  await page.type('input[type=email]', EMAIL);
-  await page.type('input[type=password]', PASSWORD);
-  await page.click('form button[type=submit]');
-
-  // Authentication and workspace bootstrap are separate async phases. Wait for either the
-  // authenticated shell or an explicit auth error, then fail with the visible reason instead
-  // of a generic selector timeout that hides why the rig could not sign in.
-  await page.waitForFunction(
-    () => Boolean(document.querySelector('main#crm-main') || document.querySelector('[role="alert"]')),
-    { timeout: 60000 },
-  ).catch(async () => {
-    const state = await page.evaluate(() => ({
-      url: location.href,
-      title: document.title,
-      body: (document.body?.innerText ?? '').replace(/\\s+/g, ' ').slice(0, 1200),
-      inputs: Array.from(document.querySelectorAll('input')).map((input) => ({
-        type: input.type,
-        valueLength: input.value.length,
-        invalid: input.getAttribute('aria-invalid'),
-      })),
-    }));
-    throw new Error(`Login did not reach the CRM shell or show an auth error within 60s: ${JSON.stringify({ state, pageErrors })}`);
-  });
-
-  const alert = await page.$eval('[role="alert"]', (element) => element.textContent?.trim() ?? '').catch(() => '');
-  if (alert) {
-    throw new Error(`Login rejected by the app: ${alert}; browser errors: ${JSON.stringify(pageErrors)}`);
-  }
-  await page.waitForSelector('main#crm-main', { timeout: 60000 });
-  await sleep(1500);
-}
-
-/** An ID token from the emulator, so the audit can read one real company id to open. */
+/** An ID token from the emulator, so the audit can read real record ids to open. */
 async function emulatorToken() {
   const response = await fetch(
     `${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake-api-key`,
@@ -253,62 +177,23 @@ async function emulatorToken() {
   return (await response.json()).idToken;
 }
 
-async function firstCompanyId(token) {
-  const response = await fetch(`${APP_URL}/api/db/companies-page`, {
+/** The first row of a list endpoint. The seed writes one of each, so a missing id is a broken rig. */
+async function firstId(token, action) {
+  const response = await fetch(`${APP_URL}/api/db/${action}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({ limit: 1 }),
   });
   const payload = await response.json();
-  const id = payload?.items?.[0]?.id ?? payload?.companies?.[0]?.id ?? payload?.rows?.[0]?.id;
-  if (!id) throw new Error(`no company in the rig workspace: ${JSON.stringify(payload).slice(0, 200)}`);
+  const id = (payload?.items ?? payload?.rows)?.[0]?.id;
+  if (!id) throw new Error(`${action} returned no row for the rig workspace: ${JSON.stringify(payload).slice(0, 200)}`);
   return id;
 }
 
-/**
- * One competitor id from the rig workspace, for the competitor detail screen.
- *
- * A competitor is not something the rig guarantees: the seed writes one so the detail screen is
- * audited for real, but a workspace that has none returns null and the screen is recorded as
- * skipped with that reason rather than failing the whole run over missing demo data.
- */
-async function firstCompetitorId(token) {
-  const response = await fetch(`${APP_URL}/api/db/competitors-page`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ limit: 1 }),
-  });
-  const payload = await response.json();
-  return payload?.items?.[0]?.id ?? payload?.competitors?.[0]?.id ?? payload?.rows?.[0]?.id ?? null;
-}
-
-/** A route path with the ids it needs filled in. */
-function routeUrl(routePath, { companyId, competitorId }) {
-  return routePath.replace(':companyId', companyId).replace(':competitorId', competitorId);
-}
-
-/** Load a route and wait for its screen to settle. */
-async function openRoute(page, url) {
-  await page.goto(APP_URL + url, { waitUntil: 'networkidle2' });
-  try {
-    await page.waitForSelector('main#crm-main', { timeout: 30000 });
-  } catch (cause) {
-    // Preserve the rendered state when auth/workspace bootstrap fails. A generic selector timeout
-    // does not distinguish a signed-out page, a workspace error, or a route-rendering regression.
-    const state = await page.evaluate(() => ({
-      url: location.href,
-      title: document.title,
-      body: (document.body?.innerText ?? '').replace(/\\s+/g, ' ').slice(0, 1200),
-      hasCrmMain: Boolean(document.querySelector('main#crm-main')),
-      alerts: Array.from(document.querySelectorAll('[role="alert"]'))
-        .map((element) => (element.textContent ?? '').trim().slice(0, 240)),
-      inputTypes: Array.from(document.querySelectorAll('input')).map((input) => input.type),
-      rootChildren: Array.from(document.querySelector('#root')?.children ?? [])
-        .map((element) => ({ tag: element.tagName.toLowerCase(), id: element.id, className: String(element.className).slice(0, 100) })),
-    }));
-    throw new Error(`Route ${url} did not render main#crm-main after navigation: ${JSON.stringify(state)}; cause: ${String(cause)}`);
-  }
-  // Screens are lazy chunks: give the chunk and its first query time to land.
+/** Open an app screen for the passes that act on it, once its data has landed. */
+async function openScreen(page, url) {
+  await page.goto(url, { waitUntil: 'networkidle2' });
+  await page.waitForSelector('main', { timeout: 30000 });
   await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), { timeout: 15000 }).catch(() => {});
   await sleep(900);
 }
@@ -698,131 +583,9 @@ async function dialogPass(page, openerName) {
   return result;
 }
 
-/** A card must change stage without a mouse drag. The card carries quick actions for exactly that. */
-async function kanbanKeyboardPass(page) {
-  const result = { cards: 0, withAdvanceAction: 0, reachable: false, notes: [] };
-  await page.setViewport({ width: 1440, height: 900 });
-  await openRoute(page, '/opportunities');
-  // Every rendered OpportunityCard owns a custom combobox trigger for its stage. Count
-  // that component contract, not generic list-item selectors that miss the cards.
-  result.cards = await page.evaluate(() => document.querySelectorAll('button[role="combobox"][aria-label*="—"]').length);
-  const advance = await page.evaluate(() => {
-    const buttons = Array.from(document.querySelectorAll(
-      'button[aria-label="المرحلة التالية"], button[aria-label="Advance to next stage"]',
-    ));
-    return { count: buttons.length, names: buttons.slice(0, 3).map((button) => button.getAttribute('aria-label')) };
-  });
-  result.withAdvanceAction = advance.count;
-  result.advanceNames = advance.names;
-  if (advance.count === 0) {
-    result.notes.push('no localized next-stage button was found on an opportunity card');
-    return result;
-  }
-  // The card's advance button is revealed when focus enters the card. Tab to that exact
-  // action (not the stage combobox), activate it, verify the displayed stage changes, then
-  // restore the original option with keyboard input so the audit leaves the workspace unchanged.
-  const buttonSelector = 'button[aria-label="المرحلة التالية"], button[aria-label="Advance to next stage"]';
-  const target = await page.evaluate((query) => {
-    const button = document.querySelector(query);
-    const card = button?.closest('.group.relative');
-    const combobox = card?.querySelector('button[role="combobox"][aria-label*="—"]');
-    if (!combobox) return null;
-    combobox.setAttribute('data-a11y-stage-target', '1');
-    return {
-      label: combobox.innerText.trim(),
-      selector: 'button[role="combobox"][data-a11y-stage-target="1"]',
-    };
-  }, buttonSelector);
-  if (!target) {
-    result.notes.push('the next-stage button was not associated with its opportunity card combobox');
-    return result;
-  }
-  let reached = false;
-  for (let index = 0; index < 180; index += 1) {
-    await page.keyboard.press('Tab');
-    const hit = await page.evaluate((query) => document.activeElement === document.querySelector(query), buttonSelector);
-    if (hit) {
-      reached = true;
-      break;
-    }
-  }
-  result.reachable = reached;
-  if (!reached) {
-    result.notes.push('the card next-stage button was not reachable by Tab within 180 stops');
-    return result;
-  }
-  await page.keyboard.press('Enter');
-  await page.waitForFunction(
-    (query, before) => {
-      const control = document.querySelector(query);
-      return Boolean(control && control.innerText.trim() !== before);
-    },
-    { timeout: 5000 },
-    target.selector,
-    target.label,
-  ).catch(() => {});
-  // The card re-renders when its stage changes, and the marker attribute goes with it, so the
-  // reading is guarded rather than thrown: a missing control is a note, not the end of the run.
-  result.stageChanged = await page
-    .evaluate(
-      (query, before) => {
-        const control = document.querySelector(query);
-        return Boolean(control && control.innerText.trim() !== before);
-      },
-      target.selector,
-      target.label,
-    )
-    .catch(() => false);
-  if (!result.stageChanged) {
-    result.notes.push('Enter on the focused next-stage button did not change the displayed card stage');
-  } else {
-    // Restore through the same custom combobox keyboard interaction, not a database write
-    // helper or a mouse click. The highlighted option starts at the current stage.
-    // Re-mark the control on the re-rendered card before restoring.
-    await page
-      .evaluate((query) => {
-        const button = document.querySelector(query);
-        const card = button?.closest('.group.relative');
-        const combobox = card?.querySelector('button[role="combobox"][aria-label*="—"]');
-        if (combobox) combobox.setAttribute('data-a11y-stage-target', '1');
-      }, buttonSelector)
-      .catch(() => {});
-    await page.waitForSelector(target.selector, { timeout: 5000 }).catch(() => {});
-    await page.evaluate((query) => document.querySelector(query)?.focus(), target.selector).catch(() => {});
-    await page.keyboard.press('Enter');
-    await page.waitForSelector('[role="listbox"]', { timeout: 3000 });
-    const options = await page.$eval('[role="listbox"] [role="option"]', (nodes) =>
-      nodes.map((node) => ({
-        label: (node.textContent ?? '').trim(),
-        selected: node.getAttribute('aria-selected') === 'true',
-      })),
-    );
-    const originalIndex = options.findIndex((option) => option.label === target.label);
-    const currentIndex = options.findIndex((option) => option.selected);
-    if (originalIndex < 0 || currentIndex < 0) {
-      result.notes.push('could not identify the original and current stage options to restore the audit fixture');
-      await page.keyboard.press('Escape');
-    } else {
-      const key = originalIndex < currentIndex ? 'ArrowUp' : 'ArrowDown';
-      for (let index = 0; index < Math.abs(originalIndex - currentIndex); index += 1) {
-        await page.keyboard.press(key);
-      }
-      await page.keyboard.press('Enter');
-      await page.waitForFunction(
-        (query, label) => document.querySelector(query)?.innerText.trim() === label,
-        { timeout: 5000 },
-        target.selector,
-        target.label,
-      );
-      result.stageRestored = true;
-    }
-  }
-  return result;
-}
-
-async function reducedMotionPass(page) {
+async function reducedMotionPass(page, url) {
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-  await openRoute(page, '/');
+  await openScreen(page, url);
   const long = await page.evaluate(() => {
     const slow = [];
     for (const el of Array.from(document.querySelectorAll('body *'))) {
@@ -840,18 +603,12 @@ async function reducedMotionPass(page) {
   return { slowCssTransitions: long };
 }
 
-async function setLocale(page, locale) {
-  await page.evaluate((value) => localStorage.setItem('aqarcode_crm_locale', value), locale);
-}
-
-async function setTheme(page, theme) {
-  // Both places the shell reads: the legacy app reads localStorage, and a Next.js application
-  // renders the class on <html> from the cookie, so setting one alone would audit the other theme
-  // while the record said this one.
-  await page.evaluate((value) => {
-    localStorage.setItem('aqar.theme', value);
-    document.cookie = `aqar_theme=${value}; path=/; max-age=31536000; samesite=lax`;
-  }, theme);
+/** The shell renders both from a cookie, so one place decides what the server and the client draw. */
+async function setPreferences(page, baseUrl, { locale = 'ar', theme = 'dark' } = {}) {
+  await page.setCookie(
+    { name: 'locale', value: locale, url: baseUrl },
+    { name: 'aqar_theme', value: theme, url: baseUrl },
+  );
 }
 
 async function shoot(page, name, direction) {
@@ -895,15 +652,11 @@ const SPACING_TARGETS = [
   { region: 'nav group', selector: '.crm-shell-nav-group' },
   { region: 'nav item', selector: '.crm-shell-nav li > *' },
   { region: 'footer', selector: '.crm-shell-footer' },
-  { region: 'card', selector: '.crm-foundation-card, .crm-card, .crm-panel' },
+  // Page content rather than the shell: a table screen has no card, so both are optional per page and
+  // the gate fails only when no page in the whole run had one.
+  { region: 'card', selector: '.crm-foundation-card, .crm-card, .crm-panel', optional: true },
   { region: 'action row', selector: '.crm-page-actions, .crm-runtime-actions, .crm-page-header', optional: true },
 ];
-
-/**
- * The regions that are page content rather than the shared shell: a card, an action row. They are
- * measured on every legacy page, and on an app route only when the route happens to render one.
- */
-const CONTENT_REGIONS = new Set(['card', 'action row']);
 
 /**
  * The sign-in screen's five regions, marked in the markup with `data-a11y-auth`.
@@ -923,22 +676,10 @@ const AUTH_SPACING_TARGETS = [
 
 /**
  * Measures the shell regions, the card and the action row on one page - or the targets it is given,
- * such as the sign-in screen's five regions.
- *
- * `contentRegionsOptional` relaxes the page-content regions for the extracted apps. The shared
- * shell is what every app route has in common, and it is what this pass exists to hold to the
- * scale; an app screen can legitimately be a table with no card on it, and failing the whole run
- * over that would push the next person to drop the screen from the audit instead of looking at it.
- * The legacy pages still measure both regions, so a selector that stops matching still fails there.
+ * such as the sign-in screen's five regions. A region that is not optional
+ * and is not on the page is a finding: a selector that stops matching must fail rather than measure nothing.
  */
-async function spacingPass(page, options = {}) {
-  const { targets: passedTargets, contentRegionsOptional = false } = Array.isArray(options)
-    ? { targets: options }
-    : options;
-  const base = passedTargets ?? SPACING_TARGETS;
-  const targets = contentRegionsOptional
-    ? base.map((target) => (CONTENT_REGIONS.has(target.region) ? { ...target, optional: true } : target))
-    : base;
+async function spacingPass(page, targets = SPACING_TARGETS) {
   return page.evaluate(
     ({ targets, scale }) => {
       const px = (value) => Math.round(Number.parseFloat(value) || 0);
@@ -991,167 +732,32 @@ async function main() {
     headless: true,
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--font-render-hinting=none'],
   });
-  const page = await browser.newPage();
-  await page.setViewport({ width: 1440, height: 900 });
   const consoleErrors = [];
-  page.on('pageerror', (error) => consoleErrors.push(String(error).slice(0, 200)));
-
-  // The login screen is audited signed out, so it gets its own page.
-  const record = { generatedAt: new Date().toISOString(), appUrl: APP_URL, publicRoutes: [], routes: [], routesSkipped: [], apps: [], appsSkipped: [], appsSessions: [], appsRouteFailures: [], login: null, dialogs: [], kanban: null, reducedMotion: null };
-
-  const loginPage = await browser.newPage();
-  await loginPage.setViewport({ width: 1440, height: 900 });
-  await loginPage.goto(APP_URL + '/', { waitUntil: 'networkidle2' });
-  await loginPage.evaluate(() => {
-    localStorage.removeItem('aqarcode_crm_locale');
-    localStorage.removeItem('aqar.theme');
-    document.cookie = 'aqar_theme=; path=/; max-age=0';
-  });
-  await loginPage.reload({ waitUntil: 'networkidle2' });
-  await loginPage.waitForSelector('input[type=email]', { timeout: 30000 });
-  const loginAxe = await runAxe(loginPage);
-  const loginSpacing = await spacingPass(loginPage, AUTH_SPACING_TARGETS);
-  const loginKeyboard = await keyboardWalk(loginPage);
-  const loginOverflow = [];
-  for (const width of WIDTHS) loginOverflow.push(await overflowAt(loginPage, width));
-  await loginPage.setViewport({ width: 1440, height: 900 });
-  await shoot(loginPage, 'login', 'rtl');
-  record.login = {
-    axe: loginAxe,
-    keyboard: loginKeyboard,
-    overflow: loginOverflow,
-    unnamed: await accessibilityTree(loginPage),
-    leaks: await translationLeaks(loginPage, NAMESPACES),
-  };
-  await loginPage.close();
-
-  // Public/legal pages run outside AuthProvider and are Arabic/RTL today. Audit every public
-  // route at the full viewport matrix and exercise the public mobile navigation as a dialog.
-  const publicPage = await browser.newPage();
-  await publicPage.setViewport({ width: 1440, height: 900 });
-  await publicPage.goto(APP_URL + PUBLIC_ROUTES[0].path, { waitUntil: 'networkidle2' });
-  await setLocale(publicPage, 'ar');
-  await publicPage.reload({ waitUntil: 'networkidle2' });
-  for (const route of PUBLIC_ROUTES) {
-    await publicPage.setViewport({ width: 1440, height: 900 });
-    await openRoute(publicPage, route.path);
-    const axe = await runAxe(publicPage);
-    const overflow = [];
-    for (const width of WIDTHS) overflow.push(await overflowAt(publicPage, width));
-    await publicPage.setViewport({ width: 1440, height: 900 });
-    const keyboard = await keyboardWalk(publicPage);
-    const unnamed = await accessibilityTree(publicPage);
-    const targets = await smallTargets(publicPage);
-    const leaks = await translationLeaks(publicPage, NAMESPACES);
-    await shoot(publicPage, slug(route.name), 'rtl');
-    record.publicRoutes.push({
-      name: `${route.name} (ar/RTL)`,
-      path: route.path,
-      axe,
-      overflow,
-      keyboard,
-      unnamed,
-      smallTargets: targets,
-      leaks,
-    });
-    process.stdout.write(`audited public ${route.name} (ar/RTL)\n`);
-  }
-  await publicPage.setViewport({ width: 375, height: 900 });
-  await openRoute(publicPage, '/privacy-policy');
-  record.dialogs.push(await dialogPass(publicPage, 'فتح القائمة'));
-  await publicPage.close();
-
   const token = await emulatorToken();
-  const companyId = await firstCompanyId(token);
-  const competitorId = await firstCompetitorId(token);
-  await signInThroughTheForm(page);
+  const apps = configuredApps({
+    companyId: await firstId(token, 'companies-page'),
+    competitorId: await firstId(token, 'competitors-page'),
+  });
 
-  for (const route of ROUTES) {
-    if (route.path.includes(':competitorId') && !competitorId) {
-      record.routesSkipped.push({ name: route.name, path: route.path, reason: 'no competitor in the rig workspace' });
-      process.stdout.write(`skipped ${route.name}: no competitor in the rig workspace\n`);
-      continue;
-    }
-    const url = routeUrl(route.path, { companyId, competitorId });
-    await page.setViewport({ width: 1440, height: 900 });
-    await openRoute(page, url);
-    const axe = await runAxe(page);
-    const overflow = [];
-    for (const width of WIDTHS) overflow.push(await overflowAt(page, width));
-    await page.setViewport({ width: 1440, height: 900 });
-    await sleep(300);
-    const keyboard = await keyboardWalk(page);
-    const unnamed = await accessibilityTree(page);
-    const targets = await smallTargets(page);
-    const leaks = await translationLeaks(page, NAMESPACES);
-    await shoot(page, slug(route.name), 'rtl');
-    record.routes.push({ name: route.name, path: url, core: Boolean(route.core), axe, overflow, keyboard, unnamed, smallTargets: targets, leaks });
-    process.stdout.write(`audited ${route.name}\n`);
-  }
-
-  // English, left to right, on the screens a client opens first.
-  for (const route of ROUTES.filter((item) => item.core)) {
-    await setLocale(page, 'en');
-    await page.setViewport({ width: 1440, height: 900 });
-    await openRoute(page, routeUrl(route.path, { companyId, competitorId }));
-    const axe = await runAxe(page);
-    const overflow = [];
-    for (const width of WIDTHS) overflow.push(await overflowAt(page, width));
-    await page.setViewport({ width: 1440, height: 900 });
-    await shoot(page, slug(route.name), 'ltr');
-    record.routes.push({
-      name: `${route.name} (en/LTR)`,
-      path: route.path,
-      core: true,
-      axe,
-      overflow,
-      keyboard: await keyboardWalk(page),
-      unnamed: await accessibilityTree(page),
-      smallTargets: await smallTargets(page),
-      leaks: await translationLeaks(page, NAMESPACES),
-    });
-    process.stdout.write(`audited ${route.name} in English\n`);
-  }
-  await setLocale(page, 'ar');
-
-  // Light theme, contrast included: the same core screens again.
-  await setTheme(page, 'light');
-  for (const route of ROUTES.filter((item) => item.core)) {
-    await page.setViewport({ width: 1440, height: 900 });
-    await openRoute(page, routeUrl(route.path, { companyId, competitorId }));
-    const axe = await runAxe(page);
-    const overflow = [];
-    for (const width of WIDTHS) overflow.push(await overflowAt(page, width));
-    await page.setViewport({ width: 1440, height: 900 });
-    const keyboard = await keyboardWalk(page);
-    record.routes.push({
-      name: `${route.name} (light)`,
-      path: route.path,
-      core: true,
-      axe,
-      overflow,
-      keyboard,
-      unnamed: await accessibilityTree(page),
-      smallTargets: await smallTargets(page),
-      leaks: await translationLeaks(page, NAMESPACES),
-    });
-    process.stdout.write(`audited ${route.name} in light theme\n`);
-  }
-  await setTheme(page, 'dark');
-
-  record.spacing = {
-    scale: SPACING_SCALE,
-    targets: SPACING_TARGETS.map(({ region, optional }) => ({ region, optional: Boolean(optional) })),
-    authTargets: AUTH_SPACING_TARGETS.map(({ region }) => ({ region, optional: false })),
-    legacy: await spacingPass(page),
-    auth: loginSpacing,
+  const record = {
+    generatedAt: new Date().toISOString(),
     apps: [],
+    appsSkipped: [],
+    appsSessions: [],
+    appsRouteFailures: [],
+    dialogs: [],
+    reducedMotion: null,
+    spacing: {
+      scale: SPACING_SCALE,
+      targets: SPACING_TARGETS.map(({ region, optional }) => ({ region, optional: Boolean(optional) })),
+      auth: [],
+      apps: [],
+    },
   };
 
-  // Extracted apps, one page per app so the legacy session, locale and theme are untouched. The
-  // app's own routes are audited with the same passes and recorded in the same shape; a missing
-  // base URL skips the app and says so, which is not a pass and not a failure.
-  for (const app of configuredApps()) {
+  // One page per app, because a browser session belongs to an origin. A missing base URL skips the
+  // app and says so, which is not a pass: the coverage gate fails it unless it is excluded by name.
+  for (const app of apps) {
     if (!app.baseUrl) {
       record.appsSkipped.push({ app: app.name, reason: 'no A11Y_APP_URL configured' });
       process.stdout.write(`skipped app ${app.name}: no base URL configured\n`);
@@ -1159,19 +765,26 @@ async function main() {
     }
     const appPage = await browser.newPage();
     await appPage.setViewport({ width: 1440, height: 900 });
+    appPage.on('pageerror', (error) => consoleErrors.push(`${app.name}: ${String(error).slice(0, 200)}`));
+    await setPreferences(appPage, app.baseUrl);
 
     // One route, on a page that already carries whatever session this app needs. Extracted so the
     // signed-out screen and the screens behind it run the identical passes: the only difference
     // between them is whether a session exists, and that is decided before the route opens.
-    const auditAppRoute = async (route) => {
+    const auditAppRoute = async (route, variant = null) => {
+      const name = variant ? `${route.name} (${variant})` : route.name;
       await appPage.setViewport({ width: 1440, height: 900 });
       const requestedUrl = new URL(route.path, app.baseUrl).toString();
       const response = await appPage.goto(requestedUrl, { waitUntil: 'networkidle2' });
+      await appPage
+        .waitForFunction(() => !document.querySelector('[aria-busy="true"], [data-a11y-loading="true"]'), { timeout: 15000 })
+        .catch(() => {});
       const renderedState = await appPage.evaluate(() => ({
         finalUrl: location.href,
         mainCount: document.querySelectorAll('main').length,
         hasLoginForm: Boolean(document.querySelector('input[type="email"]') && document.querySelector('input[type="password"]')),
-        hasLoading: Boolean(document.querySelector('[aria-busy="true"], [role="progressbar"], [data-a11y-loading="true"]')),
+        // A progress bar that states its value is a meter on the page, not a page still loading.
+        hasLoading: Boolean(document.querySelector('[aria-busy="true"], [role="progressbar"]:not([aria-valuenow]), [data-a11y-loading="true"]')),
         bodyText: (document.body?.innerText ?? '').slice(0, 800),
       }));
       const renderFailure = appRouteRenderFailure({
@@ -1201,24 +814,22 @@ async function main() {
       const unnamed = await accessibilityTree(appPage);
       const targets = await smallTargets(appPage);
       const leaks = await translationLeaks(appPage, NAMESPACES);
-      // Public auth routes intentionally render outside the authenticated shell. Audit their
-      // accessibility and responsive behavior, and measure app-shell spacing only after a session exists.
-      if (!renderedState.hasLoginForm && !route.publicPage) {
-        record.spacing.apps.push({ app: app.name, path: route.path, ...(await spacingPass(appPage, { contentRegionsOptional: true })) });
-      } else {
-        // Loud on purpose. A signed-out route has no shell to measure, so skipping the pass is
-        // honest; a page that should have a shell and rendered a login form instead would lose
-        // the measurement silently, which is the failure this must never hide. The annotation
-        // shows in the run summary and the record carries it beside the measurements.
-        const reason = `${route.publicPage ? 'public page' : 'signed-out route'}, no app shell to measure`;
-        const note = `skipped the shell pass on ${app.name} ${route.path}: ${reason}`;
+      // The shell is measured on every screen that has one. The sign-in screen renders outside it and
+      // has five regions of its own. A public page has neither, and the run says so out loud, because
+      // a page that should have a shell and lost it must not read as measured.
+      if (renderedState.hasLoginForm) {
+        record.spacing.auth.push({ app: app.name, path: route.path, ...(await spacingPass(appPage, AUTH_SPACING_TARGETS)) });
+      } else if (route.publicPage) {
+        const reason = 'public page, no app shell to measure';
         record.spacing.skipped = [...(record.spacing.skipped ?? []), { app: app.name, path: route.path, reason }];
-        process.stdout.write(`::warning::${note}\n`);
+        process.stdout.write(`skipped the shell pass on ${app.name} ${route.path}: ${reason}\n`);
+      } else {
+        record.spacing.apps.push({ app: app.name, path: route.path, ...(await spacingPass(appPage)) });
       }
-      await shoot(appPage, slug(route.name), 'rtl');
+      await shoot(appPage, slug(name), variant === 'en/LTR' ? 'ltr' : 'rtl');
       record.apps.push({
         app: app.name,
-        name: route.name,
+        name,
         path: route.path,
         finalUrl: renderedState.finalUrl,
         baseUrl: app.baseUrl,
@@ -1234,7 +845,7 @@ async function main() {
         leaks,
       });
       process.stdout.write(
-        `audited ${route.signedOut ? 'signed-out screen' : 'signed-in screen'} ${app.name} ${route.path}\n`,
+        `audited ${route.signedOut ? 'signed-out screen' : 'signed-in screen'} ${name}\n`,
       );
     };
 
@@ -1276,6 +887,23 @@ async function main() {
         } else {
           process.stdout.write(`submitted the sign-in form on ${app.name} at ${app.signInPath}\n`);
           for (const route of signedInRoutes) await auditAppRoute(route);
+          // The screens a person opens first, again in English and again in the light theme.
+          const core = signedInRoutes.filter((route) => route.core);
+          await setPreferences(appPage, app.baseUrl, { locale: 'en' });
+          for (const route of core) await auditAppRoute(route, 'en/LTR');
+          await setPreferences(appPage, app.baseUrl, { theme: 'light' });
+          for (const route of core) await auditAppRoute(route, 'light');
+          await setPreferences(appPage, app.baseUrl);
+
+          for (const { path: dialogPath, opener, width } of DIALOGS[app.name] ?? []) {
+            await appPage.setViewport({ width: width ?? 1440, height: 900 });
+            await openScreen(appPage, new URL(dialogPath, app.baseUrl).toString());
+            record.dialogs.push({ app: app.name, path: dialogPath, ...(await dialogPass(appPage, opener)) });
+          }
+          if (DIALOGS[app.name]) {
+            await appPage.setViewport({ width: 1440, height: 900 });
+            record.reducedMotion = await reducedMotionPass(appPage, new URL('/companies', app.baseUrl).toString());
+          }
         }
       }
     } finally {
@@ -1283,14 +911,6 @@ async function main() {
     }
   }
 
-  // Dialogs and drawers.
-  await openRoute(page, '/');
-  record.dialogs.push(await dialogPass(page, 'إضافة سريعة'));
-  await openRoute(page, '/companies');
-  record.dialogs.push(await dialogPass(page, 'إضافة شركة'));
-
-  record.kanban = await kanbanKeyboardPass(page);
-  record.reducedMotion = await reducedMotionPass(page);
   record.consoleErrors = consoleErrors;
 
   await browser.close();
@@ -1304,8 +924,6 @@ async function main() {
   // The artifact is written before the gate decides, so a failing run still leaves the evidence that
   // explains it. One gate decides, in gate.mjs: the findings threshold and the coverage question
   // together, so a run cannot be green because it opened nothing. tests/a11y-gate.test.ts pins both.
-  // This used to run twice - evaluateGate here and a second, differently shaped coverage check
-  // below it - which printed the coverage twice and let the two disagree.
   const gate = evaluateGate({ record, excluded: parseExclusions(process.env.A11Y_APP_EXCLUDE) });
   console.log(gate.lines.join('\n'));
   if (!gate.ok) {
@@ -1316,7 +934,7 @@ async function main() {
 
 function summarize(record) {
   const serious = (route) => route.axe.violations.filter((item) => item.impact === 'serious' || item.impact === 'critical');
-  const all = [...record.publicRoutes, ...record.routes, ...(record.apps ?? []), ...(record.login ? [{ name: 'Login', ...record.login }] : [])];
+  const all = record.apps;
   return {
     routesAudited: all.length,
     seriousViolations: all.reduce((total, route) => total + serious(route).length, 0),
@@ -1337,14 +955,13 @@ function summarize(record) {
     appsSessions: (record.appsSessions ?? []).map((item) => ({ app: item.app, loginPath: item.loginPath, signedIn: item.signedIn, reason: item.reason })),
     appsSkipped: (record.appsSkipped ?? []).map((item) => item.app),
     appsRouteFailures: (record.appsRouteFailures ?? []).map((item) => ({ app: item.app, path: item.path, reason: item.reason })),
-    routesSkipped: (record.routesSkipped ?? []).map((item) => item.name),
   };
 }
 
 function renderMarkdown(record, summary) {
   const lines = [];
   lines.push('# Accessibility and responsive audit', '');
-  lines.push(`Generated ${record.generatedAt} by \`scripts/a11y/audit.mjs\` against ${record.appUrl}.`);
+  lines.push(`Generated ${record.generatedAt} by \`scripts/a11y/audit.mjs\`.`);
   lines.push('', '## Summary', '');
   lines.push(`- Screens audited: ${summary.routesAudited}`);
   lines.push(`- Serious or critical axe findings: ${summary.seriousViolations}`);
@@ -1354,13 +971,10 @@ function renderMarkdown(record, summary) {
   lines.push(`- Targets under 24x24: ${summary.smallTargets}`);
   lines.push(`- Rendered translation keys: ${summary.translationLeaks}`);
   lines.push(`- Dotted identifiers that are not keys: ${summary.dottedIdentifiers}`);
-  lines.push(
-    `- Screens skipped: ${(summary.routesSkipped ?? []).length ? summary.routesSkipped.join(', ') : 'none'}`,
-  );
   lines.push('', '## Per screen', '');
   lines.push('| Screen | axe serious/critical | axe total | overflow | no focus ring | unnamed | small targets |');
   lines.push('| --- | --- | --- | --- | --- | --- | --- |');
-  for (const route of [...record.publicRoutes, ...record.routes, ...(record.apps ?? []), { name: 'Login', ...record.login }]) {
+  for (const route of record.apps) {
     const serious = route.axe.violations.filter((item) => item.impact === 'serious' || item.impact === 'critical').length;
     const overflow = (route.overflow ?? []).filter((item) => item.overflow > 1).map((item) => `${item.width}px`);
     lines.push(
@@ -1369,7 +983,7 @@ function renderMarkdown(record, summary) {
   }
   lines.push('', '## Violations', '');
   const seen = new Set();
-  for (const route of [...record.publicRoutes, ...record.routes, ...(record.apps ?? []), { name: 'Login', ...record.login }]) {
+  for (const route of record.apps) {
     for (const item of route.axe.violations) {
       const key = `${route.name}|${item.id}`;
       if (seen.has(key)) continue;
@@ -1381,10 +995,9 @@ function renderMarkdown(record, summary) {
   }
   lines.push('## Dialogs', '');
   for (const dialog of record.dialogs) lines.push(`- ${JSON.stringify(dialog)}`);
-  lines.push('', '## Kanban without a drag', '', JSON.stringify(record.kanban, null, 2));
   lines.push('', '## Reduced motion', '', JSON.stringify(record.reducedMotion, null, 2));
   if ((record.apps ?? []).length || (record.appsSkipped ?? []).length || (record.appsSessions ?? []).length || (record.appsRouteFailures ?? []).length) {
-    lines.push('', '## Extracted apps', '');
+    lines.push('', '## Applications', '');
     for (const item of record.apps ?? []) {
       lines.push(
         `- audited ${item.name} at ${item.baseUrl}${item.signedOut ? ' (signed-out screen)' : item.signedIn ? ' (signed in)' : ''}`,

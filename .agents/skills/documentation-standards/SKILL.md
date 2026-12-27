@@ -27,7 +27,7 @@ Re-read the tree; this is a snapshot at `main` `afb3e37` on 2026-12-24.
 - **`pnpm run check:docs` resolves the links.** `scripts/check-docs.mjs` walks every `.md` file outside `node_modules`, `.git` and `dist`, fails on a relative link that does not resolve and on an empty file, and prints the count it checked: `docs: clean (213 markdown files checked)` at `afb3e37`. It checks links, not whether a sentence is true.
 - **Counts that are scripted are not prose.** `pnpm run check:db-counts` compares the migration range and table counts that documents and skills state against `db/migrations`, and CI runs it before install. A number that a script checks is written the way the script expects; a number nobody checks carries its own date and its own command.
 - **Registers exist, and one is authoritative per subject.** `docs/agents/skills-catalog.md` is the skills table; `docs/decisions/decision-log.md` is the only decision log, and `decision-records` owns its format; `docs/database/schema-inventory.md` is generated from a replay and is the only table inventory.
-- **Generated files, and the command that writes each:** `docs/architecture/api-contract.md` and `docs/architecture/api-contract.json` from `pnpm run contract:api`; `docs/a11y/a11y-audit.md` and `docs/a11y/a11y-audit.json` from `pnpm run audit:a11y`; `docs/agents/skills-index.md` and `docs/agents/skills-index.json` from `node scripts/generate-skills-index.mjs`; `packages/contracts/src/db-actions.ts` from `pnpm run contracts:generate`. `pnpm run check:skills-index` fails when the index is stale, and `tests/contracts.test.ts` fails on contract drift.
+- **Generated files, and the command that writes each:** `docs/architecture/api-contract.md` and `docs/architecture/api-contract.json` from `pnpm run contract:api`; `docs/a11y/a11y-audit.md` from `pnpm run audit:a11y`; `docs/agents/skills-index.md` and `docs/agents/skills-index.json` from `node scripts/generate-skills-index.mjs`; `packages/contracts/src/db-actions.ts` from `pnpm run contracts:generate`. `pnpm run check:skills-index` fails when the index is stale, and `tests/contracts.test.ts` fails on contract drift.
 - **The root documents are part of the set:** `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `ACCESSIBILITY.md`, `SECURITY.md`. `AGENTS.md` is the routing surface every agent reads first, and `CONTRIBUTING.md` carries setup, commands and the tenant invariants.
 - **`docs/agents/` holds the tracker and glossary conventions**: `docs/agents/issue-tracker.md` for issues, labels and PR conventions, `docs/agents/domain.md` for the glossary and decision-record conventions.
 
@@ -82,7 +82,7 @@ A report is a record of a moment, not a live document: it names its commit, its 
 | File | Written by | Checked by |
 |---|---|---|
 | `docs/architecture/api-contract.md`, `docs/architecture/api-contract.json` | `pnpm run contract:api` | Read, not regenerated, to answer a question |
-| `docs/a11y/a11y-audit.md`, `docs/a11y/a11y-audit.json` | `pnpm run audit:a11y` | The audit run itself |
+| `docs/a11y/a11y-audit.md` | `pnpm run audit:a11y` | The audit run itself |
 | `docs/agents/skills-index.md`, `docs/agents/skills-index.json` | `node scripts/generate-skills-index.mjs` | `pnpm run check:skills-index` |
 | `packages/contracts/src/db-actions.ts` | `pnpm run contracts:generate` | `tests/contracts.test.ts`, and the CI freshness step |
 

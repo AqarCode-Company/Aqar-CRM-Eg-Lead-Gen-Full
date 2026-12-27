@@ -1,17 +1,13 @@
 /**
  * The theme preference, shared by every host.
  *
- * The product ships both themes and has always defaulted to dark: the legacy `index.html` opens
- * with `<html class="dark">` and its bootstrap removes the class only when the reader has chosen
- * light. This module is that contract, written once, so the seven applications cannot drift into a
- * second one - they were rendering the light palette by default because nothing put the class on
- * the document at all.
+ * The product ships both themes and defaults to dark. This module is that contract, written
+ * once, so the seven applications cannot drift into a second one.
  *
  * Two places remember the choice, on purpose:
- *   - `localStorage` for the browser, the key the legacy app and `scripts/a11y/audit.mjs` use;
+ *   - `localStorage` for the browser, so other tabs follow the change;
  *   - a cookie, because a Next.js server component has to render the class into the first paint.
- *     Without it a returning reader who chose light gets a dark flash, which is the one thing the
- *     legacy inline bootstrap existed to prevent.
+ *     Without it a returning reader who chose light gets a dark flash, which this prevents.
  */
 export type ThemeMode = 'dark' | 'light';
 

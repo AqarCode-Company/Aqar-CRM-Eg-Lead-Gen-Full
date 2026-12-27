@@ -34,7 +34,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          npx --yes impeccable@4.13.20 detect --sarif src/ apps/ packages/ui/ packages/design-tokens/ > impeccable.sarif
+          npx --yes impeccable@4.13.20 detect --sarif apps/ packages/ui/ packages/design-tokens/ > impeccable.sarif
           status=$?
           if [ "$status" -gt 2 ]; then
             exit "$status"

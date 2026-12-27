@@ -27,12 +27,10 @@ What is true now, or still open. Finished reports and replaced documents are rem
 - [Action catalogue and authorization](architecture/api-action-catalogue-and-authorization.md)
 - [Service boundaries](architecture/api-boundaries.md)
 
-### Moving off the legacy application
+### Integrations and risks
 
-- [Reconciliation](architecture/migration/reconciliation.md): where each workflow and test went, and the steps to remove `src/`
-- [Cutover plan](migration/cutover-plan.md) and [risk register](migration/risk-register.md)
-- [Route acceptance matrix](architecture/migration/acceptance-matrix.md), [feature inventory](architecture/migration/feature-inventory.md), [domain dependencies](architecture/migration/domain-dependencies.md), [integrations](architecture/migration/integration-inventory.md)
-- Maps of the legacy screens, removed together with `src/`: [dependencies](architecture/frontend-to-backend-dependency-map.md), [journey baseline](architecture/frontend-business-journey-baseline.md), [journey map](architecture/frontend-business-journey-map.md), [navigation](architecture/frontend-navigation-architecture.md), [screen responsibilities](architecture/frontend-screen-responsibility-matrix.md), [screen consolidation](architecture/frontend-screen-consolidation-register.md), [component reuse](architecture/frontend-component-reuse-inventory.md), [interaction states](architecture/frontend-interaction-state-matrix.md), [presentation decisions](architecture/ui-presentation-decision-matrix.md)
+- [Integration inventory](architecture/integration-inventory.md): every provider, its owner and its callback route
+- [Risk register](migration/risk-register.md)
 
 ## Domains and features
 
@@ -63,18 +61,18 @@ What is true now, or still open. Finished reports and replaced documents are rem
 
 - Local: [the rig](development/dev-rig.md), [browser journeys](development/e2e.md) and [the harness for the applications](../e2e/next/README.md)
 - CI: [concurrency](development/ci-concurrency.md), [gates that look green](engineering/gates-that-look-green.md)
-- Hosting: [Cloudflare Workers](deployment/cloudflare-workers.md), [the fallback deployment](deployment/deploy-fallback.md), [chatbot staging](deployment/chatbot-staging-runbook.md)
+- Hosting: [Cloudflare Workers](deployment/cloudflare-workers.md), [chatbot staging](deployment/chatbot-staging-runbook.md)
 - Health: [observability](deployment/observability.md), [performance budgets](engineering/performance-budgets.md), [capacity model](engineering/capacity-model.md), [load testing](engineering/load-testing.md)
 
 ## Interface and quality
 
-- [Spacing](engineering/spacing.md), [motion](engineering/motion-system.md), [layout and grid](engineering/layout-grid-responsive-consistency.md)
+- [Spacing](engineering/spacing.md), [motion](engineering/motion-system.md)
 - [Accessibility statement](../ACCESSIBILITY.md), [latest audit](a11y/a11y-audit.md) (generated), [technical SEO](seo/technical-seo-audit.md)
-- [Post-migration review](reports/post-migration-review.md), [open defects](reports/open-defects.md), [loading performance](reports/performance-lcp-remediation.md)
+- [Post-migration review](reports/post-migration-review.md), [open defects](reports/open-defects.md)
 
 ## Working on the repository
 
-- [Code review checklist](contributing/code-review-checklist.md), [versions and releases](engineering/versioning.md), [v2.0.0 notes](releases/v2.0.0.md)
+- [Code review checklist](contributing/code-review-checklist.md), [versions and releases](engineering/versioning.md), [v2.0.1 notes](releases/v2.0.1.md), [v2.0.0 notes](releases/v2.0.0.md)
 - Agents: [skills catalog](agents/skills-catalog.md), [skills index](agents/skills-index.md) (generated), [improvement log](agents/skill-improvements.md), [domain terms](agents/domain.md), [issue tracker](agents/issue-tracker.md), [labels](agents/pr-labels.md)
 
 ## Keeping it clean

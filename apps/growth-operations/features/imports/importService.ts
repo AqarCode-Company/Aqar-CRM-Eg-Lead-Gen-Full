@@ -533,8 +533,6 @@ function extractDomainFromNotes(notes: string | null): string | null {
   return null;
 }
 
-// Location inference is delegated to src/lib/location.ts -> inferLocationHierarchy
-
 /**
  * The source a row is attributed to, qualified the way the seeder writes sources.
  *

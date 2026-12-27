@@ -11,8 +11,8 @@ import { useQuickAdd } from './quick-add';
 /**
  * The application's own shell wiring.
  *
- * The navigation is not defined here: `@aqar/ui/shell` holds the product's one navigation - the
- * legacy sidebar's groups, items and order - and each item links to the application that serves
+ * The navigation is not defined here: `@aqar/ui/shell` holds the product's one navigation - its
+ * groups, items and order - and each item links to the application that serves
  * it. This file says which application is rendering, so the shell can mark the page the reader is
  * on and send every other item to the application that owns it.
  *

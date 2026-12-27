@@ -33,7 +33,7 @@
     {
       "name": "area: frontend",
       "color": "1d76db",
-      "description": "React app in src/, index.html and public assets"
+      "description": "The applications in apps/ and the shared packages"
     },
     {
       "name": "area: backend",

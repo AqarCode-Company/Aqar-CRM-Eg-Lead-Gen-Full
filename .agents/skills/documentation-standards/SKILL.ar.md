@@ -25,7 +25,7 @@
 - **`pnpm run check:docs` يحلّ الروابط.** `scripts/check-docs.mjs` يمر على كل ملف `.md` خارج `node_modules` و`.git` و`dist`، ويفشل على رابط نسبي لا يُحل وعلى ملف فارغ، ويطبع العدد الذي فحصه: `docs: clean (213 markdown files checked)` عند `afb3e37`. وهو يفحص الروابط لا صدق الجملة.
 - **الأعداد التي يفحصها سكربت ليست نثرًا.** `pnpm run check:db-counts` يقارن نطاق الترحيل وأعداد الجداول التي تذكرها المستندات والمهارات مع `db/migrations`، وCI يشغّله قبل التثبيت. والعدد الذي يفحصه سكربت يُكتب بالشكل الذي يتوقعه السكربت؛ والعدد الذي لا يفحصه أحد يحمل تاريخه وأمره.
 - **السجلات موجودة، ولكل موضوع سجل مرجعي واحد.** `docs/agents/skills-catalog.md` هو جدول المهارات، و`docs/decisions/decision-log.md` هو سجل القرارات الوحيد وتملك `decision-records` صيغته، و`docs/database/schema-inventory.md` مولّد من تطبيق المهاجرات وهو جرد الجداول الوحيد.
-- **الملفات المولَّدة، والأمر الذي يكتب كلًا منها:** `docs/architecture/api-contract.md` و`docs/architecture/api-contract.json` من `pnpm run contract:api`؛ و`docs/a11y/a11y-audit.md` و`docs/a11y/a11y-audit.json` من `pnpm run audit:a11y`؛ و`docs/agents/skills-index.md` و`docs/agents/skills-index.json` من `node scripts/generate-skills-index.mjs`؛ و`packages/contracts/src/db-actions.ts` من `pnpm run contracts:generate`. و`pnpm run check:skills-index` يفشل عندما يكون الفهرس قديمًا، و`tests/contracts.test.ts` يفشل عند انحراف العقد.
+- **الملفات المولَّدة، والأمر الذي يكتب كلًا منها:** `docs/architecture/api-contract.md` و`docs/architecture/api-contract.json` من `pnpm run contract:api`؛ و`docs/a11y/a11y-audit.md` من `pnpm run audit:a11y`؛ و`docs/agents/skills-index.md` و`docs/agents/skills-index.json` من `node scripts/generate-skills-index.mjs`؛ و`packages/contracts/src/db-actions.ts` من `pnpm run contracts:generate`. و`pnpm run check:skills-index` يفشل عندما يكون الفهرس قديمًا، و`tests/contracts.test.ts` يفشل عند انحراف العقد.
 - **مستندات الجذر جزء من المجموعة:** `README.md` و`CONTRIBUTING.md` و`AGENTS.md` و`ACCESSIBILITY.md` و`SECURITY.md`. و`AGENTS.md` سطح التوجيه الذي يقرأه كل وكيل أولًا، و`CONTRIBUTING.md` يحمل الإعداد والأوامر وثوابت المستأجر.
 - **`docs/agents/` تحمل أعراف المتتبع والمعجم**: `docs/agents/issue-tracker.md` للقضايا والوسوم وأعراف الـPR، و`docs/agents/domain.md` لأعراف المعجم وسجل القرار.
 
@@ -80,7 +80,7 @@
 | الملف | يكتبه | يفحصه |
 |---|---|---|
 | `docs/architecture/api-contract.md` و`docs/architecture/api-contract.json` | `pnpm run contract:api` | يُقرأ، ولا يُعاد توليده، للإجابة عن سؤال |
-| `docs/a11y/a11y-audit.md` و`docs/a11y/a11y-audit.json` | `pnpm run audit:a11y` | تشغيل التدقيق نفسه |
+| `docs/a11y/a11y-audit.md` | `pnpm run audit:a11y` | تشغيل التدقيق نفسه |
 | `docs/agents/skills-index.md` و`docs/agents/skills-index.json` | `node scripts/generate-skills-index.mjs` | `pnpm run check:skills-index` |
 | `packages/contracts/src/db-actions.ts` | `pnpm run contracts:generate` | `tests/contracts.test.ts`، وخطوة الحداثة في CI |
 

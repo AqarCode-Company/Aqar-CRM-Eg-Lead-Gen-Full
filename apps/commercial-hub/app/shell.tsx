@@ -12,8 +12,8 @@ import type { AppSlug } from '@aqar/ui/shell';
 /**
  * The application's own shell wiring.
  *
- * The navigation is not defined here: `@aqar/ui/shell` holds the product's one navigation - the
- * legacy sidebar's groups, items and order - and each item links to the application that serves
+ * The navigation is not defined here: `@aqar/ui/shell` holds the product's one navigation - its
+ * groups, items and order - and each item links to the application that serves
  * it. Signed-out visitors render outside the shell chrome.
  */
 const APP: AppSlug = 'commercial-hub';

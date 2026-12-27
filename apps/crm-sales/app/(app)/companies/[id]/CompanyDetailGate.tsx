@@ -14,9 +14,9 @@ import { CompanyDetailView } from '../../../../features/companies/CompanyDetailV
 import { useQuickAdd } from '../../../quick-add';
 
 /**
- * The legacy shell serves /companies/:id after sign-in and loads the workspace
- * reference data first. The back action returns to the directory, as the
- * legacy shell's state does.
+ * Nothing data-backed before the session is ready, and the sign-in screen instead of a business
+ * route when signed out.
+ * The workspace reference data loads before the view, and back returns to the directory.
  */
 export function CompanyDetailGate() {
   return <CompanyDetailSession />;

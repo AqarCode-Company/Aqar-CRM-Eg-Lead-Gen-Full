@@ -193,27 +193,16 @@ jobs:
           path: /tmp/vitest-postgres.json
           if-no-files-found: ignore
 
-      - name: Run tooltip placement regression tests
-        run: pnpm run test src/components/ui/tooltipPlacement.test.ts
-
       # Stacked layer: the same suite with no database attached. The PostgreSQL suites gate on
       # TEST_DATABASE_URL and skip themselves, so this is the unit and contract suite only.
       - name: Run unit and contract tests (stacked layer, no database)
         if: env.FULL_GATE != 'true'
         run: pnpm run test
-        env:
-          VITE_FIREBASE_API_KEY: ci-placeholder-api-key
-          VITE_FIREBASE_PROJECT_ID: ci-placeholder-project
-          VITE_FIREBASE_APP_ID: ci-placeholder-app
 
       - name: Run unit, contract, and PostgreSQL integration tests
         if: env.FULL_GATE == 'true'
         run: pnpm run test --reporter=default --reporter=json --outputFile=/tmp/vitest.json
         env:
-          # Module initialization validates these values; tests do not contact Firebase.
-          VITE_FIREBASE_API_KEY: ci-placeholder-api-key
-          VITE_FIREBASE_PROJECT_ID: ci-placeholder-project
-          VITE_FIREBASE_APP_ID: ci-placeholder-app
           # Both names point at the throwaway service container. DATABASE_URL is what the data layer
           # reads; TEST_DATABASE_URL is what the suites gate on. Neither can reach production: this
           # database is created and destroyed with the job.
@@ -245,9 +234,7 @@ jobs:
       - name: Check for dead files
         run: pnpm run check:dead-code
 
-      # Copy-drift guard: the CRM helpers each app carries must match, and so must the root app's
-      # copy - the one the deployed Vite CRM runs. The script shipped in #354 with its npm entry and
-      # no step here, so it ran nowhere but a laptop.
+      # Copy-drift guard: the CRM helpers each app carries must match.
       - name: Check the CRM copies have not drifted
         run: pnpm run check:crm-copies
 
@@ -272,7 +259,3 @@ jobs:
       - name: Smoke test rendered Next.js locale shells
         if: env.FULL_GATE == 'true'
         run: pnpm run test:next-locale
-
-      - name: Build production client
-        if: env.FULL_GATE == 'true'
-        run: pnpm run build

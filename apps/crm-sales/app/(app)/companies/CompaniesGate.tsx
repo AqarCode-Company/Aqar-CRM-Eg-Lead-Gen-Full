@@ -14,10 +14,8 @@ import { CompaniesView } from '../../../features/companies/CompaniesView';
 import { useQuickAdd } from '../../quick-add';
 
 /**
- * The legacy shell renders /companies after sign-in and loads the workspace
- * reference data before the directory. This gate keeps that order: session,
- * reference data, then the view. The company detail route arrives in the next
- * slice; the navigation target is already the canonical URL.
+ * Nothing data-backed before the session is ready, and the sign-in screen instead of a business
+ * route when signed out. The workspace reference data loads before the view.
  */
 export function CompaniesGate() {
   return <CompaniesSession />;

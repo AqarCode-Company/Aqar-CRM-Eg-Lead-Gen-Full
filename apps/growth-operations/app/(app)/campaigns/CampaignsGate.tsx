@@ -5,7 +5,7 @@ import { resolveSessionGate } from '@aqar/permissions/session-gate';
 import { LoadingState } from '@aqar/ui/primitives';
 import { CampaignsView } from '../../../features/campaigns/CampaignsView';
 
-/** The legacy shell renders /campaigns after sign-in; the gate keeps that contract. */
+/** Nothing data-backed before sign-in; the view after it. */
 export function CampaignsGate() {
   return (
     <CampaignsSession />

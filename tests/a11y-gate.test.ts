@@ -9,8 +9,8 @@ import { appRouteRenderFailure } from '../scripts/a11y/app-route.mjs';
  *
  * The audit went green tonight while carrying two serious violations on public legal pages, and
  * nobody reads an artifact on a green run. The gate exists so a serious finding fails the job. It is
- * deliberately narrow: the legacy app still carries unnamed controls and undersized targets, and a
- * gate that fails on those would be switched off within a week, which is worse than no gate.
+ * deliberately narrow: a gate that also fails on advisory findings would be switched off within a
+ * week, which is worse than no gate.
  *
  * These tests pin the line, so widening it later is a deliberate change with a failing test to
  * explain, not an accident.
@@ -31,8 +31,7 @@ const route = (name: string, violations: unknown[], extra: Record<string, unknow
 });
 
 const record = (overrides: Record<string, unknown> = {}) => ({
-  publicRoutes: [],
-  routes: [],
+  apps: [],
   ...overrides,
 });
 
@@ -149,7 +148,7 @@ describe('extracted app route render readiness', () => {
 describe('the a11y gate', () => {
   it('fails on a serious violation and names the route and the rule', () => {
     const findings = gateFindings(
-      record({ publicRoutes: [route('Data deletion (ar/RTL)', [violation('link-in-text-block', 'serious')])] }),
+      record({ apps: [route('Data deletion (ar/RTL)', [violation('link-in-text-block', 'serious')])] }),
     );
     expect(findings).toHaveLength(1);
     expect(findings[0]).toMatchObject({ route: 'Data deletion (ar/RTL)', rule: 'link-in-text-block', impact: 'serious' });
@@ -159,13 +158,13 @@ describe('the a11y gate', () => {
   });
 
   it('fails on a critical violation', () => {
-    const findings = gateFindings(record({ routes: [route('Dashboard', [violation('aria-required-children', 'critical')])] }));
+    const findings = gateFindings(record({ apps: [route('Dashboard', [violation('aria-required-children', 'critical')])] }));
     expect(findings.map((item) => item.rule)).toEqual(['aria-required-children']);
   });
 
   it('reports but does not fail on moderate and minor findings', () => {
     const findings = gateFindings(
-      record({ routes: [route('Companies (table)', [violation('landmark-one-main', 'moderate'), violation('region', 'minor')])] }),
+      record({ apps: [route('Companies (table)', [violation('landmark-one-main', 'moderate'), violation('region', 'minor')])] }),
     );
     expect(findings).toEqual([]);
   });
@@ -173,7 +172,7 @@ describe('the a11y gate', () => {
   it('does not fail on unnamed controls, small targets or translation leaks', () => {
     const findings = gateFindings(
       record({
-        routes: [
+        apps: [
           route('Contacts', [], { unnamed: [{ role: 'button' }], smallTargets: [{ w: 12, h: 12 }], leaks: [{ kind: 'translation-key' }] }),
         ],
       }),
@@ -182,7 +181,7 @@ describe('the a11y gate', () => {
   });
 
   it('counts every node of a failing rule separately in the message, and one finding per rule', () => {
-    const findings = gateFindings(record({ routes: [route('Reports', [violation('color-contrast', 'serious', 3)])] }));
+    const findings = gateFindings(record({ apps: [route('Reports', [violation('color-contrast', 'serious', 3)])] }));
     expect(findings).toHaveLength(1);
     expect(findings[0].nodes).toBe(3);
   });
@@ -203,7 +202,7 @@ describe('the a11y gate', () => {
 
   it('tolerates a record with no axe data at all', () => {
     expect(gateFindings({})).toEqual([]);
-    expect(gateFindings({ routes: [{ name: 'x', path: '/x' }] })).toEqual([]);
+    expect(gateFindings({ apps: [{ name: 'x', path: '/x' }] })).toEqual([]);
   });
 });
 
@@ -212,27 +211,24 @@ describe('the a11y gate coverage', () => {
   // a record with no measurements is a run that did not measure, not a clean one.
   const spacing = {
     scale: [0, 4, 8, 12, 16, 24, 32],
-    legacy: {
+    auth: [],
+    apps: [{
+      app: 'crm',
+      path: '/',
       found: [
         { region: 'header', selector: '.crm-shell-header', values: { 'padding-top': 8 }, offScale: [] },
         { region: 'card', selector: '.crm-card', values: { 'padding-top': 16 }, offScale: [] },
       ],
       missing: [],
-    },
-    apps: [],
+    }],
   };
-  const legacyRecord = record({ routes: [route('Dashboard', [])], spacing });
-
-  it('passes when no app has been extracted and says so', () => {
-    const coverage = gateCoverage({ record: legacyRecord, appsOnDisk: [] });
-    expect(coverage.failures).toEqual([]);
-    expect(coverage.legacy).toBe(1);
-  });
+  const measured = record({ spacing });
+  const cleanRun = { ...measured, apps: [{ ...route('crm /', []), app: 'crm' }] };
 
   it('fails when an app route only rendered its signed-out login screen', () => {
     const coverage = gateCoverage({
       record: {
-        ...legacyRecord,
+        ...measured,
         apps: [],
         appsRouteFailures: [{
           app: 'market-research',
@@ -252,7 +248,7 @@ describe('the a11y gate coverage', () => {
 
   it('fails when an app exists and was not audited', () => {
     const coverage = gateCoverage({
-      record: { ...legacyRecord, apps: [], appsSkipped: [{ app: 'crm', reason: 'no A11Y_APP_URL configured' }] },
+      record: { ...measured, apps: [], appsSkipped: [{ app: 'crm', reason: 'no A11Y_APP_URL configured' }] },
       appsOnDisk: ['crm'],
     });
     expect(coverage.failures).toEqual([{ app: 'crm', reason: 'no A11Y_APP_URL configured' }]);
@@ -260,7 +256,7 @@ describe('the a11y gate coverage', () => {
 
   it('passes when the app was audited, and counts its routes', () => {
     const coverage = gateCoverage({
-      record: { ...legacyRecord, apps: [{ ...route('crm /companies', []), app: 'crm' }] },
+      record: { ...measured, apps: [{ ...route('crm /companies', []), app: 'crm' }] },
       appsOnDisk: ['crm'],
     });
     expect(coverage.failures).toEqual([]);
@@ -269,7 +265,7 @@ describe('the a11y gate coverage', () => {
 
   it('treats an exclusion as explicit: it passes but is named in the output', () => {
     const coverage = gateCoverage({
-      record: { ...legacyRecord, apps: [{ ...route('crm /', []), app: 'crm' }] },
+      record: { ...measured, apps: [{ ...route('crm /', []), app: 'crm' }] },
       appsOnDisk: ['crm', 'hub'],
       excluded: ['hub'],
     });
@@ -279,7 +275,7 @@ describe('the a11y gate coverage', () => {
 
   it('prints the reason an app was excluded, not only that it was', () => {
     const coverage = gateCoverage({
-      record: { ...legacyRecord, apps: [{ ...route('crm /', []), app: 'crm' }] },
+      record: { ...measured, apps: [{ ...route('crm /', []), app: 'crm' }] },
       appsOnDisk: ['crm', 'hub'],
       excluded: [{ app: 'hub', reason: 'not deployed yet: no URL to audit' }],
     });
@@ -293,7 +289,7 @@ describe('the a11y gate coverage', () => {
     // The hole this pins: seven apps on disk, seven exclusions, a green run, and no migrated app
     // ever rendered. A pass by omission is not a pass.
     const coverage = gateCoverage({
-      record: legacyRecord,
+      record: measured,
       appsOnDisk: ['crm', 'hub'],
       excluded: [{ app: 'crm', reason: 'not deployed yet: no URL to audit' }, { app: 'hub', reason: 'not deployed yet: no URL to audit' }],
     });
@@ -305,9 +301,9 @@ describe('the a11y gate coverage', () => {
     expect(formatCoverage(coverage, { appsOnDisk: ['crm', 'hub'] })).toContain('FAILED: *');
   });
 
-  it('fails the whole gate when every app is excluded, even on a clean legacy run', () => {
+  it('fails the whole gate when every app is excluded', () => {
     const gate = evaluateGate({
-      record: legacyRecord,
+      record: measured,
       appsOnDisk: ['crm'],
       excluded: ['crm'],
     });
@@ -315,20 +311,15 @@ describe('the a11y gate coverage', () => {
     expect(gate.ok).toBe(false);
   });
 
-  it('still passes when no app has been extracted, so a legacy-only checkout is not a failure', () => {
-    const gate = evaluateGate({ record: legacyRecord, appsOnDisk: [], excluded: [] });
-    expect(gate.ok).toBe(true);
-  });
-
   it('fails when nothing was audited at all', () => {
-    const coverage = gateCoverage({ record: { publicRoutes: [], routes: [] }, appsOnDisk: [] });
+    const coverage = gateCoverage({ record: {}, appsOnDisk: [] });
     expect(coverage.failures).toHaveLength(1);
     expect(coverage.failures[0].reason).toContain('no route was audited');
   });
 
   it('fails the whole gate when coverage fails even with no serious findings', () => {
     const gate = evaluateGate({
-      record: { ...legacyRecord, apps: [], appsSkipped: [{ app: 'crm', reason: 'no A11Y_APP_URL configured' }] },
+      record: { ...measured, apps: [], appsSkipped: [{ app: 'crm', reason: 'no A11Y_APP_URL configured' }] },
       appsOnDisk: ['crm'],
     });
     expect(gate.findings).toEqual([]);
@@ -336,31 +327,31 @@ describe('the a11y gate coverage', () => {
     expect(gate.lines.join('\n')).toContain('FAILED: crm');
   });
 
-  it('passes the whole gate on a clean legacy run', () => {
-    const gate = evaluateGate({ record: legacyRecord, appsOnDisk: [] });
+  it('passes the whole gate on a clean run', () => {
+    const gate = evaluateGate({ record: cleanRun, appsOnDisk: ['crm'] });
     expect(gate.ok).toBe(true);
-    expect(gate.lines.join('\n')).toContain('no app has been extracted');
+    expect(gate.lines.join('\n')).toContain('1 route(s) across 1 app(s) of 1 on disk');
+  });
+
+  it('fails when the spacing pass measured no screen', () => {
+    const gate = evaluateGate({ record: { ...cleanRun, spacing: { ...spacing, apps: [] } }, appsOnDisk: ['crm'] });
+    expect(gate.ok).toBe(false);
+    expect(gate.lines.join('\n')).toContain('the spacing pass measured no screen');
+  });
+
+  it('names the app whose sign-in screen lost a region', () => {
+    const auth = [{ app: 'crm', path: '/login', found: [], missing: ['auth form'] }];
+    const gate = evaluateGate({ record: { ...cleanRun, spacing: { ...spacing, auth } }, appsOnDisk: ['crm'] });
+    expect(gate.lines.join('\n')).toContain('crm /login: auth form present = missing');
   });
 });
 
 describe('the sign-in screen', () => {
-  it('fails the gate on a serious finding, because it is a screen every user passes through', () => {
-    const findings = gateFindings({
-      publicRoutes: [],
-      routes: [],
-      login: { axe: { violations: [violation('color-contrast', 'serious')] } },
-    });
-    expect(findings).toHaveLength(1);
-    expect(findings[0]).toMatchObject({ route: 'Login', rule: 'color-contrast' });
-  });
-
-  it('counts a critical finding on the sign-in screen too', () => {
-    const gate = evaluateGate({
-      record: { routes: [route('Dashboard', [])], login: { axe: { violations: [violation('label', 'critical')] } } },
-      appsOnDisk: [],
-    });
+  it('fails the gate on a finding, because it is a screen every user passes through', () => {
+    const apps = [{ ...route('crm /login', [violation('label', 'critical')]), app: 'crm', signedOut: true }];
+    const gate = evaluateGate({ record: record({ apps }), appsOnDisk: ['crm'] });
     expect(gate.ok).toBe(false);
-    expect(gate.lines.join('\n')).toContain('label');
+    expect(gate.lines.join('\n')).toContain('critical: label on "crm /login"');
   });
 });
 
@@ -442,7 +433,7 @@ describe('the a11y workflow accounts for every app on disk', () => {
 
   it('finds the apps, and reads the exclusion list when the workflow still has one', () => {
     expect(appsOnDisk.length).toBeGreaterThan(0);
-    // The block is optional now. Once every app is served and audited there is nothing left to
+    // The block is optional. When every app is served and audited there is nothing left to
     // exclude, and requiring a non-empty list would fail the better state rather than protect it.
     // What still has to hold is checked below: every app is wired or named, and every named
     // exclusion carries a reason.
@@ -488,7 +479,7 @@ describe('the a11y workflow accounts for every app on disk', () => {
     });
     expect(
       audited.length,
-      `no app is audited: ${appsOnDisk.join(', ')} are all excluded, so the job covers the legacy app only`,
+      `no app is audited: ${appsOnDisk.join(', ')} are all excluded`,
     ).toBeGreaterThan(0);
   });
 

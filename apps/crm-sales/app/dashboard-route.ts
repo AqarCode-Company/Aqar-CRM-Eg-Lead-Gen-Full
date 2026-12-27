@@ -4,8 +4,7 @@ import { DEFAULT_APP_URLS } from '@aqar/ui/shell';
  * Where a dashboard tile goes, and whether that is this application or another one.
  *
  * The dashboard's tiles are not all this application's routes: `imports` and `reports` are
- * growth-operations screens, so pushing `/imports` here landed on the not-found page while the
- * legacy dashboard opened the real screen. The split is written once, here, and takes the two
+ * growth-operations screens, so pushing `/imports` here lands on the not-found page. The split is written once, here, and takes the two
  * effects as arguments instead of reaching for `window` and the router itself - which is what makes
  * it testable without a browser or a Next.js runtime.
  */

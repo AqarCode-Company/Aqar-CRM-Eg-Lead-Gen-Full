@@ -56,7 +56,7 @@ function SectionFailure({ title, onRetry }: { title?: string; onRetry: () => voi
       <div className="text-sm font-semibold text-[var(--error-text)]">
         {title ?? (ar ? 'الحتة دي من الصفحة وقفت، وباقي الصفحة شغالة.' : 'This part of the page stopped. The rest still works.')}
       </div>
-      <div className="text-xs leading-5 text-[var(--muted-foreground)]">
+      <div className="text-xs leading-normal text-[var(--muted-foreground)]">
         {ar ? 'جرّب تاني، ولو رجعت تاني ابعتلنا وقت حصولها.' : 'Try again. If it comes back, send us the time it happened.'}
       </div>
       <button

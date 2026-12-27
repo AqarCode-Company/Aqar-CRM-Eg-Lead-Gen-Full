@@ -1,15 +1,10 @@
 /**
- * The Worker entry: one fetch handler for the whole AqarCode CRM.
+ * The Worker entry: the API on Cloudflare.
  *
- * Two jobs, in this order:
- *   1. /api/* runs the existing handlers from api/ through the Node-shaped
- *      adapter in ./http-adapter.ts. The route table below mirrors the mounting
- *      order in server.ts line for line, so the Worker and the Express host
- *      answer the same paths with the same bodies.
- *   2. everything else is a static asset from dist/, with the SPA fallback
- *      declared in wrangler.jsonc (not_found_handling: single-page-application).
- *
- * Nothing in api/ or src/ changes because of this file.
+ * It runs the existing handlers from api/ through the Node-shaped adapter in ./http-adapter.ts.
+ * The route table below mirrors the mounting order in server.ts line for line, so the Worker and
+ * the Express host answer the same paths with the same bodies. The screens are the applications
+ * under apps/, which Vercel serves, so any other path is a 404.
  */
 import { HEALTH_BODY, handleEmailSend, handleSheetsFetch } from '../api/_lib/apiHandlers';
 import { handleResendWebhook } from '../api/_lib/webhooks';
@@ -31,7 +26,6 @@ interface ExecutionContextLike {
 }
 
 export interface Env {
-  ASSETS: { fetch(request: Request): Promise<Response> };
   DATABASE_URL?: string;
   METRICS_TOKEN?: string;
   [key: string]: unknown;
@@ -224,32 +218,11 @@ function match(method: string, pathname: string): { handler: Handler; params: Re
 }
 
 export default {
-  async fetch(request: Request, env: Env, ctx?: ExecutionContextLike): Promise<Response> {
+  async fetch(request: Request, _env: Env, ctx?: ExecutionContextLike): Promise<Response> {
     const url = new URL(request.url);
-
-    if (!url.pathname.startsWith('/api/')) {
-      // An asset, or the document for a client route. Three outcomes, and the middle
-      // one is the reason this branch exists:
-      const asset = await env.ASSETS.fetch(request);
-      if (asset.status !== 404) return asset;
-      // A missing file under /assets/ stays a 404. Answering it with the document is
-      // what makes a stale chunk look like "Failed to fetch dynamically imported
-      // module" in the browser, and it hides a real deploy problem behind a page that
-      // half-loads. Anything that is not asking for a document gets the 404 too.
-      const wantsDocument = (request.headers.get('accept') ?? '').includes('text/html');
-      if (url.pathname.startsWith('/assets/') || !wantsDocument) return asset;
-      // A navigation to a client route: serve the SPA document. It is fetched at the root
-      // rather than at /index.html, because the asset layer redirects /index.html to / - the
-      // visitor would land on the root and lose the route they asked for. If even the document
-      // is missing, the original 404 is the honest answer.
-      const document = await env.ASSETS.fetch(new Request(new URL('/', url), request));
-      return document.status === 404 ? asset : document;
-    }
 
     const route = match(request.method, url.pathname);
     if (!route) {
-      // An unknown /api/* path is a 404, never the SPA. Answering with index.html
-      // would make a wrong request look like a page that worked.
       return new Response(JSON.stringify({ error: 'Not found.' }), {
         status: 404,
         headers: { 'content-type': 'application/json; charset=utf-8', 'x-robots-tag': 'noindex, nofollow' },

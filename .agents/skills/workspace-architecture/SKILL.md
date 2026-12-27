@@ -14,7 +14,7 @@ Use for: adding or moving a route, screen, component, service, type, config or d
 
 ## Required investigation
 
-1. Read the stack contract below and its phase gate; the tree, not the paragraph, decides what is current.
+1. Read the stack contract below; the tree, not the paragraph, decides what is current.
 2. Read `pnpm-workspace.yaml` and the root `package.json` for what the workspace actually is today.
 3. Read the two nearest existing modules of the kind you are placing, and follow their shape.
 4. For a cross-boundary import, check the dependency direction the contract allows before adding it.
@@ -24,40 +24,25 @@ Use for: adding or moving a route, screen, component, service, type, config or d
 
 - **Placement follows dependency direction**, and the direction only points one way: app to shared package to backend, never back.
 - **A package exists to be shared, not to be tidy.** One consumer is a folder; two consumers with the same contract is a package.
-- **The stack is read from the tree.** Every stack statement is labelled `current`, `after #202` or `after #203` and dated with the commit it was checked against.
+- **The stack is read from the tree.** Check a stack statement against it before repeating one.
 - **Duplication across apps is the failure this contract exists to prevent**: one shell, one token set, one component library, one contract.
 - **A move is not a redesign.** Moving a file does not license changing its behaviour.
 
-## Stack contract and the phase gate
+## Stack contract
 
-The migration tracked by #200 replaces the stack in place, phase by phase. Two states exist at once, and no skill, document or brief may present one as the other.
+The migration tracked by #200 is finished in the tree. There is one front end and one back end.
 
-| | Current, governs today | Target, governs after its phase lands |
-|---|---|---|
-| Frontend | React 19 + Vite SPA: `src/App.tsx` route registry, `index.html`, `vite.config.ts` | Next.js App Router, one app per business journey under `apps/` (#203) |
-| Package manager | pnpm: `packageManager` `pnpm@12.23.0`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `pnpm <script>` (flipped from Bun in #202, `87a963a`) | pnpm, unchanged; the workspace file grows one entry per app as apps land |
-| Backend | Express `server.ts` plus `api/` adapters over shared `api/_lib` handlers | the same central backend; Next apps reach it through contracts |
-| Layout | one root application | `apps/<journey>/`, `packages/<capability>/`, `backend/`, `database/`, `infrastructure/` |
-| Deploy | one Vercel project per application, and `aqar-api` for `api/` | unchanged (D-017, 2026-12-27) |
+| | What exists |
+|---|---|
+| Frontend | Seven Next.js App Router applications, one per business journey, under `apps/` |
+| Shared code | `packages/`, each with its own `package.json` and declared exports |
+| Package manager | pnpm: `packageManager` in `package.json`, one `pnpm-lock.yaml`, one `pnpm-workspace.yaml` |
+| Backend | The handlers in `api/_lib`, reached through `api/` on Vercel, `server.ts` locally and `worker/` on Cloudflare |
+| Deploy | One Vercel project per application, and `aqar-api` for `api/` (D-017) |
 
-Rules that follow from having two states:
-
-- **The tree decides.** Read `package.json`, the lockfile, `pnpm-workspace.yaml`, `apps/`, `packages/`, `src/` and `vercel.json` before saying which state you are in. If a skill, document or task brief describes a state the tree is not in, the tree wins: correct the skill through `skill-maintenance` and say so in the summary.
-- **Date the claim.** A statement about the stack names its phase (`current`, `after #202`, `after #203`). A bare present tense goes stale within a week and is how a document starts lying.
-- **Never present the target as implemented.** A Next.js app that does not exist is proposed. A pnpm command no lockfile supports does not run.
-- **One phase per PR.** #201 inventory, #202 pnpm, #203 Next foundation, then per-app extraction. A PR that mixes phases cannot be reviewed for feature parity.
-
-Phase evidence, re-recorded at 2026-12-21, main `87a963a` (the #202 squash): pnpm, with `pnpm-lock.yaml` and `pnpm-workspace.yaml` as the only lockfile and workspace file, `packageManager` `pnpm@12.23.0`, `engines` `^24.15.0 || ^26.0.0`, no `bun.lock`, four workflows on Node 26 through `pnpm/action-setup`, and Dependabot on the npm ecosystem. The frontend has not moved: `src/App.tsx` is still the route registry, `vercel.json` still deploys a single project, and there is no `apps/` or `packages/`.
-
-This entry supersedes the first one, taken at `2c77acb`, where the same tree ran on Bun (`bun.lock`, `bun run`). The package manager flipped at `87a963a`; the frontend was due at #203. Keep the earlier entry when you re-record rather than overwriting it, so the flip stays dated, and never carry a paragraph forward without re-reading the tree.
-
-Phase evidence, re-recorded at 2026-12-24, main `afb3e37`. Three things changed since the entry above, and one sentence in it is now false:
-
-- **`apps/` and `packages/` exist.** Seven app directories, each on Next.js 16.5.3 with its own `next.config.ts` and an `app/` tree, and eleven packages under `packages/`: `api-client`, `auth`, `contracts`, `design-tokens`, `i18n`, `shared-utils`, `telemetry`, `tenant-context`, `testing`, `typescript-config` and `ui`. Phase 2 of the plan has landed. The entry above ends "there is no `apps/` or `packages/`", which was true at `87a963a` and is not true now.
-- **The deployed surface has not moved.** `vercel.json` still builds the legacy `src/` to `dist`, and `src/App.tsx` is still the route registry for the product users see. So `current` in the table means "what serves the product", not "what exists in the tree": both shapes are real, and only one of them is deployed.
-- **The workspace file grew its globs.** `pnpm-workspace.yaml` now lists `apps/*` and `packages/*` and carries an `allowBuilds` allow-list; it is still the only workspace file, `pnpm-lock.yaml` is still the only lockfile, and the root `package.json` depends on eight `@aqar/*` packages through `workspace:*`.
-
-Read the table above with this entry: the Next.js row is no longer a target that does not exist, and it is not yet the deployment. `nextjs-app-router` owns the framework rules inside those apps.
+- **The tree decides.** Read `package.json`, the lockfile, `pnpm-workspace.yaml`, `apps/`, `packages/` and `vercel.json` before describing the stack. If a skill, document or task brief describes a state the tree is not in, the tree wins: correct the skill through `skill-maintenance` and say so in the summary.
+- **Never present a plan as implemented.** An application, a package or a command that is not in the tree is proposed.
+- **The Vite client is gone.** It was removed on 2026-12-27 (D-018). A document or an instruction that names a root `src/`, a `dist/` build or a `VITE_` variable is out of date.
 
 ## Implementation guidelines
 
@@ -92,7 +77,7 @@ The workspace is pnpm and nothing else. These are the mechanics a change actuall
 - **Install-time scripts are allow-listed.** `allowBuilds` in `pnpm-workspace.yaml` names the four packages permitted to run a build script at install time (`@firebase/util`, `esbuild`, `protobufjs`, `workerd`). A new dependency that needs one gets an entry and a reason in the PR; everything else stays blocked.
 - **A dependency goes where it is imported.** Add it to the `package.json` of the app or package that imports it, then install from the root. A dependency added to the root because it "works" ships to every consumer and hides which package actually needs it.
 - **A script runs through a filter.** `pnpm --filter @aqar/<name> <script>` runs one app's or package's script and nothing else; the CI app sweep is `pnpm --filter "./apps/*" --if-present run test`, so a directory with no `test` script is skipped rather than failed. The root scripts stay the repository's entry points and run as `pnpm <script>`.
-- **The boundary check is the enforcement.** `pnpm run check:boundaries` (`scripts/check-package-boundaries.mjs`) fails on an app importing another app, a package importing an app, an import of a package the importer does not declare, an import past a package's declared `exports`, and a relative import that escapes into another workspace package. It does not scan the legacy root application, so a green run says nothing about `src/`.
+- **The boundary check is the enforcement.** `pnpm run check:boundaries` (`scripts/check-package-boundaries.mjs`) fails on an app importing another app, a package importing an app, an import of a package the importer does not declare, an import past a package's declared `exports`, and a relative import that escapes into another workspace package. It does not scan `api/`, `server.ts` or `worker/`.
 - **The versions are pinned once.** `packageManager` is `pnpm@12.23.0` and `engines` is `^24.15.0 || ^26.0.0` in the root `package.json`. A change to either is a repository-wide change with the lockfile, CI and every app build in the same PR.
 
 ### Deployment consequences (one project per application, D-017)
@@ -110,7 +95,7 @@ The workspace is pnpm and nothing else. These are the mechanics a change actuall
 - Cross-app reads go through contracts; cross-app writes go through the owning domain's command. No app writes another domain's tables.
 - Workspace identity is derived on the server by the single verifier from the verified token, never from a client field, a header or a URL segment, and never by `packages/tenant-context`.
 
-### The contracts package (target, after #203)
+### The contracts package
 
 **Current baseline:** `scripts/generate-api-contract.mjs` reads `api/_lib/db.ts` and writes `docs/architecture/api-contract.json` and `docs/architecture/api-contract.md`. The existing `contract:verify` runs `scripts/verify-api-contract.mjs` against a live app and auth emulator to check API behavior; it does not regenerate or diff generated artifacts, and no workflow under `.github` invokes it. Do not treat it as a CI drift gate. The target gap is both a typed contract package for apps to compile against and a deterministic source-drift check wired into CI.
 
@@ -155,7 +140,6 @@ The workspace is pnpm and nothing else. These are the mechanics a change actuall
 
 - Placement named and justified, dependency direction checked, no cycle, no cross-app import.
 - Tests: the package's own tests, an app parity test for a moved screen, and any isolation test the change touches.
-- The phase named in the PR and in every stack statement the change adds.
 - `node scripts/generate-skills-index.mjs` run when a skill changed, `check:skills-index` and `check:docs` pass.
 - What remains unverified is listed explicitly, not implied by silence.
 

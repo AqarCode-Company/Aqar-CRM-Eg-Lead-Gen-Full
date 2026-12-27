@@ -19,9 +19,9 @@ adapters and the shared handlers fit together.
 ```bash
 pnpm install --frozen-lockfile     # only supported clean install
 
-cp .env.example .env               # Firebase web config, DATABASE_URL, FIREBASE_API_KEY
+cp .env.example .env               # DATABASE_URL, FIREBASE_API_KEY
 pnpm run db:migrate                # apply db/migrations to DATABASE_URL
-pnpm run dev                       # the API and the legacy client on http://127.0.0.1:3000
+pnpm run dev                       # the API on http://127.0.0.1:3000
 
 # one application, sending its API calls to the server above
 NEXT_E2E_API_ORIGIN=http://127.0.0.1:3000 pnpm --filter @aqar/crm-sales dev --port 3105
@@ -32,7 +32,7 @@ An application reads its `NEXT_PUBLIC_FIREBASE_*` values from `apps/<name>/.env.
 
 `.env.example` documents every variable and says which are optional. Two rules: server-only values
 (`DATABASE_URL`, `FIREBASE_API_KEY`, `GEMINI_API_KEY`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`,
-`ASSISTANT_ENCRYPTION_KEY`, `CRON_SECRET`, the S3 keys) never take a `VITE_` prefix, because that
+`ASSISTANT_ENCRYPTION_KEY`, `CRON_SECRET`, the S3 keys) never take a `NEXT_PUBLIC_` prefix, because that
 prefix ships the value to the browser; and `.env` is never committed.
 
 `scripts/rig-up.sh` brings up a disposable stack instead of pointing at a hosted database: PostgreSQL
@@ -47,21 +47,18 @@ These are the scripts in `package.json`; run them with `pnpm run <name>`.
 
 | Script | What it does |
 |---|---|
-| `dev` | The API and the legacy client on port 3000 |
-| `build` | Style-layer check, Vite production build, generated SEO files, asset verification |
-| `start` | Express server in production mode |
-| `preview` | Vite preview of a built client |
-| `clean` | Remove `dist` and `server.js` |
+| `dev` | The API on port 3000 |
+| `start` | The API in production mode |
 | `lint` | ESLint over `firestore.rules`, no warnings allowed |
-| `typecheck` | `tsc --noEmit` for the client |
+| `typecheck` | `tsc --noEmit` for the applications and packages |
 | `typecheck:server` | `tsc -p tsconfig.server.json --noEmit` for the server and `api/` |
 | `test` | Vitest, every suite |
 | `test:postgres` | The tenant-boundary suite, against `TENANT_BOUNDARY_TEST_DATABASE_URL` |
-| `test:e2e` | One journey through the real UI, asserted against PostgreSQL (`e2e/journey.mjs`) |
-| `audit:a11y` | Route-by-route axe, keyboard and responsive audit of the running app |
+| `test:e2e` | The browser journeys and visual baselines of the seven applications ([the harness](e2e/next/README.md)) |
+| `audit:a11y` | Route-by-route axe, keyboard and responsive audit of the running applications |
 | `check:style` | Style-layer guard: no literal values or inline styling outside the token layer |
 | `check:docs` | Every relative Markdown link resolves, and no Markdown file is empty |
-| `check:db-schema` | Compare the interfaces in `src/types/crm.ts` with the live columns (needs `DATABASE_URL`) |
+| `check:db-schema` | Compare the interfaces in `apps/growth-operations/features/crm/types.ts` with the live columns (needs `DATABASE_URL`) |
 | `db:migrate:dry` | List pending migrations, read only |
 | `db:migrate` | Apply pending migrations |
 | `db:apply` | Apply `db/schema.sql`, the idempotent base-schema bootstrap |
@@ -124,19 +121,19 @@ Run the narrowest check that proves your change, then the set CI will run.
 - Types and rules: `pnpm run typecheck` and `pnpm run typecheck:server` (the client check excludes
   `api/`, so the server needs its own), `pnpm run lint` for `firestore.rules` and
   `pnpm run lint:workspace` for `apps/` and `packages/`.
-- Style and docs: `pnpm run check:style` and `pnpm run check:docs`. Both run in CI, and the style check
-  also runs inside `pnpm run build`.
+- Style and docs: `pnpm run check:style` and `pnpm run check:docs`. Both run in CI.
 - Database: `pnpm run check:db-schema` and `pnpm run audit:tenant-integrity` with `DATABASE_URL` set.
 - Browser: `pnpm run test:e2e` and `pnpm run audit:a11y` need `scripts/rig-up.sh` running, and the audit
-  needs Chrome. The audit rewrites `docs/a11y/a11y-audit.md` and `docs/a11y/a11y-audit.json`; commit those only
-  when you mean to. Its screenshots go to `docs/a11y/screens`, which Git ignores.
+  needs Chrome. The audit rewrites `docs/a11y/a11y-audit.md`; commit it only when you mean to. Its full
+  record (`docs/a11y/a11y-audit.json`) and its screenshots are ignored by Git.
 - The API contract: after changing a handler's inputs or statuses, run `pnpm run contract:api` and
   commit the regenerated documents, then `pnpm run contract:verify` against the rig.
 
 `.github/workflows/ci.yml` is the list of record for a pull request: install, both type checks, rules
 lint, a migration dry-run that must write nothing, the full chain applied to a throwaway
-`postgres:16-alpine`, the tenant integrity audit, the tenant-boundary suite, a tooltip regression, the
-Vitest run, the assertion that the database suites actually ran, the style check and the build.
+`postgres:16-alpine`, the tenant integrity audit, the tenant-boundary suite, the
+Vitest run, the assertion that the database suites actually ran, the style check and each application's
+tests and production build.
 
 ## Pull requests
 

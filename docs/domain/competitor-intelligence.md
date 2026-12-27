@@ -34,7 +34,7 @@ label, so renaming a capability never needs a re-import.
 ## Import
 
 The workbook is the source of truth, read through the repo's own analyser
-(`src/lib/competitorImport.ts`), never by hand:
+(`apps/market-research/features/competitors/competitorImport.ts`), never by hand:
 
 - headers are mapped by `suggestCompetitorColumnMapping`;
 - prices stay prose in `raw_text`; numbers are parsed only where the sheet states them;
@@ -53,7 +53,7 @@ when the builder is not on the list.
 
 ## Findings: detection, review, conversion
 
-Detection (`src/lib/competitorFindings.ts`) reads what the database holds and applies three rules,
+Detection (`apps/market-research/features/competitors/competitorFindings.ts`) reads what the database holds and applies three rules,
 each written out:
 
 1. **Uncovered need** — a `market_needs` row still open, with a written gap, whose "covered by"

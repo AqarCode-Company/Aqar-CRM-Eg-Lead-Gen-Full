@@ -28,7 +28,7 @@ Consequences:
 
 | Aggregate | States (source) | Notes |
 |---|---|---|
-| Opportunity | `open`, `won`, `lost`, `deferred` (`0000_base_schema.sql:247`, `src/types/crm.ts:4`) | Free text at DB level; soft delete |
+| Opportunity | `open`, `won`, `lost`, `deferred` (`0000_base_schema.sql:247`, `apps/growth-operations/features/crm/types.ts:4`) | Free text at DB level; soft delete |
 | Campaign | `draft`, `approved`, `running`, `paused`, `done` (`0007_campaigns.sql:12-13`) | Approval is conditional on `draft` |
 | Campaign target | `queued`, `sent`, `replied`, `bounced`, `suppressed`, `done`, `skipped` (`0007_campaigns.sql:53-54`) | |
 | Campaign send | `queued`, `sent`, `delivered`, `bounced`, `complained`, `replied` (`0007_campaigns.sql:69-70`) | |
@@ -46,7 +46,7 @@ Consequences:
 | Channel feed | `new`, `ok`, `failed` (`0020_channel_feeds.sql:24`) | Retry backoff in `0024` |
 | Work post | `new`, `shortlisted`, `applied`, `dropped` (`0021_work_matching.sql:27`) | |
 | Social data deletion request | `received`, `completed`, `no_data` (`0012_social_data_deletion.sql:12-13`) | Not workspace-attributed |
-| Import batch | `pending`, `processing`, `completed`, `failed`, `cancelled`, `undone` (`src/types/crm.ts:15`) | No DB CHECK; client vocabulary |
+| Import batch | `pending`, `processing`, `completed`, `failed`, `cancelled`, `undone` (`apps/growth-operations/features/crm/types.ts:15`) | No DB CHECK; client vocabulary |
 | API token | active → `revoked_at` set (`0000_base_schema.sql`) | Revocation is immediate at resolution |
 | OAuth state | registered → `consumed_at` or `expires_at` (`0026_social_oauth_states.sql`) | Atomic one-time consume |
 

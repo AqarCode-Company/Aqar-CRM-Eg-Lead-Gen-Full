@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react';
 /**
  * The header's one primary action.
  *
- * The legacy shell's quick-add (its header actions, lines 364-371): a filled button with the plus
+ * A filled button with the plus
  * icon, whose label is hidden below `sm` so a phone keeps the action without the words. It is in
  * the shell because the position and the weight are the shell's; what it creates is the host's, so
  * a host that has no create flow passes nothing and renders no button.

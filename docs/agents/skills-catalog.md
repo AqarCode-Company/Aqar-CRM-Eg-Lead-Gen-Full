@@ -23,7 +23,7 @@ Review date: 2026-12-24. The repository contains 44 skills; each has an English 
 | ui-ux-pro-max | Searchable UI/UX design references, style and interaction research, constrained by Aqar CRM tokens, primitives, product facts and RTL/LTR | [SKILL.md](../../.agents/skills/ui-ux-pro-max/SKILL.md) | [SKILL.ar.md](../../.agents/skills/ui-ux-pro-max/SKILL.ar.md) |
 | impeccable | UI critique, refinement and source scanning, with findings verified against rendered behavior and repository style/accessibility guards | [SKILL.md](../../.agents/skills/impeccable/SKILL.md) | [SKILL.ar.md](../../.agents/skills/impeccable/SKILL.ar.md) |
 | frontend-product-flow-architect | Audit and shape journeys, route responsibilities, navigation and screen presentation, with an evidence label on every claim  | [SKILL.md](../../.agents/skills/frontend-product-flow-architect/SKILL.md) | [SKILL.ar.md](../../.agents/skills/frontend-product-flow-architect/SKILL.ar.md) |
-| react-best-practices | React components, state, effects, rendering and bundle inside a component, in the legacy Vite app or an App Router app; the framework around it is nextjs-app-router  | [SKILL.md](../../.agents/skills/react-best-practices/SKILL.md) | [SKILL.ar.md](../../.agents/skills/react-best-practices/SKILL.ar.md) |
+| react-best-practices | React components, state, effects, rendering and bundle inside a component; the framework around it is nextjs-app-router  | [SKILL.md](../../.agents/skills/react-best-practices/SKILL.md) | [SKILL.ar.md](../../.agents/skills/react-best-practices/SKILL.ar.md) |
 | nextjs-app-router | Route files, the Server and Client Component boundary, metadata, caching, and the states a route ships, in the seven App Router apps | [SKILL.md](../../.agents/skills/nextjs-app-router/SKILL.md) | [SKILL.ar.md](../../.agents/skills/nextjs-app-router/SKILL.ar.md) |
 | web-design-guidelines | Accessibility, responsive UI, forms, served HTML, metadata and interaction review  | [SKILL.md](../../.agents/skills/web-design-guidelines/SKILL.md) | [SKILL.ar.md](../../.agents/skills/web-design-guidelines/SKILL.ar.md) |
 | backend-api | The server path: adapters, shared handlers, SQL placement, retries and conflicts, and the central API when several apps call it  | [SKILL.md](../../.agents/skills/backend-api/SKILL.md) | [SKILL.ar.md](../../.agents/skills/backend-api/SKILL.ar.md) |
@@ -57,7 +57,7 @@ Review date: 2026-12-24. The repository contains 44 skills; each has an English 
 5. Skills do not authorize production changes, destructive repairs, live security tests, or external publishing.
 6. Every database task starts at `neon-postgres`, which routes to the specialist it needs. Do not work on schema, SQL, a migration, a query, a database test or a restore from memory.
 7. State what ran and what remains unverified.
-8. Read the stack from the tree, not from memory or from a skill: the current Vite application on pnpm and the target Next.js apps both appear in these skills, each labelled and dated. `workspace-architecture` holds the contract and the tiebreaker.
+8. Read the stack from the tree, not from memory or from a skill: `workspace-architecture` holds the contract and the tiebreaker.
 
 ## Skill adaptation loop
 

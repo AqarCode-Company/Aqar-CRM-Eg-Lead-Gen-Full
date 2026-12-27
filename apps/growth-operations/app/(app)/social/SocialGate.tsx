@@ -5,7 +5,7 @@ import { resolveSessionGate } from '@aqar/permissions/session-gate';
 import { LoadingState } from '@aqar/ui/primitives';
 import { SocialView } from '../../../features/social/SocialView';
 
-/** The legacy shell renders /social after sign-in; the gate keeps that contract. */
+/** Nothing data-backed before sign-in; the view after it. */
 export function SocialGate() {
   return (
     <SocialSession />

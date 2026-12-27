@@ -5,7 +5,7 @@ import { callApi } from '@aqar/api-client';
  *
  * The engine behind these actions is implemented and owned by the API (`api/_lib/workflows.ts`,
  * `db/migrations/0036_workflow_foundation.sql`); no screen in the product read it before this one,
- * so this is the first UI over it rather than a moved legacy screen. Reads only: nothing here
+ * so this is the first UI over it. Reads only: nothing here
  * creates, publishes or starts a workflow.
  */
 export interface WorkflowTemplateVersion {

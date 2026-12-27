@@ -7,8 +7,7 @@ import { WebsitePricing } from '../../../../features/websites/WebsitePricing';
 import { useWorkspaceTimezone } from '../../../../features/workspace/useWorkspaceTimezone';
 
 /**
- * The legacy shell renders /websites/pricing after sign-in; access is further
- * restricted server-side to website pricing admins (the view shows the denied state).
+ * Rendered after sign-in; access is further restricted server-side to website pricing admins (the view shows the denied state).
  * It passes the workspace timezone into the pricing editor, so pricing history renders
  * in the workspace's own calendar.
  */

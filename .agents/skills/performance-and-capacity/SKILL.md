@@ -33,7 +33,7 @@ Read the tree; every line is in it, and the numbers are facts about this commit 
 - **The pool is four connections per instance.** `getPool` in `api/_lib/db.ts` sets `max: 4`, `idleTimeoutMillis: 30_000`, `connectionTimeoutMillis: 10_000`, and counts a pool error instead of letting it end the process.
 - **One request can want the whole pool.** `runDashboard` issues nine measured statements through `Promise.all` on the pool, after the workspace upsert, so a single dashboard read can occupy all four connections at once. The handler logs the count per request as `[dashboard-summary]` with `queryCount`.
 - **Nothing sets `statement_timeout`.** A slow statement holds its connection until it finishes or the function is terminated at the platform duration, 300 s by default.
-- **There is no HTTP cache, deliberately.** `api/db/[action].ts` and `server.ts` set `Cache-Control: no-store`, and `src/lib/performance.guard.test.ts` asserts the adapter keeps it. The caches that exist are in-process: `tableColumns()` caches `information_schema` per process, and the Firebase token cache is bounded by a 5-minute TTL and the token's own expiry.
+- **There is no HTTP cache, deliberately.** `api/db/[action].ts` and `server.ts` set `Cache-Control: no-store`, and `tests/performance-guard.test.ts` asserts the adapter keeps it. The caches that exist are in-process: `tableColumns()` caches `information_schema` per process, and the Firebase token cache is bounded by a 5-minute TTL and the token's own expiry.
 - **Instances are shared.** Vercel Functions run with fluid compute, where several invocations run in one instance and therefore share one pool.
 - **No load test exists yet.** `load-testing` ships the harness; until it has run against the rig, the measured column below is empty and says so.
 
@@ -192,7 +192,7 @@ Four connections are reserved for the Neon superuser and monitoring uses a few m
 
 | Cache | Where | Owner | Invalidation | State |
 | --- | --- | --- | --- | --- |
-| API responses | `api/db/[action].ts`, `server.ts` | `backend-api` | none: `no-store`, asserted by `src/lib/performance.guard.test.ts` | in place |
+| API responses | `api/db/[action].ts`, `server.ts` | `backend-api` | none: `no-store`, asserted by `tests/performance-guard.test.ts` | in place |
 | `tableColumns()` | `api/_lib/db.ts` | `database-performance` | per process; a schema change needs a new process | in place |
 | Firebase token verification | `api/_lib/firebaseTokenCache.ts` | `security-review` | 5-minute TTL, and the token's own `exp` less a 30 s skew | in place |
 | Hashed build assets | `vercel.json` `headers` | `devops-vercel` | content hash in the filename, `immutable` for a year | in place |
@@ -263,7 +263,7 @@ Nothing in that list is a database that is too small. Every item is a handler sh
 | A cache is safe | Its register row: owner, invalidation, and the read that would show it stale |
 | The capacity number is real | A run that reached it, or a model whose every input is a measurement |
 
-- `pnpm run test` keeps the structural guards honest: `src/lib/performance.guard.test.ts` holds ten assertions about the read path, and a budget claim that contradicts one is a claim about a path that changed.
+- `pnpm run test` keeps the structural guards honest: `tests/performance-guard.test.ts` holds ten assertions about the read path, and a budget claim that contradicts one is a claim about a path that changed.
 - `node scripts/check-alerts.mjs` proves the alert a budget sits under still evaluates, against captured metrics.
 - Say which of these ran, on which commit, and which are still assumptions.
 

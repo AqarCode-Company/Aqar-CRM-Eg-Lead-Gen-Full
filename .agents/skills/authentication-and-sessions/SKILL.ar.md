@@ -109,7 +109,7 @@ export function ExampleGate() {
 
 ## الأنماط المضادة
 
-- `verifyIdToken` ثانٍ، أو فك تشفير JWT محلي، أو `JSON.parse(atob(token.split('.')[1]))` في أي مكان في `src/` أو `apps/`.
+- `verifyIdToken` ثانٍ، أو فك تشفير JWT محلي، أو `JSON.parse(atob(token.split('.')[1]))` في أي مكان في `apps/` أو `packages/`.
 - الثقة بـ`workspaceId` أو `ownerId` أو `uid` من جسم طلب أو ترويسة أو معامل استعلام.
 - قراءة الجلسة داخل `packages/auth` من `process.env`، فيتصرف الإصدار الواحد بشكل مختلف بحسب المضيف.
 - تخزين رمز ID في `localStorage` للراحة، أو وضعه في URL.

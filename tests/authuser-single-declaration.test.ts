@@ -22,7 +22,7 @@ import { join, relative, sep } from 'node:path';
  */
 
 const ROOT = process.cwd();
-const SCANNED = ['api', 'src', 'scripts', 'tests', 'e2e', 'server.ts'];
+const SCANNED = ['api', 'scripts', 'tests', 'e2e', 'server.ts'];
 const SKIP = new Set(['node_modules', '.git', 'dist', 'coverage', 'build']);
 
 function sourceFiles(target: string): string[] {

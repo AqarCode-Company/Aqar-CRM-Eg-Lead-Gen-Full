@@ -94,7 +94,7 @@ describe('assert-db-suites gate', () => {
   });
 
   it('fails when no database suite was collected at all', () => {
-    const result = run([{ testResults: [suite('src/lib/style.test.ts', ['passed'])] }]);
+    const result = run([{ testResults: [suite('tests/style.test.ts', ['passed'])] }]);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('No database test files were collected');
   });

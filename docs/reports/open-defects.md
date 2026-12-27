@@ -88,7 +88,7 @@ Status values: **fixed**, **open**, **needs his call**.
   for every rejection it saw, whatever the reason. Everything that can reject in a browser lands on that
   window: an extension, a third-party script, a permission prompt the reader dismissed, a request the app
   itself cancelled. Any of them could blank a working screen, and the card blamed the app for it.
-- Fix: the data layer marks its own rejections. `post` in `src/services/pgClient.ts` is where every read
+- Fix: the data layer marks its own rejections. `post` in `packages/api-client/src/index.ts` is where every read
   and write passes, so a failed call is marked there, and an aborted request is deliberately left
   unmarked because a cancellation is not a failure. `handleFirestoreError` rethrows as a new
   `ServiceError`, so it carries the mark over. `ViewBoundary` takes a route down only for a marked
@@ -121,7 +121,7 @@ Status values: **fixed**, **open**, **needs his call**.
   horizontal scrollbar was only reachable at the bottom of the whole data set.
 - Root cause: every screen hand-wrote its own table wrapper, most with `overflow-x-auto` only, so
   the scroll box grew with the rows and nothing pinned the header.
-- Fix: `Table` in `src/components/ui/Controls.tsx` is now the scroll box - `overflow-auto` with
+- Fix: `Table` in `packages/ui/src/Controls.tsx` is now the scroll box - `overflow-auto` with
   `overscroll-contain`, the rounded container, hairline border and card shadow, an optional
   `containerClassName` for the height, and a `data-scrolled` flag from its own scroll listener.
   `src/index.css` pins `.crm-table thead th` to the block start with the muted header background
@@ -508,7 +508,7 @@ window that is already wrong. They are one change, and they need the screen.
 | 13 | checkbox / radio / switch | `Checkbox` exists, `Switch` exists, no radio is used anywhere | **closed** — nothing renders a radio, so no primitive is needed |
 | 14 | textarea resize handle | `Textarea` primitive | **fixed** — vertical resize only, capped at `50vh`, guarded by a test |
 
-Guard: `src/components/ui/primitives.guard.test.ts` fails, naming file and line, when a raw
+Guard: `tests/primitives-guard.test.ts` fails, naming file and line, when a raw
 `input`, `select` or `textarea` appears outside `components/ui`, or when a raw input carries
 `number`, `date`, `time`, `datetime-local`, `month` or `week`.
 

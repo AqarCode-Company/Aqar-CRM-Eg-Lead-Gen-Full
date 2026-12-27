@@ -34,3 +34,4 @@ loadtest/results/
 
 # Screenshots of the accessibility audit. CI uploads them as an artifact.
 docs/a11y/screens/
+docs/a11y/a11y-audit.json

@@ -3,7 +3,7 @@ import { Button, DatePicker, FormField, Input, StatusText, Textarea } from '@aqa
 import { TimeField } from '@aqar/ui/time-field';
 import { useI18n } from '@aqar/i18n';
 import { updatePost, type SocialPost } from './socialService';
-import { socialErrorText } from './socialErrors';
+import { postErrorText, socialScreenError } from './socialCopy';
 import { SocialNotice } from './SocialNotice';
 
 /**
@@ -14,7 +14,7 @@ import { SocialNotice } from './SocialNotice';
  * them too, because the person who will design the picture is reading this box, not the model.
  */
 export function PostEditor({ post, onSaved }: { post: SocialPost; onSaved: (post: SocialPost) => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [headline, setHeadline] = useState(post.headline ?? '');
   const [caption, setCaption] = useState(post.caption ?? '');
   const [hashtags, setHashtags] = useState(post.hashtags ?? '');
@@ -59,7 +59,7 @@ export function PostEditor({ post, onSaved }: { post: SocialPost; onSaved: (post
       onSaved(response.post);
       setSaved(true);
     } catch (err) {
-      setError(socialErrorText(t, err));
+      setError(socialScreenError(t, locale, err));
     } finally {
       setBusy(false);
     }
@@ -76,7 +76,7 @@ export function PostEditor({ post, onSaved }: { post: SocialPost; onSaved: (post
           </a>
         </div>
       )}
-      {post.error && <StatusText tone="error" wrap>{post.error}</StatusText>}
+      {post.error && <StatusText tone="error" wrap>{postErrorText(post.error, locale)}</StatusText>}
       {error && <SocialNotice tone="error">{error}</SocialNotice>}
       {saved && <StatusText tone="success">{t('social.post.saved')}</StatusText>}
 

@@ -115,3 +115,40 @@ export async function fetchOfferSources(): Promise<OfferSource[]> {
   const response = await callApi<{ sources: OfferSource[] }>('offer-sources', {});
   return response.sources ?? [];
 }
+
+export interface CampaignSummary {
+  id: string;
+  name: string;
+  status: string;
+  updated_at: string;
+  targets: number;
+  steps: number;
+}
+
+export interface CampaignDetail {
+  campaign: {
+    id: string;
+    name: string;
+    status: string;
+    country_code: string | null;
+    icp: (Partial<IcpProfile> & { offer?: Partial<OfferInput> }) | null;
+    settings: Partial<SendPolicySettings> | null;
+  };
+  steps: Array<{
+    channel: CampaignStepInput['channel'];
+    register: CampaignStepInput['register'];
+    subject: string | null;
+    body: string;
+    wait_days: number;
+  }>;
+  targets: Array<{ company_id: string | null }>;
+}
+
+export async function fetchCampaigns(): Promise<CampaignSummary[]> {
+  const response = await callApi<{ campaigns: CampaignSummary[] }>('campaigns', {});
+  return response.campaigns ?? [];
+}
+
+export async function fetchCampaign(id: string): Promise<CampaignDetail> {
+  return callApi('campaign-get', { id });
+}

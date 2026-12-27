@@ -30,6 +30,9 @@ const stackEnv = {
   FIREBASE_AUTH_EMULATOR_HOST: AUTH_EMULATOR_HOST,
   FIREBASE_API_KEY,
   FIREBASE_PROJECT_ID,
+  // Seals the assistant's provider key in the throwaway database. Thirty-two zero bytes: a value for
+  // the harness only, which protects nothing and must never be used anywhere else.
+  ASSISTANT_ENCRYPTION_KEY: Buffer.alloc(32).toString('base64'),
 };
 
 /** One webServer per app under test, each on its own port and its own Firebase identity. */

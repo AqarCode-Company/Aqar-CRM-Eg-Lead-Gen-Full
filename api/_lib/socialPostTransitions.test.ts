@@ -16,7 +16,7 @@ vi.mock('./socialAccounts.js', () => ({
   text: (value: unknown, max = 200) => typeof value === 'string' ? value.trim().slice(0, max) : '',
 }));
 
-import { approvePosts, rejectPost, updatePost } from './social.js';
+import { approvePosts, rejectPost, schedulePost, updatePost } from './social.js';
 import type { AuthUser } from './db.js';
 
 const owner: AuthUser = {
@@ -54,6 +54,21 @@ function post(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+describe('scheduling a post', () => {
+  beforeEach(() => query.mockReset());
+
+  it('uses the offset the screen sends, which is a number', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 })
+      .mockResolvedValueOnce({ rows: [{ ...post({ status: 'approved' }), timezone: 'Asia/Riyadh' }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [{ id: 'post-a' }], rowCount: 1 });
+
+    const result = await schedulePost(owner, { id: 'post-a', offsetMinutes: 180 });
+
+    expect(result).toMatchObject({ status: 200, body: { scheduled: true, at: '2026-12-19T07:00:00.000Z' } });
+  });
+});
 
 describe('social post state transitions during publishing', () => {
   beforeEach(() => query.mockReset());

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { formatAppError } from '@aqar/shared-utils';
 import { Check, Plus, Send, Trash2, X } from 'lucide-react';
-import { Button, Card, Input, Select, Textarea } from '@aqar/ui/primitives';
+import { Button, Card, Input, Select, StatusText, Textarea } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
 import { useI18n } from '@aqar/i18n';
 import {
@@ -19,6 +18,8 @@ import {
 } from '../crm/sendPolicy';
 import {
   approveCampaign,
+  fetchCampaign,
+  fetchCampaigns,
   fetchCampaignSignals,
   fetchIcpProfiles,
   fetchOfferSources,
@@ -26,10 +27,13 @@ import {
   saveCampaign,
   saveIcpProfile,
   type CampaignStepInput,
+  type CampaignSummary,
   type CompanySignalsRow,
   type IcpProfileRecord,
   type OfferSource,
 } from './campaignService';
+import { campaignCopy, campaignErrorText } from './campaignCopy';
+import { campaignFormOf, EMPTY_STEP, emptyCampaignForm, listEdits, targetReach, type CampaignForm } from './campaignDraft';
 
 const COUNTRIES = [
   { code: 'EG', timezone: 'Africa/Cairo', labelKey: 'campaigns.countryEG' },
@@ -61,6 +65,9 @@ function signalsOf(row: CompanySignalsRow) {
  */
 export function CampaignsView() {
   const { t, locale } = useI18n();
+  const copy = campaignCopy(locale);
+  const [campaigns, setCampaigns] = useState<CampaignSummary[]>([]);
+  const [campaignsFailed, setCampaignsFailed] = useState(false);
   const [signals, setSignals] = useState<CompanySignalsRow[]>([]);
   const [profiles, setProfiles] = useState<IcpProfileRecord[]>([]);
   const [sources, setSources] = useState<OfferSource[]>([]);
@@ -76,17 +83,26 @@ export function CampaignsView() {
   const [removed, setRemoved] = useState<Set<string>>(new Set());
   const [added, setAdded] = useState<Set<string>>(new Set());
   const [addQuery, setAddQuery] = useState('');
-  const [steps, setSteps] = useState<CampaignStepInput[]>([
-    { channel: 'email', register: 'casual', subject: '', body: '', waitDays: 3 },
-  ]);
+  const [steps, setSteps] = useState<CampaignStepInput[]>([EMPTY_STEP]);
   const [offerPercent, setOfferPercent] = useState(0);
   const [offerRationale, setOfferRationale] = useState('');
   const [offerSourceIds, setOfferSourceIds] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [campaignId, setCampaignId] = useState<string | null>(null);
 
+  const loadCampaigns = async () => {
+    try {
+      setCampaigns(await fetchCampaigns());
+      setCampaignsFailed(false);
+    } catch {
+      // The composer works without the list, so this is said beside it instead of closing the screen.
+      setCampaignsFailed(true);
+    }
+  };
+
   useEffect(() => {
     let cancelled = false;
+    void loadCampaigns();
     void (async () => {
       try {
         const [nextSignals, nextProfiles, nextSources] = await Promise.all([
@@ -99,7 +115,7 @@ export function CampaignsView() {
         setProfiles(nextProfiles);
         setSources(nextSources);
       } catch (err) {
-        if (!cancelled) setError(formatAppError(err, locale, t('campaigns.loadFailed')));
+        if (!cancelled) setError(campaignErrorText(err, locale, t('campaigns.loadFailed')));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -173,8 +189,7 @@ export function CampaignsView() {
         steps,
         targets: targetList.map((entry) => ({
           companyId: entry.row.id,
-          channel: (entry.channels[0] ?? 'email') as 'email' | 'whatsapp' | 'call',
-          address: entry.row.email ?? entry.row.phone ?? null,
+          ...targetReach(entry.channels, entry.row),
           tier: entry.verdict.tier,
           score: entry.verdict.score,
           reasons: entry.verdict.reasons,
@@ -183,10 +198,53 @@ export function CampaignsView() {
       const saved = await saveCampaign(payload);
       setCampaignId(saved.id);
       setNotice(t('campaigns.saved'));
+      void loadCampaigns();
       return saved.id;
     } catch (err) {
-      setError(formatAppError(err, locale, t('campaigns.saveFailed')));
+      setError(campaignErrorText(err, locale, t('campaigns.saveFailed')));
       return null;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const fillForm = (form: CampaignForm, id: string | null) => {
+    const suggested = signals
+      .filter((row) => {
+        const verdict = scoreCompany(signalsOf(row), form.profile);
+        return !verdict.excluded && isInTargetList(verdict, form.profile);
+      })
+      .map((row) => row.id);
+    const edits = id ? listEdits(suggested, form.targetIds) : { added: new Set<string>(), removed: new Set<string>() };
+    setCampaignId(id);
+    setName(form.name);
+    setCountryCode(form.countryCode);
+    setProfile(form.profile);
+    setSettings(form.settings);
+    setSteps(form.steps);
+    setOfferPercent(form.offer.percent);
+    setOfferRationale(form.offer.rationale);
+    setOfferSourceIds(new Set(form.offer.sourceIds));
+    setAdded(edits.added);
+    setRemoved(edits.removed);
+    setAddQuery('');
+  };
+
+  const startNew = () => {
+    setError(null);
+    setNotice(null);
+    fillForm(emptyCampaignForm(), null);
+  };
+
+  const openDraft = async (id: string) => {
+    setError(null);
+    setNotice(null);
+    setSaving(true);
+    try {
+      fillForm(campaignFormOf(await fetchCampaign(id)), id);
+      setNotice(copy.opened);
+    } catch (err) {
+      setError(campaignErrorText(err, locale, t('campaigns.loadFailed')));
     } finally {
       setSaving(false);
     }
@@ -195,11 +253,18 @@ export function CampaignsView() {
   const approve = async () => {
     const id = await saveDraft();
     if (!id) return;
+    setSaving(true);
     try {
       await approveCampaign(id);
+      // An approved campaign is not edited, so the form lets go of it. Left as it was, the next
+      // save would be refused, and a copy of the same audience would be one press away.
+      fillForm(emptyCampaignForm(), null);
       setNotice(t('campaigns.approved'));
+      void loadCampaigns();
     } catch (err) {
-      setError(formatAppError(err, locale, t('campaigns.approveFailed')));
+      setError(campaignErrorText(err, locale, t('campaigns.approveFailed')));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -210,7 +275,7 @@ export function CampaignsView() {
       setProfileName('');
       setNotice(t('campaigns.profileSaved'));
     } catch (err) {
-      setError(formatAppError(err, locale, t('campaigns.saveFailed')));
+      setError(campaignErrorText(err, locale, t('campaigns.saveFailed')));
     }
   };
 
@@ -219,6 +284,57 @@ export function CampaignsView() {
   return (
     <div className="crm-page-stack">
       <PageHeader title={t('nav.campaigns')} />
+
+      <Card className="crm-panel">
+        <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
+          <h2 className="text-sm font-semibold">{copy.savedTitle}</h2>
+          <Button size="sm" variant="outline" onClick={startNew} disabled={saving}>
+            <Plus className="h-3.5 w-3.5" />
+            <span>{copy.newCampaign}</span>
+          </Button>
+        </div>
+        {campaignsFailed ? (
+          <div role="alert" className="flex flex-wrap items-center gap-[var(--space-2)] text-xs text-[var(--error-text)]">
+            <span>{copy.savedFailed}</span>
+            <Button size="sm" variant="secondary" onClick={() => void loadCampaigns()}>
+              {t('common.retry')}
+            </Button>
+          </div>
+        ) : campaigns.length === 0 ? (
+          <p className="text-xs text-[var(--muted-foreground)]">{copy.savedEmpty}</p>
+        ) : (
+          <ul aria-label={copy.savedTitle} className="max-h-72 overflow-auto divide-y divide-[var(--border)]">
+            {campaigns.map((campaign) => (
+              <li
+                key={campaign.id}
+                aria-current={campaign.id === campaignId ? 'true' : undefined}
+                className="flex flex-wrap items-center justify-between gap-[var(--space-2)] py-[var(--space-2)] text-xs"
+              >
+                <div className="min-w-0">
+                  <div className="truncate font-medium">{campaign.name}</div>
+                  <div className="text-2xs text-[var(--muted-foreground)]">{copy.counts(campaign.steps, campaign.targets)}</div>
+                </div>
+                <div className="crm-row" data-wrap="false">
+                  <StatusText tone={campaign.status === 'draft' ? 'neutral' : 'success'}>
+                    {copy.status[campaign.status] ?? campaign.status}
+                  </StatusText>
+                  {campaign.status === 'draft' && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      aria-label={`${copy.open}: ${campaign.name}`}
+                      onClick={() => void openDraft(campaign.id)}
+                      disabled={saving || campaign.id === campaignId}
+                    >
+                      {copy.open}
+                    </Button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
 
       <Card className="crm-panel">
         <div className="crm-grid-3">
@@ -343,7 +459,7 @@ export function CampaignsView() {
             size="sm"
             variant="outline"
             onClick={() =>
-              setSteps((current) => [...current, { channel: 'email', register: 'casual', subject: '', body: '', waitDays: 3 }])
+              setSteps((current) => [...current, EMPTY_STEP])
             }
           >
             <Plus className="h-3.5 w-3.5" />
@@ -403,6 +519,7 @@ export function CampaignsView() {
             />
             <Textarea
               rows={3}
+              aria-label={`${t('campaigns.body')} ${index + 1}`}
               placeholder={t('campaigns.body')}
               value={step.body}
               onChange={(event) => updateStep(index, { body: event.target.value })}
@@ -529,7 +646,10 @@ export function CampaignsView() {
             {error}
           </p>
         )}
-        {notice && <p className="text-xs text-[var(--accent-text)]">{notice}</p>}
+        {campaignId && (
+          <p className="text-2xs text-[var(--muted-foreground)]">{copy.editing(name.trim() || t('campaigns.untitled'))}</p>
+        )}
+        {notice && <p role="status" className="text-xs text-[var(--accent-text)]">{notice}</p>}
         <div className="crm-row">
           <Button variant="outline" size="sm" onClick={() => void saveDraft()} disabled={saving}>
             {t('campaigns.saveDraft')}

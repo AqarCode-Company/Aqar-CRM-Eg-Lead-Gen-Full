@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link2, Unplug } from 'lucide-react';
 import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, Select, StatusText, Textarea } from '@aqar/ui/primitives';
 import { useI18n } from '@aqar/i18n';
+import { socialCopy } from './socialCopy';
 import { fetchCampaignSignals, type CompanySignalsRow } from '../campaigns/campaignService';
 import {
   connectAccount,
@@ -21,7 +22,7 @@ import { SocialNotice } from './SocialNotice';
  * only ever learns that a token exists.
  */
 export function AccountsPanel() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
   const [companies, setCompanies] = useState<CompanySignalsRow[]>([]);
   const [meta, setMeta] = useState<{ encryptionConfigured: boolean; oauthConfigured: boolean; graphVersion: string } | null>(null);
@@ -234,7 +235,7 @@ export function AccountsPanel() {
             </Select>
           </FormField>
           <FormField label={t('social.accounts.name')}>
-            <Input value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="فندق الدهب" />
+            <Input value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder={socialCopy(locale).accountExample} />
           </FormField>
           <FormField label={t('social.accounts.tone')}>
             <Input value={tone} onChange={(event) => setTone(event.target.value)} placeholder={t('social.accounts.toneHint')} />

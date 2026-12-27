@@ -169,10 +169,9 @@ describe('undoing an import batch', () => {
           rowIndex: 0,
           status: 'created',
           companyId: 'c-0',
-          contactId: 'contact-0',
           companyName: 'Company 0',
           actionTaken: 'create',
-          previousSnapshot: null,
+          previousSnapshot: { createdContactId: 'contact-0' },
         },
       },
     ];
@@ -183,6 +182,8 @@ describe('undoing an import batch', () => {
     const contact = writes.find((u) => u.path === 'workspaces/w1/contacts/contact-0');
     expect(contact?.data.isDeleted).toBe(true);
     expect(writes.some((u) => u.path === 'workspaces/w1/companies/c-0' && u.data.isDeleted === true)).toBe(true);
+    // The API refuses a contact whose company is already deleted, so the company goes last.
+    expect(writes.findIndex((u) => u.path.includes('/companies/'))).toBeGreaterThan(writes.findIndex((u) => u.path.includes('/contacts/')));
   });
 
   it('leaves a row open when the company was edited after the batch', async () => {
@@ -241,11 +242,30 @@ describe('undoing an import batch', () => {
     expect(batchWrite?.data.undoneAt).toBeUndefined();
 
     const auditWrite = state.commits.flat().find((write) => 'newValues' in write.data);
+    // The batch's time separates the import from later edits. Moved here, a second undo would
+    // overwrite the edit this one just protected.
+    expect(batchWrite).toBeUndefined();
+
     expect(auditWrite?.data.newValues).toMatchObject({
       status: 'completed',
       undoOutcome: 'partial',
       skippedModified: 1,
     });
+  });
+
+  it('puts back the place the import inferred, and leaves it alone for an older snapshot', async () => {
+    const row = (id: string, previousSnapshot: Record<string, unknown>) => ({
+      id,
+      data: { ownerId: 'w1', batchId: 'b1', rowIndex: 0, status: 'updated', companyId: id, actionTaken: 'update', previousSnapshot },
+    });
+    state.rows = [row('new', { nameAr: 'أ', governorateId: null, cityId: 'city-1', areaId: null }), row('old', { nameAr: 'ب' })];
+    const { undoImportBatch } = await import('./importService');
+    const result = await undoImportBatch('w1', 'tester', { ...batch('b1'), updatedAt: new Date() });
+
+    expect(result.restored).toBe(2);
+    const write = (id: string) => state.commits.flat().find((u) => u.path === `workspaces/w1/companies/${id}`)?.data;
+    expect(write('new')).toMatchObject({ governorateId: null, cityId: 'city-1', areaId: null });
+    expect(write('old')).not.toHaveProperty('governorateId');
   });
 
   it('reads the batch in pages that stop when the batch is exhausted', async () => {

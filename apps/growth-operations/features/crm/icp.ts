@@ -88,17 +88,22 @@ export interface IcpVerdict {
   reasons: IcpReasonEntry[];
 }
 
-/** The rating and review count that came in with the import, from the notes field. */
+/**
+ * The rating and review count that came in with the import, from the notes field.
+ *
+ * Two wordings are read: the older notes say `تقييم Google: 4.2`, and the import screen writes
+ * `Google: التقييم 4.2`.
+ */
 export function parseGoogleSignals(notes: string | null | undefined): {
   googleRating: number | null;
   reviewCount: number | null;
 } {
   const text = notes ?? '';
-  const rating = /تقييم\s*Google\s*:\s*([0-9]+(?:\.[0-9]+)?)/i.exec(text);
-  const reviews = /\(([0-9]+)\s*مراجعة\)/.exec(text);
+  const rating = /(?:تقييم\s*Google\s*:|Google\s*:\s*التقييم)\s*([0-9]+(?:\.[0-9]+)?)/i.exec(text);
+  const reviews = /\(([0-9][0-9,]*)\s*مراجعة\)/.exec(text);
   return {
     googleRating: rating ? Number(rating[1]) : null,
-    reviewCount: reviews ? Number(reviews[1]) : null,
+    reviewCount: reviews ? Number(reviews[1]?.replaceAll(',', '')) : null,
   };
 }
 

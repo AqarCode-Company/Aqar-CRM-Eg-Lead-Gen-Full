@@ -192,3 +192,17 @@ describe('IdeaDetailView', () => {
     expect(link.getAttribute('href')).toContain('X-Amz-Signature=');
   });
 });
+
+describe('the research an idea led to', () => {
+  it('lists it, each project opening in Market Research', async () => {
+    mockReads();
+    const reads = callApi.getMockImplementation();
+    callApi.mockImplementation(async (action: string, payload: unknown) =>
+      action === 'research-projects-page' ? { projects: [{ id: 'p 1', title: 'Hotel demand' }] } : reads?.(action, payload),
+    );
+    renderView();
+    const link = await screen.findByRole('link', { name: 'Hotel demand' });
+    expect(link.getAttribute('href')).toMatch(/\/research\/p%201$/);
+    expect(callApi).toHaveBeenCalledWith('research-projects-page', expect.objectContaining({ ideaId: 'idea-1' }));
+  });
+});

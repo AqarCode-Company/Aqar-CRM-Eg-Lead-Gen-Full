@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T18:18:01.526Z",
+  "generatedAt": "2026-12-27T19:38:56.348Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -1684,6 +1684,16 @@
     {
       "action": "research-projects-page",
       "handler": "researchProjectsPage",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "research-brief",
+      "handler": "researchBrief",
       "auth": "session",
       "requestBody": null,
       "documentedStatuses": [

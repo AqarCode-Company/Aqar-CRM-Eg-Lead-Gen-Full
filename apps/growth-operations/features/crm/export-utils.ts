@@ -1,5 +1,4 @@
 import Papa from 'papaparse';
-import * as XLSX from 'xlsx';
 import { resolveCompanyLocation } from './location';
 import type { Company, Contact, ReferenceDataBundle } from './types';
 
@@ -97,11 +96,13 @@ export function exportRowsToCsv(
   triggerBrowserDownload(blob, fileName.endsWith('.csv') ? fileName : `${fileName}.csv`);
 }
 
-export function exportRowsToXlsx(
+/** The workbook library is loaded on the first export, so a screen that lists rows does not carry it. */
+export async function exportRowsToXlsx(
   rows: Array<Record<string, string | number>>,
   fileName: string,
   sheetName = 'Companies',
-): void {
+): Promise<void> {
+  const XLSX = await import('xlsx');
   const worksheet = XLSX.utils.json_to_sheet(rows);
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);

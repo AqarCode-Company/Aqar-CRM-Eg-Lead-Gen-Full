@@ -286,17 +286,6 @@ export async function fetchBoardData(
   }
 }
 
-export async function listOpportunities(ownerId: string, maxRows = 150): Promise<Opportunity[]> {
-  try {
-    const snap = await getDocs(
-      query(col(ownerId, 'opportunities'), orderBy('updatedAt', 'desc'), limit(maxRows)),
-    );
-    return snap.docs.map((d) => mapOpportunity(d.id, d.data())).filter((o) => !o.isDeleted);
-  } catch (err) {
-    handleFirestoreError(err, OperationType.LIST, `workspaces/${ownerId}/opportunities`);
-  }
-}
-
 export async function createOpportunity(
   ownerId: string,
   actorLabel: string,

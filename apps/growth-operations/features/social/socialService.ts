@@ -222,14 +222,6 @@ export async function schedulePost(id: string, offsetMinutes: number): Promise<{
   return callApi('social-post-schedule', { id, offsetMinutes });
 }
 
-export async function publishPost(id: string): Promise<{ published: boolean; externalId: string }> {
-  return callApi('social-publish', { id });
-}
-
-export async function tick(limit = 3): Promise<{ published: string[]; failed: Array<{ id: string; error: string }>; stillScheduled: number }> {
-  return callApi('social-tick', { limit });
-}
-
 export async function fetchReplies(status?: string): Promise<{ replies: SocialReply[]; counts: Array<{ status: string; count: number }> }> {
   return callApi('social-replies', { status: status ?? null });
 }

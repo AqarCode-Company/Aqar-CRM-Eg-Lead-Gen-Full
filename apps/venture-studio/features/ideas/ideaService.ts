@@ -4,6 +4,21 @@
  */
 import { callApi } from '@aqar/api-client';
 
+/** A research project started from an idea. Market Research owns it and opens it. */
+export interface IdeaResearch {
+  id: string;
+  title: string;
+  status: string;
+  questionCount: number;
+  openQuestionCount: number;
+  findingCount: number;
+}
+
+export async function listIdeaResearch(ideaId: string): Promise<IdeaResearch[]> {
+  const page = await callApi<{ projects: IdeaResearch[] }>('research-projects-page', { ideaId, status: 'all', limit: 50 });
+  return page.projects;
+}
+
 /** Mirrors api/_lib/ideas.ts IDEA_STATUSES; the server is the enforcement point. */
 export const IDEA_STATUSES = [
   'draft',

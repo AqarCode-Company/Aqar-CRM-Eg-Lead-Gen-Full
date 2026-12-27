@@ -21,7 +21,6 @@ const TRACKED = [
   'location.ts',
   'export-utils.ts',
   'firestoreErrors.ts',
-  'company-query.ts',
   'companyUpdateDiff.ts',
 ];
 

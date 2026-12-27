@@ -34,7 +34,19 @@ export function ResearchView() {
   const [error, setError] = useState<unknown>(null);
   const [reload, setReload] = useState(0);
   const [creating, setCreating] = useState(false);
+  const [fromIdea, setFromIdea] = useState('');
   const guard = useMemo(() => createRequestSequenceGuard(), []);
+
+  // An idea's page links here with `?idea=`, to start a study from it.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const idea = url.searchParams.get('idea');
+    if (!idea) return;
+    setFromIdea(idea);
+    setCreating(true);
+    url.searchParams.delete('idea');
+    window.history.replaceState(window.history.state, '', url);
+  }, []);
 
   // One request for the word that was typed, not one per letter.
   useEffect(() => {
@@ -164,7 +176,11 @@ export function ResearchView() {
       {creating && (
         <ProjectDialog
           project={null}
-          onClose={() => setCreating(false)}
+          startFrom={fromIdea}
+          onClose={() => {
+            setCreating(false);
+            setFromIdea('');
+          }}
           onSaved={(id) => router.push(`/research/${encodeURIComponent(id)}`)}
         />
       )}

@@ -19,6 +19,7 @@ import {
   removeCompanyWebsiteBuilder,
   setCompetitorLastVerified,
 } from './competitorService';
+import { PriceDialog } from './PriceDialog';
 import type { CompetitorDetail, TriState } from './types';
 import { useToast } from '@aqar/ui/toast';
 import { Table } from '@aqar/ui/controls';
@@ -61,6 +62,7 @@ export function CompetitorDetailView({
   const [tab, setTab] = useState<DetailTab>('services');
   const [stages, setStages] = useState<Record<string, string | null>>({});
   const [reload, setReload] = useState(0);
+  const [pricing, setPricing] = useState(false);
   const guard = useMemo(() => createRequestSequenceGuard(), []);
 
   useEffect(() => {
@@ -174,6 +176,11 @@ export function CompetitorDetailView({
         }
         actions={
           <PageHeaderActions
+            primary={
+              <Button size="sm" onClick={() => setPricing(true)}>
+                {t('competitors.recordPrice')}
+              </Button>
+            }
             secondary={
               <Button
                 variant="outline"
@@ -555,6 +562,7 @@ export function CompetitorDetailView({
                 <th scope="col" className="text-start font-medium">{t('competitors.pricePackage')}</th>
                 <th scope="col" className="text-start font-medium">{t('competitors.priceAmount')}</th>
                 <th scope="col" className="text-start font-medium">{t('competitors.pricePeriod')}</th>
+                <th scope="col" className="text-start font-medium">{t('competitors.priceSeen')}</th>
                 <th scope="col" className="text-start font-medium">{t('competitors.priceStatus')}</th>
               </tr>
             </thead>
@@ -589,6 +597,9 @@ export function CompetitorDetailView({
                     {competitorLabel('billing', row.billingPeriod, t)}
                   </td>
                   <td className="whitespace-nowrap text-[var(--muted-foreground)]">
+                    {row.observedAt ? dateFmt.format(row.observedAt) : '—'}
+                  </td>
+                  <td className="whitespace-nowrap text-[var(--muted-foreground)]">
                     {verifLabel(row.verificationStatus)}
                   </td>
                 </tr>
@@ -596,6 +607,19 @@ export function CompetitorDetailView({
             </tbody>
           </Table>
         </Card>
+      )}
+      {pricing && user && (
+        <PriceDialog
+          ownerId={user.uid}
+          competitorId={competitor.id}
+          actorLabel={user.email ?? user.uid}
+          onClose={() => setPricing(false)}
+          onSaved={() => {
+            showToast(t('competitors.priceSaved'), 'success');
+            setTab('services');
+            setReload((n) => n + 1);
+          }}
+        />
       )}
     </div>
   );

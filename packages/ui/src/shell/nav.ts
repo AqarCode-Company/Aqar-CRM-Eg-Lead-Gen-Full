@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import {
   Activity as ActivityIcon,
   BarChart3,
+  Brain,
   BriefcaseBusiness,
   Building2,
   CalendarClock,
@@ -13,18 +14,23 @@ import {
   FolderKanban,
   Layers,
   GitBranch,
+  Gauge,
   Globe,
   LayoutDashboard,
   Library,
   Lightbulb,
   ListChecks,
   Radar,
+  Scale,
   Send,
   Settings,
   Share2,
   Sparkles,
   Target,
+  Telescope,
+  TrendingUp,
   Users,
+  Workflow,
 } from 'lucide-react';
 import { APP_HOME, DEFAULT_APP_URLS, type AppSlug } from './apps';
 import type { ShellNavGroup, ShellNavItem } from './AppShell';
@@ -76,9 +82,13 @@ export const SHELL_ROUTES: ShellRouteGroup[] = [
     titleKey: 'nav.groupIntelligence',
     items: [
       { id: 'competitors', labelKey: 'nav.competitors', icon: Radar, owner: 'market-research', path: '/competitors' },
+      { id: 'competitors-overview', labelKey: 'nav.competitorsOverview', icon: Gauge, owner: 'market-research', path: '/competitors/overview' },
+      { id: 'competitors-compare', labelKey: 'nav.competitorsCompare', icon: Scale, owner: 'market-research', path: '/competitors/compare' },
+      { id: 'competitors-insights', labelKey: 'nav.competitorsInsights', icon: TrendingUp, owner: 'market-research', path: '/competitors/insights' },
+      { id: 'market-intelligence', labelKey: 'nav.marketIntelligence', icon: Brain, owner: 'market-research', path: '/competitors/intelligence' },
       { id: 'evidence', labelKey: 'nav.evidence', icon: Library, owner: 'market-research', path: '/evidence' },
       { id: 'research', labelKey: 'nav.research', icon: FlaskConical, owner: 'market-research', path: '/research' },
-      { id: 'opportunity-discovery', labelKey: 'nav.opportunityDiscovery', icon: Radar, owner: 'venture-studio', path: '/opportunity-discovery' },
+      { id: 'opportunity-discovery', labelKey: 'nav.opportunityDiscovery', icon: Telescope, owner: 'venture-studio', path: '/opportunity-discovery' },
       { id: 'ideas', labelKey: 'nav.ideas', icon: Lightbulb, owner: 'venture-studio', path: '/ideas' },
       { id: 'assistant', labelKey: 'nav.assistant', icon: Sparkles, owner: 'growth-operations', path: '/assistant' },
       { id: 'campaigns', labelKey: 'nav.campaigns', icon: Send, owner: 'growth-operations', path: '/campaigns' },
@@ -89,7 +99,7 @@ export const SHELL_ROUTES: ShellRouteGroup[] = [
       { id: 'briefs', labelKey: 'nav.briefs', icon: ClipboardList, owner: 'solution-studio', path: '/briefs' },
       { id: 'solutions', labelKey: 'nav.solutions', icon: Layers, owner: 'solution-studio', path: '/solutions' },
       { id: 'projects', labelKey: 'nav.projects', icon: FolderKanban, owner: 'delivery-success', path: '/projects' },
-      { id: 'workflows', labelKey: 'nav.workflows', icon: GitBranch, owner: 'growth-operations', path: '/workflows' },
+      { id: 'workflows', labelKey: 'nav.workflows', icon: Workflow, owner: 'growth-operations', path: '/workflows' },
       { id: 'channels', labelKey: 'nav.channels', icon: CalendarRange, owner: 'growth-operations', path: '/channels' },
       { id: 'matching', labelKey: 'nav.matching', icon: BriefcaseBusiness, owner: 'growth-operations', path: '/matching' },
     ],
@@ -228,10 +238,16 @@ export function shellNavigation({
   t,
   appUrls = DEFAULT_APP_URLS,
 }: ShellNavigationOptions): ShellNavGroup[] {
+  // A screen under another one, like `/competitors/compare` under `/competitors`, is itself the
+  // current page, so only the longest path that holds the address is marked.
+  const here = SHELL_ROUTES.flatMap((group) => group.items)
+    .filter((route) => route.owner === currentApp)
+    .filter((route) => pathname === route.path || (route.path !== '/' && pathname.startsWith(`${route.path}/`)))
+    .reduce<ShellRoute | null>((longest, route) => (longest && longest.path.length >= route.path.length ? longest : route), null);
   const itemFor = (route: ShellRoute): ShellNavItem => {
     const host = route.owner;
     const isHere = host === currentApp;
-    const active = isHere && (pathname === route.path || (route.path !== '/' && pathname.startsWith(`${route.path}/`)));
+    const active = route === here;
     const base = { id: route.id, label: t(route.labelKey), icon: route.icon, active };
     if (isHere) return { ...base, href: route.path };
     const url = appUrls[host];

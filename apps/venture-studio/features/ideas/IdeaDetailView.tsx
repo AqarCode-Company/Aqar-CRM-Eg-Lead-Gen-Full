@@ -22,6 +22,7 @@ import {
 import { useToast } from '@aqar/ui/toast';
 import { getIdea, listSectors, evaluateIdea, type Idea, type SectorRef } from './ideaService';
 import { describeChanges, listIdeaHistory, type AuditEntry, type HistoryValueKind } from './ideaHistory';
+import { IdeaResearchCard } from './IdeaResearchCard';
 import { listIdeaAttachments, uploadIdeaAttachment, type IdeaAttachment } from './ideaAttachments';
 
 /**
@@ -252,6 +253,8 @@ export function IdeaDetailView({ ideaId }: { ideaId: string }) {
         <SummaryCard icon={CircleDot} label={t('ideas.origin')} value={t(`ideas.origins.${idea.origin}`)} />
         <SummaryCard icon={Layers} label={t('ideas.evaluation.sector')} value={sectorName(idea.sector)} />
       </SummaryGrid>
+
+      <IdeaResearchCard idea={idea} />
 
       <TabNav
         tabs={[

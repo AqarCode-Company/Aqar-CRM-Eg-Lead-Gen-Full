@@ -561,7 +561,7 @@ export function CompaniesView({
       if (format === 'csv') {
         exportRowsToCsv(rows, `aqarcode_companies_${stamp}.csv`);
       } else {
-        exportRowsToXlsx(rows, `aqarcode_companies_${stamp}.xlsx`);
+        await exportRowsToXlsx(rows, `aqarcode_companies_${stamp}.xlsx`);
       }
       showToast(`${t('common.exportedRows')}: ${formatNumber(rows.length)}`);
     } catch (err) {

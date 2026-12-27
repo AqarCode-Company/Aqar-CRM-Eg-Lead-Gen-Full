@@ -88,10 +88,6 @@ export async function saveIcpProfile(input: { id?: string; name: string; profile
   return response.profile;
 }
 
-export async function deleteIcpProfile(id: string): Promise<void> {
-  await callApi('icp-profile-delete', { id });
-}
-
 export async function saveCampaign(input: {
   id?: string;
   name: string;

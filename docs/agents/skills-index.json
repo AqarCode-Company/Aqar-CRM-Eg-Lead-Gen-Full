@@ -4,7 +4,7 @@
   "skill_count": 45,
   "catalogued_count": 45,
   "totals": {
-    "english_lines": 7952,
+    "english_lines": 7964,
     "arabic_lines": 6868,
     "without_arabic": 0
   },
@@ -457,8 +457,8 @@
       "description": "Study one market in one place, from choosing the business and type to a list of clients worth calling - demand, pains, competitors and prices, offer and gaps - with dated sources and the records each result becomes.",
       "english": {
         "path": ".agents/skills/market-research/SKILL.md",
-        "lines": 108,
-        "bytes": 7176
+        "lines": 120,
+        "bytes": 8141
       },
       "arabic": {
         "path": ".agents/skills/market-research/SKILL.ar.md",

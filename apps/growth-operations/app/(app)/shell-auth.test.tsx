@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
+import { I18nProvider } from '@aqar/i18n';
 
 /**
  * The shell is the product's chrome, and a signed-out visitor has not earned it.
@@ -29,9 +30,11 @@ const { AppShellHost } = await import('../shell');
 describe('the shell around a protected route', () => {
   it('is not rendered for a signed-out visitor', () => {
     const { container } = render(
-      <AppShellHost initialLocale="ar">
-        <p>sign in</p>
-      </AppShellHost>,
+      <I18nProvider initialLocale="ar">
+        <AppShellHost>
+          <p>sign in</p>
+        </AppShellHost>
+      </I18nProvider>,
     );
     expect(container.querySelector('.crm-shell-nav')).toBeNull();
     expect(container.querySelector('.crm-shell-footer')).toBeNull();
@@ -39,9 +42,11 @@ describe('the shell around a protected route', () => {
   });
   it('gives the signed-out page exactly one main landmark', () => {
     const { container } = render(
-      <AppShellHost initialLocale="ar">
-        <p>sign in</p>
-      </AppShellHost>,
+      <I18nProvider initialLocale="ar">
+        <AppShellHost>
+          <p>sign in</p>
+        </AppShellHost>
+      </I18nProvider>,
     );
     // Destructured rather than `mains[0]`: the production build type-checks these files with
     // `noUncheckedIndexedAccess`, where an index is possibly undefined, and a test must not be the

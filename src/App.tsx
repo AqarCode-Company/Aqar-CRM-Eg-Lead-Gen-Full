@@ -8,6 +8,7 @@ import { ErrorBoundary } from './components/feedback/ErrorBoundary';
 import { ToastProvider } from './components/feedback/ToastContext';
 import { AppShell } from './components/layout/AppShell';
 import type { NavRoute } from './components/layout/AppShell';
+import { ROUTE_PATHS } from './components/layout/routePaths';
 import { LoadingState, SegmentedControl } from './components/ui/Primitives';
 import { AuthProvider, useAuth } from './firebase/AuthProvider';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
@@ -192,33 +193,6 @@ function RouteLoadingFallback() {
     </div>
   );
 }
-
-/**
- * The URL is the address of a screen, so a link, a reload and the back button all land
- * where they say. Routes are read once on mount and pushed on every navigation.
- */
-const ROUTE_PATHS: Record<NavRoute, string> = {
-  dashboard: '/',
-  prospects: '/prospects',
-  ideas: '/ideas',
-  companies: '/companies',
-  contacts: '/contacts',
-  opportunities: '/opportunities',
-  activities: '/activities',
-  'follow-ups': '/follow-ups',
-  imports: '/imports',
-  competitors: '/competitors',
-  assistant: '/assistant',
-  campaigns: '/campaigns',
-  jobs: '/jobs',
-  social: '/social',
-  websites: '/websites',
-  channels: '/channels',
-  matching: '/matching',
-  reports: '/reports',
-  settings: '/settings',
-  style: '/style',
-};
 
 const PATH_ROUTES = new Map(Object.entries(ROUTE_PATHS).map(([route, path]) => [path, route as NavRoute]));
 

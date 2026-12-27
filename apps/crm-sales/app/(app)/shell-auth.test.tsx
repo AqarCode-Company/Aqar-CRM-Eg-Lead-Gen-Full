@@ -32,7 +32,7 @@ describe('the shell around a protected route', () => {
   it('is not rendered for a signed-out visitor', () => {
     const { container } = render(
       <I18nProvider initialLocale="ar">
-        <AppShellHost initialLocale="ar">
+        <AppShellHost>
           <p>sign in</p>
         </AppShellHost>
       </I18nProvider>,
@@ -45,7 +45,7 @@ describe('the shell around a protected route', () => {
   it('gives the signed-out page exactly one main landmark', () => {
     const { container } = render(
       <I18nProvider initialLocale="ar">
-        <AppShellHost initialLocale="ar">
+        <AppShellHost>
           <p>sign in</p>
         </AppShellHost>
       </I18nProvider>,

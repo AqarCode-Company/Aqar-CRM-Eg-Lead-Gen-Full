@@ -8,8 +8,7 @@ import type { WorkspaceSummary } from '../workspace/workspaceService';
  * The app's home, on the workspace it is signed in to.
  *
  * The copy is the app's own, so it lives here in both languages instead of in the shared i18n
- * dictionary: this screen is not in the legacy navigation yet, and a shared key nobody else reads
- * would be a second source for one screen's words.
+ * dictionary: a shared key nobody else reads would be a second source for one screen's words.
  *
  * Nothing here styles itself: the card and the stack are the shared primitives' classes, and the
  * header is the shared `PageHeader`, so light/dark, RTL and the type scale come from the tokens.
@@ -31,7 +30,6 @@ export function HomeView({ workspace, locale }: { workspace: WorkspaceSummary; l
           <Row label={copy.pageSize} value={formatCount(workspace.pageSize, locale)} />
           <Row label={copy.created} value={created ?? copy.notRecorded} />
         </dl>
-        <p className="crm-foundation-text crm-foundation-accent">{copy.pending}</p>
         <p className="crm-foundation-text">
           <Link className="crm-foundation-accent" href="/solutions">
             {copy.openSolutions}
@@ -92,7 +90,6 @@ const COPY = {
     english: 'English',
     notRecorded: 'Not recorded yet',
     preparing: 'This workspace is created on its first write. Until then the values below come from your sign-in.',
-    pending: 'The screens for this application are still served by the legacy application until they move here with parity.',
     openSolutions: 'Open solutions',
     openTemplates: 'Open solution templates',
   },
@@ -111,7 +108,6 @@ const COPY = {
     english: 'الإنجليزية',
     notRecorded: 'لسه مش مسجّل',
     preparing: 'مساحة العمل بتتعمل مع أول كتابة فيها. لحد ما يحصل ده، القيم اللي تحت جاية من تسجيل الدخول.',
-    pending: 'شاشات التطبيق ده لسه بتتقدم من التطبيق القديم لحد ما تتنقل هنا بنفس السلوك.',
     openSolutions: 'افتح الحلول',
     openTemplates: 'افتح قوالب الحلول',
   },

@@ -14,6 +14,7 @@ import {
   GitBranch,
   Globe,
   LayoutDashboard,
+  Library,
   Lightbulb,
   ListChecks,
   Radar,
@@ -89,6 +90,7 @@ export const SHELL_ROUTES: ShellRouteGroup[] = [
     titleKey: 'nav.groupIntelligence',
     items: [
       { id: 'competitors', labelKey: 'nav.competitors', icon: Radar, owner: 'market-research', path: '/competitors' },
+      { id: 'evidence', labelKey: 'nav.evidence', icon: Library, owner: 'market-research', path: '/evidence' },
       { id: 'opportunity-discovery', labelKey: 'nav.opportunityDiscovery', icon: Radar, owner: 'venture-studio', path: '/opportunity-discovery' },
       { id: 'ideas', labelKey: 'nav.ideas', icon: Lightbulb, owner: 'venture-studio', path: '/ideas' },
       { id: 'assistant', labelKey: 'nav.assistant', icon: Sparkles, owner: 'growth-operations', path: '/assistant' },
@@ -115,14 +117,6 @@ export const SHELL_ROUTES: ShellRouteGroup[] = [
   },
 ];
 
-/**
- * The routes each application serves today.
- *
- * This is the only place that decides where a navigation item points. A route that has migrated is
- * listed under its owner; every other item is served by the legacy app, which still answers all of
- * them. Adding a route here is what moves its nav item from the legacy app to the new one - and it
- * is also what makes that item able to show itself as the current page.
- */
 /**
  * The order the seven applications appear in the sidebar.
  *
@@ -157,6 +151,14 @@ export const APP_TITLE_KEYS: Record<AppSlug, string> = {
   'delivery-success': 'nav.apps.deliverySuccess',
 };
 
+/**
+ * The routes each application serves today.
+ *
+ * This is the only place that decides where a navigation item points. A route that has migrated is
+ * listed under its owner; every other item is served by the legacy app, which still answers all of
+ * them. Adding a route here is what moves its nav item from the legacy app to the new one - and it
+ * is also what makes that item able to show itself as the current page.
+ */
 export const SERVED: Record<AppSlug, string[]> = {
   // Every CRM screen has moved: the app has a route for each one, so leaving them on the legacy
   // host would send the reader out of the application from its own sidebar.
@@ -177,8 +179,9 @@ export const SERVED: Record<AppSlug, string[]> = {
     '/competitors/intelligence',
     '/competitors/insights',
     '/competitors/settings',
+    '/evidence',
   ],
-  'venture-studio': ['/ideas', '/opportunity-discovery'],
+  'venture-studio': ['/', '/ideas', '/opportunity-discovery'],
   'commercial-hub': ['/', '/websites', '/websites/pricing', '/proposals'],
   'delivery-success': ['/', '/projects'],
   // Every growth-operations screen has a route in the app now, so none of these belongs to the
@@ -193,6 +196,7 @@ export const SERVED: Record<AppSlug, string[]> = {
     '/matching',
     '/reports',
     '/settings',
+    '/social',
     '/workflows',
   ],
   'solution-studio': ['/', '/briefs', '/solutions', '/templates'],
@@ -219,6 +223,11 @@ export interface ShellNavigationOptions {
   activeId?: string;
   /** The navigation callback, for that host. */
   onSelect?: (routeId: string) => void;
+  /**
+   * The route ids that host can render itself. A screen built only in a Next application has no
+   * legacy view, so its item links to the application instead of selecting a route that is blank.
+   */
+  hostRoutes?: ReadonlySet<string>;
   t: (path: string) => string;
   /**
    * Where each application answers. Widened from a complete map to a partial one so a deployment
@@ -237,10 +246,7 @@ function isConfigured(url: string | undefined): url is string {
  * The navigation as the shell renders it: one section per application, in `SIDEBAR_APP_ORDER`.
  *
  * A section is titled with its application's name and holds exactly the routes that application
- * owns, so the list under a title is derived from the route table rather than kept beside it. Two
- * of the seven applications have no route yet - `solution-studio` and `delivery-success` - and
- * they appear with a title and no items, which is the difference between an application nobody can
- * reach and one whose entry point is its own home screen.
+ * owns, so the list under a title is derived from the route table rather than kept beside it.
  *
  * A route with no application - the design-system reference - is not one of the seven sections, so
  * it keeps a plain group of its own after them.
@@ -254,6 +260,7 @@ export function shellNavigation({
   pathname = '/',
   activeId,
   onSelect,
+  hostRoutes,
   t,
   appUrls = DEFAULT_APP_URLS,
 }: ShellNavigationOptions): ShellNavGroup[] {
@@ -264,7 +271,7 @@ export function shellNavigation({
       ? route.id === activeId
       : isHere && (pathname === route.path || (route.path !== '/' && pathname.startsWith(`${route.path}/`)));
     const base = { id: route.id, label: t(route.labelKey), icon: route.icon, active };
-    if (currentApp === 'legacy') {
+    if (currentApp === 'legacy' && (!hostRoutes || hostRoutes.has(route.id))) {
       return { ...base, onSelect: onSelect ? () => onSelect(route.id) : undefined };
     }
     if (isHere) return { ...base, href: route.path };

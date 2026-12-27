@@ -8,6 +8,10 @@ import type { ShellNavGroup, ShellPaletteItem } from '@aqar/ui/shell';
 import { createAbortableRequestController, createRequestSequenceGuard } from '../../lib/requestSequence';
 import type { GlobalSearchResult, NotificationSnapshot } from '../../services/crmService';
 import { useTenant } from '@aqar/tenant-context';
+import { ROUTE_PATHS } from './routePaths';
+
+/** The screens this app renders; the rest of the navigation belongs to the Next applications. */
+const LEGACY_ROUTES: ReadonlySet<string> = new Set(Object.keys(ROUTE_PATHS));
 
 export type NavRoute =
   | 'dashboard'
@@ -134,6 +138,7 @@ export function AppShell({
     currentApp: 'legacy',
     activeId: activeRoute,
     onSelect: (routeId) => onNavigate(routeId as NavRoute),
+    hostRoutes: LEGACY_ROUTES,
     t,
   });
 

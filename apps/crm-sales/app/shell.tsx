@@ -3,8 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@aqar/auth';
-import { I18nProvider, useI18n } from '@aqar/i18n';
-import type { Locale } from '@aqar/i18n';
+import { useI18n } from '@aqar/i18n';
 import { AppShell, SignedOutFrame, shellLabels, shellNavigation } from '@aqar/ui/shell';
 import type { AppSlug } from '@aqar/ui/shell';
 import { fetchWorkspaceReminders, type WorkspaceReminders } from '../features/crm/crmService';
@@ -34,23 +33,7 @@ import { useQuickAdd } from './quick-add';
  */
 const APP: AppSlug = 'crm-sales';
 
-export function AppShellHost({
-  children,
-  initialLocale,
-  initialTheme,
-}: {
-  children: React.ReactNode;
-  initialLocale: Locale;
-  initialTheme?: 'light' | 'dark';
-}) {
-  return (
-    <I18nProvider initialLocale={initialLocale}>
-      <Shell initialTheme={initialTheme}>{children}</Shell>
-    </I18nProvider>
-  );
-}
-
-function Shell({ children, initialTheme }: { children: React.ReactNode; initialTheme?: 'light' | 'dark' }) {
+export function AppShellHost({ children, initialTheme }: { children: React.ReactNode; initialTheme?: 'light' | 'dark' }) {
   const pathname = usePathname() ?? '/';
   const router = useRouter();
   const { t } = useI18n();

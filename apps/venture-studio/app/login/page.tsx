@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
-import { LoginScreen } from '@aqar/auth/login-screen';
+import { LoginGate } from './LoginGate';
 
 export async function generateMetadata(): Promise<Metadata> {
   const store = await cookies();
@@ -17,5 +17,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function LoginPage() {
-  return <LoginScreen />;
+  return <LoginGate />;
 }

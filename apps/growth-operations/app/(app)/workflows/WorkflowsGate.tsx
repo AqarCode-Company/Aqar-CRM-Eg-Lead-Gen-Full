@@ -17,6 +17,6 @@ function WorkflowsSession() {
   const { authReady, user } = useAuth();
   const gate = resolveSessionGate({ authReady, user });
   if (gate.state === 'loading') return <LoadingState rows={5} />;
-  if (gate.state !== 'ready') redirect('/login');
+  if (gate.state !== 'ready') redirect('/sign-in');
   return <WorkflowsView />;
 }

@@ -7,6 +7,8 @@
  */
 export const DB_ACTIONS = [
   "website-pricing-public",
+  "proposal-link-open",
+  "proposal-link-decide",
   "workflow-template-list",
   "workflow-validation-template",
   "workflow-template-create",
@@ -190,6 +192,11 @@ export const DB_ACTIONS = [
   "commercial-proposal-issue",
   "commercial-proposal-decide",
   "commercial-proposal-revise",
+  "commercial-proposal-link-create",
+  "commercial-proposal-link-revoke",
+  "commercial-templates",
+  "commercial-template-save",
+  "commercial-template-delete",
   "evidence-library-page",
   "evidence-source-save",
   "evidence-link-save",

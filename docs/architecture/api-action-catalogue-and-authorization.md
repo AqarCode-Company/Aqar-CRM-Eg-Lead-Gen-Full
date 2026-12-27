@@ -297,7 +297,7 @@ These must be included in the endpoint authorization inventory; the DB action al
 
 ## Commercial proposals (`commercial-proposal*`, added 2026-12-24)
 
-Six actions, all in `api/_lib/commercialProposals.ts`, dispatched from `api/_lib/db.ts`:
+Eleven signed-in actions, dispatched from `api/_lib/db.ts` through `api/_lib/commercialProposals.ts`:
 
 | Action | Handler | Authorization | Evidence |
 |---|---|---|---|
@@ -307,5 +307,21 @@ Six actions, all in `api/_lib/commercialProposals.ts`, dispatched from `api/_lib
 | `commercial-proposal-issue` | `commercialProposalIssue` | Same; draft only; assigns a workspace-unique reference and marks the predecessor `superseded` | integration test (reference pattern, row status) |
 | `commercial-proposal-decide` | `commercialProposalDecide` | Same; issued only; a decline requires a reason | integration test (accepted + `decided_at`) |
 | `commercial-proposal-revise` | `commercialProposalRevise` | Same; copies the proposal into the next draft version with `supersedes_id` | integration test (version 2, original untouched) |
+| `commercial-proposal-link-create` | `proposalLinkCreate` | Same; issued only; revokes the previous link and returns the secret once; `409 proposal_expired` past the validity | `api/_lib/commercialProposalLinks.integration.test.ts` |
+| `commercial-proposal-link-revoke` | `proposalLinkRevoke` | Same; another workspace's proposal answers 404 | same test |
+| `commercial-templates` | `commercialTemplates` | Same | same test (workspace B lists nothing) |
+| `commercial-template-save` | `commercialTemplateSave` | Same, plus `ensureWorkspaceFor`; refuses a tier or add-on that is not on the price list; keeps no price | same test |
+| `commercial-template-delete` | `commercialTemplateDelete` | Same; another workspace's template answers 404 | same test |
 
-An API token is refused on all six: a proposal is signed commercial work, not an integration write.
+Two actions have **no session**, because a client has no account. They are dispatched before
+authentication and touch nothing but the one proposal the link names:
+
+| Action | Handler | Authorization | Evidence |
+|---|---|---|---|
+| `proposal-link-open` | `handlePublicProposalAction` | The link: 32 random bytes, matched by SHA-256 against a link that is neither revoked nor expired. Returns the fields named in `clientView` only | `api/_lib/commercialProposalLinks.integration.test.ts` (no discount reason, actor, workspace or email in the answer) |
+| `proposal-link-decide` | `handlePublicProposalAction` | Same; issued only; a name is required, and a reason to decline; the first decision wins | same test (two decisions at once give one 200 and one 409) |
+
+Unknown, malformed, expired, revoked, replaced and superseded links all answer `404 link_unavailable`.
+Neither action has a request limit of its own; the size of the secret is what prevents guessing.
+
+An API token is refused on all eleven: a proposal is signed commercial work, not an integration write.

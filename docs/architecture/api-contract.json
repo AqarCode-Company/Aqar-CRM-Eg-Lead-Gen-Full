@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T02:25:52.019Z",
+  "generatedAt": "2026-12-27T02:34:45.144Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -99,6 +99,22 @@
         405
       ],
       "literalStatus": 405
+    },
+    {
+      "action": "proposal-link-open",
+      "handler": "handlePublicProposalAction",
+      "auth": "public",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "proposal-link-decide",
+      "handler": "handlePublicProposalAction",
+      "auth": "public",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
     },
     {
       "action": "workflow-template-list",
@@ -1852,6 +1868,56 @@
     },
     {
       "action": "commercial-proposal-revise",
+      "handler": "handleCommercialProposalAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "commercial-proposal-link-create",
+      "handler": "handleCommercialProposalAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "commercial-proposal-link-revoke",
+      "handler": "handleCommercialProposalAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "commercial-templates",
+      "handler": "handleCommercialProposalAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "commercial-template-save",
+      "handler": "handleCommercialProposalAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "commercial-template-delete",
       "handler": "handleCommercialProposalAction",
       "auth": "session",
       "requestBody": null,

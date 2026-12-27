@@ -35,6 +35,8 @@
  *                            the coverage gate by name; it is never reported as audited.
  *   A11Y_APP_SIGNED_OUT_<SLUG> comma-separated routes that are deliberately the sign-in screen; they
  *                            are audited before the sign-in, default "/login"
+ *   A11Y_APP_PUBLIC_<SLUG>   comma-separated routes that need no account, e.g. /offer. They are
+ *                            audited before the sign-in too, and fail if they show a login form
  *   A11Y_APP_EXCLUDE        comma-separated app names this run deliberately does not audit, each
  *                            optionally `name=reason`, e.g. `crm-sales=not deployed yet`. The reason
  *                            is printed with the exclusion, so the output says what is not covered
@@ -166,6 +168,12 @@ function configuredApps() {
         .map((item) => item.trim())
         .filter(Boolean),
     );
+    const publicPaths = new Set(
+      (process.env[`A11Y_APP_PUBLIC_${slug}`] ?? '')
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean),
+    );
     // The app's own sign-in route, when this run declares one. Signing in is what puts the audit
     // behind the sign-in screen; an app with no value here is audited signed out exactly as before,
     // and a protected route it declares then fails the coverage gate by name instead of being
@@ -180,7 +188,8 @@ function configuredApps() {
         name: `${name} ${routePath}`,
         path: routePath,
         core: true,
-        signedOut: signedOutPaths.has(routePath),
+        signedOut: signedOutPaths.has(routePath) || publicPaths.has(routePath),
+        publicPage: publicPaths.has(routePath),
       })),
     };
   });
@@ -1170,6 +1179,7 @@ async function main() {
         requestedUrl,
         expectedPath: route.path,
         signedOut: Boolean(route.signedOut),
+        publicPage: Boolean(route.publicPage),
         ...renderedState,
       });
       if (renderFailure) {
@@ -1193,15 +1203,16 @@ async function main() {
       const leaks = await translationLeaks(appPage, NAMESPACES);
       // Public auth routes intentionally render outside the authenticated shell. Audit their
       // accessibility and responsive behavior, and measure app-shell spacing only after a session exists.
-      if (!renderedState.hasLoginForm) {
+      if (!renderedState.hasLoginForm && !route.publicPage) {
         record.spacing.apps.push({ app: app.name, path: route.path, ...(await spacingPass(appPage, { contentRegionsOptional: true })) });
       } else {
         // Loud on purpose. A signed-out route has no shell to measure, so skipping the pass is
         // honest; a page that should have a shell and rendered a login form instead would lose
         // the measurement silently, which is the failure this must never hide. The annotation
         // shows in the run summary and the record carries it beside the measurements.
-        const note = `skipped the shell pass on ${app.name} ${route.path}: signed-out route, no app shell to measure`;
-        record.spacing.skipped = [...(record.spacing.skipped ?? []), { app: app.name, path: route.path, reason: 'signed-out route, no app shell to measure' }];
+        const reason = `${route.publicPage ? 'public page' : 'signed-out route'}, no app shell to measure`;
+        const note = `skipped the shell pass on ${app.name} ${route.path}: ${reason}`;
+        record.spacing.skipped = [...(record.spacing.skipped ?? []), { app: app.name, path: route.path, reason }];
         process.stdout.write(`::warning::${note}\n`);
       }
       await shoot(appPage, slug(route.name), 'rtl');

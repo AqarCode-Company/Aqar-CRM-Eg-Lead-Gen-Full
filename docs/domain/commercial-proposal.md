@@ -30,3 +30,25 @@ second issue of a competing revision is refused (`409 revision_conflict`).
 - A discount carries a value, a reason and the name of whoever gave it.
 - Every statement is scoped to the authenticated workspace; another workspace's proposal answers 404.
 - Each state change writes a `crm.audit_logs` row in the same transaction as the update.
+
+## The client's link
+
+Migration `0055`, `crm.commercial_proposal_links`, decision D-016. The owner makes a link on an issued
+proposal and sends it; the client opens `/offer` in the Commercial Hub, reads the document, and accepts
+it or declines it with a reason, under a name they type. That name is stored in
+`decided_by_client_name` and in the audit row. It is what the person typed, not a verified identity.
+
+- One link per proposal is live. A new one revokes the previous one, and the owner can revoke it at any
+  time. It ends with the last day of the validity, in the workspace's time zone.
+- The secret is shown once and only its SHA-256 is stored. It sits after `#` in the address, so it is
+  not in a server log or a referrer.
+- After a decision the link still opens and shows the outcome, until it ends.
+- The client does not see the reason for a discount, who gave it, the internal approval, or anything
+  that identifies the workspace account. The list is `clientView` in `api/_lib/commercialProposalLinks.ts`.
+- The owner can still record a decision themselves; then no client name is stored.
+
+## Templates
+
+`crm.commercial_proposal_templates` keeps a named choice of tier, add-ons, extra pages and language, and
+no price. Using one fills the new-proposal form, which is priced from the list published that day. An
+add-on that has left the list is dropped, and the screen says so. Saving under the same name replaces it.

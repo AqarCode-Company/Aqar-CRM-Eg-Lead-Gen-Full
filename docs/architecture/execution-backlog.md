@@ -8,7 +8,7 @@
 
 **Amended 2026-12-24.** The owner answered eleven questions that day and the criteria set changed: nine rows left the plan and three were corrected. The decisions, the per-row changes and the before-and-after measurement are in `docs/architecture/general-plan.md` under "Owner decisions, 2026-12-24". Where this document and that amendment disagree, the amendment is current, and the rows below for the nine removed criteria are void.
 
-**Where it stands, 2026-12-27.** Every row was checked again against the tree. Five are still open: **B-35** (proposal templates), **B-40** (the client's acceptance page), **B-59** and **B-63** (one Vercel project per app against D-009, and the latest `main` on the live sites) and **B-80** (the final readiness review). Sections 1, 2 and 6 below are the state on 2026-12-24 and are kept as the record of that measurement; the row statuses in section 4 are current.
+**Where it stands, 2026-12-27.** Every row was checked again against the tree. Three are still open: **B-59** and **B-63** (one Vercel project per app against D-009, and the latest `main` on the live sites) and **B-80** (the final readiness review). Sections 1, 2 and 6 below are the state on 2026-12-24 and are kept as the record of that measurement; the row statuses in section 4 are current.
 
 **How to use it.** Every row has an ID. Put it in the issue or PR title (`B-16 research projects`) so a merge can flip the row. A row is finished when the closing step exists in the tree and its evidence cell points at the file, route or migration that proves it. Do not edit a percentage by hand; re-measure and replace section 2.
 
@@ -111,7 +111,7 @@ Moves Phase 4 (7 criteria), Phase 5 (1). No new code.
 | B-36 | "Proposal Versions" | Met (2026-12-27) | `version` and `supersedes_id` in 0042 | Done | none | one merge |
 | B-37 | "Proposal Items" | Met (2026-12-27) | Owner decision 7: the lines are the snapshot in `quote` | Done | none | one migration |
 | B-38 | "Commercial Terms" | Met (2026-12-27) | `currency`, `language` and `validity_days` in 0042. There is no separate terms document | Done | none | one migration, then one doc |
-| B-40 | "Proposal Acceptance" | Partly (2026-12-27) | The owner records the decision. The public page is designed next: owner decision 7 asks for expiry, revocation, guess prevention and the data shown before any link exists | See the evidence | DEC-07 | one route |
+| B-40 | "Proposal Acceptance" | Met (2026-12-27) | The client accepts or declines on `/offer` from a private link (D-016, migration 0055); the owner can also record it | Done | DEC-07 | one route |
 | B-41 | "Proposal Revision" | Met (2026-12-27) | `commercial-proposal-revise` | Done | none | one action |
 | B-43 | "Quick Add" | Met (2026-12-27) | `apps/crm-sales/app/quick-add.tsx` with its test | Done | none | one merge |
 
@@ -191,7 +191,7 @@ Moves Phase 4 (12 criteria).
 | B-30 | "Packages" (commercial) | Left the plan (2026-12-27) | Owner decision 7: tiers plus add-ons are the package | Done | DEC-07 | one seed, one screen |
 | B-33 | "Product Catalog" | Met (2026-12-27) | Migration 0050 and `CommercialCatalogPicker.tsx` (#459) | Done | DEC-07 | one migration, one route |
 | B-34 | "Service Catalog" | Met (2026-12-27) | The same catalogue holds services (#459) | Done | DEC-07 | in B-33 |
-| B-35 | "Proposal Templates" | Not met | None | Template rows in the same schema, one screen | DEC-07 | in B-33 |
+| B-35 | "Proposal Templates" | Met (2026-12-27) | `crm.commercial_proposal_templates` (migration 0055), on the proposals screen | Done | DEC-07 | in B-33 |
 | B-39 | "Approval" (commercial, internal sign-off before issue) | Met (2026-12-27) | A draft needs internal approval before it is issued, and an edit clears it (0050, #459) | Done | none | one action |
 
 ### Wave 7. Deployment and the gates

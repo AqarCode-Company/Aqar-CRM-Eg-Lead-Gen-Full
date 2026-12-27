@@ -130,7 +130,8 @@ function vatLine(stored: StoredVat | null | undefined, copy: Record<string, stri
   return `${base} ${stored.registrationNumber}`;
 }
 
-export function ProposalSheet({ snapshot }: { snapshot: ProposalSnapshot }) {
+/** `forClient` leaves out the notes that explain to the workspace what the stored row does not hold. */
+export function ProposalSheet({ snapshot, forClient = false }: { snapshot: ProposalSnapshot; forClient?: boolean }) {
   const { quote, lang, clientName } = snapshot;
   const copy = COPY[lang];
   const doc = snapshot;
@@ -199,7 +200,7 @@ export function ProposalSheet({ snapshot }: { snapshot: ProposalSnapshot }) {
           </ul>
         ) : (
           <ul className="mt-[var(--space-2)] list-disc space-y-[var(--space-1)] ps-[var(--space-6)] text-sm text-[var(--foreground)]">
-            {snapshot.scopeMissing ? <li>{copy.scopeNotStored}</li> : null}
+            {snapshot.scopeMissing && !forClient ? <li>{copy.scopeNotStored}</li> : null}
             {facts.pages ? <li>{facts.pages}</li> : null}
             {facts.timeline ? <li>{facts.timeline}</li> : null}
             {facts.revisions ? <li>{facts.revisions}</li> : null}
@@ -253,7 +254,7 @@ export function ProposalSheet({ snapshot }: { snapshot: ProposalSnapshot }) {
           </div>
           {quote.discount ? (
             <div className="crm-fact-row py-[var(--space-1)]">
-              <dt className="text-[var(--foreground)]">{`${copy.discount} — ${quote.discount.reason} — ${quote.discount.actor}`}</dt>
+              <dt className="text-[var(--foreground)]">{[copy.discount, quote.discount.reason, quote.discount.actor].filter(Boolean).join(' — ')}</dt>
               <dd className="font-mono tabular-nums text-[var(--foreground)]">{`− ${money(quote.discount.amount)} ${currency}`}</dd>
             </div>
           ) : null}
@@ -280,7 +281,7 @@ export function ProposalSheet({ snapshot }: { snapshot: ProposalSnapshot }) {
         <p className="mt-[var(--space-2)] text-xs text-[var(--muted-foreground)]">{`${copy.validity} ${formatDate(doc.validUntil, lang)}`}</p>
       </section>
 
-      <section className="mt-[var(--space-5)]">
+      {(doc.paymentStages || !forClient) && <section className="mt-[var(--space-5)]">
         <h3 className="text-sm font-semibold text-[var(--foreground)]">{copy.payment}</h3>
         <ul className="mt-[var(--space-1)] space-y-[var(--space-1)] text-sm text-[var(--foreground)]">
           {doc.paymentStages
@@ -289,7 +290,7 @@ export function ProposalSheet({ snapshot }: { snapshot: ProposalSnapshot }) {
               ))
             : <li>{copy.paymentNotStored}</li>}
         </ul>
-      </section>
+      </section>}
 
       <div className="mt-[var(--space-5)] border-t border-[var(--border)] pt-[var(--space-3)] text-xs text-[var(--muted-foreground)]">
         <p>{vatLine(snapshot.vat, copy)}</p>

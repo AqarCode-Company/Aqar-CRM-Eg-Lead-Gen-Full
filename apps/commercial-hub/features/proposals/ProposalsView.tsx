@@ -4,6 +4,8 @@ import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, Sel
 import { Checkbox } from '@aqar/ui/choice';
 import { callApi } from '@aqar/api-client';
 import { CommercialCatalogPicker } from './CommercialCatalogPicker';
+import { ProposalClientLink } from './ProposalClientLink';
+import { ProposalTemplates } from './ProposalTemplates';
 import { useI18n } from '@aqar/i18n';
 import { formatNumber } from '@aqar/ui/formatting';
 import { PageHeader } from '@aqar/ui/layout';
@@ -147,6 +149,20 @@ export function ProposalsView({ client = proposalClient }: { client?: ProposalCl
         if (kind === 'package') { setTierId(id); setAddonIds([]); }
         else setAddonIds((previous) => previous.includes(id) ? previous : [...previous, id]);
       }} />}
+      <ProposalTemplates
+        client={client}
+        current={{ tierId, addonIds, extraPages: Number(extraPages) || 0, language: ar ? 'ar' : 'en' }}
+        onUse={(template) => {
+          // An item that has left the price list cannot be sold, so it is dropped and named as gone.
+          const sold = template.addonIds.filter((id) => published?.addons.some((addon) => addon.id === id && addon.priceEgp !== null));
+          setTierId(template.tierId);
+          setAddonIds(sold);
+          setExtraPages(String(template.extraPages));
+          setNotice(sold.length < template.addonIds.length
+            ? (ar ? 'فيه إضافة في القالب مبقتش في قايمة الأسعار، فاتشالت.' : 'An add-on in the template is no longer on the price list, so it was left out.')
+            : null);
+        }}
+      />
       <Card className="card-anatomy">
         <CardHeader><CardTitle>{ar ? 'عرض جديد' : 'New proposal'}</CardTitle></CardHeader>
         <CardContent className="card-rows">
@@ -235,6 +251,7 @@ export function ProposalsView({ client = proposalClient }: { client?: ProposalCl
                   <div className="text-sm">
                     <span className="font-medium">{proposal.clientName}</span>
                     <span className="text-[var(--muted-foreground)]"> · {STATUS_COPY[proposal.status][ar ? 'ar' : 'en']}</span>
+                    {proposal.decidedByClientName && <span className="text-[var(--muted-foreground)]"> · {ar ? `العميل: ${proposal.decidedByClientName}` : `Client: ${proposal.decidedByClientName}`}</span>}
                     {proposal.reference && <span className="font-mono-tech" dir="ltr"> · {proposal.reference}</span>}
                     <span className="font-mono-tech tabular-nums"> · {formatNumber(proposal.total)} {proposal.currency}</span>
                   </div>
@@ -267,6 +284,7 @@ export function ProposalsView({ client = proposalClient }: { client?: ProposalCl
                     )}
                   </div>
                 </div>
+                {proposal.status === 'issued' && <ProposalClientLink proposal={proposal} client={client} />}
               </div>
             ))}
         </CardContent>

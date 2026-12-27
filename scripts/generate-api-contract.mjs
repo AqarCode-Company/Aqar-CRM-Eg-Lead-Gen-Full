@@ -67,6 +67,7 @@ function actions() {
     const typeName = bodyType ? /^(\w+)/.exec(bodyType)?.[1] : null;
     const refusesToken = /if \(tokenId\) return \{ status: 403/.test(body);
     const requiresSession = /Use a signed-in CRM session\./.test(body);
+    const open = /handlePublic\w+\(/.test(body);
     const tokenOnly = /Proposals are submitted with an API token/.test(body);
     const statuses = new Set(
       [...body.matchAll(/status: (\d{3})/g)].map((match) => Number(match[1])),
@@ -74,7 +75,7 @@ function actions() {
     found.push({
       action: name,
       handler,
-      auth: tokenOnly ? 'api-token' : refusesToken || requiresSession ? 'session' : 'session-or-api-token',
+      auth: open ? 'public' : tokenOnly ? 'api-token' : refusesToken || requiresSession ? 'session' : 'session-or-api-token',
       requestBody: typeName && typeName !== 'Record' ? { type: typeName, fields: interfaceFields(typeName) } : null,
       documentedStatuses: [...statuses].sort(),
       literalStatus: literalStatus ? Number(literalStatus) : null,

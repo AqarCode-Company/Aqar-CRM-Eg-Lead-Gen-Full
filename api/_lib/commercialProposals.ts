@@ -22,6 +22,8 @@ import { assertWritableWorkspace } from './workspaceGuard.js';
 import { checkQuote, type QuoteSnapshot } from './commercialQuote.js';
 import { publishedTierFloors, publishedVat } from '../../src/types/websitePricing.js';
 import { vatSnapshotFrom } from './proposalTax.js';
+import { proposalLinkCreate, proposalLinkRevoke } from './commercialProposalLinks.js';
+import { commercialTemplateDelete, commercialTemplates, commercialTemplateSave } from './commercialTemplates.js';
 
 export const PROPOSAL_STATUSES = ['draft', 'issued', 'accepted', 'declined', 'superseded'] as const;
 export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
@@ -58,6 +60,8 @@ export type ProposalPayload = {
   decisionReason: string | null;
   issuedAt: string | null;
   decidedAt: string | null;
+  /** The name the client typed when they decided through their link; null when the owner recorded it. */
+  decidedByClientName: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -66,10 +70,10 @@ const COLUMNS = `id, reference, client_name, company_id, tier_id, addon_ids, ext
   language, discount_kind, discount_value, discount_reason, discount_actor, subtotal_egp,
   discount_egp, total_egp, monthly_egp, yearly_egp, validity_days, quote, status, version,
   supersedes_id, decision_reason, issued_at, decided_at, created_at, updated_at,
-  vat_rate_percent, vat_line_applies, vat_registration_number, internal_approved_at, internal_approved_by`;
+  vat_rate_percent, vat_line_applies, vat_registration_number, internal_approved_at, internal_approved_by, decided_by_client_name`;
 
 type Row = {
-  internal_approved_at?: Date | null; internal_approved_by?: string | null;
+  internal_approved_at?: Date | null; internal_approved_by?: string | null; decided_by_client_name?: string | null;
   id: string; reference: string | null; client_name: string; company_id: string | null; tier_id: string;
   addon_ids: string[]; extra_pages: number; currency: string; language: 'ar' | 'en';
   discount_kind: 'none' | 'percent' | 'amount'; discount_value: string | null;
@@ -122,6 +126,7 @@ function toProposal(row: Row): ProposalPayload {
     decisionReason: row.decision_reason,
     issuedAt: row.issued_at ? row.issued_at.toISOString() : null,
     decidedAt: row.decided_at ? row.decided_at.toISOString() : null,
+    decidedByClientName: row.decided_by_client_name ?? null,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };
@@ -354,6 +359,16 @@ export async function commercialProposalsPage(user: AuthUser, body: unknown): Pr
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
   const last = page[page.length - 1];
+  // The live link of each issued proposal on this page: when it ends and whether the client opened it.
+  // The link itself cannot be shown again, because only its hash is stored.
+  const issuedIds = page.filter((row) => row.status === 'issued').map((row) => row.id);
+  const links = new Map((issuedIds.length
+    ? (await getDbPool().query<{ proposal_id: string; expires_at: Date; first_opened_at: Date | null }>(
+      `select proposal_id, expires_at, first_opened_at from crm.commercial_proposal_links
+        where workspace_id = $1 and proposal_id = any($2::text[]) and revoked_at is null and expires_at > now()`,
+      [user.uid, issuedIds],
+    )).rows
+    : []).map((link) => [link.proposal_id, { expiresAt: link.expires_at.toISOString(), firstOpenedAt: link.first_opened_at?.toISOString() ?? null }]));
   // The catalogue is read by its own statement, so it does not depend on this page's limit or
   // cursor: a page of one proposal still carries the whole workspace catalog.
   const catalog = payload.includeCatalog === true ? await getDbPool().query<{ id: string; kind: string; source_id: string; name_ar: string; name_en: string; price_egp: number | null }>(
@@ -368,7 +383,7 @@ export async function commercialProposalsPage(user: AuthUser, body: unknown): Pr
     status: 200,
     body: {
       ...(catalog ? { catalog: catalog.rows.map((e) => ({ id: e.id, kind: e.kind, sourceId: e.source_id, nameAr: e.name_ar, nameEn: e.name_en, priceEgp: e.price_egp })) } : {}),
-      proposals: page.map(toProposal),
+      proposals: page.map((row) => ({ ...toProposal(row), clientLink: links.get(row.id) ?? null })),
       hasMore,
       nextCursor: hasMore && last ? { updatedAt: last.updated_at, id: last.id } : null,
     },
@@ -565,6 +580,16 @@ export async function handleCommercialProposalAction(auth: AuthUser, action: str
       return await commercialProposalDecide(auth, payload);
     case 'commercial-proposal-revise':
       return await commercialProposalRevise(auth, payload);
+    case 'commercial-proposal-link-create':
+      return await proposalLinkCreate(auth, payload);
+    case 'commercial-proposal-link-revoke':
+      return await proposalLinkRevoke(auth, payload);
+    case 'commercial-templates':
+      return await commercialTemplates(auth);
+    case 'commercial-template-save':
+      return await commercialTemplateSave(auth, asRecord(payload));
+    case 'commercial-template-delete':
+      return await commercialTemplateDelete(auth, asRecord(payload));
     default:
       return fail(404, 'Unknown proposal action.', 'unknown_action');
   }

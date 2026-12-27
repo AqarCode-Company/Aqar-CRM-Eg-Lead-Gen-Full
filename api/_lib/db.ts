@@ -49,6 +49,7 @@ import { deleteSkill, getSkill, importSkill, listSkills, saveSkill, setSkillEnab
 import { evalHistory, evalStart, evalStep } from './assistantEval.js';
 import { authorizeToken, isTokenHeader } from './tokenAuth.js';
 import { applyProposal } from './proposalApply.js';
+import { handlePublicProposalAction, PUBLIC_PROPOSAL_ACTIONS } from './commercialProposalLinks.js';
 import { readAutomationMonitor } from './automationMonitor.js';
 import { ingestComms, logComms, pullCommsQueue, readCommsMonitor, readCommsTimeline, recordCommsResults } from './comms.js';
 import { createExtractionJob, getJob, listJobs, runJobStep, stopJob } from './jobs.js';
@@ -2756,6 +2757,15 @@ export async function handleDbAction(
   body: unknown,
   headers: Record<string, string | string[] | undefined>,
 ): Promise<DbApiResult> {
+  // A client holding a proposal link has no account. The link is the credential, so these two
+  // actions are answered before a session is asked for, and they never see one.
+  if (PUBLIC_PROPOSAL_ACTIONS.has(action)) {
+    try {
+      return await handlePublicProposalAction(action, body);
+    } catch (error) {
+      return safeDbApiError(action, error);
+    }
+  }
   let auth: DbApiResult | AuthUser;
   let tokenId: string | null = null;
   const apiToken = isTokenHeader(headers);
@@ -2803,6 +2813,10 @@ export async function handleDbAction(
     switch (action) {
       case 'website-pricing-public':
         return { status: 405, body: { error: 'Use GET.' } };
+      // Answered above, before authentication. Listed here so the contract names them.
+      case 'proposal-link-open':
+      case 'proposal-link-decide':
+        return await handlePublicProposalAction(action, body);
       case 'workflow-template-list':
       case 'workflow-validation-template':
       case 'workflow-template-create':
@@ -3180,8 +3194,13 @@ export async function handleDbAction(
       case 'commercial-proposal-issue':
       case 'commercial-proposal-decide':
       case 'commercial-proposal-revise':
+      case 'commercial-proposal-link-create':
+      case 'commercial-proposal-link-revoke':
+      case 'commercial-templates':
+      case 'commercial-template-save':
+      case 'commercial-template-delete':
         if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
-        if (action === 'commercial-proposal-save') await ensureWorkspaceFor(auth);
+        if (action === 'commercial-proposal-save' || action === 'commercial-template-save') await ensureWorkspaceFor(auth);
         return await handleCommercialProposalAction(auth, action, payload);
       // Market Research (Application 02): the evidence library over 0001 and 0038.
       case 'evidence-library-page':

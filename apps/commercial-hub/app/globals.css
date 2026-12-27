@@ -17,3 +17,14 @@
 .proposal-paper {
   margin-inline: auto;
 }
+/* The page a client opens from their link: no shell, one column as wide as the document. */
+.proposal-offer {
+  max-inline-size: calc(var(--proposal-width) + var(--space-6) * 2);
+  margin-inline: auto;
+  padding: var(--space-6);
+}
+@media print {
+  .proposal-offer {
+    padding: var(--space-0);
+  }
+}

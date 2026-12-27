@@ -43,9 +43,19 @@ export type Proposal = {
   decisionReason: string | null;
   issuedAt: string | null;
   decidedAt: string | null;
+  /** The name a client typed when they decided through their link. Null when the owner recorded it. */
+  decidedByClientName?: string | null;
+  /** The live link of an issued proposal. The list carries it; a single read does not. */
+  clientLink?: ClientLink | null;
   createdAt: string;
   updatedAt: string;
 };
+
+export type ClientLink = { expiresAt: string; firstOpenedAt: string | null };
+
+/** The choices a template keeps. No price: a proposal is priced from the list published that day. */
+export type ProposalChoices = { tierId: string; addonIds: string[]; extraPages: number; language: 'ar' | 'en' };
+export type ProposalTemplate = ProposalChoices & { id: string; name: string };
 
 export type ProposalPage = { proposals: Proposal[]; hasMore: boolean; nextCursor: { updatedAt: string; id: string } | null };
 
@@ -67,6 +77,12 @@ export interface ProposalClient {
   issue(id: string): Promise<Proposal>;
   decide(id: string, decision: 'accepted' | 'declined', reason?: string): Promise<Proposal>;
   revise(id: string): Promise<Proposal>;
+  /** The secret is in this answer and nowhere else: the server keeps a hash. */
+  createLink(id: string): Promise<{ token: string; link: ClientLink }>;
+  revokeLink(id: string): Promise<unknown>;
+  templates(): Promise<ProposalTemplate[]>;
+  saveTemplate(template: ProposalChoices & { name: string }): Promise<unknown>;
+  deleteTemplate(id: string): Promise<unknown>;
 }
 
 export const proposalClient: ProposalClient = {
@@ -77,4 +93,9 @@ export const proposalClient: ProposalClient = {
   decide: async (id, decision, reason) =>
     (await callApi<{ proposal: Proposal }>('commercial-proposal-decide', { id, decision, reason })).proposal,
   revise: async (id) => (await callApi<{ proposal: Proposal }>('commercial-proposal-revise', { id })).proposal,
+  createLink: (id) => callApi('commercial-proposal-link-create', { id }),
+  revokeLink: (id) => callApi('commercial-proposal-link-revoke', { id }),
+  templates: async () => (await callApi<{ templates: ProposalTemplate[] }>('commercial-templates', {})).templates,
+  saveTemplate: (template) => callApi('commercial-template-save', template),
+  deleteTemplate: (id) => callApi('commercial-template-delete', { id }),
 };

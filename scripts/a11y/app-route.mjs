@@ -11,6 +11,10 @@
  * login form there is the expected result rather than a gate. The declaration is per route and
  * visible in the run output, so a protected route cannot inherit it by accident. `/login` stays
  * signed-out by default, which is what every run before this one relied on.
+ *
+ * A public page (`publicPage: true`, from A11Y_APP_PUBLIC_<SLUG>) needs no account at all, such as
+ * the offer a client opens from a private link. It is audited signed out too, and there the login
+ * form is the failure: it would mean the client is being asked to sign in.
  */
 export function appRouteRenderFailure({
   status,
@@ -22,6 +26,7 @@ export function appRouteRenderFailure({
   hasLoading,
   bodyText = '',
   signedOut = false,
+  publicPage = false,
 }) {
   if (!Number.isInteger(status)) return 'navigation returned no HTTP response';
   if (status < 200 || status >= 400) return `navigation returned HTTP ${status}`;
@@ -44,7 +49,8 @@ export function appRouteRenderFailure({
       return `rendered ${final.pathname} instead of the expected route ${expected.pathname}`;
     }
   }
-  const isExplicitLoginRoute = signedOut || (expectedPath && final.pathname.replace(/\/$/, '') === '/login');
+  if (publicPage && hasLoginForm) return 'declared public page rendered the login form';
+  const isExplicitLoginRoute = !publicPage && (signedOut || (expectedPath && final.pathname.replace(/\/$/, '') === '/login'));
   if (isExplicitLoginRoute && !hasLoginForm) {
     return 'declared sign-in route did not render its login form';
   }

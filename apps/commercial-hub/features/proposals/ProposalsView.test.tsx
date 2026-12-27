@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@aqar/i18n', () => ({ useI18n: () => ({ locale: 'en', t: (key: string) => key }) }));
@@ -27,6 +27,11 @@ function client(overrides: Partial<ProposalClient> = {}): ProposalClient {
     issue: async () => proposal,
     decide: async () => proposal,
     revise: async () => proposal,
+    createLink: async () => ({ token: 'T'.repeat(43), link: { expiresAt: '2027-01-07T22:00:00.000Z', firstOpenedAt: null } }),
+    revokeLink: async () => undefined,
+    templates: async () => [],
+    saveTemplate: async () => undefined,
+    deleteTemplate: async () => undefined,
     ...overrides,
   };
 }
@@ -63,6 +68,39 @@ describe('the proposals screen', () => {
     await waitFor(() => expect(screen.getByText('Accept')).toBeTruthy());
     screen.getByText('Accept').click();
     await waitFor(() => expect(decide).toHaveBeenCalledWith('p-1', 'accepted'));
+  });
+
+  it('makes the client link, shows its address once, and revokes it', async () => {
+    const revokeLink = vi.fn(async () => undefined);
+    render(<ProposalsView client={client({ revokeLink })} />);
+    (await screen.findByRole('button', { name: 'Client link' })).click();
+    const address = await screen.findByLabelText<HTMLInputElement>('Client link address');
+    // After `#`, so the secret is never part of a request.
+    expect(address.value).toBe(`${window.location.origin}/offer#${'T'.repeat(43)}`);
+    screen.getByRole('button', { name: 'Revoke the link' }).click();
+    await waitFor(() => expect(screen.queryByLabelText('Client link address')).toBeNull());
+    expect(revokeLink).toHaveBeenCalledWith('p-1');
+  });
+
+  it('names the client who decided through the link', async () => {
+    const decided = { ...proposal, status: 'accepted' as const, decidedByClientName: 'Mona' };
+    render(<ProposalsView client={client({ list: async () => ({ proposals: [decided], hasMore: false, nextCursor: null }) })} />);
+    expect(await screen.findByText(/Client: Mona/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Client link' })).toBeNull();
+  });
+
+  it('fills the form from a template, leaves out what is no longer sold, and saves the choices without a price', async () => {
+    const saveTemplate = vi.fn(async () => undefined);
+    render(<ProposalsView client={client({
+      saveTemplate,
+      templates: async () => [{ id: 't-1', name: 'Small hotel', tierId: 'start', addonIds: ['gone'], extraPages: 3, language: 'ar' }],
+    })} />);
+    await screen.findAllByText(/12,900|12900/);
+    fireEvent.click(await screen.findByRole('button', { name: 'Use: Small hotel' }));
+    expect(await screen.findByText(/no longer on the price list/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Template name'), { target: { value: 'Mine' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save the new proposal/ }));
+    await waitFor(() => expect(saveTemplate).toHaveBeenCalledWith({ name: 'Mine', tierId: 'start', addonIds: [], extraPages: 3, language: 'en' }));
   });
 
   it('says so when the proposals cannot be read', async () => {

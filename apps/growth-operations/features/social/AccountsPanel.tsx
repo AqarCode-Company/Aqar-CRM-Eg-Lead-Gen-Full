@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link2, Unplug } from 'lucide-react';
+import { fetchCompanyCard } from '@aqar/api-client';
+import { ClientName } from '@aqar/ui/shell';
 import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, Select, StatusText, Textarea } from '@aqar/ui/primitives';
 import { useI18n } from '@aqar/i18n';
 import { socialCopy } from './socialCopy';
@@ -178,7 +180,9 @@ export function AccountsPanel() {
                   </span>
                 </div>
                 <div className="crm-row text-xs text-[var(--muted-foreground)]" data-space="loose">
-                  {account.companyName && <span>{account.companyName}</span>}
+                  {account.companyId && account.companyName && (
+                    <ClientName companyId={account.companyId} name={account.companyName} load={fetchCompanyCard} className="hover:text-[var(--accent-text)] hover:underline" />
+                  )}
                   <StatusText tone={account.status === 'connected' ? 'success' : 'warning'}>
                     {account.status === 'connected' ? t('social.accounts.connectedStatus') : t('social.accounts.notConnected')}
                   </StatusText>

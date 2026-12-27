@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T14:05:36.147Z",
+  "generatedAt": "2026-12-27T14:23:11.090Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -1058,6 +1058,14 @@
     {
       "action": "prospects-list",
       "handler": "prospectsList",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "company-card",
+      "handler": "companyCard",
       "auth": "session-or-api-token",
       "requestBody": null,
       "documentedStatuses": [],

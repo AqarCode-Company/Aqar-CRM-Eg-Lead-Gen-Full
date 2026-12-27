@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
+import { fetchCompanyCard } from '@aqar/api-client';
+import { ClientName } from '@aqar/ui/shell';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import {
@@ -502,7 +504,9 @@ export function CompetitorDetailView({
               <tbody className="divide-y divide-[var(--border)]">
                 {detail.companyLinks.map((link) => (
                   <tr key={link.id}>
-                    <td className="font-medium">{link.companyName}</td>
+                    <td className="font-medium">
+                      <ClientName companyId={link.companyId} name={link.companyName} load={fetchCompanyCard} className="hover:text-[var(--accent-text)] hover:underline" />
+                    </td>
                     <td className="text-[var(--muted-foreground)]">
                       {stages[link.companyId] ?? '—'}
                     </td>

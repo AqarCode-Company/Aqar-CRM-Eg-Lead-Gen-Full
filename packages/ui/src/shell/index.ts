@@ -14,6 +14,8 @@ export type {
   ShellNotificationsOptions,
   ShellPaletteOptions,
 } from './AppShell';
+export { ClientName } from './ClientName';
+export type { ClientNameProps, ClientSummary } from './ClientName';
 export { ShellCommandPalette, SHELL_PALETTE_ID } from './ShellCommandPalette';
 export type { ShellPaletteItem } from './ShellCommandPalette';
 export { ShellLocaleSwitch } from './ShellLocaleSwitch';

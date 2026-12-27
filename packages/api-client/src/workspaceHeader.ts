@@ -93,3 +93,27 @@ export async function fetchScopeOptions(): Promise<{
       }));
   return { markets: rows(reference.sectors), countries: rows(reference.countries), regions: rows(reference.regions) };
 }
+
+/** What the summary card behind a client's name shows. */
+export interface CompanyCardData {
+  id: string;
+  name: string;
+  marketAr: string | null;
+  marketEn: string | null;
+  placeAr: string | null;
+  placeEn: string | null;
+  stageAr: string | null;
+  stageEn: string | null;
+  websiteStatus: string | null;
+  phone: string | null;
+  contactName: string | null;
+  lastContactAt: string | null;
+  nextAction: string | null;
+  nextActionDueAt: string | null;
+  openDeals: number;
+}
+
+/** One client's summary, for the card any application shows when its name is hovered. */
+export async function fetchCompanyCard(companyId: string): Promise<CompanyCardData> {
+  return (await callApi<{ company: CompanyCardData }>('company-card', { companyId })).company;
+}

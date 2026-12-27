@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { fetchCompanyCard } from '@aqar/api-client';
+import { ClientName } from '@aqar/ui/shell';
 import { Button, Card, CardHeader, CardTitle, EmptyState, ErrorState, LoadingState, StatusText } from '@aqar/ui/primitives';
 import { useScope } from '@aqar/ui/shell/scope';
 import { Table } from '@aqar/ui/controls';
@@ -100,13 +102,7 @@ export function FollowupsCard({ timezone, revision, onSelectCompany, onMoved }: 
             {data.items.map((row) => (
               <tr key={row.id} className="border-t border-[var(--border)]">
                 <td>
-                  <button
-                    type="button"
-                    onClick={() => onSelectCompany(row.id)}
-                    className="text-start text-[var(--accent-text)] hover:underline cursor-pointer"
-                  >
-                    {row.name}
-                  </button>
+                  <ClientName companyId={row.id} name={row.name} load={fetchCompanyCard} onOpen={onSelectCompany} className="text-start text-[var(--accent-text)] hover:underline cursor-pointer" />
                 </td>
                 <td>
                   <StatusText tone={STATE_TONE[row.state]}>{text(`states.${row.state}`)}</StatusText>

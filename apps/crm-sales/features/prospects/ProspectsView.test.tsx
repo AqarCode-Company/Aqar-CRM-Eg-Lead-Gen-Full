@@ -71,6 +71,8 @@ vi.mock('@aqar/ui/page-header', () => ({
   PageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
 }));
 
+vi.mock('./CoverageCard', () => ({ CoverageCard: () => null }));
+
 vi.mock('../social/SocialNotice', () => ({
   SocialNotice: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }));

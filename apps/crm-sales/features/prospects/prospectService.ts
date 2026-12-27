@@ -60,6 +60,29 @@ export async function fetchProspectOverview(filters: ProspectFilters): Promise<P
   return callApi<ProspectOverview>('prospects-overview', filters);
 }
 
+/** One part of the place in force: a direction, a governorate, a city or an area. */
+export interface CoveragePart {
+  /** What the header would hold to open this part, or null for a place that was only typed as text. */
+  place: string | null;
+  direction: string | null;
+  nameAr: string | null;
+  nameEn: string | null;
+  total: number;
+  contacted: number;
+  /** Not spoken to yet, needs a site, and has a phone. */
+  ready: number;
+}
+
+export interface ProspectCoverage {
+  total: number;
+  contacted: number;
+  parts: CoveragePart[];
+}
+
+export async function fetchProspectCoverage(scope: { market: string; place: string }): Promise<ProspectCoverage> {
+  return callApi<ProspectCoverage>('prospects-coverage', scope);
+}
+
 export async function fetchProspects(
   filters: ProspectFilters,
   page: number,

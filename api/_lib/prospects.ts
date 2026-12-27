@@ -8,7 +8,7 @@
  * A deal already won keeps its stage: it is changed from the opportunities screen, never from here.
  */
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
-import { scopeClauses } from './scope.js';
+import { parsePlace, scopeClauses } from './scope.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 
 /** His four words, over the eight stage codes. Changing a bucket is this constant and nothing else. */
@@ -233,6 +233,106 @@ export async function prospectsOverview(user: AuthUser, body: unknown): Promise<
       stages: byStage,
       governorates: governorateRows,
       sources: sourceRows,
+    },
+  };
+}
+
+/** A company somebody really spoke to: a finished or logged conversation, a contact date, or a stage past the first. */
+const CONTACTED = `(
+  coalesce(c.current_stage_code, 'new') <> 'new'
+  or c.last_contact_at is not null
+  or exists (
+    select 1 from crm.activities a
+     where a.workspace_id = c.workspace_id and a.company_id = c.id and a.is_completed
+       and a.type in ('call', 'whatsapp', 'email', 'meeting'))
+  or exists (
+    select 1 from crm.comms_events e
+     where e.workspace_id = c.workspace_id and e.company_id = c.id and e.channel <> 'note'))`;
+
+interface CoverageRow {
+  direction: string | null;
+  place: string | null;
+  name_ar: string | null;
+  name_en: string | null;
+  total: number;
+  contacted: number;
+  ready: number;
+}
+
+/**
+ * How much of a place has been worked, and where inside it to go next.
+ *
+ * The rows are one level below the place in force: the directions of a country, the governorates of
+ * a direction, the cities of a governorate, the areas of a city. `ready` counts the companies nobody
+ * has spoken to yet that need a site and can be phoned, which is the work waiting there. Parts still
+ * under half contacted come first, the one with the most waiting work at the top.
+ *
+ * A company whose city was only ever typed as text is grouped by that text, with no place to open.
+ */
+export async function prospectsCoverage(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const scope = record(body);
+  const params: unknown[] = [user.uid];
+  const add = (value: unknown) => `$${params.push(value)}`;
+  const clauses = scopeClauses(scope, 'c', add);
+  const pool = getDbPool();
+  const { id, direction } = parsePlace(scope.place);
+  const region =
+    id && !direction
+      ? (await pool.query<{ level: string }>('select level from crm.regions where workspace_id = $1 and id = $2', [user.uid, id]))
+          .rows[0]
+      : undefined;
+  // `chain` is the governorate, the city and the area of a company, however deep it was filed.
+  const depth = region ? { governorate: 2, city: 3, area: 4 }[region.level] ?? 4 : direction ? 1 : 0;
+  const rows = await pool.query<CoverageRow>(
+    `with placed as (
+       select c.country_id, nullif(btrim(c.region_label), '') as typed,
+              array_remove(array[top.id, up.id, r.id], null) as chain,
+              ${CONTACTED} as contacted,
+              c.website_status in ('none', 'ota_only', 'outdated')
+                and btrim(coalesce(c.phone_e164, c.phone, '')) <> '' as reachable
+         from crm.companies c
+         left join crm.regions r on r.workspace_id = c.workspace_id and r.id = coalesce(c.area_id, c.city_id, c.governorate_id)
+         left join crm.regions up on up.workspace_id = c.workspace_id and up.id = r.parent_id
+         left join crm.regions top on top.workspace_id = c.workspace_id and top.id = up.parent_id
+        where ${['c.workspace_id = $1', 'c.is_deleted = false', 'c.is_demo = false', ...clauses].join(' and ')}
+     ), parts as (
+       select ${
+         depth === 0
+           ? `g.direction, coalesce(g.country_id, p.country_id) as place, null::text as typed`
+           : `null::text as direction, p.chain[${depth}] as place, case when p.chain[${depth}] is null then p.typed end as typed`
+       }, p.contacted, p.reachable
+         from placed p
+         left join crm.regions g on g.workspace_id = $1 and g.id = p.chain[1]
+     )
+     select part.direction,
+            case when part.direction is null then part.place else part.place || ':' || part.direction end as place,
+            coalesce(named.name_ar, country.name_ar, part.typed) as name_ar,
+            coalesce(named.name_en, country.name_en, part.typed) as name_en,
+            count(*)::int as total,
+            count(*) filter (where part.contacted)::int as contacted,
+            count(*) filter (where part.reachable and not part.contacted)::int as ready
+       from parts part
+       left join crm.regions named on named.workspace_id = $1 and named.id = part.place
+       left join crm.countries country on country.workspace_id = $1 and country.id = part.place
+      group by 1, 2, 3, 4
+      order by count(*) filter (where part.contacted) * 2 >= count(*), ready desc, total desc, name_ar`,
+    params,
+  );
+  const sum = (key: 'total' | 'contacted') => rows.rows.reduce((all, row) => all + row[key], 0);
+  return {
+    status: 200,
+    body: {
+      total: sum('total'),
+      contacted: sum('contacted'),
+      parts: rows.rows.map((row) => ({
+        place: row.place,
+        direction: row.direction,
+        nameAr: row.name_ar,
+        nameEn: row.name_en,
+        total: row.total,
+        contacted: row.contacted,
+        ready: row.ready,
+      })),
     },
   };
 }

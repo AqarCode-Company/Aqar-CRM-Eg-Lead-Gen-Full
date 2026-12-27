@@ -94,6 +94,7 @@ export const DB_ACTIONS = [
   "templates-list",
   "templates-sync",
   "prospects-overview",
+  "prospects-coverage",
   "prospects-list",
   "prospect-stage",
   "channel-feeds",

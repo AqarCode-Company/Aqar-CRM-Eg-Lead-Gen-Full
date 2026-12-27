@@ -50,6 +50,7 @@ A rule is only *verified* when its enforcement layer was read and, where marked 
 | BR-17 | Region rows obey country/parent/workspace/level invariants, and an active child blocks parent deactivation. | API | `db.ts:767-770` + `validateWriteRelationships` | Enforced for the generic path |
 | BR-18 | An opportunity's stage must belong to the opportunity's own sector and match its stage code, and the company must be an active same-workspace record. **Not checked:** that the opportunity's sector equals the company's sector. | API | `db.ts:752-756,981-998` | Partially enforced (sector-vs-company remains open) |
 | BR-19 | A prospect stage change requires the stage to belong to the company's own sector, and company plus opportunity are written in one transaction. | API | `prospects.ts:307-346` | Enforced |
+| BR-50 | A company counts as contacted when it has a finished or logged call, message or meeting, a last contact date, or a stage past `new`. Collecting its details does not count. Coverage of a place is contacted over all live, non-demo companies in it; the working target is 50%, then 100%. | API; the target in UI | `prospects.ts` `prospectsCoverage`; `scope.integration.test.ts` | Enforced |
 | BR-20 | Opportunity status is one of `open`, `won`, `lost`, `deferred`; pipeline stages carry an outcome type. | DB/UI | `0000_base_schema.sql:247`, `apps/growth-operations/features/crm/types.ts:4` | Partially — status is free text at DB level |
 
 ## 5. Campaigns and communications

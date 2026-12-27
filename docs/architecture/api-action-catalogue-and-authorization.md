@@ -49,7 +49,7 @@ The following groups reflect the action names present in `DB_ACTIONS` and the co
 | Communications | `comms-ingest`, `comms-queue`, `comms-results`, `comms-timeline`, `comms-monitor`, `comms-log` | Communication event/outbox module |
 | Campaigns and ICP | `campaign-signals`, `icp-profiles`, `icp-profile-save`, `icp-profile-delete`, `campaign-save`, `campaigns`, `campaign-get`, `campaign-approve`, `offer-sources` | Campaign module |
 | Message templates | `templates-list`, `templates-sync` | WhatsApp provider template sync/read module |
-| Prospect qualification | `prospects-overview`, `prospects-coverage`, `prospects-list`, `prospect-stage`, `followups-list`, `followup-restart` | Prospect qualification module |
+| Prospect qualification | `prospects-overview`, `prospects-coverage`, `prospects-list`, `prospect-stage`, `company-card`, `followups-list`, `followup-restart` | Prospect qualification module |
 | Channel calendar feeds | `channel-feeds`, `channel-feed-add`, `channel-feed-remove`, `channel-feed-rotate`, `channel-feed-sync` | Channel feed module |
 | Work matching | `work-matching`, `work-post-add`, `work-post-status`, `work-post-remove`, `work-profile-save` | Work matching module |
 | Extraction jobs | `jobs`, `job-get`, `job-create`, `job-step`, `job-stop` | Job module |

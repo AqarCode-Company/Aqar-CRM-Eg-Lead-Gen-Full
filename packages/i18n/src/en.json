@@ -2031,5 +2031,15 @@
       "west": "West",
       "center": "Centre"
     }
+  },
+  "clientCard": {
+    "label": "Summary of {name}",
+    "loading": "Loading the summary…",
+    "failed": "The client summary could not be loaded.",
+    "place": "Place",
+    "contact": "Contact",
+    "never": "Not contacted yet",
+    "openDeals": "Open deals",
+    "open": "Open the client record"
   }
 }

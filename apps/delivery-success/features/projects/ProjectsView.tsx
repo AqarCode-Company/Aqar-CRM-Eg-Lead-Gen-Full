@@ -1,5 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
+import { fetchCompanyCard } from '@aqar/api-client';
+import { ClientName } from '@aqar/ui/shell';
 import type { Locale } from '@aqar/i18n';
 import { PageHeader } from '@aqar/ui/page-header';
 import { Button, FormField, Input, Select } from '@aqar/ui/primitives';
@@ -172,7 +174,11 @@ export function ProjectsView({
             <div className="crm-row">
               <dt className="crm-foundation-text">{copy.company}</dt>
               <dd className="crm-foundation-text" dir="auto">
-                {detail.project.companyName || copy.notLinked}
+                {detail.project.companyId && detail.project.companyName ? (
+                  <ClientName companyId={detail.project.companyId} name={detail.project.companyName} load={fetchCompanyCard} className="hover:text-[var(--accent-text)] hover:underline" />
+                ) : (
+                  copy.notLinked
+                )}
               </dd>
             </div>
             <div className="crm-row">

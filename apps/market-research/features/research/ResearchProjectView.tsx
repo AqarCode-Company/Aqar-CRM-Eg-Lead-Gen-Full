@@ -1,6 +1,8 @@
 'use client';
 import { useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
+import { fetchCompanyCard } from '@aqar/api-client';
+import { ClientName } from '@aqar/ui/shell';
 import { useI18n } from '@aqar/i18n';
 import { useToast } from '@aqar/ui/toast';
 import { PageHeader } from '@aqar/ui/page-header';
@@ -185,7 +187,12 @@ export function ResearchProjectView({ projectId }: { projectId: string }) {
           <dl className="crm-row" data-space="relaxed">
             {(
               [
-                [copy.company, project.companyName],
+                [
+                  copy.company,
+                  project.companyId && project.companyName && (
+                    <ClientName companyId={project.companyId} name={project.companyName} load={fetchCompanyCard} className="hover:text-[var(--accent-text)] hover:underline" />
+                  ),
+                ],
                 [copy.idea, project.ideaTitle],
                 [copy.startsOn, project.startsOn && formatDay(project.startsOn, locale)],
                 [copy.dueOn, project.dueOn && formatDay(project.dueOn, locale)],

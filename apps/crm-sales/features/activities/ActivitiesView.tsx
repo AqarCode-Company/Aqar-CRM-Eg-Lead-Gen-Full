@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { fetchCompanyCard } from '@aqar/api-client';
+import { ClientName } from '@aqar/ui/shell';
 import { FormRows, Page, PanelCard, RecordRow, Row, Stack } from '@aqar/ui/layout';
 import { Form } from '@aqar/ui/form';
 import {
@@ -406,13 +408,7 @@ export function ActivitiesView({
               <RecordRow key={act.id}>
                 <Stack space="tight" className="min-w-0 flex-1">
                   <div className="crm-row text-xs">
-                    <button
-                      type="button"
-                      onClick={() => onSelectCompany(act.companyId)}
-                      className="font-semibold text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
-                    >
-                      {act.companyName}
-                    </button>
+                    <ClientName companyId={act.companyId} name={act.companyName} load={fetchCompanyCard} onOpen={onSelectCompany} className="font-semibold text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer" />
                     <span className="text-[var(--muted-foreground)]">·</span>
                     <span className="text-[var(--accent-text)]">{t(`activities.types.${act.type}`)}</span>
                     <span className="text-[var(--muted-foreground)]">·</span>

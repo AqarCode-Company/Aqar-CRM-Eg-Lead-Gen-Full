@@ -96,6 +96,7 @@ export const DB_ACTIONS = [
   "prospects-overview",
   "prospects-coverage",
   "prospects-list",
+  "company-card",
   "followups-list",
   "followup-restart",
   "prospect-stage",

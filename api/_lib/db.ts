@@ -68,6 +68,7 @@ import {
   workProfileSave,
 } from './workMatching.js';
 import { prospectSetStage, prospectsCoverage, prospectsList, prospectsOverview } from './prospects.js';
+import { companyCard } from './companyCard.js';
 import { followupRestart, followupsList } from './followups.js';
 import { scopeClauses } from './scope.js';
 import { ideaConvert, ideaEvaluate, ideaGet, ideaSave, ideaTransition, ideasPage } from './ideas.js';
@@ -3043,6 +3044,8 @@ export async function handleDbAction(
         return await prospectsCoverage(auth, payload);
       case 'prospects-list':
         return await prospectsList(auth, payload);
+      case 'company-card':
+        return await companyCard(auth, payload);
       case 'followups-list':
         return await followupsList(auth, payload);
       case 'followup-restart':

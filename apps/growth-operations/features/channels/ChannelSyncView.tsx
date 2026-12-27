@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarRange, Copy, Link2, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { fetchCompanyCard } from '@aqar/api-client';
+import { ClientName } from '@aqar/ui/shell';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import { useToast } from '@aqar/ui/toast';
@@ -478,8 +480,10 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                         <TD className="whitespace-nowrap text-xs font-medium">{t(CHANNEL_LABEL[feed.channel])}</TD>
                         <TD>
                           <div className="crm-cell-line text-sm text-[var(--foreground)]">{feed.listingName}</div>
-                          {feed.companyName && (
-                            <div className="crm-cell-line text-2xs text-[var(--muted-foreground)]">{feed.companyName}</div>
+                          {feed.companyId && feed.companyName && (
+                            <div className="crm-cell-line text-2xs text-[var(--muted-foreground)]">
+                              <ClientName companyId={feed.companyId} name={feed.companyName} load={fetchCompanyCard} className="hover:text-[var(--accent-text)] hover:underline" />
+                            </div>
                           )}
                         </TD>
                         <TD className="whitespace-nowrap text-xs text-[var(--muted-foreground)]">

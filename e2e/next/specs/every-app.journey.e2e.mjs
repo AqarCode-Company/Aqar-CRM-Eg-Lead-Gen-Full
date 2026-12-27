@@ -22,7 +22,7 @@ const FAILED = /forced failure|تعذ|مش قادر أقرأ|حصل خطأ/;
 const SCREENS = {
   'market-research': { english: ['/competitors', '/competitors/import', '/research', '/evidence', '/systems'], list: '/competitors', table: 'crm.competitors', record: '/competitors' },
   'venture-studio': { english: ['/ideas', '/opportunity-discovery'], list: '/ideas', table: 'crm.ideas', record: '/ideas' },
-  'commercial-hub': { english: ['/websites', '/websites/pricing', '/proposals'], list: '/proposals' },
+  'commercial-hub': { english: ['/websites', '/websites/pricing', '/proposals', '/market-pricing'], list: '/proposals' },
   'solution-studio': { english: ['/solutions', '/briefs', '/templates'], list: '/solutions' },
   'delivery-success': { english: ['/projects'], list: '/projects' },
   'crm-sales': { list: '/companies', table: 'crm.companies', record: '/companies' },

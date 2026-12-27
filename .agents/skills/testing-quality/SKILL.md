@@ -33,6 +33,15 @@ Match checks to the changed layer. Use the runner the tree carries: pnpm, pinned
 
 Prefer the narrowest meaningful existing check. Use synthetic data and isolated databases. Tenant/security changes need applicable negative PostgreSQL cases; UI changes should cover loading, empty/error states, keyboard, RTL/LTR and responsive behavior. Common commands: `pnpm test`, `pnpm test:postgres`, `pnpm test:e2e`, `pnpm audit:a11y`, `pnpm typecheck`, `pnpm typecheck:server`, `pnpm check:docs`, `pnpm build`. Report exact checks run and blockers; never use production credentials or data.
 
+**The author's blind spot is in the review too.** When one model or one person writes a change and then reviews it, both passes share the same assumption. So the check that decides is one that runs, and it is aimed where this kind of change usually breaks:
+
+- a field added to the answer and not to the `select`, or to one of two paths that build the same answer;
+- an error shown while the rows of the previous read are still on the screen;
+- a change made on the screen before the API agreed, and not taken back when it refused;
+- a cast that hides a null.
+
+A bug that was found gets its test before its fix, named after what the person saw. Coverage as a percentage is not a goal.
+
 ## Implementation guidelines
 
 ### Legacy tenant-boundary cases

@@ -120,6 +120,17 @@ Label every comment, so the author knows what each one asks of them:
 
 **A docs or skills diff.** Review it as code: every stated command must exist in `package.json`, every cited path must resolve, every claim about the tree must match the tree, and a generated file must be regenerated rather than hand-edited. The index, the API contract and the SEO assets are generated; a hand edit to one is a finding.
 
+**A silent failure.** Read every `catch`, every default and every early return in the diff, and ask what a person learns when it runs. These are findings:
+
+- a `catch` that does nothing, or returns `null` or an empty list, so a failed read looks like "nothing is recorded";
+- a log with no operation name, or one that prints the record instead of the error's code;
+- a call to another service with no time limit, or a loop where one failing row stops the rest or hides which one failed;
+- a job that answers 200 with nothing in its answer that says some of its work failed.
+
+A failure that is ignored on purpose is fine when the line above it says why.
+
+**A second reader.** `.claude/agents/` holds four read-only reviewers for Claude Code: `silent-failure-reviewer`, `test-gap-reviewer`, `database-reviewer` and `security-reviewer`. Start one only when the person or the task asks for a separate reviewer. Give it the changed files and the diff, and check each finding in the code before repeating it.
+
 **A migration or SQL diff.** Use the six checks below and route the detail rather than restating it.
 
 **Responding to a review.** Re-read the current code before acting on every comment, human or bot. Fix valid findings minimally and add regression coverage where behaviour can regress. Explain an invalid finding with evidence, concisely. Resolve a thread only after the fix is present or the finding is shown not to apply.

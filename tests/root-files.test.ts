@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
  */
 const ROOT: Record<string, string> = {
   '.agents': 'skills, where the coding agents look for them',
+  '.claude': 'the review agents, where Claude Code looks for them',
   '.codex': 'hooks, where Codex looks for them',
   '.env.example': 'the list of environment variables, beside the .env it is copied to',
   '.github': 'workflows, templates and the contribution, conduct and security documents',

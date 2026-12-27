@@ -128,11 +128,11 @@ Docker is conditional, not a checkbox:
 
 **The rule:** each application under `apps/` has its own Vercel project, and `aqar-api` serves `api/` from the repository root. The settings, the quota numbers, the environment classification and the reasons live in [Deployment Overview](../../../docs/deployment/overview.md); this section is only what a change has to respect.
 
-- **Each project reads the `vercel.json` in its own Root Directory.** A rule meant for all of them, such as `git.deploymentEnabled` (`{"**": false, "main": true}`), is written in all eight files. `crons` and `schedules` belong to `aqar-api`, in the root file.
+- **Each project reads the `vercel.json` in its own Root Directory.** A rule meant for all of them, such as `git.deploymentEnabled` (`{"**": false, "main": false}`), is written in all eight files. `crons` and `schedules` belong to `aqar-api`, in the root file.
 - **Applications hold public configuration only.** Server credentials are set on `aqar-api` and nowhere else. Only `NEXT_PUBLIC_*` reaches the browser, and `ASSISTANT_ENCRYPTION_KEY` stays stable because it seals the stored provider keys.
 - **A new application is four changes together:** the Vercel project, its row in `packages/ui/src/shell/apps.ts`, its host in `CORS_ALLOWED_ORIGINS`, and its host as an authorized Firebase domain. Miss the third and it deploys but cannot read one row.
 - **The session does not cross origins.** A person signs in once per application. Never pass a token in a link to avoid it.
-- **All projects share the daily limit** (100 on Hobby), and a change to `packages/` or the lockfile spends eight. Branch previews stay off. An Ignored Build Step does not save quota, because a cancelled deployment counts. `scripts/deploy-changed.mjs` decides what a merge deploys (D-020): a new source the API or an application is built from has to be in its list, and the order for turning it on is in the overview under Quota discipline.
+- **All projects share the daily limit** (100 on Hobby), and a change to `packages/` or the lockfile spends eight. Branch previews stay off. An Ignored Build Step does not save quota, because a cancelled deployment counts. `scripts/deploy-changed.mjs` decides what a merge deploys (D-020): a new source the API or an application is built from has to be in its list, and what to do when it cannot deploy is in the overview under Quota discipline.
 - **A green merge is not a deployment.** Vercel can refuse the build and keep serving the old commit. Prove it with `node scripts/smoke-deployed.mjs --commit=<sha>`.
 - **Roll an application and the API back to the same commit.** They are separate projects, and an older API may not know an action a newer application calls.
 

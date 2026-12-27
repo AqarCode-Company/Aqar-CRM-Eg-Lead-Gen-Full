@@ -10,8 +10,8 @@
    also applies the per-instance fixed-window limits to `/api/channels/feed`, and it
    serves `/api/ready` and `/api/metrics`.
 2. **Vercel (`vercel.json`):** Builds nothing. It serves `/api/*` from the functions in `api/`, and redirects
-   the page addresses of the removed client to the application that owns each one now. Only `main` deploys: `git.deploymentEnabled` turns
-   every other branch off.
+   the page addresses of the removed client to the application that owns each one now. Only `main` deploys, through
+   `deploy-changed-apps.yml`.
 
 ## What runs today (2026-12-27)
 
@@ -22,7 +22,7 @@ There is one Vercel project per application, and one more for the API. The owner
 | `aqar-crm-eg`, `aqar-commercial-hub`, `aqar-delivery-success`, `aqar-growth-operations`, `aqar-market-research`, `aqar-solution-studio`, `aqar-venture-studio` | one application each; the hosts are listed once, in `packages/ui/src/shell/apps.ts` | `apps/<name>` |
 | `aqar-api` | the functions in `api/` | the repository root |
 
-- **Deploying.** Until `VERCEL_TOKEN` is set in GitHub, Vercel's own Git integration deploys on a push to `main`. After it, `deploy-changed-apps.yml` deploys only the projects the change reaches ([Quota discipline](#quota-discipline)). There are no preview deployments, on purpose: `git.deploymentEnabled` turns every other branch off, because CI already builds the change and the free plan allows 100 deployments a day for all projects together. When that limit is reached Vercel refuses the build and the site keeps serving the previous commit, so a green merge is not proof that the site moved. `/health` is.
+- **Deploying.** On a push to `main`, `deploy-changed-apps.yml` deploys only the projects the change reaches ([Quota discipline](#quota-discipline)). There are no preview deployments, on purpose: `git.deploymentEnabled` is off for every branch, because CI already builds the change and the free plan allows 100 deployments a day for all projects together. When that limit is reached Vercel refuses the build and the site keeps serving the previous commit, so a green merge is not proof that the site moved. `/health` is.
 - **Reaching the API.** The browser calls `NEXT_PUBLIC_API_BASE_URL`, which is compiled into each application. The API answers only the origins listed in `CORS_ALLOWED_ORIGINS` on the API project, comma-separated and matched exactly. A new application host has to be added there, or the application deploys and cannot read one row.
 - **Signing in.** Firebase keeps the session in the browser for one origin, and requests carry a bearer token, not a cookie. A person signs in once per application. Each host has to be an authorized domain in the Firebase project.
 - **Browser headers.** Every application refuses to be framed by another site and sends the other headers set in its `next.config.ts`; `tests/security-headers.test.ts` holds all seven and the API to the same list.
@@ -70,7 +70,7 @@ A project reads the `vercel.json` in its own Root Directory, so the rule that on
 
 Hobby allows 100 deployments per 86400 seconds and Pro allows 6000 ([Vercel Limits](https://vercel.com/docs/limits), checked 2026-12-22). The window is 86400 seconds, not a calendar day.
 
-- Only `main` deploys: `git.deploymentEnabled` is `"**": false, "main": true`. The pattern is `**` and not `*`, because `*` stops at a slash and lets a branch named `feat/x` through.
+- Vercel deploys nothing by itself: `git.deploymentEnabled` is `"**": false, "main": false` in all eight files, and the workflow below deploys `main`. The pattern is `**` and not `*`, because `*` stops at a slash and lets a branch named `feat/x` through.
 - Preview deployments stay off for branches. CI already builds the change.
 - An Ignored Build Step saves build time, not quota: Vercel counts a cancelled deployment ([Monorepos](https://vercel.com/docs/monorepos)). In the commit statuses of 26 and 27 December 2026, about 80 of the 103 deployments that started were cancelled that way.
 - "Skip deployment" does save quota, but it treats a file outside the workspace packages as a change to every project ([Monorepos](https://vercel.com/docs/monorepos)). Here that is `docs/`, `api/`, `e2e/`, `db/` and `.github/`, which most merges touch.
@@ -81,13 +81,7 @@ So the decision is made before a deployment exists, in `scripts/deploy-changed.m
 - **Compared with what is deployed.** Each project is compared with the commit it last deployed, so several merges become one deployment and a failed one is tried again.
 - **A budget.** A merge deploys at once while the last 24 hours are under 60 deployments. Past that it waits for the run every six hours.
 
-**Turning it on**, in this order:
-
-1. Add the repository secret `VERCEL_TOKEN`, a Vercel access token for the team.
-2. Run `deploy-changed-apps.yml` by hand as a dry run. It lists what it would deploy and the deployments used in the last 24 hours.
-3. Set `git.deploymentEnabled.main` to `false` in the eight `vercel.json` files. Until then the workflow leaves every project to Vercel, so nothing is deployed twice.
-
-Until it is on, keep the Ignored Build Step on Automatic and "Skip deployment" enabled in every project. A folder rule that names only the application misses a change in `packages/`, and the site keeps its old shared code.
+**When it cannot deploy.** The workflow needs the repository secret `VERCEL_TOKEN`, a Vercel access token for the team. Without it, or with an expired one, the run fails and the sites stay as they are. A manual run is a dry run by default: it lists what it would deploy and the deployments used in the last 24 hours, and it may run from a branch. To hand deploying back to Vercel, set `git.deploymentEnabled.main` to `true` in the eight `vercel.json` files; the workflow then leaves every project alone, so nothing is deployed twice.
 
 ### Environment variables
 

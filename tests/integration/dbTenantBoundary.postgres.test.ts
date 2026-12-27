@@ -115,7 +115,7 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
       'create table crm.campaigns (id text primary key, workspace_id text not null references crm.workspaces(id), name text not null, status text not null default \'draft\', icp jsonb not null default \'{}\'::jsonb, settings jsonb not null default \'{}\'::jsonb, country_code text, timezone text not null default \'Africa/Cairo\', goal text, started_at timestamptz, created_at timestamptz not null default now(), updated_at timestamptz not null default now());' +
       'create table crm.campaign_steps (id text primary key, workspace_id text not null references crm.workspaces(id), campaign_id text not null references crm.campaigns(id), position integer not null, channel text not null, register text not null, subject text, body text not null, wait_days integer not null default 3, created_at timestamptz not null default now());' +
       'create table crm.campaign_targets (id text primary key, workspace_id text not null references crm.workspaces(id), campaign_id text not null references crm.campaigns(id), company_id text not null references crm.companies(id), contact_id text, channel text not null, address text, domain text, tier text not null, score integer not null default 0, reasons jsonb not null default \'[]\'::jsonb, status text not null default \'queued\', created_at timestamptz not null default now(), unique (campaign_id, company_id, channel));' +
-      'create table crm.sectors (id text primary key, workspace_id text not null references crm.workspaces(id), is_active boolean not null default true);' +
+      'create table crm.sectors (id text primary key, workspace_id text not null references crm.workspaces(id), code text, name_ar text, name_en text, level text not null default \'type\', parent_id text, is_active boolean not null default true);' +
       'create table crm.countries (id text primary key, workspace_id text not null references crm.workspaces(id), is_active boolean not null default true);' +
       'create table crm.regions (id text primary key, workspace_id text not null references crm.workspaces(id), country_id text, parent_id text, level text, is_active boolean not null default true);' +
       'create table crm.sources (id text primary key, workspace_id text not null references crm.workspaces(id), is_active boolean not null default true);' +
@@ -1001,6 +1001,34 @@ describe.skipIf(!enabled)('generic write tenant boundaries (PostgreSQL)', () => 
 
       const stored = await client.query('select is_active from crm.regions where id = $1', ['active-governorate']);
       expect(stored.rows[0]).toEqual({ is_active: true });
+    });
+  });
+
+  it('keeps the market tree in its three levels and lets records point at types only', async () => {
+    await withTransaction(async (client) => {
+      const write = (op: 'set' | 'update', collection: string, id: string, data: Record<string, unknown>) =>
+        executeWriteOps(client, workspaceA, [{ op, collection, id, data }]);
+      await client.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false), ($2, $2, false)', [workspaceA.uid, workspaceB.uid]);
+      await client.query("insert into crm.sectors (id, workspace_id, level) values ('foreign-business', $1, 'business')", [workspaceB.uid]);
+
+      await write('set', 'sectors', 'proptech', { level: 'business' });
+      await write('set', 'sectors', 'hospitality', { level: 'niche', parentId: 'proptech' });
+      await write('set', 'sectors', 'hotels', {});
+      await write('update', 'sectors', 'hotels', { parentId: 'hospitality' });
+
+      const mismatch = { status: 400, code: 'RELATIONSHIP_MISMATCH' };
+      await expect(write('set', 'sectors', 'lost-niche', { level: 'niche' })).rejects.toMatchObject(mismatch);
+      await expect(write('set', 'sectors', 'deep-business', { level: 'business', parentId: 'proptech' })).rejects.toMatchObject(mismatch);
+      await expect(write('set', 'sectors', 'high-type', { level: 'type', parentId: 'proptech' })).rejects.toMatchObject(mismatch);
+      await expect(write('update', 'sectors', 'hotels', { level: 'niche' })).rejects.toMatchObject(mismatch);
+      await expect(write('set', 'sectors', 'thief', { level: 'niche', parentId: 'foreign-business' }))
+        .rejects.toMatchObject({ status: 400, code: 'INVALID_RELATIONSHIP' });
+      await expect(write('update', 'sectors', 'hospitality', { isActive: false }))
+        .rejects.toMatchObject({ status: 409, code: 'SECTOR_HAS_ACTIVE_CHILDREN' });
+
+      await write('set', 'companies', 'hotel-company', { name: 'Hotel', sectorId: 'hotels' });
+      await expect(write('set', 'companies', 'niche-company', { name: 'Niche', sectorId: 'hospitality' }))
+        .rejects.toMatchObject({ status: 400, code: 'INVALID_RELATIONSHIP' });
     });
   });
 

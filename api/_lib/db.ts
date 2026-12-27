@@ -949,6 +949,8 @@ type RelationshipRule = {
   array?: boolean;
   activeOnly?: boolean;
   activeColumn?: 'is_deleted' | 'is_active';
+  /** The market level a newly selected sector has to be. */
+  sectorLevel?: 'type';
 };
 
 /**
@@ -958,7 +960,7 @@ type RelationshipRule = {
  */
 const WRITE_RELATIONSHIPS: Record<string, RelationshipRule[]> = {
   companies: [
-    { table: 'sectors', column: 'sector_id', activeColumn: 'is_active' },
+    { table: 'sectors', column: 'sector_id', activeColumn: 'is_active', sectorLevel: 'type' },
     { table: 'countries', column: 'country_id', activeColumn: 'is_active' },
     { table: 'regions', column: 'governorate_id', activeColumn: 'is_active' },
     { table: 'regions', column: 'city_id', activeColumn: 'is_active' },
@@ -969,7 +971,7 @@ const WRITE_RELATIONSHIPS: Record<string, RelationshipRule[]> = {
   contacts: [{ table: 'companies', column: 'company_id', activeOnly: true }],
   opportunities: [
     { table: 'companies', column: 'company_id', activeOnly: true },
-    { table: 'sectors', column: 'sector_id', activeColumn: 'is_active' },
+    { table: 'sectors', column: 'sector_id', activeColumn: 'is_active', sectorLevel: 'type' },
     { table: 'pipeline_stages', column: 'stage_id' },
   ],
   activities: [
@@ -981,7 +983,8 @@ const WRITE_RELATIONSHIPS: Record<string, RelationshipRule[]> = {
     { table: 'companies', column: 'company_id', activeOnly: true },
     { table: 'opportunities', column: 'opportunity_id', activeOnly: true },
   ],
-  pipeline_stages: [{ table: 'sectors', column: 'sector_id', activeColumn: 'is_active' }],
+  pipeline_stages: [{ table: 'sectors', column: 'sector_id', activeColumn: 'is_active', sectorLevel: 'type' }],
+  sectors: [{ table: 'sectors', column: 'parent_id', activeColumn: 'is_active' }],
   regions: [
     { table: 'countries', column: 'country_id', activeColumn: 'is_active' },
     { table: 'regions', column: 'parent_id', activeColumn: 'is_active' },
@@ -1031,9 +1034,10 @@ async function validateWriteRelationships(
       : rule.activeColumn && changedColumns.has(rule.column)
         ? ' and coalesce(is_active, false) = true'
         : '';
+    const levelClause = rule.sectorLevel && changedColumns.has(rule.column) ? ` and level = '${rule.sectorLevel}'` : '';
     const result = await client.query<{ id: string }>(
       `select id from crm.${rule.table}
-        where workspace_id = $1 and id = any($2::text[])${activeClause}
+        where workspace_id = $1 and id = any($2::text[])${activeClause}${levelClause}
          order by id
          for share`,
       [workspaceId, ids],
@@ -1211,6 +1215,45 @@ async function validateWriteRelationships(
       }
       if (parent.rows[0].level !== expected || String(parent.rows[0].country_id) !== String(countryId)) {
         throw new DbError(400, 'Parent region must be one level above and in the same country.', 'RELATIONSHIP_MISMATCH');
+      }
+    }
+  }
+
+  // The market tree is business -> niche -> type. A type may wait outside a niche; a niche may not wait
+  // outside a business. Everything else points at types, so a row never changes level once it exists.
+  if (table === 'sectors') {
+    const id = values.get('id');
+    const level = values.get('level') ?? 'type';
+    if (changedColumns.has('level') && id != null) {
+      throw new DbError(400, 'The level of a market entry is fixed when it is created.', 'RELATIONSHIP_MISMATCH');
+    }
+    if (changedColumns.has('level') || changedColumns.has('parent_id')) {
+      const parentLevel = new Map<unknown, string | null>([['business', null], ['niche', 'business'], ['type', 'niche']]).get(level);
+      if (parentLevel === undefined) {
+        throw new DbError(400, 'Market level must be business, niche, or type.', 'RELATIONSHIP_MISMATCH');
+      }
+      const parentId = values.get('parent_id');
+      if (parentId == null ? level === 'niche' : parentLevel === null) {
+        throw new DbError(400, 'A niche needs a business above it, and a business has nothing above it.', 'RELATIONSHIP_MISMATCH');
+      }
+      if (parentId != null) {
+        const parent = await client.query('select 1 from crm.sectors where workspace_id = $1 and id = $2 and level = $3', [
+          workspaceId,
+          String(parentId),
+          parentLevel,
+        ]);
+        if (!parent.rowCount) {
+          throw new DbError(400, 'A niche sits under a business and a type under a niche.', 'RELATIONSHIP_MISMATCH');
+        }
+      }
+    }
+    if (id != null && changedColumns.has('is_active') && values.get('is_active') === false) {
+      const child = await client.query('select 1 from crm.sectors where workspace_id = $1 and parent_id = $2 and is_active limit 1', [
+        workspaceId,
+        String(id),
+      ]);
+      if (child.rowCount) {
+        throw new DbError(409, 'Cannot deactivate a market entry while something active sits under it.', 'SECTOR_HAS_ACTIVE_CHILDREN');
       }
     }
   }

@@ -39,7 +39,7 @@ export async function getResearchReferences(ownerId: string): Promise<ResearchRe
     getDocs(query(collection(db, 'workspaces', ownerId, 'pipelineStages'), limit(300))),
   ]);
   return {
-    sectors: sectors.docs.map((row) => ({
+    sectors: sectors.docs.filter((row) => (row.data().level ?? 'type') === 'type').map((row) => ({
       id: row.id, nameAr: String(row.data().nameAr ?? ''), nameEn: String(row.data().nameEn ?? ''),
     })),
     pipelineStages: stages.docs.map((row) => ({

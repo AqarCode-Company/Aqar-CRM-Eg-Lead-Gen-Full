@@ -121,6 +121,7 @@ export const regionSchema = z.object({
   countryId: z.string().min(1).max(128).regex(idRegex),
   parentId: z.string().max(128).regex(idRegex).nullable().optional(),
   level: z.enum(['governorate', 'city', 'area']),
+  direction: z.enum(['north', 'east', 'south', 'west', 'center']).nullable().optional(),
   nameAr: z.string().trim().min(1).max(120),
   nameEn: z.string().trim().min(1).max(120),
   isActive: z.boolean().default(true),
@@ -131,5 +132,7 @@ export const sectorSchema = z.object({
   nameAr: z.string().trim().min(1).max(100),
   nameEn: z.string().trim().min(1).max(100),
   sortOrder: z.number().int().min(0).max(1000),
+  level: z.enum(['business', 'niche', 'type']),
+  parentId: z.string().max(128).regex(idRegex).nullable(),
   isActive: z.boolean().default(true),
 });

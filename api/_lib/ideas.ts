@@ -366,7 +366,7 @@ export async function ideaSave(user: AuthUser, body: unknown): Promise<DbApiResu
   const sectorId = 'sectorId' in payload ? nullableText(payload.sectorId, 80) : (current?.sector_id ?? null);
   const companyId = 'companyId' in payload ? nullableText(payload.companyId, 80) : (current?.company_id ?? null);
   if (sectorId) {
-    const found = await pool.query('select 1 from crm.sectors where id = $1 and workspace_id = $2', [sectorId, user.uid]);
+    const found = await pool.query("select 1 from crm.sectors where id = $1 and workspace_id = $2 and level = 'type'", [sectorId, user.uid]);
     if (!found.rowCount) return fail(400, 'Unknown sector.', 'bad_sector');
   }
   if (companyId) {
@@ -605,7 +605,7 @@ export async function ideaEvaluate(user: AuthUser, body: unknown): Promise<DbApi
   const sectorSupplied = Object.prototype.hasOwnProperty.call(payload, 'sectorId');
   const sectorId = sectorSupplied ? nullableText(payload.sectorId, 80) : null;
   if (sectorId) {
-    const found = await getDbPool().query('select 1 from crm.sectors where id = $1 and workspace_id = $2', [
+    const found = await getDbPool().query("select 1 from crm.sectors where id = $1 and workspace_id = $2 and level = 'type'", [
       sectorId,
       user.uid,
     ]);

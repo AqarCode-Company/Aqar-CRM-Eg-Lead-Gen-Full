@@ -1,3 +1,5 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SEED_REGIONS } from './seedRegions';
 
@@ -50,5 +52,17 @@ describe('seeded regions', () => {
       }
       seen.add(region.id);
     }
+  });
+
+  it('splits a new workspace into the same directions the migration gives an existing one', () => {
+    const migration = readFileSync(
+      new URL('../../../../db/migrations/0058_governorate_directions.sql', import.meta.url),
+      'utf8',
+    );
+    const migrated = [...migration.matchAll(/\('(\w+_gov_\w+)', '(\w+)'\)/g)].map((row) => `${row[1]} ${row[2]}`);
+    const seeded = SEED_REGIONS.filter((region) => region.direction).map((region) => `${region.id} ${region.direction}`);
+    expect(seeded.sort()).toEqual(migrated.sort());
+    expect(SEED_REGIONS.filter((region) => region.level === 'governorate' && !region.direction)).toEqual([]);
+    expect(SEED_REGIONS.filter((region) => region.level !== 'governorate' && region.direction)).toEqual([]);
   });
 });

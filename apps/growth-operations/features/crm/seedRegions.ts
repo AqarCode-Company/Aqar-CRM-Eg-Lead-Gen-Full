@@ -7,45 +7,47 @@
  * `tests/seed-regions.test.ts` holds both rules, because a row that breaks them makes the whole
  * first-login bootstrap fail with a 400 and leaves the user on the error screen.
  */
-import type { RegionLevel } from './types';
+import type { RegionDirection, RegionLevel } from './types';
 
 export interface SeedRegion {
   id: string;
   countryId: string;
   parentId: string | null;
   level: RegionLevel;
+  /** On a governorate only. `0058_governorate_directions.sql` gives existing workspaces the same split. */
+  direction?: RegionDirection;
   nameAr: string;
   nameEn: string;
 }
 
-const EGYPT_GOVERNORATES: Array<{ id: string; ar: string; en: string }> = [
-  { id: 'eg_gov_cairo', ar: 'القاهرة', en: 'Cairo' },
-  { id: 'eg_gov_giza', ar: 'الجيزة', en: 'Giza' },
-  { id: 'eg_gov_alexandria', ar: 'الإسكندرية', en: 'Alexandria' },
-  { id: 'eg_gov_red_sea', ar: 'البحر الأحمر', en: 'Red Sea' },
-  { id: 'eg_gov_south_sinai', ar: 'جنوب سيناء', en: 'South Sinai' },
-  { id: 'eg_gov_north_sinai', ar: 'شمال سيناء', en: 'North Sinai' },
-  { id: 'eg_gov_luxor', ar: 'الأقصر', en: 'Luxor' },
-  { id: 'eg_gov_aswan', ar: 'أسوان', en: 'Aswan' },
-  { id: 'eg_gov_matrouh', ar: 'مطروح', en: 'Matrouh' },
-  { id: 'eg_gov_qalyubia', ar: 'القليوبية', en: 'Qalyubia' },
-  { id: 'eg_gov_sharqia', ar: 'الشرقية', en: 'Sharqia' },
-  { id: 'eg_gov_dakahlia', ar: 'الدقهلية', en: 'Dakahlia' },
-  { id: 'eg_gov_beheira', ar: 'البحيرة', en: 'Beheira' },
-  { id: 'eg_gov_gharbia', ar: 'الغربية', en: 'Gharbia' },
-  { id: 'eg_gov_menoufia', ar: 'المنوفية', en: 'Menoufia' },
-  { id: 'eg_gov_kafr_el_sheikh', ar: 'كفر الشيخ', en: 'Kafr El Sheikh' },
-  { id: 'eg_gov_damietta', ar: 'دمياط', en: 'Damietta' },
-  { id: 'eg_gov_port_said', ar: 'بورسعيد', en: 'Port Said' },
-  { id: 'eg_gov_ismailia', ar: 'الإسماعيلية', en: 'Ismailia' },
-  { id: 'eg_gov_suez', ar: 'السويس', en: 'Suez' },
-  { id: 'eg_gov_fayoum', ar: 'الفيوم', en: 'Fayoum' },
-  { id: 'eg_gov_beni_suef', ar: 'بني سويف', en: 'Beni Suef' },
-  { id: 'eg_gov_minya', ar: 'المنيا', en: 'Minya' },
-  { id: 'eg_gov_assiut', ar: 'أسيوط', en: 'Assiut' },
-  { id: 'eg_gov_sohag', ar: 'سوهاج', en: 'Sohag' },
-  { id: 'eg_gov_qena', ar: 'قنا', en: 'Qena' },
-  { id: 'eg_gov_new_valley', ar: 'الوادي الجديد', en: 'New Valley' },
+const EGYPT_GOVERNORATES: Array<{ id: string; ar: string; en: string; direction: RegionDirection }> = [
+  { id: 'eg_gov_cairo', ar: 'القاهرة', en: 'Cairo', direction: 'north' },
+  { id: 'eg_gov_giza', ar: 'الجيزة', en: 'Giza', direction: 'north' },
+  { id: 'eg_gov_alexandria', ar: 'الإسكندرية', en: 'Alexandria', direction: 'north' },
+  { id: 'eg_gov_red_sea', ar: 'البحر الأحمر', en: 'Red Sea', direction: 'east' },
+  { id: 'eg_gov_south_sinai', ar: 'جنوب سيناء', en: 'South Sinai', direction: 'east' },
+  { id: 'eg_gov_north_sinai', ar: 'شمال سيناء', en: 'North Sinai', direction: 'east' },
+  { id: 'eg_gov_luxor', ar: 'الأقصر', en: 'Luxor', direction: 'south' },
+  { id: 'eg_gov_aswan', ar: 'أسوان', en: 'Aswan', direction: 'south' },
+  { id: 'eg_gov_matrouh', ar: 'مطروح', en: 'Matrouh', direction: 'west' },
+  { id: 'eg_gov_qalyubia', ar: 'القليوبية', en: 'Qalyubia', direction: 'north' },
+  { id: 'eg_gov_sharqia', ar: 'الشرقية', en: 'Sharqia', direction: 'north' },
+  { id: 'eg_gov_dakahlia', ar: 'الدقهلية', en: 'Dakahlia', direction: 'north' },
+  { id: 'eg_gov_beheira', ar: 'البحيرة', en: 'Beheira', direction: 'north' },
+  { id: 'eg_gov_gharbia', ar: 'الغربية', en: 'Gharbia', direction: 'north' },
+  { id: 'eg_gov_menoufia', ar: 'المنوفية', en: 'Menoufia', direction: 'north' },
+  { id: 'eg_gov_kafr_el_sheikh', ar: 'كفر الشيخ', en: 'Kafr El Sheikh', direction: 'north' },
+  { id: 'eg_gov_damietta', ar: 'دمياط', en: 'Damietta', direction: 'north' },
+  { id: 'eg_gov_port_said', ar: 'بورسعيد', en: 'Port Said', direction: 'east' },
+  { id: 'eg_gov_ismailia', ar: 'الإسماعيلية', en: 'Ismailia', direction: 'east' },
+  { id: 'eg_gov_suez', ar: 'السويس', en: 'Suez', direction: 'east' },
+  { id: 'eg_gov_fayoum', ar: 'الفيوم', en: 'Fayoum', direction: 'south' },
+  { id: 'eg_gov_beni_suef', ar: 'بني سويف', en: 'Beni Suef', direction: 'south' },
+  { id: 'eg_gov_minya', ar: 'المنيا', en: 'Minya', direction: 'south' },
+  { id: 'eg_gov_assiut', ar: 'أسيوط', en: 'Assiut', direction: 'south' },
+  { id: 'eg_gov_sohag', ar: 'سوهاج', en: 'Sohag', direction: 'south' },
+  { id: 'eg_gov_qena', ar: 'قنا', en: 'Qena', direction: 'south' },
+  { id: 'eg_gov_new_valley', ar: 'الوادي الجديد', en: 'New Valley', direction: 'west' },
 ];
 
 const EGYPT_CITIES: SeedRegion[] = [
@@ -85,19 +87,19 @@ const EGYPT_CITIES: SeedRegion[] = [
 ];
 
 const SAUDI_REGIONS: SeedRegion[] = [
-  { id: 'sa_gov_riyadh', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة الرياض', nameEn: 'Riyadh Province' },
-  { id: 'sa_gov_makkah', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة مكة المكرمة', nameEn: 'Makkah Province' },
-  { id: 'sa_gov_madinah', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة المدينة المنورة', nameEn: 'Madinah Province' },
-  { id: 'sa_gov_eastern', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'المنطقة الشرقية', nameEn: 'Eastern Province' },
-  { id: 'sa_gov_asir', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة عسير', nameEn: 'Asir Province' },
-  { id: 'sa_gov_tabuk', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة تبوك', nameEn: 'Tabuk Province' },
-  { id: 'sa_gov_qassim', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة القصيم', nameEn: 'Qassim Province' },
-  { id: 'sa_gov_hail', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة حائل', nameEn: 'Hail Province' },
-  { id: 'sa_gov_jazan', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة جازان', nameEn: 'Jazan Province' },
-  { id: 'sa_gov_najran', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة نجران', nameEn: 'Najran Province' },
-  { id: 'sa_gov_baha', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة الباحة', nameEn: 'Al Bahah Province' },
-  { id: 'sa_gov_jouf', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة الجوف', nameEn: 'Al Jouf Province' },
-  { id: 'sa_gov_northern', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة الحدود الشمالية', nameEn: 'Northern Borders' },
+  { id: 'sa_gov_riyadh', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة الرياض', nameEn: 'Riyadh Province', direction: 'center' },
+  { id: 'sa_gov_makkah', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة مكة المكرمة', nameEn: 'Makkah Province', direction: 'west' },
+  { id: 'sa_gov_madinah', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة المدينة المنورة', nameEn: 'Madinah Province', direction: 'west' },
+  { id: 'sa_gov_eastern', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'المنطقة الشرقية', nameEn: 'Eastern Province', direction: 'east' },
+  { id: 'sa_gov_asir', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة عسير', nameEn: 'Asir Province', direction: 'south' },
+  { id: 'sa_gov_tabuk', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة تبوك', nameEn: 'Tabuk Province', direction: 'north' },
+  { id: 'sa_gov_qassim', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة القصيم', nameEn: 'Qassim Province', direction: 'center' },
+  { id: 'sa_gov_hail', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة حائل', nameEn: 'Hail Province', direction: 'north' },
+  { id: 'sa_gov_jazan', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة جازان', nameEn: 'Jazan Province', direction: 'south' },
+  { id: 'sa_gov_najran', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة نجران', nameEn: 'Najran Province', direction: 'south' },
+  { id: 'sa_gov_baha', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة الباحة', nameEn: 'Al Bahah Province', direction: 'south' },
+  { id: 'sa_gov_jouf', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة الجوف', nameEn: 'Al Jouf Province', direction: 'north' },
+  { id: 'sa_gov_northern', countryId: 'ctr_sa', parentId: null, level: 'governorate', nameAr: 'منطقة الحدود الشمالية', nameEn: 'Northern Borders', direction: 'north' },
   { id: 'sa_city_riyadh', countryId: 'ctr_sa', parentId: 'sa_gov_riyadh', level: 'city', nameAr: 'الرياض', nameEn: 'Riyadh' },
   { id: 'sa_city_jeddah', countryId: 'ctr_sa', parentId: 'sa_gov_makkah', level: 'city', nameAr: 'جدة', nameEn: 'Jeddah' },
   { id: 'sa_city_makkah', countryId: 'ctr_sa', parentId: 'sa_gov_makkah', level: 'city', nameAr: 'مكة المكرمة', nameEn: 'Makkah' },
@@ -117,6 +119,7 @@ export const SEED_REGIONS: SeedRegion[] = [
     countryId: 'ctr_eg',
     parentId: null,
     level: 'governorate' as RegionLevel,
+    direction: g.direction,
     nameAr: g.ar,
     nameEn: g.en,
   })),

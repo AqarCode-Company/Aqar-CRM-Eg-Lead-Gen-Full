@@ -608,11 +608,50 @@
     "subtitle": "Manage sectors, countries, regions, pipeline stages, sources, tags, API tokens, and preferences.",
     "tabs": {
       "general": "General",
-      "sectors": "Sectors",
+      "sectors": "Market",
       "locations": "Countries & Regions",
       "stages": "Pipeline Stages",
       "sourcesTags": "Sources & Tags",
       "tokens": "API Tokens"
+    },
+    "market": {
+      "level": "Level",
+      "levels": {
+        "business": "Business",
+        "niche": "Niche",
+        "type": "Type"
+      },
+      "parents": {
+        "niche": "Under business",
+        "type": "Under niche"
+      },
+      "choose": "Choose",
+      "code": "Code (lowercase English letters)",
+      "unplaced": "No niche",
+      "unplacedHint": "Types that sit under no niche yet. Pick a niche for each.",
+      "added": "Added",
+      "moved": "Moved"
+    },
+    "places": {
+      "title": "Places",
+      "level": "Level",
+      "levels": {
+        "governorate": "Governorate",
+        "city": "City or markaz",
+        "area": "Village or district"
+      },
+      "direction": "Direction",
+      "directions": {
+        "north": "North",
+        "east": "East",
+        "south": "South",
+        "west": "West",
+        "center": "Centre"
+      },
+      "noDirection": "No direction",
+      "empty": "No places in this country yet. Start with a governorate.",
+      "added": "Place added",
+      "moved": "Direction changed"
     },
     "timezone": "Default Timezone",
     "pageSize": "Rows Per Page",

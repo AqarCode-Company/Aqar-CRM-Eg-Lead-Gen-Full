@@ -456,9 +456,10 @@ export function AppShell({
         <div className="shrink-0 border-t border-[color-mix(in_oklab,var(--border)_60%,transparent)] p-2">
           {!isCollapsed && owner ? (
             <div className="mb-2 px-1">
-              <div className="truncate text-xs font-medium text-[var(--foreground)]">{owner.name}</div>
+              <div className="truncate text-sm font-medium text-[var(--foreground)]">{owner.name}</div>
               {owner.detail ? (
-                <div className="truncate font-mono-tech text-3xs text-[var(--muted-foreground)]">
+                // An address reads left to right in both languages, so a long one loses its end, not its start.
+                <div dir="ltr" title={owner.detail} className="truncate text-2xs text-[var(--muted-foreground)] rtl:text-end">
                   {owner.detail}
                 </div>
               ) : null}
@@ -553,7 +554,7 @@ export function AppShell({
                 />
               ) : null)}
 
-            <div className="hidden min-w-0 flex-1 items-center gap-2 ps-2 text-xs text-[var(--muted-foreground)] md:flex">
+            <div className="hidden min-w-0 flex-1 items-center gap-2 ps-2 text-sm text-[var(--muted-foreground)] md:flex">
               {owner?.name ? (
                 <>
                   <span className="max-w-36 truncate font-medium text-[var(--foreground)]">{owner.name}</span>

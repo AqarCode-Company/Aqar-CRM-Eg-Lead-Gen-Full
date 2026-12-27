@@ -188,13 +188,13 @@ export function RevenueBreakdownChart({
                   <XAxis
                     dataKey="name"
                     stroke={palette.axis}
-                    fontSize={11}
+                    fontSize={13}
                     tickLine={false}
                     axisLine={{ stroke: palette.grid }}
                   />
                   <YAxis
                     stroke={palette.axis}
-                    fontSize={11}
+                    fontSize={13}
                     tickLine={false}
                     axisLine={false}
                     tickFormatter={(val: number) => formatNumber(val)}
@@ -206,13 +206,13 @@ export function RevenueBreakdownChart({
                       borderColor: palette.tooltipBorder,
                       borderRadius: '8px',
                       color: palette.tooltipText,
-                      fontSize: '12px',
+                      fontSize: '13px',
                     }}
                     formatter={(value: unknown) => [
                       `${formatNumber(typeof value === 'number' ? value : Number(value) || 0)} ${metrics.primaryCurrency}`,
                     ]}
                   />
-                  <Legend wrapperStyle={{ fontSize: '12px', color: palette.axis }} />
+                  <Legend wrapperStyle={{ fontSize: '13px', color: palette.axis }} />
                   <Bar
                     dataKey="estimatedValue"
                     name={t('opportunities.estimatedValue')}
@@ -240,13 +240,13 @@ export function RevenueBreakdownChart({
                   <XAxis
                     dataKey="name"
                     stroke={palette.axis}
-                    fontSize={11}
+                    fontSize={13}
                     tickLine={false}
                     axisLine={{ stroke: palette.grid }}
                   />
                   <YAxis
                     stroke={palette.axis}
-                    fontSize={11}
+                    fontSize={13}
                     tickLine={false}
                     axisLine={false}
                     tickFormatter={(val: number) => formatNumber(val)}
@@ -258,13 +258,13 @@ export function RevenueBreakdownChart({
                       borderColor: palette.tooltipBorder,
                       borderRadius: '8px',
                       color: palette.tooltipText,
-                      fontSize: '12px',
+                      fontSize: '13px',
                     }}
                     formatter={(value: unknown) => [
                       `${formatNumber(typeof value === 'number' ? value : Number(value) || 0)} ${metrics.primaryCurrency}`,
                     ]}
                   />
-                  <Legend wrapperStyle={{ fontSize: '12px', color: palette.axis }} />
+                  <Legend wrapperStyle={{ fontSize: '13px', color: palette.axis }} />
                   <Bar
                     dataKey="openValue"
                     name={t('dashboard.pipelineValue')}

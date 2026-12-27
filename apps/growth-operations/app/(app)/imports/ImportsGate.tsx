@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@aqar/auth';
 import { redirect } from 'next/navigation';
 import { resolveSessionGate } from '@aqar/permissions/session-gate';
-import { useI18n } from '@aqar/i18n';
+import { useOptionalI18n } from '@aqar/i18n';
 import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
 import { fetchReferenceData } from '../../../features/crm/crmService';
@@ -24,10 +24,10 @@ export function ImportsGate() {
 
 function ImportsSession() {
   const { authReady, user } = useAuth();
-  const { locale } = useI18n();
+  const { locale } = useOptionalI18n();
   const timezone = useWorkspaceTimezone();
   const [loadedRefs, setLoadedRefs] = useState<{ uid: string; data: ReferenceDataBundle } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
@@ -43,12 +43,12 @@ function ImportsSession() {
         if (!cancelled) setLoadedRefs({ uid: user.uid, data: next });
       })
       .catch((err) => {
-        if (!cancelled) setError(formatAppError(err, locale));
+        if (!cancelled) setError(err);
       });
     return () => {
       cancelled = true;
     };
-  }, [user, reload, locale]);
+  }, [user, reload]);
 
   const gate = resolveSessionGate({ authReady, user });
   if (gate.state !== 'ready') {
@@ -58,7 +58,7 @@ function ImportsSession() {
     if (gate.state === 'signed-out') redirect('/sign-in');
     return <LoadingState rows={6} />;
   }
-  if (error) return <ErrorState message={error} onRetry={() => setReload((n) => n + 1)} />;
+  if (error) return <ErrorState message={formatAppError(error, locale)} onRetry={() => setReload((n) => n + 1)} />;
   const refs = loadedRefs && loadedRefs.uid === gate.user.uid ? loadedRefs.data : null;
   if (!refs) return <LoadingState rows={6} />;
   // An import and an undo both change what the rest of the app reads, so the bundle this gate

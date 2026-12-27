@@ -72,6 +72,43 @@ describe.skipIf(!databaseUrl)('delivery projects and tenant boundaries (PostgreS
     return { id, companyId, opportunityId, links };
   }
 
+  it('refuses a second project on one won opportunity, and records the handover', async () => {
+    const companyId = `company-${randomUUID()}`;
+    const opportunityId = `opportunity-${randomUUID()}`;
+    await pool.query(
+      `insert into crm.companies (id, workspace_id, name_en, sector_id, country_id) values ($1, $2, 'Client', 'sector', 'eg')`,
+      [companyId, wsA],
+    );
+    await pool.query(
+      `insert into crm.opportunities (id, workspace_id, company_id, title, stage_code, sector_id, status)
+       values ($1, $2, $3, 'Won deal', 'stage', 'sector', 'won')`,
+      [opportunityId, wsA, companyId],
+    );
+
+    const first = await delivery.deliveryProjectSave(userA, { opportunityId });
+    expect(first.status).toBe(200);
+    const projectId = (first.body as { project: { id: string } }).project.id;
+
+    // The handover path locks the deal and refuses the second one...
+    expect(await delivery.deliveryProjectSave(userA, { opportunityId })).toMatchObject({
+      status: 409, body: { code: 'project_exists' },
+    });
+    // ...and the manual link, which takes no lock, is refused by 0052's unique index rather than
+    // leaving two projects on the deal.
+    const manual = await delivery.deliveryProjectSave(userA, { name: 'Manual project' });
+    const manualId = (manual.body as { project: { id: string } }).project.id;
+    expect(await delivery.deliveryProjectLink(userA, { id: manualId, opportunityId })).toMatchObject({
+      status: 409, body: { code: 'project_exists' },
+    });
+
+    const audited = await pool.query<{ action: string; actor_label: string; new_values: { opportunity_id: string } }>(
+      "select action, actor_label, new_values from crm.audit_logs where workspace_id = $1 and entity = 'delivery_projects' and entity_id = $2",
+      [wsA, projectId],
+    );
+    expect(audited.rows[0]).toMatchObject({ action: 'delivery_project_created', actor_label: userA.email });
+    expect(audited.rows[0].new_values.opportunity_id).toBe(opportunityId);
+  });
+
   it('returns the ids of the saved links, and refuses another workspace', async () => {
     const { id, companyId, opportunityId, links } = await linkedProject();
     expect(await links()).toMatchObject({

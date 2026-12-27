@@ -100,3 +100,26 @@ export function makePainIdea(
 ): Promise<{ ideaId: string; created: boolean }> {
   return callApi("pain-idea", { painId });
 }
+
+/** One part of the place in force, as the CRM coverage card counts it (`prospects-coverage`). */
+export interface StartPart {
+  /** What the header holds to open this part; null for a place only typed as text. */
+  place: string | null;
+  nameAr: string | null;
+  nameEn: string | null;
+  total: number;
+  contacted: number;
+  /** Not spoken to yet, needs a site, and has a phone. */
+  ready: number;
+  competitors: number | null;
+  /** How promising it is beside the other parts, out of 100. */
+  score: number;
+}
+
+/** The parts of the place in force for the market, those under half contacted first, the most promising at the top. */
+export function getWhereToStart(scope: {
+  market: string;
+  place: string;
+}): Promise<{ parts: StartPart[] }> {
+  return callApi("prospects-coverage", scope);
+}

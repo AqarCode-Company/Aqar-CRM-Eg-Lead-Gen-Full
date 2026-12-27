@@ -42,6 +42,14 @@ const en = {
   saidSize: (size: string) => `Clients say ${size} of 25`,
   saidSizeHint:
     "impact times the share of asked clients who confirmed it, once three or more answered",
+  start: "Where to start",
+  startBody:
+    "The parts of this place with the most clients waiting, before half of them were reached",
+  startNone: "No client here can be phoned about this yet.",
+  startFailed: "The places could not be read.",
+  startLine: (score: string, ready: string, competitors: string | null) =>
+    `Score ${score} of 100 · ${ready} ready to call${competitors == null ? "" : ` · ${competitors} competitors`}`,
+  startOpen: "Open in CRM",
   makeIdea: "Turn into an idea",
   openIdea: "Open its idea",
   ideaFailed: "The idea was not made. Try again.",
@@ -115,6 +123,13 @@ const ar: SystemsCopy = {
   saidSize: (size: string) => `العملاء بيقولوا ${size} من 25`,
   saidSizeHint:
     "الأثر في نسبة العملاء اللي أكدوها من اللي اتسألوا، بعد ما يرد 3 أو أكتر",
+  start: "تبدأ منين",
+  startBody: "أجزاء المكان ده اللي فيها أكتر عملاء مستنيين، قبل ما نوصل لنصهم",
+  startNone: "مفيش عميل هنا ينفع نكلمه في ده لسه.",
+  startFailed: "الأماكن متقرتش.",
+  startLine: (score: string, ready: string, competitors: string | null) =>
+    `التقييم ${score} من 100 · ${ready} جاهز للمكالمة${competitors == null ? "" : ` · ${competitors} منافس`}`,
+  startOpen: "افتحها في الـ CRM",
   makeIdea: "حوّلها لفكرة",
   openIdea: "افتح الفكرة",
   ideaFailed: "الفكرة متعملتش. جرّب تاني.",

@@ -101,8 +101,57 @@ const map = {
   competitorsReviewed: 17,
 };
 
+const coverage = {
+  total: 1114,
+  contacted: 40,
+  parts: [
+    {
+      place: "gov-red-sea",
+      nameAr: "البحر الأحمر",
+      nameEn: "Red Sea",
+      total: 300,
+      contacted: 20,
+      ready: 120,
+      competitors: 4,
+      score: 88,
+    },
+    {
+      place: "gov-matrouh",
+      nameAr: "مطروح",
+      nameEn: "Matrouh",
+      total: 90,
+      contacted: 60,
+      ready: 10,
+      competitors: 1,
+      score: 40,
+    },
+    {
+      place: null,
+      nameAr: "مكان مكتوب",
+      nameEn: "Typed place",
+      total: 20,
+      contacted: 0,
+      ready: 5,
+      competitors: null,
+      score: 30,
+    },
+    {
+      place: "gov-giza",
+      nameAr: "الجيزة",
+      nameEn: "Giza",
+      total: 50,
+      contacted: 0,
+      ready: 0,
+      competitors: 2,
+      score: 0,
+    },
+  ],
+};
+const answer = async (action: string) =>
+  action === "prospects-coverage" ? coverage : map;
+
 beforeEach(() => {
-  callApi.mockReset().mockResolvedValue(map);
+  callApi.mockReset().mockImplementation(answer);
 });
 afterEach(() => {
   cleanup();
@@ -177,7 +226,9 @@ describe("the systems map", () => {
   it("turns a pain nothing of ours answers into one idea and links to it", async () => {
     setScope({ market: "hotels", place: "" });
     callApi.mockImplementation(async (action: string) =>
-      action === "pain-idea" ? { ideaId: "idea-9", created: true } : map,
+      action === "pain-idea"
+        ? { ideaId: "idea-9", created: true }
+        : answer(action),
     );
     open();
     const make = await screen.findByRole("button", {
@@ -196,7 +247,7 @@ describe("the systems map", () => {
     setScope({ market: "hotels", place: "" });
     callApi.mockImplementation(async (action: string) => {
       if (action === "pain-idea") throw new Error("down");
-      return map;
+      return answer(action);
     });
     open();
     fireEvent.click(
@@ -205,5 +256,43 @@ describe("the systems map", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       "The idea was not made. Try again.",
     );
+  });
+
+  it("names where to start in the market and opens it in the CRM", async () => {
+    setScope({ market: "hotels", place: "eg" });
+    open();
+    const card = (
+      await screen.findByRole("heading", { name: "Where to start" })
+    ).closest("section") as HTMLElement;
+    await within(card).findByText("Red Sea");
+    expect(callApi).toHaveBeenCalledWith("prospects-coverage", {
+      market: "hotels",
+      place: "eg",
+    });
+    expect(
+      within(card).getByText(
+        "Score 88 of 100 · 120 ready to call · 4 competitors",
+      ),
+    ).toBeTruthy();
+    // Matrouh is past half reached, the typed place cannot be opened, and Giza has nobody to call.
+    expect(within(card).getAllByRole("link")).toHaveLength(1);
+    expect(
+      within(card)
+        .getByRole("link", { name: "Open in CRM" })
+        .getAttribute("href"),
+    ).toMatch(/\/prospects\?market=hotels&place=gov-red-sea$/);
+  });
+
+  it("says so when the places could not be read, and still shows the map", async () => {
+    setScope({ market: "hotels", place: "" });
+    callApi.mockImplementation(async (action: string) => {
+      if (action === "prospects-coverage") throw new Error("down");
+      return map;
+    });
+    open();
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "The places could not be read.",
+    );
+    expect(screen.getByRole("heading", { name: "Hotel website" })).toBeTruthy();
   });
 });

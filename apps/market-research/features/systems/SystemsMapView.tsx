@@ -21,7 +21,9 @@ import { formatDay, researchError } from "../research/researchCopy";
 import { systemsCopy } from "./systemsCopy";
 import {
   getSystemsMap,
+  getWhereToStart,
   makePainIdea,
+  type StartPart,
   type MarketSystem,
   type OurService,
   type SystemCategory,
@@ -48,6 +50,9 @@ export function SystemsMapView() {
   const [category, setCategory] = useState("");
   const [stance, setStance] = useState("");
   const [making, setMaking] = useState<string | null>(null);
+  const [start, setStart] = useState<StartPart[] | null>(null);
+  const [startFailed, setStartFailed] = useState(false);
+  const startGuard = useMemo(() => createRequestSequenceGuard(), []);
   const [ideaFailed, setIdeaFailed] = useState<string | null>(null);
   const guard = useMemo(() => createRequestSequenceGuard(), []);
 
@@ -64,6 +69,20 @@ export function SystemsMapView() {
         if (guard.isCurrent(request)) setError(err);
       });
   }, [scope.market, scope.place, reload, guard]);
+
+  useEffect(() => {
+    if (!scope.market) return;
+    const request = startGuard.begin();
+    setStart(null);
+    setStartFailed(false);
+    getWhereToStart({ market: scope.market, place: scope.place })
+      .then((next) => {
+        if (startGuard.isCurrent(request)) setStart(next.parts);
+      })
+      .catch(() => {
+        if (startGuard.isCurrent(request)) setStartFailed(true);
+      });
+  }, [scope.market, scope.place, reload, startGuard]);
 
   const header = <PageHeader title={copy.title} subtitle={copy.subtitle} />;
   if (!scope.market) {
@@ -92,6 +111,12 @@ export function SystemsMapView() {
   );
   const biggest = data?.pains[0];
   const unfiledPains = (data?.pains ?? []).filter((pain) => !pain.systemId);
+  // The three best parts that can still be opened and have someone to call; the API already put them in order.
+  const startParts = (start ?? [])
+    .filter(
+      (part) => part.place && part.ready > 0 && part.contacted * 2 < part.total,
+    )
+    .slice(0, 3);
   const unfiledNeeds = (data?.needs ?? []).filter((need) => !need.systemId);
   const query = new URLSearchParams(
     Object.entries(scope).filter(([, value]) => value),
@@ -362,6 +387,49 @@ export function SystemsMapView() {
               />
             ))}
           </RecordList>
+        </SectionCard>
+      )}
+      {data && (
+        <SectionCard title={copy.start} description={copy.startBody}>
+          {startFailed ? (
+            <p role="alert" className="text-xs text-[var(--error-text)]">
+              {copy.startFailed}
+            </p>
+          ) : !start ? null : startParts.length ? (
+            <RecordList label={copy.start}>
+              {startParts.map((part) => (
+                <RecordItem
+                  key={part.place}
+                  title={
+                    <span dir="auto">
+                      {(locale === "ar" ? part.nameAr : part.nameEn) ??
+                        part.nameAr ??
+                        part.nameEn}
+                    </span>
+                  }
+                  detail={copy.startLine(
+                    formatNumber(part.score),
+                    formatNumber(part.ready),
+                    part.competitors == null
+                      ? null
+                      : formatNumber(part.competitors),
+                  )}
+                  status={
+                    <a
+                      href={`${DEFAULT_APP_URLS["crm-sales"]}/prospects?${new URLSearchParams({ market: scope.market, place: part.place ?? "" })}`}
+                      className="text-xs"
+                    >
+                      {copy.startOpen}
+                    </a>
+                  }
+                />
+              ))}
+            </RecordList>
+          ) : (
+            <p className="text-xs text-[var(--muted-foreground)]">
+              {copy.startNone}
+            </p>
+          )}
         </SectionCard>
       )}
       {data && (

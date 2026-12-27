@@ -1,11 +1,13 @@
-# Deploys only the Vercel projects whose sources changed in a push to main.
+# Deploys one Vercel project, or the projects the last commit on main changed, by hand.
 #
-# Vercel's own Git integration is disconnected on every project except aqar-crm-eg, because a
-# monorepo push used to start a build on every project and the Hobby plan allows 100 deployments
-# per team per rolling day. This workflow replaces that fan-out with an explicit map: a change under
+# It does not run on a push. Vercel's own Git integration builds main for every connected project, so
+# a push trigger here would spend a second deployment per app from the same daily quota (100 on the
+# Hobby plan), and without the secrets below it only turned main red on every merge. Which branches
+# Vercel builds is set by `git.deploymentEnabled` in vercel.json and apps/*/vercel.json.
+#
+# Use it when the Git integration is disconnected on a project, or to redeploy one app. A change under
 # apps/<name> deploys that app, a change to shared code or the root config deploys the front door
-# (aqar-crm-eg) and the API (aqar-api), a change under api/ deploys the API, and a push that changes
-# none of them deploys nothing.
+# (aqar-crm-eg) and the API (aqar-api), and a change under api/ deploys the API.
 #
 # Required repository secrets (Settings > Secrets and variables > Actions):
 #   VERCEL_TOKEN              a Vercel access token with deploy rights on the team
@@ -21,8 +23,6 @@
 name: Deploy changed apps (Vercel)
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       app:
@@ -52,11 +52,13 @@ jobs:
 
       - name: Detect changed apps
         id: detect
+        env:
+          APP: ${{ inputs.app }}
         run: |
           set -eu
-          if [ -n "${{ inputs.app }}" ]; then
-            echo "apps=[\"${{ inputs.app }}\"]" >> "$GITHUB_OUTPUT"
-            echo "Manual run: deploying ${{ inputs.app }} only."
+          if [ -n "$APP" ]; then
+            echo "apps=$(jq -nc --arg app "$APP" '[$app]')" >> "$GITHUB_OUTPUT"
+            echo "Manual run: deploying $APP only."
             exit 0
           fi
           changed=$(git diff --name-only HEAD^ HEAD || true)

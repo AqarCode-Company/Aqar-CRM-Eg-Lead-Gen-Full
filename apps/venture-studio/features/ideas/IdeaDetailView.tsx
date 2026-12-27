@@ -25,7 +25,7 @@ import {
 } from '@aqar/ui/primitives';
 import { useToast } from '@aqar/ui/toast';
 import { getIdea, listSectors, evaluateIdea, type Idea, type SectorRef } from './ideaService';
-import { listIdeaHistory, type AuditEntry } from './ideaHistory';
+import { describeChanges, listIdeaHistory, type AuditEntry, type HistoryValueKind } from './ideaHistory';
 import { listIdeaAttachments, uploadIdeaAttachment, type IdeaAttachment } from './ideaAttachments';
 
 /**
@@ -197,6 +197,19 @@ export function IdeaDetailView({ ideaId }: { ideaId: string }) {
     const key = `ideas.history.actions.${action}`;
     const label = t(key);
     return label === key ? action : label;
+  };
+
+  /** A recorded value in the reader's language; one that has no translation prints as it was stored. */
+  const historyValue = (kind: HistoryValueKind, value: unknown): string => {
+    if (typeof value !== 'string' || !value) return describeValue(value);
+    if (kind === 'sector') {
+      const sector = sectors.find((row) => row.id === value);
+      return sector ? (locale === 'ar' ? sector.nameAr : sector.nameEn) || value : value;
+    }
+    if (kind === 'text') return value;
+    const key = kind === 'status' ? `ideas.statuses.${value}` : `ideas.history.convertedTypes.${value}`;
+    const label = t(key);
+    return label === key ? value : label;
   };
 
   if (loading) return <LoadingState rows={6} />;
@@ -376,13 +389,19 @@ export function IdeaDetailView({ ideaId }: { ideaId: string }) {
                 <div className="text-2xs text-[var(--muted-foreground)]">
                   {t('ideas.history.by')}: {entry.actorLabel || entry.actorType}
                 </div>
-                {entry.changedFields.length > 0 && (
+                {describeChanges(entry).length > 0 && (
                   <ul className="crm-stack" data-space="tight">
-                    {entry.changedFields.map((field) => (
-                      <li key={field} className="text-2xs">
-                        <span className="text-[var(--muted-foreground)]">{field}</span>{' '}
-                        <span className="font-mono-tech">
-                          {describeValue(entry.previousValues?.[field])} → {describeValue(entry.newValues?.[field])}
+                    {describeChanges(entry).map((change) => (
+                      <li key={change.field} className="text-2xs">
+                        <span className="text-[var(--muted-foreground)]">
+                          {change.label ? t(`ideas.history.fields.${change.label}`) : change.field}:
+                        </span>{' '}
+                        <span>
+                          {change.previous === null || change.previous === undefined || change.previous === ''
+                            ? historyValue(change.kind, change.next)
+                            : t('ideas.history.change')
+                                .replace('{from}', () => historyValue(change.kind, change.previous))
+                                .replace('{to}', () => historyValue(change.kind, change.next))}
                         </span>
                       </li>
                     ))}

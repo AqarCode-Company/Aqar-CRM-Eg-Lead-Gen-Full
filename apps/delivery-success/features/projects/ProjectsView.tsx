@@ -209,6 +209,7 @@ export function ProjectsView({
               upload: copy.uploadDocument,
               tooLarge: copy.documentTooLarge,
               failed: copy.documentFailed,
+              loadFailed: copy.documentsLoadFailed,
             }}
             onError={setDocumentError}
           />
@@ -351,6 +352,7 @@ const COPY = {
     uploadDocument: 'Upload a document',
     documentTooLarge: (limit: string) => `That file is larger than ${limit}.`,
     documentFailed: 'The document could not be uploaded.',
+    documentsLoadFailed: 'The documents could not be loaded.',
     checklist: 'Qualification checklist',
     noChecklist: 'No criterion recorded yet.',
     checklistFailed: 'The checklist could not be loaded or saved. Try again.',
@@ -398,6 +400,7 @@ const COPY = {
     uploadDocument: 'ارفع مستند',
     documentTooLarge: (limit: string) => `الملف أكبر من ${limit}.`,
     documentFailed: 'المستند مرفوعش.',
+    documentsLoadFailed: 'المستندات محملتش.',
     checklist: 'قائمة التأهيل',
     noChecklist: 'مفيش بند متسجل لسه.',
     checklistFailed: 'تعذر تحميل قائمة التأهيل أو حفظها. جرّب تاني.',

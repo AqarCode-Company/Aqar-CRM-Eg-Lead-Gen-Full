@@ -159,6 +159,24 @@
         "idea_convert": "Converted to an opportunity",
         "idea_evaluated": "Evaluated",
         "attachment_uploaded": "Attachment added"
+      },
+      "change": "{from} to {to}",
+      "fields": {
+        "status": "Status",
+        "impact": "Impact",
+        "confidence": "Confidence",
+        "effort": "Effort",
+        "sector": "Sector",
+        "notes": "Evaluation notes",
+        "attachment": "Attachment",
+        "convertedTo": "Converted to",
+        "reason": "Reason",
+        "validationNotes": "Validation notes"
+      },
+      "convertedTypes": {
+        "research_project": "Research project",
+        "solution": "Solution",
+        "opportunity": "Opportunity"
       }
     },
     "attachments": {

@@ -73,10 +73,35 @@ function mockReads() {
             entityId: 'idea-1',
             actorType: 'user',
             actorLabel: 'owner@example.invalid',
-            changedFields: ['evaluation_impact'],
-            previousValues: { evaluation_impact: 3 },
-            newValues: { evaluation_impact: 4 },
+            // What `ideas-evaluate` writes: every criterion by column, its values by API key.
+            changedFields: ['evaluation_impact', 'evaluation_confidence', 'evaluation_effort', 'evaluation_sector_id', 'evaluation_notes'],
+            previousValues: { impact: 3, confidence: 3, effort: null, sectorId: null, notes: null },
+            newValues: { impact: 4, confidence: 3, effort: 2, sectorId: 'sec-hotels', notes: 'تستاهل' },
             createdAt: '2026-12-24T10:00:00.000Z',
+          },
+          {
+            id: 'audit-2',
+            action: 'idea_park',
+            entity: 'idea',
+            entityId: 'idea-1',
+            actorType: 'user',
+            actorLabel: 'owner@example.invalid',
+            changedFields: ['status'],
+            previousValues: { status: 'under_review' },
+            newValues: { status: 'parked', reason: 'محتاجة ميزانية', validationNotes: null },
+            createdAt: '2026-12-23T10:00:00.000Z',
+          },
+          {
+            id: 'audit-3',
+            action: 'idea_convert',
+            entity: 'idea',
+            entityId: 'idea-1',
+            actorType: 'user',
+            actorLabel: 'owner@example.invalid',
+            changedFields: ['status', 'converted_type', 'converted_id'],
+            previousValues: { status: 'validated' },
+            newValues: { status: 'converted', convertedType: 'opportunity', convertedId: 'opp-raw-id' },
+            createdAt: '2026-12-22T10:00:00.000Z',
           },
         ],
         hasMore: false,
@@ -143,9 +168,18 @@ describe('IdeaDetailView', () => {
     fireEvent.click(screen.getByRole('tab', { name: /السجل/ }));
 
     expect(await screen.findByText('تقييم الفكرة')).toBeTruthy();
-    expect(screen.getByText(/owner@example\.invalid/)).toBeTruthy();
-    expect(screen.getByText(/evaluation_impact/)).toBeTruthy();
-    expect(screen.getByText(/3 → 4/)).toBeTruthy();
+    expect(screen.getAllByText(/owner@example\.invalid/)).toHaveLength(3);
+    const lines = screen.getAllByRole('listitem').map((line) => line.textContent);
+    expect(lines).toEqual([
+      'الأثر: من 3 إلى 4',
+      'الجهد: 2',
+      'القطاع: الفنادق',
+      'ملاحظات التقييم: تستاهل',
+      'الحالة: من قيد المراجعة إلى مُعلَّقة',
+      'السبب: محتاجة ميزانية',
+      'الحالة: من مُتحقَّق منها إلى محوّلة',
+      'محوّلة إلى: فرصة',
+    ]);
   });
 
   it('lists the attachments on the attachments tab with a way to open each one', async () => {

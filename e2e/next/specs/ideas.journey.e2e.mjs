@@ -68,5 +68,16 @@ test.describe('venture-studio ideas journey', () => {
     // 9. And the screen a reload produces agrees with the row it wrote.
     await page.reload();
     await expect(page.locator('.crm-panel').filter({ hasText: JOURNEY_IDEA.title })).toContainText('مُرسلة');
+
+    // 10. Scoring it from its record leaves a history a person can read: the values the server wrote,
+    //     under translated names, with the move above them.
+    await page.goto(`/ideas/${created.id}`);
+    await page.locator('[data-field-label="الأثر"]').getByRole('combobox').click();
+    await page.getByRole('option', { name: '5', exact: true }).click();
+    await page.getByRole('button', { name: 'حفظ التقييم' }).click();
+    await page.getByRole('tab', { name: /السجل/ }).click();
+    const history = page.getByRole('listitem');
+    await expect(history.filter({ hasText: 'الأثر: 5' })).toBeVisible();
+    await expect(history.filter({ hasText: 'الحالة: من مسودة إلى مُرسلة' })).toBeVisible();
   });
 });

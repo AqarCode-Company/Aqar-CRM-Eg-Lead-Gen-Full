@@ -291,12 +291,12 @@ export function findChecklistItem(app, projectId, label) {
 }
 
 /**
- * Write one attachment row for a delivery project.
+ * Write one attachment row for a delivery project, with no bytes behind it.
  *
- * The e2e environment has no object store, so the upload action refuses before it writes anything -
- * which is the correct behaviour, and it means a document can only be proven end to end here by
- * seeding the row the way the upload would have. The parent link, the list and the screen are the
- * parts this can prove; the upload itself is covered by the API's own test with a stubbed store.
+ * The job now runs an object store, so the upload path itself is exercised by
+ * `delivery-success.journey.e2e.mjs` step 10b, through the screen. This helper stays for the one
+ * thing a seeded row proves on its own - the parent link, the list and the screen - without
+ * depending on a bucket that may not exist on a developer's machine.
  */
 export function seedProjectDocument(app, projectId, fileName, mimeType, bytes) {
   return withClient(async (client) => {

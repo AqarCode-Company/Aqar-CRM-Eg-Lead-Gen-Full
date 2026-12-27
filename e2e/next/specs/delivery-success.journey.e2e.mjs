@@ -129,10 +129,9 @@ test.describe('delivery-success project journey', () => {
     expect(criterion.project_id).toBe(project.id);
 
     // 10. A client document: an attachment row whose parent is this project - not a second store
-    //     beside the CRM. This environment has no object store, so the upload action refuses before
-    //     it writes anything (which is correct), and the row is seeded the way an upload would have
-    //     written it. What this proves is the parent link and the list; the upload itself is covered
-    //     by the API's own test with a stubbed store.
+    //     beside the CRM. The row is seeded rather than uploaded so that this step still proves the
+    //     parent link and the list on a machine with no bucket; the upload itself is step 10b, and
+    //     it is the step that needs the object store the job now runs.
     await seedProjectDocument(APP, project.id, DOCUMENT, 'text/plain', Buffer.byteLength(DOCUMENT_BODY, 'utf8'));
     const document = await findProjectDocument(APP, project.id, DOCUMENT);
     expect(document.workspace_id).toBe(APP.workspaceId);
@@ -141,6 +140,58 @@ test.describe('delivery-success project journey', () => {
 
     // The picker is on the screen, so the reader has a way to add one.
     await expect(page.locator('input[type=file]')).toHaveCount(1);
+
+    // 10b. A real upload, so the object store is exercised rather than merely started. The bytes go
+    //      the way a person's do: the screen's own picker, then the app's own `attachment-upload`
+    //      action, which posts the bytes and signs a PUT into the bucket from the API. Then they come
+    //      back out through the presigned link the screen renders, which is the bucket answering for
+    //      that key - not the row saying it did.
+    //
+    //      This is the first execution of that path anywhere. If it fails, the path is broken or the
+    //      store is not reachable from the runner, and either answer is the point of the step.
+    const UPLOADED = 'handover-uploaded.txt';
+    const UPLOADED_BODY = 'handover signed in the browser, not seeded in the database';
+    await page.locator('input[type=file]').setInputFiles({
+      name: UPLOADED,
+      mimeType: 'text/plain',
+      buffer: Buffer.from(UPLOADED_BODY, 'utf8'),
+    });
+
+    // The row first, the link second, because the two failures mean different things and the order
+    // is what tells them apart in one run. No row: the request never completed - the API refused it
+    // (the client logs the action, the code and the message) or the PUT failed. A row but no link:
+    // the upload worked and the screen rendered no downloadUrl, so the bytes are not reachable at the
+    // key the row names. Asked the other way round, "the link never appeared" was true for both.
+    let uploaded = null;
+    await expect
+      .poll(async () => {
+        uploaded = await findProjectDocument(APP, project.id, UPLOADED);
+        return uploaded !== null;
+      }, {
+        timeout: 30_000,
+        message: `crm.attachments holds no row for "${UPLOADED}", so the upload request did not complete`,
+      })
+      .toBe(true);
+
+    // The list reloads after a successful upload, so the link is in the document without a page
+    // reload. Reaching this line means the row exists.
+    const uploadedLink = page.getByRole('link', { name: UPLOADED });
+    await expect(uploadedLink, `the row for "${UPLOADED}" exists but the screen rendered no link, so its downloadUrl is null`).toBeVisible({ timeout: 15_000 });
+    expect(uploaded.workspace_id).toBe(APP.workspaceId);
+    expect(uploaded.delivery_project_id).toBe(project.id);
+    expect(uploaded.size_bytes).toBe(Buffer.byteLength(UPLOADED_BODY, 'utf8'));
+    // The key is the API's own scheme (`attachmentKey`): workspace, entity, entity id, file name.
+    expect(uploaded.storage_key).toBe(
+      `attachments/${APP.workspaceId}/delivery_project/${project.id}/${UPLOADED}`,
+    );
+
+    // The bytes: a presigned GET on that key. Reading it back is the store answering, which is what
+    // a row alone can never prove.
+    const href = await uploadedLink.getAttribute('href');
+    expect(href, 'the screen rendered no download link, so the bytes are not in the bucket').toBeTruthy();
+    const downloaded = await page.request.get(href);
+    expect(downloaded.ok(), `the bucket answered ${downloaded.status()} for ${href}`).toBe(true);
+    expect(await downloaded.text()).toBe(UPLOADED_BODY);
 
     // 11. A reload shows what the rows say, so the screen reads the database rather than a
     //     client-side copy of what it just wrote.

@@ -163,6 +163,10 @@ export async function attachmentUpload(user: AuthUser, body: unknown): Promise<D
 
   const config = mediaConfig();
   if (!config.ok) {
+    // The screen says "the upload failed" in the owner's language and nothing else: without this the
+    // job log shows a request that produced no row and no reason, which is what a silent 503 looks
+    // like from outside.
+    console.error(`attachment-upload media_not_configured: ${config.missing.join(', ')} missing.`);
     return {
       status: 503,
       body: {
@@ -176,7 +180,10 @@ export async function attachmentUpload(user: AuthUser, body: unknown): Promise<D
   const attachmentId = randomUUID();
   const key = attachmentKey(user.uid, entity, entityId, fileName);
   const stored = await putObject({ config: config.config, key, body: bytes, contentType: mimeType });
-  if (!stored.ok) return fail(502, stored.error, 'upload_failed');
+  if (!stored.ok) {
+    console.error(`attachment-upload upload_failed: ${stored.error}`);
+    return fail(502, stored.error, 'upload_failed');
+  }
 
   const actor = user.email ?? user.uid;
   const inserted = await getDbPool().query<AttachmentRow & { audit_rows: number }>(

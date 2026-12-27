@@ -185,7 +185,7 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
   );
   const row = found.rows[0];
   if (!row) return fail(404, 'No such project.', 'not_found');
-  const [milestones, deliverables] = await Promise.all([
+  const [milestones, deliverables, delivers] = await Promise.all([
     pool.query<{ id: string; name: string; position: number; status: string; due_at: Date | null; reached_at: Date | null }>(
       `select id, name, position, status, due_at, reached_at from crm.delivery_milestones
         where workspace_id = $1 and project_id = $2 order by position, created_at`,
@@ -196,6 +196,7 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
         where workspace_id = $1 and project_id = $2 order by created_at, id`,
       [user.uid, id],
     ),
+    projectDelivers(user.uid, row.company_id),
   ]);
   return {
     status: 200,
@@ -215,6 +216,7 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
         dueAt: item.due_at,
         reachedAt: item.reached_at,
       })),
+      delivers,
       deliverables: deliverables.rows.map((item) => ({
         id: item.id,
         name: item.name,
@@ -224,6 +226,47 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
         createdAt: item.created_at,
       })),
     },
+  };
+}
+
+/**
+ * What a project delivers, inherited from the proposal its client accepted (BR-70): the market
+ * systems that the proposal's plan and add-ons are the service for, in the client's own market.
+ * With no accepted proposal the newest issued one is read, and it says which it is. Nothing is
+ * stored: a proposal revised later is read again.
+ */
+async function projectDelivers(
+  workspaceId: string,
+  companyId: string | null,
+): Promise<{
+  proposal: { id: string; reference: string | null; status: string } | null;
+  systems: { id: string; nameAr: string; nameEn: string; category: string }[];
+}> {
+  if (!companyId) return { proposal: null, systems: [] };
+  const pool = getDbPool();
+  const proposal = (
+    await pool.query<{ id: string; reference: string | null; status: string; tier_id: string; addon_ids: string[] }>(
+      `select id, reference, status, tier_id, addon_ids from crm.commercial_proposals
+        where workspace_id = $1 and company_id = $2 and status in ('accepted', 'issued')
+        order by status = 'accepted' desc, coalesce(decided_at, issued_at) desc, id
+        limit 1`,
+      [workspaceId, companyId],
+    )
+  ).rows[0];
+  if (!proposal) return { proposal: null, systems: [] };
+  const systems = await pool.query<{ id: string; nameAr: string; nameEn: string; category: string }>(
+    `select s.id, s.name_ar as "nameAr", s.name_en as "nameEn", s.category
+       from crm.market_systems s
+       join crm.companies c on c.workspace_id = s.workspace_id and c.id = $2
+      where s.workspace_id = $1 and s.is_active
+        and (s.plan_id = $3 or s.addon_id = any($4::text[]))
+        and (c.sector_id is null or s.sector_id = c.sector_id)
+      order by s.position, s.name_ar`,
+    [workspaceId, companyId, proposal.tier_id, proposal.addon_ids ?? []],
+  );
+  return {
+    proposal: { id: proposal.id, reference: proposal.reference, status: proposal.status },
+    systems: systems.rows,
   };
 }
 

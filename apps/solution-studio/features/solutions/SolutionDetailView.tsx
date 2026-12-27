@@ -16,6 +16,7 @@ import {
   riskSeverityOptions,
   statusMoveLabel,
 } from './solutionLabels';
+import { SolutionVersionsPanel } from './SolutionVersionsPanel';
 import { SolutionBlueprintPanel } from './SolutionBlueprintPanel';
 import type { SolutionBrief, SolutionDetail } from './solutionService';
 
@@ -556,6 +557,7 @@ export function SolutionDetailView({
         </div>
       </section>
 
+      <SolutionVersionsPanel key={brief.id} briefId={brief.id} locale={locale} />
       <SolutionBlueprintPanel key={brief.id} briefId={brief.id} locale={locale} />
     </section>
   );

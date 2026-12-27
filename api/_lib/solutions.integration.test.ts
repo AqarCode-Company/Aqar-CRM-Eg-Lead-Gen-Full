@@ -67,6 +67,48 @@ integration('solution briefs: filters and partial updates (PostgreSQL)', () => {
     await pool.query('delete from crm.workspaces where id = $1', [demoWs]);
   });
 
+  it('captures a version that later edits do not change, and only in its own workspace', async () => {
+    const saved = await solutions.solutionBriefSave(userA, { title: `versioned-${run}`, problem: 'before' });
+    const briefId = (saved.body as { brief: { id: string } }).brief.id;
+    await solutions.solutionRequirementSave(userA, { briefId, statement: 'Arabic invoices' });
+
+    const captureVersion = { briefId, label: 'First', kind: 'version' };
+    expect((await solutions.solutionBriefSave(userB, { captureVersion })).status).toBe(404);
+    expect((await solutions.solutionBriefSave(userA, { captureVersion: { ...captureVersion, kind: 'other' } })).status).toBe(400);
+    expect((await solutions.solutionBriefSave(userA, { captureVersion: { ...captureVersion, label: '  ' } })).status).toBe(400);
+    expect((await solutions.solutionBriefSave(userA, { captureVersion: { ...captureVersion, label: 'x'.repeat(201) } })).body).toMatchObject({ code: 'too_long' });
+    expect((await solutions.solutionBriefSave(userA, { captureVersion })).body).toMatchObject({ version: { versionNo: 1 } });
+
+    await solutions.solutionBriefSave(userA, { id: briefId, problem: 'after' });
+    expect((await solutions.solutionBriefSave(userA, { captureVersion: { ...captureVersion, label: 'Second', kind: 'alternative' } })).body)
+      .toMatchObject({ version: { versionNo: 2 } });
+
+    const read = await solutions.solutionBriefGet(userA, { id: briefId });
+    const versions = (read.body as { versions: Array<{ versionNo: number; kind: string; snapshot: { brief: { problem: string }; requirements: unknown[] } }> }).versions;
+    expect(versions.map((v) => [v.versionNo, v.kind, v.snapshot.brief.problem])).toEqual([[2, 'alternative', 'after'], [1, 'version', 'before']]);
+    expect(versions[1].snapshot.requirements).toEqual([expect.objectContaining({ statement: 'Arabic invoices', kind: 'functional' })]);
+    expect(JSON.stringify(versions)).not.toContain('workspace_id');
+    expect(read.body).toMatchObject({ hasOlderVersions: false });
+  });
+
+  it('reads a version whose snapshot is incomplete, and says when older versions are left out', async () => {
+    const saved = await solutions.solutionBriefSave(userA, { title: `long-history-${run}` });
+    const briefId = (saved.body as { brief: { id: string } }).brief.id;
+    await pool.query(
+      `insert into crm.solution_brief_versions (workspace_id, brief_id, version_no, kind, label, snapshot, created_by_uid)
+       select $1, $2, n, 'version', 'v' || n, case when n = $3 then '{}'::jsonb else '{"brief":{"title":"old"}}'::jsonb end, $1
+         from generate_series(1, $3::int) n`,
+      [wsA, briefId, solutions.VERSION_LIMIT + 1],
+    );
+    const body = (await solutions.solutionBriefGet(userA, { id: briefId })).body as {
+      versions: Array<{ versionNo: number; snapshot: unknown }>; hasOlderVersions: boolean; versionLimit: number;
+    };
+    expect(body.versions).toHaveLength(solutions.VERSION_LIMIT);
+    expect(body).toMatchObject({ hasOlderVersions: true, versionLimit: solutions.VERSION_LIMIT });
+    expect(body.versions[0].snapshot).toBeNull();
+    expect(body.versions[1].snapshot).toMatchObject({ brief: { title: 'old', problem: '' }, requirements: [], blueprint: null, steps: [] });
+  });
+
   it('filters the list by status without breaking the statement', async () => {
     const draft = await solutions.solutionBriefSave(userA, { title: `draft-${run}`, problem: 'p' });
     expect(draft.status).toBe(200);

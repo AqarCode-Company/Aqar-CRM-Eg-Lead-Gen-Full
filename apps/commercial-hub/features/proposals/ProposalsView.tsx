@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, Select, StatusText } from '@aqar/ui/primitives';
 import { Checkbox } from '@aqar/ui/choice';
+import { callApi } from '@aqar/api-client';
+import { CommercialCatalogPicker } from './CommercialCatalogPicker';
 import { useI18n } from '@aqar/i18n';
 import { formatNumber } from '@aqar/ui/formatting';
 import { PageHeader } from '@aqar/ui/layout';
@@ -141,6 +143,10 @@ export function ProposalsView({ client = proposalClient }: { client?: ProposalCl
         ? 'العرض اللي بيتبعت للعميل: باقة وسعر وخصم برقم عرض صادر.'
         : 'The offer the client receives: a tier, a price and a discount, under an issued number.'} />
 
+      {published && <CommercialCatalogPicker plans={published.plans} addons={published.addons} onPick={(kind, id) => {
+        if (kind === 'package') { setTierId(id); setAddonIds([]); }
+        else setAddonIds((previous) => previous.includes(id) ? previous : [...previous, id]);
+      }} />}
       <Card className="card-anatomy">
         <CardHeader><CardTitle>{ar ? 'عرض جديد' : 'New proposal'}</CardTitle></CardHeader>
         <CardContent className="card-rows">
@@ -217,6 +223,9 @@ export function ProposalsView({ client = proposalClient }: { client?: ProposalCl
       <Card className="card-anatomy">
         <CardHeader><CardTitle>{ar ? 'العروض' : 'Proposals'}</CardTitle></CardHeader>
         <CardContent className="card-rows">
+          {proposals?.some((proposal) => proposal.status === 'draft') && <p className="text-sm text-[var(--muted-foreground)]">{ar
+            ? 'الاعتماد الداخلي خطوة تأكيد قبل الإصدار بيعملها صاحب مساحة العمل نفسه، مش مراجعة من شخص تاني.'
+            : 'Internal approval is the workspace owner’s own sign-off before issuing. It is not a second person’s review.'}</p>}
           {loadError ? <StatusText tone="error">{ar ? 'مش قادر أقرأ العروض.' : 'Proposals could not be read.'}</StatusText>
             : proposals === null ? <p className="text-sm text-[var(--muted-foreground)]">{ar ? 'جاري التحميل' : 'Loading'}</p>
             : proposals.length === 0 ? <p className="text-sm text-[var(--muted-foreground)]">{ar ? 'مفيش عروض محفوظة لسه.' : 'No proposals saved yet.'}</p>
@@ -230,7 +239,10 @@ export function ProposalsView({ client = proposalClient }: { client?: ProposalCl
                     <span className="font-mono-tech tabular-nums"> · {formatNumber(proposal.total)} {proposal.currency}</span>
                   </div>
                   <div className="flex flex-wrap gap-[var(--space-2)]">
-                    {proposal.status === 'draft' && <Button size="sm" onClick={() => act(() => client.issue(proposal.id))}>{ar ? 'إصدار' : 'Issue'}</Button>}
+                    {proposal.status === 'draft' && (proposal.internalApprovedAt
+                      ? <Button size="sm" onClick={() => act(() => client.issue(proposal.id))}>{ar ? 'إصدار' : 'Issue'}</Button>
+                      : <Button size="sm" onClick={() => act(async () => (await callApi<{ proposal: Proposal }>('commercial-proposal-save', { id: proposal.id, internalApproval: true })).proposal)}>{ar ? 'اعتماد داخلي' : 'Approve internally'}</Button>
+                    )}
                     {proposal.status === 'issued' && (
                       <>
                         <Button size="sm" variant="secondary" onClick={() => act(() => client.decide(proposal.id, 'accepted'))}>{ar ? 'قبول' : 'Accept'}</Button>

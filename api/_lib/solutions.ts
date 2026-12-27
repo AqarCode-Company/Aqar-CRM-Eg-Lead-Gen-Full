@@ -125,6 +125,56 @@ function toBrief(row: BriefRow) {
 }
 
 
+/** How many versions one brief read returns, newest first. The response says when there are more. */
+export const VERSION_LIMIT = 100;
+
+const records = (value: unknown): Array<Record<string, unknown>> =>
+  Array.isArray(value) ? value.map(asRecord).filter((item) => typeof item.id === 'string') : [];
+const stored = (value: unknown): string => (typeof value === 'string' ? value : '');
+
+/**
+ * The saved copy of a brief, as the API returns it.
+ *
+ * The column holds the rows as they were on the day of the capture, so a snapshot can be older than
+ * a column or a list the screen now reads. Every field is filled in here, and row internals such as
+ * the workspace id stay out. A snapshot with no brief in it cannot be compared and comes back null.
+ */
+export function toVersionSnapshot(value: unknown) {
+  const raw = asRecord(value);
+  const brief = asRecord(raw.brief);
+  if (typeof brief.title !== 'string') return null;
+  const blueprint = asRecord(raw.blueprint);
+  return {
+    brief: {
+      title: brief.title,
+      problem: stored(brief.problem),
+      proposedSolution: stored(brief.proposed_solution),
+      scopeIncluded: stored(brief.scope_included),
+      scopeExcluded: stored(brief.scope_excluded),
+      feasibilityVerdict: stored(brief.feasibility_verdict),
+      feasibilityNotes: stored(brief.feasibility_notes),
+      status: stored(brief.status),
+    },
+    requirements: records(raw.requirements).map((r) => ({
+      id: stored(r.id), statement: stored(r.statement), kind: stored(r.kind), priority: stored(r.priority),
+    })),
+    risks: records(raw.risks).map((r) => ({
+      id: stored(r.id), description: stored(r.description), severity: stored(r.severity), mitigation: stored(r.mitigation),
+    })),
+    features: records(raw.features).map((f) => ({
+      id: stored(f.id), title: stored(f.title), description: stored(f.description), priority: stored(f.priority), status: stored(f.status),
+    })),
+    blueprint: typeof blueprint.id === 'string' ? { summary: stored(blueprint.summary), status: stored(blueprint.status) } : null,
+    steps: records(raw.steps).map((step) => ({
+      id: stored(step.id),
+      name: stored(step.name),
+      detail: stored(step.detail),
+      featureId: typeof step.feature_id === 'string' ? step.feature_id : null,
+      estimateDays: typeof step.estimate_days === 'number' ? step.estimate_days : null,
+    })),
+  };
+}
+
 export async function solutionBriefsPage(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
   const params: unknown[] = [user.uid];
@@ -164,7 +214,7 @@ export async function solutionBriefGet(user: AuthUser, body: unknown): Promise<D
   );
   const row = found.rows[0];
   if (!row) return fail(404, 'No such brief.', 'not_found');
-  const [requirements, risks] = await Promise.all([
+  const [requirements, risks, versions] = await Promise.all([
     pool.query<{ id: string; kind: string; statement: string; priority: string; created_at: Date }>(
       `select id, kind, statement, priority, created_at from crm.solution_requirements
         where workspace_id = $1 and brief_id = $2 order by created_at, id`,
@@ -175,11 +225,21 @@ export async function solutionBriefGet(user: AuthUser, body: unknown): Promise<D
         where workspace_id = $1 and brief_id = $2 order by created_at, id`,
       [user.uid, id],
     ),
+    pool.query<{ id: string; version_no: number; kind: string; label: string; snapshot: unknown; created_at: Date }>(
+      `select id, version_no, kind, label, snapshot, created_at from crm.solution_brief_versions
+        where workspace_id = $1 and brief_id = $2 order by version_no desc limit $3`,
+      [user.uid, id, VERSION_LIMIT + 1],
+    ),
   ]);
   return {
     status: 200,
     body: {
       brief: toBrief(row),
+      versions: versions.rows.slice(0, VERSION_LIMIT).map((v) => ({
+        id: v.id, versionNo: v.version_no, kind: v.kind, label: v.label, snapshot: toVersionSnapshot(v.snapshot), createdAt: v.created_at,
+      })),
+      versionLimit: VERSION_LIMIT,
+      hasOlderVersions: versions.rows.length > VERSION_LIMIT,
       requirements: requirements.rows.map((item) => ({
         id: item.id,
         kind: item.kind,
@@ -203,6 +263,7 @@ export async function solutionBriefSave(user: AuthUser, body: unknown): Promise<
   const pool = getDbPool();
   const readOnly = await assertWritableWorkspace(user.uid);
   if (readOnly) return readOnly;
+  if (payload.captureVersion !== undefined) return captureSolutionVersion(user, asRecord(payload.captureVersion));
   const requestedId = text(payload.id, 80);
 
   const has = (key: string): boolean => Object.prototype.hasOwnProperty.call(payload, key);
@@ -515,4 +576,58 @@ export async function solutionRiskDelete(user: AuthUser, body: unknown): Promise
   );
   if (!removed.rows[0]) return fail(404, 'No such risk.', 'not_found');
   return { status: 200, body: { deleted: removed.rows[0].id } };
+}
+
+/** Capture the saved brief and its related records as an immutable comparison point. */
+async function captureSolutionVersion(user: AuthUser, input: Record<string, unknown>): Promise<DbApiResult> {
+  const briefId = text(input.briefId, 80);
+  const label = text(input.label, 200);
+  const kind = text(input.kind, 20);
+  const tooLong = tooLongFailure(input, [{ key: 'label', max: 200 }]);
+  if (tooLong) return tooLong;
+  if (!briefId || !label || !['version', 'alternative'].includes(kind)) {
+    return fail(400, 'A brief, label and version or alternative kind are required.', 'invalid_version');
+  }
+  const client = await getDbPool().connect();
+  try {
+    await client.query('begin');
+    const brief = await client.query('select 1 from crm.solution_briefs where workspace_id = $1 and id = $2 for update', [user.uid, briefId]);
+    if (!brief.rowCount) {
+      await client.query('rollback');
+      return fail(404, 'No such brief.', 'not_found');
+    }
+    const result = await client.query<{ id: string; version_no: number }>(
+      `insert into crm.solution_brief_versions
+         (id, workspace_id, brief_id, version_no, kind, label, snapshot, created_by_uid)
+       select $3, $1, $2,
+         (select coalesce(max(version_no), 0) + 1 from crm.solution_brief_versions where workspace_id = $1 and brief_id = $2),
+         $4, $5, jsonb_build_object(
+           'brief', (select to_jsonb(b) from crm.solution_briefs b where b.workspace_id = $1 and b.id = $2),
+           'requirements', (select coalesce(jsonb_agg(to_jsonb(r) order by r.created_at, r.id), '[]'::jsonb)
+             from crm.solution_requirements r where r.workspace_id = $1 and r.brief_id = $2),
+           'risks', (select coalesce(jsonb_agg(to_jsonb(r) order by r.created_at, r.id), '[]'::jsonb)
+             from crm.solution_risks r where r.workspace_id = $1 and r.brief_id = $2),
+           'features', (select coalesce(jsonb_agg(to_jsonb(f) order by f.created_at, f.id), '[]'::jsonb)
+             from crm.solution_features f where f.workspace_id = $1 and f.brief_id = $2),
+           'blueprint', (select to_jsonb(p) from crm.solution_blueprints p where p.workspace_id = $1 and p.brief_id = $2),
+           'steps', (select coalesce(jsonb_agg(to_jsonb(s) order by s.position), '[]'::jsonb)
+             from crm.solution_blueprint_steps s where s.workspace_id = $1 and s.brief_id = $2)
+         ), $1
+       returning id, version_no`,
+      [user.uid, briefId, randomUUID(), kind, label],
+    );
+    const saved = result.rows[0];
+    await client.query(
+      `insert into crm.audit_logs (id, workspace_id, actor_type, actor_label, action, entity, entity_id, new_values, changed_fields)
+       values ($1, $2, 'user', $3, 'solution_brief_version_create', 'solution_brief_version', $4, $5::jsonb, array['label','kind','version_no'])`,
+      [randomUUID(), user.uid, user.email ?? user.uid, saved.id, JSON.stringify({ label, kind, version_no: saved.version_no })],
+    );
+    await client.query('commit');
+    return { status: 200, body: { version: { id: saved.id, versionNo: saved.version_no } } };
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
 }

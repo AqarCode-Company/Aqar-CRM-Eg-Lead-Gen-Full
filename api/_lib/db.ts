@@ -71,7 +71,7 @@ import { prospectSetStage, prospectsCoverage, prospectsList, prospectsOverview }
 import { companyCard } from './companyCard.js';
 import { recordCard } from './recordCard.js';
 import { followupRestart, followupsList } from './followups.js';
-import { competitorScopeClauses, scopeClauses } from './scope.js';
+import { competitorScopeClauses, marketClause, scopeClauses } from './scope.js';
 import { ideaConvert, ideaEvaluate, ideaGet, ideaSave, ideaTransition, ideasPage } from './ideas.js';
 import { auditHistoryPage } from './auditHistory.js';
 import { attachmentUpload, attachmentsPage } from './attachments.js';
@@ -2241,10 +2241,12 @@ export const COMPETITOR_SQL = {
      from crm.competitors t
     where t.workspace_id = $1 and t.is_deleted = false`,
   overviewCounts: `select
-      (select count(*) from crm.competitor_services where workspace_id = $1)::text as services,
-      (select count(*) from crm.competitor_pricing_observations where workspace_id = $1)::text as pricing_observations,
+      coalesce(sum((select count(*) from crm.competitor_services s where s.workspace_id = t.workspace_id and s.competitor_id = t.id)), 0)::text as services,
+      coalesce(sum((select count(*) from crm.competitor_pricing_observations o where o.workspace_id = t.workspace_id and o.competitor_id = t.id)), 0)::text as pricing_observations,
       (select count(*) from crm.evidence_sources where workspace_id = $1)::text as sources,
-      (select count(*) from crm.competitor_company_links where workspace_id = $1)::text as company_links`,
+      coalesce(sum((select count(*) from crm.competitor_company_links l where l.workspace_id = t.workspace_id and l.competitor_id = t.id)), 0)::text as company_links
+     from crm.competitors t
+    where t.workspace_id = $1 and t.is_deleted = false`,
   overviewFindings: `select t.status, count(*)::text as count
      from crm.competitor_findings t
     where t.workspace_id = $1
@@ -2376,11 +2378,12 @@ export const COMPETITOR_SQL = {
      order by case t.status when 'new' then 0 when 'reviewing' then 1 when 'approved' then 2 else 3 end,
               t.created_at desc
      limit 200`,
-  insightsCoverage: `select
-      (select count(*) from crm.market_needs where workspace_id = $1 and status = 'open')::text as open_needs,
-      (select count(*) from crm.market_pains where workspace_id = $1)::text as pains,
-      (select count(*) from crm.competitor_findings where workspace_id = $1 and status in ('new','reviewing'))::text as open_findings,
-      (select count(*) from crm.competitor_findings where workspace_id = $1 and status = 'converted')::text as converted_findings`,
+  insightsNeedCount: `select count(*) filter (where t.status = 'open')::text as open_needs
+     from crm.market_needs t where t.workspace_id = $1`,
+  insightsPainCount: `select count(*)::text as pains from crm.market_pains t where t.workspace_id = $1`,
+  insightsFindingCount: `select count(*) filter (where t.status in ('new','reviewing'))::text as open_findings,
+            count(*) filter (where t.status = 'converted')::text as converted_findings
+     from crm.competitor_findings t where t.workspace_id = $1`,
 } as const;
 
 function countMap(rows: Array<{ [key: string]: unknown }>, key: string): Record<string, number> {
@@ -2389,19 +2392,57 @@ function countMap(rows: Array<{ [key: string]: unknown }>, key: string): Record<
   return out;
 }
 
-async function runCompetitorOverview(user: AuthUser): Promise<DbApiResult> {
+/**
+ * One overview or insights statement narrowed to the market and the place in the header (BR-64).
+ *
+ * The statement is written `... where t.workspace_id = $1 ...`; the scope is added right after that,
+ * with its own parameters. `competitor` narrows rows that are competitors, `byCompetitor` rows that
+ * name one in `competitor_id`, and `market` rows filed under a market in `sector_id`. Competitors carry
+ * no market (BR-53), so the market does not narrow them, and the place does not narrow market rows.
+ */
+function scopedStatement(
+  sql: string,
+  user: AuthUser,
+  scope: { market?: unknown; place?: unknown },
+  kind: 'competitor' | 'byCompetitor' | 'market',
+): { text: string; values: unknown[] } {
+  const values: unknown[] = [user.uid];
+  const add = (value: unknown) => '$' + values.push(value);
+  let extra: string[] = [];
+  if (kind === 'market') extra = marketClause(scope.market, 't', add);
+  else if (kind === 'competitor') extra = competitorScopeClauses(scope, 't', add);
+  else {
+    // Not `c`: the place clause reads crm.countries under that alias.
+    const inner = competitorScopeClauses(scope, 'scoped', add);
+    if (inner.length) {
+      extra = [`t.competitor_id in (select scoped.id from crm.competitors scoped
+         where scoped.workspace_id = $1 and scoped.is_deleted = false and ${inner.join(' and ')})`];
+    }
+  }
+  if (!extra.length) return { text: sql, values };
+  const marker = 'where t.workspace_id = $1';
+  const at = sql.indexOf(marker);
+  if (at < 0) throw new Error('A scoped statement needs a workspace clause on t.');
+  const end = at + marker.length;
+  return { text: `${sql.slice(0, end)} and ${extra.join(' and ')}${sql.slice(end)}`, values };
+}
+
+export async function runCompetitorOverview(user: AuthUser, body: { place?: unknown; market?: unknown } = {}): Promise<DbApiResult> {
   const client = getPool();
   await ensureWorkspace(client, user);
-  const params = [user.uid];
+  const q = (sql: string, kind: 'competitor' | 'byCompetitor' | 'market') => {
+    const statement = scopedStatement(sql, user, body, kind);
+    return client.query(statement.text, statement.values);
+  };
   const [status, type, classification, freshness, counts, findings, needs, recent] = await Promise.all([
-    client.query(COMPETITOR_SQL.overviewStatus, params),
-    client.query(COMPETITOR_SQL.overviewType, params),
-    client.query(COMPETITOR_SQL.overviewClassification, params),
-    client.query(COMPETITOR_SQL.overviewFreshness, params),
-    client.query(COMPETITOR_SQL.overviewCounts, params),
-    client.query(COMPETITOR_SQL.overviewFindings, params),
-    client.query(COMPETITOR_SQL.overviewNeeds, params),
-    client.query(COMPETITOR_SQL.overviewRecent, params),
+    q(COMPETITOR_SQL.overviewStatus, 'competitor'),
+    q(COMPETITOR_SQL.overviewType, 'competitor'),
+    q(COMPETITOR_SQL.overviewClassification, 'competitor'),
+    q(COMPETITOR_SQL.overviewFreshness, 'competitor'),
+    q(COMPETITOR_SQL.overviewCounts, 'competitor'),
+    q(COMPETITOR_SQL.overviewFindings, 'byCompetitor'),
+    q(COMPETITOR_SQL.overviewNeeds, 'market'),
+    q(COMPETITOR_SQL.overviewRecent, 'competitor'),
   ]);
   const byStatus = countMap(status.rows, 'status');
   const total = Object.values(byStatus).reduce((sum, value) => sum + value, 0);
@@ -2708,16 +2749,22 @@ async function runCompetitorCompare(user: AuthUser, body: CompetitorCompareBody)
   return { status: 200, body: { columns } };
 }
 
-async function runMarketInsights(user: AuthUser): Promise<DbApiResult> {
+export async function runMarketInsights(user: AuthUser, body: { place?: unknown; market?: unknown } = {}): Promise<DbApiResult> {
   const client = getPool();
   await ensureWorkspace(client, user);
-  const params = [user.uid];
-  const [needs, pains, findings, coverage] = await Promise.all([
-    client.query(COMPETITOR_SQL.insightsNeeds, params),
-    client.query(COMPETITOR_SQL.insightsPains, params),
-    client.query(COMPETITOR_SQL.insightsFindings, params),
-    client.query(COMPETITOR_SQL.insightsCoverage, params),
+  const q = (sql: string, kind: 'byCompetitor' | 'market') => {
+    const statement = scopedStatement(sql, user, body, kind);
+    return client.query(statement.text, statement.values);
+  };
+  const [needs, pains, findings, needCount, painCount, findingCount] = await Promise.all([
+    q(COMPETITOR_SQL.insightsNeeds, 'market'),
+    q(COMPETITOR_SQL.insightsPains, 'market'),
+    q(COMPETITOR_SQL.insightsFindings, 'byCompetitor'),
+    q(COMPETITOR_SQL.insightsNeedCount, 'market'),
+    q(COMPETITOR_SQL.insightsPainCount, 'market'),
+    q(COMPETITOR_SQL.insightsFindingCount, 'byCompetitor'),
   ]);
+  const coverage = { rows: [{ ...needCount.rows[0], ...painCount.rows[0], ...findingCount.rows[0] }] };
   const docs = (result: { rows: Array<{ doc: Record<string, unknown> }> }) =>
     result.rows.map((item) => rowToDoc(item.doc));
   const totals = coverage.rows[0] ?? {};
@@ -2977,7 +3024,7 @@ export async function handleDbAction(
       case 'notifications':
         return await runNotifications(auth, payload as NotificationsBody);
       case 'competitor-overview':
-        return await runCompetitorOverview(auth);
+        return await runCompetitorOverview(auth, (payload ?? {}) as { place?: unknown; market?: unknown });
       case 'competitors-page':
         return await runCompetitorsPage(auth, payload as CompetitorPageBody);
       case 'competitor-detail':
@@ -2987,7 +3034,7 @@ export async function handleDbAction(
       case 'competitor-compare':
         return await runCompetitorCompare(auth, payload as CompetitorCompareBody);
       case 'market-insights':
-        return await runMarketInsights(auth);
+        return await runMarketInsights(auth, (payload ?? {}) as { place?: unknown; market?: unknown });
       // The in-app assistant. The key is sealed server-side and never returned; the tool registry
       // in _lib/assistantTools.ts has no apply permission, so nothing here writes business data.
       case 'assistant-models':

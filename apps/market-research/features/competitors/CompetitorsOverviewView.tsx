@@ -10,6 +10,7 @@ import {
 } from '@aqar/ui/workspace';
 import { Meter } from '@aqar/ui/layout';
 import { useEffect, useMemo, useState } from 'react';
+import { useScope } from '@aqar/ui/shell/scope';
 import { Radar } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
@@ -39,12 +40,13 @@ export function CompetitorsOverviewView({
   const [reload, setReload] = useState(0);
   const guard = useMemo(() => createRequestSequenceGuard(), []);
 
+  const scope = useScope();
   useEffect(() => {
     if (!user) return;
     const requestId = guard.begin();
     setLoading(true);
     setError(null);
-    void getCompetitorOverview(user.uid)
+    void getCompetitorOverview(user.uid, { market: scope.market, place: scope.place })
       .then((next) => {
         if (guard.isCurrent(requestId)) setData(next);
       })
@@ -54,7 +56,7 @@ export function CompetitorsOverviewView({
       .finally(() => {
         if (guard.isCurrent(requestId)) setLoading(false);
       });
-  }, [user, refreshTick, reload, locale, guard]);
+  }, [user, refreshTick, reload, locale, guard, scope.market, scope.place]);
 
   const dateFmt = useMemo(
     () => new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB-u-nu-latn', { dateStyle: 'medium' }),

@@ -268,8 +268,15 @@ function mapFinding(id: string, d: DocumentData): CompetitorFinding {
   };
 }
 
-export async function getCompetitorOverview(ownerId: string): Promise<CompetitorOverview> {
-  return callApi<CompetitorOverview>('competitor-overview', { ownerId });
+/** The market and the place in the header; empty strings read the whole workspace (BR-64). */
+export type ListScope = { market?: string; place?: string };
+const scopeOf = (scope: ListScope = {}) => ({
+  ...(scope.market ? { market: scope.market } : {}),
+  ...(scope.place ? { place: scope.place } : {}),
+});
+
+export async function getCompetitorOverview(ownerId: string, scope?: ListScope): Promise<CompetitorOverview> {
+  return callApi<CompetitorOverview>('competitor-overview', { ownerId, ...scopeOf(scope) });
 }
 
 export async function compareCompetitors(
@@ -283,8 +290,8 @@ export async function compareCompetitors(
   return result.columns;
 }
 
-export async function getMarketInsights(ownerId: string): Promise<MarketInsights> {
-  return callApi<MarketInsights>('market-insights', { ownerId });
+export async function getMarketInsights(ownerId: string, scope?: ListScope): Promise<MarketInsights> {
+  return callApi<MarketInsights>('market-insights', { ownerId, ...scopeOf(scope) });
 }
 
 export interface CreateCompetitorInput {

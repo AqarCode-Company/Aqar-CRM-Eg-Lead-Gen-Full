@@ -12,15 +12,15 @@ integration('crm.inbox_items against crm.social_replies', () => {
   it('returns the same rows, and the same columns the inbox read before', async () => {
     const { getDbPool } = await import('./db');
     const pool = getDbPool();
-    const direct = await pool.query<{ n: string }>(
-      `select count(*)::text as n from crm.social_replies r
-        where not exists (select 1 from crm.channel_accounts ca where ca.social_account_id = r.account_id)`,
+    // One statement, so both counts read the same snapshot while other suites add and delete rows.
+    const counts = await pool.query<{ direct: string; via_view: string }>(
+      `select
+         (select count(*)::text from crm.social_replies r
+           where not exists (select 1 from crm.channel_accounts ca where ca.social_account_id = r.account_id)) as direct,
+         (select count(*)::text from crm.inbox_items i join crm.social_replies r on (i.workspace_id, i.id) = (r.workspace_id, r.id)
+           where not exists (select 1 from crm.channel_accounts ca where ca.social_account_id = r.account_id)) as via_view`,
     );
-    const viaView = await pool.query<{ n: string }>(
-      `select count(*)::text as n from crm.inbox_items i join crm.social_replies r on (i.workspace_id, i.id) = (r.workspace_id, r.id)
-        where not exists (select 1 from crm.channel_accounts ca where ca.social_account_id = r.account_id)`,
-    );
-    expect(viaView.rows[0].n).toBe(direct.rows[0].n);
+    expect(counts.rows[0].via_view).toBe(counts.rows[0].direct);
 
     const sample = await pool.query(
       `select id, kind, external_id, author_name, body, received_at, status, draft, draft_source,
@@ -37,13 +37,12 @@ integration('crm.inbox_items against crm.social_replies', () => {
   it('adds the channel rows without inventing any', async () => {
     const { getDbPool } = await import('./db');
     const pool = getDbPool();
-    const channelRows = await pool.query<{ n: string }>(
-      `select count(*)::text as n from crm.inbox_items where channel in ('whatsapp', 'telegram')`,
+    const counts = await pool.query<{ channel_rows: string; messages: string }>(
+      `select
+         (select count(*)::text from crm.inbox_items where channel in ('whatsapp', 'telegram')) as channel_rows,
+         (select count(*)::text from crm.channel_messages m join crm.channel_accounts a on a.id = m.channel_account_id
+           where a.channel in ('whatsapp', 'telegram')) as messages`,
     );
-    const messages = await pool.query<{ n: string }>(
-      `select count(*)::text as n from crm.channel_messages m join crm.channel_accounts a on a.id = m.channel_account_id
-        where a.channel in ('whatsapp', 'telegram')`,
-    );
-    expect(channelRows.rows[0].n).toBe(messages.rows[0].n);
+    expect(counts.rows[0].channel_rows).toBe(counts.rows[0].messages);
   });
 });

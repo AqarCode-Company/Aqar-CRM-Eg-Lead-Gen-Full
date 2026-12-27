@@ -49,7 +49,7 @@ describe('withConstraintRetry', () => {
     expect(attempts).toHaveLength(1);
     expect(attempts[0].queries).toEqual([
       'begin',
-      "set local lock_timeout = '2000ms'",
+      "set local lock_timeout = '400ms'",
       'alter table crm.job_items drop constraint job_items_workspace_job_fk',
       'commit',
     ]);

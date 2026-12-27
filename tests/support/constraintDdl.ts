@@ -17,6 +17,10 @@ import type { Pool, PoolClient } from 'pg';
  * puts the dropped constraint back before the next attempt: PostgreSQL's DDL is transactional, so a
  * retry can never leave the schema half-changed or insert the row twice.
  *
+ * The default timeout stays under PostgreSQL's one second `deadlock_timeout`. When the two collide,
+ * this side then steps back before the server looks for a deadlock and picks a victim, which could be
+ * the other suite's plain `delete`, and that one has no retry.
+ *
  * Only a deadlock (`40P01`) or a lock that timed out (`55P03`) is retried. Anything else is a real
  * failure and is thrown on the first attempt.
  */
@@ -41,8 +45,8 @@ export async function withConstraintRetry<T>(
   work: (client: PoolClient) => Promise<T>,
   options: ConstraintRetryOptions = {},
 ): Promise<T> {
-  const attempts = options.attempts ?? 4;
-  const lockTimeoutMs = options.lockTimeoutMs ?? 2000;
+  const attempts = options.attempts ?? 10;
+  const lockTimeoutMs = options.lockTimeoutMs ?? 400;
   const sleep = options.sleep ?? defaultSleep;
 
   let lastError: unknown;

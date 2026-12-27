@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { API_PATHS, PROJECTS, reachedBy, workspaceFolders } from '../scripts/deploy-changed.mjs';
+import { API_PATHS, PROJECTS, reachedBy, roomAt, workspaceFolders } from '../scripts/deploy-changed.mjs';
 
 /**
  * Which Vercel projects a change deploys.
@@ -75,5 +75,18 @@ describe('the projects a change deploys', () => {
     }
     expect(outside.size).toBeGreaterThan(0);
     expect([...outside].filter((target) => !API_PATHS.some((entry) => target.startsWith(entry)))).toEqual([]);
+  });
+});
+
+describe('when the daily limit has room again', () => {
+  const DAY = 86_400_000;
+
+  it('is when the oldest deployments in the way are a day old', () => {
+    expect(roomAt([300, 100, 200], 2, 3)?.getTime()).toBe(200 + DAY);
+  });
+
+  it('is now when the run fits, and never when the budget is smaller than the run', () => {
+    expect(roomAt([100], 2, 3)?.getTime()).toBeGreaterThan(Date.now() - 1000);
+    expect(roomAt([100], 5, 3)).toBeNull();
   });
 });

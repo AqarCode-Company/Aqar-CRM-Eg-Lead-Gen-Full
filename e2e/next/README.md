@@ -53,6 +53,9 @@ All seven apps have a journey; adding another surface is a spec and, for a visua
 | `specs/growth-operations.channels.journey.e2e.mjs` | A listing is added and its booked night shows on the calendar. |
 | `specs/growth-operations.social.journey.e2e.mjs` | A post is scheduled on the right day in the account's timezone, then stopped before its time. |
 | `specs/growth-operations.assistant.journey.e2e.mjs` | With the provider stubbed, a proposed change is written only after it is approved. |
+| `specs/every-app.journey.e2e.mjs` | In English, five applications read left to right, translated, inside the page and by keyboard; the other two have their own English journey. In all seven, a failed read is said on screen, and a second account sees nothing of the first one's, even at the record's address. |
+| `specs/every-app.visual.e2e.mjs` | One screen of every application at 1440x900 in English, and in Arabic for the five that ideas and competitors do not cover. |
+| `specs/shared-header.journey.e2e.mjs` | The reminders bell, the record search and quick add work from an application that owns none of the records, and lead to CRM & Sales. |
 | `specs/growth-operations.english.journey.e2e.mjs` | The seven screens above in English: left to right, translated, nothing off the side, and Tab lands on a visible control. |
 
 The writing journeys end in the database. A test that stops at "the screen shows the new value" proves the
@@ -156,12 +159,8 @@ streamed route is being revealed, the id itself is in the document twice, one co
 
 ## What this does not cover yet
 
-* Most surfaces outside those journeys. In `crm-sales`, `/prospects`, `/contacts`, `/opportunities`,
-  `/activities` and `/follow-ups` have none; nor does the quote builder in
-  `commercial-hub`.
-* Visual baselines for the apps other than `market-research` and `venture-studio`, beyond the shell
-  sidebar.
-* English LTR baselines. Issue #262 asks for both directions; every baseline here is Arabic RTL.
-* Route-level error and empty states, mobile gestures, and the import journey's file upload.
+* Mobile gestures, and a phone-sized image of any screen but Ideas and Competitors.
+* The production build. These apps run with `next dev`, because a production build refuses a local
+  sign-in emulator. `scripts/verify-next-locale-smoke.mjs` starts every production build in `ci.yml`.
 * A required check. The job runs on pull requests that touch its paths, but the ruleset does not
   require it, so a red run does not block a merge by itself.

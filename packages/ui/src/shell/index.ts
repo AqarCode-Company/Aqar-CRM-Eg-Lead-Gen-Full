@@ -26,6 +26,7 @@ export { ShellSignOut } from './ShellSignOut';
 export { ShellThemeToggle } from './ShellThemeToggle';
 export { THEME_CHANGE_EVENT, THEME_COOKIE, THEME_STORAGE_KEY, applyTheme, readTheme, resolveTheme } from './theme';
 export { useTheme } from './useTheme';
+export { QUICK_ADD_PARAM, REMINDERS_INVALIDATED_EVENT, useWorkspaceHeader } from './useWorkspaceHeader';
 export type { ThemeMode } from './theme';
 export { ShellBrand, ShellFooter, ShellFrame } from './ShellFrame';
 export { DEFAULT_APP_URLS } from './apps';

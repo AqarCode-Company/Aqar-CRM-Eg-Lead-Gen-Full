@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import { formatAppError } from '@aqar/shared-utils';
+import { QUICK_ADD_PARAM } from '@aqar/ui/shell';
 import { useToast } from '@aqar/ui/toast';
 import { fetchReferenceData } from '../features/crm/crmService';
 import type { ReferenceDataBundle } from '../features/crm/types';
@@ -90,6 +91,17 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
     }
     setOpen(true);
   }, [user, refs, showToast, locale]);
+
+  // Another application's header has no dialog of its own: it sends the reader here with this query.
+  // The query is dropped as it is answered, so a reload does not open the dialog again.
+  useEffect(() => {
+    if (!user) return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has(QUICK_ADD_PARAM)) return;
+    url.searchParams.delete(QUICK_ADD_PARAM);
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    void openQuickAdd();
+  }, [user, openQuickAdd]);
 
   const value = useMemo(() => ({ openQuickAdd, dataVersion }), [openQuickAdd, dataVersion]);
 

@@ -21,6 +21,10 @@ export type { DbAction } from '@aqar/contracts';
 /** Marks this data layer's own rejections so a host boundary can tell them from browser noise. */
 export { isDataLayerRejection, markDataLayerRejection } from './dataLayerRejection';
 
+/** The shared header's two reads: due reminders, and the palette's record search. */
+export { fetchWorkspaceReminders, searchGlobalRecords } from './workspaceHeader';
+export type { GlobalSearchResult, WorkspaceReminders } from './workspaceHeader';
+
 /**
  * What the host application provides: how to get the current ID token, and how a data-layer
  * rejection is marked so an unhandled one can be told apart from browser noise. Keeping both out of

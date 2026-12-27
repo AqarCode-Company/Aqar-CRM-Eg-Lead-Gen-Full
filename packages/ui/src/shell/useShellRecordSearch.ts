@@ -2,8 +2,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Building2, GitBranch, Users } from 'lucide-react';
 import { createAbortableRequestController, createRequestSequenceGuard } from '@aqar/shared-utils';
-import type { ShellPaletteItem } from '@aqar/ui/shell';
-import { searchGlobalRecords, type GlobalSearchResult } from '../features/crm/crmService';
+import type { ShellPaletteItem } from './ShellCommandPalette';
+
+/** One record the workspace search found. The host supplies the search; this package calls no API. */
+export interface ShellSearchRecord {
+  type: 'company' | 'contact' | 'opportunity';
+  id: string;
+  companyId: string | null;
+  label: string;
+  secondary: string | null;
+}
+
+export type ShellSearch = (term: string, signal: AbortSignal) => Promise<ShellSearchRecord[]>;
 
 /**
  * The shell palette's record rows: a company or a contact found by name.
@@ -31,17 +41,19 @@ export interface ShellRecordSearch {
 
 export function useShellRecordSearch({
   ownerId,
+  search,
   label,
   onOpen,
 }: {
   ownerId: string | null;
+  search: ShellSearch;
   /** The translation function, for the group heading and each row's type. */
   label: (path: string) => string;
   /** Where a chosen row goes. The caller owns the routes. */
-  onOpen: (result: GlobalSearchResult) => void;
+  onOpen: (result: ShellSearchRecord) => void;
 }): ShellRecordSearch {
   const [query, setQuery] = useState('');
-  const [snapshot, setSnapshot] = useState<{ owner: string; term: string; rows: GlobalSearchResult[] } | null>(null);
+  const [snapshot, setSnapshot] = useState<{ owner: string; term: string; rows: ShellSearchRecord[] } | null>(null);
   const [loading, setLoading] = useState(false);
   const [abort] = useState(createAbortableRequestController);
   const [sequence] = useState(createRequestSequenceGuard);
@@ -60,7 +72,7 @@ export function useShellRecordSearch({
       const signal = abort.begin();
       const request = sequence.begin();
       setLoading(true);
-      searchGlobalRecords(term, signal)
+      search(term, signal)
         .then((rows) => {
           if (sequence.isCurrent(request)) setSnapshot({ owner, term, rows });
         })
@@ -78,7 +90,7 @@ export function useShellRecordSearch({
       abort.abort();
       sequence.invalidate();
     };
-  }, [owner, query]);
+  }, [owner, query, search]);
 
   // Read through the owner, so a result fetched for the previous account is not rendered for even
   // one frame while the effect above is still clearing it.

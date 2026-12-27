@@ -8,9 +8,10 @@ import { createRequestSequenceGuard } from '@aqar/shared-utils';
 import { formatNumber } from '@aqar/ui/formatting';
 import { PageHeader } from '@aqar/ui/page-header';
 import { PageHeaderActions } from '@aqar/ui/page-header-actions';
+import { useScope } from '@aqar/ui/shell/scope';
 import { Button, Card, EmptyState, ErrorState, LoadingState, SearchInput, Select, StatusText } from '@aqar/ui/primitives';
 import { ProjectDialog } from './ProjectDialog';
-import { formatDay, researchCopy, researchError, toneOf } from './researchCopy';
+import { formatDay, researchCopy, researchError, studiedIn, toneOf } from './researchCopy';
 import { listProjects, type ResearchProject, type ResearchStatus } from './researchService';
 
 const STATUSES: ResearchStatus[] = ['draft', 'active', 'concluded', 'archived'];
@@ -18,9 +19,10 @@ const STATUSES: ResearchStatus[] = ['draft', 'active', 'concluded', 'archived'];
 const PAGE = 50;
 const MAX = 200;
 
-/** Every research project of the workspace, newest change first. */
+/** The research projects of the market and place in the header, newest change first. */
 export function ResearchView() {
-  const { locale } = useI18n();
+  const { t, locale } = useI18n();
+  const scope = useScope();
   const copy = researchCopy(locale);
   const router = useRouter();
   const [searchInput, setSearchInput] = useState('');
@@ -43,16 +45,27 @@ export function ResearchView() {
   useEffect(() => {
     const request = guard.begin();
     setError(null);
-    listProjects(query)
+    listProjects({ ...query, ...scope })
       .then((next) => {
         if (guard.isCurrent(request)) setPage(next);
       })
       .catch((err) => {
         if (guard.isCurrent(request)) setError(err);
       });
-  }, [query, reload, guard]);
+  }, [query, scope, reload, guard]);
 
-  const filtered = Boolean(query.search || query.status);
+  const filtered = Boolean(query.search || query.status || scope.market || scope.place);
+  const facts = (project: ResearchProject) => {
+    const studied = studiedIn(project, locale, t);
+    return [
+      studied.market && `${copy.market}: ${studied.market}`,
+      studied.place && `${copy.place}: ${studied.place}`,
+      project.companyName && `${copy.company}: ${project.companyName}`,
+      project.dueOn && `${copy.dueOn}: ${formatDay(project.dueOn, locale)}`,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  };
   return (
     <div className="crm-page-stack">
       <PageHeader
@@ -111,16 +124,7 @@ export function ResearchView() {
                       formatNumber(project.findingCount),
                     )}
                   </p>
-                  {(project.companyName || project.dueOn) && (
-                    <p className="text-xs text-[var(--muted-foreground)]">
-                      {[
-                        project.companyName && `${copy.company}: ${project.companyName}`,
-                        project.dueOn && `${copy.dueOn}: ${formatDay(project.dueOn, locale)}`,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </p>
-                  )}
+                  {facts(project) && <p className="text-xs text-[var(--muted-foreground)]">{facts(project)}</p>}
                 </div>
               </Card>
             </li>

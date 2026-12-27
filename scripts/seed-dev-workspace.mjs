@@ -159,6 +159,8 @@ try {
 
   // Start from an empty workspace so the script can be run again and again.
   for (const table of [
+    // A study names a market and a place, so it goes before them.
+    'research_projects',
     'ideas',
     'channel_feed_nights',
     'channel_feeds',

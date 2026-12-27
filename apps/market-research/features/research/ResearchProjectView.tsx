@@ -10,7 +10,7 @@ import { PageHeaderActions } from '@aqar/ui/page-header-actions';
 import { Button, Card, ErrorState, LoadingState, StatusText } from '@aqar/ui/primitives';
 import { ProjectDialog } from './ProjectDialog';
 import { FindingDialog, ItemDialog, RemoveDialog, TestDialog } from './RecordDialogs';
-import { formatDay, researchCopy, researchError, toneOf } from './researchCopy';
+import { formatDay, researchCopy, researchError, studiedIn, toneOf } from './researchCopy';
 import {
   moveProject,
   type ItemKind,
@@ -38,7 +38,7 @@ type Open =
 
 /** One research project: what it asks, what it found, what was tested, and what it concluded. */
 export function ResearchProjectView({ projectId }: { projectId: string }) {
-  const { locale } = useI18n();
+  const { t, locale } = useI18n();
   const copy = researchCopy(locale);
   const router = useRouter();
   const { showToast } = useToast();
@@ -57,6 +57,7 @@ export function ResearchProjectView({ projectId }: { projectId: string }) {
   if (!record) return <LoadingState rows={6} />;
 
   const { project, items, findings, validations } = record;
+  const studied = studiedIn(project, locale, t);
   const editable = project.status === 'draft' || project.status === 'active';
   const questions = items.filter((item) => item.kind === 'question');
   const wordingOf = (id: string | null) => questions.find((question) => question.id === id)?.body;
@@ -182,11 +183,13 @@ export function ResearchProjectView({ projectId }: { projectId: string }) {
           {project.status === 'archived' ? copy.archivedNote : copy.closedNote}
         </StatusText>
       )}
-      {(project.companyName || project.ideaTitle || project.startsOn || project.dueOn || project.concludedAt) && (
+      {(studied.market || studied.place || project.companyName || project.ideaTitle || project.startsOn || project.dueOn || project.concludedAt) && (
         <Card className="crm-panel">
           <dl className="crm-row" data-space="relaxed">
             {(
               [
+                [copy.market, studied.market],
+                [copy.place, studied.place],
                 [
                   copy.company,
                   project.companyId && project.companyName && (

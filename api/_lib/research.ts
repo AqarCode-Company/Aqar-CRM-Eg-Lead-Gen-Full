@@ -16,6 +16,7 @@
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
+import { parsePlace, projectScopeClauses } from './scope.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 
 export const RESEARCH_STATUSES = ['draft', 'active', 'concluded', 'archived'] as const;
@@ -149,6 +150,9 @@ const PROJECT_SELECT = `
   select p.id, p.title, p.summary, p.scope, p.status,
          p.company_id as "companyId", coalesce(nullif(c.name_ar, ''), c.name_en) as "companyName",
          p.idea_id as "ideaId", i.title as "ideaTitle",
+         p.sector_id as market, sector.name_ar as "marketAr", sector.name_en as "marketEn",
+         coalesce(p.region_id, p.country_id || coalesce(':' || p.direction, '')) as place, p.direction,
+         coalesce(region.name_ar, country.name_ar) as "placeAr", coalesce(region.name_en, country.name_en) as "placeEn",
          to_char(p.starts_on, 'YYYY-MM-DD') as "startsOn", to_char(p.due_on, 'YYYY-MM-DD') as "dueOn",
          p.concluded_at as "concludedAt", p.created_at as "createdAt", p.updated_at as "updatedAt",
          (select count(*)::int from crm.research_items q
@@ -160,7 +164,10 @@ const PROJECT_SELECT = `
            where f.workspace_id = p.workspace_id and f.project_id = p.id) as "findingCount"
     from crm.research_projects p
     left join crm.companies c on c.workspace_id = p.workspace_id and c.id = p.company_id
-    left join crm.ideas i on i.workspace_id = p.workspace_id and i.id = p.idea_id`;
+    left join crm.ideas i on i.workspace_id = p.workspace_id and i.id = p.idea_id
+    left join crm.sectors sector on sector.workspace_id = p.workspace_id and sector.id = p.sector_id
+    left join crm.countries country on country.workspace_id = p.workspace_id and country.id = p.country_id
+    left join crm.regions region on region.workspace_id = p.workspace_id and region.id = p.region_id`;
 
 export async function researchProjectsPage(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
@@ -170,15 +177,17 @@ export async function researchProjectsPage(user: AuthUser, body: unknown): Promi
   }
   const search = text(payload.search).slice(0, 160);
   const limit = Math.min(Math.max(Math.trunc(Number(payload.limit)) || 50, 1), 200);
+  const params: unknown[] = [user.uid, status, search, limit + 1];
+  const scoped = projectScopeClauses(payload, 'p', (value) => `$${params.push(value)}`);
   const rows = await getDbPool().query(
     `${PROJECT_SELECT}
-      where p.workspace_id = $1
+      where ${['p.workspace_id = $1', ...scoped].join(' and ')}
         -- An archived project is out of the way until it is asked for by name.
         and (p.status = $2 or $2 = 'all' or ($2 = '' and p.status <> 'archived'))
         and ($3 = '' or strpos(lower(p.title), lower($3)) > 0)
       order by p.updated_at desc, p.id desc
       limit $4`,
-    [user.uid, status, search, limit + 1],
+    params,
   );
   return { status: 200, body: { projects: rows.rows.slice(0, limit), hasMore: rows.rows.length > limit } };
 }
@@ -231,7 +240,38 @@ const PROJECT_UPDATE_COLUMNS: ReadonlyArray<readonly [key: string, column: strin
   ['ideaId', 'idea_id'],
   ['startsOn', 'starts_on'],
   ['dueOn', 'due_on'],
+  ['market', 'sector_id'],
+  ['place', 'country_id'],
 ];
+
+/** The market a project studies: any row of this workspace's market tree, or none. */
+async function readMarket(client: PoolClient, user: AuthUser, value: unknown): Promise<string | null> {
+  const market = text(value);
+  if (!market) return null;
+  const found = await client.query('select 1 from crm.sectors where workspace_id = $1 and id = $2', [user.uid, market]);
+  if (!found.rowCount) refuse(400, 'Unknown market.', 'bad_market');
+  return market;
+}
+
+/** The place a project studies, as the columns that hold it: country, direction, region. */
+async function readPlace(
+  client: PoolClient,
+  user: AuthUser,
+  value: unknown,
+): Promise<[country: string | null, direction: string | null, region: string | null]> {
+  const raw = text(value);
+  if (!raw) return [null, null, null];
+  const { id, direction } = parsePlace(raw);
+  const found = await client.query<{ country_id: string; region_id: string | null }>(
+    `select id as country_id, null::text as region_id from crm.countries where workspace_id = $1 and id = $2
+     union all
+     select country_id, id from crm.regions where workspace_id = $1 and id = $2 and not $3::boolean`,
+    [user.uid, id, direction !== null],
+  );
+  const place = found.rows[0];
+  if (!place) refuse(400, 'Unknown place.', 'bad_place');
+  return [place.country_id, direction, place.region_id];
+}
 
 export async function researchProjectSave(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
@@ -267,12 +307,16 @@ export async function researchProjectSave(user: AuthUser, body: unknown): Promis
       if (!idea.rowCount) refuse(400, 'Unknown idea.', 'bad_idea');
     }
 
-    const values = [title, summary, scope, companyId || null, ideaId || null, startsOn, dueOn];
+    const market = await readMarket(client, user, payload.market);
+    const place = await readPlace(client, user, payload.place);
+
+    const values = [title, summary, scope, companyId || null, ideaId || null, startsOn, dueOn, market, ...place];
     const created = randomUUID();
     await client.query(
       `insert into crm.research_projects
-         (workspace_id, id, title, summary, scope, company_id, idea_id, starts_on, due_on, created_by_uid)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $1)`,
+         (workspace_id, id, title, summary, scope, company_id, idea_id, starts_on, due_on,
+          sector_id, country_id, direction, region_id, created_by_uid)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $1)`,
       [user.uid, created, ...values],
     );
     await audit(client, user, created, 'research_created', null, { title, scope });
@@ -357,6 +401,13 @@ async function updateProject(
   if (named('ideaId')) set('ideaId', 'idea_id', ideaId || null);
   if (named('startsOn')) set('startsOn', 'starts_on', startsOn);
   if (named('dueOn')) set('dueOn', 'due_on', dueOn);
+  if (named('market')) set('market', 'sector_id', await readMarket(client, user, payload.market));
+  if (named('place')) {
+    const [country, direction, region] = await readPlace(client, user, payload.place);
+    set('place', 'country_id', country);
+    values.push(direction, region);
+    assignments.push(`direction = $${values.length - 1}`, `region_id = $${values.length}`);
+  }
   if (!assignments.length) {
     refuse(400, `No project fields were supplied. Name any of ${PROJECT_UPDATE_COLUMNS.map(([key]) => key).join(', ')}.`, 'no_fields');
   }
@@ -367,12 +418,14 @@ async function updateProject(
   const fields = values.length;
   await client.query(
     `with previous as (
-       select title, summary, scope, company_id, idea_id, starts_on, due_on
+       select title, summary, scope, company_id, idea_id, starts_on, due_on,
+              sector_id, country_id, direction, region_id
          from crm.research_projects where workspace_id = $1 and id = $2
      ), updated as (
        update crm.research_projects set ${assignments.join(', ')}, updated_at = now()
         where workspace_id = $1 and id = $2
-        returning id, title, summary, scope, company_id, idea_id, starts_on, due_on
+        returning id, title, summary, scope, company_id, idea_id, starts_on, due_on,
+                  sector_id, country_id, direction, region_id
      ), logged as (
        insert into crm.audit_logs
          (id, workspace_id, actor_type, actor_label, action, entity, entity_id,

@@ -19,6 +19,51 @@ export function parsePlace(value: unknown): { id: string; direction: string | nu
     : { id: place, direction: null };
 }
 
+/** The rows of `alias` filed under the market, or under anything below it. */
+function marketClause(value: unknown, alias: string, add: (value: unknown) => string): string[] {
+  const market = identifier(value);
+  if (!market) return [];
+  const p = add(market);
+  return [
+    `${alias}.sector_id in (
+       select s.id from crm.sectors s
+         left join crm.sectors niche on niche.id = s.parent_id and niche.workspace_id = s.workspace_id
+        where s.workspace_id = $1 and ${p} in (s.id, s.parent_id, niche.parent_id))`,
+  ];
+}
+
+/**
+ * The clauses for research projects on `alias`: the studies of the market and the place, and of
+ * anything inside them. A study of the whole country is not a study of one governorate, so it is not
+ * listed under one.
+ */
+export function projectScopeClauses(
+  scope: { market?: unknown; place?: unknown },
+  alias: string,
+  add: (value: unknown) => string,
+): string[] {
+  const clauses = marketClause(scope.market, alias, add);
+  const { id, direction } = parsePlace(scope.place);
+  if (!id) return clauses;
+  const place = add(id);
+  // A region is at most three deep: the area, its city, its governorate.
+  const chain = (test: string) => `exists (
+    select 1 from crm.regions r
+      left join crm.regions up on up.workspace_id = r.workspace_id and up.id = r.parent_id
+      left join crm.regions top on top.workspace_id = r.workspace_id and top.id = up.parent_id
+     where r.workspace_id = $1 and r.id = ${alias}.region_id and ${test})`;
+  if (direction) {
+    const side = add(direction);
+    clauses.push(
+      `(${alias}.country_id = ${place}
+        and (${alias}.direction = ${side} or ${chain(`${side} in (r.direction, up.direction, top.direction)`)}))`,
+    );
+  } else {
+    clauses.push(`(${alias}.country_id = ${place} or ${chain(`${place} in (r.id, up.id, top.id)`)})`);
+  }
+  return clauses;
+}
+
 /**
  * The clauses for a statement whose `$1` is the workspace and whose company columns are on `alias`.
  *
@@ -29,18 +74,7 @@ export function scopeClauses(
   alias: string,
   add: (value: unknown) => string,
 ): string[] {
-  const clauses: string[] = [];
-
-  const market = identifier(scope.market);
-  if (market) {
-    const p = add(market);
-    clauses.push(
-      `${alias}.sector_id in (
-         select s.id from crm.sectors s
-           left join crm.sectors niche on niche.id = s.parent_id and niche.workspace_id = s.workspace_id
-          where s.workspace_id = $1 and ${p} in (s.id, s.parent_id, niche.parent_id))`,
-    );
-  }
+  const clauses = marketClause(scope.market, alias, add);
 
   // A company can be stored with its city or its area alone, so the governorate is read through them.
   const governorate = `coalesce(${alias}.governorate_id, (

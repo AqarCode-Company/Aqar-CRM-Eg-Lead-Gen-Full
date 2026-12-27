@@ -23,6 +23,14 @@ export interface ResearchProject {
   companyName: string | null;
   ideaId: string | null;
   ideaTitle: string | null;
+  /** The market and the place studied, in the shape the header carries them. */
+  market: string | null;
+  marketAr: string | null;
+  marketEn: string | null;
+  place: string | null;
+  direction: string | null;
+  placeAr: string | null;
+  placeEn: string | null;
   startsOn: string | null;
   dueOn: string | null;
   concludedAt: string | null;
@@ -83,9 +91,11 @@ export interface ProjectInput {
   ideaId: string | null;
   startsOn: string | null;
   dueOn: string | null;
+  market: string;
+  place: string;
 }
 
-export function listProjects(input: { status: string; search: string; limit: number }): Promise<{
+export function listProjects(input: { status: string; search: string; limit: number; market: string; place: string }): Promise<{
   projects: ResearchProject[];
   hasMore: boolean;
 }> {

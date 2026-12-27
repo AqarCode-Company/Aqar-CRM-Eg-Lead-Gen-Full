@@ -1,7 +1,10 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { fetchScopeOptions } from '@aqar/api-client';
 import { useI18n } from '@aqar/i18n';
 import { Button, DatePicker, Dialog, FormField, Input, Select, Textarea } from '@aqar/ui/primitives';
+import { ScopeFields, type ScopeOptions } from '@aqar/ui/shell';
+import { useScope } from '@aqar/ui/shell/scope';
 import { useToast } from '@aqar/ui/toast';
 import { searchResearchCompanies } from '../competitors/researchCrm';
 import { researchCopy, researchError } from './researchCopy';
@@ -23,6 +26,11 @@ export function ProjectDialog({
   const [title, setTitle] = useState(project?.title ?? '');
   const [summary, setSummary] = useState(project?.summary ?? '');
   const [scope, setScope] = useState<'internal' | 'client'>(project?.scope ?? 'internal');
+  // A new study starts on the market and place already picked in the header.
+  const header = useScope();
+  const [studied, setStudied] = useState(project ? { market: project.market ?? '', place: project.place ?? '' } : header);
+  const [options, setOptions] = useState<ScopeOptions | null>(null);
+  const [optionsFailed, setOptionsFailed] = useState(false);
   const [companyId, setCompanyId] = useState(project?.companyId ?? '');
   const [ideaId, setIdeaId] = useState(project?.ideaId ?? '');
   const [startsOn, setStartsOn] = useState(project?.startsOn ?? '');
@@ -45,6 +53,21 @@ export function ProjectDialog({
         if (current) setIdeas((held) => [...held.filter((idea) => !next.some((row) => row.id === idea.id)), ...next]);
       })
       .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let current = true;
+    fetchScopeOptions().then(
+      (next) => {
+        if (current) setOptions(next);
+      },
+      () => {
+        if (current) setOptionsFailed(true);
+      },
+    );
     return () => {
       current = false;
     };
@@ -84,6 +107,7 @@ export function ProjectDialog({
         ideaId: ideaId || null,
         startsOn: startsOn || null,
         dueOn: dueOn || null,
+        ...studied,
       });
       showToast(copy.saved, 'success');
       onSaved(id);
@@ -117,6 +141,8 @@ export function ProjectDialog({
         <FormField label={copy.summary}>
           <Textarea value={summary} maxLength={4000} rows={3} onChange={(event) => setSummary(event.target.value)} />
         </FormField>
+        {options && <ScopeFields options={options} value={studied} onChange={setStudied} />}
+        {optionsFailed && <p className="text-xs text-[var(--muted-foreground)]">{copy.scopeFailed}</p>}
         <FormField label={copy.scope}>
           <Select value={scope} onChange={(event) => setScope(event.target.value as 'internal' | 'client')}>
             <option value="internal">{copy.internal}</option>

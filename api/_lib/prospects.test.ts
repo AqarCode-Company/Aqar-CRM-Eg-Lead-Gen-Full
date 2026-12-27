@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
+import { opportunityScore,
   PROSPECT_BUCKETS,
   PROSPECT_BUCKET_ORDER,
   allStageCodes,
@@ -106,5 +106,18 @@ describe('the facet where clause', () => {
       search: '',
     });
     expect(params[2]).toBe('eg_gov_red_sea ');
+  });
+});
+
+describe('opportunityScore', () => {
+  it('puts the work that waits before the share that needs a site', () => {
+    const big = opportunityScore({ total: 200, need: 100, ready: 80 }, 80);
+    const small = opportunityScore({ total: 1, need: 1, ready: 1 }, 80);
+    expect(big).toBe(80);
+    expect(small).toBe(41);
+  });
+
+  it('is zero where nobody is left to call', () => {
+    expect(opportunityScore({ total: 10, need: 10, ready: 0 }, 0)).toBe(0);
   });
 });

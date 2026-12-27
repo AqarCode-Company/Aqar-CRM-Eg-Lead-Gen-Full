@@ -1954,7 +1954,10 @@
       "open": "Open",
       "unplaced": "No place recorded",
       "empty": "No records in this place yet.",
-      "readyHint": "Ready means it needs a site, has a phone, and nobody has spoken to it yet."
+      "readyHint": "Ready means it needs a site, has a phone, and nobody has spoken to it yet. Opportunity is out of 100: 60 for how many are ready against the busiest place, 40 for the share that need a site.",
+      "score": "Opportunity",
+      "need": "Need a site",
+      "competitors": "Recorded competitors"
     },
     "buckets": {
       "likely": "Likely",

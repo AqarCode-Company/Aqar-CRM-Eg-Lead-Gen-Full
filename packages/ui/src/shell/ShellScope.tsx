@@ -71,7 +71,7 @@ export function ShellScope({ load }: { load: (() => Promise<ScopeOptions>) | nul
         aria-expanded={open}
         aria-label={`${t('scope.title')}: ${label}`}
         data-shell-control="scope"
-        className={`flex h-8 max-w-48 items-center gap-2 rounded-xl border px-2 text-xs transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] ${
+        className={`flex h-8 max-w-48 xl:max-w-80 items-center gap-2 rounded-xl border px-2 text-xs transition-all hover:bg-[color-mix(in_oklab,var(--muted)_60%,transparent)] hover:text-[var(--foreground)] ${
           scope.market || scope.place
             ? 'border-[color-mix(in_oklab,var(--primary)_40%,transparent)] text-[var(--accent-text-strong)]'
             : 'border-[color-mix(in_oklab,var(--border)_60%,transparent)] text-[var(--muted-foreground)]'

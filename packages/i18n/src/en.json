@@ -1874,6 +1874,8 @@
     "generic": "Could not send the reset link. Try again."
   },
   "workflows": {
+    "tabWorkflows": "Workflows",
+    "tabAutomatic": "Automatic work",
     "title": "Workflows",
     "subtitle": "The templates, the instances running from them, and the stage each one has reached.",
     "templates": "Templates",

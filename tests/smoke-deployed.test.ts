@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { existsSync } from 'node:fs';
+import { appHosts, checkApp } from '../scripts/smoke-deployed.mjs';
+
+const ORIGIN = 'https://sales.example';
+const API = 'https://api.example';
+
+function site(overrides: { health?: object; healthStatus?: number; html?: string; allowOrigin?: string; apiStatus?: number } = {}) {
+  const calls: Array<{ url: string; method: string }> = [];
+  const fetchImpl = async (input: string | URL | Request, init: RequestInit = {}) => {
+    const url = input instanceof Request ? input.url : String(input);
+    calls.push({ url, method: init.method ?? 'GET' });
+    if (url === `${ORIGIN}/health`) {
+      return Response.json(
+        overrides.health ?? { status: 'ok', app: 'crm-sales', commit: 'abc', apiBaseUrl: `${API}/api/db` },
+        { status: overrides.healthStatus ?? 200 },
+      );
+    }
+    if (url.startsWith(ORIGIN)) return new Response(overrides.html ?? '<html lang="ar" dir="rtl">');
+    if (init.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: { 'access-control-allow-origin': overrides.allowOrigin ?? ORIGIN } });
+    }
+    return new Response('{}', { status: overrides.apiStatus ?? 401 });
+  };
+  return { fetchImpl, calls };
+}
+const check = (overrides = {}, commit = '') => {
+  const { fetchImpl, calls } = site(overrides);
+  return checkApp({ app: 'crm-sales', url: ORIGIN, commit, fetchImpl }).then((result: { problems: string[] }) => ({ ...result, calls }));
+};
+
+describe('the deployed smoke check', () => {
+  it('knows a host for every application, and every application answers /health', () => {
+    const hosts = Object.keys(appHosts());
+    expect(hosts).toHaveLength(7);
+    for (const app of hosts) expect(existsSync(`apps/${app}/app/health/route.ts`), app).toBe(true);
+  });
+
+  it('passes a working application, and never sends a credential', async () => {
+    const result = await check();
+    expect(result.problems).toEqual([]);
+    expect(result.calls.map((call: { method: string }) => call.method)).toEqual(['GET', 'GET', 'OPTIONS', 'POST']);
+  });
+
+  it.each([
+    ['another application on the host', { health: { app: 'commercial-hub', commit: 'abc' } }, /serves "commercial-hub"/],
+    ['a host with no health route', { healthStatus: 404 }, /\/health: HTTP 404/],
+    ['a protection page instead of the application', { html: '<html><body>Vercel</body>' }, /did not render the application/],
+    ['an API that does not allow this origin', { allowOrigin: 'https://other.example' }, /CORS_ALLOWED_ORIGINS/],
+    ['an API that answers without a token', { apiStatus: 200 }, /expected 401/],
+  ])('reports %s', async (_name, overrides, message) => {
+    const { problems } = await check(overrides);
+    expect(problems.join('\n')).toMatch(message);
+  });
+
+  it('fails on an old commit only when one is asked for', async () => {
+    expect((await check({}, 'abc')).problems).toEqual([]);
+    expect((await check({}, 'def')).problems.join()).toMatch(/expected def/);
+  });
+});

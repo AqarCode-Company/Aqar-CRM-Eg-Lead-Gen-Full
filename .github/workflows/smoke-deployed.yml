@@ -1,0 +1,48 @@
+# Asks the deployed applications whether they work: each host serves its own application, its sign-in
+# page renders, and the API accepts that origin and refuses a caller with no token.
+#
+# It signs nobody in, writes nothing and needs no secret. A failed scheduled run is the alert: GitHub
+# notifies the person who last changed the schedule. It does not run on a push, because Vercel builds
+# main on its own time and a check that races the build reports the previous deployment.
+name: Smoke test the deployed applications
+
+on:
+  schedule:
+    - cron: "20 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "One application, such as crm-sales, or empty for all seven"
+        required: false
+        default: ""
+      commit:
+        description: "Fail when a host serves another commit than this full sha, or empty to skip that"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smoke-deployed
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Check every deployed application
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - name: Check the applications
+        env:
+          APP: ${{ inputs.app }}
+          COMMIT: ${{ inputs.commit }}
+        run: node scripts/smoke-deployed.mjs "--app=$APP" "--commit=$COMMIT"

@@ -304,6 +304,39 @@ async function openRoute(page, url) {
   await sleep(900);
 }
 
+/**
+ * What the screen cost to appear, read from the browser's own buffered entries.
+ *
+ * The layout shift is comparable between runs. The paint time is not a production number: the
+ * applications are served by a development server here, which compiles on the first request. It is
+ * recorded so a screen that is far slower than its neighbours is visible, and nothing gates on it.
+ * Read it before any viewport change, because resizing the page shifts the layout by itself.
+ */
+async function webVitals(page) {
+  return page.evaluate(async () => {
+    const buffered = (type) =>
+      new Promise((resolve) => {
+        const observer = new PerformanceObserver((list) => {
+          observer.disconnect();
+          resolve(list.getEntries());
+        });
+        observer.observe({ type, buffered: true });
+        setTimeout(() => {
+          observer.disconnect();
+          resolve([]);
+        }, 300);
+      });
+    const paints = await buffered('largest-contentful-paint');
+    const shifts = await buffered('layout-shift');
+    const last = paints.at(-1);
+    return {
+      lcpMs: last ? Math.round(last.startTime) : null,
+      lcpElement: last?.element ? last.element.tagName.toLowerCase() : null,
+      cls: Number(shifts.filter((shift) => !shift.hadRecentInput).reduce((sum, shift) => sum + shift.value, 0).toFixed(4)),
+    };
+  });
+}
+
 async function runAxe(page) {
   await page.addScriptTag({ path: AXE_PATH });
   const result = await page.evaluate(async () => {
@@ -1149,6 +1182,7 @@ async function main() {
         process.stdout.write(`failed app route ${app.name} ${route.path}: ${renderFailure}\n`);
         return;
       }
+      const vitals = await webVitals(appPage);
       const axe = await runAxe(appPage);
       const overflow = [];
       for (const width of WIDTHS) overflow.push(await overflowAt(appPage, width));
@@ -1180,6 +1214,7 @@ async function main() {
         core: Boolean(route.core),
         signedOut: Boolean(route.signedOut),
         signedIn: !route.signedOut,
+        vitals,
         axe,
         overflow,
         keyboard,
@@ -1351,6 +1386,13 @@ function renderMarkdown(record, summary) {
     }
     for (const item of record.appsSkipped ?? []) lines.push(`- skipped ${item.app}: ${item.reason}`);
     for (const item of record.appsRouteFailures ?? []) lines.push(`- failed ${item.app} ${item.path}: ${item.reason} (final URL: ${item.finalUrl})`);
+  }
+  const measured = (record.apps ?? []).filter((item) => item.vitals);
+  if (measured.length) {
+    lines.push('', '## Loading', '');
+    lines.push('Layout shift is good at 0.1 or less. The paint time comes from a development server, so read it against the other rows and not as a production number.', '');
+    lines.push('| Screen | Layout shift | Largest paint (ms) | Painted element |', '| --- | --- | --- | --- |');
+    for (const item of measured) lines.push(`| ${item.name} | ${item.vitals.cls} | ${item.vitals.lcpMs ?? 'n/a'} | ${item.vitals.lcpElement ?? 'n/a'} |`);
   }
   lines.push('', '## Screens', '', `JPEGs at 1440 and 375 in \`${SHOTS_DIR}\`, RTL and LTR.`);
   return lines.join('\n');

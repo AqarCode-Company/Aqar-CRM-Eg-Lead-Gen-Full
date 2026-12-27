@@ -32,7 +32,7 @@ interface Draft {
 }
 
 const EMPTY: Draft = { slug: '', title: '', job: 'any', triggers: '', body: '', changeNote: '' };
-const pct = (value: number | null) => (value === null ? '—' : `${Math.round(value * 100)}٪`);
+const percent = (value: number, locale: string) => `${Math.round(value * 100)}${locale === 'ar' ? '٪' : '%'}`;
 
 const VERDICT_TONE = { helps: 'success', hurts: 'danger', no_difference: 'neutral', not_enough_data: 'warning' } as const;
 const VERDICT_KEY = {
@@ -48,6 +48,7 @@ const VERDICT_KEY = {
  */
 export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | null }) {
   const { t, locale } = useI18n();
+  const pct = (value: number | null) => (value === null ? '—' : percent(value, locale));
   const [jobs, setJobs] = useState<SkillJob[]>([]);
   const [skills, setSkills] = useState<AssistantSkill[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -284,7 +285,7 @@ export function SkillsPanel({ catalogue }: { catalogue: AssistantCatalogue | nul
                       <span>{`${t('assistant.skillVersion')} ${entry.version} · ${entry.modelId} · ${entry.at.slice(0, 16).replace('T', ' ')}`}</span>
                     </div>
                     <p className="mt-[var(--space-1)] text-xs">
-                      {`${t('assistant.evalWith')}: ${pct(entry.summary.withSkill.mean)} · ${t('assistant.evalWithout')}: ${pct(entry.summary.baseline.mean)} · ${t('assistant.evalDelta')}: ${entry.summary.delta === null ? '—' : `${entry.summary.delta > 0 ? '+' : ''}${Math.round(entry.summary.delta * 100)}٪`}`}
+                      {`${t('assistant.evalWith')}: ${pct(entry.summary.withSkill.mean)} · ${t('assistant.evalWithout')}: ${pct(entry.summary.baseline.mean)} · ${t('assistant.evalDelta')}: ${entry.summary.delta === null ? '—' : `${entry.summary.delta > 0 ? '+' : ''}${percent(entry.summary.delta, locale)}`}`}
                       {entry.summary.withSkill.errors + entry.summary.baseline.errors > 0
                         ? ` · ${entry.summary.withSkill.errors + entry.summary.baseline.errors} ${t('assistant.evalErrors')}`
                         : ''}

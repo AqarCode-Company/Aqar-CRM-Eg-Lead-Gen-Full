@@ -5,7 +5,7 @@
 - **Inspected ref:** `main` @ `2c77acb219a660aea22fa76d1b896aa0d2052818`
 - **Ticket:** #202 (Phase 1). This document is evidence only: it changes nothing.
 - **Method:** case-insensitive word-boundary search for `bun`, `bunx`, `bunfig`, `oven-sh` across every tracked file including hidden directories, excluding the lockfile body and binary assets. **139 matches in 46 files**, of which 96 are documentation and 18 are agent-skill instructions. Every match is classified below, with what it becomes under pnpm.
-- **Companion records:** `docs/migration/risk-register.md` (R-01) and `docs/migration/existing-behaviour-baseline.md` in the Phase 0 pull request (#205). They are referenced by path, not linked, so this document applies to `main` on its own.
+- **Companion records:** the [risk register](./risk-register.md) (R-01) and the [business-journey baseline](../architecture/frontend-business-journey-baseline.md). The Phase 0 pull request (#205) called the second one `existing-behaviour-baseline.md`; it never reached `main` under that name.
 
 ## 1. What Bun is used for here
 
@@ -55,7 +55,7 @@ Four workflows carry the Bun setup: `ci`, `db-migrations`, `e2e`, `a11y-browser`
 | Agent skills | `.agents/skills/testing-quality/SKILL.md` + `SKILL.ar.md` (4+3), `.agents/skills/database-testing/SKILL.md` + `SKILL.ar.md` (4+4), `.agents/skills/devops-vercel/SKILL.md` + `SKILL.ar.md` (2+1) | 18 | agent instructions — ticket #204, not #202 |
 | Generated index | `docs/agents/skills-index.json`, `docs/agents/skills-index.md` | 2 | generated from the skills; regenerates with them |
 | Historical records | `docs/reports/phase-0-acceptance-report.md` (16), `docs/architecture/current-state-assessment.md` (8), `docs/pr/*` (9), `docs/database/{discovery,skills-coverage,skill-validation,progress-report,documentation-register}.md` (7), `docs/security/{historical-data-integrity-audit,backend-tenant-write-remediation}.md` (2), `docs/competitor-*.md` (4), `docs/domain/website-pricing.md` (1) | 47 | historical — leave as written; these describe the repository as it was |
-| This migration set | `docs/migration/risk-register.md`, `docs/migration/existing-behaviour-baseline.md` | 3 | Phase 0 record; updated only when the migration actually happens |
+| This migration set | `docs/migration/risk-register.md`, and a baseline that is now `docs/architecture/frontend-business-journey-baseline.md` | 3 | Phase 0 record; updated only when the migration actually happens |
 
 The three skills that tell agents to use Bun are the practical hazard: until #204 lands, an agent reading `testing-quality` will keep emitting `bun run …` commands in new work. That is a documentation-order dependency, not a build problem.
 

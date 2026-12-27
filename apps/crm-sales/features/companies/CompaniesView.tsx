@@ -1196,7 +1196,7 @@ export function CompaniesView({
                     <Checkbox
                       checked={allPageSelected}
                       onCheckedChange={toggleSelectAllPage}
-                      aria-label="Select all on page"
+                      aria-label={locale === 'ar' ? 'تحديد كل اللي في الصفحة' : 'Select all on page'}
                     />
                   </th>
                   <SortableTableHead

@@ -49,6 +49,7 @@ import { deleteSkill, getSkill, importSkill, listSkills, saveSkill, setSkillEnab
 import { evalHistory, evalStart, evalStep } from './assistantEval.js';
 import { authorizeToken, isTokenHeader } from './tokenAuth.js';
 import { applyProposal } from './proposalApply.js';
+import { readAutomationMonitor } from './automationMonitor.js';
 import { ingestComms, logComms, pullCommsQueue, readCommsMonitor, readCommsTimeline, recordCommsResults } from './comms.js';
 import { createExtractionJob, getJob, listJobs, runJobStep, stopJob } from './jobs.js';
 import {
@@ -2925,6 +2926,8 @@ export async function handleDbAction(
         return await recordCommsResults(auth, payload);
       case 'comms-timeline':
         return await readCommsTimeline(auth, payload);
+      case 'automation-monitor':
+        return await readAutomationMonitor(auth);
       case 'comms-monitor':
         return await readCommsMonitor(auth, payload);
       case 'comms-log':

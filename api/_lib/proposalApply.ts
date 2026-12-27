@@ -15,6 +15,7 @@
 import { randomUUID } from 'node:crypto';
 import { executeWriteOps, getDbPool, type DbApiResult, type WriteOp } from './db.js';
 import type { AuthUser } from './db.js';
+import { assertWritableWorkspace } from './workspaceGuard.js';
 
 /** Keys the edit path derives from the record itself; they are never part of a proposal. */
 const DERIVED_KEYS = new Set([
@@ -250,6 +251,8 @@ async function storeApplyError(
 }
 
 export async function applyProposal(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const input = asRecord(body);
   const id = text(input.id);
   const ops = (Array.isArray(input.ops) ? input.ops : []) as WriteOp[];

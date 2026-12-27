@@ -115,6 +115,8 @@ historical rather than deleted.
 - [Architecture Overview](architecture/overview.md)
 - [Current-State Architecture Assessment](architecture/current-state-assessment.md): a dated Phase 0 baseline, not a claim about today
 - [Architecture Gap Analysis](architecture/architecture-gap-analysis.md)
+- [General plan](architecture/general-plan.md) and its [execution backlog](architecture/execution-backlog.md): what was asked, and the state of each row
+- [Migration reconciliation](architecture/migration/reconciliation.md): where each legacy workflow, integration and test went
 - [Conflict & Duplication Register](architecture/conflict-duplication-register.md)
 - [Domain Ownership Matrix](architecture/domain-ownership-matrix.md)
 - [API and Service Boundaries](architecture/api-boundaries.md)
@@ -151,6 +153,7 @@ historical rather than deleted.
 ## Security (`docs/security/`)
 
 - [Security Overview](security/overview.md)
+- [Post-migration review](reports/post-migration-review.md): security, accessibility, loading and language in the seven applications
 - [Action-Level Authentication and Workspace Authorization Matrix](security/action-level-authorization-matrix.md)
 - [Backend Referential Integrity and Authorization Audit](security/backend-referential-integrity-audit.md)
 - [Non-DB API Endpoint Inventory and Trust Boundaries](security/non-db-api-endpoints-and-trust-boundaries.md)

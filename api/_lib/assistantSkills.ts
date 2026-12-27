@@ -239,6 +239,8 @@ export async function importSkill(
   body: unknown,
   deps: { fetcher?: typeof fetch; hostCheck?: (host: string) => Promise<boolean> } = {},
 ): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const url = str(asRecord(body).url, 500);
   if (!url) return { status: 400, body: { error: 'Paste the address of the skill.' } };
   const fetched = await fetchSkillSource(url, deps);

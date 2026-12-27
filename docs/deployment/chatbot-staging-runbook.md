@@ -13,7 +13,7 @@ client's automation stays off and the site label stays **Coming soon**.
 - The Telegram dispatch fix is merged (branch `fix/telegram-webhook-dispatch`). Before it, every
   Telegram callback threw `ReferenceError: Cannot access 'method' before initialization` because
   `api/webhooks/meta.ts` read `method` above its declaration. `tsconfig.json` excludes `api`, so
-  `npm run typecheck` never covered it; only a test that drives the real handler does.
+  `pnpm run typecheck` never covered it; only a test that drives the real handler does.
 - Staging has its own `ASSISTANT_ENCRYPTION_KEY`. Sealed channel credentials cannot be opened under
   another key, and copying production's key into staging would make production tokens readable there.
 - There is a public HTTPS origin for the app. `APP_URL` must be that origin: the Telegram connector
@@ -32,7 +32,7 @@ project's default branch and creates no compute until one is asked for
 2. Confirm the target before writing anything:
    `select current_database(), inet_server_addr(), (select count(*) from crm.companies);`
    A number that looks like production means stop.
-3. Dry run, then apply: `DATABASE_URL=<branch> npm run db:migrate:dry`, then `npm run db:migrate`.
+3. Dry run, then apply: `DATABASE_URL=<branch> pnpm run db:migrate:dry`, then `pnpm run db:migrate`.
 4. Verify the two migrations landed and nothing later replaced them:
 
 ```sql

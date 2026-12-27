@@ -79,7 +79,7 @@ a kit update is a rewrite of the same five paths; nothing else in the repository
 
 ## Checks
 
-`npm run check:style`, `npm run check:docs`, `npm run typecheck`, `npm run build` and
+`pnpm run check:style`, `pnpm run check:docs`, `pnpm run typecheck`, `pnpm run build` and
 `npx vitest run` all pass on this module. `check:docs` reads every markdown file in the repository,
 these five included, and fails on an empty file or a broken relative link, so a skill file that
 points at something that does not exist stops the build.

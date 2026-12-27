@@ -27,7 +27,7 @@ workspace  <the emulator uid>
 | Auth emulator | `127.0.0.1:9099`, project `demo-aqarcode` | sign-in without a Google account; the `emulators` block lives in `firebase.json`, so no extra config file is needed |
 | One verified user | emulator | the app refuses unverified identities, so the user is created and marked verified |
 | Seeded workspace | `scripts/seed-dev-workspace.mjs` | a dozen prospects, contacts, opportunities, activities and channel feeds, all scoped to one workspace |
-| The app | `127.0.0.1:3000` | `npm run dev`, with the emulator host and the local database exported from `/tmp/rig.env` |
+| The app | `127.0.0.1:3000` | `pnpm run dev`, with the emulator host and the local database exported from `/tmp/rig.env` |
 
 ## Signing in and shooting
 
@@ -45,4 +45,4 @@ quote screen, or call `Page.printToPDF` over CDP.
 - The emulator must run in its own session (`setsid`), otherwise it dies with the shell that started it. The
   script already does this.
 - `/tmp/rig.env` holds the environment for any other process that has to talk to the same database, for
-  example `source /tmp/rig.env && npm run db:migrate`.
+  example `source /tmp/rig.env && pnpm run db:migrate`.

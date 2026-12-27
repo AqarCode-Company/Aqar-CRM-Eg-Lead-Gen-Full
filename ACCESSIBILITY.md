@@ -26,18 +26,18 @@ been recorded, so do not describe the product as conformant.
 
 Two checks run on every pull request, and they catch different things.
 
-- `tests/a11y-static.test.ts` runs inside `npm run test`. It reads the source under `src/` and fails on
+- `tests/a11y-static.test.ts` runs inside `pnpm run test`. It reads the source under `src/` and fails on
   the failures that come back when someone copies an old screen: an image with no `alt`, a click
   handler on a bare `div` or `span` with no role and no tabindex, a positive `tabindex`, `outline-none`
   with no replacement focus style, a fill colour token used as text, and a progress bar with no name.
   A deliberate exception is written as `a11y-ok: <reason>` near the line, so it has to argue for itself
   in review.
-- `npm run audit:a11y` (`scripts/a11y/audit.mjs`) drives Chrome through Puppeteer against the local rig
+- `pnpm run audit:a11y` (`scripts/a11y/audit.mjs`) drives Chrome through Puppeteer against the local rig
   and records, per route: axe violations, page-level overflow at 320, 375, 768, 1024, 1280 and 1440,
   the first 30 tab stops and whether each draws a focus ring, interactive nodes with no accessible
   name, targets under 24x24 CSS pixels, a dialog pass, the Kanban board without a drag, and a
   reduced-motion pass. It writes `docs/a11y/a11y-audit.md`, `docs/a11y/a11y-audit.json` and screenshots at 1440
-  and 375 under `docs/a11y/screens`, in both directions.
+  and 375 under `docs/a11y/screens`, in both directions. The screenshots are not committed.
 
 The most recent recorded run is [docs/a11y/a11y-audit.md](./docs/a11y/a11y-audit.md), generated 2026-12-18 against
 39 screens: no serious or critical axe findings and no horizontal overflow, 14 interactive nodes with
@@ -52,9 +52,9 @@ the file is regenerated each time the audit runs.
   a bare `div` or `span` is what the static test rejects.
 - Check a screen in both directions and at both widths before you call it done. A change that only
   works in Arabic, or only on desktop, is not finished.
-- For a user-facing change, run `npm run audit:a11y` against the rig and put RTL and LTR screenshots in
-  the pull request. The pull request template asks for them. The audit rewrites the report and the
-  screenshots, so commit those files only when the change is meant to update them.
+- For a user-facing change, run `pnpm run audit:a11y` against the rig and put RTL and LTR screenshots in
+  the pull request. The pull request template asks for them. The audit rewrites the
+  report, so commit it only when the change is meant to update it.
 - If an exception is deliberate, write `a11y-ok: <reason>` where the rule fires instead of loosening
   the rule.
 

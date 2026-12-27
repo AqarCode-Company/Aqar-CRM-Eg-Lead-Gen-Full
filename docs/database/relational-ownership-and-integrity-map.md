@@ -15,7 +15,7 @@
 3. The competitor-intelligence migration is more explicit about relational links, but many foreign keys reference a globally unique id without also asserting that child and parent share the same workspace_id. A valid FK can therefore still permit a cross-workspace mismatch if a write path fails to validate ownership.
 4. The chatbot migrations introduce stronger composite-key patterns that bind workspace and channel/account identifiers together. This is a useful pattern to reuse.
 5. Evidence and conversion references contain polymorphic or array-based links that PostgreSQL cannot validate with ordinary single-table foreign keys.
-6. db/schema.sql is a partial/legacy snapshot (34 table definitions), while db/migrations/0000–0024 define the full current migration history (78 tables). npm run db:apply runs the snapshot; npm run db:migrate runs the versioned migrations. CI runs db:migrate. Do not treat the snapshot as a complete replacement for the migration chain.
+6. db/schema.sql is a partial/legacy snapshot (34 table definitions), while db/migrations/0000–0024 define the full current migration history (78 tables). pnpm run db:apply runs the snapshot; pnpm run db:migrate runs the versioned migrations. CI runs db:migrate. Do not treat the snapshot as a complete replacement for the migration chain.
 7. No persisted workspace-membership/role-assignment table is defined in these migrations. This does not prove there are no external/custom-claim checks, but the relational model itself does not represent a multi-member workspace authorization graph.
 
 ## 2. Ownership model
@@ -200,8 +200,8 @@ Do not copy this blindly onto every legacy table. Before introducing a composite
 
 | Entry point | Actual behavior | Current role / risk |
 |---|---|---|
-| npm run db:apply | Runs scripts/apply-schema.mjs against db/schema.sql | Snapshot-only path; not the full 0000–0024 history |
-| npm run db:migrate | Runs sorted up migrations, recording each in crm.schema_migrations | Full versioned migration path |
+| pnpm run db:apply | Runs scripts/apply-schema.mjs against db/schema.sql | Snapshot-only path; not the full 0000–0024 history |
+| pnpm run db:migrate | Runs sorted up migrations, recording each in crm.schema_migrations | Full versioned migration path |
 | CI .github/workflows/ci.yml | Applies db:migrate to disposable PostgreSQL 16 before tests | Current PR integration gate |
 | Local scripts/rig-up.sh | Runs apply-schema.mjs and then apply-migrations.mjs | Full local rig; snapshot is applied before migrations |
 | db/schema.sql | 34 table definitions, including original CRM/competitor baseline and API rate limits | Does not represent all 78 tables in the current migration chain |

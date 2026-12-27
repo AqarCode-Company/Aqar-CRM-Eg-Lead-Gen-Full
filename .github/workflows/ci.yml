@@ -104,6 +104,12 @@ jobs:
       - name: Check the stated migration counts against the chain
         run: node scripts/check-db-counts.mjs
 
+      # The limiter map in api/_lib/db.ts writes each action's own name into a column whose CHECK
+      # constraint is a second list. `attachment-upload` reached the map and not the constraint, so
+      # every upload answered 503 in every environment until someone read the constraint by hand.
+      - name: Check the rate-limit actions against the constraint
+        run: node scripts/check-rate-limit-actions.mjs
+
       # A skill is read as instruction, so a path it names has to resolve. `check-docs.mjs` resolves
       # markdown links; a path in backticks is not a link, and four of them had drifted at once.
       - name: Check the repository paths the skills name

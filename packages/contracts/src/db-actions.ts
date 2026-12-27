@@ -179,6 +179,7 @@ export const DB_ACTIONS = [
   "market-systems-map",
   "company-pains-get",
   "company-pain-set",
+  "pain-idea",
   "market-pricing-map",
   "price-package-save",
   "price-promotion-save",

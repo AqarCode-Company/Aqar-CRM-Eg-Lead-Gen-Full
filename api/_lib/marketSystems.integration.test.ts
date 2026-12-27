@@ -237,4 +237,64 @@ describe.skipIf(!databaseUrl)("market systems (PostgreSQL)", () => {
       code(await api.companyPainsGet(as(wsB), { companyId: a("c1") })),
     ).toEqual([404, "not_found"]);
   });
+
+  it("turns a pain into one idea filed under its market, and refuses another workspace", async () => {
+    const made = await api.painIdea(as(wsA), { painId: a("p2") });
+    expect(made.status).toBe(200);
+    const { ideaId, created } = made.body as {
+      ideaId: string;
+      created: boolean;
+    };
+    expect(created).toBe(true);
+    const idea = await pool.query(
+      "select title, problem_statement, origin, origin_detail, sector_id, priority from crm.ideas where workspace_id = $1 and id = $2",
+      [wsA, ideaId],
+    );
+    expect(idea.rows[0]).toMatchObject({
+      title: "no trust",
+      problem_statement: "no trust",
+      origin: "research_finding",
+      origin_detail: `market_pain:${a("p2")}`,
+      priority: 24,
+    });
+    // Two presses at once still make one idea.
+    const again = await Promise.all([
+      api.painIdea(as(wsA), { painId: a("p2") }),
+      api.painIdea(as(wsA), { painId: a("p2") }),
+    ]);
+    expect(
+      again.map(
+        (answer) => answer.body as { ideaId: string; created: boolean },
+      ),
+    ).toEqual([
+      { ideaId, created: false },
+      { ideaId, created: false },
+    ]);
+    const map = (await api.marketSystemsMap(as(wsA), { market: a("hotels") }))
+      .body as { pains: { id: string; ideaId: string | null }[] };
+    expect(map.pains.find((pain) => pain.id === a("p2"))?.ideaId).toBe(ideaId);
+    expect(code(await api.painIdea(as(wsB), { painId: a("p2") }))).toEqual([
+      404,
+      "not_found",
+    ]);
+    expect(code(await api.painIdea(as(wsA), {}))).toEqual([400, "no_pain"]);
+  });
+
+  it("sizes a pain by what the clients said once enough of them answered", () => {
+    expect(api.answeredSize({ impact: 5, confirmed: 1, denied: 1 })).toEqual({
+      answeredSpread: null,
+      answeredSize: null,
+    });
+    expect(api.answeredSize({ impact: 5, confirmed: 3, denied: 1 })).toEqual({
+      answeredSpread: 4,
+      answeredSize: 20,
+    });
+    expect(api.answeredSize({ impact: 4, confirmed: 0, denied: 3 })).toEqual({
+      answeredSpread: 1,
+      answeredSize: 4,
+    });
+    expect(api.answeredSize({ impact: null, confirmed: 3, denied: 0 })).toEqual(
+      { answeredSpread: 5, answeredSize: null },
+    );
+  });
 });

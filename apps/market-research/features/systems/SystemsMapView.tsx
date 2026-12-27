@@ -16,11 +16,12 @@ import { formatNumber } from "@aqar/ui/formatting";
 import { PageHeader } from "@aqar/ui/page-header";
 import { useScope } from "@aqar/ui/shell/scope";
 import { DEFAULT_APP_URLS } from "@aqar/ui/shell";
-import { EmptyState, Select, StatusText } from "@aqar/ui/primitives";
+import { Button, EmptyState, Select, StatusText } from "@aqar/ui/primitives";
 import { formatDay, researchError } from "../research/researchCopy";
 import { systemsCopy } from "./systemsCopy";
 import {
   getSystemsMap,
+  makePainIdea,
   type MarketSystem,
   type OurService,
   type SystemCategory,
@@ -46,6 +47,8 @@ export function SystemsMapView() {
   const [reload, setReload] = useState(0);
   const [category, setCategory] = useState("");
   const [stance, setStance] = useState("");
+  const [making, setMaking] = useState<string | null>(null);
+  const [ideaFailed, setIdeaFailed] = useState<string | null>(null);
   const guard = useMemo(() => createRequestSequenceGuard(), []);
 
   useEffect(() => {
@@ -99,6 +102,36 @@ export function SystemsMapView() {
       ? name(service)
       : `${name(service)} · ${formatNumber(service.priceEgp)} ${copy.egp}${service.unit === "month" ? ` ${copy.perMonth}` : ""}`;
 
+  const unsold = new Set(
+    (data?.systems ?? [])
+      .filter((system) => !system.service)
+      .map((system) => system.id),
+  );
+  // A pain nothing of ours answers yet is a product to think about, so it can become an idea.
+  const canBecomeIdea = (pain: SystemPain) =>
+    !pain.systemId || unsold.has(pain.systemId);
+
+  const makeIdea = async (pain: SystemPain) => {
+    setMaking(pain.id);
+    setIdeaFailed(null);
+    try {
+      const { ideaId } = await makePainIdea(pain.id);
+      setData(
+        (current) =>
+          current && {
+            ...current,
+            pains: current.pains.map((row) =>
+              row.id === pain.id ? { ...row, ideaId } : row,
+            ),
+          },
+      );
+    } catch {
+      setIdeaFailed(pain.id);
+    } finally {
+      setMaking(null);
+    }
+  };
+
   const painItem = (pain: SystemPain) => (
     <RecordItem
       key={pain.id}
@@ -117,6 +150,11 @@ export function SystemsMapView() {
                 formatNumber(pain.confirmed),
                 formatNumber(pain.denied),
               )}
+            </p>
+          )}
+          {ideaFailed === pain.id && (
+            <p role="alert" className="text-xs text-[var(--error-text)]">
+              {copy.ideaFailed}
             </p>
           )}
         </>
@@ -138,6 +176,13 @@ export function SystemsMapView() {
               </StatusText>
             </span>
           )}
+          {pain.answeredSize != null && (
+            <span title={copy.saidSizeHint}>
+              <StatusText tone="info">
+                {copy.saidSize(formatNumber(pain.answeredSize))}
+              </StatusText>
+            </span>
+          )}
           {pain.clients != null && (
             <a
               href={`${DEFAULT_APP_URLS["crm-sales"]}/prospects${query ? `?${query}` : ""}`}
@@ -145,6 +190,26 @@ export function SystemsMapView() {
             >
               {copy.clients(formatNumber(pain.clients))}
             </a>
+          )}
+          {pain.ideaId ? (
+            <a
+              href={`${DEFAULT_APP_URLS["venture-studio"]}/ideas/${encodeURIComponent(pain.ideaId)}`}
+              className="text-xs"
+            >
+              {copy.openIdea}
+            </a>
+          ) : (
+            canBecomeIdea(pain) && (
+              <Button
+                size="sm"
+                variant="secondary"
+                loading={making === pain.id}
+                disabled={making !== null}
+                onClick={() => void makeIdea(pain)}
+              >
+                {copy.makeIdea}
+              </Button>
+            )
           )}
         </>
       }

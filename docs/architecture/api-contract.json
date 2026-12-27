@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T22:58:33.326Z",
+  "generatedAt": "2026-12-27T23:16:01.134Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -1732,6 +1732,16 @@
     {
       "action": "company-pain-set",
       "handler": "companyPainSet",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "pain-idea",
+      "handler": "painIdea",
       "auth": "session",
       "requestBody": null,
       "documentedStatuses": [

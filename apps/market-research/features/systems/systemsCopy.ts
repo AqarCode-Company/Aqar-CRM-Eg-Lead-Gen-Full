@@ -39,6 +39,12 @@ const en = {
     "impact times spread, each out of 5; an estimate until clients confirm it",
   clients: (count: string) => `${count} clients show it`,
   spot: "How to spot it",
+  saidSize: (size: string) => `Clients say ${size} of 25`,
+  saidSizeHint:
+    "impact times the share of asked clients who confirmed it, once three or more answered",
+  makeIdea: "Turn into an idea",
+  openIdea: "Open its idea",
+  ideaFailed: "The idea was not made. Try again.",
   heard: (confirmed: string, denied: string) =>
     `Confirmed by ${confirmed}, denied by ${denied}`,
   unfiled: "Pains and needs with no system",
@@ -106,6 +112,12 @@ const ar: SystemsCopy = {
   sizeHint: "الأثر في الانتشار، كل واحد من 5، وتقدير لحد ما العملاء يأكدوه",
   clients: (count: string) => `ظاهرة عند ${count} عميل`,
   spot: "نعرفها إزاي",
+  saidSize: (size: string) => `العملاء بيقولوا ${size} من 25`,
+  saidSizeHint:
+    "الأثر في نسبة العملاء اللي أكدوها من اللي اتسألوا، بعد ما يرد 3 أو أكتر",
+  makeIdea: "حوّلها لفكرة",
+  openIdea: "افتح الفكرة",
+  ideaFailed: "الفكرة متعملتش. جرّب تاني.",
   heard: (confirmed: string, denied: string) =>
     `أكدها ${confirmed}، ونفاها ${denied}`,
   unfiled: "مشاكل واحتياجات من غير نظام",

@@ -61,6 +61,9 @@ const map = {
       clients: 627,
       confirmed: 2,
       denied: 1,
+      answeredSpread: 4,
+      answeredSize: 20,
+      ideaId: null,
     },
     {
       id: "p-2",
@@ -75,6 +78,9 @@ const map = {
       clients: null,
       confirmed: 0,
       denied: 0,
+      answeredSpread: null,
+      answeredSize: null,
+      ideaId: null,
     },
   ],
   needs: [{ id: "n-1", systemId: "s-site", need: "Arabic first", gap: null }],
@@ -141,6 +147,11 @@ describe("the systems map", () => {
         .getAttribute("href"),
     ).toMatch(/\/prospects\?market=hotels&place=eg$/);
     expect(within(site).getByText("Confirmed by 2, denied by 1")).toBeTruthy();
+    expect(within(site).getByText("Clients say 20 of 25")).toBeTruthy();
+    // A pain we already sell for does not become an idea.
+    expect(
+      within(site).queryByRole("button", { name: "Turn into an idea" }),
+    ).toBeNull();
     expect(
       screen.getByText(/Not sold yet · No competitor capability matches it/),
     ).toBeTruthy();
@@ -161,5 +172,38 @@ describe("the systems map", () => {
     fireEvent.click(await screen.findByRole("option", { name: "Later" }));
     expect(screen.queryByRole("heading", { name: "Hotel website" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Guest file" })).toBeTruthy();
+  });
+
+  it("turns a pain nothing of ours answers into one idea and links to it", async () => {
+    setScope({ market: "hotels", place: "" });
+    callApi.mockImplementation(async (action: string) =>
+      action === "pain-idea" ? { ideaId: "idea-9", created: true } : map,
+    );
+    open();
+    const make = await screen.findByRole("button", {
+      name: "Turn into an idea",
+    });
+    fireEvent.click(make);
+    const link = await screen.findByRole("link", { name: "Open its idea" });
+    expect(callApi).toHaveBeenCalledWith("pain-idea", { painId: "p-2" });
+    expect(link.getAttribute("href")).toMatch(/\/ideas\/idea-9$/);
+    expect(
+      screen.queryByRole("button", { name: "Turn into an idea" }),
+    ).toBeNull();
+  });
+
+  it("says so when the idea could not be made", async () => {
+    setScope({ market: "hotels", place: "" });
+    callApi.mockImplementation(async (action: string) => {
+      if (action === "pain-idea") throw new Error("down");
+      return map;
+    });
+    open();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Turn into an idea" }),
+    );
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "The idea was not made. Try again.",
+    );
   });
 });

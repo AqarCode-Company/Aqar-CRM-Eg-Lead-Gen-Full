@@ -51,6 +51,12 @@ export interface SystemPain {
   clients: number | null;
   confirmed: number;
   denied: number;
+  /** Spread by the clients asked (1 to 5) once three or more answered; null before that. */
+  answeredSpread: number | null;
+  /** Impact times the answered spread; null until enough clients answered. */
+  answeredSize: number | null;
+  /** The Venture Studio idea made from this pain, if one was. */
+  ideaId: string | null;
 }
 
 export interface SystemNeed {
@@ -86,4 +92,11 @@ export function getSystemsMap(scope: {
   place: string;
 }): Promise<SystemsMap> {
   return callApi("market-systems-map", scope);
+}
+
+/** Turn a pain into a Venture Studio idea; pressing again returns the same idea. */
+export function makePainIdea(
+  painId: string,
+): Promise<{ ideaId: string; created: boolean }> {
+  return callApi("pain-idea", { painId });
 }

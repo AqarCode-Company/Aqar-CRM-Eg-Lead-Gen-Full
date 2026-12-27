@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * The two writes 0052 depends on, without a database.
+ * The two writes 0054 depends on, without a database.
  *
  * A won deal becomes a project through `createFromOpportunity`, which used to commit the row with no
  * audit entry, while the checklist paths in the same file wrote one in the same statement. And a
  * manual link wrote `opportunity_id` with no lock and no uniqueness, so a second project could take
- * an opportunity the first already held - 0052's unique index now refuses that, and the refusal has
+ * an opportunity the first already held - 0054's unique index now refuses that, and the refusal has
  * to reach the caller as a sentence instead of a constraint name inside a 500. Both are statements,
  * so a recording pool is enough to see them.
  */
@@ -14,7 +14,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const recorded: Array<{ sql: string; params: unknown[] }> = [];
 let dealStatus = 'won';
 let existingProject = false;
-let linkError: { code?: string } | null = null;
+let linkError: { code?: string; constraint?: string } | null = null;
+let insertError: { code?: string; constraint?: string } | null = null;
+const duplicateOpportunity = { code: '23505', constraint: 'delivery_projects_ws_opportunity_uidx' };
 
 const projectRow = {
   id: 'project-from-deal',
@@ -46,6 +48,7 @@ const pool = {
     if (/^\s*select id from crm\.delivery_projects/.test(sql)) {
       return { rows: existingProject ? [{ id: 'project-existing' }] : [], rowCount: existingProject ? 1 : 0 };
     }
+    if (/^\s*with inserted as/.test(sql) && insertError) throw insertError;
     if (/^\s*with inserted as/.test(sql)) return { rows: [projectRow], rowCount: 1 };
     if (/^\s*select\s+\r?\n?\s*\(\$2::text is null/.test(sql) || /company_ok/.test(sql)) {
       return { rows: [{ company_ok: true, opportunity_ok: true }], rowCount: 1 };
@@ -69,6 +72,7 @@ beforeEach(() => {
   dealStatus = 'won';
   existingProject = false;
   linkError = null;
+  insertError = null;
 });
 
 describe('turning a won deal into a delivery project', () => {
@@ -101,9 +105,22 @@ describe('turning a won deal into a delivery project', () => {
   });
 });
 
+describe('a handover that loses the race to a manual link', () => {
+  it('rolls back and answers 409, and leaves every other failure alone', async () => {
+    insertError = duplicateOpportunity;
+    expect(await deliveryProjectSave(user, { opportunityId: 'opportunity-1' })).toMatchObject({
+      status: 409,
+      body: { code: 'project_exists' },
+    });
+    expect(recorded.at(-1)?.sql).toBe('rollback');
+    insertError = { code: '23505', constraint: 'audit_logs_pkey' };
+    await expect(deliveryProjectSave(user, { opportunityId: 'opportunity-1' })).rejects.toMatchObject({ code: '23505' });
+  });
+});
+
 describe('linking a project to an opportunity by hand', () => {
   it('answers the unique index with 409 rather than letting the constraint surface as a 500', async () => {
-    linkError = { code: '23505' };
+    linkError = duplicateOpportunity;
     expect(await deliveryProjectLink(user, { id: 'project-1', opportunityId: 'opportunity-1' })).toMatchObject({
       status: 409,
       body: { code: 'project_exists' },

@@ -21,7 +21,7 @@
 --     from crm.delivery_projects where opportunity_id is not null
 --    group by 1, 2 having count(*) > 1;
 --
--- Rollback: 0053_delivery_project_one_per_opportunity.down.sql drops the index. The links this
+-- Rollback: 0054_delivery_project_one_per_opportunity.down.sql drops the index. The links this
 -- migration cleared are not restored, because nothing records which project held them.
 
 do $$
@@ -42,7 +42,7 @@ begin
      and ranked.place > 1;
   get diagnostics resolved = row_count;
   if resolved > 0 then
-    raise notice '0053: cleared the duplicate opportunity link on % delivery project(s); the earliest project keeps it', resolved;
+    raise notice '0054: cleared the duplicate opportunity link on % delivery project(s); the earliest project keeps it', resolved;
   end if;
 end $$;
 

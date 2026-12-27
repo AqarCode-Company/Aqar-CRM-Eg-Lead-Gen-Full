@@ -93,7 +93,7 @@ describe.skipIf(!databaseUrl)('delivery projects and tenant boundaries (PostgreS
     expect(await delivery.deliveryProjectSave(userA, { opportunityId })).toMatchObject({
       status: 409, body: { code: 'project_exists' },
     });
-    // ...and the manual link, which takes no lock, is refused by 0052's unique index rather than
+    // ...and the manual link, which takes no lock, is refused by 0054's unique index rather than
     // leaving two projects on the deal.
     const manual = await delivery.deliveryProjectSave(userA, { name: 'Manual project' });
     const manualId = (manual.body as { project: { id: string } }).project.id;

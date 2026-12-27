@@ -288,6 +288,16 @@ export async function deliveryProjectSave(user: AuthUser, body: unknown): Promis
   return { status: 200, body: { project: toProject(saved.rows[0]) } };
 }
 
+function projectExists(): DbApiResult {
+  return fail(409, 'This opportunity already has a delivery project.', 'project_exists');
+}
+
+/** Whether a write was refused by 0054's unique index on the workspace and opportunity. */
+function isDuplicateOpportunity(error: unknown): boolean {
+  const { code, constraint } = error as { code?: string; constraint?: string };
+  return code === '23505' && constraint === 'delivery_projects_ws_opportunity_uidx';
+}
+
 /**
  * Open the delivery project of a deal that was won.
  *
@@ -323,7 +333,7 @@ async function createFromOpportunity(
         'select id from crm.delivery_projects where workspace_id = $1 and opportunity_id = $2 limit 1',
         [user.uid, opportunityId],
       );
-      if (existing.rows[0]) refusal = fail(409, 'This opportunity already has a delivery project.', 'project_exists');
+      if (existing.rows[0]) refusal = projectExists();
     }
     if (refusal || !deal) {
       await client.query('rollback');
@@ -336,6 +346,7 @@ async function createFromOpportunity(
     // The project and its audit row go in one statement, the way the checklist paths in this file do:
     // this is the write that turns a won deal into a project, and a project that appears with no
     // record of who opened it, from which opportunity, is the case an audit trail exists to prevent.
+    // PROJECT_COLUMNS leaves the two links out, so the audit row adds them by name.
     const saved = await client.query<ProjectRow>(
       `with inserted as (
          insert into crm.delivery_projects
@@ -348,7 +359,9 @@ async function createFromOpportunity(
            (id, workspace_id, actor_type, actor_label, action, entity, entity_id,
             previous_values, new_values, changed_fields)
          select $13, $2, 'user', $14, 'delivery_project_created', 'delivery_projects', inserted.id,
-                null, to_jsonb(inserted), array['delivery_projects']::text[]
+                null,
+                to_jsonb(inserted) || jsonb_build_object('company_id', $11::text, 'opportunity_id', $12::text),
+                array['delivery_projects']::text[]
            from inserted
          returning id
        )
@@ -367,6 +380,8 @@ async function createFromOpportunity(
     return { status: 200, body: { project: toProject(saved.rows[0]) } };
   } catch (error) {
     await client.query('rollback').catch(() => undefined);
+    // The lock above holds off another handover, not a manual link, which 0054's unique index refuses.
+    if (isDuplicateOpportunity(error)) return projectExists();
     throw error;
   } finally {
     client.release();
@@ -640,11 +655,9 @@ export async function deliveryProjectLink(user: AuthUser, body: unknown): Promis
       [user.uid, projectId, companySupplied, companyId ?? null, opportunitySupplied, opportunityId ?? null],
     );
   } catch (error) {
-    // 0052's unique index is what makes this a race-free rule, so the refusal has to come back as a
+    // 0054's unique index is what makes this a race-free rule, so the refusal has to come back as a
     // sentence rather than as a constraint name inside a 500.
-    if ((error as { code?: string }).code === '23505') {
-      return fail(409, 'This opportunity already has a delivery project.', 'project_exists');
-    }
+    if (isDuplicateOpportunity(error)) return projectExists();
     throw error;
   }
   const row = updated.rows[0];

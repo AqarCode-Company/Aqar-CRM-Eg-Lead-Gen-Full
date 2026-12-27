@@ -45,7 +45,7 @@ function renderView() {
   return render(
     <I18nProvider>
       <ToastProvider>
-        <CompetitorsView onOpenCompetitor={() => {}} refreshTick={0} />
+        <CompetitorsView onOpenScreen={() => {}} onOpenCompetitor={() => {}} refreshTick={0} />
       </ToastProvider>
     </I18nProvider>,
   );

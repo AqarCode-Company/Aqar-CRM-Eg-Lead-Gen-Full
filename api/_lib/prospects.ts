@@ -238,7 +238,7 @@ export async function prospectsOverview(user: AuthUser, body: unknown): Promise<
 }
 
 /** A company somebody really spoke to: a finished or logged conversation, a contact date, or a stage past the first. */
-const CONTACTED = `(
+export const CONTACTED = `(
   coalesce(c.current_stage_code, 'new') <> 'new'
   or c.last_contact_at is not null
   or exists (

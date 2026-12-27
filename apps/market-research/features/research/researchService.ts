@@ -1,7 +1,7 @@
 import { callApi } from '@aqar/api-client';
 
 /**
- * The research project's data layer: the nine `research-*` actions of `api/_lib/research.ts`.
+ * The research project's data layer: the ten `research-*` actions of `api/_lib/research.ts`.
  *
  * The API derives the workspace from the verified session, so nothing here sends one. The rules live
  * there too - what a verified finding needs, when a project is closed - and a refusal arrives as a
@@ -93,6 +93,19 @@ export interface ProjectInput {
   dueOn: string | null;
   market: string;
   place: string;
+  /** The questions a new project opens with. */
+  questions?: string[];
+}
+
+/** What the workspace holds about one market and place, counted when it is asked for. */
+export interface ResearchBrief {
+  clients: { total: number; needSite: number; siteUnknown: number; noPhone: number; contacted: number };
+  competitors: { total: number; noPrice: number; stalePrice: number; lastPriceAt: string | null };
+  sources: { total: number; stale: number };
+}
+
+export function getBrief(scope: { market: string; place: string }): Promise<ResearchBrief> {
+  return callApi('research-brief', scope);
 }
 
 export function listProjects(input: { status: string; search: string; limit: number; market: string; place: string }): Promise<{

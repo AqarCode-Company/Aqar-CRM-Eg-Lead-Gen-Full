@@ -24,6 +24,7 @@ export function CompetitorsGate() {
   return (
     <CompetitorsView
       refreshTick={refreshTick}
+      onOpenScreen={(path) => router.push(path)}
       onOpenCompetitor={(competitorId) => router.push(`/competitors/${encodeURIComponent(competitorId)}`)}
     />
   );

@@ -36,6 +36,11 @@ const record = {
   findings: [{ id: 'f-1', questionId: 'q-1', body: 'Managers sign', certainty: 'verified', createdAt: '2026-12-02', sources: [source] }],
   validations: [] as unknown[],
 };
+const brief = {
+  clients: { total: 40, needSite: 25, siteUnknown: 3, noPhone: 0, contacted: 6 },
+  competitors: { total: 5, noPrice: 2, stalePrice: 1, lastPriceAt: null },
+  sources: { total: 4, stale: 0 },
+};
 let answers: Record<string, unknown> = {};
 
 beforeEach(() => {
@@ -43,7 +48,8 @@ beforeEach(() => {
     'research-project-get': record,
     'research-projects-page': { projects: [project], hasMore: false },
     'evidence-library-page': { sources: [source], summary: {} },
-    'ideas-page': { ideas: [] },
+    'ideas-page': { ideas: [{ id: 'idea-1', title: 'Booking sites' }] },
+    'research-brief': brief,
   };
   fetchScopeOptions.mockReset().mockResolvedValue({
     markets: [{ id: 'hotels', nameAr: 'فنادق', nameEn: 'Hotels', parentId: null }],
@@ -82,8 +88,32 @@ describe('the research list', () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith('/research/p%202'));
     expect(callApi).toHaveBeenCalledWith('research-project-save', {
       title: 'Schools', summary: '', scope: 'internal', companyId: null, ideaId: null, startsOn: null, dueOn: null,
-      market: '', place: '',
+      market: '', place: '', questions: expect.arrayContaining(['Who pays, and who makes the decision?']),
     });
+  });
+
+  it('starts without the basic questions when they are turned off', async () => {
+    open(<ResearchView />);
+    fireEvent.click(await screen.findByRole('button', { name: 'New project' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /Title/ }), { target: { value: 'Schools' } });
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Start with the basic questions' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const [, sent] = callApi.mock.calls.find(([action]) => action === 'research-project-save') ?? [];
+    expect(sent).not.toHaveProperty('questions');
+  });
+
+  it('starts a study from the idea an address names, once', async () => {
+    window.history.replaceState(null, '', '/research?idea=idea-1');
+    open(<ResearchView />);
+    const dialog = await screen.findByRole('dialog');
+    expect(window.location.search).toBe('');
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /Title/ }), { target: { value: 'Demand' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(callApi).toHaveBeenCalledWith('research-project-save', expect.objectContaining({ ideaId: 'idea-1' })),
+    );
   });
 
   it('reads the market and place in the header, and starts a new study on them', async () => {
@@ -138,6 +168,22 @@ describe('the research list', () => {
 });
 
 describe('one research project', () => {
+  it('says what is held on its market and place, and links what is missing', async () => {
+    answers['research-project-get'] = { ...record, project: { ...project, market: 'hotels', place: 'eg:east' } };
+    open(<ResearchProjectView projectId="p-1" />);
+    const link = await screen.findByRole('link', { name: 'Competitors with no recorded price: 2' });
+    expect(link.getAttribute('href')).toBe('/competitors?market=hotels&place=eg%3Aeast');
+    expect(callApi).toHaveBeenCalledWith('research-brief', { market: 'hotels', place: 'eg:east' });
+    expect(screen.getByText('Clients whose website was never checked: 3')).toBeTruthy();
+    expect(screen.queryByText(/Clients with no phone/)).toBeNull();
+  });
+
+  it('asks for no figures when it names neither a market nor a place', async () => {
+    open(<ResearchProjectView projectId="p-1" />);
+    await screen.findByRole('button', { name: 'Edit project' });
+    expect(callApi).not.toHaveBeenCalledWith('research-brief', expect.anything());
+  });
+
   it('does not offer to save a verified finding before it cites a source', async () => {
     open(<ResearchProjectView projectId="p-1" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Add: Finding' }));

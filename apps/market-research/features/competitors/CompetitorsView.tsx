@@ -34,9 +34,12 @@ import { PageHeaderActions } from '@aqar/ui/page-header-actions';
  */
 export function CompetitorsView({
   onOpenCompetitor,
+  onOpenScreen,
   refreshTick,
 }: {
   onOpenCompetitor: (competitorId: string) => void;
+  /** Opens another screen of this module: the import, or the similar names. */
+  onOpenScreen: (path: string) => void;
   refreshTick: number;
 }) {
   const { user } = useAuth();
@@ -158,6 +161,16 @@ export function CompetitorsView({
                 <Plus className="h-4 w-4" />
                 {t('competitors.addCompetitor')}
               </Button>
+            }
+            secondary={
+              <>
+                <Button size="sm" variant="secondary" onClick={() => onOpenScreen('/competitors/import')}>
+                  {t('competitors.viewImport')}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => onOpenScreen('/competitors/settings')}>
+                  {t('competitors.similarNames')}
+                </Button>
+              </>
             }
           />
         }

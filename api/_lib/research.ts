@@ -16,7 +16,8 @@
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
-import { parsePlace, projectScopeClauses } from './scope.js';
+import { CONTACTED } from './prospects.js';
+import { competitorScopeClauses, parsePlace, projectScopeClauses, scopeClauses } from './scope.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 
 export const RESEARCH_STATUSES = ['draft', 'active', 'concluded', 'archived'] as const;
@@ -179,6 +180,8 @@ export async function researchProjectsPage(user: AuthUser, body: unknown): Promi
   const limit = Math.min(Math.max(Math.trunc(Number(payload.limit)) || 50, 1), 200);
   const params: unknown[] = [user.uid, status, search, limit + 1];
   const scoped = projectScopeClauses(payload, 'p', (value) => `$${params.push(value)}`);
+  const ideaId = text(payload.ideaId);
+  if (ideaId) scoped.push(`p.idea_id = $${params.push(ideaId)}`);
   const rows = await getDbPool().query(
     `${PROJECT_SELECT}
       where ${['p.workspace_id = $1', ...scoped].join(' and ')}
@@ -231,6 +234,72 @@ export async function researchProjectGet(user: AuthUser, body: unknown): Promise
   };
 }
 
+/** A price or a source read longer ago than this is read again before it is used in a sales conversation. */
+const STALE_DAYS = 90;
+
+/**
+ * What the workspace holds today about one market and place: the clients, the competitors, and how
+ * fresh what is known about them is. It is counted when it is asked for, so it is never out of date.
+ *
+ * Without a market and a place it is the whole workspace. A competitor carries no market, so the
+ * competitors are those of the place alone.
+ */
+export async function researchBrief(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const scope = asRecord(body);
+  const read = async (statement: (clause: (alias: string) => string) => string, build: typeof scopeClauses) => {
+    const params: unknown[] = [user.uid];
+    const clause = (alias: string) =>
+      build(scope, alias, (value) => `$${params.push(value)}`).map((part) => ` and ${part}`).join('');
+    const sql = statement(clause);
+    return (await getDbPool().query<Record<string, unknown>>(sql, params)).rows[0] ?? {};
+  };
+  const [clients, competitors, sources] = await Promise.all([
+    read(
+      (clause) => `
+        with held as (
+          select c.website_status in ('none', 'ota_only', 'outdated') as needy,
+                 c.website_status = 'unknown' as unchecked,
+                 btrim(coalesce(c.phone_e164, c.phone, '')) <> '' as phoned,
+                 ${CONTACTED} as contacted
+            from crm.companies c
+           where c.workspace_id = $1 and c.is_deleted = false and c.is_demo = false${clause('c')})
+        select count(*)::int as total,
+               count(*) filter (where needy)::int as "needSite",
+               count(*) filter (where unchecked)::int as "siteUnknown",
+               count(*) filter (where not phoned)::int as "noPhone",
+               count(*) filter (where contacted)::int as contacted
+          from held`,
+      scopeClauses,
+    ),
+    read(
+      (clause) => `
+        select count(*)::int as total,
+               count(*) filter (where price.seen is null)::int as "noPrice",
+               count(*) filter (where price.seen < now() - interval '${STALE_DAYS} days')::int as "stalePrice",
+               max(price.seen) as "lastPriceAt"
+          from crm.competitors t
+          left join lateral (
+            select max(o.observed_at) as seen from crm.competitor_pricing_observations o
+             where o.workspace_id = t.workspace_id and o.competitor_id = t.id) price on true
+         where t.workspace_id = $1 and t.is_deleted = false${clause('t')}`,
+      competitorScopeClauses,
+    ),
+    read(
+      (clause) => `
+        select count(*)::int as total,
+               count(*) filter (where cited.fetched_at is null or cited.fetched_at < now() - interval '${STALE_DAYS} days')::int as stale
+          from (select distinct s.id, s.fetched_at
+                  from crm.research_projects p
+                  join crm.research_findings f on f.workspace_id = p.workspace_id and f.project_id = p.id
+                  join crm.research_finding_sources l on l.workspace_id = f.workspace_id and l.finding_id = f.id
+                  join crm.evidence_sources s on s.workspace_id = l.workspace_id and s.id = l.source_id
+                 where p.workspace_id = $1 and p.status <> 'archived'${clause('p')}) cited`,
+      projectScopeClauses,
+    ),
+  ]);
+  return { status: 200, body: { clients, competitors, sources, staleDays: STALE_DAYS } };
+}
+
 /** The columns a project update may name, and the payload key each one comes from. */
 const PROJECT_UPDATE_COLUMNS: ReadonlyArray<readonly [key: string, column: string]> = [
   ['title', 'title'],
@@ -273,6 +342,15 @@ async function readPlace(
   return [place.country_id, direction, place.region_id];
 }
 
+/** The questions a new study opens with, in the reader's own language. */
+function readQuestions(value: unknown): string[] {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value) || value.length > 20) refuse(400, 'Up to 20 opening questions.', 'invalid_questions');
+  const questions = value.map(text).filter(Boolean);
+  if (questions.some((question) => question.length > 1000)) refuse(400, 'A question is too long.', 'too_long');
+  return questions;
+}
+
 export async function researchProjectSave(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
   return transaction(user, async (client) => {
@@ -309,6 +387,7 @@ export async function researchProjectSave(user: AuthUser, body: unknown): Promis
 
     const market = await readMarket(client, user, payload.market);
     const place = await readPlace(client, user, payload.place);
+    const questions = readQuestions(payload.questions);
 
     const values = [title, summary, scope, companyId || null, ideaId || null, startsOn, dueOn, market, ...place];
     const created = randomUUID();
@@ -319,7 +398,15 @@ export async function researchProjectSave(user: AuthUser, body: unknown): Promis
        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $1)`,
       [user.uid, created, ...values],
     );
-    await audit(client, user, created, 'research_created', null, { title, scope });
+    if (questions.length) {
+      await client.query(
+        `insert into crm.research_items (workspace_id, id, project_id, kind, body, state, position, created_by_uid)
+         select $1, asked.id, $2, 'question', asked.body, 'open', asked.at - 1, $1
+           from unnest($3::text[], $4::text[]) with ordinality as asked (id, body, at)`,
+        [user.uid, created, questions.map(() => randomUUID()), questions],
+      );
+    }
+    await audit(client, user, created, 'research_created', null, { title, scope, questions: questions.length });
     return { id: created };
   });
 }

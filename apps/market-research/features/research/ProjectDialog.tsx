@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { fetchScopeOptions } from '@aqar/api-client';
 import { useI18n } from '@aqar/i18n';
-import { Button, DatePicker, Dialog, FormField, Input, Select, Textarea } from '@aqar/ui/primitives';
+import { Button, Checkbox, DatePicker, Dialog, FormField, Input, Select, Textarea } from '@aqar/ui/primitives';
 import { ScopeFields, type ScopeOptions } from '@aqar/ui/shell';
 import { useScope } from '@aqar/ui/shell/scope';
 import { useToast } from '@aqar/ui/toast';
@@ -13,10 +13,13 @@ import { listIdeas, saveProject, type NamedRecord, type ResearchProject } from '
 /** Create a research project, or edit the one it is given. Mounted while open, so it starts clean. */
 export function ProjectDialog({
   project,
+  startFrom = '',
   onClose,
   onSaved,
 }: {
   project: ResearchProject | null;
+  /** The idea a new project starts from. */
+  startFrom?: string;
   onClose: () => void;
   onSaved: (id: string) => void;
 }) {
@@ -32,7 +35,8 @@ export function ProjectDialog({
   const [options, setOptions] = useState<ScopeOptions | null>(null);
   const [optionsFailed, setOptionsFailed] = useState(false);
   const [companyId, setCompanyId] = useState(project?.companyId ?? '');
-  const [ideaId, setIdeaId] = useState(project?.ideaId ?? '');
+  const [ideaId, setIdeaId] = useState(project?.ideaId ?? startFrom);
+  const [starter, setStarter] = useState(true);
   const [startsOn, setStartsOn] = useState(project?.startsOn ?? '');
   const [dueOn, setDueOn] = useState(project?.dueOn ?? '');
   const [companySearch, setCompanySearch] = useState('');
@@ -108,6 +112,7 @@ export function ProjectDialog({
         startsOn: startsOn || null,
         dueOn: dueOn || null,
         ...studied,
+        ...(!project && starter ? { questions: copy.starterQuestions } : {}),
       });
       showToast(copy.saved, 'success');
       onSaved(id);
@@ -179,6 +184,15 @@ export function ProjectDialog({
             ))}
           </Select>
         </FormField>
+        {!project && (
+          <div className="crm-row">
+            <Checkbox checked={starter} onCheckedChange={setStarter} aria-label={copy.starter} />
+            <div>
+              <p className="text-sm">{copy.starter}</p>
+              <p className="text-xs text-[var(--muted-foreground)]">{copy.starterHint}</p>
+            </div>
+          </div>
+        )}
         <div className="crm-grid-2">
           <FormField label={copy.startsOn}>
             <DatePicker value={startsOn} onChange={setStartsOn} />

@@ -47,11 +47,16 @@ test('takes a research project from a question to a report', async ({ page }) =>
   await pick('السوق', 'الفنادق والضيافة');
   await pick('الدولة', 'مصر');
   await pick('الاتجاه', 'الشمال');
+  // On by default; off here, so the refusal below has a project without a question to refuse.
+  await dialog.getByRole('checkbox', { name: 'ابدأ بالأسئلة الأساسية' }).click();
   await dialog.getByRole('button', { name: 'حفظ' }).click();
   await expect(page.getByRole('heading', { name: TITLE })).toBeVisible();
   // The market and place are read back from the server, not kept by the form.
   await expect(page.getByRole('definition').filter({ hasText: 'الفنادق والضيافة' })).toBeVisible();
   await expect(page.getByRole('definition').filter({ hasText: 'الشمال · مصر' })).toBeVisible();
+
+  // What the workspace holds on that choice is counted when the page opens.
+  await expect(page.getByRole('region', { name: 'اللي عندك عن السوق ده النهارده' })).toBeVisible();
 
   // The server, not the screen, refuses to start a project that asks nothing.
   await page.getByRole('button', { name: 'ابدأ البحث' }).click();

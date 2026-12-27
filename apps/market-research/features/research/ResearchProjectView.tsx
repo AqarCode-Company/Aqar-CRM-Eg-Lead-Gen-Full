@@ -4,12 +4,13 @@ import { DataCard, FactsGrid, RecordItem, RecordList, SectionCard } from '@aqar/
 import { useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { fetchCompanyCard } from '@aqar/api-client';
-import { ClientName } from '@aqar/ui/shell';
+import { ClientName, DEFAULT_APP_URLS } from '@aqar/ui/shell';
 import { useI18n } from '@aqar/i18n';
 import { useToast } from '@aqar/ui/toast';
 import { PageHeader } from '@aqar/ui/page-header';
 import { PageHeaderActions } from '@aqar/ui/page-header-actions';
 import { Button, ErrorState, LoadingState, StatusText } from '@aqar/ui/primitives';
+import { BriefCard } from './BriefCard';
 import { ProjectDialog } from './ProjectDialog';
 import { FindingDialog, ItemDialog, RemoveDialog, TestDialog } from './RecordDialogs';
 import { formatDay, researchCopy, researchError, studiedIn, toneOf } from './researchCopy';
@@ -227,7 +228,18 @@ export function ResearchProjectView({ projectId }: { projectId: string }) {
                     />
                   ),
                 ],
-                [copy.idea, project.ideaTitle],
+                [
+                  copy.idea,
+                  project.ideaId && project.ideaTitle && (
+                    <a
+                      href={`${DEFAULT_APP_URLS['venture-studio']}/ideas/${encodeURIComponent(project.ideaId)}`}
+                      className="hover:text-[var(--accent-text)] hover:underline"
+                      dir="auto"
+                    >
+                      {project.ideaTitle}
+                    </a>
+                  ),
+                ],
                 [copy.startsOn, project.startsOn && formatDay(project.startsOn, locale)],
                 [copy.dueOn, project.dueOn && formatDay(project.dueOn, locale)],
                 [copy.concludedOn, project.concludedAt && formatDay(project.concludedAt.slice(0, 10), locale)],
@@ -238,6 +250,7 @@ export function ResearchProjectView({ projectId }: { projectId: string }) {
           />
         </SectionCard>
       )}
+      {(project.market || project.place) && <BriefCard market={project.market ?? ''} place={project.place ?? ''} />}
 
       <Grid columns={2}>
         {itemSection('objective')}

@@ -97,6 +97,7 @@ import {
   deliveryProjectsPage,
 } from './delivery.js';import { handleCommercialProposalAction } from './commercialProposals.js';
 import {
+  researchBrief,
   researchFindingDelete,
   researchFindingSave,
   researchItemDelete,
@@ -3232,6 +3233,9 @@ export async function handleDbAction(
       case 'research-projects-page':
         if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
         return await researchProjectsPage(auth, payload);
+      case 'research-brief':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await researchBrief(auth, payload);
       case 'research-project-get':
         if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
         return await researchProjectGet(auth, payload);

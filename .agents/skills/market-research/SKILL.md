@@ -67,6 +67,18 @@ Score with rules a reader can repeat: a need (no site, or listings only), a way 
 
 Read each competitor page again, and list what changed next to what the older file said. Withdraw every sales answer the change breaks. Open the original article behind any striking figure, because a figure often loses its comparison when it is copied.
 
+In the product, start from the project's own brief: it counts prices and sources older than 90 days for the chosen market and place, and links each gap to the screen that closes it (BR-55).
+
+### Testing the idea with people
+
+Records and pages show what exists, not whether anyone will pay. Before an offer is priced:
+
+1. Write the riskiest assumption as one sentence that can be wrong, and the answer that would end the idea.
+2. Talk to the person who decides and pays. Ask about the last time the problem happened, what it cost and what they did about it. Do not describe the product first, and do not ask "would you use it?".
+3. Keep their words as evidence with a date and the kind of client. Names stay in the product.
+4. Count how many said the same thing without being led to it. A few interviews support an assumption, never a market size.
+5. Ask for something that costs them: a meeting with the owner, a deposit, their data. A compliment is not a result.
+
 ### What leaves the repository
 
 Client names, phones and emails stay in the product or the owner's own files. This repository is public: a document, a test, a fixture or a pull request carries none of them.

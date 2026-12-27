@@ -5,12 +5,16 @@ import { fireEvent } from '@testing-library/dom';
 import { I18nProvider } from '@aqar/i18n';
 import { ToastProvider } from '@aqar/ui/toast';
 
+// One object, as the provider gives: a new one each render would read the record again each time.
+const user = vi.hoisted(() => ({ uid: 'ws-1', email: 'owner@example.com' }));
 const getCompetitorDetail = vi.fn();
+const addPricingObservation = vi.fn();
 vi.mock('@aqar/auth', () => ({
-  useAuth: () => ({ user: { uid: 'ws-1', email: 'owner@example.com' } }),
+  useAuth: () => ({ user }),
 }));
 vi.mock('./competitorService', () => ({
   getCompetitorDetail: (...args: unknown[]) => getCompetitorDetail(...args),
+  addPricingObservation: (...args: unknown[]) => addPricingObservation(...args),
   setCompetitorLastVerified: vi.fn(),
   removeCompanyWebsiteBuilder: vi.fn(),
 }));
@@ -109,6 +113,39 @@ describe('competitor record', () => {
     await waitFor(() => expect(screen.getByText('المصادر الموثقة')).toBeTruthy());
     fireEvent.click(screen.getByText('المصادر الموثقة'));
     await waitFor(() => expect(screen.getByText('صفحة الوكالة')).toBeTruthy());
+  });
+
+  it('records a price read today, verified only when it links to its page', async () => {
+    getCompetitorDetail.mockResolvedValue(detail);
+    addPricingObservation.mockResolvedValue('price-1');
+    render(
+      <I18nProvider initialLocale="en">
+        <ToastProvider>
+          <CompetitorDetailView competitorId="cmp-1" onBack={() => {}} refreshTick={0} />
+        </ToastProvider>
+      </I18nProvider>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Record a price' }));
+    await screen.findByRole('dialog');
+    const type = (name: RegExp, value: string) => fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } });
+    type(/Price from/, '9000');
+    type(/Up to/, '100');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText(/second no lower than the first/);
+    expect(addPricingObservation).not.toHaveBeenCalled();
+
+    type(/Up to/, '');
+    type(/Link to the price page/, 'https://example.com/prices');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(addPricingObservation).toHaveBeenCalledWith(
+        'ws-1',
+        'cmp-1',
+        expect.objectContaining({ amountMin: 9000, amountMax: null, currency: 'EGP', verificationStatus: 'verified' }),
+        'owner@example.com',
+      ),
+    );
+    localStorage.clear();
   });
 
   it('says a section is empty rather than drawing it', async () => {

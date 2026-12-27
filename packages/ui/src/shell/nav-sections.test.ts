@@ -105,6 +105,26 @@ describe('which section is the one the reader is in', () => {
   });
 });
 
+describe('the current page', () => {
+  const marked = (pathname: string) =>
+    sections({ currentApp: 'market-research', pathname })
+      .flatMap((group) => group.items)
+      .filter((item) => item.active)
+      .map((item) => item.id);
+
+  it('is the narrowest entry that holds the address, and one at most', () => {
+    expect(marked('/competitors')).toEqual(['competitors']);
+    expect(marked('/competitors/cmp-1')).toEqual(['competitors']);
+    expect(marked('/competitors/compare')).toEqual(['competitors-compare']);
+    expect(marked('/research/p-1/report')).toEqual(['research']);
+  });
+
+  it('gives every entry an icon of its own', () => {
+    const icons = SHELL_ROUTES.flatMap((group) => group.items).map((route) => route.icon);
+    expect(new Set(icons).size).toBe(icons.length);
+  });
+});
+
 describe('an application with no URL configured', () => {
   const appUrls = { ...DEFAULT_APP_URLS, 'venture-studio': '' };
 

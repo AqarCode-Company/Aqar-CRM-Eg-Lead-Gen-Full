@@ -1,6 +1,5 @@
 import {
   collection,
-  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -1519,13 +1518,5 @@ export async function saveMappingTemplate(
     });
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `workspaces/${ownerId}/mappingTemplates/${id}`);
-  }
-}
-
-export async function deleteMappingTemplate(ownerId: string, id: string): Promise<void> {
-  try {
-    await deleteDoc(doc(collection(db, 'workspaces', ownerId, 'mappingTemplates'), id));
-  } catch (err) {
-    handleFirestoreError(err, OperationType.DELETE, `workspaces/${ownerId}/mappingTemplates/${id}`);
   }
 }

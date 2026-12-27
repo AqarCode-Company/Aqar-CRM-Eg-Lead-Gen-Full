@@ -174,6 +174,7 @@ export const DB_ACTIONS = [
   "solution-risk-update",
   "solution-risk-delete",
   "research-projects-page",
+  "research-brief",
   "research-project-get",
   "research-project-save",
   "research-project-transition",

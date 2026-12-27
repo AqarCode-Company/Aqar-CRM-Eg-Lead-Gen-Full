@@ -107,6 +107,57 @@ describe.skipIf(!databaseUrl)('research projects (PostgreSQL)', () => {
     expect(refusal(await save({ place: `${key('sinai')}:east` }))).toEqual([400, 'bad_place']);
   });
 
+  it('opens with the questions it is given, and briefs the market and place it studies', async () => {
+    const key = (name: string) => `${wsA}-${name}`;
+    const place = key('dahab');
+    const ideaId = key('idea');
+    await pool.query("insert into crm.ideas (id, workspace_id, title) values ($1, $2, 'Booking sites')", [ideaId, wsA]);
+    await pool.query(
+      `insert into crm.companies (id, workspace_id, sector_id, country_id, governorate_id, city_id, name_ar, website_status, phone, last_contact_at) values
+         ($2, $1, $6, $7, $8, $9, 'one', 'none', '0100', now()), ($3, $1, $6, $7, $8, $9, 'two', 'unknown', null, null),
+         ($4, $1, $6, $7, null, null, 'elsewhere', 'none', '0101', null), ($5, $10, $11, $12, null, null, 'other', 'none', '0102', null)`,
+      [wsA, key('c1'), key('c2'), key('c3'), `${wsB}-c1`, key('hotels'), key('eg'), key('sinai'), place, wsB, `${wsB}-hotels`, `${wsB}-eg`],
+    );
+    await pool.query(
+      `insert into crm.competitors (id, workspace_id, display_name, normalized_name, country_code) values
+         ($2, $1, 'Fresh', 'fresh', 'EG'), ($3, $1, 'Old', 'old', 'EG'), ($4, $1, 'Unpriced', 'unpriced', 'EG')`,
+      [wsA, key('k1'), key('k2'), key('k3')],
+    );
+    await pool.query(
+      `insert into crm.competitor_pricing_observations (id, workspace_id, competitor_id, amount_min, currency, observed_at) values
+         ($2, $1, $4, 100, 'EGP', now()), ($3, $1, $5, 90, 'EGP', now() - interval '200 days')`,
+      [wsA, key('o1'), key('o2'), key('k1'), key('k2')],
+    );
+    const id = idOf(
+      await research.researchProjectSave(userA, {
+        title: 'Dahab', market: key('hotels'), place, ideaId, questions: ['Who buys?', ' ', 'At what price?'],
+      }),
+    );
+    expect((await read(id)).items.map((item) => [item.kind, item.body, item.state, item.position])).toEqual([
+      ['question', 'Who buys?', 'open', 0],
+      ['question', 'At what price?', 'open', 1],
+    ]);
+    idOf(await research.researchFindingSave(userA, { projectId: id, body: 'Seen', certainty: 'verified', sourceIds: [sourceA] }));
+
+    const listed = (await research.researchProjectsPage(userA, { ideaId })).body as { projects: { id: string }[] };
+    expect(listed.projects.map((row) => row.id)).toEqual([id]);
+
+    const brief = async (scope: Record<string, string>) => (await research.researchBrief(userA, scope)).body;
+    expect(await brief({ market: key('hotels'), place })).toMatchObject({
+      clients: { total: 2, needSite: 1, siteUnknown: 1, noPhone: 1, contacted: 1 },
+      competitors: { total: 0 },
+      sources: { total: 1, stale: 1 },
+    });
+    expect(await brief({ place: key('eg') })).toMatchObject({
+      clients: { total: 3 },
+      competitors: { total: 3, noPrice: 1, stalePrice: 1 },
+    });
+    expect(await brief({ place: `${wsB}-eg` })).toMatchObject({ clients: { total: 0 }, sources: { total: 0 } });
+
+    expect(refusal(await research.researchProjectSave(userA, { title: 'x', questions: 'Who?' }))).toEqual([400, 'invalid_questions']);
+    expect(refusal(await research.researchProjectSave(userA, { title: 'x', questions: ['y'.repeat(1001)] }))).toEqual([400, 'too_long']);
+  });
+
   it('runs from a question to a conclusion, and keeps every test of a hypothesis', async () => {
     const id = await newProject();
     expect(refusal(await research.researchProjectTransition(userA, { id, transition: 'start' }))).toEqual([409, 'question_required']);

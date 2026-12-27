@@ -63,6 +63,19 @@ Connected tools can speed up steps 2, 4 and 5: a maps or local-search connector,
 
 Score with rules a reader can repeat: a need (no site, or listings only), a way to reach them (a mobile), a sign of demand (rating and review count inside a stated range), and what is excluded (chains, clubs, records already graded low). Report how many rows were reviewed by a person and how many were not.
 
+### Choosing which competitors to study
+
+A long list hides the few that matter. Give each one a tier before reading its prices, and say why:
+
+- **Direct**: sells the same thing, to the same type of client, in the same place, at a size like ours. These are read first and compared line by line.
+- **Adjacent**: overlaps in one service or one place. Read for prices and for gaps.
+- **Aspirational**: not competing today, and shows where the bar is. One or two are enough.
+- **Substitutes**: what the client does instead of buying: a listing site, a page on a social network, a relative who builds sites. They are often the real competitor for a small client.
+
+A tier needs a fact from the competitor's own pages. What a competitor says about its results is its claim, and stays `estimate` until another source agrees.
+
+The study then answers three questions in this order: who we compete with, on what we win, and which client nobody serves well. Show scores per question, never one total that hides a weak side.
+
 ### Re-checking an older study
 
 Read each competitor page again, and list what changed next to what the older file said. Withdraw every sales answer the change breaks. Open the original article behind any striking figure, because a figure often loses its comparison when it is copied.
@@ -117,4 +130,4 @@ Client names, phones and emails stay in the product or the owner's own files. Th
 
 ## Related skills
 
-`research` for proving a fact, `domain-modeling` for who owns a record, `arabic-ux-content` for the wording clients read, `data-lifecycle-and-privacy` for contact details, `decision-records` when the study settles product scope.
+`client-outreach` for what happens after the call list, `research` for proving a fact, `domain-modeling` for who owns a record, `arabic-ux-content` for the wording clients read, `data-lifecycle-and-privacy` for contact details, `decision-records` when the study settles product scope.

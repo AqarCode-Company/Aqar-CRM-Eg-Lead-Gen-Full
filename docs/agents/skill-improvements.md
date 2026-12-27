@@ -2,6 +2,15 @@
 
 Durable changes to the project skills, newest first, each with its evidence. Entries before 2026-12-23 are in [the earlier version](https://github.com/AqarCode-Company/Aqar-CRM-Eg-Lead-Gen-Full/blob/952f0bf7af2bccc85899823af8766c9d696db6b2/docs/agents/skill-improvements.md).
 
+## 2026-12-27 (three skills and four reviewers, after reading ECC)
+
+- The owner asked to use what this repository needs from https://github.com/affaan-m/ecc. It holds 329 skills and 72 agents at `88e768f`. Most are for other languages, other industries or its own tooling, and most of the rest cover what a skill here already owns with this repository's own rules: migrations, PostgreSQL, API design, accessibility, end-to-end tests, Git, security review and market research.
+- **Three new skills, because nothing owned the question.** `interaction-audit`: does each control do what its label says. `metric-reconciliation`: why two screens of seven applications show different totals. `client-outreach`: the step between a call list and an answer, which `market-research` leaves to a person and no skill described.
+- **Three extended.** `market-research` ranks competitors before reading them. `testing-quality` names what breaks when one model writes and reviews a change. `code-review` has a pass for silent failures.
+- **Four read-only reviewers in `.claude/agents/`**, a new root folder because Claude Code looks for them there. They have no shell and no write tool, and they point at the skills instead of repeating them.
+- **Left out on purpose:** the installer, the hooks, the commands and the background learning. They run code on each tool call and add hundreds of descriptions to every session. Skills that send messages by themselves or read a browser's cookies were not adapted.
+- The Arabic `market-research` had missed "Testing the idea with people" since it was added in English. It is there now.
+
 ## 2026-12-27 (frontend-design: one page anatomy)
 
 - The owner asked for one order on every screen, with the header, the search and filters, the table and the pagination each in its own card. The skill said "compose the page from the page kit" and named classes, so every feature had laid out its own page and seven applications disagreed.

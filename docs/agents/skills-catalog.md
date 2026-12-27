@@ -1,12 +1,15 @@
 # Aqar CRM Agent Skills
 
-Review date: 2026-12-27. The repository contains 45 skills; each has an English `SKILL.md` and an Arabic `SKILL.ar.md`. The scope column below preserves the stated scope.
+Review date: 2026-12-27. The repository contains 48 skills; each has an English `SKILL.md` and an Arabic `SKILL.ar.md`. The scope column below preserves the stated scope.
 
 | Skill | Stated scope | English | العربية |
 |---|---|---|---|
 | wayfinder | Plan a large initiative or a multi-phase mission: outcome, current state with evidence paths, phase gates, stop conditions and open decisions  | [SKILL.md](../../.agents/skills/wayfinder/SKILL.md) | [SKILL.ar.md](../../.agents/skills/wayfinder/SKILL.ar.md) |
 | research | Prove a fact: repository evidence first, primary sources for versions and providers, dated citations, and what stayed unproven  | [SKILL.md](../../.agents/skills/research/SKILL.md) | [SKILL.ar.md](../../.agents/skills/research/SKILL.ar.md) |
 | market-research | Study one market in one place: what to choose, size, pains, competitors and prices, offer, call list, and the record each answer becomes | [SKILL.md](../../.agents/skills/market-research/SKILL.md) | [SKILL.ar.md](../../.agents/skills/market-research/SKILL.ar.md) |
+| client-outreach | From a call list to a conversation: who first, which channel, one message with one reason and one ask, the four-attempt round, and what is recorded. A person sends | [SKILL.md](../../.agents/skills/client-outreach/SKILL.md) | [SKILL.ar.md](../../.agents/skills/client-outreach/SKILL.ar.md) |
+| metric-reconciliation | Two figures for one thing: the six fields, the records behind the gap, one cause for each, and one definition with a test | [SKILL.md](../../.agents/skills/metric-reconciliation/SKILL.md) | [SKILL.ar.md](../../.agents/skills/metric-reconciliation/SKILL.ar.md) |
+| interaction-audit | Each control of a screen traced from its label to the state it leaves, slow and refused answers included | [SKILL.md](../../.agents/skills/interaction-audit/SKILL.md) | [SKILL.ar.md](../../.agents/skills/interaction-audit/SKILL.ar.md) |
 | grilling | Resolve decisions the repository cannot answer  | [SKILL.md](../../.agents/skills/grilling/SKILL.md) | [SKILL.ar.md](../../.agents/skills/grilling/SKILL.ar.md) |
 | domain-modeling | Bounded contexts, the context map, ubiquitous language, and aggregate ownership and lifecycle  | [SKILL.md](../../.agents/skills/domain-modeling/SKILL.md) | [SKILL.ar.md](../../.agents/skills/domain-modeling/SKILL.ar.md) |
 | application-architecture | Where logic lives inside an app, the dependency rule, adapters versus business rules, and the criteria for extracting an app  | [SKILL.md](../../.agents/skills/application-architecture/SKILL.md) | [SKILL.ar.md](../../.agents/skills/application-architecture/SKILL.ar.md) |
@@ -71,6 +74,7 @@ These local instructions adapt, rather than copy, public workflows and are narro
 - Vercel React and UI guidance: https://github.com/vercel-labs/agent-skills
 - Neon PostgreSQL guidance: https://github.com/neondatabase/agent-skills/tree/main/skills/neon-postgres
 - Sentry security-review workflow: https://github.com/getsentry/skills/tree/main/skills/security-review
+- ECC by Affaan Mustafa (MIT): https://github.com/affaan-m/ecc, read at `88e768f` on 2026-12-27. `interaction-audit`, `metric-reconciliation`, `client-outreach` and the reviewers in `.claude/agents/` start from ideas in its click-path, metric reconciliation, lead intelligence and reviewer files. Nothing is copied, and its installer, hooks and commands are not used.
 - Agent Skills docs: https://vercel.com/docs/agent-resources/skills
 
 Review upstream references before adapting updates. When stack, commands, hosting, auth, schema, or localization changes, update the affected skill and this index together.

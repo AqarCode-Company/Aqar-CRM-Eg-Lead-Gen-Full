@@ -9,9 +9,10 @@
  */
 import fs from 'node:fs';
 import pg from 'pg';
+import { pgConnectionOptions } from '../api/_lib/pgConnectionOptions.js';
 
 const OUT = 'docs/database/schema-inventory.md';
-const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+const client = new pg.Client(pgConnectionOptions(process.env.DATABASE_URL));
 await client.connect();
 const rows = async (sql) => (await client.query(sql)).rows;
 

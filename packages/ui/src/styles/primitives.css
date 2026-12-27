@@ -670,6 +670,8 @@
     gap: var(--space-1);
     min-inline-size: 0;
   }
+  /* A summary in the other language keeps its own reading direction and still sits under its title. */
+  .crm-record-item-text [dir='auto'] { inline-size: fit-content; }
   .crm-record-item-title {
     font-size: var(--text-sm);
     font-weight: var(--font-weight-semibold);

@@ -66,13 +66,15 @@ export async function pickDay(page, label, offset) {
   }, offset);
   const trigger = field(page, label).getByRole('button').first();
   await trigger.click();
+  // The calendar opens at the end of the body. Days are looked up inside it only: a page number
+  // behind the dialog can carry the same name as a day, such as "1".
+  const nextMonth = page.getByRole('button', { name: /^(الشهر التالي|Next month)$/ });
+  const calendar = page.locator('body > div').filter({ has: nextMonth }).last();
   for (let step = 0; step < monthsAhead; step += 1) {
-    await page.getByRole('button', { name: /^(الشهر التالي|Next month)$/ }).click();
+    await nextMonth.click();
   }
   // The grid pads with the neighbouring months. An early day appears first in its own month, a late
   // one last, so the padding never wins.
-  // Only inside the calendar: on the first of a month, "1" is also the pager's button behind it.
-  const calendar = page.getByRole('group', { name: /^(اختيار التاريخ|Choose a date)$/ });
   const cells = calendar.getByRole('button', { name: String(day), exact: true });
   await (day <= 15 ? cells.first() : cells.last()).click();
   await expect(trigger).toContainText(iso);

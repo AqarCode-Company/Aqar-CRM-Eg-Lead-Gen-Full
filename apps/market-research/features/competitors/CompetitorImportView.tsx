@@ -1,4 +1,7 @@
 'use client';
+import { FilePicker } from '@aqar/ui/file-picker';
+import { Alert, Grid } from '@aqar/ui/layout';
+import { SectionCard } from '@aqar/ui/workspace';
 import { useMemo, useState } from 'react';
 import { formatAppError } from '@aqar/shared-utils';
 import { FileSpreadsheet } from 'lucide-react';
@@ -25,17 +28,7 @@ import {
 } from './competitorImportService';
 import { useToast } from '@aqar/ui/toast';
 import { Table } from '@aqar/ui/controls';
-import {
-  Button,
-  Card,
-  LabelledCheckbox,
-  EmptyState,
-  FileInput,
-  FormField,
-  Input,
-  Select,
-  Textarea,
-} from '@aqar/ui/primitives';
+import { Button, Card, LabelledCheckbox, EmptyState, FormField, Input, Select, Textarea } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
 
 const FIELDS: CompetitorImportField[] = [
@@ -73,7 +66,13 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
   const [selectedSheets, setSelectedSheets] = useState<string[]>([]);
   const [templateHit, setTemplateHit] = useState(false);
   const [sheetResults, setSheetResults] = useState<
-    Array<{ sheet: string; mapping: Record<string, CompetitorImportField>; analysis: AnalyzeResult; summary?: CompetitorImportSummary; error?: string }>
+    Array<{
+      sheet: string;
+      mapping: Record<string, CompetitorImportField>;
+      analysis: AnalyzeResult;
+      summary?: CompetitorImportSummary;
+      error?: string;
+    }>
   >([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -86,14 +85,14 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
     setTemplateHit(false);
     if (!user) return;
     void findCompetitorMappingTemplate(user.uid, next.headers)
-        .then((saved: Record<string, string> | null) => {
-          if (!saved) return;
-          setMapping(saved as Record<string, CompetitorImportField>);
-          setTemplateHit(true);
-        })
-        .catch(() => {
-          /* a missing template is not an error: the suggested mapping stands */
-        });
+      .then((saved: Record<string, string> | null) => {
+        if (!saved) return;
+        setMapping(saved as Record<string, CompetitorImportField>);
+        setTemplateHit(true);
+      })
+      .catch(() => {
+        /* a missing template is not an error: the suggested mapping stands */
+      });
   };
 
   const loadSheet = async () => {
@@ -142,22 +141,22 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
     return t(keys[field]);
   };
 
-  const mappedName = useMemo(
-    () => Object.values(mapping).includes('name'),
-    [mapping],
-  );
+  const mappedName = useMemo(() => Object.values(mapping).includes('name'), [mapping]);
 
   const runAnalysis = async () => {
     if (!sheet || !user) return;
     setBusy(true);
     setError(null);
     try {
-      const results: Array<{ sheet: string; mapping: Record<string, CompetitorImportField>; analysis: AnalyzeResult }> = [];
+      const results: Array<{ sheet: string; mapping: Record<string, CompetitorImportField>; analysis: AnalyzeResult }> =
+        [];
       for (const name of selectedSheets) {
         const data = await switchWorkbookSheet(sheet, name);
         const saved = await findCompetitorMappingTemplate(user.uid, data.headers).catch(() => null);
-        const sheetMapping = name === sheet.activeSheet ? mapping : (saved as Record<string, CompetitorImportField> | null) ??
-          suggestCompetitorColumnMapping(data.headers);
+        const sheetMapping =
+          name === sheet.activeSheet
+            ? mapping
+            : ((saved as Record<string, CompetitorImportField> | null) ?? suggestCompetitorColumnMapping(data.headers));
         results.push({ sheet: name, mapping: sheetMapping, analysis: analyzeCompetitorRows(data.rows, sheetMapping) });
       }
       setSheetResults(results);
@@ -180,26 +179,17 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
       if (!entry || entry.summary || entry.analysis.rows.length === 0) continue;
       try {
         const data = await switchWorkbookSheet(sheet, entry.sheet);
-        await saveCompetitorMappingTemplate(
-          user.uid,
-          data.headers,
-          entry.mapping,
-        ).catch(() => {
+        await saveCompetitorMappingTemplate(user.uid, data.headers, entry.mapping).catch(() => {
           /* saving the template is a convenience; a failure must not block the import */
         });
-        const summary = await commitCompetitorImport(
-          user.uid,
-          entry.analysis.rows,
-          user.email ?? user.uid,
-          {
-            source: {
-              fileName: sheet?.fileName ?? 'competitors',
-              fileHash: sheet?.fileHash ?? '',
-              sheetName: entry.sheet,
-              sourceType: sheet?.sourceType ?? 'file',
-            },
+        const summary = await commitCompetitorImport(user.uid, entry.analysis.rows, user.email ?? user.uid, {
+          source: {
+            fileName: sheet?.fileName ?? 'competitors',
+            fileHash: sheet?.fileHash ?? '',
+            sheetName: entry.sheet,
+            sourceType: sheet?.sourceType ?? 'file',
           },
-        );
+        });
         created += summary.created;
         failures += summary.errors.length;
         next[index] = { ...entry, summary, error: undefined };
@@ -217,64 +207,65 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
     setBusy(false);
   };
 
+  const loadFile = async (file: File) => {
+    setBusy(true);
+    setError(null);
+    try {
+      applySheet(await parseSpreadsheetFile(file));
+    } catch (err) {
+      setError(formatAppError(err, locale, t('competitors.importFetchFailed')));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="crm-page-stack">
-      <PageHeader
-        title={t('competitors.importTitle')}
-        subtitle={t('competitors.importSubtitle')}
-      />
+      <PageHeader title={t('competitors.importTitle')} subtitle={t('competitors.importSubtitle')} />
 
-      <Card className="crm-panel">
-        <div className="crm-grid-2">
-          <div className="crm-stack">
-            <FormField label={t('competitors.importSheetUrl')}>
-              <Input
-                dir="ltr"
-                value={url}
-                onChange={(event) => setUrl(event.target.value)}
-                placeholder="https://docs.google.com/spreadsheets/d/..."
-              />
-            </FormField>
-            <Button variant="secondary" loading={busy} disabled={!url.trim()} onClick={loadSheet}>
+      {error && <Alert tone="error">{error}</Alert>}
+
+      <Grid columns={2}>
+        <SectionCard title={t('competitors.importFile')}>
+          <FilePicker
+            accept=".xlsx,.xls,.csv"
+            title={t('competitors.importFile')}
+            hint=".xlsx · .xls · .csv"
+            icon={<FileSpreadsheet />}
+            disabled={busy}
+            onFile={(file) => void loadFile(file)}
+          />
+        </SectionCard>
+        <SectionCard title={t('competitors.importSheetUrl')}>
+          <FormField label={t('competitors.importSheetUrl')}>
+            <Input
+              dir="ltr"
+              value={url}
+              onChange={(event) => setUrl(event.target.value)}
+              placeholder="https://docs.google.com/spreadsheets/d/..."
+            />
+          </FormField>
+          <div>
+            <Button size="sm" variant="secondary" loading={busy} disabled={!url.trim()} onClick={loadSheet}>
               {t('competitors.importFetch')}
             </Button>
           </div>
-          <div className="crm-stack">
-            <FormField label={t('competitors.importFile')}>
-              <FileInput
-                accept=".xlsx,.xls,.csv"
-                aria-label={t('competitors.importFile')}
-                onChange={async (event) => {
-                  const file = event.target.files?.[0];
-                  if (!file) return;
-                  setBusy(true);
-                  setError(null);
-                  try {
-                    applySheet(await parseSpreadsheetFile(file));
-                  } catch (err) {
-                    setError(formatAppError(err, locale, t('competitors.importFetchFailed')));
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              />
-            </FormField>
-            <FormField label={t('competitors.importPaste')}>
-              <Textarea
-                rows={3}
-                value={paste}
-                onChange={(event) => setPaste(event.target.value)}
-                placeholder={t('competitors.importPasteHint')}
-              />
-            </FormField>
-            <Button variant="outline" loading={busy} disabled={!paste.trim()} onClick={loadPaste}>
-              {t('competitors.importUsePasted')}
-            </Button>
-          </div>
+        </SectionCard>
+      </Grid>
+      <SectionCard title={t('competitors.importPaste')}>
+        <Textarea
+          rows={4}
+          aria-label={t('competitors.importPaste')}
+          value={paste}
+          onChange={(event) => setPaste(event.target.value)}
+          placeholder={t('competitors.importPasteHint')}
+        />
+        <div>
+          <Button size="sm" variant="secondary" loading={busy} disabled={!paste.trim()} onClick={loadPaste}>
+            {t('competitors.importUsePasted')}
+          </Button>
         </div>
-
-        {error && <p className="mt-3 text-xs text-[var(--error-text)]">{error}</p>}
-      </Card>
+      </SectionCard>
 
       {!sheet && (
         <EmptyState
@@ -296,9 +287,7 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
               </div>
               {sheet.sheetNames.length > 1 && (
                 <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <legend className="text-xs text-[var(--muted-foreground)]">
-                    {t('competitors.importSheetPick')}
-                  </legend>
+                  <legend className="text-xs text-[var(--muted-foreground)]">{t('competitors.importSheetPick')}</legend>
                   {sheet.sheetNames.map((name) => (
                     <LabelledCheckbox
                       key={name}
@@ -363,21 +352,15 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
                 <div className="flex flex-wrap gap-3 text-xs">
                   <span>
                     {t('competitors.importReady')}:{' '}
-                    <strong>
-                      {sheetResults.reduce((sum, entry) => sum + entry.analysis.rows.length, 0)}
-                    </strong>
+                    <strong>{sheetResults.reduce((sum, entry) => sum + entry.analysis.rows.length, 0)}</strong>
                   </span>
                   <span className="text-[var(--warning-text)]">
                     {t('competitors.importDuplicates')}:{' '}
-                    <strong>
-                      {sheetResults.reduce((sum, entry) => sum + entry.analysis.duplicates.length, 0)}
-                    </strong>
+                    <strong>{sheetResults.reduce((sum, entry) => sum + entry.analysis.duplicates.length, 0)}</strong>
                   </span>
                   <span className="text-[var(--error-text)]">
                     {t('competitors.importErrors')}:{' '}
-                    <strong>
-                      {sheetResults.reduce((sum, entry) => sum + entry.analysis.errors.length, 0)}
-                    </strong>
+                    <strong>{sheetResults.reduce((sum, entry) => sum + entry.analysis.errors.length, 0)}</strong>
                   </span>
                 </div>
               </div>
@@ -387,9 +370,9 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
                   <div className="crm-row" data-justify="between">
                     <h4 className="text-xs font-semibold">{entry.sheet}</h4>
                     <span className="text-2xs text-[var(--muted-foreground)]">
-                      {t('competitors.importReady')}: {entry.analysis.rows.length} ·{' '}
-                      {t('competitors.importDuplicates')}: {entry.analysis.duplicates.length} ·{' '}
-                      {t('competitors.importErrors')}: {entry.analysis.errors.length}
+                      {t('competitors.importReady')}: {entry.analysis.rows.length} · {t('competitors.importDuplicates')}
+                      : {entry.analysis.duplicates.length} · {t('competitors.importErrors')}:{' '}
+                      {entry.analysis.errors.length}
                     </span>
                   </div>
                   {entry.analysis.rows.length > 0 && (
@@ -414,15 +397,9 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
                         {entry.analysis.rows.slice(0, 25).map((row) => (
                           <tr key={`${entry.sheet}-${row.displayName}-${row.normalizedName}`}>
                             <td className="font-medium">{row.displayName}</td>
-                            <td className="text-[var(--muted-foreground)]">
-                              {row.competitorType}
-                            </td>
-                            <td className="text-[var(--muted-foreground)]">
-                              {row.city ?? '—'}
-                            </td>
-                            <td className="text-[var(--muted-foreground)]">
-                              {row.price?.rawText ?? '—'}
-                            </td>
+                            <td className="text-[var(--muted-foreground)]">{row.competitorType}</td>
+                            <td className="text-[var(--muted-foreground)]">{row.city ?? '—'}</td>
+                            <td className="text-[var(--muted-foreground)]">{row.price?.rawText ?? '—'}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -454,8 +431,8 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
                   )}
                   {entry.summary && (
                     <p className="mt-2 text-xs text-[var(--accent-text)]">
-                      {t('competitors.importCreated')}: {entry.summary.created} ·{' '}
-                      {t('competitors.importSkipped')}: {entry.summary.skipped}
+                      {t('competitors.importCreated')}: {entry.summary.created} · {t('competitors.importSkipped')}:{' '}
+                      {entry.summary.skipped}
                     </p>
                   )}
                   {entry.summary && entry.summary.errors.length > 0 && (
@@ -483,9 +460,7 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
                   {t('competitors.importCommit')}
                 </Button>
                 {templateHit && (
-                  <span className="text-xs text-[var(--muted-foreground)]">
-                    {t('competitors.importTemplateUsed')}
-                  </span>
+                  <span className="text-xs text-[var(--muted-foreground)]">{t('competitors.importTemplateUsed')}</span>
                 )}
               </div>
             </Card>

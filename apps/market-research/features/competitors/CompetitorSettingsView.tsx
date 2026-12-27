@@ -1,4 +1,5 @@
 'use client';
+import { DataCard, SummaryCard, SummaryGrid } from '@aqar/ui/workspace';
 import { useEffect, useMemo, useState } from 'react';
 import { Settings2 } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
@@ -10,7 +11,7 @@ import { createRequestSequenceGuard } from '@aqar/shared-utils';
 import { listCompetitors } from './competitorService';
 import type { Competitor } from './types';
 import { Table } from '@aqar/ui/controls';
-import { Card, EmptyState, ErrorState, LoadingState, StatusText } from '@aqar/ui/primitives';
+import { EmptyState, ErrorState, LoadingState, StatusText } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
 
 /**
@@ -75,76 +76,64 @@ export function CompetitorSettingsView({ refreshTick }: { refreshTick: number })
 
   return (
     <div className="crm-page-stack">
-      <PageHeader
-        title={t('competitors.settingsTitle')}
-        subtitle={t('competitors.settingsSubtitle')}
-      />
+      <PageHeader title={t('competitors.settingsTitle')} subtitle={t('competitors.settingsSubtitle')} />
 
-      <Card className="crm-panel">
-        <dl className="text-xs crm-grid-3">
-          <div>
-            <dt className="text-[var(--muted-foreground)]">{t('competitors.overviewCompetitors')}</dt>
-            <dd className="font-mono-tech text-base">{formatNumber(competitors.length)}</dd>
-          </div>
-          <div>
-            <dt className="text-[var(--muted-foreground)]">{t('competitors.settingsReviewQueue')}</dt>
-            <dd className="font-mono-tech text-base">{formatNumber(pairs.length)}</dd>
-          </div>
-          <div>
-            <dt className="text-[var(--muted-foreground)]">{t('competitors.settingsImportGap')}</dt>
-            <dd className="text-[var(--warning-text)]">{t('competitors.settingsImportGapValue')}</dd>
-          </div>
-        </dl>
-      </Card>
+      <SummaryGrid label={t('competitors.settingsTitle')}>
+        <SummaryCard label={t('competitors.overviewCompetitors')} value={formatNumber(competitors.length)} />
+        <SummaryCard
+          label={t('competitors.settingsReviewQueue')}
+          value={formatNumber(pairs.length)}
+          tone={pairs.length ? 'warning' : undefined}
+        />
+        <SummaryCard
+          label={t('competitors.settingsImportGap')}
+          value={t('competitors.settingsImportGapValue')}
+          tone="warning"
+        />
+      </SummaryGrid>
 
-      <Card className="p-0">
-        <div className="border-b border-[var(--border)] px-3 py-2">
-          <h3 className="text-sm font-semibold">{t('competitors.settingsReviewQueue')}</h3>
-          <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
-            {t('competitors.settingsReviewBody')}
-          </p>
-        </div>
-        {pairs.length === 0 ? (
-          <div className="p-4">
+      <DataCard
+        title={t('competitors.settingsReviewQueue')}
+        description={t('competitors.settingsReviewBody')}
+        empty={
+          pairs.length === 0 ? (
             <EmptyState
               icon={Settings2}
               title={t('competitors.settingsQueueEmpty')}
               description={t('competitors.settingsQueueEmptyBody')}
             />
-          </div>
-        ) : (
-          <Table className="text-xs">
-            <thead>
-              <tr className="text-[var(--muted-foreground)]">
-                <th scope="col" className="px-3 py-2.5 text-start font-medium">
-                  {t('competitors.columnName')}
-                </th>
-                <th scope="col" className="px-3 py-2.5 text-start font-medium">
-                  {t('competitors.settingsLikelySame')}
-                </th>
-                <th scope="col" className="px-3 py-2.5 text-start font-medium">
-                  {t('competitors.settingsRule')}
-                </th>
+          ) : null
+        }
+      >
+        <Table className="text-xs">
+          <thead>
+            <tr className="text-[var(--muted-foreground)]">
+              <th scope="col" className="px-3 py-2.5 text-start font-medium">
+                {t('competitors.columnName')}
+              </th>
+              <th scope="col" className="px-3 py-2.5 text-start font-medium">
+                {t('competitors.settingsLikelySame')}
+              </th>
+              <th scope="col" className="px-3 py-2.5 text-start font-medium">
+                {t('competitors.settingsRule')}
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[var(--border)]">
+            {pairs.map((pair) => (
+              <tr key={`${pair.a.id}-${pair.b.id}`}>
+                <td className="px-3 py-2.5 font-medium">{pair.a.displayName}</td>
+                <td className="px-3 py-2.5">{pair.b.displayName}</td>
+                <td className="px-3 py-2.5">
+                  <StatusText tone={pair.rule === 'same' ? 'warning' : 'neutral'}>
+                    {pair.rule === 'same' ? t('competitors.settingsRuleSame') : t('competitors.settingsRulePrefix')}
+                  </StatusText>
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border)]">
-              {pairs.map((pair) => (
-                <tr key={`${pair.a.id}-${pair.b.id}`}>
-                  <td className="px-3 py-2.5 font-medium">{pair.a.displayName}</td>
-                  <td className="px-3 py-2.5">{pair.b.displayName}</td>
-                  <td className="px-3 py-2.5">
-                    <StatusText tone={pair.rule === 'same' ? 'warning' : 'neutral'}>
-                      {pair.rule === 'same'
-                        ? t('competitors.settingsRuleSame')
-                        : t('competitors.settingsRulePrefix')}
-                    </StatusText>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        )}
-      </Card>
+            ))}
+          </tbody>
+        </Table>
+      </DataCard>
     </div>
   );
 }

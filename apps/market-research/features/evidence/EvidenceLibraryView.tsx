@@ -1,6 +1,15 @@
 'use client';
+import {
+  DataCard,
+  FilterCard,
+  LoadMoreCard,
+  RecordItem,
+  RecordList,
+  SummaryCard,
+  SummaryGrid,
+} from '@aqar/ui/workspace';
 import { useEffect, useMemo, useState } from 'react';
-import { Library } from 'lucide-react';
+import { Library, Link2Off, Quote } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import { bareDomain, createRequestSequenceGuard, formatAppError } from '@aqar/shared-utils';
@@ -8,13 +17,10 @@ import { formatNumber } from '@aqar/ui/formatting';
 import { useToast } from '@aqar/ui/toast';
 import {
   Button,
-  Card,
   Dialog,
   EmptyState,
-  ErrorState,
   FormField,
   Input,
-  LoadingState,
   SearchInput,
   Select,
   StatusText,
@@ -195,8 +201,26 @@ const COPY: Record<'en' | 'ar', CopyStrings> = {
   },
 };
 
-const ENTITY_TYPES = ['competitor', 'service', 'presence', 'digital', 'pricing', 'review', 'need', 'pain', 'finding'] as const;
-const SOURCE_TYPES = ['competitor_page', 'product_page', 'news', 'reddit', 'job_post', 'sector_analysis', 'other'] as const;
+const ENTITY_TYPES = [
+  'competitor',
+  'service',
+  'presence',
+  'digital',
+  'pricing',
+  'review',
+  'need',
+  'pain',
+  'finding',
+] as const;
+const SOURCE_TYPES = [
+  'competitor_page',
+  'product_page',
+  'news',
+  'reddit',
+  'job_post',
+  'sector_analysis',
+  'other',
+] as const;
 
 /** The page the screen starts with, and the most the API returns in one. */
 const PAGE = 50;
@@ -268,142 +292,108 @@ export function EvidenceLibraryView() {
       <PageHeader
         title={copy.title}
         subtitle={copy.subtitle}
-        actions={
-          <PageHeaderActions primary={<Button onClick={() => setAddOpen(true)}>{copy.add}</Button>} />
-        }
+        actions={<PageHeaderActions primary={<Button onClick={() => setAddOpen(true)}>{copy.add}</Button>} />}
       />
 
       {summary && (
-        <div className="crm-grid-4">
-          <Card className="crm-stat">
-            <p className="crm-stat-label">{copy.sources}</p>
-            <p className="crm-stat-value font-mono-tech tabular-nums">{formatNumber(summary.sources)}</p>
-          </Card>
-          <Card className="crm-stat">
-            <p className="crm-stat-label">{copy.citations}</p>
-            <p className="crm-stat-value font-mono-tech tabular-nums">{formatNumber(summary.links)}</p>
-          </Card>
-          <Card className="crm-stat">
-            <p className="crm-stat-label">{copy.uncited}</p>
-            <p
-              className={`crm-stat-value font-mono-tech tabular-nums ${
-                summary.uncitedSources > 0 ? 'text-[var(--warning-text)]' : ''
-              }`}
-            >
-              {formatNumber(summary.uncitedSources)}
-            </p>
-            <p className="text-2xs text-[var(--muted-foreground)]">{copy.uncitedNote}</p>
-          </Card>
-        </div>
+        <SummaryGrid label={copy.title}>
+          <SummaryCard icon={Library} label={copy.sources} value={formatNumber(summary.sources)} />
+          <SummaryCard icon={Quote} label={copy.citations} value={formatNumber(summary.links)} />
+          <SummaryCard
+            icon={Link2Off}
+            label={copy.uncited}
+            value={formatNumber(summary.uncitedSources)}
+            tone={summary.uncitedSources > 0 ? 'warning' : undefined}
+          />
+        </SummaryGrid>
       )}
 
-      <Card className="crm-panel">
-        <div className="crm-filter-grid">
-          <SearchInput
-            value={searchInput}
-            onChange={setSearchInput}
-            placeholder={copy.search}
-            className="crm-filter-search"
-          />
-          <Select
-            aria-label={copy.recordType}
-            value={entityType}
-            onChange={(event) => setEntityType(event.target.value)}
-            className="h-9"
-          >
-            <option value="all">{copy.allTypes}</option>
-            {ENTITY_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {recordTypes[type]}
-              </option>
-            ))}
-          </Select>
-          <Select
-            aria-label={copy.sourceType}
-            value={sourceType}
-            onChange={(event) => setSourceType(event.target.value)}
-            className="h-9"
-          >
-            <option value="all">{copy.allSources}</option>
-            {SOURCE_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {sourceTypes[type]}
-              </option>
-            ))}
-          </Select>
-        </div>
-      </Card>
+      <FilterCard search={<SearchInput value={searchInput} onChange={setSearchInput} placeholder={copy.search} />}>
+        <Select aria-label={copy.recordType} value={entityType} onChange={(event) => setEntityType(event.target.value)}>
+          <option value="all">{copy.allTypes}</option>
+          {ENTITY_TYPES.map((type) => (
+            <option key={type} value={type}>
+              {recordTypes[type]}
+            </option>
+          ))}
+        </Select>
+        <Select aria-label={copy.sourceType} value={sourceType} onChange={(event) => setSourceType(event.target.value)}>
+          <option value="all">{copy.allSources}</option>
+          {SOURCE_TYPES.map((type) => (
+            <option key={type} value={type}>
+              {sourceTypes[type]}
+            </option>
+          ))}
+        </Select>
+      </FilterCard>
 
-      {loading && !library ? (
-        <LoadingState rows={6} />
-      ) : error ? (
-        <ErrorState message={error} onRetry={refresh} />
-      ) : !library || library.sources.length === 0 ? (
-        <EmptyState
-          icon={Library}
-          headingLevel={2}
-          title={filtered ? copy.noMatchTitle : copy.emptyTitle}
-          description={filtered ? copy.noMatchBody : copy.emptyBody}
-          action={
-            filtered ? (
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setSearchInput('');
-                  setSearch('');
-                  setEntityType('all');
-                  setSourceType('all');
-                }}
-              >
-                {copy.resetFilters}
-              </Button>
-            ) : (
-              <Button onClick={() => setAddOpen(true)}>{copy.add}</Button>
-            )
-          }
-        />
-      ) : (
-        <div className="crm-stack">
-          {library.sources.map((source) => (
-            <Card key={source.id} className="crm-panel">
-              <div className="crm-row" data-justify="between" data-align="start">
-                <div className="crm-stack" data-space="tight">
-                  <p className="text-sm font-semibold text-[var(--foreground)]">
-                    {source.title || source.url}
-                  </p>
-                  {/* The stored URL is a value, not a label: the name is the link and the bare
-                      domain sits beside it, the same as every other link to a site in the product. */}
-                  <WebsiteLink url={source.url} label={source.title || bareDomain(source.url) || source.url} className="text-2xs" />
-                  <p className="text-2xs text-[var(--muted-foreground)]">
-                    {[source.publisher, source.sourceType ? sourceTypes[source.sourceType] ?? source.sourceType : null, formatDate(source.fetchedAt, locale)]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                </div>
-                <div className="crm-row">
-                  <StatusText tone={source.citationCount > 0 ? 'success' : 'warning'}>
-                    {copy.cited}: {formatNumber(source.citationCount)}
-                  </StatusText>
-                  <Button variant="secondary" onClick={() => setCiteTarget(source)}>
-                    {copy.cite}
+      <DataCard
+        loading={loading && !library}
+        error={error}
+        onRetry={refresh}
+        description={copy.uncitedNote}
+        empty={
+          !library || library.sources.length === 0 ? (
+            <EmptyState
+              icon={Library}
+              headingLevel={2}
+              title={filtered ? copy.noMatchTitle : copy.emptyTitle}
+              description={filtered ? copy.noMatchBody : copy.emptyBody}
+              action={
+                filtered ? (
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setSearchInput('');
+                      setSearch('');
+                      setEntityType('all');
+                      setSourceType('all');
+                    }}
+                  >
+                    {copy.resetFilters}
                   </Button>
-                </div>
-              </div>
-
-              {source.notes && (
-                <p className="text-xs text-[var(--muted-foreground)]">{source.notes}</p>
-              )}
-
-              {source.citations.length === 0 ? (
-                <p className="text-xs text-[var(--muted-foreground)]">{copy.unsupported}</p>
-              ) : (
-                <ul className="crm-stack" data-space="loose">
+                ) : (
+                  <Button onClick={() => setAddOpen(true)}>{copy.add}</Button>
+                )
+              }
+            />
+          ) : null
+        }
+      >
+        <RecordList label={copy.title}>
+          {library?.sources.map((source) => (
+            <RecordItem
+              key={source.id}
+              // The stored URL is a value, not a label: the name is the link, the same as every other
+              // link to a site in the product, and the bare domain sits beside it.
+              title={<WebsiteLink url={source.url} label={source.title || bareDomain(source.url) || source.url} />}
+              detail={
+                <>
+                  {[
+                    source.publisher,
+                    source.sourceType ? (sourceTypes[source.sourceType] ?? source.sourceType) : null,
+                    source.fetchedAt ? formatDate(source.fetchedAt, locale) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  {source.notes && <p>{source.notes}</p>}
+                </>
+              }
+              status={
+                <StatusText tone={source.citationCount > 0 ? 'success' : 'warning'}>
+                  {copy.cited}: {formatNumber(source.citationCount)}
+                </StatusText>
+              }
+              actions={
+                <Button size="sm" variant="secondary" onClick={() => setCiteTarget(source)}>
+                  {copy.cite}
+                </Button>
+              }
+            >
+              {source.citations.length > 0 && (
+                <ul className="crm-stack" data-space="tight">
                   {source.citations.map((citation) => (
-                    <li
-                      key={citation.id}
-                      className="crm-tile crm-row text-xs"
-                      data-justify="between"
-                    >
+                    <li key={citation.id} className="crm-tile crm-row text-xs" data-justify="between">
                       <span className="crm-row" data-space="tight">
                         <span className="font-medium">{citation.label ?? citation.entityId}</span>
                         <span className="text-2xs text-[var(--muted-foreground)]">
@@ -411,23 +401,25 @@ export function EvidenceLibraryView() {
                           {citation.capabilityKey ? ` · ${copy.capability}: ${citation.capabilityKey}` : ''}
                         </span>
                       </span>
-                      <Button variant="ghost" onClick={() => setWithdrawTarget({ id: citation.id })}>
+                      <Button size="sm" variant="ghost" onClick={() => setWithdrawTarget({ id: citation.id })}>
                         {copy.withdraw}
                       </Button>
                     </li>
                   ))}
                 </ul>
               )}
-            </Card>
+            </RecordItem>
           ))}
-          {library.sources.length >= limit && limit < MAX_SOURCES && (
-            <div className="crm-row">
-              <Button variant="secondary" loading={loading} onClick={() => setLimit((current) => Math.min(current + PAGE, MAX_SOURCES))}>
-                {copy.showMore}
-              </Button>
-            </div>
-          )}
-        </div>
+        </RecordList>
+      </DataCard>
+      {library && !error && library.sources.length > 0 && (
+        <LoadMoreCard
+          shown={library.sources.length}
+          hasMore={library.sources.length >= limit && limit < MAX_SOURCES}
+          loading={loading}
+          onMore={() => setLimit((current) => Math.min(current + PAGE, MAX_SOURCES))}
+          label={copy.showMore}
+        />
       )}
 
       <AddSourceDialog
@@ -603,9 +595,15 @@ function CiteDialog({
     setRecords(null);
     setRecordsFailed(false);
     listCitableRecords(entityType)
-      .then((next) => { if (live) setRecords(next); })
-      .catch(() => { if (live) setRecordsFailed(true); });
-    return () => { live = false; };
+      .then((next) => {
+        if (live) setRecords(next);
+      })
+      .catch(() => {
+        if (live) setRecordsFailed(true);
+      });
+    return () => {
+      live = false;
+    };
   }, [isOpen, entityType]);
 
   return (
@@ -659,7 +657,9 @@ function CiteDialog({
           </Select>
         </FormField>
         {recordsFailed ? (
-          <p role="alert" className="text-xs text-[var(--error-text)]">{copy.recordsFailed}</p>
+          <p role="alert" className="text-xs text-[var(--error-text)]">
+            {copy.recordsFailed}
+          </p>
         ) : records && records.length === 0 ? (
           <p className="text-xs text-[var(--muted-foreground)]">{copy.noRecords}</p>
         ) : (

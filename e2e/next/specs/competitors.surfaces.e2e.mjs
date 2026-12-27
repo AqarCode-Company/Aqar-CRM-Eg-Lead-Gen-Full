@@ -32,7 +32,7 @@ test.describe('market-research read surfaces agree with PostgreSQL', () => {
     await settle(page);
 
     // The first figure in the settings summary is the directory size, not the review queue.
-    await expect(page.locator('.crm-panel dl dd').first()).toHaveText(String(facts.competitors));
+    await expect(page.locator('.crm-stat-value').first()).toHaveText(String(facts.competitors));
   });
 
   test('insights counts the competitors nobody has verified', async ({ page }) => {

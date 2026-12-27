@@ -1,11 +1,13 @@
 'use client';
+import { Grid } from '@aqar/ui/layout';
+import { DataCard, FactsGrid, RecordItem, RecordList, SectionCard } from '@aqar/ui/workspace';
 import { useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useI18n } from '@aqar/i18n';
 import { useToast } from '@aqar/ui/toast';
 import { PageHeader } from '@aqar/ui/page-header';
 import { PageHeaderActions } from '@aqar/ui/page-header-actions';
-import { Button, Card, ErrorState, LoadingState, StatusText } from '@aqar/ui/primitives';
+import { Button, ErrorState, LoadingState, StatusText } from '@aqar/ui/primitives';
 import { ProjectDialog } from './ProjectDialog';
 import { FindingDialog, ItemDialog, RemoveDialog, TestDialog } from './RecordDialogs';
 import { formatDay, researchCopy, researchError, toneOf } from './researchCopy';
@@ -105,7 +107,11 @@ export function ResearchProjectView({ projectId }: { projectId: string }) {
         title={copy.kinds[kind].title}
         hint={copy.kinds[kind].hint}
         empty={rows.length ? null : copy.itemsMissing}
-        add={editable ? { label: `${copy.add}: ${copy.kinds[kind].one}`, run: () => setOpen({ on: 'item', kind, item: null }) } : null}
+        add={
+          editable
+            ? { label: `${copy.add}: ${copy.kinds[kind].one}`, run: () => setOpen({ on: 'item', kind, item: null }) }
+            : null
+        }
       >
         {rows.map((item) => {
           const tests = validations.filter((test) => test.hypothesisId === item.id);
@@ -113,7 +119,11 @@ export function ResearchProjectView({ projectId }: { projectId: string }) {
             <Entry
               key={item.id}
               body={item.body}
-              status={kind === 'conclusion' ? null : <StatusText tone={toneOf(item.state)}>{copy.states[item.state] ?? item.state}</StatusText>}
+              status={
+                kind === 'conclusion' ? null : (
+                  <StatusText tone={toneOf(item.state)}>{copy.states[item.state] ?? item.state}</StatusText>
+                )
+              }
               actions={
                 <>
                   {kind === 'hypothesis' && editable && (
@@ -157,7 +167,10 @@ export function ResearchProjectView({ projectId }: { projectId: string }) {
             }
             secondary={
               <>
-                <Button variant="secondary" onClick={() => router.push(`/research/${encodeURIComponent(projectId)}/report`)}>
+                <Button
+                  variant="secondary"
+                  onClick={() => router.push(`/research/${encodeURIComponent(projectId)}/report`)}
+                >
                   {copy.report}
                 </Button>
                 {editable && (
@@ -181,9 +194,9 @@ export function ResearchProjectView({ projectId }: { projectId: string }) {
         </StatusText>
       )}
       {(project.companyName || project.ideaTitle || project.startsOn || project.dueOn || project.concludedAt) && (
-        <Card className="crm-panel">
-          <dl className="crm-row" data-space="relaxed">
-            {(
+        <SectionCard>
+          <FactsGrid
+            items={(
               [
                 [copy.company, project.companyName],
                 [copy.idea, project.ideaTitle],
@@ -193,26 +206,25 @@ export function ResearchProjectView({ projectId }: { projectId: string }) {
               ] as const
             )
               .filter(([, value]) => value)
-              .map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-xs text-[var(--muted-foreground)]">{label}</dt>
-                  <dd className="text-sm" dir="auto">
-                    {value}
-                  </dd>
-                </div>
-              ))}
-          </dl>
-        </Card>
+              .map(([label, value]) => ({ label, value }))}
+          />
+        </SectionCard>
       )}
 
-      {itemSection('objective')}
-      {itemSection('question')}
+      <Grid columns={2}>
+        {itemSection('objective')}
+        {itemSection('question')}
+      </Grid>
       {itemSection('hypothesis')}
       <Section
         title={copy.findings}
         hint={copy.findingsHint}
         empty={findings.length ? null : copy.itemsMissing}
-        add={editable ? { label: `${copy.add}: ${copy.findingText}`, run: () => setOpen({ on: 'finding', finding: null }) } : null}
+        add={
+          editable
+            ? { label: `${copy.add}: ${copy.findingText}`, run: () => setOpen({ on: 'finding', finding: null }) }
+            : null
+        }
       >
         {findings.map((finding) => (
           <Entry
@@ -233,9 +245,7 @@ export function ResearchProjectView({ projectId }: { projectId: string }) {
       </Section>
       {itemSection('conclusion')}
 
-      {open?.on === 'project' && (
-        <ProjectDialog project={project} onClose={dialog.onClose} onSaved={dialog.onSaved} />
-      )}
+      {open?.on === 'project' && <ProjectDialog project={project} onClose={dialog.onClose} onSaved={dialog.onSaved} />}
       {open?.on === 'item' && <ItemDialog {...dialog} kind={open.kind} item={open.item} />}
       {open?.on === 'finding' && <FindingDialog {...dialog} finding={open.finding} questions={questions} />}
       {open?.on === 'test' && <TestDialog {...dialog} hypothesis={open.hypothesis} findings={findings} />}
@@ -258,22 +268,20 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <Card className="crm-panel">
-      <section className="crm-stack" data-space="loose" aria-label={title}>
-        <div className="crm-row" data-justify="between">
-          <div>
-            <h2 className="text-sm font-semibold">{title}</h2>
-            <p className="text-xs text-[var(--muted-foreground)]">{hint}</p>
-          </div>
-          {add && (
-            <Button size="sm" variant="secondary" onClick={add.run}>
-              {add.label}
-            </Button>
-          )}
-        </div>
-        {empty ? <Muted>{empty}</Muted> : <ul className="crm-stack" data-space="loose">{children}</ul>}
-      </section>
-    </Card>
+    <DataCard
+      title={title}
+      description={hint}
+      flush={!empty}
+      actions={
+        add && (
+          <Button size="sm" variant="secondary" onClick={add.run}>
+            {add.label}
+          </Button>
+        )
+      }
+    >
+      {empty ? <Muted>{empty}</Muted> : <RecordList>{children}</RecordList>}
+    </DataCard>
   );
 }
 
@@ -289,18 +297,9 @@ function Entry({
   children: ReactNode;
 }) {
   return (
-    <li className="crm-stack" data-space="tight">
-      <div className="crm-row" data-justify="between" data-align="start">
-        <p className="min-w-0 break-words text-sm" dir="auto">
-          {body}
-        </p>
-        <div className="crm-row">
-          {status}
-          {actions}
-        </div>
-      </div>
+    <RecordItem title={<span dir="auto">{body}</span>} status={status} actions={actions}>
       {children}
-    </li>
+    </RecordItem>
   );
 }
 

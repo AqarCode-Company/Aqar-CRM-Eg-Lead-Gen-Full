@@ -96,6 +96,7 @@ import {
   deliveryProjectSave,
   deliveryProjectsPage,
 } from './delivery.js';import { handleCommercialProposalAction } from './commercialProposals.js';
+import { companyPainSet, companyPainsGet, marketSystemsMap } from './marketSystems.js';
 import {
   researchBrief,
   researchFindingDelete,
@@ -3238,6 +3239,15 @@ export async function handleDbAction(
       case 'research-brief':
         if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
         return await researchBrief(auth, payload);
+      case 'market-systems-map':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await marketSystemsMap(auth, payload);
+      case 'company-pains-get':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await companyPainsGet(auth, payload);
+      case 'company-pain-set':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await companyPainSet(auth, payload);
       case 'research-project-get':
         if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
         return await researchProjectGet(auth, payload);

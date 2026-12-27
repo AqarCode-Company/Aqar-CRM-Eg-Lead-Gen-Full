@@ -20,7 +20,7 @@ export function parsePlace(value: unknown): { id: string; direction: string | nu
 }
 
 /** The rows of `alias` filed under the market, or under anything below it. */
-function marketClause(value: unknown, alias: string, add: (value: unknown) => string): string[] {
+export function marketClause(value: unknown, alias: string, add: (value: unknown) => string): string[] {
   const market = identifier(value);
   if (!market) return [];
   const p = add(market);

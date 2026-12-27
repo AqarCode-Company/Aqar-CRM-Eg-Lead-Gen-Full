@@ -341,6 +341,41 @@ export function usePagedList<T>(items: readonly T[], initialSize = 15, resetKey:
   };
 }
 
+/**
+ * The last card of a list the server pages by cursor, where no total is known: how many records are
+ * on screen, and the button that brings the next ones. It sits where `DataPagination` sits.
+ */
+export function LoadMoreCard({
+  shown,
+  hasMore,
+  loading = false,
+  onMore,
+  label,
+}: {
+  shown: number;
+  hasMore: boolean;
+  loading?: boolean;
+  onMore: () => void;
+  /** The button's words, when the screen has its own. */
+  label?: string;
+}) {
+  const { locale } = useOptionalI18n();
+  const ar = locale === 'ar';
+  return (
+    <nav className="crm-card crm-data-pagination" aria-label={ar ? 'باقي القائمة' : 'Rest of the list'}>
+      <span className="font-mono-tech tabular-nums">
+        {ar ? `معروض ${shown}` : `Showing ${shown}`}
+        {!hasMore && (ar ? '، ودي آخر القائمة' : ', the end of the list')}
+      </span>
+      {hasMore && (
+        <Button type="button" variant="secondary" size="sm" loading={loading} disabled={loading} onClick={onMore}>
+          {label ?? (ar ? 'تحميل المزيد' : 'Load more')}
+        </Button>
+      )}
+    </nav>
+  );
+}
+
 // =============================================================================
 // Adding and editing a record
 // =============================================================================

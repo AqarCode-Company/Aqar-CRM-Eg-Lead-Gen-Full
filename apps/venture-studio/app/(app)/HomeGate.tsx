@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { useI18n } from '@aqar/i18n';
@@ -8,12 +7,12 @@ import { useOptionalTenant } from '@aqar/tenant-context';
 import { LoadingState } from '@aqar/ui/primitives';
 import { SetupNotice } from '@aqar/ui/workspace';
 import { resolveSessionGate } from '@aqar/permissions/session-gate';
+import { HomeView } from '../../features/home/HomeView';
 
 /**
  * The application's entrance, inside the shell.
  *
- * It names the workspace and leads to the two screens this application owns. Navigation, language
- * and sign-out belong to the shell around it.
+ * It decides who gets here; `HomeView` is the screen.
  */
 export function HomeGate() {
   const { user, authReady, authConfigured } = useAuth();
@@ -27,19 +26,5 @@ export function HomeGate() {
   }
   if (gate.state === 'signed-out') return <LoginScreen />;
 
-  return (
-    <section className="crm-foundation">
-      <section className="crm-foundation-card">
-        <h1 className="crm-foundation-title">{t('nav.apps.ventureStudio')}</h1>
-        <p className="crm-foundation-text">
-          {workspace?.ownerName || gate.user.displayName || gate.user.email}
-        </p>
-        <p className="crm-foundation-text">
-          <Link className="crm-foundation-accent" href="/ideas">{t('nav.ideas')}</Link>
-          {' · '}
-          <Link className="crm-foundation-accent" href="/opportunity-discovery">{t('nav.opportunityDiscovery')}</Link>
-        </p>
-      </section>
-    </section>
-  );
+  return <HomeView ownerName={workspace?.ownerName || gate.user.displayName || gate.user.email || ''} />;
 }

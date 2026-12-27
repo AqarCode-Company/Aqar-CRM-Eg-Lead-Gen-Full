@@ -32,7 +32,7 @@ test.describe('venture-studio ideas journey', () => {
 
     // 3. The seeded ideas are on screen: a read through the Next runtime and the real API.
     await expect(page.getByRole('heading', { name: 'الأفكار' })).toBeVisible();
-    const seeded = page.locator('.crm-panel').filter({ hasText: SEEDED_IDEA.title });
+    const seeded = page.locator('.crm-record-item').filter({ hasText: SEEDED_IDEA.title });
     await expect(seeded).toBeVisible();
     await expect(seeded).toContainText(SEEDED_IDEA.status);
 
@@ -41,10 +41,10 @@ test.describe('venture-studio ideas journey', () => {
     await page.getByRole('button', { name: 'فكرة جديدة' }).click();
     await page.locator('[data-field-label="العنوان"] input').fill(JOURNEY_IDEA.title);
     await page.locator('[data-field-label="الملخص"] textarea').fill(JOURNEY_IDEA.summary);
-    await page.getByRole('button', { name: 'حفظ' }).click();
+    await page.getByRole('button', { name: 'حفظ', exact: true }).click();
 
     // 5. The card is on screen, in the first state of the lifecycle.
-    const card = page.locator('.crm-panel').filter({ hasText: JOURNEY_IDEA.title });
+    const card = page.locator('.crm-record-item').filter({ hasText: JOURNEY_IDEA.title });
     await expect(card).toBeVisible();
     await expect(card).toContainText('مسودة');
     await settle(page);
@@ -67,7 +67,7 @@ test.describe('venture-studio ideas journey', () => {
 
     // 9. And the screen a reload produces agrees with the row it wrote.
     await page.reload();
-    await expect(page.locator('.crm-panel').filter({ hasText: JOURNEY_IDEA.title })).toContainText('مُرسلة');
+    await expect(page.locator('.crm-record-item').filter({ hasText: JOURNEY_IDEA.title })).toContainText('مُرسلة');
 
     // 10. Scoring it from its record leaves a history a person can read: the values the server wrote,
     //     under translated names, with the move above them.
@@ -76,7 +76,7 @@ test.describe('venture-studio ideas journey', () => {
     await page.getByRole('option', { name: '5', exact: true }).click();
     await page.getByRole('button', { name: 'حفظ التقييم' }).click();
     await page.getByRole('tab', { name: /السجل/ }).click();
-    const history = page.getByRole('listitem');
+    const history = page.locator('.crm-record-item li');
     await expect(history.filter({ hasText: 'الأثر: 5' })).toBeVisible();
     await expect(history.filter({ hasText: 'الحالة: من مسودة إلى مُرسلة' })).toBeVisible();
   });

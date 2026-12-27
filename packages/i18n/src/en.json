@@ -68,6 +68,8 @@
     "empty": "No ideas yet",
     "emptyBody": "Capture a hypothesis and move it through review, validation and conversion.",
     "status": "Status",
+    "search": "Search title or summary",
+    "noMatch": "No idea matches these filters",
     "allStatuses": "All statuses",
     "origin": "Origin",
     "priority": "Priority",
@@ -121,6 +123,7 @@
       "back": "Back to ideas",
       "subtitle": "The idea's evaluation, its change history and its attachments.",
       "notFound": "This idea does not exist",
+      "summary": "Idea summary",
       "sections": "Idea record sections"
     },
     "evaluation": {

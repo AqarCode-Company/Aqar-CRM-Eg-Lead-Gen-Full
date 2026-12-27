@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import type { Locale } from '@aqar/i18n';
@@ -136,7 +137,7 @@ export function SolutionDetailView({
     <Page
       title={brief.title}
       subtitle={copy.subtitle}
-      back={{ label: copy.back, href: '/solutions' }}
+      back={{ label: copy.back, href: '/solutions', linkComponent: Link }}
       badge={<StatusText tone={briefStatusTone(brief.status)}>{briefStatusLabel(brief.status, locale)}</StatusText>}
       actions={moves.map((next) => (
         <Button key={next} type="button" variant="secondary" size="sm" disabled={busy} onClick={() => onMoveStatus(next)}>

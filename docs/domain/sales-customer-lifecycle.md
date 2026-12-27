@@ -11,6 +11,7 @@
 | Lead capture | Companies created by form, quick-add, import or API; source/tag reference data | Exists |
 | Qualification | `pipeline_stages` (per sector), prospect buckets, `prospects-*` actions | Exists |
 | Coverage of a place | `prospects-coverage`: share contacted, left to 50% and 100%, and the next part to open (BR-50) | Exists |
+| Follow-up rounds | `followups-list`, `followup-restart`: who is due, who answered, and who waits for a decision after four attempts (BR-51) | Exists |
 | Assignment | None: one Firebase user owns one workspace | **Missing** (needs membership model, D-002) |
 | First contact / follow-up | `activities`, `comms_events`/`comms_outbox`, campaigns | Exists |
 | Opportunity | `opportunities` with stage, value, probability, status | Exists |

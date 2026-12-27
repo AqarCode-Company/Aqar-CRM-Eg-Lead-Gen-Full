@@ -8,6 +8,7 @@ import { socialErrorText } from '../social/socialErrors';
 import { SocialNotice } from '../social/SocialNotice';
 import { Stat } from '@aqar/ui/layout';
 import { PageHeader } from '@aqar/ui/page-header';
+import { formatDateOnly } from '@aqar/ui/formatting';
 import {
   fetchProspectOverview,
   fetchProspects,
@@ -36,7 +37,11 @@ const EMPTY_FILTERS: ProspectFilters = {
   search: '',
 };
 
-/** The stages a row may be moved to, per bucket, so the picker offers his four states not eight. */
+/**
+ * The stage each of his four states writes. The picker works in states, not stages: a row in
+ * negotiation is already "responded", so it must read that way, and picking the state it is already
+ * in must not push it back to the first stage of that state.
+ */
 const STAGE_CHOICES: Array<{ bucket: ProspectBucket; code: string }> = [
   { bucket: 'likely', code: 'new' },
   { bucket: 'responded', code: 'contacted' },
@@ -51,20 +56,12 @@ const BUCKET_TONE: Record<ProspectBucket, 'info' | 'warning' | 'success' | 'neut
   excluded: 'neutral',
 };
 
-function formatDate(value: string | null, locale: string): string {
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
-  // Arabic month names with Latin digits: the screen counts in Western digits everywhere, so a
-  // date cannot be the one place that switches numeral system.
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(date);
+interface ProspectsViewProps {
+  timezone: string;
+  onSelectCompany: (companyId: string) => void;
 }
 
-export function ProspectsView() {
+export function ProspectsView({ timezone, onSelectCompany }: ProspectsViewProps) {
   const { t, locale } = useI18n();
   const [filters, setFilters] = useState<ProspectFilters>(EMPTY_FILTERS);
   const [overview, setOverview] = useState<ProspectOverview | null>(null);
@@ -108,16 +105,18 @@ export function ProspectsView() {
     setPage(1);
   };
 
-  const move = async (row: ProspectRow, stageCode: string) => {
-    if (stageCode === row.stageCode) return;
+  const contactDate = (value: string | null) =>
+    formatDateOnly(value ? new Date(value) : null, locale, timezone);
+
+  const move = async (row: ProspectRow, bucket: string) => {
+    const choice = STAGE_CHOICES.find((entry) => entry.bucket === bucket);
+    if (!choice || choice.bucket === row.bucket) return;
     setMoving(row.id);
     setError(null);
     setNotice(null);
     try {
-      await setProspectStage(row.id, stageCode);
-      const bucket = STAGE_CHOICES.find((choice) => choice.code === stageCode)?.bucket;
-      const label = bucket ? t(`prospects.buckets.${bucket}`) : stageCode;
-      setNotice(`${row.name} → ${label}`);
+      await setProspectStage(row.id, choice.code);
+      setNotice(`${row.name} → ${t(`prospects.buckets.${choice.bucket}`)}`);
       await load();
     } catch (err) {
       setError(socialErrorText(t, err));
@@ -232,8 +231,9 @@ export function ProspectsView() {
           />
         ) : (
           <>
+        {/* Not a `crm-table-workspace`: that frame fits a whole page into the window, and with the
+            funnel above the filters it squeezed the panels until they overlapped. */}
         <div className="hidden md:block">
-        <div className="crm-table-workspace">
           <Table className="crm-cell-pad" minInline="narrow" scroll="default">
               <thead>
                 <tr className="text-xs text-[var(--muted-foreground)]">
@@ -248,7 +248,15 @@ export function ProspectsView() {
               <tbody>
                 {(data?.items ?? []).map((row) => (
                   <tr key={row.id} className="border-t border-[var(--border)]">
-                    <td className="text-[var(--foreground)]">{row.name}</td>
+                    <td>
+                      <button
+                        type="button"
+                        onClick={() => onSelectCompany(row.id)}
+                        className="text-start text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
+                      >
+                        {row.name}
+                      </button>
+                    </td>
                     <td className="text-[var(--muted-foreground)]">
                       {row.region ?? '—'}
                     </td>
@@ -259,17 +267,18 @@ export function ProspectsView() {
                       {row.hasWebsite ? t('prospects.websiteYes') : t('prospects.websiteNo')}
                     </td>
                     <td className="text-[var(--muted-foreground)] whitespace-nowrap">
-                      {formatDate(row.lastContactAt, locale)}
+                      {contactDate(row.lastContactAt)}
                     </td>
                     <td>
                       <Select
-                        value={row.stageCode}
+                        value={row.bucket ?? ''}
+                  placeholder={row.stageCode}
                         onValueChange={(value) => void move(row, value)}
                         disabled={moving === row.id}
                         aria-label={`${t('prospects.rowStateAria')} ${row.name}`}
                       >
                         {STAGE_CHOICES.map((choice) => (
-                          <option key={choice.code} value={choice.code}>
+                          <option key={choice.bucket} value={choice.bucket}>
                             {t(`prospects.buckets.${choice.bucket}`)}
                           </option>
                         ))}
@@ -280,7 +289,6 @@ export function ProspectsView() {
               </tbody>
           </Table>
         </div>
-        </div>
 
         {/* One prospect per card below md: the table needs a sideways scroll at 390, and a card does
             not. Same fields, same state picker, same handler. */}
@@ -290,7 +298,13 @@ export function ProspectsView() {
               key={row.id}
               className="card-anatomy rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-secondary)]/40"
             >
-              <div className="text-sm font-medium text-[var(--foreground)]">{row.name}</div>
+              <button
+                type="button"
+                onClick={() => onSelectCompany(row.id)}
+                className="text-start text-sm font-medium text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
+              >
+                {row.name}
+              </button>
               <div className="card-label">
                 <span className="text-xs text-[var(--muted-foreground)]">{t('prospects.governorate')}</span>
                 <span className="text-xs text-[var(--foreground)]">{row.region ?? '—'}</span>
@@ -301,18 +315,19 @@ export function ProspectsView() {
               </div>
               <div className="card-label">
                 <span className="text-xs text-[var(--muted-foreground)]">{t('prospects.lastContact')}</span>
-                <span className="text-xs text-[var(--foreground)]">{formatDate(row.lastContactAt, locale)}</span>
+                <span className="text-xs text-[var(--foreground)]">{contactDate(row.lastContactAt)}</span>
               </div>
               <div className="card-label">
                 <span className="text-xs text-[var(--muted-foreground)]">{t('prospects.status')}</span>
                 <Select
-                  value={row.stageCode}
+                  value={row.bucket ?? ''}
+                  placeholder={row.stageCode}
                   onValueChange={(value) => void move(row, value)}
                   disabled={moving === row.id}
                   aria-label={`${t('prospects.rowStateAria')} ${row.name}`}
                 >
                   {STAGE_CHOICES.map((choice) => (
-                    <option key={choice.code} value={choice.code}>
+                    <option key={choice.bucket} value={choice.bucket}>
                       {t(`prospects.buckets.${choice.bucket}`)}
                     </option>
                   ))}

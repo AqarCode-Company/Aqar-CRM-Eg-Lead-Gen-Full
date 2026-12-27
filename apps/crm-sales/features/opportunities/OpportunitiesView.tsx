@@ -19,6 +19,7 @@ import type {
   ReferenceDataBundle,
 } from '../crm/types';
 import { useToast } from '@aqar/ui/toast';
+import { dateTimeInTimezoneToUtc } from '../activities/timezone';
 import { KanbanBoard } from './KanbanBoard';
 import { OpportunitiesTable, type OppSortField } from './OpportunitiesTable';
 import { parseBoardGrouping, type BoardGrouping } from './boardGrouping';
@@ -49,6 +50,7 @@ import { PageHeaderActions } from '@aqar/ui/page-header-actions';
 import { PageHeaderBadge } from '@aqar/ui/page-header-badge';
 interface OpportunitiesViewProps {
   refs: ReferenceDataBundle;
+  timezone: string;
   onSelectCompany: (companyId: string) => void;
   onDataChanged: () => void;
   refreshTick: number;
@@ -56,6 +58,7 @@ interface OpportunitiesViewProps {
 
 export function OpportunitiesView({
   refs,
+  timezone,
   onSelectCompany,
   onDataChanged,
   refreshTick,
@@ -326,6 +329,7 @@ export function OpportunitiesView({
       return;
     }
     const prevStage = opp.stageCode;
+    const prevStageId = opp.stageId;
     const prevStatus = opp.status;
     setOpportunities((prev) =>
       prev.map((o) =>
@@ -341,7 +345,7 @@ export function OpportunitiesView({
       
     } catch (err) {
       setOpportunities((prev) =>
-        prev.map((o) => (o.id === opp.id ? { ...o, stageCode: prevStage, status: prevStatus } : o)),
+        prev.map((o) => (o.id === opp.id ? { ...o, stageCode: prevStage, stageId: prevStageId, status: prevStatus } : o)),
       );
       showToast(formatAppError(err, locale), 'error');
     }
@@ -359,7 +363,7 @@ export function OpportunitiesView({
         stagePrompt.targetStage,
         {
           lostReason: lostReason.trim() || null,
-          deferredUntil: deferredUntil ? new Date(`${deferredUntil}T09:00:00`) : null,
+          deferredUntil: deferredUntil ? dateTimeInTimezoneToUtc(deferredUntil, '09:00', timezone) : null,
         },
       );
       setStagePrompt(null);
@@ -549,6 +553,7 @@ export function OpportunitiesView({
             rows={pagedOpps}
             stages={activeStages}
             allStages={refs.pipelineStages}
+            timezone={timezone}
             locale={locale}
             t={t}
             sortBy={sortBy}

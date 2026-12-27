@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dateTimeInTimezoneToUtc, startOfDayInTimezone } from './timezone';
+import { dateInputInTimezone, dateTimeInTimezoneToUtc, startOfDayInTimezone } from './timezone';
 
 describe('startOfDayInTimezone', () => {
   it('uses the workspace calendar day rather than the browser calendar day', () => {
@@ -25,5 +25,17 @@ describe('dateTimeInTimezoneToUtc', () => {
   it('interprets a follow-up time in the workspace timezone', () => {
     expect(dateTimeInTimezoneToUtc('2026-12-23', '10:00', 'Asia/Dubai').toISOString())
       .toBe('2026-12-23T06:00:00.000Z');
+  });
+});
+
+describe('dateInputInTimezone', () => {
+  it('gives back the day that was typed, whatever zone reads it', () => {
+    for (const zone of ['Africa/Cairo', 'America/Los_Angeles', 'Pacific/Auckland']) {
+      expect(dateInputInTimezone(dateTimeInTimezoneToUtc('2026-03-01', '09:00', zone), zone)).toBe('2026-03-01');
+    }
+  });
+
+  it('is empty when there is no date', () => {
+    expect(dateInputInTimezone(null, 'Africa/Cairo')).toBe('');
   });
 });

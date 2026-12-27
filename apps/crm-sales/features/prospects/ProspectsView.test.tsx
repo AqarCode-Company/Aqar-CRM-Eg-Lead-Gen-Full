@@ -133,7 +133,7 @@ describe('ProspectsView request ordering', () => {
       .mockImplementationOnce(() => firstPage.promise)
       .mockImplementationOnce(() => filteredPage.promise);
 
-    render(<ProspectsView />);
+    render(<ProspectsView timezone="Africa/Cairo" onSelectCompany={() => {}} />);
 
     await waitFor(() => expect(fetchProspects).toHaveBeenCalledTimes(1));
     fireEvent.change(screen.getByLabelText('common.search'), {
@@ -149,5 +149,24 @@ describe('ProspectsView request ordering', () => {
       expect(screen.queryByText('Stale result')).toBeNull();
       expect(screen.getAllByText('Newest result').length).toBeGreaterThan(0);
     });
+  });
+});
+
+describe('ProspectsView state picker', () => {
+  it('shows the state a stage belongs to, and does not write when that state is picked again', async () => {
+    const page = prospectPage('Live deal');
+    Object.assign(page.items[0]!, { stageCode: 'negotiation', bucket: 'responded' });
+    fetchProspects.mockResolvedValue(page);
+    setProspectStage.mockReset().mockResolvedValue({});
+    render(<ProspectsView timezone="Africa/Cairo" onSelectCompany={() => {}} />);
+
+    const [picker] = await screen.findAllByLabelText('prospects.rowStateAria Live deal');
+    expect((picker as HTMLSelectElement).value).toBe('responded');
+
+    fireEvent.change(picker!, { target: { value: 'responded' } });
+    expect(setProspectStage).not.toHaveBeenCalled();
+
+    fireEvent.change(picker!, { target: { value: 'implemented' } });
+    await waitFor(() => expect(setProspectStage).toHaveBeenCalledWith('Live deal', 'won'));
   });
 });

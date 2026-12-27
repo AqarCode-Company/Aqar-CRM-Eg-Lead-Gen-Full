@@ -7,7 +7,7 @@
 
 ## 1. Scope summary
 
-- **109 distinct tables** in schema `crm` across migrations `0000`–`0060` (independently counted at 79 through `0029`, plus `ideas` in `0034`, the nine workflow tables in `0036`, three Solution Studio tables in `0040` and three Delivery & Success tables in `0041`, and `commercial_proposals` in `0043`, `delivery_checklist_items` in `0046`, the three solution feature and blueprint tables in `0047`, the five research project tables in `0053`, and proposal templates and client links in `0055`).
+- **112 distinct tables** in schema `crm` across migrations `0000`–`0061` (independently counted at 79 through `0029`, plus `ideas` in `0034`, the nine workflow tables in `0036`, three Solution Studio tables in `0040` and three Delivery & Success tables in `0041`, and `commercial_proposals` in `0043`, `delivery_checklist_items` in `0046`, the three solution feature and blueprint tables in `0047`, the five research project tables in `0053`, and proposal templates and client links in `0055`).
 - **72 tables carry `workspace_id`**; 8 do not: `users`, `workspaces`, `schema_migrations`, `social_data_deletion_requests`, `website_pricing_plans`, `website_pricing_history`, `website_pricing_addons`, `website_pricing_addon_history`.
 - `workspace_id` is the verified Firebase UID. There is no membership, team or role table.
 - Soft delete (`is_deleted`) exists on `companies`, `contacts`, `opportunities` and `competitors` only.
@@ -77,7 +77,10 @@ All entries are **current canonical storage** unless marked otherwise.
 | Competitor evidence link | `crm.competitor_evidence_links` | 0001 | Workspace | Polymorphic `entity_type` + `entity_id`; not referentially enforceable. |
 | Competitor–company link | `crm.competitor_company_links` | 0001 | Workspace | Canonical bridge between the two aggregates. |
 | Market need | `crm.market_needs` | 0001 | Workspace | May reference an evidence source. |
-| Market pain | `crm.market_pains` | 0001 | Workspace | May reference an evidence source. |
+| Market pain | `crm.market_pains` | 0001, 0061 | Workspace | May reference an evidence source, a market and the main system that answers it. |
+| Market system | `crm.market_systems` | 0061 | Workspace | A system a market runs on; may name one published plan or add-on that delivers it. |
+| Market update | `crm.market_updates` | 0061 | Workspace | A dated change in a market; may reference a system and an evidence source. |
+| Client pain | `crm.company_pains` | 0061 | Workspace | A market pain suspected, confirmed or denied at one company. |
 | Competitor finding | `crm.competitor_findings` | 0001 | Workspace | Interpreted conclusion; may convert to an opportunity. |
 | Company field source | `crm.company_field_sources` | 0006 | Workspace | Provenance for assistant-enriched company fields. |
 

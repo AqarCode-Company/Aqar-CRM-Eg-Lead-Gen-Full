@@ -20,7 +20,9 @@
 | Competitor services/pricing/presence/reviews | `crm.competitor_*` tables | Migration 0001 | Competitor detail/insights | Reuse and extend only with proven gap |
 | Evidence source | `crm.evidence_sources` | Migration 0001 | Market intelligence / competitor evidence | Canonical evidence source |
 | Evidence associations | `crm.competitor_evidence_links` and other verified link structures | Migration 0001 | Competitor evidence | Reuse provenance; audit entity types before generalizing |
-| Market need / pain | `crm.market_needs`, `crm.market_pains` | Migration 0001 | Market intelligence | Reuse for problem validation if semantics fit |
+| Market need / pain | `crm.market_needs`, `crm.market_pains`; the pain found at one client in `crm.company_pains` | Migration 0001; market, system and size in 0061 | Market intelligence | Reuse for problem validation if semantics fit |
+| Market system | `crm.market_systems` | Migration 0061; the API and the screen follow in their own change | None yet | One row joins a market to its pains, needs, dated changes and the service of ours that solves them; competitor coverage is counted from `competitor_services`, never stored |
+| Market update | `crm.market_updates` | Migration 0061 | None yet | A dated change in a market, cited to `crm.evidence_sources` |
 | Competitor finding | `crm.competitor_findings` | Migration 0001 | Competitor insights | Keep as findings; do not overload as generic research project |
 | Campaign / ICP | Migration 0007 / 0009 | `api/_lib/campaigns.ts`, feature routes | Campaigns | Reuse; verify schema and relations before expanding |
 | Communications / templates | Migration 0008 and later channel migrations | `api/_lib/comms.ts`, `messageTemplates.ts`, channel modules | Channels / social / comms | Reuse; keep outbound consent and audit rules |

@@ -68,6 +68,7 @@ import {
   workProfileSave,
 } from './workMatching.js';
 import { prospectSetStage, prospectsCoverage, prospectsList, prospectsOverview } from './prospects.js';
+import { followupRestart, followupsList } from './followups.js';
 import { scopeClauses } from './scope.js';
 import { ideaConvert, ideaEvaluate, ideaGet, ideaSave, ideaTransition, ideasPage } from './ideas.js';
 import { auditHistoryPage } from './auditHistory.js';
@@ -3042,6 +3043,10 @@ export async function handleDbAction(
         return await prospectsCoverage(auth, payload);
       case 'prospects-list':
         return await prospectsList(auth, payload);
+      case 'followups-list':
+        return await followupsList(auth, payload);
+      case 'followup-restart':
+        return await followupRestart(auth, payload);
       case 'prospect-stage':
         return await prospectSetStage(auth, payload);
       // Channel sync: the listing calendars a property reads, and the feed it publishes back.

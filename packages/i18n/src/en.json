@@ -519,6 +519,25 @@
     "shortValue": "Value"
   },
   "activities": {
+    "rounds": {
+      "title": "Contact rounds",
+      "hint": "One attempt every 7 days. After {max} with no reply, the decision is yours. This only reminds you; it sends nothing.",
+      "empty": "No follow-ups yet. Log a first message or call on a client's page and it shows here.",
+      "states": {
+        "replied": "Replied",
+        "decide": "Needs your decision",
+        "due": "Due now",
+        "waiting": "Not due yet"
+      },
+      "client": "Client",
+      "attempt": "Attempt",
+      "last": "Last offer",
+      "next": "Next on",
+      "state": "State",
+      "restart": "Start another round",
+      "stop": "Put off",
+      "more": "Showing the first {shown} of {total}."
+    },
     "title": "Activities & Follow-Ups",
     "subtitle": "Log calls, WhatsApp messages, meetings, site visits, and schedule next steps.",
     "followUpsTitle": "Follow-Up Queue",

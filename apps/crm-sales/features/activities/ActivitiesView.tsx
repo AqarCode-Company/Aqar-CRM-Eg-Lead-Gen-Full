@@ -38,6 +38,7 @@ import {
 } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
 import { PageHeaderActions } from '@aqar/ui/page-header-actions';
+import { FollowupsCard } from './FollowupsCard';
 import { dateTimeInTimezoneToUtc, startOfDayInTimezone } from './timezone';
 import { PageHeaderBadge } from '@aqar/ui/page-header-badge';
 
@@ -314,6 +315,10 @@ export function ActivitiesView({
           </PageHeaderActions>
         }
       />
+
+      {mode === 'follow-ups' && (
+        <FollowupsCard timezone={timezone} revision={refreshTick} onSelectCompany={onSelectCompany} onMoved={onDataChanged} />
+      )}
 
       {/* Search, Type, Status & Sort Toolbar */}
       <PanelCard>

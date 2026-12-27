@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T13:50:53.432Z",
+  "generatedAt": "2026-12-27T14:05:36.147Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -1058,6 +1058,22 @@
     {
       "action": "prospects-list",
       "handler": "prospectsList",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "followups-list",
+      "handler": "followupsList",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "followup-restart",
+      "handler": "followupRestart",
       "auth": "session-or-api-token",
       "requestBody": null,
       "documentedStatuses": [],

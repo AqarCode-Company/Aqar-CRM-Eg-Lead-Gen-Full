@@ -26,7 +26,7 @@ import {
   ValidationAppError,
 } from '@aqar/shared-utils';
 import { makeId, toDate } from './firestoreHelpers';
-import { filterCompaniesList, type CompanySortField } from './company-query';
+import type { CompanySortField } from './company-query';
 import { enqueueAuditLog } from './auditService';
 import { handleFirestoreError, OperationType } from './firestoreErrors';
 import { activitySchema, attachmentSchema, companySchema, contactSchema, opportunitySchema, quickAddSchema } from './validation';

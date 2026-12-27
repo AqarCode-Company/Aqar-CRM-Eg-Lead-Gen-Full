@@ -4,7 +4,6 @@ import { cn } from '@aqar/shared-utils';
 import { SortableTableHead, type SortDir } from '@aqar/ui/data-workspace';
 import { Table } from '@aqar/ui/controls';
 import { Select, StatusText } from '@aqar/ui/primitives';
-import { Tooltip } from '@aqar/ui';
 
 export type OppSortField =
   | 'updatedAt'

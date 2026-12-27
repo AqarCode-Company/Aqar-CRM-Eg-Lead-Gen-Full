@@ -1,6 +1,6 @@
 import { Building2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Card, CardHeader, CardTitle, EmptyState, Input, Select, StatusText } from '@aqar/ui/primitives';
+import { Card, CardHeader, CardTitle, EmptyState, Input, Select } from '@aqar/ui/primitives';
 import { Table } from '@aqar/ui/controls';
 import { DataPagination } from '@aqar/ui/data-workspace';
 import { useI18n } from '@aqar/i18n';

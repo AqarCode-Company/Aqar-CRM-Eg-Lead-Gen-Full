@@ -24,7 +24,7 @@ const RevenueForecastWidget = lazy(() =>
     default: module.RevenueForecastWidget,
   })),
 );
-import { Button, Card, EmptyState, ErrorState, LoadingState, StatusText } from '@aqar/ui/primitives';
+import { Button, EmptyState, ErrorState, LoadingState, StatusText } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
 import { PageHeaderActions } from '@aqar/ui/page-header-actions';
 import { websiteStatusLabel } from '../crm/companyLabels';
@@ -97,10 +97,6 @@ export function DashboardView({
       />
     );
   }
-
-  const stageNameMap = new Map(
-    refs.pipelineStages.map((s) => [s.code, locale === 'ar' ? s.nameAr : s.nameEn]),
-  );
 
   const getRegionLabel = (item: DashboardMetrics['regionCounts'][number]) => {
     const governorate = item.filter.governorateId

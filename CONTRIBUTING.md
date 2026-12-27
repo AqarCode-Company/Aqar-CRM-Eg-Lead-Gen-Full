@@ -116,7 +116,8 @@ Run the narrowest check that proves your change, then the set CI will run.
 - Tenant boundary: `pnpm run test:postgres` against a separate database named by
   `TENANT_BOUNDARY_TEST_DATABASE_URL`.
 - Types and rules: `pnpm run typecheck` and `pnpm run typecheck:server` (the client check excludes
-  `api/`, so the server needs its own) and `pnpm run lint`.
+  `api/`, so the server needs its own), `pnpm run lint` for `firestore.rules` and
+  `pnpm run lint:workspace` for `apps/` and `packages/`.
 - Style and docs: `pnpm run check:style` and `pnpm run check:docs`. Both run in CI, and the style check
   also runs inside `pnpm run build`.
 - Database: `pnpm run check:db-schema` and `pnpm run audit:tenant-integrity` with `DATABASE_URL` set.

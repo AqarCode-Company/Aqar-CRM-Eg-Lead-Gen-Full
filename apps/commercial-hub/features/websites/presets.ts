@@ -1,5 +1,3 @@
-import { KIT } from './websitesData';
-
 /**
  * Six starting points, not six products.
  *

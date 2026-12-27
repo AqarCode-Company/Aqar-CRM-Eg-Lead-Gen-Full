@@ -98,7 +98,7 @@ Still missing, and why it is not automated here:
 
 Deliberately deferred, with reasons:
 
-- **ESLint/typescript-eslint for TS** - blocked by the TS 7 toolchain until typescript-eslint supports it; the existing style and boundary scripts cover the architecture rules meanwhile.
+- **ESLint/typescript-eslint for TS** - replaced by Oxlint (`pnpm run lint:workspace`, D-014), because typescript-eslint does not load against TypeScript 7.
 - **Danger / reviewdog** - the PR labeler already covers the routine comments, and CI annotations surface linter output.
 - **Graphite** - stacked-PR tooling is an external service decision; the stack order is tracked in the PR descriptions.
 - **Knip** - attempted on this branch: knip 5.88 crashes against the TS 7 toolchain (`TypeError` in its TypeScript module resolution, the same TS 7 blocker as typescript-eslint). Revisit when Knip declares TS 7 support; the conservative config (files and dependencies only, exports off because each app intentionally carries its own CRM layer) is recorded in this checklist's history.

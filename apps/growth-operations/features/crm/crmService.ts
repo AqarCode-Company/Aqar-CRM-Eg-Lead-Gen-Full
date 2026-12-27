@@ -25,8 +25,8 @@ import {
   normalizeArabicText,
   ValidationAppError,
 } from '@aqar/shared-utils';
-import { makeId, readWholeCollection, toDate } from './firestoreHelpers';
-import { filterCompaniesList, type CompanySortField } from './company-query';
+import { makeId, toDate } from './firestoreHelpers';
+import type { CompanySortField } from './company-query';
 import { enqueueAuditLog } from './auditService';
 import { handleFirestoreError, OperationType } from './firestoreErrors';
 import { activitySchema, attachmentSchema, companySchema, contactSchema, countrySchema, opportunitySchema, pipelineStageSchema, regionSchema, sectorSchema } from './validation';

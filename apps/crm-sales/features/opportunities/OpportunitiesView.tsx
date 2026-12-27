@@ -94,9 +94,6 @@ export function OpportunitiesView({
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
 
-  const [draggedOppId, setDraggedOppId] = useState<string | null>(null);
-  const [dragOverStage, setDragOverStage] = useState<string | null>(null);
-
   const [stagePrompt, setStagePrompt] = useState<{
     opp: Opportunity;
     targetStage: PipelineStage;

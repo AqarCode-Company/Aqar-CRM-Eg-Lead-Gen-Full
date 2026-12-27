@@ -1,4 +1,3 @@
-import type { Quote } from './pricing';
 import { lineLabel } from './proposal';
 import { addonUnitSuffix } from './websitesData';
 import type { Lang, ProposalSnapshot, StoredVat } from './proposalSnapshot';
@@ -140,7 +139,6 @@ export function ProposalSheet({ snapshot }: { snapshot: ProposalSnapshot }) {
   // price list - in both languages. The kit's own tier is only the fallback for a tier the published
   // catalogue has not got; before this, English proposals printed no scope at all and Arabic printed
   // the kit's bullets even when the published tier said something else.
-  const tierLine = quote.lines.find((line) => line.kind === 'tier');
   const scope: string[] = snapshot.scopeItems;
   const facts = snapshot.scopeFacts;
 

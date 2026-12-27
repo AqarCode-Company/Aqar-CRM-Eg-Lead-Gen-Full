@@ -16,7 +16,6 @@ import {
   LayoutDashboard,
   Lightbulb,
   ListChecks,
-  Palette,
   Radar,
   Send,
   Settings,

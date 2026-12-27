@@ -35,10 +35,19 @@ export interface SolutionBrief {
   feasibilityVerdict: string;
   feasibilityNotes: string;
   status: string;
+  /** The market system this solution builds (BR-72), or null when it is not tied to one. */
+  system: MarketSystemOption | null;
   createdAt: string;
   updatedAt: string;
   requirementCount?: number;
   riskCount?: number;
+}
+
+/** A market system a solution can build, by name in both languages. */
+export interface MarketSystemOption {
+  id: string;
+  nameAr: string;
+  nameEn: string;
 }
 
 export interface SolutionRequirement {
@@ -97,9 +106,22 @@ export async function saveSolution(input: {
   feasibilityVerdict?: string;
   feasibilityNotes?: string;
   status?: string;
+  /** An empty string removes the link to a market system. */
+  systemId?: string;
 }): Promise<SolutionBrief> {
   const result = await callApi<{ brief: SolutionBrief }>('solution-brief-save', input);
   return result.brief;
+}
+
+/**
+ * The market systems a brief can build, from the Market Research map (`market-systems-map`), across
+ * every market: a solution is often drafted before the header is set to its market.
+ */
+export async function fetchMarketSystems(): Promise<MarketSystemOption[]> {
+  const result = await callApi<{ systems?: unknown }>('market-systems-map', {});
+  return Array.isArray(result.systems)
+    ? (result.systems as MarketSystemOption[]).map(({ id, nameAr, nameEn }) => ({ id, nameAr, nameEn }))
+    : [];
 }
 
 export async function addRequirement(input: {

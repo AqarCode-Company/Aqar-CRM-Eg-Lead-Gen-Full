@@ -61,6 +61,7 @@ vi.mock('../../../../features/solutions/solutionService', () => ({
   addRisk: (...args: unknown[]) => service.addRisk(...args),
   updateRisk: (...args: unknown[]) => service.updateRisk(...args),
   removeRisk: (...args: unknown[]) => service.removeRisk(...args),
+  fetchMarketSystems: async () => [],
 }));
 
 const { SolutionDetailGate } = await import('./SolutionDetailGate');
@@ -79,6 +80,7 @@ const detail = (overrides: { updatedAt?: string; status?: string; title?: string
     feasibilityVerdict: 'conditional',
     feasibilityNotes: 'Needs the owner for a week',
     status: overrides.status ?? 'draft',
+    system: null,
     createdAt: STORED,
     updatedAt: overrides.updatedAt ?? STORED,
   },
@@ -158,6 +160,8 @@ describe('the solution route', () => {
         scopeExcluded: 'Chain rollout, for now',
         feasibilityVerdict: 'conditional',
         feasibilityNotes: 'Needs the owner for a week',
+        // Not tied to a market system, and the form says so in the save (BR-72).
+        systemId: '',
       }),
     );
     // The screen shows what the database answered, not what the form sent.

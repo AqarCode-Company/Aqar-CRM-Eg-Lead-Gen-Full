@@ -82,7 +82,9 @@ export async function marketSystemsMap(
            group by f.key)
         select s.id, s.code, s.name_ar as "nameAr", s.name_en as "nameEn", s.category, s.summary, s.stance,
                ${SERVICE} as service,
-               case when s.capability is not null then coalesce(offered.competitors, 0) end as competitors
+               case when s.capability is not null then coalesce(offered.competitors, 0) end as competitors,
+               (select count(*)::int from crm.solution_briefs b
+                 where b.workspace_id = s.workspace_id and b.system_id = s.id and b.status <> 'archived') as solutions
           from crm.market_systems s${SERVICE_JOINS}
           left join offered on offered.capability = s.capability
          where s.workspace_id = $1 and s.is_active${clause(market, "s")}

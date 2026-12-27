@@ -91,6 +91,43 @@ integration('solution briefs: filters and partial updates (PostgreSQL)', () => {
     expect(read.body).toMatchObject({ hasOlderVersions: false });
   });
 
+  it('links a brief to the market system it builds, by name, and never to another workspace\'s (BR-72)', async () => {
+    const systemOf = (ws: string) => `${ws}-booking-b`;
+    for (const ws of [wsA, wsB]) {
+      await pool.query(
+        `insert into crm.sectors (id, workspace_id, code, name_ar, name_en, level) values ($1, $2, 'hotels-b', 'فنادق', 'Hotels', 'type')`,
+        [`${ws}-hotels-b`, ws],
+      );
+      await pool.query(
+        `insert into crm.market_systems (id, workspace_id, sector_id, code, name_ar, name_en, category, position)
+         values ($1, $2, $3, 'booking', 'محرك حجز', 'Booking engine', 'direct_sales', 1)`,
+        [systemOf(ws), ws, `${ws}-hotels-b`],
+      );
+    }
+    const created = await solutions.solutionBriefSave(userA, { title: `system-${run}`, systemId: systemOf(wsA) });
+    const brief = (created.body as { brief: { id: string; system: unknown } }).brief;
+    expect(brief.system).toEqual({ id: systemOf(wsA), nameAr: 'محرك حجز', nameEn: 'Booking engine' });
+
+    expect((await solutions.solutionBriefSave(userA, { id: brief.id, systemId: systemOf(wsB) })).body).toMatchObject({
+      code: 'bad_system',
+    });
+    // A partial edit of another field leaves the link alone.
+    const edited = await solutions.solutionBriefSave(userA, { id: brief.id, problem: 'Direct bookings' });
+    expect((edited.body as { brief: { system: { id: string } } }).brief.system.id).toBe(systemOf(wsA));
+    const cleared = await solutions.solutionBriefSave(userA, { id: brief.id, systemId: '' });
+    expect((cleared.body as { brief: { system: unknown } }).brief.system).toBeNull();
+
+    // A system that is removed leaves the brief standing, with no link.
+    await solutions.solutionBriefSave(userA, { id: brief.id, systemId: systemOf(wsA) });
+    // The market map counts the solutions building each system.
+    const { marketSystemsMap } = await import('./marketSystems');
+    const map = (await marketSystemsMap(userA, {})).body as { systems: { id: string; solutions: number }[] };
+    expect(map.systems.find((row) => row.id === systemOf(wsA))?.solutions).toBe(1);
+    await pool.query('delete from crm.market_systems where id = $1', [systemOf(wsA)]);
+    const read = await solutions.solutionBriefGet(userA, { id: brief.id });
+    expect((read.body as { brief: { system: unknown } }).brief.system).toBeNull();
+  });
+
   it('reads a version whose snapshot is incomplete, and says when older versions are left out', async () => {
     const saved = await solutions.solutionBriefSave(userA, { title: `long-history-${run}` });
     const briefId = (saved.body as { brief: { id: string } }).brief.id;

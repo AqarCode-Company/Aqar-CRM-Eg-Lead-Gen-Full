@@ -29,7 +29,7 @@ export { useTheme } from './useTheme';
 export { QUICK_ADD_PARAM, REMINDERS_INVALIDATED_EVENT, useWorkspaceHeader } from './useWorkspaceHeader';
 export type { ThemeMode } from './theme';
 export { ShellBrand, ShellFooter, ShellFrame } from './ShellFrame';
-export { DEFAULT_APP_URLS } from './apps';
+export { DEFAULT_APP_URLS, oneAddressScript } from './apps';
 export type { AppSlug } from './apps';
 export { APP_TITLE_KEYS, SERVED, SHELL_ROUTES, SIDEBAR_APP_ORDER, shellNavigation } from './nav';
 export type { ShellNavigationOptions, ShellRoute, ShellRouteGroup } from './nav';

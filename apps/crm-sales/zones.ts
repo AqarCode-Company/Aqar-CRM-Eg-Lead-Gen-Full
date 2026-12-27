@@ -1,0 +1,64 @@
+import { APP_HOSTS, DEV_PORTS, assetPrefixFor, type AppSlug } from '@aqar/ui/shell/apps';
+
+/**
+ * The product's one address.
+ *
+ * CRM & Sales answers it, and passes each path below on to the application that owns it. The browser
+ * sees one address, so one Firebase session opens all seven applications. A screen is not reachable
+ * for people until its first path segment is listed here; `tests/one-address.test.ts` holds this list
+ * to the page files.
+ */
+export const ZONES: Record<Exclude<AppSlug, 'crm-sales'>, string[]> = {
+  'market-research': ['competitors', 'evidence', 'research'],
+  'venture-studio': ['venture-studio', 'ideas', 'opportunity-discovery'],
+  'solution-studio': ['solution-studio', 'briefs', 'solutions', 'templates'],
+  'commercial-hub': ['commercial-hub', 'offer', 'proposals', 'websites'],
+  'delivery-success': ['delivery-success', 'projects'],
+  'growth-operations': [
+    'growth-operations',
+    'assistant',
+    'campaigns',
+    'channels',
+    'imports',
+    'jobs',
+    'matching',
+    'reports',
+    'settings',
+    'sign-in',
+    'social',
+    'workflows',
+  ],
+};
+
+/** The API project's own host. */
+export const API_HOST = 'https://aqar-crm-pink.vercel.app';
+
+type Rewrite = { source: string; destination: string };
+
+/** Where an application's build answers: its deployed host, or its port on a developer's machine. */
+function originOf(app: AppSlug, production: boolean, overrides: Partial<Record<AppSlug, string>>): string {
+  return overrides[app] ?? (production ? APP_HOSTS[app] : `http://127.0.0.1:${DEV_PORTS[app]}`);
+}
+
+export function zoneRewrites({
+  production,
+  apiOrigin,
+  overrides = {},
+}: {
+  production: boolean;
+  /** The API to use instead of the deployed one. */
+  apiOrigin?: string;
+  overrides?: Partial<Record<AppSlug, string>>;
+}): Rewrite[] {
+  const zones = Object.entries(ZONES).flatMap(([name, segments]) => {
+    const app = name as AppSlug;
+    const origin = originOf(app, production, overrides);
+    const assets = `${assetPrefixFor(app)}/_next/:path*`;
+    return [
+      { source: assets, destination: `${origin}${assets}` },
+      ...segments.map((segment) => ({ source: `/${segment}/:path*`, destination: `${origin}/${segment}/:path*` })),
+    ];
+  });
+  const api = apiOrigin ?? (production ? API_HOST : undefined);
+  return api ? [...zones, { source: '/api/:path*', destination: `${api}/api/:path*` }] : zones;
+}

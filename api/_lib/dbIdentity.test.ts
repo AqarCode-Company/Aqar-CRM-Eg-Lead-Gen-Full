@@ -117,6 +117,23 @@ function stubCompanyWriteQueries() {
   });
 }
 
+describe('the list of addresses the API answers', () => {
+  const read = (token: string) => handleDbAction('get', { collection: 'companies', id: 'c-1' }, stubVerifiedIdentity(token));
+
+  it('refuses a verified account that is not listed, before any query', async () => {
+    vi.stubEnv('ALLOWED_EMAILS', 'someone@example.invalid');
+    const result = await read('allow-list-refused');
+    expect(result.status).toBe(403);
+    expect(dbQuery).not.toHaveBeenCalled();
+  });
+
+  it('accepts a listed account, whatever the case and spacing', async () => {
+    vi.stubEnv('ALLOWED_EMAILS', 'someone@example.invalid, Owner@Example.invalid ');
+    dbQuery.mockResolvedValue({ rows: [] });
+    expect((await read('allow-list-accepted')).status).toBe(200);
+  });
+});
+
 describe('database API write workspace identity', () => {
   it('writes a company under the verified Firebase principal', async () => {
     stubCompanyWriteQueries();

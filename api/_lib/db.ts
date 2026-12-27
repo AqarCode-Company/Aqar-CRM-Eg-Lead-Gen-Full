@@ -488,6 +488,18 @@ async function verifyIdToken(idToken: string): Promise<AuthUser | null> {
   }
 }
 
+/**
+ * Whether this address may use the product at all.
+ *
+ * `ALLOWED_EMAILS` is a comma-separated list. Anyone can sign in to the Firebase project with a
+ * Google account, so without the list a stranger gets a workspace of their own. Empty means no
+ * list, which is how a developer's machine and the tests run.
+ */
+function isAllowedEmail(email: string | null): boolean {
+  const allowed = (process.env.ALLOWED_EMAILS ?? '').split(',').map((entry) => entry.trim().toLowerCase()).filter(Boolean);
+  return allowed.length === 0 || (email !== null && allowed.includes(email.toLowerCase()));
+}
+
 export async function authenticateRequest(
   headers: Record<string, string | string[] | undefined>,
   options: { requireVerifiedEmail?: boolean } = { requireVerifiedEmail: true },
@@ -510,6 +522,9 @@ export async function authenticateRequest(
   void options;
   if (!user.emailVerified) {
     return { status: 403, body: { error: 'Verify your email address to continue.' } };
+  }
+  if (!isAllowedEmail(user.email)) {
+    return { status: 403, body: { error: 'This account does not have access to this workspace.' } };
   }
   return user;
 }

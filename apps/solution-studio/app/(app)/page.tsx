@@ -1,22 +1,6 @@
-import type { Metadata } from 'next';
-import { cookies } from 'next/headers';
-import { HomeGate } from './HomeGate';
+import { redirect } from 'next/navigation';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const locale = (await cookies()).get('locale')?.value === 'en' ? 'en' : 'ar';
-  const title = locale === 'en' ? 'Home · AqarCode Solution Studio' : 'الرئيسية · AqarCode Solution Studio';
-  const description = locale === 'en'
-    ? 'Solution Studio: problem-to-solution mapping on the signed-in AqarCode workspace.'
-    : 'ستوديو الحلول: تحويل المشكلة إلى حل على مساحة عمل AqarCode المسجّل عليها.';
-  return { title, description, openGraph: { title, description, locale: locale === 'en' ? 'en_US' : 'ar_EG', type: 'website' } };
-}
-
-/**
- * Solution Studio - the home route.
- *
- * The application's own front door: it reads the workspace the visitor is signed in to rather than
- * showing a placeholder card.
- */
-export default function HomePage() {
-  return <HomeGate />;
+/** `/` belongs to CRM & Sales on the product's address, so this application's home has a path of its own. */
+export default function RootPage() {
+  redirect('/solution-studio');
 }

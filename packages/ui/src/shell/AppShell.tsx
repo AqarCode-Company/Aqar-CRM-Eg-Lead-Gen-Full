@@ -318,6 +318,8 @@ export function AppShell({
         {navGroups.map((group) => {
           const section = group.section;
           const open = section ? sectionOpen(section) : true;
+          // Another application is another build, so its links load the page instead of the router.
+          const SectionLink: ElementType = section?.external ? 'a' : Link;
           const listId = section ? `${mainId}-section-${section.app}` : undefined;
           const titleId = section ? `${listId}-title` : undefined;
           return (
@@ -333,7 +335,7 @@ export function AppShell({
                */
               <div className="flex items-center gap-1">
                 {section.href && section.reachable ? (
-                  <Link
+                  <SectionLink
                     href={section.href}
                     id={titleId}
                     aria-current={section.current ? 'page' : undefined}
@@ -343,7 +345,7 @@ export function AppShell({
                     }`}
                   >
                     {group.title}
-                  </Link>
+                  </SectionLink>
                 ) : (
                   <span
                     id={titleId}
@@ -386,6 +388,7 @@ export function AppShell({
               {group.items.map((item) => {
                 const active = item.active ?? item.id === activeHref;
                 const Icon = item.icon;
+                const ItemLink: ElementType = item.externalApp ? 'a' : Link;
                 const body = (
                   <>
                     {Icon ? (
@@ -413,14 +416,14 @@ export function AppShell({
                     {!isCollapsed && <span className="sr-only">{t('nav.unavailable')}</span>}
                   </span>
                 ) : item.href ? (
-                  <Link
+                  <ItemLink
                     href={item.href}
                     aria-current={active ? 'page' : undefined}
                     className={className}
                     onClick={() => setMobileMenuOpen(false)}
                   >
                     {body}
-                  </Link>
+                  </ItemLink>
                 ) : (
                   <button
                     type="button"

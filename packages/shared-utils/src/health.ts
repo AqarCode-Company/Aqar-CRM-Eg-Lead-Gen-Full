@@ -11,9 +11,11 @@ export interface AppHealth {
   app: string;
   commit: string | null;
   apiBaseUrl: string;
+  /** The Firebase project a session belongs to. Every application has to name the same one. */
+  authProject: string | null;
 }
 
-export function appHealthResponse(app: string, apiBaseUrl: string | undefined, commit: string | undefined): Response {
-  const body: AppHealth = { status: 'ok', app, commit: commit || null, apiBaseUrl: apiBaseUrl || '/api/db' };
+export function appHealthResponse(app: string, apiBaseUrl: string | undefined, commit: string | undefined, authProject?: string): Response {
+  const body: AppHealth = { status: 'ok', app, commit: commit || null, apiBaseUrl: apiBaseUrl || '/api/db', authProject: authProject || null };
   return Response.json(body, { headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
 }

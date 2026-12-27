@@ -52,6 +52,7 @@ const appServers = Object.keys(APPS).map((name) => {
       // Read at boot by the app's next.config: the app calls /api/db on its own origin, and the
       // harness proxies that to the API so the browser never makes a cross-origin request.
       NEXT_E2E_API_ORIGIN: API_ORIGIN,
+      NEXT_E2E_ZONE_ORIGINS: JSON.stringify(Object.fromEntries(Object.keys(APPS).map((zone) => [zone, appFor(zone).origin]))),
       NEXT_PUBLIC_FIREBASE_API_KEY: FIREBASE_API_KEY,
       NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: `${FIREBASE_PROJECT_ID}.firebaseapp.com`,
       NEXT_PUBLIC_FIREBASE_PROJECT_ID: FIREBASE_PROJECT_ID,

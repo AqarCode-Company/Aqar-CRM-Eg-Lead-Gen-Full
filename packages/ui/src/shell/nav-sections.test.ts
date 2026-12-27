@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_APP_URLS, type AppSlug } from './apps';
+import { APP_HOME, DEFAULT_APP_URLS, type AppSlug } from './apps';
 import { APP_TITLE_KEYS, SERVED, SHELL_ROUTES, SIDEBAR_APP_ORDER, shellNavigation } from './nav';
 
 /**
@@ -88,12 +88,12 @@ describe('which section is the one the reader is in', () => {
     expect(current[0]?.section?.app).toBe('market-research');
   });
 
-  it('navigates the title to the application first route, the same href its first item has', () => {
+  it('navigates the title to the home of its application', () => {
     for (const group of appSections()) {
-      const first = group.items[0];
-      if (!first) continue;
-      expect(group.section?.href).toBe(first.href);
-      expect(group.section?.external).toBe(!first.href?.startsWith('/'));
+      const href = group.section?.href ?? '';
+      const path = href.startsWith('/') ? href : new URL(href).pathname;
+      expect(path).toBe(APP_HOME[group.section?.app as AppSlug]);
+      expect(group.section?.external).toBe(!group.section?.current);
     }
   });
 

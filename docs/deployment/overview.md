@@ -24,7 +24,9 @@ There is one Vercel project per application, and one more for the API. The owner
 
 - **Deploying.** On a push to `main`, `deploy-changed-apps.yml` deploys only the projects the change reaches ([Quota discipline](#quota-discipline)). There are no preview deployments, on purpose: `git.deploymentEnabled` is off for every branch, because CI already builds the change and the free plan allows 100 deployments a day for all projects together. When that limit is reached Vercel refuses the build and the site keeps serving the previous commit, so a green merge is not proof that the site moved. `/health` is.
 - **Reaching the API.** The browser calls `NEXT_PUBLIC_API_BASE_URL`, which is compiled into each application. The API answers only the origins listed in `CORS_ALLOWED_ORIGINS` on the API project, comma-separated and matched exactly. A new application host has to be added there, or the application deploys and cannot read one row.
-- **Signing in.** Firebase keeps the session in the browser for one origin, and requests carry a bearer token, not a cookie. A person signs in once per application. Each host has to be an authorized domain in the Firebase project.
+- **One address.** People use the CRM & Sales host for everything. It passes each path on to the application that owns it (`apps/crm-sales/zones.ts`), and a page opened on another application's host moves there. An application's scripts are served under `/zones/<app>`. After a new top-level screen, add its first path segment to `zones.ts`; `tests/one-address.test.ts` fails until you do ([D-022](../decisions/decision-log.md)).
+- **Signing in.** Firebase keeps the session in the browser for one address, and requests carry a bearer token, not a cookie. With one address, one sign-in opens all seven applications and signing out closes them all. Only that host has to be an authorized domain in the Firebase project.
+- **Who may sign in.** `ALLOWED_EMAILS` on the API project lists the addresses the API answers, comma-separated. While it is empty, any verified Google account gets a workspace of its own.
 - **Browser headers.** Every application refuses to be framed by another site and sends the other headers set in its `next.config.ts`; `tests/security-headers.test.ts` holds all seven and the API to the same list.
 - **CI runs everything on every pull request.** `ci.yml` is deliberately not split by path. A change in `packages/` or `api/` reaches every application, and a required check that is skipped by a path filter never reports, which blocks the merge. Only the browser audits filter by path.
 
@@ -36,7 +38,7 @@ There is one Vercel project per application, and one more for the API. The owner
 node scripts/smoke-deployed.mjs --commit=<sha>
 ```
 
-It signs nobody in, so it does not notice a problem that only appears behind the session. The error rate and latency rules in `ops/alerts.json` read `/api/metrics`, which only the Express adapter serves; on Vercel the function logs are the place to look.
+It also opens every application on the one address and compares their Firebase projects. It signs nobody in, so it does not notice a problem that only appears behind the session. The error rate and latency rules in `ops/alerts.json` read `/api/metrics`, which only the Express adapter serves; on Vercel the function logs are the place to look.
 
 ### Rolling back
 

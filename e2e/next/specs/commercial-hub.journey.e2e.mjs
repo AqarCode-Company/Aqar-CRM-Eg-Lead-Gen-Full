@@ -1,7 +1,8 @@
 /**
  * Next.js runtime journey for apps/commercial-hub:
  *   signed out /proposals -> sign in -> compose a proposal -> save it -> approve it internally ->
- *   issue it -> read the row back out of PostgreSQL and assert the number it holds.
+ *   issue it -> read the row back out of PostgreSQL and assert the number it holds -> open the
+ *   client's link in a browser with no account and accept it there.
  *
  * The last step is the point. A screen that shows the proposal it just saved proves the optimistic
  * update; this reads the row from the database the API writes to, so it fails when the write, the
@@ -22,7 +23,7 @@ test.describe('commercial-hub proposals journey', () => {
     await seedWorkspace(APP);
   });
 
-  test('saves, internally approves and issues a proposal persisted in PostgreSQL', async ({ page }) => {
+  test('saves, internally approves and issues a proposal persisted in PostgreSQL', async ({ page, browser }) => {
     // A name no earlier run could have used, so the row is unambiguous and the run is repeatable.
     const clientName = `عميل اختبار ${Date.now()}`;
 
@@ -91,6 +92,30 @@ test.describe('commercial-hub proposals journey', () => {
       expect(issued, 'the proposal was never issued in the database').toBeTruthy();
       expect(issued.reference).toMatch(/^CP-\d{8}-[0-9A-F]{6}$/);
       expect(issued.issued_at).toBeTruthy();
+
+      await page.getByRole('button', { name: 'رابط للعميل' }).first().click();
+      const address = await page.getByLabel('رابط العميل').inputValue();
+      expect(address).toMatch(/\/offer#[A-Za-z0-9_-]{43}$/);
+
+      // A context of its own: no session, no cookie, which is what a client has.
+      const client = await browser.newContext({ baseURL: APP.origin });
+      try {
+        const offer = await client.newPage();
+        const sent = [];
+        offer.on('request', (request) => sent.push(request.url()));
+        await offer.goto(address);
+        await expect(offer.getByText(issued.reference)).toBeVisible({ timeout: 30000 });
+        await offer.getByLabel('اسمك').fill('منى');
+        await offer.getByRole('button', { name: 'أوافق على العرض' }).click();
+        await expect(offer.getByText(/تمت الموافقة على العرض/)).toBeVisible({ timeout: 30000 });
+        const secret = address.split('#')[1];
+        expect(sent.filter((url) => url.includes(secret)), 'the secret was sent in an address').toEqual([]);
+      } finally {
+        await client.close();
+      }
+      const { rows: [decided] } = await db.query(
+        'select status, decided_by_client_name from crm.commercial_proposals where id = $1', [row.id]);
+      expect(decided).toEqual({ status: 'accepted', decided_by_client_name: 'منى' });
     } finally {
       await db.end();
     }

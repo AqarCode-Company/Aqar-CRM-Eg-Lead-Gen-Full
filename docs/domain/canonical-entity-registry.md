@@ -168,6 +168,8 @@ All entries are **current canonical storage** unless marked otherwise.
 | Concept | Storage | Migration | Tenant scope | Notes |
 |---|---|---|---|---|
 | Commercial Proposal | `crm.commercial_proposals` | 0043 | Workspace | Client-facing priced offer with a revision chain (`draft`…`superseded`), a workspace-unique issued reference, and a quote snapshot. Priced from `website_pricing_*`; not an assistant proposal. |
+| Proposal client link | `crm.commercial_proposal_links` | 0055 | Workspace | One live, expiring, revocable link per issued proposal; holds a hash, never the secret. |
+| Proposal template | `crm.commercial_proposal_templates` | 0055 | Workspace | Named choices of an offer, with no price. Not a proposal. |
 | Idea | `crm.ideas` | 0034 | Workspace | Hypothesis with its own lifecycle (`draft`…`converted`), optional sector/company, one conversion target. Not an opportunity, assistant proposal, market need or pipeline stage. |
 
 ### 2.16 Work matching

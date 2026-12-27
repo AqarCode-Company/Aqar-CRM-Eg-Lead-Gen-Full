@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
-import { appHosts, checkApp } from '../scripts/smoke-deployed.mjs';
+import { appHomes, appHosts, checkApp, checkProduct } from '../scripts/smoke-deployed.mjs';
 
 const ORIGIN = 'https://sales.example';
 const API = 'https://api.example';
@@ -56,5 +56,27 @@ describe('the deployed smoke check', () => {
   it('fails on an old commit only when one is asked for', async () => {
     expect((await check({}, 'abc')).problems).toEqual([]);
     expect((await check({}, 'def')).problems.join()).toMatch(/expected def/);
+  });
+});
+
+describe('the one address smoke check', () => {
+  const homes = appHomes();
+  const page = (missing = '') => async (target: string | URL | Request) => {
+    const { pathname } = new URL(String(target));
+    if (pathname.endsWith('.js')) return new Response('', { status: pathname.includes(missing || 'none') ? 404 : 200 });
+    const app = Object.keys(homes).find((name) => homes[name] === pathname);
+    return new Response(`<script src="/zones/${app}/_next/static/chunks/main.js"></script>`);
+  };
+
+  it('reads seven homes', () => expect(Object.keys(homes)).toHaveLength(7));
+
+  it('passes when every application answers there with its own scripts', async () => {
+    expect(await checkProduct({ origin: 'https://one.test', homes, authProjects: { a: 'p', b: 'p' }, fetchImpl: page() })).toEqual([]);
+  });
+
+  it('names the application whose scripts are missing, and a second Firebase project', async () => {
+    const problems = await checkProduct({ origin: 'https://one.test', homes, authProjects: { a: 'p', b: 'q' }, fetchImpl: page('venture-studio') });
+    expect(problems).toHaveLength(2);
+    expect(problems.join(' ')).toContain('/venture-studio');
   });
 });

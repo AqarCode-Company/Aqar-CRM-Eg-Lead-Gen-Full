@@ -1,11 +1,10 @@
 import type { NextConfig } from 'next';
+import { zoneRewrites } from './zones';
 
 /**
- * The browser harness (`e2e/next`) runs this app on its own port and the platform API on another.
- * The shared API client calls `/api/db` on the app's own origin, so the harness sets
- * `NEXT_E2E_API_ORIGIN` and this rewrite forwards those calls to the Express API: same-origin, no
- * CORS, and the client is untouched. The variable is unset in every build and every deployment, so
- * nothing about production changes.
+ * The browser harness (`e2e/next`) runs every app on its own port and the platform API on another.
+ * `NEXT_E2E_API_ORIGIN` and `NEXT_E2E_ZONE_ORIGINS` point the rewrites at those ports. Both are unset
+ * in every deployment, where the rewrites use the deployed hosts.
  */
 const harnessApiOrigin = process.env.NEXT_E2E_API_ORIGIN;
 
@@ -32,8 +31,11 @@ const nextConfig: NextConfig = {
   },
 
   async rewrites() {
-    if (!harnessApiOrigin) return [];
-    return [{ source: '/api/:path*', destination: `${harnessApiOrigin}/api/:path*` }];
+    return zoneRewrites({
+      production: process.env.NODE_ENV === 'production',
+      apiOrigin: harnessApiOrigin,
+      overrides: JSON.parse(process.env.NEXT_E2E_ZONE_ORIGINS || '{}'),
+    });
   },
 
   // The dev server's floating indicator is chrome a screenshot baseline would capture.

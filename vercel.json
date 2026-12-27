@@ -5,26 +5,6 @@
   "outputDirectory": "public",
   "redirects": [
     {
-      "source": "/((?:assistant|campaigns|channels|imports|jobs|matching|reports|settings|social)(?:/.*)?)",
-      "destination": "https://aqar-growth-operations.vercel.app/$1",
-      "permanent": false
-    },
-    {
-      "source": "/((?:competitors)(?:/.*)?)",
-      "destination": "https://aqar-market-research.vercel.app/$1",
-      "permanent": false
-    },
-    {
-      "source": "/((?:ideas)(?:/.*)?)",
-      "destination": "https://aqar-venture-studio.vercel.app/$1",
-      "permanent": false
-    },
-    {
-      "source": "/((?:websites)(?:/.*)?)",
-      "destination": "https://aqar-commercial-hub.vercel.app/$1",
-      "permanent": false
-    },
-    {
       "source": "/((?!api/).*)",
       "destination": "https://aqar-crm-eg.vercel.app/$1",
       "permanent": false

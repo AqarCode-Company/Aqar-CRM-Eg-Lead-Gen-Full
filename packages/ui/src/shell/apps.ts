@@ -37,8 +37,45 @@ export const APP_HOSTS: Record<AppSlug, string> = {
   'venture-studio': 'https://aqar-venture-studio.vercel.app',
 };
 
+/**
+ * The one address people use.
+ *
+ * The browser keeps a Firebase session per address, so seven addresses meant signing in seven times.
+ * CRM & Sales answers this one and passes every other application's paths on to that application's
+ * own host (`apps/crm-sales/zones.ts`). The hosts above keep serving, but a browser that opens one is
+ * sent here by `oneAddressScript`.
+ */
+export const PRODUCT_ORIGIN = APP_HOSTS['crm-sales'];
+
+/** The first screen of each application. No two applications may own the same path. */
+export const APP_HOME: Record<AppSlug, string> = {
+  'crm-sales': '/',
+  'commercial-hub': '/commercial-hub',
+  'delivery-success': '/delivery-success',
+  'growth-operations': '/growth-operations',
+  'market-research': '/competitors',
+  'solution-studio': '/solution-studio',
+  'venture-studio': '/venture-studio',
+};
+
+/** The prefix an application's scripts and styles are served under, so seven builds can share one address. */
+export function assetPrefixFor(app: AppSlug): string | undefined {
+  return app === 'crm-sales' ? undefined : `/zones/${app}`;
+}
+
+/**
+ * An inline script for the page head: a page opened on the application's own host moves to the same
+ * path on the product's address. It runs in the browser because the server cannot tell the two
+ * apart: a request passed on from the product's address reaches it under its own host name as well.
+ */
+export function oneAddressScript(app: AppSlug): string {
+  if (app === 'crm-sales') return '';
+  const host = new URL(APP_HOSTS[app]).hostname;
+  return `if(location.hostname===${JSON.stringify(host)})location.replace(${JSON.stringify(PRODUCT_ORIGIN)}+location.pathname+location.search+location.hash);`;
+}
+
 /** The ports each application runs on when a developer has more than one up. */
-const DEV_PORTS: Record<AppSlug, number> = {
+export const DEV_PORTS: Record<AppSlug, number> = {
   'venture-studio': 3101,
   'market-research': 3102,
   'solution-studio': 3103,
@@ -94,7 +131,7 @@ const APP_URL_OVERRIDES: Record<AppSlug, string | undefined> = {
 /**
  * Where each application lives for this build.
  *
- * A production build resolves every application from `APP_HOSTS`, or from the deployment's override
+ * A production build resolves every application to `PRODUCT_ORIGIN`, or to the deployment's override
  * when it sets one; there is no localhost fallback on that path at all, because that is how the
  * sidebar ended up sending people to `http://localhost:3101` from a deployed page. A development
  * build keeps the localhost ports, so two applications running side by side link to each other
@@ -106,7 +143,7 @@ function resolveAppUrls(): Record<AppSlug, string> {
   for (const app of Object.keys(APP_HOSTS) as AppSlug[]) {
     const override = APP_URL_OVERRIDES[app];
     if (override) urls[app] = override;
-    else if (production) urls[app] = APP_HOSTS[app];
+    else if (production) urls[app] = PRODUCT_ORIGIN;
     else urls[app] = `http://localhost:${DEV_PORTS[app]}`;
   }
   return urls;

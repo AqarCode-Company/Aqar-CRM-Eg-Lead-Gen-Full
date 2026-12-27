@@ -123,13 +123,16 @@ describe('the sidebar sections', () => {
     expect(opened).toEqual([]);
   });
 
-  it('navigates to the application first route when its name is clicked', () => {
+  it('loads the home of another application from its name, without the router', () => {
     opened.length = 0;
     render(<Host currentApp="crm-sales" />);
 
-    fireEvent.click(screen.getByRole('link', { name: label('nav.apps.commercialHub') }));
+    const link = screen.getByRole('link', { name: label('nav.apps.commercialHub') });
+    fireEvent.click(link);
 
-    expect(opened).toEqual([`${navFor('crm-sales').find((group) => group.section?.app === 'commercial-hub')?.section?.href}`]);
+    expect(link.getAttribute('href')).toBe(navFor('crm-sales').find((group) => group.section?.app === 'commercial-hub')?.section?.href);
+    // Another application is another build: the host's router must not be asked to open it.
+    expect(opened).toEqual([]);
   });
 
   it('leaves focus on the chevron it was pressed on', () => {

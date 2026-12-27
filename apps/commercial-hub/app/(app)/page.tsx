@@ -1,11 +1,6 @@
-import { HomeGate } from './HomeGate';
+import { redirect } from 'next/navigation';
 
-/**
- * The Commercial Hub's front page.
- *
- * The route is the gate: the screen itself lives in `features/home`, and it renders only for a
- * signed-in visitor. `/` is the workspace entrance in this application, not a public page.
- */
-export default function HomePage() {
-  return <HomeGate />;
+/** `/` belongs to CRM & Sales on the product's address, so this application's home has a path of its own. */
+export default function RootPage() {
+  redirect('/commercial-hub');
 }

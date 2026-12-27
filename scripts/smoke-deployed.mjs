@@ -78,7 +78,39 @@ export async function checkApp({ app, url, commit = '', fetchImpl = fetch }) {
       if (refused.status !== 401) throw new Error(`answered HTTP ${refused.status} to a caller with no token, expected 401`);
     });
   }
-  return { app, url: origin, commit: health?.commit ?? null, problems };
+  return { app, url: origin, commit: health?.commit ?? null, authProject: health?.authProject ?? null, problems };
+}
+
+/** The home each application has on the product's address, read from the same file as the hosts. */
+export function appHomes(source = readFileSync(join(ROOT, 'packages/ui/src/shell/apps.ts'), 'utf8')) {
+  const block = /export const APP_HOME[^{]*\{([^}]*)\}/.exec(source)?.[1] ?? '';
+  return Object.fromEntries([...block.matchAll(/'([a-z-]+)':\s*'(\/[^']*)'/g)].map((match) => [match[1], match[2]]));
+}
+
+/**
+ * Every reason the seven applications are not one product behind one sign-in: a home that the
+ * product's address does not pass on to its application, scripts that do not load from there, or two
+ * applications that name different Firebase projects.
+ */
+export async function checkProduct({ origin, homes, authProjects, fetchImpl = fetch }) {
+  const problems = [];
+  const names = [...new Set(Object.values(authProjects).filter(Boolean))];
+  if (names.length > 1) problems.push(`the applications use ${names.length} Firebase projects: ${JSON.stringify(authProjects)}`);
+  await Promise.all(
+    Object.entries(homes).filter(([app]) => app !== 'crm-sales').map(async ([app, path]) => {
+      try {
+        const get = (target) => fetchImpl(target, { redirect: 'follow', signal: AbortSignal.timeout(TIMEOUT_MS) });
+        const response = await get(`${origin}${path}`);
+        const script = new RegExp(`/zones/${app}/_next/static/[^"'\\\\ ]+\\.js`).exec(await response.text())?.[0];
+        if (response.status !== 200 || !script) throw new Error(`HTTP ${response.status}, and not a page of ${app}`);
+        const asset = await get(`${origin}${script}`);
+        if (asset.status !== 200) throw new Error(`its script answered HTTP ${asset.status}`);
+      } catch (error) {
+        problems.push(`${path}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }),
+  );
+  return problems;
 }
 
 async function main() {
@@ -94,7 +126,14 @@ async function main() {
     console.log(`${result.problems.length ? 'FAIL' : 'ok  '} ${result.app} ${result.url} commit=${result.commit ?? 'unknown'}`);
     for (const problem of result.problems) console.log(`     - ${problem}`);
   }
-  if (results.some((result) => result.problems.length)) process.exitCode = 1;
+  let product = [];
+  if (!only) {
+    const authProjects = Object.fromEntries(results.map((result) => [result.app, result.authProject]));
+    product = await checkProduct({ origin: hosts['crm-sales'], homes: appHomes(), authProjects });
+    console.log(`${product.length ? 'FAIL' : 'ok  '} one address ${hosts['crm-sales']}`);
+    for (const problem of product) console.log(`     - ${problem}`);
+  }
+  if (product.length || results.some((result) => result.problems.length)) process.exitCode = 1;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main();

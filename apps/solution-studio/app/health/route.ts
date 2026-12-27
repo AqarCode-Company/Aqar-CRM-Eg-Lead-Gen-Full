@@ -4,5 +4,5 @@ import { appHealthResponse } from '@aqar/shared-utils';
 export const dynamic = 'force-dynamic';
 
 export function GET() {
-  return appHealthResponse('solution-studio', process.env.NEXT_PUBLIC_API_BASE_URL, process.env.VERCEL_GIT_COMMIT_SHA);
+  return appHealthResponse('solution-studio', process.env.NEXT_PUBLIC_API_BASE_URL, process.env.VERCEL_GIT_COMMIT_SHA, process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID);
 }

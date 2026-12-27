@@ -26,7 +26,7 @@ import {
   Target,
   Users,
 } from 'lucide-react';
-import { DEFAULT_APP_URLS, type AppSlug } from './apps';
+import { APP_HOME, DEFAULT_APP_URLS, type AppSlug } from './apps';
 import type { ShellNavGroup, ShellNavItem } from './AppShell';
 
 /**
@@ -167,11 +167,12 @@ export const SERVED: Record<AppSlug, string[]> = {
     '/evidence',
     '/research',
   ],
-  'venture-studio': ['/', '/ideas', '/opportunity-discovery'],
-  'commercial-hub': ['/', '/websites', '/websites/pricing', '/proposals'],
-  'delivery-success': ['/', '/projects'],
+  'venture-studio': ['/', '/venture-studio', '/ideas', '/opportunity-discovery'],
+  'commercial-hub': ['/', '/commercial-hub', '/websites', '/websites/pricing', '/proposals'],
+  'delivery-success': ['/', '/delivery-success', '/projects'],
   'growth-operations': [
     '/',
+    '/growth-operations',
     '/assistant',
     '/campaigns',
     '/channels',
@@ -183,7 +184,7 @@ export const SERVED: Record<AppSlug, string[]> = {
     '/social',
     '/workflows',
   ],
-  'solution-studio': ['/', '/briefs', '/solutions', '/templates'],
+  'solution-studio': ['/', '/solution-studio', '/briefs', '/solutions', '/templates'],
 };
 
 function joinUrl(base: string, path: string): string {
@@ -252,8 +253,7 @@ export function shellNavigation({
     // Inside the application that renders the shell, a route is a path and always resolves; out
     // of it, a link needs that application's URL to resolve at all.
     const reachable = current || isConfigured(base);
-    const first = items.find((item) => item.href);
-    const href = first?.href ?? (reachable && base ? (current ? '/' : joinUrl(base, '/')) : undefined);
+    const href = current ? APP_HOME[app] : isConfigured(base) ? joinUrl(base, APP_HOME[app]) : undefined;
     return {
       title: t(APP_TITLE_KEYS[app]),
       items,

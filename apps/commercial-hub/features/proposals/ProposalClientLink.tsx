@@ -83,7 +83,7 @@ export function ProposalClientLink({ proposal, client }: { proposal: Proposal; c
             : 'Copy it now, it is not shown again. Anyone with the link can read the proposal and decide.'}</p>
         </>
       )}
-      {error && <StatusText tone="error">{error}</StatusText>}
+      {error && <StatusText wrap tone="error">{error}</StatusText>}
     </div>
   );
 }

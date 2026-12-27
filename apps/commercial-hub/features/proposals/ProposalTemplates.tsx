@@ -69,7 +69,7 @@ export function ProposalTemplates({ client, current, onUse }: {
           </Button>
           <span className="text-xs text-[var(--muted-foreground)]">{ar ? 'نفس الاسم بيحدّث القالب.' : 'The same name updates the template.'}</span>
         </div>
-        {error && <StatusText tone="error">{error}</StatusText>}
+        {error && <StatusText wrap tone="error">{error}</StatusText>}
       </CardContent>
     </Card>
   );

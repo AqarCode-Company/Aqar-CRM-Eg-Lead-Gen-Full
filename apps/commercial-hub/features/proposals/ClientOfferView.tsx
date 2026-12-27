@@ -106,7 +106,7 @@ export function ClientOfferView() {
       <h1 className="sr-only">{copy.title}</h1>
       {problem ? (
         <>
-          <StatusText tone={problem === 'failed' ? 'error' : 'neutral'}>{copy[problem]}</StatusText>
+          <StatusText wrap tone={problem === 'failed' ? 'error' : 'neutral'}>{copy[problem]}</StatusText>
           {problem === 'failed' && token !== null && <Button variant="secondary" onClick={() => void load(token)}>{copy.retry}</Button>}
         </>
       ) : !offer ? <LoadingState rows={6} /> : (
@@ -116,7 +116,7 @@ export function ClientOfferView() {
             <CardHeader><CardTitle>{copy.decide}</CardTitle></CardHeader>
             <CardContent className="card-rows">
               {offer.status !== 'issued' ? (
-                <StatusText tone={offer.status === 'accepted' ? 'success' : 'neutral'}>
+                <StatusText wrap tone={offer.status === 'accepted' ? 'success' : 'neutral'}>
                   {copy[offer.status]}
                   {offer.decidedBy ? ` · ${copy.by} ${offer.decidedBy}` : ''}
                   {offer.decidedAt ? ` · ${formatProposalDate(new Intl.DateTimeFormat('en-CA', { timeZone: offer.timeZone }).format(new Date(offer.decidedAt)), lang)}` : ''}
@@ -132,7 +132,7 @@ export function ClientOfferView() {
                     </FormField>
                   )}
                   <p className="text-sm text-[var(--muted-foreground)]">{copy.final}</p>
-                  {notSent && <StatusText tone="error">{copy.notSent}</StatusText>}
+                  {notSent && <StatusText wrap tone="error">{copy.notSent}</StatusText>}
                   <div className="flex flex-wrap gap-[var(--space-2)]">
                     {declining ? (
                       <>

@@ -102,12 +102,18 @@ test.describe('commercial-hub proposals journey', () => {
       try {
         const offer = await client.newPage();
         const sent = [];
+        const sidewaysScroll = () =>
+          offer.evaluate(() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth));
         offer.on('request', (request) => sent.push(request.url()));
+        // Clients open the link on a phone, so the narrowest supported width is the one to hold.
+        await offer.setViewportSize({ width: 320, height: 800 });
         await offer.goto(address);
         await expect(offer.getByText(issued.reference)).toBeVisible({ timeout: 30000 });
+        expect(await sidewaysScroll(), 'the open proposal scrolls sideways at 320').toBe(0);
         await offer.getByLabel('اسمك').fill('منى');
         await offer.getByRole('button', { name: 'أوافق على العرض' }).click();
         await expect(offer.getByText(/تمت الموافقة على العرض/)).toBeVisible({ timeout: 30000 });
+        expect(await sidewaysScroll(), 'the decided proposal scrolls sideways at 320').toBe(0);
         const secret = address.split('#')[1];
         expect(sent.filter((url) => url.includes(secret)), 'the secret was sent in an address').toEqual([]);
       } finally {

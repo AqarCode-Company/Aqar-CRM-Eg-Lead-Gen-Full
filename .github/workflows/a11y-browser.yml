@@ -153,7 +153,7 @@ jobs:
           A11Y_APP_SIGNIN_SOLUTION_STUDIO: /login
           A11Y_APP_URL_COMMERCIAL_HUB: http://127.0.0.1:3104
           A11Y_APP_ROUTES_COMMERCIAL_HUB: /login,/offer,/,/websites,/websites/pricing,/proposals
-          A11Y_APP_SIGNED_OUT_COMMERCIAL_HUB: /login,/offer
+          A11Y_APP_PUBLIC_COMMERCIAL_HUB: /offer
           A11Y_APP_SIGNIN_COMMERCIAL_HUB: /login
           A11Y_APP_URL_DELIVERY_SUCCESS: http://127.0.0.1:3106
           A11Y_APP_ROUTES_DELIVERY_SUCCESS: /login,/projects

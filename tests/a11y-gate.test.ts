@@ -100,6 +100,19 @@ describe('extracted app route render readiness', () => {
     })).toContain('did not render its login form');
   });
 
+  it('accepts a declared public page only while it asks for no account', () => {
+    const offer = {
+      ...request,
+      requestedUrl: 'http://127.0.0.1:3104/offer',
+      expectedPath: '/offer',
+      finalUrl: 'http://127.0.0.1:3104/offer',
+      signedOut: true,
+      publicPage: true,
+    };
+    expect(appRouteRenderFailure({ ...offer, hasLoginForm: false })).toBeNull();
+    expect(appRouteRenderFailure({ ...offer, hasLoginForm: true })).toContain('public page rendered the login form');
+  });
+
   it('still rejects a login form on a route that was not declared signed-out', () => {
     expect(appRouteRenderFailure({
       ...request,

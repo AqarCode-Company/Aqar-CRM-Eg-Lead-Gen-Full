@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release tag (for example v0.1.0)"
+        description: "Release tag (for example v2.0.1 or v2.1.0-beta.1)"
         required: true
         type: string
 
@@ -30,8 +30,8 @@ jobs:
           HEAD_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          if [[ ! "$VERSION" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            echo "Version must use vMAJOR.MINOR.PATCH, for example v0.1.0." >&2
+          if [[ ! "$VERSION" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.[1-9][0-9]*)?$ ]]; then
+            echo "Version must use vMAJOR.MINOR.PATCH, or that with -alpha.N, -beta.N or -rc.N, for example v2.1.0-beta.1." >&2
             exit 1
           fi
 
@@ -64,8 +64,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          # Written notes come first and GitHub's list of merged pull requests follows. A final version
+          # must have them; a pre-release may go out with the list alone.
+          flags=(--verify-tag --generate-notes --title "$VERSION" --draft)
+          notes="docs/releases/$VERSION.md"
+          if [[ -f "$notes" ]]; then
+            flags+=(--notes-file "$notes")
+          elif [[ "$VERSION" != *-* ]]; then
+            echo "A final release needs $notes." >&2
+            exit 1
+          fi
+          # A pre-release must never be shown as the latest version.
+          if [[ "$VERSION" == *-* ]]; then
+            flags+=(--prerelease)
+          fi
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "$VERSION" -m "Release $VERSION" "$GITHUB_SHA"
           git push origin "refs/tags/$VERSION"
-          gh release create "$VERSION" --verify-tag --generate-notes --title "$VERSION" --draft
+          gh release create "$VERSION" "${flags[@]}"

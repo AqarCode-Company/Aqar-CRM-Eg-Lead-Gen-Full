@@ -21,6 +21,7 @@ vi.mock('@aqar/ui/shell', () => ({
   ShellLocaleSwitch: () => null,
   shellLabels: () => ({}),
   shellNavigation: () => [],
+  useWorkspaceHeader: () => ({}),
 }));
 
 import { AppShellHost } from './shell';

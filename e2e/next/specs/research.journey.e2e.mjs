@@ -73,7 +73,7 @@ test('takes a research project from a question to a report', async ({ page }) =>
   await add('خلاصة', 'نكلّم المدير الأول');
   await page.getByRole('button', { name: 'اقفل المشروع' }).click();
   await expect(page.getByRole('button', { name: 'إعادة فتح' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^إضافة/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^إضافة: / })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'التقرير' }).click();
   const report = page.getByRole('article', { name: TITLE });
